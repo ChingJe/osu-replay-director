@@ -1,6 +1,6 @@
 /**
  * Laying a layout preset's saved tracks on a time line (`layLayoutPresetTracks`), for a new project
- * (`buildEditTimeline`) and for one that exists (`layLayoutPresetTracks`, after `withoutLayoutPresetTracks`).
+ * (`buildEditTimeline`) and for the tracks a layout preset adds to a project (`applyLayoutPresetTracks`).
  * The element clips carry their own look, so laying them needs nothing but the play's facts: when
  * the elements that are seen only at times can be seen.
  *
@@ -31,7 +31,6 @@ import { replayVideoSpans, SEEN_AT_TIMES } from './appearance.ts';
 import { fitFades } from './clips.ts';
 import { clipsOf, settleTimelineTransitions } from './settle-transitions.ts';
 import { takenIds, uniqueId } from './ids.ts';
-import { withoutClips } from './links.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import { timelineAssets } from './media-assets.ts';
 import { resolveAnchors, timelineStructure } from './preset-tracks.ts';
@@ -44,7 +43,7 @@ import type {
   TimelineStructure,
 } from './preset-tracks.ts';
 import type { Appearances } from './play-facts.ts';
-import { replaceableTrack, structureTracks } from './structure-tracks.ts';
+import { structureTracks } from './structure-tracks.ts';
 
 /** How long a clip is whose end cannot be found (its structure is missing), ms. */
 const UNPLACED_MS = 2000;
@@ -73,7 +72,7 @@ function nearTime(where: Readonly<TimelineStructure>, anchor: Readonly<ClipAncho
 }
 
 /** A saved clip's place on this time line: start, length, and whether it could not be placed. */
-function spanOf(
+export function spanOf(
   where: Readonly<TimelineStructure>,
   timing: LayoutPresetElementClip['timing'],
 ): { start: number; length: number; placed: boolean } {
@@ -165,18 +164,30 @@ export interface LaidTracks {
   dropped: number;
 }
 
+/** How laying tracks goes on a time line that already holds some of them (see `applyLayoutPresetTracks`). */
+export interface LayOptions {
+  /**
+   * Ids of saved tracks the base already has: they are not made again but put in the saved
+   * order (a video track takes the saved name, eye and group), and a saved group the base has is
+   * kept as it is. The caller has dealt with their clips, the playfield's included.
+   */
+  reuse: ReadonlySet<string>;
+}
+
 /**
  * `base` with the saved `tracks` laid on it: the places of the structure tracks are the base's
  * own (`structureTracks`); tracks of the base that are not places (a cut of the play on a track
- * of its own) stay beside the track before them. `base` holds none of the tracks a layout preset
- * replaces. Throws a `RangeError` when the result is not a valid time line (a limit of tracks
- * or clips, say).
+ * of its own) stay beside the track before them. Without `options`, `base` holds none of the tracks
+ * a layout preset replaces. Throws a `RangeError` when the result is not a valid time line (a limit
+ * of tracks or clips, say).
  */
 export function layLayoutPresetTracks(
   base: Readonly<EditTimeline>,
   tracks: Readonly<LayoutPresetTracks>,
   appears: Appearances,
+  options?: LayOptions,
 ): LaidTracks {
+  const reuse = options?.reuse;
   const result = copyData(base) as EditTimeline;
   const structure = structureTracks(result);
   const where = timelineStructure(result);
@@ -193,11 +204,19 @@ export function layLayoutPresetTracks(
     if ('role' in entry && id !== null) rename.set(entry.id, id);
   }
 
-  const groups = tracks.groups.map((saved): Group => {
+  const groups: Group[] = [];
+  for (const saved of tracks.groups) {
+    const have = reuse === undefined ? undefined : result.groups.find((g) => g.id === saved.id);
+    if (have !== undefined && have.kind === saved.kind) {
+      // The project's own group of that id (its folded state is the user's): it takes the saved name.
+      rename.set(saved.id, saved.id);
+      have.name = saved.name;
+      continue;
+    }
     const group = copyData(saved);
     group.id = fresh(saved.id);
-    return group;
-  });
+    groups.push(group);
+  }
 
   const videoOut: VideoTrack[] = [];
   const audioOut: AudioTrack[] = [];
@@ -210,11 +229,21 @@ export function layLayoutPresetTracks(
       if (found === undefined) continue;
       videoOut.push(found);
       // The playfield's clips take the saved look of the playfield.
-      if (entry.transform !== undefined) {
+      if (reuse === undefined && entry.transform !== undefined) {
         for (const clip of found.clips) {
           if (clip.kind === 'playfield') clip.transform = copyData(entry.transform);
         }
       }
+      continue;
+    }
+    const kept =
+      reuse?.has(entry.id) === true ? result.video.find((t) => t.id === entry.id) : undefined;
+    if (kept !== undefined) {
+      rename.set(entry.id, entry.id);
+      kept.name = entry.name;
+      kept.disabled = entry.disabled;
+      kept.group = entry.group === null ? null : (rename.get(entry.group) ?? null);
+      videoOut.push(kept);
       continue;
     }
     const { clips, transitions, ...rest } = copyData(entry);
@@ -235,6 +264,13 @@ export function layLayoutPresetTracks(
       if (found !== undefined) audioOut.push(found);
       continue;
     }
+    const kept =
+      reuse?.has(entry.id) === true ? result.audio.find((t) => t.id === entry.id) : undefined;
+    if (kept !== undefined) {
+      rename.set(entry.id, entry.id);
+      audioOut.push(kept);
+      continue;
+    }
     const { clips, ...rest } = copyData(entry);
     const track: AudioTrack = {
       ...rest,
@@ -246,11 +282,22 @@ export function layLayoutPresetTracks(
     toFill.push({ track, clips });
   }
 
-  // The base's tracks that are not places stay beside the track before them.
+  // The base's tracks that are not places stay beside the track before them (after the folder of
+  // it, when the track is not in that folder: the tracks of a folder are next to each other).
   const stay = <T extends VideoTrack | AudioTrack>(existing: readonly T[], out: T[]): void => {
     let before: T | null = null;
     for (const track of existing) {
-      if (!out.includes(track)) out.splice(before === null ? 0 : out.indexOf(before) + 1, 0, track);
+      if (!out.includes(track)) {
+        let at = before === null ? 0 : out.indexOf(before) + 1;
+        while (
+          before?.group != null &&
+          track.group !== before.group &&
+          out[at]?.group === before.group
+        ) {
+          at++;
+        }
+        out.splice(at, 0, track);
+      }
       before = track;
     }
   };
@@ -378,7 +425,18 @@ export function layLayoutPresetTracks(
   const usedGroups = new Set(
     [...videoOut, ...audioOut].flatMap((track) => (track.group === null ? [] : [track.group])),
   );
-  result.groups = [...result.groups, ...groups.filter((group) => usedGroups.has(group.id))];
+  result.groups = [...result.groups, ...groups].filter(
+    (group) => usedGroups.has(group.id) || (reuse === undefined && !groups.includes(group)),
+  );
+  if (reuse !== undefined) {
+    // The project's own groups first, then the saved ones in the saved order, as a new time line has them.
+    const saved = tracks.groups.map((group) => rename.get(group.id));
+    const rank = (id: string): number => {
+      const at = saved.indexOf(id);
+      return at < 0 ? -1 : at;
+    };
+    result.groups.sort((a, b) => rank(a.id) - rank(b.id));
+  }
   // A link joins the clips of it that were placed (the clips are placed by their own anchors, and
   // one may be unplaced); fewer than two of them and it is not made.
   for (const link of tracks.links) {
@@ -392,31 +450,4 @@ export function layLayoutPresetTracks(
   const problem = editTimelineProblem(result, { looks: 'stored', assets: timelineAssets(result) });
   if (problem !== null) throw new RangeError(`The layout preset's tracks do not fit: ${problem}`);
   return { timeline: result, unplaced, dropped };
-}
-
-/**
- * `timeline` without the tracks a layout preset replaces (see `replaceableTrack`), the groups left
- * without tracks and the links of the clips taken out: what a layout preset's tracks are laid on.
- */
-export function withoutLayoutPresetTracks(timeline: Readonly<EditTimeline>): EditTimeline {
-  const result = copyData(timeline) as EditTimeline;
-  const structure = structureTracks(result);
-  const gone = new Set<string>();
-  for (const track of [...result.video, ...result.audio]) {
-    if (!replaceableTrack(track, structure)) continue;
-    // The user's own sound files (put from Media) are the project's, not the layout preset's.
-    if (track.kind === 'audio' && track.clips.some((clip) => clip.kind === 'media')) continue;
-    gone.add(track.id);
-    for (const clip of track.clips) gone.add(clip.id);
-  }
-  result.video = result.video.filter((track) => !gone.has(track.id));
-  result.audio = result.audio.filter((track) => !gone.has(track.id));
-  result.links = withoutClips(result.links, gone);
-  const used = new Set(
-    [...result.video, ...result.audio].flatMap((track) =>
-      track.group === null ? [] : [track.group],
-    ),
-  );
-  result.groups = result.groups.filter((group) => used.has(group.id));
-  return result;
 }

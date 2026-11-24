@@ -4,13 +4,9 @@ import type { EditTimeline, ElementClip, VideoTrack } from '../src/edit/edit-tim
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import {
-  layLayoutPresetTracks,
-  withoutLayoutPresetTracks,
-} from '../src/edit/preset-tracks-place.ts';
+import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
 import { ALWAYS_SEEN } from '../../../test-support/always-seen.ts';
-import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
-import type { TracksSelection } from '../src/edit/preset-tracks-save.ts';
+import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import type {
   LayoutPresetElementClip,
   LayoutPresetTracks,
@@ -19,7 +15,7 @@ import type {
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import { audioTrack, facts, fullSelection, media, transform } from './edit-fixtures.ts';
+import { audioTrack, facts, media, transform } from './edit-fixtures.ts';
 import { BARE_TRACKS, PROJECT_TRACKS, projectOf, rules } from './project-fixtures.ts';
 
 const CONTEXT: EditContext = {
@@ -62,29 +58,13 @@ function edit(timeline: EditTimeline, change: TimelineEdit): EditTimeline {
   return result.timeline;
 }
 
-function save(
-  timeline: EditTimeline,
-  pick: (all: TracksSelection) => TracksSelection = (all) => all,
-): LayoutPresetTracks {
-  const result = layoutPresetTracksOf({
-    timeline,
-    selection: pick(fullSelection(savableTree(timeline))),
-    keepKeyframes: true,
-    context: CONTEXT,
-  });
-  return result.tracks;
+function save(timeline: EditTimeline): LayoutPresetTracks {
+  return layoutPresetTracksOf(timeline, CONTEXT.frameMs);
 }
 
-/** Only the tracks `ids` of `all` (and their clips). */
-function only(timeline: EditTimeline, ...ids: string[]) {
-  return (all: TracksSelection): TracksSelection => {
-    const tracks = new Set([...all.tracks].filter((id) => ids.includes(id)));
-    const clips = new Set<string>();
-    for (const track of [...timeline.video, ...timeline.audio]) {
-      if (tracks.has(track.id)) for (const clip of track.clips) clips.add(clip.id);
-    }
-    return { tracks, clips };
-  };
+/** `timeline` without the video tracks `ids`. */
+function withoutTracks(timeline: EditTimeline, ...ids: string[]): EditTimeline {
+  return { ...timeline, video: timeline.video.filter((track) => !ids.includes(track.id)) };
 }
 
 const videoTrack = (timeline: EditTimeline, id: string): VideoTrack =>
@@ -326,20 +306,21 @@ describe('placing clips', () => {
 });
 
 describe('saved groups are plain folders', () => {
-  it('saves the single saved track of a group as a plain track', () => {
+  it('keeps the group of a single track as the folder it is', () => {
     const original = build();
-    const saved = save(original, only(original, 'note'));
-    expect(saved.groups.find((group) => group.id === 'overlays')).toBeUndefined();
+    const saved = save(withoutTracks(original, 'video', 'text'));
+    expect(saved.groups.find((group) => group.id === 'overlays')).toEqual(
+      original.groups.find((group) => group.id === 'overlays'),
+    );
     const built = build(saved, {});
-    expect(built.groups.some((group) => group.id === 'overlays')).toBe(false);
-    expect(videoTrack(built, 'note').group).toBeNull();
+    expect(videoTrack(built, 'note').group).toBe('overlays');
     expect(clipOf(built, 'note-1')).toEqual(clipOf(original, 'note-1'));
   });
 
   it('keeps the tracks that stay in the group when another is left out', () => {
     const original = build();
-    // The video is left out of the group: the two texts stay in it.
-    const saved = save(original, only(original, 'text', 'note'));
+    // The video is gone from the group: the two texts stay in it.
+    const saved = save(withoutTracks(original, 'video'));
     const group = saved.groups.find((entry) => entry.id === 'overlays');
     expect(group).toEqual(original.groups.find((entry) => entry.id === 'overlays'));
     const built = build(saved);
@@ -365,29 +346,5 @@ describe('saved groups are plain folders', () => {
         .filter((entry) => 'group' in entry && entry.group === 'overlays')
         .map((t) => (t as LayoutPresetVideoTrack).disabled),
     ).toEqual([true, true, true]);
-  });
-});
-
-describe('the folders of the element tracks when a layout preset is switched', () => {
-  const membership = (timeline: EditTimeline): [string, string | null][] =>
-    timeline.video.map((track) => [track.id, track.group]);
-
-  it('are made again for the element tracks it adds, as a new time line has them', () => {
-    const fresh = build(DEFAULT_PRESET_TRACKS);
-    expect(fresh.groups.length).toBeGreaterThan(1);
-    // The switch takes the element tracks, and the folders they leave empty, away first.
-    const without = withoutLayoutPresetTracks(fresh);
-    expect(without.groups).toEqual([]);
-    const laid = layLayoutPresetTracks(without, DEFAULT_PRESET_TRACKS, ALWAYS_SEEN).timeline;
-    expect(laid.groups).toEqual(fresh.groups);
-    expect(membership(laid)).toEqual(membership(fresh));
-    expect(editTimelineProblem(laid, { looks: 'stored', assets: [] })).toBeNull();
-  });
-
-  it('leaves the cut of the play and the structure alone', () => {
-    const fresh = build(DEFAULT_PRESET_TRACKS);
-    const without = withoutLayoutPresetTracks(fresh);
-    expect(without.video.map((track) => track.id)).toEqual(['background', 'playfield', 'cards']);
-    expect(without.audio.map((track) => track.id)).toEqual(['gameplay-audio', 'card-music']);
   });
 });

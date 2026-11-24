@@ -22,7 +22,6 @@ import type {
   VideoTransition,
 } from '../src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import type { SavableEntry, TracksSelection } from '../src/edit/preset-tracks-save.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: the checks' tests damage data in ways its types forbid.
 export type Damaged = Record<string, any>;
@@ -248,17 +247,4 @@ export function timeline(extra: Partial<EditTimeline> = {}): EditTimeline {
     master: { volumeDb: 0, normalize: true, targetLufs: -14 },
     ...extra,
   };
-}
-
-/** The selection of every track and clip in `entries` (what the save dialog starts with). */
-export function fullSelection(entries: readonly SavableEntry[]): TracksSelection {
-  const tracks = new Set<string>();
-  const clips = new Set<string>();
-  for (const entry of entries) {
-    for (const track of entry.tracks) {
-      tracks.add(track.id);
-      for (const clip of track.clips) clips.add(clip.id);
-    }
-  }
-  return { tracks, clips };
 }

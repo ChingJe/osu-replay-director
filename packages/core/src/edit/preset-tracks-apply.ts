@@ -1,0 +1,221 @@
+/**
+ * A layout preset's saved tracks on a time line that is already cut (`applyLayoutPresetTracks`):
+ * what the layout preset gives is the look, never the times, as Paste Attributes does in a video
+ * editor. A new time line takes the tracks whole (`layLayoutPresetTracks`).
+ *
+ * Tracks are matched by id. On a track both have, the clips, cuts and transitions stay where the
+ * user put them; each element clip takes the look (style, options, anchor, box) and the animated
+ * properties of the saved clip of its type that fits it best. Tracks only the layout preset has
+ * are added; tracks only the project has are removed when they hold nothing but the game's and
+ * the application's own elements (the skin's HUD, the widgets), and stay otherwise.
+ *
+ * This is in `edit/` beside the code that lays tracks, which it builds on.
+ */
+
+import { copyData } from '../field-checks.ts';
+import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { clipEnd } from './clips.ts';
+import type {
+  Animated,
+  ClipTransform,
+  EditTimeline,
+  ElementClip,
+  VideoTrack,
+} from './edit-timeline.ts';
+import { withoutClips } from './links.ts';
+import { layLayoutPresetTracks, spanOf } from './preset-tracks-place.ts';
+import { timelineStructure } from './preset-tracks.ts';
+import type {
+  LayoutPresetElementClip,
+  LayoutPresetTracks,
+  LayoutPresetVideoTrack,
+} from './preset-tracks.ts';
+import type { Appearances } from './play-facts.ts';
+import { replaceableTrack, structureTracks } from './structure-tracks.ts';
+
+/** What applying tracks needs to know of the play. */
+export interface ApplyTracksContext {
+  appears: Appearances;
+}
+
+/** What applying the tracks of a layout preset gave. */
+export interface AppliedTracks {
+  timeline: EditTimeline;
+  /** Clips made disabled for want of a place or length (added tracks only). */
+  unplaced: number;
+  /** Clips left out for want of room (added tracks only). */
+  dropped: number;
+  /** Clips that kept the keyframes of at least one property the user had set. */
+  keptKeyframes: number;
+  /** Tracks the layout preset added. */
+  added: number;
+  /** Tracks the layout preset removed. */
+  removed: number;
+}
+
+const ANIMATED = ['position', 'scale', 'rotation', 'opacity', 'crop'] as const;
+
+/**
+ * Gives `transform` the box and the animated properties of `from`: a property the user keyed
+ * stays theirs, the others are taken whole (the value and the keys, at their times from the
+ * clip's start). Returns whether a property that differs from the saved one stayed.
+ */
+function takeTransform(transform: ClipTransform, from: Readonly<ClipTransform>): boolean {
+  let kept = false;
+  transform.rect = from.rect === null ? null : { ...from.rect };
+  for (const property of ANIMATED) {
+    const mine = transform[property] as Animated<unknown>;
+    if (mine.keys.length > 0) {
+      if (JSON.stringify(mine) !== JSON.stringify(from[property])) kept = true;
+      continue;
+    }
+    (transform as unknown as Record<string, unknown>)[property] = copyData(from[property]);
+  }
+  return kept;
+}
+
+/** A saved clip with where it is on this time line. */
+interface Counterpart {
+  saved: LayoutPresetElementClip;
+  start: number;
+  end: number;
+}
+
+const EPSILON = 1e-6;
+
+/**
+ * The saved clip a clip from `start` to `end` takes its look from: the one whose range contains
+ * `start`; else the one it overlaps longest; else the earliest. Ties go to the earlier one.
+ */
+function counterpartOf(
+  candidates: readonly Counterpart[],
+  start: number,
+  end: number,
+): Counterpart | null {
+  const sorted = [...candidates].sort((a, b) => a.start - b.start);
+  const containing = sorted.find(
+    (entry) => entry.start <= start + EPSILON && start < entry.end - EPSILON,
+  );
+  if (containing !== undefined) return containing;
+  let best: Counterpart | null = null;
+  let bestOverlap = EPSILON;
+  for (const entry of sorted) {
+    const overlap = Math.min(end, entry.end) - Math.max(start, entry.start);
+    if (overlap > bestOverlap) {
+      best = entry;
+      bestOverlap = overlap;
+    }
+  }
+  return best ?? sorted[0] ?? null;
+}
+
+/** Whether a project track holds only the elements of the game and the application (not the user's own content). */
+function onlyHudAndInfo(track: Readonly<VideoTrack>): boolean {
+  return (
+    track.clips.length > 0 &&
+    track.clips.every(
+      (clip) =>
+        clip.kind === 'element' &&
+        (ELEMENT_TYPE_INFO[clip.type].group === 'hud' ||
+          ELEMENT_TYPE_INFO[clip.type].group === 'info'),
+    )
+  );
+}
+
+/**
+ * `timeline` with the saved `tracks` applied, as the notes of the module say. The saved clips'
+ * anchors are worked out on `timeline`'s own structure. Throws a `RangeError` when the result is
+ * not a valid time line (a limit of tracks, clips or keyframes, say); `timeline` is not changed.
+ *
+ * The order of the tracks is the layout preset's (the matched and the added ones, against the
+ * structure tracks); a track of the project that stays is put above the track that was below it.
+ * The playfield's clips take the saved playfield's box and animated properties as any clip does.
+ */
+export function applyLayoutPresetTracks(
+  timeline: Readonly<EditTimeline>,
+  tracks: Readonly<LayoutPresetTracks>,
+  context: ApplyTracksContext,
+): AppliedTracks {
+  const result = copyData(timeline) as EditTimeline;
+  const structure = structureTracks(result);
+  const where = timelineStructure(result);
+  const rate = result.clockRate;
+  const isStructure = (id: string): boolean => Object.values(structure).includes(id);
+
+  /** The saved tracks the project has too (same id), saved id → saved track. */
+  const matched = new Map<string, LayoutPresetVideoTrack>();
+  const reuse = new Set<string>();
+  for (const entry of tracks.video) {
+    if ('role' in entry) continue;
+    if (!isStructure(entry.id) && result.video.some((track) => track.id === entry.id)) {
+      matched.set(entry.id, entry);
+      reuse.add(entry.id);
+    }
+  }
+  for (const entry of tracks.audio) {
+    if ('role' in entry) continue;
+    if (!isStructure(entry.id) && result.audio.some((track) => track.id === entry.id)) {
+      reuse.add(entry.id);
+    }
+  }
+
+  // Project tracks the layout preset lacks and that hold only HUD and info elements go.
+  const savedIds = new Set([...tracks.video, ...tracks.audio].map((entry) => entry.id));
+  const gone = new Set<string>();
+  let removed = 0;
+  for (const track of result.video) {
+    if (savedIds.has(track.id) || !replaceableTrack(track, structure)) continue;
+    if (!onlyHudAndInfo(track)) continue;
+    removed++;
+    gone.add(track.id);
+    for (const clip of track.clips) gone.add(clip.id);
+  }
+  result.video = result.video.filter((track) => !gone.has(track.id));
+  result.links = withoutClips(result.links, gone);
+
+  // The look of the clips of the tracks both have.
+  let keptKeyframes = 0;
+  for (const track of result.video) {
+    const entry = matched.get(track.id);
+    if (entry === undefined) continue;
+    const found = entry.clips.map((saved): Counterpart => {
+      const span = spanOf(where, saved.timing);
+      return { saved, start: span.start, end: span.start + span.length };
+    });
+    for (const clip of track.clips) {
+      if (clip.kind !== 'element') continue;
+      const same = found.filter((candidate) => candidate.saved.type === clip.type);
+      const taken = counterpartOf(same, clip.start, clipEnd(clip, rate));
+      if (taken === null) continue;
+      const element = clip as ElementClip;
+      element.styleId = taken.saved.styleId;
+      element.options = copyData(taken.saved.options);
+      element.anchor = taken.saved.anchor;
+      if (takeTransform(element.transform, taken.saved.transform)) keptKeyframes++;
+    }
+  }
+  // The playfield's clips take the saved playfield's look.
+  const place = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
+  const playfield = result.video.find((track) => track.id === structure.playfield);
+  if (place !== undefined && 'transform' in place && place.transform !== undefined && playfield) {
+    for (const clip of playfield.clips) {
+      if (clip.kind === 'playfield' && takeTransform(clip.transform, place.transform)) {
+        keptKeyframes++;
+      }
+    }
+  }
+
+  const before = new Set([...result.video, ...result.audio].map((track) => track.id));
+  const laid = layLayoutPresetTracks(result, tracks, context.appears, { reuse });
+  const added = [...laid.timeline.video, ...laid.timeline.audio].filter(
+    (track) => !before.has(track.id),
+  ).length;
+  return {
+    timeline: laid.timeline,
+    unplaced: laid.unplaced,
+    dropped: laid.dropped,
+    keptKeyframes,
+    added,
+    removed,
+  };
+}

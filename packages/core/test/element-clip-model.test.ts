@@ -5,11 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { elementClipsOf, elementLookKey } from '../src/edit/element-look.ts';
-import {
-  layLayoutPresetTracks,
-  withoutLayoutPresetTracks,
-} from '../src/edit/preset-tracks-place.ts';
-import { everythingSelected, layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
+import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
+import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { resolveElementClips } from '../src/edit/resolve-element-clips.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import {
@@ -264,12 +261,7 @@ const SKIP_FACTS = facts({}, { appears: { skip: [{ start: 1000, end: 5000 }] } }
 describe('what is seen only at times', () => {
   const skipTracks = (builtin: Readonly<LayoutPresetTracks> = DEFAULT_PRESET_TRACKS) => {
     const timeline = projectOf(builtin, { facts: SKIP_FACTS });
-    return layoutPresetTracksOf({
-      timeline,
-      selection: everythingSelected(timeline),
-      keepKeyframes: true,
-      context: { frameMs: 20 },
-    }).tracks;
+    return layoutPresetTracksOf(timeline, 20);
   };
 
   it('is saved as one clip over the whole play, even when the project has it in pieces', () => {
@@ -281,12 +273,7 @@ describe('what is seen only at times', () => {
       at: elementClipsOf(timeline).find((c) => c.type === 'skip')!.start + 2000,
       alone: true,
     });
-    const saved = layoutPresetTracksOf({
-      timeline: split.timeline,
-      selection: everythingSelected(split.timeline),
-      keepKeyframes: true,
-      context: { frameMs: 20 },
-    }).tracks;
+    const saved = layoutPresetTracksOf(split.timeline, 20);
     const skip = saved.video.find((entry) => 'clips' in entry && entry.clips[0]?.type === 'skip');
     expect(skip && 'clips' in skip ? skip.clips : []).toHaveLength(1);
     const only = (skip as { clips: { timing: unknown }[] }).clips[0]!;
@@ -317,13 +304,7 @@ describe('layoutPresetChanges of tracks', () => {
     structure: timelineStructure(timeline),
     frameMs: 20,
   });
-  const now = (timeline: EditTimeline) =>
-    layoutPresetTracksOf({
-      timeline,
-      selection: everythingSelected(timeline),
-      keepKeyframes: true,
-      context: { frameMs: 20 },
-    }).tracks;
+  const now = (timeline: EditTimeline) => layoutPresetTracksOf(timeline, 20);
   const changes = (saved: LayoutPresetTracks, timeline: EditTimeline) =>
     layoutPresetChanges({ tracks: saved }, { tracks: now(timeline) }, context(timeline));
 
@@ -361,14 +342,5 @@ describe('layoutPresetChanges of tracks', () => {
     const pp = elementClipsOf(timeline).find((c) => c.type === 'pp')!;
     const cut = ok(timeline, { op: 'split', clips: [pp.id], at: pp.start + 10_000, alone: true });
     expect(changes(DEFAULT_PRESET_TRACKS, cut.timeline)).toHaveLength(1);
-  });
-});
-
-describe('replacing the tracks of a layout preset', () => {
-  it('keeps the audio tracks of the user’s own sound files', () => {
-    const kept = withoutLayoutPresetTracks(scenario());
-    expect(kept.audio.map((track) => track.id)).toContain('voice');
-    expect(kept.video.map((track) => track.id)).not.toContain('over');
-    expect(kept.video.map((track) => track.id)).not.toContain('cam');
   });
 });

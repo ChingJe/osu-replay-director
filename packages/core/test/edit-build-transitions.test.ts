@@ -5,8 +5,8 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
-import { element, facts, FACTS, fullSelection } from './edit-fixtures.ts';
+import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
+import { element, facts, FACTS } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
@@ -177,21 +177,14 @@ describe('transitions in a layout preset’s tracks', () => {
         },
       ],
     });
-    const saved = layoutPresetTracksOf({
-      timeline,
-      selection: fullSelection(savableTree(timeline)),
-      keepKeyframes: true,
-      context: CTX,
-    });
-    const savedTrack = saved.tracks.video.find(
-      (entry) => 'clips' in entry && entry.id === 'titles',
-    );
+    const saved = layoutPresetTracksOf(timeline, CTX.frameMs);
+    const savedTrack = saved.video.find((entry) => 'clips' in entry && entry.id === 'titles');
     if (savedTrack === undefined || !('transitions' in savedTrack)) throw new Error('no track');
     expect(savedTrack.transitions.map((t) => t.id)).toEqual(['x1', 'x2']);
     // On another play the transitions are on the clips that were laid there.
     const other = buildEditTimeline({
       rules: rules(),
-      tracks: saved.tracks,
+      tracks: saved,
       facts: facts({ end: 41_000 }),
     });
     const titles = track(other, 'titles');
@@ -211,13 +204,8 @@ describe('transitions in a layout preset’s tracks', () => {
     timeline.video.push(titles);
     // Cards cannot be saved as clips of a track: only the element clips go; so a transition
     // between non-saved clips is left out.
-    const saved = layoutPresetTracksOf({
-      timeline,
-      selection: fullSelection(savableTree(timeline)),
-      keepKeyframes: true,
-      context: CTX,
-    });
-    for (const entry of saved.tracks.video) {
+    const saved = layoutPresetTracksOf(timeline, CTX.frameMs);
+    for (const entry of saved.video) {
       if ('clips' in entry) expect(entry.transitions).toEqual([]);
     }
   });
