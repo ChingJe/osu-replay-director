@@ -81,8 +81,16 @@ export interface TransportConfig {
   soundFailed(error: unknown): void;
 }
 
-/** How long a moved-to frame has to stand before it is drawn exactly, ms. */
+/**
+ * How long a moved-to frame has to stand before it is drawn exactly, ms, when the moves come one
+ * after the other (a drag over the time ruler): each move would abandon the exact draw under way.
+ */
 export const SETTLE_MS = 250;
+/**
+ * How long a move has to be after the one before it, ms, to be a jump on its own (a click, a
+ * marker, a key) and not a step of a drag: the frame it lands on is drawn exactly at once.
+ */
+export const SCRUB_GAP_MS = 500;
 /** How long after an edit the sound is mixed again, ms. */
 export const REPLAN_MS = 150;
 /** How far ahead of the clock the mix of an edit takes over, ms: the mix and its message must be there before the sound is. */
@@ -136,6 +144,10 @@ export class PreviewTransport {
   private redraws = 0;
   /** When the picture or the position last changed (for the exact draw of a still frame). */
   private changedAt = 0;
+  /** How long the frame on show stands before it is drawn exactly: none after a jump on its own. */
+  private settleMs = SETTLE_MS;
+  /** When the position was last moved. */
+  private movedAt = Number.NEGATIVE_INFINITY;
   private replanAt: number | null = null;
   /** The sound could not be mixed: the clock is the real one until the next play. */
   private soundLost = false;
@@ -223,6 +235,7 @@ export class PreviewTransport {
   invalidate(): void {
     this.redraws++;
     this.changedAt = this.config.now();
+    this.settleMs = SETTLE_MS;
   }
 
   /** Plays from the position (from the start when it is at the end). */
@@ -280,6 +293,7 @@ export class PreviewTransport {
     this.replanAt = null;
     this.config.sound?.setPlaying(false);
     this.changedAt = this.config.now();
+    this.settleMs = SETTLE_MS;
     this.config.changed();
   }
 
@@ -296,7 +310,10 @@ export class PreviewTransport {
       drawn.seeks === this.seeks &&
       this.targetIndex() === drawn.index + 1;
     if (!next) this.seeks++;
-    this.changedAt = this.config.now();
+    const now = this.config.now();
+    this.settleMs = now - this.movedAt >= SCRUB_GAP_MS ? 0 : SETTLE_MS;
+    this.movedAt = now;
+    this.changedAt = now;
     if (this.running) this.moveSound();
     this.config.changed();
   }
@@ -380,7 +397,11 @@ export class PreviewTransport {
       this.draw(index, 'restart', true);
     } else if (index !== drawn.index || redrawn) {
       this.draw(index, 'follow', true);
-    } else if (!drawn.exact && drawn.approximate !== true && now - this.changedAt >= SETTLE_MS) {
+    } else if (
+      !drawn.exact &&
+      drawn.approximate !== true &&
+      now - this.changedAt >= this.settleMs
+    ) {
       this.draw(index, 'restart', false);
     }
   }

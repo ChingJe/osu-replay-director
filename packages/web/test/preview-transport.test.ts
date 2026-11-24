@@ -5,6 +5,7 @@ import {
   PreviewTransport,
   PROGRESS_SHOW_MS,
   REPLAN_MS,
+  SCRUB_GAP_MS,
   SETTLE_MS,
   SPLICE_LEAD_MS,
   frameIndexAt,
@@ -189,6 +190,44 @@ describe('the preview transport', () => {
     await frame();
     await frame();
     expect(picture.drawn).toHaveLength(2);
+  });
+
+  it('draws a jump on its own exactly as soon as its quick draw is done, but waits for a drag to stand still', async () => {
+    const { transport, picture, frame } = setUp();
+    // A jump (a click): no settle wait after the quick draw.
+    transport.seek(2000);
+    await frame();
+    expect(picture.drawn.map((entry) => entry.how.quick)).toEqual([true]);
+    await frame();
+    expect(picture.drawn.map((entry) => entry.how.quick)).toEqual([true, false]);
+    expect(transport.exact).toBe(true);
+    // The steps of a drag come closer than the gap: each waits for the settle time, so that the
+    // exact draw (which each next step would abandon) is not started between them.
+    await frame(SCRUB_GAP_MS);
+    transport.seek(4000);
+    await frame();
+    transport.seek(4500);
+    await frame();
+    await frame();
+    await frame();
+    expect(picture.drawn.slice(2).map((entry) => entry.how.quick)).toEqual([true, true]);
+    await frame(SETTLE_MS);
+    expect(picture.drawn.at(-1)!.how.quick).toBe(false);
+    expect(transport.exact).toBe(true);
+    // After the gap a move is a jump on its own again.
+    await frame(SCRUB_GAP_MS);
+    transport.seek(6000);
+    await frame();
+    await frame();
+    expect(picture.drawn.at(-1)!.how.quick).toBe(false);
+    // A pause or an edit settles for the full time, whatever the move before was.
+    transport.invalidate();
+    await frame();
+    expect(picture.drawn.at(-1)!.how.quick).toBe(true);
+    await frame();
+    expect(picture.drawn.at(-1)!.how.quick).toBe(true);
+    await frame(SETTLE_MS);
+    expect(picture.drawn.at(-1)!.how.quick).toBe(false);
   });
 
   it('is not exact once it is moved, even to the frame on show: that frame is about to be drawn again', async () => {
