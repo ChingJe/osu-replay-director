@@ -12,7 +12,8 @@ import { CORNERS, factorOf, movedBy, opposite, scaledTo, tidy } from './monitor-
 import type { Corner } from './monitor-gesture.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickTarget, Point } from './monitor-pick.ts';
-import { snapLines } from '../../geometry/snapping.ts';
+import { apply } from '../../geometry/affine.ts';
+import { snapLines, snapMove } from '../../geometry/snapping.ts';
 import type { Guide, SnapLines } from '../../geometry/snapping.ts';
 
 export interface DragSession {
@@ -56,7 +57,7 @@ export function moveClips(
   const here = dragged.map((target) => target.clipId);
   const lines = linesAround(targets, chosen);
   return {
-    label: `Move ${describe(targets, here)}`,
+    label: `Position of ${describe(targets, here)}`,
     edit(pointer, snap) {
       const { delta, guides } = movedBy(
         bounds,
@@ -119,6 +120,42 @@ export function scaleClips(
         anchor: [anchor.x, anchor.y] satisfies Vec2,
       } as const;
       return { edit: { op: 'monitorDrag', clips: [...here], at, drag }, guides };
+    },
+  };
+}
+
+/**
+ * Sizes the element clip `id` by dragging the bottom-right corner of its box from `from`: the
+ * pointer's move is taken along the box's own sides (through the clip's scale and turn), so the
+ * corner follows the pointer, and the corner snaps to the lines of the frame and the other boxes.
+ * Null for a layer that has no box of its own to size or is flattened to nothing.
+ */
+export function sizeClip(
+  targets: readonly PickTarget[],
+  id: string,
+  at: number,
+  from: Point,
+): DragSession | null {
+  const target = targets.find((entry) => entry.clipId === id);
+  if (target === undefined || target.kind !== 'element' || target.inverse === null) return null;
+  const { box, map, inverse } = target;
+  const corner = apply(map, [box.x + box.width, box.y + box.height]);
+  const lines = linesAround(targets, new Set([id]));
+  return {
+    label: `Size of ${target.name}`,
+    edit(pointer, snap) {
+      let goes = { x: corner[0] + (pointer.x - from.x), y: corner[1] + (pointer.y - from.y) };
+      let guides: Guide[] = [];
+      if (snap) {
+        const snapped = snapMove({ ...goes, width: 0, height: 0 }, lines);
+        goes = { x: tidy(snapped.rect.x), y: tidy(snapped.rect.y) };
+        guides = snapped.guides;
+      }
+      // Along the box's own sides: the same corner, before and after, through the way back.
+      const was = apply(inverse, corner);
+      const now = apply(inverse, [goes.x, goes.y]);
+      const drag = { kind: 'size', delta: [tidy(now[0] - was[0]), tidy(now[1] - was[1])] satisfies Vec2 } as const;
+      return { edit: { op: 'monitorDrag', clips: [id], at, drag }, guides };
     },
   };
 }

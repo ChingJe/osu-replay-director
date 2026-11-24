@@ -16,7 +16,7 @@ import {
 import { nudgeClips } from '../src/studio/monitor/monitor-nudge.ts';
 import { clipsOnPicture } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
-import { moveClips, scaleClips } from '../src/studio/monitor/monitor-sessions.ts';
+import { moveClips, scaleClips, sizeClip } from '../src/studio/monitor/monitor-sessions.ts';
 import { pictureSpot } from '../src/studio/monitor/pick-surface.ts';
 import { snapLines } from '../src/geometry/snapping.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
@@ -96,7 +96,7 @@ describe('a drag of clips as edits of the time line', () => {
     const pp = clipOf(timeline, 'pp');
     const targets = targetsOf(timeline);
     const session = moveClips(targets, [pp.id], T, { x: 1800, y: 150 })!;
-    expect(session.label).toBe('Move pp counter');
+    expect(session.label).toBe('Position of pp counter');
     for (const dx of [-10, -40, -97]) {
       const { edit } = session.edit({ x: 1800 + dx, y: 150 + 20 }, false);
       expect(state.previewEdit(edit).ok).toBe(true);
@@ -104,7 +104,7 @@ describe('a drag of clips as edits of the time line', () => {
     // The last pointer position alone decides.
     expect(clipOf(state.timeline, 'pp').transform.position.value).toEqual([-97, 20]);
     state.finish(session.label);
-    expect(state.undoLabel).toContain('Move');
+    expect(state.undoLabel).toContain('Position');
     state.undo();
     expect(clipOf(state.timeline, 'pp').transform.position.value).toEqual([0, 0]);
   });
@@ -166,6 +166,78 @@ describe('a drag of clips as edits of the time line', () => {
     expect(edit2.drag).toMatchObject({ kind: 'scale', factor: 1 });
   });
 
+  it('sizes an element by its bottom-right corner, with no keyframe, and the corner follows the pointer', () => {
+    const timeline = newTimeline(undefined, FACTS);
+    const pp = clipOf(timeline, 'pp');
+    pp.transform.position.keys = [
+      { id: 'k1', at: 0, value: [0, 0], curve: [0, 0, 1, 1] },
+      { id: 'k2', at: 4000, value: [100, 0], curve: [0, 0, 1, 1] },
+    ];
+    const state = newState(project(timeline));
+    const at = pp.start + 2000;
+    const targets = targetsOf(timeline, at);
+    const before = targets.find((t) => t.clipId === pp.id)!;
+    const grabbed = before.quad[2];
+    const session = sizeClip(targets, pp.id, at, grabbed)!;
+    expect(session.label).toBe('Size of pp counter');
+    const to = { x: grabbed.x + 33, y: grabbed.y - 12 };
+    const { edit } = session.edit(to, false);
+    expect(edit).toMatchObject({ op: 'monitorDrag', drag: { kind: 'size' } });
+    expect(state.previewEdit(edit).ok).toBe(true);
+    const grown = clipOf(state.timeline, 'pp');
+    // No keyframe was added; the rectangle is set and the position is not touched.
+    expect(grown.transform.position.keys).toHaveLength(2);
+    expect(grown.transform.rect).not.toBeNull();
+    const after = targetsOf(state.timeline, at).find((t) => t.clipId === pp.id)!;
+    // The corner that was grabbed is where the pointer went.
+    expect(after.quad[2].x).toBeCloseTo(to.x, 0);
+    expect(after.quad[2].y).toBeCloseTo(to.y, 0);
+  });
+
+  it('reads the pointer along the sides of a scaled and turned box', () => {
+    const timeline = newTimeline(undefined, FACTS);
+    const pp = clipOf(timeline, 'pp');
+    pp.transform.scale.value = 2;
+    pp.transform.rotation.value = 90;
+    const targets = targetsOf(timeline);
+    const corner = targets.find((t) => t.clipId === pp.id)!.quad[2];
+    const session = sizeClip(targets, pp.id, T, corner)!;
+    // Turned a quarter and doubled: a pointer move of 20 px to the right is 10 px against the
+    // box's own height direction (it points left now), and none along its width.
+    const drag = (
+      session.edit({ x: corner.x + 20, y: corner.y }, false).edit as Extract<
+        TimelineEdit,
+        { op: 'monitorDrag' }
+      >
+    ).drag as { delta: [number, number] };
+    expect(drag.delta[0]).toBeCloseTo(0, 6);
+    expect(drag.delta[1]).toBeCloseTo(-10, 6);
+  });
+
+  it('snaps the sized corner to the frame’s edge unless snapping is off', () => {
+    const timeline = newTimeline(undefined, FACTS);
+    const pp = clipOf(timeline, 'pp');
+    const targets = targetsOf(timeline);
+    const corner = targets.find((t) => t.clipId === pp.id)!.quad[2];
+    const session = sizeClip(targets, pp.id, T, corner)!;
+    // 5 px short of the frame's right edge (x = 1920): the corner goes there.
+    const pointer = { x: 1915, y: corner.y };
+    const snapped = session.edit(pointer, true);
+    expect(snapped.guides).toContainEqual({ axis: 'x', at: 1920 });
+    const free = session.edit(pointer, false);
+    expect(free.guides).toEqual([]);
+    const dx = (e: { edit: TimelineEdit }) =>
+      (e.edit as Extract<TimelineEdit, { op: 'monitorDrag' }>).drag as { delta: [number, number] };
+    expect(dx(snapped).delta[0]).toBeCloseTo(1920 - corner.x, 1);
+    expect(dx(free).delta[0]).toBeCloseTo(1915 - corner.x, 1);
+  });
+
+  it('has no size for a layer that is not an element', () => {
+    const timeline = newTimeline(undefined, FACTS);
+    const play = targetsOf(timeline).find((t) => t.kind !== 'element')!;
+    expect(sizeClip(targetsOf(timeline), play.clipId, T, { x: 0, y: 0 })).toBeNull();
+  });
+
   it('leaves a locked clip where it is and moves the rest', () => {
     const timeline = newTimeline(undefined, FACTS);
     const pp = clipOf(timeline, 'pp');
@@ -174,7 +246,7 @@ describe('a drag of clips as edits of the time line', () => {
     const state = newState(project(timeline));
     const targets = targetsOf(timeline);
     const session = moveClips(targets, [pp.id, keys.id], T, { x: 0, y: 0 })!;
-    expect(session.label).toBe('Move 2 items');
+    expect(session.label).toBe('Position of 2 items');
     expect(state.previewEdit(session.edit({ x: 30, y: 10 }, false).edit).ok).toBe(true);
     expect(clipOf(state.timeline, 'pp').transform.position.value).toEqual([30, 10]);
     expect(clipOf(state.timeline, 'keys').transform.position.value).toEqual([0, 0]);

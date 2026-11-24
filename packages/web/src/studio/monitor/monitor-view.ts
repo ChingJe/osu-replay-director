@@ -54,7 +54,16 @@ function quadOfRect(rect: Readonly<LayoutRect>): Quad {
   ];
 }
 
-function handles(): HTMLElement[] {
+/** The corner handles that scale; an element's one handle sizes its box (`data-handle="size"`). */
+function handles(sizing = false): HTMLElement[] {
+  if (sizing) {
+    return [
+      el('i', {
+        class: 'studio-sel__handle studio-sel__handle--se',
+        attrs: { 'data-handle': 'size' },
+      }),
+    ];
+  }
   return CORNERS.map((corner) =>
     el('i', {
       class: `studio-sel__handle studio-sel__handle--${corner}`,
@@ -266,7 +275,9 @@ export class MonitorView {
                 ...(many ? {} : { 'data-box': 'single' }),
               },
             },
-            many ? [] : [el('span', { class: 'studio-sel__tag' }), ...handles()],
+            many
+              ? []
+              : [el('span', { class: 'studio-sel__tag' }), ...handles(item.kind === 'element')],
           ),
         (node) => {
           node.dataset.locked = String(item.locked);

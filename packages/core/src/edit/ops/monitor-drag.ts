@@ -9,7 +9,7 @@ import { numberAt, vec2At } from '../keyframes.ts';
 import { TRANSFORM_LIMITS } from '../limits.ts';
 import { boxOf } from './drawn-box.ts';
 import { sizeClip } from './transform.ts';
-import { endOf, listed, placeOf, quoted, refuse, snap, touch } from './draft.ts';
+import { clipName, endOf, listed, placeOf, quoted, refuse, snap, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import { writeValue } from './keys.ts';
 import type { Outcome } from './outcome.ts';
@@ -94,9 +94,10 @@ export function monitorDrag(
     dragged.push({ clip, rel: at - clip.start });
   }
   for (const entry of dragged) dragClip(draft, entry, edit.drag);
-  const what = free.length === 1 ? quoted(placeOf(draft, free[0]!).clip) : `${free.length} clips`;
+  const what =
+    free.length === 1 ? clipName(placeOf(draft, free[0]!).clip) : `${free.length} clips`;
   return {
-    label: `${{ move: 'Move', scale: 'Scale', size: 'Size' }[edit.drag.kind]} ${what} on the picture`,
+    label: `${{ move: 'Position', scale: 'Scale', size: 'Size' }[edit.drag.kind]} of ${what}`,
     select: free,
   };
 }

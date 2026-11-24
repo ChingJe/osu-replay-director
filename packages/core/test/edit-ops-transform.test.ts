@@ -193,7 +193,7 @@ describe('the size drag', () => {
     const clip = clipOf(result.timeline, 'a') as ElementClip;
     expect(clip.transform.rect).toEqual({ x: 100, y: 100, width: 360, height: 150 });
     expect(clip.transform.position.keys).toEqual([]);
-    expect(result.label).toBe('Size ‘Text’ on the picture');
+    expect(result.label).toBe('Size of Text');
   });
 
   it('keeps the proportions along the diagonal when the type or style needs it', () => {

@@ -326,7 +326,7 @@ describe('drag on the monitor', () => {
     const result = ok(scenario(), drag(['e1', 'g1'], { kind: 'move', delta: [30, -10] }, 6000));
     expect(positionOf(result.timeline, 'e1').value).toEqual([30, -10]);
     expect(positionOf(result.timeline, 'g1').value).toEqual([30, -10]);
-    expect(result.label).toBe('Move 2 clips on the picture');
+    expect(result.label).toBe('Position of 2 clips');
   });
 
   it('moves a keyed position by a key at the time', () => {

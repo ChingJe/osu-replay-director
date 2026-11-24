@@ -1,7 +1,7 @@
 /**
  * The pointer on the studio's monitor: a press picks the front-most clip under it (again on the
  * same spot, the next one down) and starts to move it, Ctrl adds or removes one, a press on the
- * shared box of several moves them together, a corner scales, a right-click lists everything under
+ * shared box of several moves them together, a corner scales (an element's bottom-right handle sizes its box), a right-click lists everything under
  * the pointer, and with no button down the pointer outlines what a press would pick. A drag is a
  * preview of the studio's state while the pointer is down and one step of its history when it is
  * released; Esc takes it back (`cancel`).
@@ -12,7 +12,7 @@ import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { Corner } from './monitor-gesture.ts';
 import { chooseHit, grabbedHit, hitsAt } from './monitor-pick.ts';
 import type { LastPick, PickSurface, PickTarget, Point } from './monitor-pick.ts';
-import { moveClips, scaleClips } from './monitor-sessions.ts';
+import { moveClips, scaleClips, sizeClip } from './monitor-sessions.ts';
 import type { DragSession } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -158,7 +158,9 @@ export class MonitorInput {
     view.frame.focus({ preventScroll: true });
     this.stopHover();
     const node = event.target as HTMLElement;
-    const handle = node.closest<HTMLElement>('[data-handle]')?.dataset.handle as Corner | undefined;
+    const grabbed = node.closest<HTMLElement>('[data-handle]')?.dataset.handle;
+    const sizing = grabbed === 'size';
+    const handle = sizing ? undefined : (grabbed as Corner | undefined);
     const owner = node.closest<HTMLElement>('[data-box]')?.dataset.box;
     const from = view.point(event);
     const ctrl = event.ctrlKey;
@@ -172,6 +174,10 @@ export class MonitorInput {
           : scaleClips(targets, selected, at, handle, from);
       // A press in the shared box that moves nothing picks what is under it.
       this.begin(event, session, () => this.pickOnly(from));
+      return;
+    }
+    if (owner === 'single' && sizing) {
+      this.begin(event, sizeClip(targets, selected[0]!, at, from), null);
       return;
     }
     if (owner === 'single' && handle !== undefined) {
