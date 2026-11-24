@@ -99,7 +99,7 @@
   color: var(--color-text);
   font-weight: var(--weight-semibold);
 }
-.studio-modified {
+.studio-modified-badge {
   margin-left: var(--space-1-5);
   padding: 1px 5px;
   border: 1px solid var(--color-border);

@@ -546,11 +546,11 @@ describe('the thumbnail workspace', () => {
     await page.press(TITLE, 'Tab');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector(
-      `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"] .studio-modified`,
+      `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"] .studio-modified-badge`,
     );
     await page.click(`[data-layout-preset="layoutPreset:${stored.id}"]`);
     await page.waitForSelector(
-      `[data-layout-preset="layoutPreset:${stored.id}"] .studio-modified`,
+      `[data-layout-preset="layoutPreset:${stored.id}"] .studio-modified-badge`,
       {
         state: 'detached',
       },

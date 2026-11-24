@@ -318,7 +318,7 @@ export class Studio {
       el('b', { text: preset ?? 'Default' }),
     );
     if (modified) {
-      this.status.append(el('span', { class: 'studio-modified', text: 'Modified' }));
+      this.status.append(el('span', { class: 'studio-modified-badge', text: 'Modified' }));
     }
     this.toolbar.update();
   }

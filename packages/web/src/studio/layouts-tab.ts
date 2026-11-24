@@ -233,7 +233,7 @@ export class LayoutsTab {
             el('span', { class: 'studio-layout-preset__name' }, [
               name,
               current && modified
-                ? el('span', { class: 'studio-modified', text: 'Modified' })
+                ? el('span', { class: 'studio-modified-badge', text: 'Modified' })
                 : null,
             ]),
             description === ''
