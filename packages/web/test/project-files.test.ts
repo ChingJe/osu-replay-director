@@ -1125,6 +1125,43 @@ describe('a project host', () => {
       expect(stored([...files.values()][0])).toEqual(LOUDNESS);
     });
 
+    it('is written when it arrives during the first write and an edit follows before that write ends', async () => {
+      const { state, files, calls } = page();
+      let open!: () => void;
+      state.saveGate = new Promise<void>((resolve) => (open = resolve));
+      const projects = host();
+      await projects.ready();
+      projects.attach(FACTS, context, SKIN_LOOK);
+      projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+      const flushing = flushProjects();
+      await vi.waitFor(() => expect(saves(calls)).toHaveLength(1));
+      projects.state!.setLoudness(LOUDNESS);
+      projects.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
+      state.saveGate = null;
+      open();
+      await flushing;
+      await flushProjects();
+      await flushProjects();
+      expect(stored([...files.values()][0])).toEqual(LOUDNESS);
+      // The edit's write already carried the measure: nothing is written again for it.
+      expect(saves(calls)).toHaveLength(2);
+    });
+
+    it('is written when the first write fails and a later one succeeds', async () => {
+      const { state, files } = page();
+      const projects = host();
+      await projects.ready();
+      projects.attach(FACTS, context, SKIN_LOOK);
+      state.fail = true;
+      projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
+      await flushProjects();
+      projects.state!.setLoudness(LOUDNESS);
+      state.fail = false;
+      await flushProjects();
+      await flushProjects();
+      expect(stored([...files.values()][0])).toEqual(LOUDNESS);
+    });
+
     it('causes no write when the project has no file and nothing is waiting', async () => {
       const { calls } = page();
       const projects = host();
