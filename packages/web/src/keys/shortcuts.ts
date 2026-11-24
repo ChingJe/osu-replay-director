@@ -473,12 +473,12 @@ const nudge = (dx: number, dy: number): StudioAction => ({ type: 'nudge', dx, dy
  */
 export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
   screen: 'player',
-  title: 'Studio',
+  title: 'Edit video',
   rows: [
     {
       id: 'player.studio',
       bindings: [bind(key('KeyE'), { type: 'toggle' })],
-      text: 'Studio on / off (back to the player view)',
+      text: 'Edit video on / off (back to the player view)',
     },
     {
       bindings: [

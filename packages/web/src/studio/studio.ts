@@ -1,5 +1,5 @@
 /**
- * The studio: the player's second state (E, or the "Studio" button), one screen with the
+ * The studio: the player's second state (E, or the "Edit video" button), one screen with the
  * player. Around the picture, which becomes the monitor (the video itself, drawn from its frame
  * plan and played with its mix by the preview: see `studio-preview.ts`), it puts the library
  * (layouts, elements, layers) at the left, the inspector at the right and the timeline below; the
@@ -181,7 +181,7 @@ export class Studio {
     screen.toggleAttribute('data-studio', this.open);
     setStudioOpen(this.open);
     this.button.setAttribute('aria-pressed', String(this.open));
-    this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Studio';
+    this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Edit video';
     if (!this.open) {
       this.layout.restore();
       this.workspaces.show('video');

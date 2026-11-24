@@ -1,7 +1,7 @@
 # Studio
 
 The studio is where a play becomes a video. It opens around the player: press `E`, or choose the
-**Studio** button in the player's top bar. `E` again, or **Player view**, closes it.
+**Edit video** button in the player's bottom-right controls. `E` again, or **Player view**, closes it.
 
 What the studio shows is what the video will be. The monitor draws the picture exactly as the
 export draws it.
@@ -19,8 +19,8 @@ export draws it.
   is described in [Export](/guide/export#thumbnail).
 
 The studio keeps its work for each replay (or each difficulty played by Auto). A new one starts from
-the look you used last. **Export video…** exports the project as it is: the monitor shows exactly
-that, whatever the player's **Hide UI** (`H`) is set to.
+the look you used last. The film icon in the top bar (**Export video…**) exports the project as it
+is: the monitor shows exactly that, whatever the player's **Hide UI** (`H`) is set to.
 
 ### Skin & gameplay
 

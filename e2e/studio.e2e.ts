@@ -79,12 +79,12 @@ function clipOfType(timeline: EditTimeline, type: ElementClip['type']): ElementC
   return found;
 }
 
-/** Whether the status line marks the project as edited from its layout preset. */
-const markedEdited = (): Promise<boolean> =>
+/** Whether the status line marks the project as modified from its layout preset. */
+const markedModified = (): Promise<boolean> =>
   page.locator('[data-studio="status"] .studio-modified-badge').isVisible();
 
 /** What differs between the built-in preset `id` and the project (for a failure message). */
-async function whyEdited(project: { timeline: EditTimeline }, id: string): Promise<string> {
+async function whyModified(project: { timeline: EditTimeline }, id: string): Promise<string> {
   const prefs = (await effectivePrefs(page)) as never as Prefs;
   const skins = await invoke(page, 'library.listSkins', {});
   const full = (await lastProject(page)).project as never as Parameters<
@@ -311,7 +311,7 @@ describe('the studio', () => {
     await page.waitForSelector('[data-layout-preset="builtin:no-hud"][aria-pressed="true"]');
     let project = await savedProject();
     expect(project.layoutPresetId).toBe('builtin:no-hud');
-    expect(await markedEdited(), await whyEdited(project, 'builtin:no-hud')).toBe(false);
+    expect(await markedModified(), await whyModified(project, 'builtin:no-hud')).toBe(false);
     expect(elementClipsOf(project.timeline).some((clip) => clip.type === 'leaderboard')).toBe(
       false,
     );

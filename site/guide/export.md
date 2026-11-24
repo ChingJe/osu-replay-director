@@ -6,7 +6,7 @@ uploaded: the app writes files on your computer.
 ## Export a video
 
 1. Open the play in the [player](/guide/player) or the [studio](/guide/studio).
-2. Choose **Export video…** in the top bar, or press Ctrl+E.
+2. Choose the film icon in the top bar (its tooltip reads **Export video…**), or press Ctrl+E.
 3. Check the settings in the **Export video** dialog, then choose **Export**.
 
 <Shot name="export-dialog" caption="The Export video dialog" />

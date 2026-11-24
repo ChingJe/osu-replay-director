@@ -132,7 +132,7 @@ function studioButton(toggle: () => void): HTMLButtonElement {
         'data-tip-shortcut': 'player.studio',
       },
     },
-    [icon('layout-grid', 'sm'), el('span', { text: 'Studio' })],
+    [icon('scissors', 'sm'), el('span', { text: 'Edit video' })],
   );
   button.addEventListener('click', toggle);
   return button;

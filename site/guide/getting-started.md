@@ -58,10 +58,15 @@ A few features ask the osu! website: the online leaderboard of a beatmap, downlo
 a score link, and looking up the beatmap of a replay. They need an osu! API client of your own. The
 app works without it.
 
-1. On the osu! website, open your account settings and, under OAuth, create a new application.
-   Any name works, and the callback URL can stay empty.
-2. In the app, open **Settings → osu! API** and choose **Connect to the osu! API**.
-3. Paste the application's client id and client secret, then test the connection.
+In the app, open **Settings → osu! API**. Under **Connect to the osu! API** a three-step wizard
+walks through it:
+
+1. **Create an OAuth application**: on the osu! website, open **Account settings → OAuth** (the
+   wizard has a button that opens it) and choose **New OAuth Application**. Any name works, and the
+   callback URL can stay empty; if the website asks for one, the wizard shows the address to enter.
+   Then choose **I've created it — next**.
+2. **Paste the client id and secret**: enter the application's **Client ID** and **Client Secret**.
+3. **Test**: choose **Test connection**. The credentials are saved only when the test works.
 
 The secret is stored with your system's keychain, never in a plain file. The app sends at most 30
 requests a minute and keeps the answers, so the website is not asked twice. See

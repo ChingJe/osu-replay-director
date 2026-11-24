@@ -72,5 +72,5 @@ every object stays a 300.
 
 ## Next
 
-The **Studio** button in the top bar opens the studio around the picture. **Export video…** exports
-the video as it is; see [Export](/guide/export).
+The **Edit video** button at the bottom right opens the studio around the picture. The film icon in
+the top bar (tooltip **Export video…**) exports the video as it is; see [Export](/guide/export).
