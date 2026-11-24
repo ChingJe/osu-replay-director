@@ -1,11 +1,12 @@
 /** The pure parts of the manual site's publishing command (`scripts/site-publish.mjs`). */
 import { describe, expect, it } from 'vitest';
 
-const { parseArgs, picturesRefusal, dryRunReport } = (await import(
+const { parseArgs, picturesRefusal, dryRunReport, identityRefusal } = (await import(
   new URL('../../../scripts/site-publish.mjs', import.meta.url).href
 )) as {
   parseArgs: (argv: string[]) => { push: boolean } | { error: string };
   picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
+  identityRefusal: (identity: { name: string; email: string }) => string | null;
   dryRunReport: (distDir: string, remoteUrl: string) => string[];
 };
 
@@ -40,5 +41,13 @@ describe('site publish command', () => {
     expect(text).toContain('gh-pages');
     expect(text).toContain('https://example.test/r.git');
     expect(text).toContain('Dry run');
+  });
+
+  it('publishes only under a name and an anonymous GitHub address', () => {
+    const ok = { name: 'Someone', email: '1+Someone@users.noreply.github.com' };
+    expect(identityRefusal(ok)).toBeNull();
+    expect(identityRefusal({ ...ok, email: 'real.person@example.com' })).toContain('user.email');
+    expect(identityRefusal({ ...ok, email: '' })).toContain('unset');
+    expect(identityRefusal({ ...ok, name: ' ' })).toContain('user.name');
   });
 });

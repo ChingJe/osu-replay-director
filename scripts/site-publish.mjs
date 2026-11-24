@@ -52,6 +52,25 @@ export function dryRunReport(distDir, remoteUrl) {
   ];
 }
 
+/**
+ * Why the commit identity may not be published, or null when it may. The pushed commit is public,
+ * so the email must be GitHub's anonymous one.
+ * @param {{ name: string, email: string }} identity the configured `user.name` and `user.email`
+ * @returns {string | null}
+ */
+export function identityRefusal({ name, email }) {
+  if (name.trim() === '') return 'git config user.name is not set. Set it, then run again.';
+  if (!email.trim().endsWith('@users.noreply.github.com')) {
+    return `git config user.email must be a GitHub anonymous address (ending with @users.noreply.github.com), not "${email.trim() || 'unset'}": the pushed commit is public. Fix it, then run again.`;
+  }
+  return null;
+}
+
+function gitConfig(key) {
+  const result = spawnSync('git', ['config', key], { cwd: root, encoding: 'utf8' });
+  return result.status === 0 ? result.stdout.trim() : '';
+}
+
 function git(args, cwd) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
   if (result.status !== 0) {
@@ -62,8 +81,8 @@ function git(args, cwd) {
 
 /** Commits a copy of the built site in a throwaway repository and force-pushes it. */
 function pushSite(remoteUrl) {
-  const name = git(['config', 'user.name'], root);
-  const email = git(['config', 'user.email'], root);
+  const name = gitConfig('user.name');
+  const email = gitConfig('user.email');
   const work = mkdtempSync(path.join(tmpdir(), 'ord-site-'));
   try {
     cpSync(DIST, work, { recursive: true });
@@ -96,6 +115,16 @@ async function main() {
   if ('error' in args) {
     console.error(args.error);
     return 2;
+  }
+  if (args.push) {
+    const refusal = identityRefusal({
+      name: gitConfig('user.name'),
+      email: gitConfig('user.email'),
+    });
+    if (refusal !== null) {
+      console.error(refusal);
+      return 1;
+    }
   }
   const shots = spawnSync(process.execPath, [path.join(root, 'scripts', 'site-shots.mjs')], {
     cwd: root,
