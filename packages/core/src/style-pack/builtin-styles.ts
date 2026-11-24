@@ -2,8 +2,9 @@
  * The application's own styles (namespace `builtin`). Native styles are drawn by the renderer
  * itself: the skin's HUD (`*.skin`), the playfield, the countdown and the video. Everything else,
  * including the info elements, the scene cards and the thumbnails, is a built-in style pack
- * (`BUILTIN_PACKS`). Layouts and layout presets may name styles this version does not have (made
- * by a newer one); those fall back to their type's default (see `resolveStyle`).
+ * (`BUILTIN_PACKS`). Projects, layout presets and shared files may name styles this version does
+ * not have (made by another version of the application); those fall back to their type's
+ * default (see `resolveStyle`).
  */
 
 import type { ElementType, StyledType } from '../styles/element-types.ts';
