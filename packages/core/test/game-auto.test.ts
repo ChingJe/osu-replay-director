@@ -21,7 +21,7 @@ import { applied } from './mods.ts';
 type Mod = 'NF' | 'HD' | 'DT';
 
 // Max combo reported by rosu-pp-js for each difficulty.
-const REAL_MAP = realMapExpectation('realMapOsz');
+const REAL_MAP = realMapExpectation('realMapOsz', { multiplier: true });
 const DIFFICULTIES = maxCombos(REAL_MAP);
 
 describeWithLocalData('Auto on the local real map (local data)', [LOCAL_FILES.realMapOsz], () => {
@@ -44,7 +44,7 @@ describeWithLocalData('Auto on the local real map (local data)', [LOCAL_FILES.re
     return { beatmap, game, events };
   }
 
-  it.each(REAL_MAP.difficulties.map((d): [string, number] => [d.version, d.difficultyMultiplier!]))(
+  it.each(REAL_MAP.difficulties.map((d): [string, number] => [d.version, d.difficultyMultiplier]))(
     '%s has difficulty multiplier %d',
     (version, multiplier) => {
       expect(stableScoring(createGame(byVersion.get(version)!)).difficultyMultiplier).toBe(

@@ -21,7 +21,7 @@ describeWithLocalData(
   'parseBeatmap: the local real map (local data)',
   [LOCAL_FILES.realMapOsz],
   () => {
-    const expected = realMapExpectation('realMapOsz');
+    const expected = realMapExpectation('realMapOsz', { meta: true, counts: true });
     const byVersion = new Map<string, Beatmap>();
 
     beforeAll(async () => {
@@ -49,10 +49,10 @@ describeWithLocalData(
     it.each(
       expected.difficulties.map((d): [string, number, number, number, number] => [
         d.version,
-        d.total!,
-        d.circles!,
-        d.sliders!,
-        d.spinners!,
+        d.total,
+        d.circles,
+        d.sliders,
+        d.spinners,
       ]),
     )('%s has the expected object counts', (version, total, circles, sliders, spinners) => {
       const beatmap = byVersion.get(version)!;

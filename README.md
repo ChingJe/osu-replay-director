@@ -381,12 +381,11 @@ with the library folder if you want to keep your settings:
 Some tests need real beatmaps, skins or replays, which cannot be committed to
 this repository for copyright reasons. They read them from the folder named by
 `ORD_LOCAL_DATA` (default: a folder named `local` next to the repository
-folder) and are skipped when the files are missing. The real beatmap sets and skin are
-not found by fixed names: `real-data.manifest.json` in that folder lists them
-(see below). Set
-`ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into failures (files marked
-optional in `test-support/local-data.ts` are still skipped). Real-data tests
-that also need the helper then fail without its build as well, unless
+folder) and are skipped when the files are missing. The real beatmap sets and
+skin are not found by fixed names: `real-data.manifest.json` in that folder
+lists them (see below). Set `ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into
+failures (files marked optional in `test-support/local-data.ts` are still
+skipped). Real-data tests that also need the helper then fail without its build as well, unless
 `ORD_ALLOW_MISSING_HELPER=1` is set.
 
 `real-data.manifest.json` names the real files and what the tests expect of
@@ -422,7 +421,8 @@ them; it is never committed. Its shape:
 The keys are `realMapOsz` (a set with several difficulties), `realMapExtraOsz`
 (a second set, optional; only `version` and `maxCombo` are read) and
 `realSkinOsk` (`name` and `author` as in its `skin.ini`). The max combos come
-from osu-tools. Without the manifest the suites that use it are skipped, or
+from osu-tools. List the difficulties easiest first: the last one is used as the
+hardest. Without the manifest the suites that use it are skipped, or
 fail with `ORD_REQUIRE_LOCAL_DATA=1`.
 
 ### Machines without a usable GPU

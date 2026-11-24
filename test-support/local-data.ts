@@ -160,12 +160,12 @@ export interface RealMapDifficulty {
   readonly version: string;
   /** The max combo osu-tools reports. */
   readonly maxCombo: number;
-  /** The hit object counts (only the set the parser test checks). */
-  readonly total?: number;
-  readonly circles?: number;
-  readonly sliders?: number;
-  readonly spinners?: number;
-  readonly difficultyMultiplier?: number;
+  /** The hit object counts and the difficulty multiplier; NaN unless asked for in `need`. */
+  readonly total: number;
+  readonly circles: number;
+  readonly sliders: number;
+  readonly spinners: number;
+  readonly difficultyMultiplier: number;
 }
 
 /** What the tests expect of a real beatmap set (the `maps.<key>` entry of the manifest). */
@@ -173,8 +173,18 @@ export interface RealMapExpectation {
   readonly title: string;
   readonly artist: string;
   readonly previewTime: number;
-  /** In the order of the manifest, easiest first. */
+  /** In the order of the manifest, easiest first; the last one is the hardest. */
   readonly difficulties: readonly RealMapDifficulty[];
+}
+
+/** Which fields of a map entry a suite reads, besides each difficulty's `version` and `maxCombo`. */
+export interface RealMapNeeds {
+  /** `title`, `artist` and `previewTime`. */
+  readonly meta?: boolean;
+  /** Each difficulty's `total`, `circles`, `sliders` and `spinners`. */
+  readonly counts?: boolean;
+  /** Each difficulty's `difficultyMultiplier`. */
+  readonly multiplier?: boolean;
 }
 
 /** What the tests expect of the real skin's `skin.ini` (the `skins.<key>` entry). */
@@ -185,8 +195,8 @@ export interface RealSkinExpectation {
 
 interface RealDataManifest {
   files?: Record<string, { extension?: string; nameIncludes?: string }>;
-  maps?: Record<string, Partial<RealMapExpectation>>;
-  skins?: Record<string, Partial<RealSkinExpectation>>;
+  maps?: Record<string, Record<string, unknown>>;
+  skins?: Record<string, Record<string, unknown>>;
 }
 
 let realDataManifestCache: RealDataManifest | undefined;
@@ -194,15 +204,26 @@ let realDataManifestCache: RealDataManifest | undefined;
 /**
  * `real-data.manifest.json` of the local data folder: how to find the real beatmap sets and
  * skin (`files.<key>`: `extension` and a lower-case `nameIncludes`) and what the tests expect of
- * them (`maps.<key>`, `skins.<key>`). Empty when the manifest is missing, so the suites that
- * need it are skipped (or fail with `ORD_REQUIRE_LOCAL_DATA=1`) instead of the import failing.
+ * them (`maps.<key>`, `skins.<key>`). Empty when the manifest is missing or cannot be parsed
+ * (one line says why), so the suites that need it are skipped, or fail with
+ * `ORD_REQUIRE_LOCAL_DATA=1`, instead of every test file importing this module failing.
  */
 function realDataManifest(): RealDataManifest {
   if (realDataManifestCache === undefined) {
     const file = path.join(LOCAL_DIR, 'real-data.manifest.json');
-    realDataManifestCache = existsSync(file)
-      ? (JSON.parse(readFileSync(file, 'utf8')) as RealDataManifest)
-      : {};
+    realDataManifestCache = {};
+    if (existsSync(file)) {
+      try {
+        const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+          throw new Error('the top level is not an object');
+        }
+        realDataManifestCache = parsed as RealDataManifest;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`Ignoring real-data.manifest.json (${file}): ${reason}`);
+      }
+    }
   }
   return realDataManifestCache;
 }
@@ -215,14 +236,68 @@ function manifestFile(key: string, description: string, optional = false): Local
   return localFile(entry.extension, entry.nameIncludes ?? '', described, optional);
 }
 
-/** The expectations for the real beatmap set `key` (empty difficulties without the manifest). */
-export function realMapExpectation(key: string): RealMapExpectation {
+/** Whether the file `key` is listed in the manifest and present, so its expectations must hold. */
+function manifestFileFound(key: string): boolean {
+  const entry = realDataManifest().files?.[key];
+  return (
+    entry?.extension !== undefined &&
+    findLocalFile(entry.extension, entry.nameIncludes ?? '') !== null
+  );
+}
+
+function expectString(entry: Record<string, unknown>, field: string, where: string): string {
+  const value = entry[field];
+  if (typeof value !== 'string' || value === '') {
+    throw new Error(`real-data.manifest.json: ${where}.${field} must be a non-empty string`);
+  }
+  return value;
+}
+
+function expectNumber(entry: Record<string, unknown>, field: string, where: string): number {
+  const value = entry[field];
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error(`real-data.manifest.json: ${where}.${field} must be a number`);
+  }
+  return value;
+}
+
+/**
+ * The expectations for the real beatmap set `key`. When the set's file is listed and present,
+ * a missing entry, an empty `difficulties` or a missing field in `need` throws, so a damaged
+ * manifest can never leave a suite green with no cases. Without the file the result is empty
+ * (the suite is skipped, or fails for the missing file).
+ */
+export function realMapExpectation(key: string, need: RealMapNeeds = {}): RealMapExpectation {
+  if (!manifestFileFound(key)) {
+    return { title: '', artist: '', previewTime: 0, difficulties: [] };
+  }
+  const where = `maps.${key}`;
   const entry = realDataManifest().maps?.[key];
+  if (entry === undefined) throw new Error(`real-data.manifest.json: ${where} is missing`);
+  const list = entry.difficulties;
+  if (!Array.isArray(list) || list.length === 0) {
+    throw new Error(`real-data.manifest.json: ${where}.difficulties must not be empty`);
+  }
+  const difficulties = list.map((raw: unknown, index): RealMapDifficulty => {
+    const item = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+    const at = `${where}.difficulties[${index}]`;
+    const number = (field: string, wanted: boolean): number =>
+      wanted ? expectNumber(item, field, at) : Number.NaN;
+    return {
+      version: expectString(item, 'version', at),
+      maxCombo: expectNumber(item, 'maxCombo', at),
+      total: number('total', need.counts === true),
+      circles: number('circles', need.counts === true),
+      sliders: number('sliders', need.counts === true),
+      spinners: number('spinners', need.counts === true),
+      difficultyMultiplier: number('difficultyMultiplier', need.multiplier === true),
+    };
+  });
   return {
-    title: entry?.title ?? '',
-    artist: entry?.artist ?? '',
-    previewTime: entry?.previewTime ?? 0,
-    difficulties: entry?.difficulties ?? [],
+    title: need.meta === true ? expectString(entry, 'title', where) : '',
+    artist: need.meta === true ? expectString(entry, 'artist', where) : '',
+    previewTime: need.meta === true ? expectNumber(entry, 'previewTime', where) : 0,
+    difficulties,
   };
 }
 
@@ -231,10 +306,13 @@ export function maxCombos(map: RealMapExpectation): [string, number][] {
   return map.difficulties.map((difficulty) => [difficulty.version, difficulty.maxCombo]);
 }
 
-/** The expectations for the real skin `key`. */
+/** The expectations for the real skin `key`; throws like `realMapExpectation` when damaged. */
 export function realSkinExpectation(key: string): RealSkinExpectation {
+  if (!manifestFileFound(key)) return { name: '', author: '' };
+  const where = `skins.${key}`;
   const entry = realDataManifest().skins?.[key];
-  return { name: entry?.name ?? '', author: entry?.author ?? '' };
+  if (entry === undefined) throw new Error(`real-data.manifest.json: ${where} is missing`);
+  return { name: expectString(entry, 'name', where), author: expectString(entry, 'author', where) };
 }
 
 /**
