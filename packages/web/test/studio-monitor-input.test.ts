@@ -4,6 +4,7 @@
  * does not leave the monitor deaf to the next press.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { elementClipsOf } from '@ord/core/edit';
 import { hitsAt } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface } from '../src/studio/monitor/monitor-pick.ts';
 import { MonitorInput } from '../src/studio/monitor/monitor-input.ts';
@@ -285,6 +286,23 @@ describe('a press on the selection’s own drawing', () => {
     expect(state.dragging).toBe(true);
     expect(state.selected.clips).toEqual([behind]);
     expect(state.selected.clips).not.toContain(front);
+    input.dispose();
+  });
+
+  it('sizes the clip the handle’s box belongs to when a linked sound is selected with it', () => {
+    const { state, frame, input } = setup();
+    const target = targetsOf(state.timeline).find((entry) => entry.kind === 'element')!;
+    // A link is selected whole: the sound comes first and is not on the picture.
+    state.select({ clips: ['a-sound', target.clipId] });
+    frame.parts['[data-handle]'] = { dataset: { handle: 'size' } };
+    frame.parts['[data-box]'] = { dataset: { box: 'single' } };
+    frame.parts['[data-monitor-clip]'] = { dataset: { monitorClip: target.clipId } };
+    const corner = target.quad[2];
+    frame.dispatchEvent(pointer('pointerdown', corner.x, corner.y));
+    frame.dispatchEvent(pointer('pointermove', corner.x + 30, corner.y + 20));
+    expect(state.dragging).toBe(true);
+    const sized = elementClipsOf(state.timeline).find((clip) => clip.id === target.clipId)!;
+    expect(sized.transform.rect).not.toBeNull();
     input.dispose();
   });
 

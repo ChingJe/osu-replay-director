@@ -177,7 +177,10 @@ export class MonitorInput {
       return;
     }
     if (owner === 'single' && sizing) {
-      this.begin(event, sizeClip(targets, selected[0]!, at, from), null);
+      // The box is the picture's clip's: a clip linked to a sound is selected with it, and the
+      // sound is not on the picture.
+      const sized = node.closest<HTMLElement>('[data-monitor-clip]')?.dataset.monitorClip;
+      this.begin(event, sized === undefined ? null : sizeClip(targets, sized, at, from), null);
       return;
     }
     if (owner === 'single' && handle !== undefined) {
