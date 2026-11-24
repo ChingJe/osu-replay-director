@@ -65,21 +65,24 @@ describe('dragging a number field', () => {
   // never do. So this check runs on Linux (a virtual display, where the focus is nobody's) and on
   // Windows only when `ORD_E2E_ALLOW_FOCUS=1` says the machine may be disturbed.
   const mayTakeFocus = process.platform !== 'win32' || process.env.ORD_E2E_ALLOW_FOCUS === '1';
-  it.skipIf(!mayTakeFocus)('locks the pointer on the field while it is dragged, so that the screen edge does not stop it', async () => {
-    await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
-    await page.waitForFunction(() => document.hasFocus());
-    await allowPointerLock(page, true);
-    const { x, y } = await fieldCentre(field('prop-position-x'));
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 30, y, { steps: 5 });
-    await page.waitForFunction(
-      () => document.pointerLockElement?.getAttribute('data-field') === 'prop-position-x',
-    );
-    expect(await field('prop-position-x').getAttribute('data-scrub-locked')).toBe('true');
-    await page.mouse.up();
-    await page.waitForFunction(() => document.pointerLockElement === null);
-  });
+  it.skipIf(!mayTakeFocus)(
+    'locks the pointer on the field while it is dragged, so that the screen edge does not stop it',
+    async () => {
+      await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
+      await page.waitForFunction(() => document.hasFocus());
+      await allowPointerLock(page, true);
+      const { x, y } = await fieldCentre(field('prop-position-x'));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 30, y, { steps: 5 });
+      await page.waitForFunction(
+        () => document.pointerLockElement?.getAttribute('data-field') === 'prop-position-x',
+      );
+      expect(await field('prop-position-x').getAttribute('data-scrub-locked')).toBe('true');
+      await page.mouse.up();
+      await page.waitForFunction(() => document.pointerLockElement === null);
+    },
+  );
 
   it('is one step of the history, and Ctrl+Z puts the value back', async () => {
     const before = (await savedRect()).x;
