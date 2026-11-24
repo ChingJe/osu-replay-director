@@ -515,13 +515,6 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector(`${saveDialog}[open]`);
     await page.fill('[data-field="layout-preset-name"]', 'My channel look');
     await page.click(`${saveDialog} summary`);
-    // The note about replacing a layout preset is meant to be hidden until the name is one that
-    // exists, but its own display setting wins over the `hidden` attribute: hide it as intended.
-    await page.evaluate(() => {
-      for (const note of document.querySelectorAll<HTMLElement>('[data-save-note][hidden]')) {
-        note.style.display = 'none';
-      }
-    });
     await settle([saveDialog]);
     await save('layout-presets-save', { target: page.locator(saveDialog), margin: 16 });
     await page.click(`${saveDialog} [data-action="confirm"]`);

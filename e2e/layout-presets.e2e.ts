@@ -202,12 +202,17 @@ describe('layout presets', () => {
     await page.waitForSelector('[data-studio="modified"]');
     await page.click('[data-studio="save-as-new"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    // An empty name has nothing to replace either.
+    await page.fill('[data-field="layout-preset-name"]', '');
+    expect(await page.isVisible('[data-save-note="replace"]')).toBe(false);
     const confirm = 'dialog[data-dialog="layout-preset-save"] [data-action="confirm"]';
     await page.fill('[data-field="layout-preset-name"]', 'Brand new');
     expect(await page.textContent(confirm)).toBe('Save');
+    expect(await page.isVisible('[data-save-note="replace"]')).toBe(false);
     // A built-in name does not count: nothing of the user's is replaced.
     await page.fill('[data-field="layout-preset-name"]', 'Showcase');
     expect(await page.textContent(confirm)).toBe('Save');
+    expect(await page.isVisible('[data-save-note="replace"]')).toBe(false);
     // The user's own, in other letters and with spaces around it, does.
     await page.fill('[data-field="layout-preset-name"]', '  channel LOOK ');
     expect(await page.textContent(confirm)).toBe('Replace');

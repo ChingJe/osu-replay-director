@@ -122,6 +122,9 @@
   color: var(--color-text-2);
   font-size: var(--text-xs);
 }
+.layout-preset-note[hidden] {
+  display: none;
+}
 .layout-preset-note--warn {
   background: var(--color-warning-soft);
   color: var(--color-warning);
