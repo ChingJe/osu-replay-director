@@ -1,6 +1,6 @@
 /**
- * Where in a project a file of the asset folder is used, in words the export dialog can show: a
- * layout element by its name ("My logo"), a clip of the time line by its track and start ("A2
+ * Where in a project a file of the asset folder is used, in words the export dialog can show: an
+ * element by its name ("My logo"), a clip of the time line by its track and start ("A2
  * Music · 0:10"), the thumbnail and the like by the part they are in. The main process does not
  * know the shape of a project, so this reads it as plain data: every place the hash is written is
  * named after the nearest enclosing object that has a name (or else an id), the file's own name
@@ -10,7 +10,7 @@
 
 import { formatClockTime } from '@ord/core';
 
-/** The parts of a project outside the layout and the time line, by the key they sit under. */
+/** The parts of a project outside the time line, by the key they sit under. */
 const PARTS: Readonly<Record<string, string>> = {
   thumbnail: 'Thumbnail',
   youtube: 'YouTube text',
@@ -34,7 +34,7 @@ function labelOf(record: Record<string, unknown>): string | null {
 interface Context {
   /** What the place is called so far. */
   readonly label: string | null;
-  /** The part of the project: a key of {@link PARTS}, the layout or the time line. */
+  /** The part of the project: a key of {@link PARTS} or the time line. */
   readonly part: string | null;
   /** The name of the track a clip is on. */
   readonly track: string | null;
@@ -72,7 +72,7 @@ export function usesOf(project: unknown, hash: string): string[] {
     }
     for (const [key, child] of Object.entries(record)) {
       const part =
-        context.part === null && (key in PARTS || key === 'layout' || key === 'timeline');
+        context.part === null && (key in PARTS || key === 'timeline');
       walk(child, part ? { ...here, part: key } : here, depth + 1);
     }
   };

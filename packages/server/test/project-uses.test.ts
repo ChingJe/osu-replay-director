@@ -5,9 +5,9 @@ import { usesOf } from '../src/projects/uses.ts';
 const HASH = 'a'.repeat(64);
 
 describe('where a project uses a file', () => {
-  it('names a layout element by its name, or its id when it has none', () => {
+  it('names an element of a part by its name, or its id when it has none', () => {
     const project = {
-      layout: {
+      thumbnail: {
         elements: [
           { id: 'custom-1', name: 'My logo', options: { file: HASH } },
           { id: 'custom-2', name: null, options: { file: HASH } },
@@ -50,7 +50,7 @@ describe('where a project uses a file', () => {
 
   it('tells at most a few places, and survives data nested too deep', () => {
     const many = {
-      layout: { elements: Array.from({ length: 20 }, (_, i) => ({ id: `e${i}`, f: HASH })) },
+      thumbnail: { elements: Array.from({ length: 20 }, (_, i) => ({ id: `e${i}`, f: HASH })) },
     };
     expect(usesOf(many, HASH)).toHaveLength(5);
     let deep: unknown = HASH;
