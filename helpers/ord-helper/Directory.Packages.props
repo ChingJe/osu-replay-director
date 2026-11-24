@@ -7,22 +7,22 @@
   <ItemGroup>
     <PackageVersion Include="Realm" Version="20.1.0" />
     <!-- osu!'s own difficulty and performance calculators (MIT). -->
-    <PackageVersion Include="ppy.osu.Game.Rulesets.Osu" Version="2026.916.0" />
+    <PackageVersion Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1124.0" />
     <!-- Dependencies of ppy.osu.Game that the calculators never use and whose licences do not
          fit this project (official assets under CC BY-NC, BASS and FFmpeg binaries, LGPL and
          split-licence libraries). They are referenced with ExcludeAssets="all" in
          OrdHelper.csproj, so that none of their files is referenced or shipped. Their versions
          are the ones the osu! packages above depend on; update them together. -->
-    <PackageVersion Include="ppy.osu.Game.Resources" Version="2026.909.0" />
-    <PackageVersion Include="ppy.osu.Framework.NativeLibs" Version="2025.806.0-nativelibs" />
-    <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.11" />
+    <PackageVersion Include="ppy.osu.Game.Resources" Version="2026.1112.1" />
+    <PackageVersion Include="ppy.osu.Framework.NativeLibs" Version="2026.1029.0" />
+    <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" />
     <PackageVersion Include="TagLibSharp" Version="2.3.0" />
-    <PackageVersion Include="OpenTabletDriver" Version="0.6.7" />
-    <PackageVersion Include="OpenTabletDriver.Configurations" Version="0.6.7" />
-    <PackageVersion Include="OpenTabletDriver.Native" Version="0.6.7" />
-    <PackageVersion Include="OpenTabletDriver.Plugin" Version="0.6.7" />
-    <PackageVersion Include="FFmpeg.AutoGen" Version="4.3.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.1" />
+    <PackageVersion Include="OpenTabletDriver" Version="0.6.8.1" />
+    <PackageVersion Include="OpenTabletDriver.Configurations" Version="0.6.8.1" />
+    <PackageVersion Include="OpenTabletDriver.Native" Version="0.6.8.1" />
+    <PackageVersion Include="OpenTabletDriver.Plugin" Version="0.6.8.1" />
+    <PackageVersion Include="FFmpeg.AutoGen" Version="9.0.1.1" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
   <!-- Known advisories in dependencies that ppy.osu.Game brings in for its online features and
        image decoding. The helper only decodes .osu files and runs the calculators, which never
