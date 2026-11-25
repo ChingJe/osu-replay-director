@@ -159,7 +159,7 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
   const ruler = await rulerBox(page);
   await page.mouse.click(await xOfTime(page, play.start), ruler.y + ruler.height / 2);
   await page.click('[data-tab="media"]');
-  await addFileThroughPanel(launched, file);
+  await addFileThroughPanel(launched, file, 'copy');
   await putRowOnTimeline(page, path.basename(file));
   const added = await newElementClip(page, known);
   // The clip's panel; its box on the monitor shows only when the playhead is in the clip, which

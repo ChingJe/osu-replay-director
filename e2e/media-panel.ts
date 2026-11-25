@@ -21,9 +21,18 @@ export async function confirmImportPanel(page: Page): Promise<void> {
   await page.waitForSelector(PANEL, { state: 'detached' });
 }
 
-/** Adds `file` through the panel as it offers (copying it into the library). */
-export async function addFileThroughPanel(launched: LaunchedApp, file: string): Promise<void> {
+/**
+ * Adds `file` through the panel as it offers. The panel links a file by default unless it was
+ * changed in the last few seconds (then it may still be being written, so it copies), which makes
+ * the outcome depend on how long the test took to get here; pass `store` to say which one.
+ */
+export async function addFileThroughPanel(
+  launched: LaunchedApp,
+  file: string,
+  store?: 'copy' | 'link',
+): Promise<void> {
   await openImportPanel(launched, [file]);
+  if (store !== undefined) await launched.page.locator(`${PANEL} [data-store="${store}"]`).check();
   await confirmImportPanel(launched.page);
 }
 
