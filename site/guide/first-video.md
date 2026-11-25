@@ -43,7 +43,7 @@ A video starts with the intro cards and ends with the results card. To write onl
 2. Move it to where the video should end and press `O`, or choose **Out**.
 
 The marks show on the ruler of the time line, and **LEN** shows the length between them. **Loop**
-plays that part over and over. The **×** button next to **Out** takes the marks away.
+plays that part over and over. The **Clear** (×) button next to them takes the marks away.
 
 <Shot name="first-video-in-out" caption="The In and Out marks on the timeline" />
 

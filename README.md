@@ -44,7 +44,7 @@ off the main thread, and the settings are remembered.
 
 ## Not supported yet
 
-- Beatmap storyboards and background videos: the parser skips them.
+- Beatmap storyboards: the parser skips them.
 - The judgement of a few lazer fun mods: the replay plays, but its results
   may differ from the game.
 

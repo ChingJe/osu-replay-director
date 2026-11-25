@@ -23,7 +23,7 @@ looks, because the looks change.
 
 - [Style packs](/guide/style-packs): change how an element looks, and make your own looks.
 - [Troubleshooting and FAQ](/guide/troubleshooting)
-- [Privacy](/guide/privacy): what the app stores and the one place it can connect to.
+- [Privacy](/guide/privacy): what the app stores and the connections it can make.
 - [Style pack catalogue](/reference/style-pack-catalogue): the reference for people who write style
   packs.
 

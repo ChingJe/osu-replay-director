@@ -1,7 +1,7 @@
 # Privacy
 
 The app runs on your computer and keeps what it makes there. This page says what is stored, where,
-and the one place it can connect to.
+and the places it can connect to.
 
 ## No telemetry
 
@@ -43,10 +43,14 @@ app does not read the files that hold your account name or login, only what it n
 beatmaps, skins and replays. Importing copies a file into the library folder; the original stays
 where it was.
 
-## The one connection: the osu! website
+## The connections the app can make
 
-The only place the app can connect to is the osu! website (**osu.ppy.sh**, and its image hosts
-**a.ppy.sh** and **assets.ppy.sh**), and only after you set up the osu! API:
+There are two, and each has a switch.
+
+### The osu! website
+
+The app can connect to the osu! website (**osu.ppy.sh**, and its image hosts **a.ppy.sh** and
+**assets.ppy.sh**), and only after you set up the osu! API:
 
 - the online leaderboard of a beatmap,
 - downloading a replay from a score link,
@@ -60,7 +64,14 @@ in the cache folder. The client secret is encrypted with your
 system's key store; it is never written in clear text. **Settings → osu! API** shows whether the
 connection is set up, and **Settings → Privacy** lists the connections the app can make.
 
-Without the osu! API, the app makes no connection at all.
+### GitHub: the update check
+
+When the app starts, at most once a day, it asks **api.github.com** for the newest release of this
+project and tells you when a newer version exists. Nothing is downloaded or installed, and GitHub
+sees your IP address as any website does. Turn it off with **Check for updates** in
+[Settings → General](/guide/settings#general).
+
+With the osu! API not set up and **Check for updates** off, the app makes no connection at all.
 
 ## Links that open in your browser
 

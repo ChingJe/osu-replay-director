@@ -80,9 +80,12 @@ The same export runs without opening the app's windows:
 osu-replay-director --export [options] <input>...
 ```
 
-Each input is a `.osr` replay or a job file saved with **Save job file…**. `--help` lists the options:
-`--out`, `--name`, `--encoder`, `--codec`, `--resolution`, `--fps`, `--quality`, `--motion-blur`,
-`--layout-preset` and `--json`. With `--layout-preset <file or name>`, every replay in a batch is
+Each input is a `.osr` replay or a job file saved with **Save job file…**. A replay is exported with
+the settings saved in the application (its skin, volumes and export settings, as the export dialog
+would start from); its beatmap must be in the library. A job file keeps its own settings. `--help`
+lists the options: `--out`, `--name`, `--encoder`, `--codec`, `--ffmpeg-encoder`, `--resolution`,
+`--fps`, `--quality`, `--motion-blur`, `--layout-preset` and `--json`. On Linux without a display,
+run the command under `xvfb-run`. With `--layout-preset <file or name>`, every replay in a batch is
 exported in that layout preset's look.
 
 ## Thumbnail

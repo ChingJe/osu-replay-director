@@ -41,7 +41,7 @@
     "settings-api": "guide/getting-started#the-osu-api-optional",
     "settings-api-status": "guide/getting-started#the-osu-api-optional",
     "settings-disk-usage": "guide/privacy#what-is-stored-and-where",
-    "settings-general": "guide/privacy#what-is-stored-and-where",
+    "settings-general": "guide/settings#general",
     "settings-media-link": "guide/media#where-a-file-is-kept",
     "settings-media-sounds": "guide/media#the-sound-of-a-video",
     "settings-media-quality": "guide/media#add-a-file",

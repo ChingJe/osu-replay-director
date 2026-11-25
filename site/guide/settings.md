@@ -2,7 +2,7 @@
 
 Choose the gear button in the library or the player to open the settings. The categories are on the
 left; type in the search box (`/` jumps to it) to find a row in every category at once. A change
-applies at once and is remembered: there is no Save button. **✕** or Esc goes back to where you were.
+applies at once and is remembered: there is no Save button. **Close** (✕) or Esc goes back to where you were.
 
 <Shot name="settings-window" caption="Settings, the Playback category" />
 
@@ -17,7 +17,10 @@ it does and what it starts as.
 | **Library folder**    | Where imported beatmaps, skins and replays are kept. **Open folder** shows it.                                                                  |         |
 | **Cache folder**      | Where the app keeps what it can make again: the osu! API cache and temporary export files.                                                      |         |
 | **Log files**         | Where errors and warnings are written. Attach them to a bug report; they stay on this computer.                                                 |         |
-| **Check for updates** | Looks at the project's GitHub releases page when the app starts, at most once a day, and tells you about a newer version. Nothing is installed. | On      |
+| **Check for updates** | Looks at the project's GitHub releases page when the app starts, at most once a day, and tells you about a newer version. Nothing is installed. **Check now** asks at once; a notice then offers **Open the release page**. | On      |
+
+The **Settings file** row, which exports and imports the settings that go with you, is under
+[Library](#library).
 
 ## osu! folders
 
@@ -28,6 +31,8 @@ it does and what it starts as.
 | **Read-only access** | The app only reads these folders. It never writes, moves or deletes anything in them. |
 
 Both are found on their own; see [Getting started](/guide/getting-started#how-the-app-finds-osu).
+**Detect automatically** looks again, **Rescan** reads the folder again, and **Don't read** leaves it
+out. For stable, **Choose…** next to the Songs row picks a Songs folder kept elsewhere.
 
 ## Library
 
@@ -72,6 +77,8 @@ The look of the interface. Videos are not affected.
 | **Detail panel**            | Which side of the library the selected set's panel is on.                    | Left      |
 | **Curved banner list**      | Banners curve like a carousel.                                               | On        |
 | **Background blur and dim** | The selected beatmap's picture behind the library; each theme keeps its own. | Per theme |
+
+**Use the theme's layout** next to **Theme** sets the list style, detail panel and curved list to what the theme was made with.
 
 ## Playback
 
@@ -131,8 +138,8 @@ The last two trade speed for memory; the numbers measured are in [Export](/guide
 ## Keyboard shortcuts
 
 Click a key, then press the new one; Esc cancels. Only shortcuts of a single key can be changed.
-**Reset** gives one its default back and **Reset all** every one. A key that already does something on
-the same screen can be swapped with it. See [Time line](/guide/timeline#cut-and-trim) for the key sets.
+**Reset** gives one its default back and **Reset all to defaults** every one. A key that already does
+something on the same screen is offered as **Swap**, **Use for both** or **Cancel**. See [Time line](/guide/timeline#cut-and-trim) for the key sets.
 
 ## Privacy
 
