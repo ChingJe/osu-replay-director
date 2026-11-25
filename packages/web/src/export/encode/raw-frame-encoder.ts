@@ -131,10 +131,12 @@ export function createRawFrameEncoder(
     profiler.sendStarted(bytes.byteLength);
     const sentAt = performance.now();
     // The synchronous part of the call (handing the bytes over) is its `handover`.
-    const sending = profiler.time('handover', () => sink.writeFrames(bytes), index).finally(() => {
-      profiler.sendEnded();
-      profiler.record(index, 'rtt', performance.now() - sentAt);
-    });
+    const sending = profiler
+      .time('handover', () => sink.writeFrames(bytes), index)
+      .finally(() => {
+        profiler.sendEnded();
+        profiler.record(index, 'rtt', performance.now() - sentAt);
+      });
     const settled: Promise<void> = sending
       .then(
         // The sink gives the bytes back once it is done with them: the buffer is used again.

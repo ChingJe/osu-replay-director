@@ -165,7 +165,9 @@ describe('scenes', () => {
     );
     await save(
       'player-card-720p',
-      await scene(settledShot('playerCard', { online: true, failed: false, width: 1280, height: 720 })),
+      await scene(
+        settledShot('playerCard', { online: true, failed: false, width: 1280, height: 720 }),
+      ),
     );
     await save(
       'player-card-no-background',

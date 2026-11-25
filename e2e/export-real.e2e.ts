@@ -197,7 +197,9 @@ describeWithLocalData(
           );
           await check(item, 'ffmpeg', [6]);
           // The frames were packed as YUV on the GPU (rgba is only the fallback).
-          expect(render.log).toContainEqual(expect.stringContaining('ffmpeg encoder: frames as yuv420p,'));
+          expect(render.log).toContainEqual(
+            expect.stringContaining('ffmpeg encoder: frames as yuv420p,'),
+          );
           // The same job, another encoder: the same pictures, pixel for pixel, in every frame.
           const drawn = await drawnFrameHashes(page, item);
           expect(builtInDrawn.length).toBe(item.progress?.frames);
@@ -235,11 +237,15 @@ describeWithLocalData(
           render.log.splice(0);
           await forceRgba(true);
           const viaRgba = await runExport(page, short('route-rgba'));
-          expect(render.log).toContainEqual(expect.stringContaining('ffmpeg encoder: frames as rgba,'));
+          expect(render.log).toContainEqual(
+            expect.stringContaining('ffmpeg encoder: frames as rgba,'),
+          );
           render.log.splice(0);
           await forceRgba(false);
           const viaYuv = await runExport(page, short('route-yuv'));
-          expect(render.log).toContainEqual(expect.stringContaining('ffmpeg encoder: frames as yuv420p,'));
+          expect(render.log).toContainEqual(
+            expect.stringContaining('ffmpeg encoder: frames as yuv420p,'),
+          );
           expect(viaRgba.error).toBeNull();
           expect(viaYuv.error).toBeNull();
           // Every decoded frame of the one against the other: the same picture to within the
