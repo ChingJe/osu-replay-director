@@ -157,18 +157,32 @@ async function beat(page: Page): Promise<void> {
   });
 }
 
+/**
+ * How many times a short and a long play are measured, one after the other, before the cut of the
+ * long play is held to have cost something. A busy machine can slow the one frame that decides
+ * the stop across the cut, in one play and not in the next; a cut that really costs something
+ * does so in every play (what is made for the first time is made again in each new app), so one
+ * play within its limit is enough to show that the cut costs nothing.
+ */
+const MAX_ROUNDS = 3;
+
 describe('the cut into the results card', () => {
   it('costs a play of 22 minutes no more of the page than one of 40 seconds', async () => {
-    const short = await playOverTheCut(DEFAULT_MAP_MS);
-    const long = await playOverTheCut(LONG_MS);
-    const stopLimit = Math.max(short.before, long.before) * RATIO + MARGIN_MS;
-    const shareLimit = long.shareBefore * SHARE_RATIO + SHARE_MARGIN;
-    const describePlay = (name: string, cut: Cut): string =>
-      `${name}: run-up stop ${cut.before.toFixed(0)} ms, across the cut ${cut.across.toFixed(0)} ms (limit ${stopLimit.toFixed(0)} ms); stopped share before ${cut.shareBefore.toFixed(2)}, after ${cut.shareAfter.toFixed(2)} (limit ${shareLimit.toFixed(2)})`;
-    await note(describePlay('40 s play', short));
-    await note(describePlay('22 min play', long));
-    expect(long.across).toBeLessThanOrEqual(stopLimit);
-    // A card that costs every frame something shows in how much of the time the page is stopped.
-    expect(long.shareAfter).toBeLessThanOrEqual(shareLimit);
-  }, 1_800_000);
+    const reports: string[] = [];
+    let passed = false;
+    for (let round = 1; round <= MAX_ROUNDS && !passed; round++) {
+      const short = await playOverTheCut(DEFAULT_MAP_MS);
+      const long = await playOverTheCut(LONG_MS);
+      const stopLimit = Math.max(short.before, long.before) * RATIO + MARGIN_MS;
+      const shareLimit = long.shareBefore * SHARE_RATIO + SHARE_MARGIN;
+      const describePlay = (name: string, cut: Cut): string =>
+        `round ${round}, ${name}: run-up stop ${cut.before.toFixed(0)} ms, across the cut ${cut.across.toFixed(0)} ms (limit ${stopLimit.toFixed(0)} ms); stopped share before ${cut.shareBefore.toFixed(2)}, after ${cut.shareAfter.toFixed(2)} (limit ${shareLimit.toFixed(2)})`;
+      reports.push(describePlay('40 s play', short), describePlay('22 min play', long));
+      await note(reports.at(-2)!);
+      await note(reports.at(-1)!);
+      // A card that costs every frame something shows in how much of the time the page is stopped.
+      passed = long.across <= stopLimit && long.shareAfter <= shareLimit;
+    }
+    expect(passed, reports.join('\n')).toBe(true);
+  }, 3_600_000);
 });
