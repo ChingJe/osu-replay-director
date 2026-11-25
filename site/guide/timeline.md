@@ -73,6 +73,9 @@ Clips and the playhead snap to the edges of other clips, to the playhead and to 
   their links.
 - **Group** puts the selected tracks in a folder row that you can collapse. **Ungroup** takes them out.
   Right-click a group to rename, collapse or delete it.
+- A video placed without its sound can get it later: right-click the video clip and choose **Add the
+  video's sound**. The item is greyed out when the video already has its sound, or when the file has
+  no sound track.
 
 ## Hide a track
 
