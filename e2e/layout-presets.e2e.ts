@@ -27,6 +27,7 @@ import { clickTrackWav } from './synthetic-map.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { saveShot } from './shots.ts';
 import { layoutPresetNamed } from './saved.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -417,7 +418,7 @@ describe('layout presets', () => {
     // The playback loads again (a layout preset's settings), then the export has the layout preset's look.
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await page.click('[data-tab="layouts"]');
-    await page.locator('[data-studio="import-layout-preset"]').scrollIntoViewIfNeeded();
+    await settledBox(page.locator('[data-studio="import-layout-preset"]'));
     await shot('layout-presets-mine');
     const job = await exportedJob();
     const savedClips = imported.layoutPreset.parts.tracks!.video.flatMap((track) =>
@@ -486,7 +487,7 @@ describe('layout presets', () => {
     await writeFile(file, makeZip([{ name: '../layout-preset.json', data: '{}' }]));
     await page.click('[data-tab="layouts"]');
     await pickUpFiles(page, [file]);
-    const box = (await page.locator('[data-studio="library"]').boundingBox())!;
+    const box = await settledBox(page.locator('[data-studio="library"]'));
     await dragOver(page, { x: box.x + box.width / 2, y: box.y + 40 });
     await page.waitForSelector('.studio-lib[data-drop-target]');
     expect(await page.textContent('[data-studio="drop-tip"]')).toBe('Import layout preset');

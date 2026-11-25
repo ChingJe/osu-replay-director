@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osuFile } from '../test-support/osu-file.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
@@ -108,9 +108,8 @@ describe('elements seen only at times', () => {
     const before = await savedTimeline(page);
     const skip = clipsOf(before, 'skip')[0]!;
     const node = page.locator(`[data-clip="${skip.id}"]`);
-    await node.scrollIntoViewIfNeeded();
-    const box = (await node.boundingBox())!;
-    const edge = (await node.locator('[data-edge="end"]').boundingBox())!;
+    const box = await settledBox(node);
+    const edge = await settledBox(node.locator('[data-edge="end"]'));
     // Stretch the end edge to the right: the clip now covers time the game never shows a skip in.
     await page.mouse.move(edge.x + edge.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -122,8 +121,8 @@ describe('elements seen only at times', () => {
     const dimmed = node.locator('[data-unseen]');
     await dimmed.first().waitFor();
     expect(await dimmed.count()).toBe(1);
-    const clipBox = (await node.boundingBox())!;
-    const dimBox = (await dimmed.first().boundingBox())!;
+    const clipBox = await settledBox(node);
+    const dimBox = await settledBox(dimmed.first());
     // The dimmed part starts where the old clip ended and runs to the clip's new end.
     expect(dimBox.x - clipBox.x).toBeGreaterThan(box.width - 3);
     expect(dimBox.x - clipBox.x).toBeLessThan(box.width + 3);

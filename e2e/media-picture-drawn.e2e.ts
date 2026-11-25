@@ -14,6 +14,7 @@ import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { previewPixels } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio, savedElementClip, savedElementClips } from './studio-elements.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -103,7 +104,7 @@ it('draws a picture dropped on the monitor, over a card and over the play', asyn
   const file = path.join(dir, 'dropped.png');
   // Not the bytes of the first picture: the library names a file by its content.
   await writeFile(file, solidPng(80, 40, [200, 60, 60, 255]));
-  const box = (await page.locator('[data-studio="monitor"]').boundingBox())!;
+  const box = await settledBox(page.locator('[data-studio="monitor"]'));
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   for (const ms of [3000, 12_000]) {
     await playheadAt(ms);

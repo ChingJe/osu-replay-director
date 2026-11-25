@@ -27,6 +27,7 @@ import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, selectClipAndShow } from './timeline-parts.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -167,8 +168,8 @@ describe('the inspector of a card clip', () => {
     // As long as the style's natural length or longer: the style's own settle time.
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThanOrEqual(BUILTIN_NATURAL);
-    const box = (await mark.boundingBox())!;
-    const clipBox = (await page.locator('[data-clip="player-card"]').boundingBox())!;
+    const box = await settledBox(mark);
+    const clipBox = await settledBox(page.locator('[data-clip="player-card"]'));
     expect(Math.abs(box.x - clipBox.x - at * px)).toBeLessThan(2);
     expect(clip.duration).toBeGreaterThan(BUILTIN_NATURAL);
     // Only the selected clip has one.
@@ -274,7 +275,7 @@ describe('a pack of a card', () => {
   it('says how much faster the animations run in a clip shorter than the natural length, and marks the entrance earlier', async () => {
     // Drag the end of the card 3 s towards its start: about 2 s are left.
     const px = Number(await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'));
-    const edge = (await page.locator('[data-clip="player-card"] [data-edge="end"]').boundingBox())!;
+    const edge = await settledBox(page.locator('[data-clip="player-card"] [data-edge="end"]'));
     await dragTo(
       page,
       edge.x + edge.width / 2,
@@ -294,8 +295,8 @@ describe('a pack of a card', () => {
     const mark = page.locator('[data-clip="player-card"] .tl-settle');
     const at = Number(await mark.getAttribute('data-settle'));
     expect(at).toBeCloseTo(SETTLE * (duration / NATURAL), 6);
-    const box = (await mark.boundingBox())!;
-    const clipBox = (await page.locator('[data-clip="player-card"]').boundingBox())!;
+    const box = await settledBox(mark);
+    const clipBox = await settledBox(page.locator('[data-clip="player-card"]'));
     expect(Math.abs(box.x - clipBox.x - at * px)).toBeLessThan(2);
     await saveShot(page, 'scene-inspector-short');
     // Undo the trim: the length reads against the natural length again.

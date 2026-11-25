@@ -31,6 +31,7 @@ import {
 import { COLOURS, VIDEO_MS, colourName, ffmpeg, makeVideo } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { settledBox } from './layout.ts';
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -134,7 +135,7 @@ async function playReading(
 /** Sizes the selected element by the handle of its box on the monitor, as a user drags it. */
 async function dragSizeHandle(): Promise<void> {
   const handle = page.locator('[data-studio="selection"] [data-handle="size"]');
-  const box = (await handle.boundingBox())!;
+  const box = await settledBox(handle);
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();

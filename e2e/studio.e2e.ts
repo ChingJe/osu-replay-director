@@ -29,6 +29,7 @@ import type { Prefs } from '../packages/web/src/prefs/prefs.ts';
 import { effectivePrefs, savedProject as lastProject, savedProjectWhen } from './saved.ts';
 import { rulerBox, selectClipAndShow } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { settledBox } from './layout.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 300;
@@ -245,7 +246,7 @@ describe('the studio', () => {
     await selectLayer('pp');
     await page.waitForSelector('[data-studio="selection"]:not([hidden])');
     const before = await clipPosition('pp');
-    const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
+    const box = await settledBox(page.locator('[data-studio="selection"]'));
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     // A drag taken back with Esc changes nothing.
     await page.mouse.move(from.x, from.y);
@@ -397,7 +398,7 @@ describe('the studio', () => {
     );
     // Trim the middle clip's end back to the break's start, from its edge on the timeline.
     const middle = page.locator('[data-lane="playfield"] [data-kind="playfield"]').nth(1);
-    const edge = (await middle.locator('[data-edge="end"]').boundingBox())!;
+    const edge = await settledBox(middle.locator('[data-edge="end"]'));
     const to = await rulerPoint(17_000);
     await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2);
     await page.mouse.down();

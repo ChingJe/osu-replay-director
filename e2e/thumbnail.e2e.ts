@@ -19,7 +19,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { nextFrames } from './layout.ts';
+import { nextFrames, settledBox } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { saveShot } from './shots.ts';
@@ -213,7 +213,7 @@ describe('the thumbnail workspace', () => {
     await expect.poll(() => fieldValue('[data-thumb-field="text"]')).toBe('Typed {pp}pp');
 
     const x = Number(await fieldValue('[data-thumb="panel"] [data-field="x"]'));
-    const box = (await page.locator('[data-thumb="selection"]').boundingBox())!;
+    const box = await settledBox(page.locator('[data-thumb="selection"]'));
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 20, { steps: 6 });

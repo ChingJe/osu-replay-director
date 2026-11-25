@@ -32,6 +32,7 @@ import {
 } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -161,7 +162,7 @@ async function previewChangedFrom(hash: string | null): Promise<void> {
 /** Moves the pointer onto the middle of `selector` (a control that takes no pointer events) and reads its tip. */
 async function tipOf(selector: string): Promise<string> {
   await page.locator(selector).scrollIntoViewIfNeeded();
-  const box = (await page.locator(selector).boundingBox())!;
+  const box = await settledBox(page.locator(selector));
   await page.mouse.move(box.x - 40, box.y - 40);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
   const tip = page.locator('.tooltip.is-open');
@@ -256,7 +257,7 @@ describe('the leaderboard mods filter', () => {
     await page.click(mode('custom'));
     await page.waitForSelector(MODS);
     await addCombination('DT');
-    const panel = (await page.locator('[data-studio="inspector"]').boundingBox())!;
+    const panel = await settledBox(page.locator('[data-studio="inspector"]'));
     const parts = page.locator(
       `${MODS}, .studio-combo, .studio-requests, [data-segmented^="leaderboard"], [data-switch^="leaderboard"], .studio-row`,
     );
