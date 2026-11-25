@@ -92,8 +92,7 @@ export const CLI_USAGE = `Usage: osu-replay-director --export [options] <input>.
 
 Exports videos without showing a window. Each input is a .osr replay (imported into the
 library first; its beatmap must be in the library) or a .json export job file. Replays are
-exported with the default settings and the built-in skin, not the settings saved in the
-application.
+exported with the settings saved in the application (its skin, volumes and export settings).
 
 Options (they apply to every input; job files keep their own settings but --out):
   --out <folder>              output folder
