@@ -608,7 +608,8 @@ describe('the settings screen', () => {
     await page.click('.menu [role="option"][data-value="8"]');
     await expect.poll(performance).toEqual({ studioMemoryMb: 512, ffmpegFramesInFlight: 8 });
     await page.click(`${threads} .select__btn`);
-    await page.click('.menu [role="option"][data-value="4"]');
+    // The earlier menus stay in the page, hidden, with options of the same values.
+    await page.click('.menu [role="option"][data-value="4"] >> visible=true');
     await expect.poll(performance).toEqual({
       studioMemoryMb: 512,
       ffmpegFramesInFlight: 8,
@@ -628,7 +629,7 @@ describe('the settings screen', () => {
     await page.click(`${frames} .select__btn`);
     await page.click('.menu [role="option"][data-value="3"]');
     await page.click(`${threads} .select__btn`);
-    await page.click('.menu [role="option"][data-value="0"]');
+    await page.click('.menu [role="option"][data-value="0"] >> visible=true');
     await expect.poll(performance).toEqual({ studioMemoryMb: 768 });
   });
 
