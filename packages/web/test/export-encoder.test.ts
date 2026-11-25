@@ -511,7 +511,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
           now += 100 * ((started.shift() ?? 0) + 1);
         },
       }),
-      profiler,
+      { profiler },
     );
     await writeAudio(encoder, silence(0.1));
     for (let index = 0; index < 6; index++) {

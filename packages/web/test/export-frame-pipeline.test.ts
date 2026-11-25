@@ -174,7 +174,7 @@ describe('the encoder threads handed to ffmpeg', () => {
       job(),
       sink,
       () => fakeSource(1).source,
-      { threads },
+      threads === undefined ? {} : { threads },
     );
     await writeAudio(encoder, silence);
     await encoder.finish();
