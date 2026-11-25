@@ -75,7 +75,8 @@ describe('the keyframe rows of a clip', () => {
     // The value the property had there (a card is opaque), and a linear curve.
     expect(key.value).toBe(1);
     expect(key.curve).toEqual([0, 0, 1, 1]);
-    expect(await toggle.getAttribute('aria-pressed')).toBe('true');
+    // The panel redraws a moment after the save: wait for it instead of reading it once.
+    await expect.poll(() => toggle.getAttribute('aria-pressed')).toBe('true');
     expect(await page.locator('.tl-key').count()).toBe(1);
     // A keyframe is selected: its curve is shown.
     await page.waitForSelector('[data-studio="curve-editor"]:not([hidden])');
@@ -159,18 +160,24 @@ describe('the keyframe rows of a clip', () => {
           JSON.stringify(curve),
       );
       expect(keysOf(clipKeys(timeline, 'playfield-1', 'opacity'))[0]!.curve).toEqual(curve);
-      expect(await page.getAttribute(`[data-curve-preset="${id}"]`, 'aria-pressed')).toBe('true');
-      expect(await shapeOf()).toContain('tl-key--ease');
+      await expect
+        .poll(() => page.getAttribute(`[data-curve-preset="${id}"]`, 'aria-pressed'))
+        .toBe('true');
+      await expect.poll(shapeOf).toContain('tl-key--ease');
     }
     await page.click('[data-curve-preset="hold"]');
     await savedWhen(
       page,
       (t) => keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve === 'hold',
     );
-    expect(await shapeOf()).toContain('tl-key--hold');
+    await expect.poll(shapeOf).toContain('tl-key--hold');
     // The numbers are off for hold.
     expect(await page.locator('[data-curve-field="0"]').isDisabled()).toBe(true);
     await page.click('[data-curve-preset="easeInOut"]');
+    // The next test drags from this curve: it must be shown and saved before this one ends.
+    await expect
+      .poll(() => page.getAttribute('[data-curve-preset="easeInOut"]', 'aria-pressed'))
+      .toBe('true');
     await shot('keys-curve-editor');
   });
 
@@ -197,9 +204,9 @@ describe('the keyframe rows of a clip', () => {
     expect(curve[1]).toBeGreaterThan(0);
     expect(curve[2]).toBe(0.35);
     expect(curve[3]).toBe(1);
-    expect(await page.getAttribute('[data-curve-preset="easeInOut"]', 'aria-pressed')).toBe(
-      'false',
-    );
+    await expect
+      .poll(() => page.getAttribute('[data-curve-preset="easeInOut"]', 'aria-pressed'))
+      .toBe('false');
     // A custom curve is still a rounded diamond; one undo takes the whole drag back.
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(
