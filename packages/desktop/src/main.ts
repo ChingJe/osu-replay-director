@@ -51,7 +51,7 @@ import { RenderWindowKeeper } from './render-window-keeper.ts';
 import { DIALOG_FOLDERS_FILE, createDialogFolders, rememberingDialogs } from './dialog-folders.ts';
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './output-folders.ts';
 import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
-import { attachFrameChannel } from './frame-channel.ts';
+import { acceptFramePorts } from './frame-channel.ts';
 import {
   backgroundSwitches,
   backgroundWindowOptions,
@@ -648,10 +648,7 @@ app
         { main: mainWindow, render: renderWindows?.current ?? null },
         (url) => isAppUrl(url, devServer),
       );
-      for (const port of event.ports) {
-        if (from === 'render') attachFrameChannel(port, dispatch);
-        else port.close();
-      }
+      acceptFramePorts(from, event.ports, dispatch);
     });
 
     if (command.kind === 'export') {

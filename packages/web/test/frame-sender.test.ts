@@ -18,6 +18,7 @@ function fakePage() {
     terminated: false,
     onmessage: null as ((event: { data: SenderAnswer }) => void) | null,
     onerror: null as (() => void) | null,
+    onmessageerror: null as (() => void) | null,
     postMessage(request: SenderRequest, transfer: unknown[]) {
       this.posted.push({ request, transfer });
     },
@@ -129,5 +130,52 @@ describe('the frame sender', () => {
     });
     await expect(openFrameSender(bridge)).rejects.toThrow(TypeError);
     expect(listeners.size).toBe(0);
+  });
+
+  it('rejects a call made after the worker failed, instead of waiting for an answer', async () => {
+    const { worker, bridge } = fakePage();
+    const sender = await openFrameSender(bridge);
+    worker.onerror?.();
+    expect(worker.terminated).toBe(true);
+    await expect(sender.send('job', new ArrayBuffer(1), false)).rejects.toMatchObject({
+      message: 'The frame sender stopped.',
+    });
+  });
+
+  it('fails the same way when the worker gets a message it cannot read', async () => {
+    const { worker, bridge } = fakePage();
+    const sender = await openFrameSender(bridge);
+    const waiting = sender.send('job', new ArrayBuffer(1), false);
+    worker.onmessageerror?.();
+    await expect(waiting).rejects.toBeInstanceOf(IpcCallError);
+    await expect(sender.send('job', new ArrayBuffer(1), false)).rejects.toBeInstanceOf(
+      IpcCallError,
+    );
+  });
+
+  it('asks the worker to close the port when closed, rather than ending it at once', async () => {
+    const { worker, bridge } = fakePage();
+    const sender = await openFrameSender(bridge);
+    sender.close();
+    expect(worker.posted.at(-1)?.request).toEqual({ kind: 'close' });
+    expect(worker.terminated).toBe(false);
+  });
+
+  it('gives up when the port does not arrive, and stops listening', async () => {
+    vi.useFakeTimers();
+    try {
+      const { bridge, listeners } = fakePage();
+      bridge.openFrameChannel.mockImplementation(() => {});
+      const opening = openFrameSender(bridge);
+      const failed = expect(opening).rejects.toMatchObject({
+        message: 'The channel for the frames did not open.',
+      });
+      expect(listeners.size).toBe(1);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await failed;
+      expect(listeners.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

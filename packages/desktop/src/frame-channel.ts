@@ -14,9 +14,17 @@ import type { Dispatch } from './dispatcher.ts';
 /** What `attachFrameChannel` uses of Electron's `MessagePortMain`. */
 export interface FramePort {
   on(event: 'message', listener: (event: { data: unknown }) => void): unknown;
+  on(event: 'close', listener: () => void): unknown;
   postMessage(message: unknown): void;
   start(): void;
+  close(): void;
 }
+
+/**
+ * The ports being served. Electron may collect a `MessagePortMain` nothing refers to, which
+ * would end a long export's channel half way; a port stays here until it closes.
+ */
+const served = new Set<FramePort>();
 
 /** The answer when the dispatcher itself threw (it does not, for a handler's error). */
 const FAILED: IpcResult<never> = {
@@ -38,10 +46,29 @@ export function attachFrameChannel(port: FramePort, dispatch: Dispatch): void {
     // The request is checked by the dispatcher like any other call of the channel.
     const request: Record<string, unknown> = { id: message.id, data: message.data };
     if (message.sentAt !== undefined) request.sentAt = message.sentAt;
-    void dispatch('exportWorker.writeFrames', request).then(
-      (result) => port.postMessage({ seq, result }),
-      () => port.postMessage({ seq, result: FAILED }),
-    );
+    // A port the page closed meanwhile cannot be answered; that is not an error of the call.
+    const answer = (result: IpcResult<unknown>): void => {
+      try {
+        port.postMessage({ seq, result });
+      } catch {
+        // Closed.
+      }
+    };
+    void dispatch('exportWorker.writeFrames', request).then(answer, () => answer(FAILED));
   });
+  served.add(port);
+  port.on('close', () => served.delete(port));
   port.start();
+}
+
+/** Who may open a frame channel: the ports of the render window are served, any other's closed unread. */
+export function acceptFramePorts(
+  from: 'main' | 'render' | null,
+  ports: readonly FramePort[],
+  dispatch: Dispatch,
+): void {
+  for (const port of ports) {
+    if (from === 'render') attachFrameChannel(port, dispatch);
+    else port.close();
+  }
 }

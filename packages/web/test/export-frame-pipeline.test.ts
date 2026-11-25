@@ -257,3 +257,49 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     releaseAll();
   });
 });
+
+describe('the buffers of the ffmpeg encoder', () => {
+  /** A sink that logs each buffer it is given and answers with `answerFor(index, data)`. */
+  function loggingSink(answerFor: (index: number, data: ArrayBuffer) => Promise<ArrayBuffer>) {
+    const given: ArrayBuffer[] = [];
+    const sink: ExportSink = {
+      async writeFile() {},
+      async writeAudio() {},
+      async startFfmpeg() {},
+      writeFrames: (data) => {
+        given.push(data);
+        return answerFor(given.length - 1, data);
+      },
+    };
+    return { sink, given };
+  }
+
+  it('uses the buffer a send answers with for a later frame, the sink handing back another', async () => {
+    const handed = new ArrayBuffer(FRAME_BYTES);
+    const { sink, given } = loggingSink(async (index, data) => (index === 0 ? handed : data));
+    const { source } = fakeSource(1);
+    const encoder = createRawFrameEncoder(job(), sink, () => source, undefined, 1);
+    await writeAudio(encoder, silence);
+    for (let index = 0; index < 4; index++) await encoder.addFrame(canvas, index);
+    await encoder.finish();
+    expect(given).toHaveLength(4);
+    expect(given.slice(1)).toContain(handed);
+  });
+
+  it('does not use the buffer of a send that failed again', async () => {
+    const { sink, given } = loggingSink(async (index, data) => {
+      if (index === 0) throw new Error('ffmpeg stopped unexpectedly.');
+      return data;
+    });
+    const { source } = fakeSource(1);
+    const encoder = createRawFrameEncoder(job(), sink, () => source, undefined, 1);
+    await writeAudio(encoder, silence);
+    await expect(
+      (async () => {
+        for (let index = 0; index < 6; index++) await encoder.addFrame(canvas, index);
+        await encoder.finish();
+      })(),
+    ).rejects.toThrow('ffmpeg stopped unexpectedly.');
+    expect(given.slice(1)).not.toContain(given[0]);
+  });
+});

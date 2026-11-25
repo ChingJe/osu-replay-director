@@ -13,7 +13,9 @@ import { IpcCallError } from '../ipc.ts';
 /** What the page tells the worker. */
 export type SenderRequest =
   | { kind: 'port'; port: MessagePort }
-  | { kind: 'frames'; seq: number; id: string; data: ArrayBuffer; measuring: boolean };
+  | { kind: 'frames'; seq: number; id: string; data: ArrayBuffer; measuring: boolean }
+  /** Close the port and end. */
+  | { kind: 'close' };
 
 /** What the worker tells the page: the main process's answer to the call `seq`, and the buffer. */
 export interface SenderAnswer {
@@ -76,7 +78,8 @@ export async function openFrameSender(
     { resolve: (data: ArrayBuffer) => void; reject: (error: Error) => void }
   >();
   let seq = 0;
-  let closed = false;
+  /** Why no more calls are taken: the sender was closed, or its worker failed. */
+  let unusable: Error | null = null;
   const rejectAll = (error: Error): void => {
     for (const call of waiting.values()) call.reject(error);
     waiting.clear();
@@ -89,12 +92,18 @@ export async function openFrameSender(
     if (result.ok) call.resolve(data);
     else call.reject(new IpcCallError(result.error.code, result.error.message));
   };
-  worker.onerror = () => rejectAll(new IpcCallError(null, 'The frame sender stopped.'));
+  const failed = (message: string): void => {
+    unusable ??= new IpcCallError(null, message);
+    rejectAll(unusable);
+    worker.terminate();
+  };
+  worker.onerror = () => failed('The frame sender stopped.');
+  worker.onmessageerror = () => failed('The frame sender received what it could not read.');
   const start: SenderRequest = { kind: 'port', port };
   worker.postMessage(start, [port]);
   return {
     send(id, data, measuring) {
-      if (closed) return Promise.reject(new IpcCallError(null, 'The frame sender was closed.'));
+      if (unusable) return Promise.reject(unusable);
       const call = seq++;
       const request: SenderRequest = { kind: 'frames', seq: call, id, data, measuring };
       return new Promise((resolve, reject) => {
@@ -103,9 +112,11 @@ export async function openFrameSender(
       });
     },
     close() {
-      closed = true;
-      worker.terminate();
-      rejectAll(new IpcCallError(null, 'The frame sender was closed.'));
+      unusable ??= new IpcCallError(null, 'The frame sender was closed.');
+      rejectAll(unusable);
+      // The worker closes the port and ends itself: ending it from here could drop the close.
+      const request: SenderRequest = { kind: 'close' };
+      worker.postMessage(request);
     },
   };
 }
