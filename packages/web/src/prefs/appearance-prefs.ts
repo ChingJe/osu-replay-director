@@ -5,7 +5,7 @@
  * contract with the stylesheets, is in `ui/themes.ts`.
  */
 
-import { oneOf } from './stored-values.ts';
+import { optionOr } from './stored-values.ts';
 
 export const THEME_IDS = ['a', 'b', 'c'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -101,9 +101,9 @@ export function parseAppearance(value: unknown): AppearanceSettings {
     };
   }
   return {
-    theme: oneOf(THEME_IDS, source.theme, DEFAULT_APPEARANCE.theme),
-    listStyle: oneOf(LIST_STYLES, source.listStyle, DEFAULT_APPEARANCE.listStyle),
-    detailSide: oneOf(DETAIL_SIDES, source.detailSide, DEFAULT_APPEARANCE.detailSide),
+    theme: optionOr(THEME_IDS, source.theme, DEFAULT_APPEARANCE.theme),
+    listStyle: optionOr(LIST_STYLES, source.listStyle, DEFAULT_APPEARANCE.listStyle),
+    detailSide: optionOr(DETAIL_SIDES, source.detailSide, DEFAULT_APPEARANCE.detailSide),
     arc: typeof source.arc === 'boolean' ? source.arc : DEFAULT_APPEARANCE.arc,
     backdrop,
   };

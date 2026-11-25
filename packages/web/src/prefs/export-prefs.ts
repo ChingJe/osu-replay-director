@@ -35,7 +35,7 @@ import {
   VOLUME_LIMITS,
 } from '@ord/core/edit';
 import type { CardEdgeRules, CardRule, TimelineRules, TransitionSpec } from '@ord/core/edit';
-import { oneOf } from './stored-values.ts';
+import { optionOr } from './stored-values.ts';
 
 /** The Playback category's defaults for the player. */
 export interface PlaybackPrefs {
@@ -180,13 +180,13 @@ function parseEncoder(value: unknown): EncoderSettings {
   if (source.kind === 'ffmpeg') {
     return {
       kind: 'ffmpeg',
-      encoder: oneOf(FFMPEG_VIDEO_ENCODERS, source.encoder, 'libx264'),
-      audioBitrate: oneOf(AAC_BITRATES, source.audioBitrate, 256_000),
+      encoder: optionOr(FFMPEG_VIDEO_ENCODERS, source.encoder, 'libx264'),
+      audioBitrate: optionOr(AAC_BITRATES, source.audioBitrate, 256_000),
     };
   }
   if (source.kind === 'webcodecs') {
     const codec = fallback.kind === 'webcodecs' ? fallback.codec : 'h264';
-    return { kind: 'webcodecs', codec: oneOf(WEBCODECS_CODECS, source.codec, codec) };
+    return { kind: 'webcodecs', codec: optionOr(WEBCODECS_CODECS, source.codec, codec) };
   }
   return { ...fallback };
 }
@@ -203,8 +203,8 @@ function parseVideo(value: unknown): VideoSettings {
   return {
     width: size.width,
     height: size.height,
-    fps: oneOf(FRAME_RATES, source.fps, fallback.fps),
-    quality: oneOf(QUALITY_PRESETS, source.quality, fallback.quality),
+    fps: optionOr(FRAME_RATES, source.fps, fallback.fps),
+    quality: optionOr(QUALITY_PRESETS, source.quality, fallback.quality),
     motionBlur: {
       enabled: flag(blur.enabled, fallback.motionBlur.enabled),
       frames: Number.isInteger(blurFrames) ? blurFrames : fallback.motionBlur.frames,
@@ -292,14 +292,14 @@ function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
     intro: {
       playerCard: parseCard(intro.playerCard, fallback.intro.playerCard),
       beatmapCard: parseCard(intro.beatmapCard, fallback.intro.beatmapCard),
-      music: oneOf(['preview', 'none'] as const, intro.music, fallback.intro.music),
+      music: optionOr(['preview', 'none'] as const, intro.music, fallback.intro.music),
     },
     outro: {
       results: parseCard(outro.results, fallback.outro.results),
-      music: oneOf(['continue', 'none'] as const, outro.music, fallback.outro.music),
+      music: optionOr(['continue', 'none'] as const, outro.music, fallback.outro.music),
     },
     failure: {
-      style: oneOf(FAILURE_STYLES, failure.style, fallback.failure.style),
+      style: optionOr(FAILURE_STYLES, failure.style, fallback.failure.style),
       effectMs: inRange(
         failure.effectMs,
         FAIL_CLIP_LIMITS.min,
@@ -322,7 +322,7 @@ function parseSpec(value: unknown, fallback: TransitionSpec | null): TransitionS
   if (value === null) return null;
   const source = record(value);
   return {
-    kind: oneOf(
+    kind: optionOr(
       ['crossDissolve', 'dipToBlack'] as const,
       source.kind,
       fallback?.kind ?? 'crossDissolve',

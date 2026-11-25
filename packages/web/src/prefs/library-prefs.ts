@@ -27,7 +27,7 @@ import {
   REPLAY_SORT_KEYS,
 } from '../library/query.ts';
 import type { BeatmapSort, ReplaySort, SortOrder } from '../library/query.ts';
-import { oneOf } from './stored-values.ts';
+import { optionOr } from './stored-values.ts';
 
 /**
  * The library screen's state that is restored on the next start. The search box's free text
@@ -121,8 +121,8 @@ function parseFilter(value: unknown): LibraryFilter {
     ranges,
     difficultyName: storedText(source.difficultyName),
     sources: subset(BEATMAP_SOURCES, source.sources),
-    client: oneOf<ClientFilter>(['all', 'stable', 'lazer'], source.client, EMPTY_FILTER.client),
-    date: oneOf(DATE_PRESETS, source.date, EMPTY_FILTER.date),
+    client: optionOr<ClientFilter>(['all', 'stable', 'lazer'], source.client, EMPTY_FILTER.client),
+    date: optionOr(DATE_PRESETS, source.date, EMPTY_FILTER.date),
     onlyWithReplays:
       typeof source.onlyWithReplays === 'boolean'
         ? source.onlyWithReplays
@@ -156,7 +156,7 @@ function parseSelection(value: unknown): LibraryPrefs['selection'] {
 export function parseLibraryPrefs(value: unknown): LibraryPrefs {
   const source = record(value);
   return {
-    tab: oneOf(LIBRARY_TABS, source.tab, DEFAULT_LIBRARY_PREFS.tab),
+    tab: optionOr(LIBRARY_TABS, source.tab, DEFAULT_LIBRARY_PREFS.tab),
     filter: parseFilter(source.filter),
     beatmapSort: parseSort(BEATMAP_SORT_KEYS, source.beatmapSort, DEFAULT_BEATMAP_SORT),
     replaySort: parseSort(REPLAY_SORT_KEYS, source.replaySort, DEFAULT_REPLAY_SORT),
