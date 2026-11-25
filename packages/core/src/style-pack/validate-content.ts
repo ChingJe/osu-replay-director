@@ -1,0 +1,132 @@
+/**
+ * Checks the properties that belong to the content nodes of a style pack: the picture (`image`:
+ * its source and look) and the text (`text`: its template, wrapping, shrinking and effects).
+ */
+
+import type { ExprScope } from './check-scope.ts';
+import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from './limits.ts';
+import type { PackContext } from './pack-context.ts';
+import {
+  checkGlow,
+  checkImageBlur,
+  checkKeyword,
+  checkOutline,
+  checkPlate,
+  checkRadius,
+  checkShadow,
+  checkStroke,
+  checkValue,
+} from './properties.ts';
+
+export function checkImage(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  if (Object.hasOwn(node, 'fit')) checkKeyword(context, `${path}.fit`, 'fit', node.fit);
+  if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
+  if (Object.hasOwn(node, 'radius')) checkRadius(context, `${path}.radius`, node.radius, scope);
+  if (Object.hasOwn(node, 'stroke')) checkStroke(context, `${path}.stroke`, node.stroke, scope);
+  if (Object.hasOwn(node, 'blur')) checkImageBlur(context, `${path}.blur`, node.blur, scope);
+  checkSource(context, node.src, `${path}.src`, scope);
+}
+
+/** What looks like an address or a file path rather than a name. */
+const LOOKS_LIKE_ADDRESS = /(?:^[a-z][a-z0-9+.-]*:)|[/\\]|\.(?:png|jpe?g|webp|gif|svg|bmp)$/i;
+
+function checkSource(context: PackContext, src: unknown, path: string, scope: ExprScope): void {
+  if (typeof src !== 'string') {
+    context.report(path, 'must be an image of the pack, an image parameter or an image value');
+    return;
+  }
+  if (context.assetIds.has(src)) {
+    context.usedAssets.add(src);
+    return;
+  }
+  if (LOOKS_LIKE_ADDRESS.test(src)) {
+    context.report(path, 'only images inside the pack: no URLs or paths');
+    return;
+  }
+  const type = context.expression(path, src, scope);
+  if (type !== null && type !== 'image' && type !== 'null') {
+    context.report(
+      path,
+      `is ${type}, where an image is wanted (an image of the pack, an image parameter or an image value)`,
+    );
+  }
+}
+
+export function checkText(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  // A text that wraps may be longer, for it fills several lines.
+  const wraps = Object.hasOwn(node, 'wrap') && node.wrap !== false;
+  if (typeof node.text !== 'string') context.report(`${path}.text`, 'must be a text template');
+  else {
+    const most = wraps ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars;
+    context.template(`${path}.text`, node.text, scope, most);
+  }
+  if (Object.hasOwn(node, 'wrap')) checkValue(context, `${path}.wrap`, node.wrap, 'boolean', scope);
+  if (wraps) checkWrapBox(context, node, path);
+  for (const key of ['align', 'valign'] as const) {
+    if (Object.hasOwn(node, key)) checkKeyword(context, `${path}.${key}`, key, node[key]);
+  }
+  for (const key of ['uppercase', 'tabular'] as const) {
+    if (Object.hasOwn(node, key))
+      checkValue(context, `${path}.${key}`, node[key], 'boolean', scope);
+  }
+  if (Object.hasOwn(node, 'maxWidth'))
+    checkValue(context, `${path}.maxWidth`, node.maxWidth, 'number', scope);
+  if (Object.hasOwn(node, 'shrink')) checkKeyword(context, `${path}.shrink`, 'shrink', node.shrink);
+  if (Object.hasOwn(node, 'minShrink')) {
+    checkValue(context, `${path}.minShrink`, node.minShrink, 'number', scope);
+    const least = node.minShrink;
+    if (typeof least === 'number' && (least < 0 || least > 1)) {
+      context.report(`${path}.minShrink`, `${least} is outside 0–1`);
+    }
+  }
+  if (Object.hasOwn(node, 'bleed')) {
+    checkValue(context, `${path}.bleed`, node.bleed, 'number', scope);
+    const room = node.bleed;
+    if (typeof room === 'number' && (room < 0 || room > STYLE_PACK_LIMITS.textBleed)) {
+      context.report(`${path}.bleed`, `${room} is outside 0–${STYLE_PACK_LIMITS.textBleed}`);
+    }
+  }
+  if (Object.hasOwn(node, 'lineHeight')) {
+    checkValue(context, `${path}.lineHeight`, node.lineHeight, 'number', scope);
+    const spacing = node.lineHeight;
+    if (typeof spacing === 'number' && (spacing < LINE_HEIGHTS.min || spacing > LINE_HEIGHTS.max)) {
+      context.report(
+        `${path}.lineHeight`,
+        `${spacing} is outside ${LINE_HEIGHTS.min}–${LINE_HEIGHTS.max}`,
+      );
+    }
+  }
+  if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
+  if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
+  if (Object.hasOwn(node, 'plate')) checkPlate(context, `${path}.plate`, node.plate, scope);
+  if (Object.hasOwn(node, 'outline')) checkOutline(context, `${path}.outline`, node.outline, scope);
+  if (Object.hasOwn(node, 'glow')) checkGlow(context, `${path}.glow`, node.glow, scope);
+}
+
+/**
+ * A text that wraps breaks at its width: it must have one. It is not shrunk to a `maxWidth`
+ * either, unless it shrinks in both directions (`shrink: "both"`): it is then shrunk by the
+ * width it would have on one line and breaks at what the shrunk text has room for.
+ */
+function checkWrapBox(context: PackContext, node: Record<string, unknown>, path: string): void {
+  if (!Object.hasOwn(node, 'width')) context.report(`${path}.width`, 'is required when wrap is on');
+  else if (typeof node.width === 'number' && node.width <= 0) {
+    context.report(`${path}.width`, 'must be larger than 0 when wrap is on');
+  }
+  if (Object.hasOwn(node, 'maxWidth') && (node.shrink === undefined || node.shrink === 'x')) {
+    context.report(
+      `${path}.maxWidth`,
+      'cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
+    );
+  }
+}
