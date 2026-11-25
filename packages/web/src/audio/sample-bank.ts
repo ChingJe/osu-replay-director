@@ -1,5 +1,6 @@
 import { fetchBytes } from '../fetch.ts';
 import { clampVolume } from './context.ts';
+import { isInaudible, isSilentFile } from './silent-file.ts';
 import type {
   AudioBufferLike,
   AudioContextLike,
@@ -25,13 +26,6 @@ export interface SoundHandle {
    */
   stop(): void;
 }
-
-/**
- * Decoded samples shorter than this (seconds) are treated as silence. Skins
- * and beatmaps mute a sound with a `.wav` holding no or only a few frames;
- * looping such a buffer would only produce a DC offset.
- */
-const MIN_AUDIBLE_DURATION = 0.001;
 
 /** The handle of a sound that does not play. */
 export const SILENT_SOUND: SoundHandle = Object.freeze({ setRate() {}, stop() {} });
@@ -163,11 +157,11 @@ export class SampleBank {
 
     let buffer: AudioBufferLike | null;
     try {
-      buffer = data.byteLength === 0 ? null : await this.context.decodeAudioData(data);
+      buffer = isSilentFile(data) ? null : await this.context.decodeAudioData(data);
     } catch {
       buffer = null;
     }
-    if (buffer !== null && !(buffer.duration >= MIN_AUDIBLE_DURATION)) buffer = null;
+    if (buffer !== null && isInaudible(buffer.duration)) buffer = null;
     if (generation === this.generation) {
       this.entries.set(url, { state: 'ready', buffer });
     }

@@ -4,7 +4,10 @@
  * without a report.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { decode, decodeSamples, isSilentFile } from '../src/export/export-audio.ts';
+import { SampleBank } from '../src/audio/sample-bank.ts';
+import { isSilentFile } from '../src/audio/silent-file.ts';
+import { decode, decodeSamples } from '../src/export/export-audio.ts';
+import { FakeContext, buffer } from './fake-audio.ts';
 import type { MixPlan } from '../src/export/audio/mix-types.ts';
 
 const stored = vi.hoisted(() => ({ files: new Map<string, Uint8Array>() }));
@@ -66,8 +69,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** A WAV file made of the given chunks (tag, size as written, body), after the RIFF header. */
+function chunks(parts: { tag: string; size?: number; body?: number[] }[]): ArrayBuffer {
+  const bytes: number[] = [...'RIFF'].map((c) => c.charCodeAt(0), 0, 0, 0, 0);
+  bytes.push(0, 0, 0, 0, ...[...'WAVE'].map((c) => c.charCodeAt(0)));
+  for (const { tag, body = [], size = body.length } of parts) {
+    bytes.push(...[...tag].map((c) => c.charCodeAt(0)));
+    bytes.push(size & 255, (size >> 8) & 255, (size >> 16) & 255, (size >>> 24) & 255);
+    bytes.push(...body);
+  }
+  return new Uint8Array(bytes).buffer;
+}
+
+const FMT = { tag: 'fmt ', body: new Array<number>(16).fill(0) };
+
 describe('isSilentFile', () => {
-  it('is true for no bytes and for a WAV whose data chunk is empty', () => {
+  it('is true for no bytes and for a WAV whose data chunk is empty and last', () => {
     expect(isSilentFile(new ArrayBuffer(0))).toBe(true);
     expect(isSilentFile(wav(0).buffer as ArrayBuffer)).toBe(true);
   });
@@ -77,6 +94,54 @@ describe('isSilentFile', () => {
     expect(isSilentFile(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]).buffer)).toBe(
       false,
     );
+    expect(isSilentFile(new Uint8Array([82, 73]).buffer)).toBe(false);
+  });
+
+  it('walks past a chunk of odd size, with its pad byte, to the empty data chunk', () => {
+    const odd = { tag: 'LIST', body: [1, 2, 3, 0] };
+    // Size 3 written, 4 bytes present (the pad).
+    const padded = { tag: 'LIST', size: 3, body: [1, 2, 3, 0] };
+    expect(isSilentFile(chunks([FMT, odd, { tag: 'data' }]))).toBe(true);
+    expect(isSilentFile(chunks([FMT, padded, { tag: 'data' }]))).toBe(true);
+  });
+
+  it('is false for a file cut short before its data chunk', () => {
+    expect(isSilentFile(chunks([FMT]))).toBe(false);
+    expect(isSilentFile(chunks([{ tag: 'fmt ', size: 16, body: [0, 0, 0, 0] }]))).toBe(false);
+    expect(isSilentFile(chunks([FMT, { tag: 'LIST', size: 40, body: [1, 2] }]))).toBe(false);
+  });
+
+  it('is false when a chunk claims a size far beyond the file', () => {
+    expect(
+      isSilentFile(chunks([{ tag: 'LIST', size: 0xffffffff, body: [] }, { tag: 'data' }])),
+    ).toBe(false);
+  });
+
+  it('is false for a data size of 0 that has bytes after it', () => {
+    expect(isSilentFile(chunks([FMT, { tag: 'data', size: 0, body: [1, 2, 3, 4] }]))).toBe(false);
+  });
+});
+
+describe('what the player does with the same files', () => {
+  it('does not decode a file that is silent on purpose, and keeps it silent', async () => {
+    const decodeAudioData = vi.fn();
+    const context = new FakeContext();
+    context.decodeAudioData = decodeAudioData;
+    const bank = new SampleBank(context, {
+      fetchData: () => Promise.resolve(wav(0).buffer as ArrayBuffer),
+    });
+    expect(await bank.load(MUTE)).toBeNull();
+    expect(decodeAudioData).not.toHaveBeenCalled();
+    expect(bank.isLoaded(MUTE)).toBe(true);
+  });
+
+  it('decodes a file that only looks cut short, and treats a too-short result as silent', async () => {
+    const context = new FakeContext();
+    context.decodeAudioData = () => Promise.resolve(buffer(0.0001));
+    const bank = new SampleBank(context, {
+      fetchData: () => Promise.resolve(chunks([FMT]).slice(0)),
+    });
+    expect(await bank.load(BROKEN)).toBeNull();
   });
 });
 
@@ -103,5 +168,25 @@ describe('decoding the samples of a mix', () => {
     expect(await decode(MUTE, problems)).toBeNull();
     expect(problems).toEqual([]);
     expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it('leaves a decoded sound too short to hear out without a report, as the player does', async () => {
+    stored.files.set(BROKEN, wav(10));
+    vi.stubGlobal(
+      'OfflineAudioContext',
+      class {
+        decodeAudioData(): Promise<unknown> {
+          return Promise.resolve({
+            duration: 0.0001,
+            sampleRate: 48000,
+            numberOfChannels: 1,
+            getChannelData: () => new Float32Array(5),
+          });
+        }
+      },
+    );
+    const problems: string[] = [];
+    expect(await decode(BROKEN, problems)).toBeNull();
+    expect(problems).toEqual([]);
   });
 });

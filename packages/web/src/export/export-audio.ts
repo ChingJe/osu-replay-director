@@ -9,6 +9,7 @@
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import type { ExportJob, PeakLimitedLoudness } from '@ord/core';
+import { isInaudible, isSilentFile } from '../audio/silent-file.ts';
 import { fetchBytes } from '../fetch.ts';
 import { ExportFailure } from './export-failure.ts';
 import { mixPlanOf, playSounds } from './audio/audio-plan.ts';
@@ -23,31 +24,6 @@ import { SparsePcm, WINDOW_FRAMES } from '../render/media/sparse-pcm.ts';
 import type { MixedMedia } from './audio/media-sources.ts';
 import type { MixAssets } from './audio/mixer.ts';
 import type { LoadedExport } from './export-load.ts';
-
-/**
- * True for a file that holds no sound on purpose: no bytes, or a WAV whose data chunk is empty.
- * Beatmaps and skins use such files to mute a sound; the decoder rejects them, but they are not
- * broken, so nothing is reported for them.
- */
-export function isSilentFile(bytes: ArrayBuffer): boolean {
-  if (bytes.byteLength === 0) return true;
-  const view = new DataView(bytes);
-  const tag = (at: number): string =>
-    String.fromCharCode(
-      view.getUint8(at),
-      view.getUint8(at + 1),
-      view.getUint8(at + 2),
-      view.getUint8(at + 3),
-    );
-  if (bytes.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return false;
-  for (let at = 12; at + 8 <= bytes.byteLength;) {
-    const size = view.getUint32(at + 4, true);
-    if (tag(at) === 'data') return size === 0;
-    at += 8 + size + (size % 2);
-  }
-  // No data chunk at all: nothing to play.
-  return true;
-}
 
 /** The name of the file `url` points at, for a message. */
 function fileNameOf(url: string): string {
@@ -70,6 +46,8 @@ export async function decode(url: string, problems?: string[]): Promise<Pcm | nu
     if (isSilentFile(bytes)) return null;
     const context = new OfflineAudioContext(2, 1, EXPORT_SAMPLE_RATE);
     const buffer = await context.decodeAudioData(bytes);
+    // As short as the player's silent samples: left out the same way, without a report.
+    if (isInaudible(buffer.duration)) return null;
     const channels: Float32Array[] = [];
     for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
     return { sampleRate: buffer.sampleRate, channels };
