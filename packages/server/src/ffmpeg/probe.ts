@@ -118,19 +118,28 @@ function looksLikePicture(demuxer: string, codec: string): boolean {
 }
 
 /**
- * The demuxers that read other files or addresses named inside the file (playlists, concat lists,
- * a stream description): a file that is one of these is somebody's list, not media, and is never
- * converted, whatever the protocols allowed.
+ * The demuxers whose files are converted: the container, raw-stream and still-picture formats of
+ * media files. Anything else is refused, which keeps out the demuxers that read other files or
+ * addresses named inside the file (playlists, concat lists, stream descriptions, scripts) and
+ * those nobody has checked. The name is the first one ffmpeg prints for the input. The still
+ * picture demuxers named `*_pipe` are allowed by their suffix (see `isAllowedFormat`).
  */
-const REFERENCING_FORMATS: ReadonlySet<string> = new Set([
-  'concat',
-  'hls',
-  'applehttp',
-  'dash',
-  'sdp',
-  'rtsp',
-  'lavfi',
+const ALLOWED_FORMATS: ReadonlySet<string> = new Set([
+  // Containers.
+  ...['mov', 'matroska', 'webm', 'avi', 'mpeg', 'mpegps', 'mpegts', 'ogg', 'flv', 'asf', 'nut'],
+  ...['ivf', 'mxf', 'rm', 'swf', 'gif', 'caf', 'aiff', 'au', 'w64', 'voc', 'wtv', 'gxf'],
+  // Sound files.
+  ...['wav', 'mp3', 'flac', 'aac', 'ac3', 'eac3', 'dts', 'amr', 'ape', 'tta', 'wv', 'mpc', 'dsf'],
+  // Raw video streams (these are read, then refused for having no length).
+  ...['h264', 'hevc', 'mpegvideo', 'obu', 'm4v', 'vc1', 'avs2', 'avs3'],
+  // Still pictures.
+  ...['image2', 'image2pipe'],
 ]);
+
+/** Whether the demuxer ffmpeg picked is one of the media formats the application converts. */
+function isAllowedFormat(format: string): boolean {
+  return ALLOWED_FORMATS.has(format) || format.endsWith('_pipe');
+}
 
 /** What ffmpeg's output says of the file, or the reason it gives for not reading it. */
 export function parseProbe(output: string, file: string): FfmpegProbe {
@@ -163,10 +172,10 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
       });
     }
   }
-  if (input !== null && REFERENCING_FORMATS.has(input[1]!.split(',')[0]!.trim().toLowerCase())) {
+  if (input !== null && !isAllowedFormat(input[1]!.split(',')[0]!.trim().toLowerCase())) {
     return {
       readable: false,
-      reason: 'It is a list that points to other files, not a media file.',
+      reason: 'It is not a kind of media file the application converts.',
       started: true,
       streams: null,
     };
