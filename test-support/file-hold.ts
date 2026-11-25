@@ -20,10 +20,10 @@ export interface FileHold {
   release(): Promise<void>;
 }
 
-/** The script of the process that holds the file named by `ORD_HOLD_FILE` until a line arrives on its input. */
+/** The script of the process that holds the file named by `HOLD_FILE_PATH` until a line arrives on its input. */
 const HOLD_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
-  "$held = [System.IO.File]::Open($env:ORD_HOLD_FILE, 'Open', 'Read', 'None')",
+  "$held = [System.IO.File]::Open($env:HOLD_FILE_PATH, 'Open', 'Read', 'None')",
   "[Console]::Out.WriteLine('held')",
   '[Console]::Out.Flush()',
   '[void][Console]::In.ReadLine()',
@@ -43,7 +43,7 @@ export async function holdFileOpen(file: string): Promise<FileHold> {
     'powershell.exe',
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', HOLD_SCRIPT],
     {
-      env: { ...process.env, ORD_HOLD_FILE: file },
+      env: { ...process.env, HOLD_FILE_PATH: file },
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     },
