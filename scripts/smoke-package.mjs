@@ -357,7 +357,25 @@ async function userFlow(page, session) {
     imported.ok === true && imported.value.every((result) => result.ok),
     `a beatmap set is imported (${imported.ok ? imported.value.length : imported.error?.message})`,
   );
-  await page.waitForSelector('#beatmap-sets[data-count="1"]', { timeout: 60_000 });
+  try {
+    await page.waitForSelector('#beatmap-sets[data-count="1"]', { timeout: 60_000 });
+  } catch (error) {
+    // What the library holds and shows, to tell a failed import from a screen that did not refresh.
+    const listed = await invoke('library.listBeatmapSets', {});
+    const shown = await page.evaluate(() =>
+      JSON.stringify(
+        Object.fromEntries(
+          [...(document.getElementById('beatmap-sets')?.attributes ?? [])].map((a) => [
+            a.name,
+            a.value,
+          ]),
+        ),
+      ),
+    );
+    console.log(`the library lists ${listed.value?.length} sets; the screen shows ${shown}`);
+    await shot('import-failed');
+    throw error;
+  }
 
   // Play it with Auto.
   await page.setViewportSize({ width: 1600, height: 900 });
