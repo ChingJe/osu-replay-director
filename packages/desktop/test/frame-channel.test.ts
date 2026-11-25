@@ -170,8 +170,7 @@ describe('the render window frame channel', () => {
     expect(first.closed()).toBe(true);
     expect(second.closed()).toBe(false);
     // A channel that ended on its own is not closed again by the next one.
-    first.closeListeners.forEach((listener) => listener());
-    second.closeListeners.forEach((listener) => listener());
+    for (const listener of [...first.closeListeners, ...second.closeListeners]) listener();
     const third = fakePort();
     acceptFramePorts('render', [third.port], async () => ok);
     expect(second.closed()).toBe(false);
