@@ -3,6 +3,7 @@
 // paths) and the drag is a sequence of `DragEvent`s with a `DataTransfer` that holds them, which is
 // what the page receives from the system while a drag goes on.
 import type { Page } from 'playwright';
+import { settledBox } from './layout.ts';
 
 /** The hidden input that holds the files of a drag, and where the page keeps them. */
 const INPUT = 'e2e-drag-files';
@@ -89,7 +90,6 @@ export async function dropTip(page: Page): Promise<string | null> {
 
 /** The center of the first element matching `selector`, in viewport pixels. */
 export async function centreOf(page: Page, selector: string): Promise<DragPoint> {
-  const box = await page.locator(selector).first().boundingBox();
-  if (box === null) throw new Error(`${selector} has no box`);
+  const box = await settledBox(page.locator(selector).first());
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }

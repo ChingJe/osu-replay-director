@@ -1,6 +1,7 @@
 // Helpers of the end-to-end tests that drag the studio's number fields with the mouse.
 import type { Locator, Page } from 'playwright';
 import { waitForInspector } from './inspector.ts';
+import { settledBox } from './layout.ts';
 
 /** What a drag of a field showed: the field's value after each mouse move, and the pointer's travel. */
 export interface FieldDrag {
@@ -20,12 +21,7 @@ export interface FieldDrag {
  * again until the field drawn in its place has one.
  */
 export async function fieldCentre(field: Locator): Promise<{ x: number; y: number }> {
-  let box = null;
-  for (let attempt = 0; attempt < 50 && box === null; attempt++) {
-    box = await field.boundingBox();
-    if (box === null) await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  if (box === null) throw new Error('the field has no box on the page');
+  const box = await settledBox(field);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
