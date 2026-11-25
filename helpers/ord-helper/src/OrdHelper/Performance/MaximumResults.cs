@@ -12,6 +12,10 @@ namespace OrdHelper.Performance;
 /// ticks, repeats and tails) its judgement's maximum result; counting the same results per
 /// object gives them for every n at once.
 /// </summary>
+/// <remarks>
+/// Follows osu!lazer's <c>ScoreInfo.MaximumStatistics</c>, <c>JudgementProcessor.SimulateAutoplay</c>
+/// and <c>Judgement.MaxResult</c> (Copyright (c) ppy Pty Ltd &lt;contact@ppy.sh&gt;, MIT Licence).
+/// </remarks>
 internal sealed class MaximumResults
 {
     private readonly HitResult[] results;

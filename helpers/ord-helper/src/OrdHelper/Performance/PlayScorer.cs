@@ -14,6 +14,12 @@ namespace OrdHelper.Performance;
 /// <c>ScoreInfo</c> osu!lazer would hold for the play and hands it over unchanged. Not safe for
 /// use by several threads at once (the calculator keeps state while it runs).
 /// </summary>
+/// <remarks>
+/// Follows how osu!lazer scores a play: <c>ScoreInfo</c>, <c>OsuPerformanceCalculator</c>,
+/// <c>StandardisedScoreMigrationTools.ComputeAccuracy</c> and
+/// <c>LegacyScoreDecoder.PopulateMaximumStatistics</c> (Copyright (c) ppy Pty Ltd
+/// &lt;contact@ppy.sh&gt;, MIT Licence).
+/// </remarks>
 internal sealed class PlayScorer(WorkingBeatmap beatmap, Mod[] mods)
 {
     private readonly OsuPerformanceCalculator calculator = new();
