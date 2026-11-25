@@ -1,15 +1,14 @@
 /** The pure parts of the manual site's publishing command (`scripts/site-publish.mjs`). */
 import { describe, expect, it } from 'vitest';
 
-const { parseArgs, picturesRefusal, dryRunReport, identityRefusal, withoutCredentials } = (await import(
-  new URL('../../../scripts/site-publish.mjs', import.meta.url).href
-)) as {
-  parseArgs: (argv: string[]) => { push: boolean } | { error: string };
-  picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
-  identityRefusal: (identity: { name: string; email: string }) => string | null;
-  withoutCredentials: (text: string) => string;
-  dryRunReport: (distDir: string, remoteUrl: string) => string[];
-};
+const { parseArgs, picturesRefusal, dryRunReport, identityRefusal, withoutCredentials } =
+  (await import(new URL('../../../scripts/site-publish.mjs', import.meta.url).href)) as {
+    parseArgs: (argv: string[]) => { push: boolean } | { error: string };
+    picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
+    identityRefusal: (identity: { name: string; email: string }) => string | null;
+    withoutCredentials: (text: string) => string;
+    dryRunReport: (distDir: string, remoteUrl: string) => string[];
+  };
 
 describe('site publish command', () => {
   it('is a dry run unless --push is given', () => {
