@@ -175,6 +175,12 @@ describe('the keyframe rows of a clip', () => {
     expect(await page.locator('[data-curve-field="0"]').isDisabled()).toBe(true);
     await page.click('[data-curve-preset="easeInOut"]');
     // The next test drags from this curve: it must be shown and saved before this one ends.
+    await savedWhen(
+      page,
+      (t) =>
+        JSON.stringify(keysOf(clipKeys(t, 'playfield-1', 'opacity'))[0]!.curve) ===
+        JSON.stringify([0.65, 0, 0.35, 1]),
+    );
     await expect
       .poll(() => page.getAttribute('[data-curve-preset="easeInOut"]', 'aria-pressed'))
       .toBe('true');
