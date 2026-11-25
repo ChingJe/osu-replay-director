@@ -190,6 +190,24 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
+  it('clears a message of the status line when the selection changes', async () => {
+    const status = (): Promise<string> =>
+      page
+        .locator('[data-studio="status-line"]')
+        .textContent()
+        .then((text) => text ?? '');
+    await page.locator('[data-clip="playfield-1"]').click();
+    await page.keyboard.press('Control+KeyL');
+    await page.waitForFunction(
+      () => (document.querySelector('[data-studio="status-line"]')?.textContent ?? '') !== '',
+    );
+    expect(await status()).toContain('Select two or more clips');
+    await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
+    await page.waitForFunction(
+      () => (document.querySelector('[data-studio="status-line"]')?.textContent ?? '') === '',
+    );
+  });
+
   it('groups tracks with the Group button, collapses with Ctrl+Shift+C, and moves a collapsed group’s block', async () => {
     await page.click('[data-act="add-video"]');
     await page.click('[data-act="add-video"]');

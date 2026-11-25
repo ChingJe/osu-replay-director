@@ -234,7 +234,7 @@ export class StudioState {
     for (const listener of this.listeners) listener(change);
   }
 
-  /** Says `message` in the status line (null clears it). */
+  /** Says `message` in the status line (null clears it). It also clears when the selection changes. */
   say(message: string | null): void {
     if (message === this.message) return;
     this.message = message;
@@ -253,6 +253,7 @@ export class StudioState {
   deselectAll(): void {
     if (!hasAnySelected(this.selection)) return;
     this.selection = NO_SELECTION;
+    this.say(null);
     this.notify('selection');
   }
 
@@ -261,6 +262,8 @@ export class StudioState {
     const selection = { ...NO_SELECTION, ...partial };
     if (JSON.stringify(selection) === JSON.stringify(this.selection)) return;
     this.selection = selection;
+    // A message is about the last action; another selection ends it.
+    this.say(null);
     this.notify('selection');
   }
 
@@ -322,8 +325,9 @@ export class StudioState {
       return { ok: true, label: result.label };
     }
     this.history.push({ ...base, timeline: result.timeline }, result.label);
-    this.say(result.label);
+    // Selecting what the edit made clears the line, so the edit's own label is said after it.
     if (result.select !== undefined) this.selectResult(result.select, result.timeline);
+    this.say(result.label);
     this.dropMissingSelection();
     this.notify('project');
     return {

@@ -92,6 +92,21 @@ describe('the edits of the time line', () => {
     expect(heard).toContain('status');
   });
 
+  it('end the line of a message when the selection changes', () => {
+    const state = newState(project());
+    state.say('Select two or more clips to link them.');
+    state.selectClip('results');
+    expect(state.status).toBeNull();
+    state.say('Nothing is selected');
+    state.deselectAll();
+    expect(state.status).toBeNull();
+    // Selecting the same clip again is no change: the message stays.
+    state.selectClip('results');
+    state.say('Loop on');
+    state.selectClip('results');
+    expect(state.status).toBe('Loop on');
+  });
+
   it('make a drag one step, and a refused step keeps the last accepted one', () => {
     const state = newState(project());
     const before = playStart(state);
