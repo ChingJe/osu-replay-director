@@ -12,3 +12,12 @@ export function random(seed: number): Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** A linear congruential generator: a cheaper, coarser sequence than `random`, also seeded. */
+export function lcg(seed: number): Rng {
+  let state = seed;
+  return () => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    return state / 2 ** 32;
+  };
+}
