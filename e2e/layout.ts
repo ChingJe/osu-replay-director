@@ -1,6 +1,6 @@
 // Waiting for the page to settle before measuring or photographing it, instead of sleeping for
 // a guessed time: a slow machine needs longer, a fast one should not wait at all.
-import type { Page } from 'playwright';
+import type { Locator, Page } from 'playwright';
 
 /**
  * Waits until every finite animation of the page (CSS animations and transitions, Web
@@ -75,4 +75,33 @@ export function nextFrames(page: Page, count = 2): Promise<void> {
       await new Promise((resolve) => requestAnimationFrame(resolve));
     }
   }, count);
+}
+
+/**
+ * The box of `target` once it is in view and has stayed put over two frames. A timeline node is
+ * drawn again after an edit or an undo, a moment after the saved state shows it, so a box read
+ * at once can be null or the old one, and a scroll can find the node gone; this reads again
+ * until the node is there and still. Fails after `timeout` milliseconds.
+ */
+export async function settledBox(
+  target: Locator,
+  timeout = 10_000,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    try {
+      await target.scrollIntoViewIfNeeded({ timeout: 2000 });
+      const first = await target.boundingBox();
+      await nextFrames(target.page(), 2);
+      const second = await target.boundingBox();
+      if (first !== null && second !== null && JSON.stringify(first) === JSON.stringify(second)) {
+        return second;
+      }
+    } catch (error) {
+      // Only a node that is not there (yet, or any more) is waited for.
+      const text = error instanceof Error ? error.message : String(error);
+      if (!/not attached|Timeout/.test(text)) throw error;
+    }
+    if (Date.now() > deadline) throw new Error(`${target} never settled within ${timeout} ms`);
+  }
 }

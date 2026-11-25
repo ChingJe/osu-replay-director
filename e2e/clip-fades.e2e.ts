@@ -9,6 +9,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { waitForInspector } from './inspector.ts';
+import { settledBox } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -55,8 +56,7 @@ const linkOf = (timeline: EditTimeline, id: string) =>
 /** Drags the fade handle `side` of the clip `id` by `ms` of video time (to the right when positive); Alt held when asked. */
 async function dragHandle(id: string, side: 'in' | 'out', ms: number, alt = false): Promise<void> {
   const handle = page.locator(`[data-clip="${id}"] .tl-fade--${side}`);
-  await handle.scrollIntoViewIfNeeded();
-  const box = (await handle.boundingBox())!;
+  const box = await settledBox(handle);
   const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
   if (alt) await page.keyboard.down('Alt');
   await dragTo(
@@ -121,8 +121,7 @@ describe('the fade handles of a playfield clip', () => {
   it('change only the picture after the link’s fades are unlinked in the inspector', async () => {
     const { video } = pair(await savedTimeline(page));
     const node = page.locator(`[data-clip="${video.id}"]`);
-    await node.scrollIntoViewIfNeeded();
-    const box = (await node.boundingBox())!;
+    const box = await settledBox(node);
     await node.click({ position: { x: Math.min(60, box.width / 2), y: box.height / 2 } });
     // A play has a Picture section and a Sound section, and the switch that links the two.
     await waitForInspector(page);
