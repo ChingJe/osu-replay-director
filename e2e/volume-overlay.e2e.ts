@@ -86,6 +86,24 @@ async function selectedMeters(): Promise<string[]> {
 const RUN_ENDS_MS = 400;
 const calm = (): Promise<void> => page.waitForTimeout(RUN_ENDS_MS);
 
+/**
+ * Gets the display into a known state whatever the earlier tests left: hidden first, then shown
+ * with Master picked by a step up and a step down (the volumes end as they began). Every test
+ * that needs a display that shows starts here, instead of relying on the one before it, since
+ * the display hides by itself a second after its last use and a busy machine takes longer than
+ * that between two tests. Returns when the last key was sent, a time before the display's.
+ */
+async function freshDisplay(): Promise<number> {
+  await waitShown(false);
+  await page.keyboard.press('Alt+ArrowUp');
+  await calm();
+  const pressed = Date.now();
+  await page.keyboard.press('Alt+ArrowDown');
+  await waitShown(true);
+  expect(await selectedMeters()).toEqual(['master']);
+  return pressed;
+}
+
 /** How long the display is watched while the pointer is on it; it hides after a second without. */
 const STAYS_MS = 1500;
 
@@ -108,13 +126,24 @@ describe('the volume display in the library', () => {
     expect(await ringNumber('master')).toBe('51');
     expect(await selectedMeters()).toEqual(['master']);
     expect((await stored()).master).toBe(51);
-    await saveShot(page, 'volume-overlay-library-1920.png');
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await saveShot(page, 'volume-overlay-library-1280.png');
+  });
+
+  it('looks right at both window sizes (the pointer on it keeps it up while it is drawn)', async () => {
+    await freshDisplay();
+    for (const [width, height] of [
+      [1920, 1080],
+      [1280, 720],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.hover(ring('master'));
+      await saveShot(page, `volume-overlay-library-${width}.png`);
+    }
     await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.mouse.move(5, 5);
   });
 
   it('picks the next meter with Alt+→ while it shows, and changes that one', async () => {
+    await freshDisplay();
     await page.keyboard.press('Alt+ArrowRight');
     expect(await selectedMeters()).toEqual(['music']);
     await page.keyboard.press('Alt+ArrowDown');
@@ -130,8 +159,8 @@ describe('the volume display in the library', () => {
 
   it('fades away a second after the last key', async () => {
     // It hides by itself, with no other key; how long that takes is not asserted, since a busy
-    // machine stretches it. It was shown just now, so it does not hide at once.
-    const started = Date.now();
+    // machine stretches it. It is shown just now, so it does not hide at once.
+    const started = await freshDisplay();
     await waitShown(false);
     expect(Date.now() - started).toBeGreaterThan(300);
     // It asked for nothing from the page: the meters do not take the pointer while hidden.
@@ -217,6 +246,7 @@ describe('the volume display in the library', () => {
   });
 
   it('changes the meter the pointer is on with the wheel, and picks it', async () => {
+    await freshDisplay();
     const before = await stored();
     await page.hover(ring('effects'));
     await page.mouse.wheel(0, -100);
