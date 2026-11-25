@@ -424,7 +424,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
         ffmpegJob(),
         sink,
         rgbaFrames(() => new Uint8Array(16).fill(read++).buffer),
-        profiler,
+        { profiler },
       );
       await writeAudio(encoder, silence(0.1));
       for (let index = 0; index < 5; index++) {

@@ -15,9 +15,8 @@
 
 import type { ExportJob, RawFrameFormat } from '@ord/core';
 import type { Pcm } from '../audio/mix-types.ts';
-import type { ExportProfiler } from '../export-profile.ts';
 import type { FrameSourceFactory } from '../frame-source.ts';
-import { createRawFrameEncoder } from './raw-frame-encoder.ts';
+import { createRawFrameEncoder, type RawFrameEncoderOptions } from './raw-frame-encoder.ts';
 import { createWebCodecsEncoder } from './webcodecs-encoder.ts';
 
 /** The calls of the `exportWorker.*` channels an encoder uses (the bridge, or a fake in tests). */
@@ -55,20 +54,17 @@ export interface ExportEncoder {
 
 /**
  * The encoder for `job.video.encoder`: WebCodecs (with `mp4-muxer`) or ffmpeg (raw
- * frames read back from the canvas, by the source `makeSource` makes when given, with up to
- * `framesInFlight` of them on their way to ffmpeg at once, and `threads` encoder threads, 0 for
- * ffmpeg's own choice). Rejects with an error whose
+ * frames read back from the canvas, by the source `makeSource` makes, tuned by `options`).
+ * Rejects with an error whose
  * message is for the user when the configuration is not supported.
  */
 export async function createExportEncoder(
   job: ExportJob,
   sink: ExportSink,
   makeSource?: FrameSourceFactory,
-  profiler?: ExportProfiler,
-  framesInFlight?: number,
-  threads?: number,
+  options?: RawFrameEncoderOptions,
 ): Promise<ExportEncoder> {
   if (job.video.encoder.kind === 'webcodecs') return createWebCodecsEncoder(job, sink);
   if (!makeSource) throw new Error('The ffmpeg encoder needs a source of frames.');
-  return createRawFrameEncoder(job, sink, makeSource, profiler, framesInFlight, threads);
+  return createRawFrameEncoder(job, sink, makeSource, options);
 }

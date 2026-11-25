@@ -109,7 +109,7 @@ describe.each([1, 2, 5, 12])('the ffmpeg encoder with %i frames allowed in fligh
   it('sends every frame once, in order and unchanged, with no more on their way than allowed', async () => {
     const { sink, log } = fakeSink((index) => 2 + ((index * 7) % 9));
     const { source } = fakeSource(2, 1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, undefined, limit);
+    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: limit });
     await writeAudio(encoder, silence);
     for (let index = 0; index < 60; index++) await encoder.addFrame(canvas, index);
     await encoder.finish();
@@ -126,7 +126,7 @@ describe.each([1, 2, 5, 12])('the ffmpeg encoder with %i frames allowed in fligh
   it('holds the drawing back at the limit while the main process does not answer', async () => {
     const { sink, log, hold, releaseAll } = fakeSink(() => 0);
     const { source } = fakeSource(1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, undefined, limit);
+    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: limit });
     await writeAudio(encoder, silence);
     hold();
     let added = 0;
@@ -151,7 +151,7 @@ describe('the ffmpeg encoder’s limit of frames in flight', () => {
     const { sink } = fakeSink(() => 0);
     for (const bad of [0, -1, 2.5, Number.NaN]) {
       expect(() =>
-        createRawFrameEncoder(job(), sink, () => fakeSource(1).source, undefined, bad),
+        createRawFrameEncoder(job(), sink, () => fakeSource(1).source, { framesInFlight: bad }),
       ).toThrow('At least one frame');
     }
   });
@@ -174,9 +174,7 @@ describe('the encoder threads handed to ffmpeg', () => {
       job(),
       sink,
       () => fakeSource(1).source,
-      undefined,
-      undefined,
-      threads,
+      { threads },
     );
     await writeAudio(encoder, silence);
     await encoder.finish();
@@ -310,7 +308,7 @@ describe('the buffers of the ffmpeg encoder', () => {
     const handed = new ArrayBuffer(FRAME_BYTES);
     const { sink, given } = loggingSink(async (index, data) => (index === 0 ? handed : data));
     const { source } = fakeSource(1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, undefined, 1);
+    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: 1 });
     await writeAudio(encoder, silence);
     for (let index = 0; index < 4; index++) await encoder.addFrame(canvas, index);
     await encoder.finish();
@@ -324,7 +322,7 @@ describe('the buffers of the ffmpeg encoder', () => {
       return data;
     });
     const { source } = fakeSource(1);
-    const encoder = createRawFrameEncoder(job(), sink, () => source, undefined, 1);
+    const encoder = createRawFrameEncoder(job(), sink, () => source, { framesInFlight: 1 });
     await writeAudio(encoder, silence);
     await expect(
       (async () => {

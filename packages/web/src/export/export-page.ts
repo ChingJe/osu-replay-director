@@ -141,9 +141,7 @@ async function runJob(work: ExportWork): Promise<void> {
         if (!renderer) throw new Error('No frame renderer.');
         return renderer.frameSource(layout);
       },
-      profiler,
-      framesInFlight,
-      ffmpegThreads,
+      { profiler, framesInFlight, threads: ffmpegThreads },
     );
     meter.enter('audio');
     await report(true);

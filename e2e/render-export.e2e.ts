@@ -288,9 +288,10 @@ describeWithFfmpeg('Exporting real videos', () => {
       render.log.splice(0);
       const item = await runExport(page, short(`in-flight-${limit}`));
       expect(item.error).toBeNull();
-      expect(render.log).toContain(`Frames on their way to ffmpeg at once: ${limit}.`);
-      expect(render.log).toContain(
-        `ffmpeg encoder threads: ${threads > 0 ? threads : 'automatic'}.`,
+      expect(render.log).toContainEqual(
+        expect.stringContaining(
+          `, ${limit} in flight, threads ${threads > 0 ? threads : 'automatic'}.`,
+        ),
       );
       exported.push({
         drawn: await drawnFrameHashes(page, item),

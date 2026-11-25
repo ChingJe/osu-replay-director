@@ -61,20 +61,32 @@ class AudioPacker {
   }
 }
 
-/**
- * The encoder for a job whose encoder is `ffmpeg`, with up to `framesInFlight` frames on their
- * way at once (each holds a buffer of one frame's bytes: 3 MB at 1080p in YUV 4:2:0). The file
- * does not depend on it: the frames are written in order whatever the number. `threads` is
- * ffmpeg's encoder thread count (0: its own choice).
- */
+/** What the ffmpeg encoder can be tuned with; each is optional. */
+export interface RawFrameEncoderOptions {
+  /** Records the time of each step of every frame; none when absent. */
+  profiler?: ExportProfiler;
+  /**
+   * The frames that may be on their way at once (each holds a buffer of one frame's bytes: 3 MB
+   * at 1080p in YUV 4:2:0). The file does not depend on it: the frames are written in order
+   * whatever the number.
+   */
+  framesInFlight?: number;
+  /** ffmpeg's encoder thread count (0: its own choice). */
+  threads?: number;
+}
+
+/** The encoder for a job whose encoder is `ffmpeg`. */
 export function createRawFrameEncoder(
   job: ExportJob,
   sink: ExportSink,
   makeSource: FrameSourceFactory,
-  profiler: ExportProfiler = createProfiler(false),
-  framesInFlight: number = DEFAULT_FRAMES_IN_FLIGHT,
-  threads = 0,
+  options: RawFrameEncoderOptions = {},
 ): ExportEncoder {
+  const {
+    profiler = createProfiler(false),
+    framesInFlight = DEFAULT_FRAMES_IN_FLIGHT,
+    threads = 0,
+  } = options;
   if (!Number.isInteger(framesInFlight) || framesInFlight < 1) {
     throw new Error('At least one frame must be allowed on its way to ffmpeg.');
   }
@@ -115,19 +127,14 @@ export function createRawFrameEncoder(
   /** Hands frame `index` to the main process; the time it takes to answer is its `rtt`. */
   function send(buffer: Uint8Array, index: number): void {
     const bytes = buffer.buffer as ArrayBuffer;
-    let sending: Promise<ArrayBuffer>;
-    if (profiler.enabled) {
-      profiler.sendStarted(bytes.byteLength);
-      const sentAt = performance.now();
-      // The synchronous part of the call (handing the bytes over) is its `handover`.
-      const answer = profiler.time('handover', () => sink.writeFrames(bytes), index);
-      sending = answer.finally(() => {
-        profiler.sendEnded();
-        profiler.record(index, 'rtt', performance.now() - sentAt);
-      });
-    } else {
-      sending = sink.writeFrames(bytes);
-    }
+    // With the profiler off these calls do nothing but run the work.
+    profiler.sendStarted(bytes.byteLength);
+    const sentAt = performance.now();
+    // The synchronous part of the call (handing the bytes over) is its `handover`.
+    const sending = profiler.time('handover', () => sink.writeFrames(bytes), index).finally(() => {
+      profiler.sendEnded();
+      profiler.record(index, 'rtt', performance.now() - sentAt);
+    });
     const settled: Promise<void> = sending
       .then(
         // The sink gives the bytes back once it is done with them: the buffer is used again.
@@ -185,9 +192,11 @@ export function createRawFrameEncoder(
       check();
       source = makeSource(layout);
       await sink.startFfmpeg({ width, height, fps, pixelFormat: source.format }, threads);
-      console.info(`Sending frames to ffmpeg as ${source.format}.`);
-      console.info(`Frames on their way to ffmpeg at once: ${framesInFlight}.`);
-      console.info(`ffmpeg encoder threads: ${threads > 0 ? threads : 'automatic'}.`);
+      // The one line that tells what this export's encoder was set up with (the render log).
+      console.info(
+        `ffmpeg encoder: frames as ${source.format}, ${framesInFlight} in flight, ` +
+          `threads ${threads > 0 ? threads : 'automatic'}.`,
+      );
       started = true;
     },
 
