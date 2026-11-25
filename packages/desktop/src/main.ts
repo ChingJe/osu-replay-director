@@ -376,6 +376,8 @@ app.on('before-quit', (event) => {
     event,
     closeGuard,
     () => {
+      // A second quit request during the close question must not close the services twice.
+      if (shuttingDown) return;
       shuttingDown = true;
       void closeServices(started).finally(() => {
         servicesClosed = true;
