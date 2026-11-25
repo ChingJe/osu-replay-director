@@ -129,11 +129,27 @@ const ALLOWED_FORMATS: ReadonlySet<string> = new Set([
   ...['mov', 'matroska', 'webm', 'avi', 'mpeg', 'mpegps', 'mpegts', 'ogg', 'flv', 'asf', 'nut'],
   ...['ivf', 'mxf', 'rm', 'swf', 'gif', 'caf', 'aiff', 'au', 'w64', 'voc', 'wtv', 'gxf'],
   // Sound files.
-  ...['wav', 'mp3', 'flac', 'aac', 'ac3', 'eac3', 'dts', 'amr', 'ape', 'tta', 'wv', 'mpc', 'dsf'],
+  ...[
+    'wav',
+    'mp3',
+    'flac',
+    'aac',
+    'ac3',
+    'eac3',
+    'dts',
+    'truehd',
+    'mlp',
+    'amr',
+    'ape',
+    'tta',
+    'wv',
+    'mpc',
+    'dsf',
+  ],
   // Raw video streams (these are read, then refused for having no length).
   ...['h264', 'hevc', 'mpegvideo', 'obu', 'm4v', 'vc1', 'avs2', 'avs3'],
   // Still pictures.
-  ...['image2', 'image2pipe'],
+  ...['image2', 'image2pipe', 'apng'],
 ]);
 
 /** Whether the demuxer ffmpeg picked is one of the media formats the application converts. */

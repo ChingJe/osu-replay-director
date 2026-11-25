@@ -361,12 +361,19 @@ describe('formats that are converted', () => {
   const output = (format: string) =>
     `Input #0, ${format}, from '${FILE}':\n  Duration: 00:00:10.00, start: 0.000000\n  Stream #0:0: Video: h264, yuv420p, 1280x720, 30 fps\n`;
 
-  it.each(['mov,mp4,m4a,3gp,3g2,mj2', 'matroska,webm', 'avi', 'mpegts', 'wav', 'png_pipe'])(
-    'reads a file ffmpeg takes for %s',
-    (format) => {
-      expect(parseProbe(output(format), FILE)).toMatchObject({ readable: true });
-    },
-  );
+  it.each([
+    'mov,mp4,m4a,3gp,3g2,mj2',
+    'matroska,webm',
+    'avi',
+    'mpegts',
+    'wav',
+    'png_pipe',
+    'apng',
+    'truehd',
+    'mlp',
+  ])('reads a file ffmpeg takes for %s', (format) => {
+    expect(parseProbe(output(format), FILE)).toMatchObject({ readable: true });
+  });
 
   it.each(['concat', 'hls,applehttp', 'dash', 'sdp', 'lavfi', 'rtsp', 'ffmetadata', 'srt', 'x'])(
     'refuses a file ffmpeg takes for %s, which is not a media format',
