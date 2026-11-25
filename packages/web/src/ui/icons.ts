@@ -34,6 +34,8 @@ const ICONS = {
     '<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',
   repeat:
     '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  'monitor-play':
+    '<path d="M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
   play: '<polygon points="6 3 20 12 6 21 6 3"/>',
   scissors:
     '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
@@ -137,6 +139,7 @@ export function icon(name: IconName, modifier?: 'sm' | 'lg' | 'solid'): SVGSVGEl
     template.setAttribute('viewBox', '0 0 24 24');
     template.setAttribute('class', modifier ? `icon icon--${modifier}` : 'icon');
     template.setAttribute('aria-hidden', 'true');
+    template.setAttribute('data-icon', name);
     template.innerHTML = ICONS[name];
     templates.set(key, template);
   }

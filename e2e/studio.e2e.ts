@@ -208,6 +208,7 @@ describe('the studio', () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     expect(await page.textContent('[data-player="studio"]')).toBe('Player view');
+    expect(await page.getAttribute('[data-player="studio"] svg', 'data-icon')).toBe('monitor-play');
     for (const part of ['library', 'inspector', 'timeline', 'monitor']) {
       expect(await page.isVisible(`[data-studio="${part}"]`)).toBe(true);
     }
@@ -229,6 +230,7 @@ describe('the studio', () => {
     await page.click('[data-player="studio"]');
     await page.waitForSelector('.playback:not([data-studio])');
     expect(await page.isVisible('[data-studio="timeline"]')).toBe(false);
+    expect(await page.getAttribute('[data-player="studio"] svg', 'data-icon')).toBe('scissors');
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
   });

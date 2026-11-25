@@ -12,6 +12,7 @@
 import { resumeWhenReady } from './studio-resume.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
+import { icon } from '../ui/icons.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioLayout } from './studio-layout.ts';
@@ -182,6 +183,10 @@ export class Studio {
     setStudioOpen(this.open);
     this.button.setAttribute('aria-pressed', String(this.open));
     this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Edit video';
+    // The button leaves for the player while the studio is open: a player icon, not the scissors.
+    this.button
+      .querySelector('svg')!
+      .replaceWith(icon(this.open ? 'monitor-play' : 'scissors', 'sm'));
     if (!this.open) {
       this.layout.restore();
       this.workspaces.show('video');
