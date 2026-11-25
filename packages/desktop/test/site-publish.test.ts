@@ -62,6 +62,9 @@ describe('site publish command', () => {
     expect(withoutCredentials('fatal: unable to access https://u:p@h.test/x/: 403')).toBe(
       'fatal: unable to access https://h.test/x/: 403',
     );
+    expect(withoutCredentials('https://u:p@w@example.test/r.git')).toBe(
+      'https://example.test/r.git',
+    );
     expect(withoutCredentials('git@example.test:me/r.git')).toBe('git@example.test:me/r.git');
     expect(withoutCredentials('https://example.test/a@b')).toBe('https://example.test/a@b');
     const report = dryRunReport('/d', 'https://u:secret@example.test/r.git').join('\n');

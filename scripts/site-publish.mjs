@@ -49,7 +49,7 @@ export function picturesRefusal(shots) {
  * @returns {string}
  */
 export function withoutCredentials(text) {
-  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]*@/gi, '$1');
+  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/]*@/gi, '$1');
 }
 
 /** The lines a dry run prints: what a push would do and where the built site is. */
