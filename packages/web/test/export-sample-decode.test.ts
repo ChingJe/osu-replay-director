@@ -71,7 +71,7 @@ afterEach(() => {
 
 /** A WAV file made of the given chunks (tag, size as written, body), after the RIFF header. */
 function chunks(parts: { tag: string; size?: number; body?: number[] }[]): ArrayBuffer {
-  const bytes: number[] = [...'RIFF'].map((c) => c.charCodeAt(0), 0, 0, 0, 0);
+  const bytes: number[] = [...'RIFF'].map((c) => c.charCodeAt(0));
   bytes.push(0, 0, 0, 0, ...[...'WAVE'].map((c) => c.charCodeAt(0)));
   for (const { tag, body = [], size = body.length } of parts) {
     bytes.push(...[...tag].map((c) => c.charCodeAt(0)));
