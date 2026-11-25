@@ -4,7 +4,7 @@ import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
-import { settledBox } from './layout.ts';
+import { stillBox } from './layout.ts';
 
 /** The time line the page keeps for the play (its project file), as the studio last saved it. */
 export async function savedTimeline(page: Page): Promise<EditTimeline> {
@@ -26,7 +26,7 @@ export async function savedWhen(
 export async function rulerBox(
   page: Page,
 ): Promise<{ x: number; y: number; width: number; height: number }> {
-  return settledBox(page.locator('[data-lane="ruler"]'));
+  return stillBox(page.locator('[data-lane="ruler"]'));
 }
 
 /** The x (page pixels) of video time `ms` on the lanes, and the lanes' px per ms. */
@@ -44,7 +44,7 @@ export async function xOfTime(page: Page, ms: number): Promise<number> {
 export async function selectClipAndShow(page: Page, selector: string): Promise<void> {
   await page.click(selector);
   await waitForInspector(page);
-  const clip = await settledBox(page.locator(selector).first());
+  const clip = await stillBox(page.locator(selector).first());
   const ruler = await rulerBox(page);
   await page.mouse.click(clip.x + clip.width * 0.4, ruler.y + ruler.height / 2);
 }

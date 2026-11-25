@@ -32,7 +32,7 @@ import {
 } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -257,7 +257,7 @@ describe('the leaderboard mods filter', () => {
     await page.click(mode('custom'));
     await page.waitForSelector(MODS);
     await addCombination('DT');
-    const panel = await settledBox(page.locator('[data-studio="inspector"]'));
+    const panel = await stillBox(page.locator('[data-studio="inspector"]'));
     const parts = page.locator(
       `${MODS}, .studio-combo, .studio-requests, [data-segmented^="leaderboard"], [data-switch^="leaderboard"], .studio-row`,
     );

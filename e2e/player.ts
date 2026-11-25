@@ -1,7 +1,7 @@
 // The playback as the end-to-end tests see it: read through the test build's
 // read-only hook (`window.__ordTest`) and moved by clicking the timeline.
 import type { Page } from 'playwright';
-import { settledBox, waitForStableLayout } from './layout.ts';
+import { stillBox, waitForStableLayout } from './layout.ts';
 import { until } from './launch.ts';
 
 export type PlaybackSnapshot = NonNullable<
@@ -32,7 +32,7 @@ export async function clickTimeline(
   time: number,
   range: PlaybackSnapshot['range'],
 ): Promise<void> {
-  const box = await settledBox(page.locator('[data-player="timeline"]'));
+  const box = await stillBox(page.locator('[data-player="timeline"]'));
   const fraction = (time - range.start) / (range.end - range.start);
   await page.mouse.click(box.x + box.width * fraction, box.y + box.height / 2);
   await waitForPlayback(page, (state) => !state.playing && Math.abs(state.time - time) < 60);

@@ -7,7 +7,7 @@ import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { waitForInspector } from './inspector.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -46,15 +46,15 @@ async function pxPerMs(): Promise<number> {
  * scrolled clear of the sticky track headers (which lie over the lanes' left end).
  */
 async function centre(target: Locator): Promise<{ x: number; y: number }> {
-  let box = await settledBox(target);
+  let box = await stillBox(target);
   const scroller = page.locator('[data-studio="timeline-scroll"]');
   if (await target.evaluate((node) => node.closest('[data-studio="timeline-scroll"]') !== null)) {
-    const clear = (await settledBox(scroller)).x + 232 + 8;
+    const clear = (await stillBox(scroller)).x + 232 + 8;
     if (box.x < clear) {
       await scroller.evaluate((node, by) => {
         node.scrollLeft -= by;
       }, clear - box.x);
-      box = await settledBox(target);
+      box = await stillBox(target);
     }
   }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -66,16 +66,16 @@ async function startDrag(kind: 'crossDissolve' | 'dipToBlack'): Promise<void> {
   const from = await centre(page.locator(`[data-transition-row="${kind}"]`));
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  const scroll = await settledBox(page.locator('[data-studio="timeline-scroll"]'));
-  const cards = await settledBox(lane('cards'));
+  const scroll = await stillBox(page.locator('[data-studio="timeline-scroll"]'));
+  const cards = await stillBox(lane('cards'));
   await page.mouse.move(scroll.x + scroll.width / 2, cards.y + cards.height / 2, { steps: 12 });
   await page.waitForSelector('.tl-zone');
 }
 
 /** Lets go of the drag in the cards lane's far right, where no zone is: nothing is dropped. */
 async function dropNowhere(): Promise<void> {
-  const scroll = await settledBox(page.locator('[data-studio="timeline-scroll"]'));
-  const cards = await settledBox(lane('cards'));
+  const scroll = await stillBox(page.locator('[data-studio="timeline-scroll"]'));
+  const cards = await stillBox(lane('cards'));
   await page.mouse.move(scroll.x + scroll.width - 30, cards.y + cards.height / 2, { steps: 8 });
   expect(await page.locator('.tl-zone [data-on="true"]').count()).toBe(0);
   await page.mouse.up();
@@ -315,9 +315,9 @@ describe('resizing a transition by its edge', () => {
 
   it('snaps to the playhead, keeps to the frame grid without Snap, and is one undo step', async () => {
     await openFresh();
-    const block = await settledBox(backgroundJoin());
+    const block = await stillBox(backgroundJoin());
     // The playhead is 0.4 s into the window (a click on the ruler).
-    const ruler = await settledBox(lane('ruler'));
+    const ruler = await stillBox(lane('ruler'));
     const markX = block.x + 0.4 * 1000 * (await pxPerMs());
     await page.mouse.click(markX, ruler.y + ruler.height / 2);
     const playheadX = async () => {
@@ -330,7 +330,7 @@ describe('resizing a transition by its edge', () => {
         await saveShot(page, 'transitions-resizing');
       },
     });
-    const snapped = await settledBox(backgroundJoin());
+    const snapped = await stillBox(backgroundJoin());
     expect(Math.abs(snapped.x - (await playheadX()))).toBeLessThan(1.5);
     expect(await durationOf()).not.toBe(1000);
     // One drag is one step.
@@ -338,7 +338,7 @@ describe('resizing a transition by its edge', () => {
     await undoTo(1000);
     // With Shift it does not snap, and the length is on the frame grid.
     await dragHandle(markX + 3, { shift: true });
-    const free = await settledBox(backgroundJoin());
+    const free = await stillBox(backgroundJoin());
     expect(Math.abs(free.x - (await playheadX()))).toBeGreaterThan(1.5);
     expect(Math.abs(free.x - (markX + 3))).toBeLessThan(2);
     const frame = 1000 / 60;
@@ -350,7 +350,7 @@ describe('resizing a transition by its edge', () => {
 
   it('stops at the longest and the shortest a transition can be', async () => {
     await openFresh();
-    const block = await settledBox(backgroundJoin());
+    const block = await stillBox(backgroundJoin());
     // Far to the left: the limit of a length (3 s); the status line says it is held back.
     await dragHandle(block.x - 8000 * (await pxPerMs()), {
       shift: true,
@@ -360,7 +360,7 @@ describe('resizing a transition by its edge', () => {
     await page.keyboard.press('Control+z');
     await undoTo(1000);
     // Past the cut: the shortest (0.2 s).
-    const after = await settledBox(backgroundJoin());
+    const after = await stillBox(backgroundJoin());
     await dragHandle(after.x + after.width + 40, { shift: true });
     expect(await durationOf()).toBe(200);
     await page.keyboard.press('Control+z');
@@ -375,10 +375,10 @@ describe('resizing a transition by its edge', () => {
     const block = backgroundJoin();
     expect(await block.locator('[data-transition-handle]').count()).toBe(2);
     // The left edge 0.2 s further out: 0.2 s more on each side.
-    const before = await settledBox(block);
+    const before = await stillBox(block);
     await dragHandle(before.x - 0.2 * 1000 * (await pxPerMs()), { shift: true });
     expect(Math.abs((await durationOf()) - 1400)).toBeLessThan(40);
-    const after = await settledBox(backgroundJoin());
+    const after = await stillBox(backgroundJoin());
     expect(Math.abs(after.x + after.width / 2 - (before.x + before.width / 2))).toBeLessThan(2);
     // The right edge works the same way, back in.
     await dragHandle(after.x + after.width - 0.4 * 1000 * (await pxPerMs()), {

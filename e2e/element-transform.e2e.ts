@@ -17,7 +17,7 @@ import { solidPng } from '../test-support/images.ts';
 import { runExport } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { settledBox, waitForStableLayout } from './layout.ts';
+import { stillBox, waitForStableLayout } from './layout.ts';
 import { savedProject } from './saved.ts';
 import {
   addElement,
@@ -238,8 +238,8 @@ describeWithFfmpeg('the Size handle of the monitor', () => {
     const before = (await savedElementClip(page, id)).transform;
     expect(before.rect).not.toBeNull();
     const handle = page.locator('[data-studio="selection"] [data-handle="size"]');
-    const box = await settledBox(page.locator('[data-studio="selection"]'));
-    const handleBox = await settledBox(handle);
+    const box = await stillBox(page.locator('[data-studio="selection"]'));
+    const handleBox = await stillBox(handle);
     const from = { x: handleBox.x + handleBox.width / 2, y: handleBox.y + handleBox.height / 2 };
     await keepShot('transform-monitor-size-handle');
     // Along the box's diagonal by its own size: it comes to about twice the size (Alt: no snapping).

@@ -9,7 +9,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { settledBox, waitForStableLayout } from './layout.ts';
+import { stillBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
@@ -65,7 +65,7 @@ describe('the monitor zoom', () => {
   it('starts at Fit, named with the zoom it comes to, and the monitor’s layer is on the picture', async () => {
     expect(await menuText()).toMatch(/^Fit \d+(\.\d)?%$/);
     const canvas = await canvasBox();
-    const layer = await settledBox(page.locator(FRAME));
+    const layer = await stillBox(page.locator(FRAME));
     expect(layer.x).toBeCloseTo(canvas.x, 0);
     expect(layer.width).toBeCloseTo(canvas.width, 0);
     await shot('monitor-zoom-fit');
@@ -76,7 +76,7 @@ describe('the monitor zoom', () => {
     expect(await menuText()).toBe('100%');
     await expect.poll(async () => (await canvasBox()).width).toBeCloseTo(1920, 0);
     // The layer follows the picture, past the edges of the area.
-    const layer = await settledBox(page.locator(FRAME));
+    const layer = await stillBox(page.locator(FRAME));
     expect(layer.width).toBeCloseTo(1920, 0);
     await choose('400%');
     await expect.poll(async () => (await canvasBox()).width).toBeCloseTo(7680, 0);
@@ -150,7 +150,7 @@ describe('the monitor zoom', () => {
 
   it('plays on the press of Space away from a pannable monitor, and on its release over one', async () => {
     // Zoomed: the pointer over the timeline, Space is the player's, on the press.
-    const lanes = await settledBox(page.locator('[data-lane="ruler"]'));
+    const lanes = await stillBox(page.locator('[data-lane="ruler"]'));
     await page.mouse.move(lanes.x + 40, lanes.y + lanes.height / 2);
     await page.keyboard.down('Space');
     await page.waitForFunction(() => window.__ordTestPreview!.snapshot().playing === true);

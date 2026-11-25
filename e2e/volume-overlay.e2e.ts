@@ -15,7 +15,7 @@ import { effectivePrefs } from './saved.ts';
 import { addElement } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
-import { settledBox } from './layout.ts';
+import { stillBox } from './layout.ts';
 
 const SET_COUNT = 3;
 const OVERLAY = '[data-volume-overlay="root"]';
@@ -269,7 +269,7 @@ describe('the volume display in the library', () => {
   });
 
   it('changes a meter by dragging it up and down', async () => {
-    const box = await settledBox(page.locator(ring('music')));
+    const box = await stillBox(page.locator(ring('music')));
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     await page.mouse.move(x, y);
@@ -367,8 +367,8 @@ describe('the volume display in the player', () => {
     await waitShown(false);
     await page.keyboard.press('Alt+ArrowDown');
     await waitShown(true);
-    const overlay = await settledBox(page.locator(OVERLAY));
-    const controls = await settledBox(page.locator('[data-player="controls"]'));
+    const overlay = await stillBox(page.locator(OVERLAY));
+    const controls = await stillBox(page.locator('[data-player="controls"]'));
     expect(overlay.y + overlay.height).toBeLessThanOrEqual(controls.y);
     const state = await waitForPlayback(
       page,

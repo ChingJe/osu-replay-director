@@ -77,20 +77,34 @@ export function nextFrames(page: Page, count = 2): Promise<void> {
   }, count);
 }
 
+/** A box, as Playwright reports it. */
+export type Box = { x: number; y: number; width: number; height: number };
+
 /**
- * The box of `target` once it is in view and has stayed put over two frames. A timeline node is
- * drawn again after an edit or an undo, a moment after the saved state shows it, so a box read
- * at once can be null or the old one, and a scroll can find the node gone; this reads again
- * until the node is there and still. Fails after `timeout` milliseconds.
+ * The box of `target` once it has stayed put over two frames, without scrolling to it. This is
+ * the read for a node that spans the whole timeline (a lane, the ruler, the scroll area): scrolling
+ * such a node into view moves the timeline sideways. A timeline node is drawn again after an edit
+ * or an undo, a moment after the saved state shows it, so a box read at once can be null or the
+ * old one; this reads again until the node is there and still. Fails after `timeout` milliseconds.
  */
-export async function settledBox(
-  target: Locator,
-  timeout = 10_000,
-): Promise<{ x: number; y: number; width: number; height: number }> {
+export async function stillBox(target: Locator, timeout = 10_000): Promise<Box> {
+  return readStill(target, false, timeout);
+}
+
+/**
+ * The box of `target` once it is in view and has stayed put over two frames. A scroll can find
+ * the node gone after a redraw, so this reads again until the node is there and still. For a node
+ * that spans the whole timeline use `stillBox`. Fails after `timeout` milliseconds.
+ */
+export async function settledBox(target: Locator, timeout = 10_000): Promise<Box> {
+  return readStill(target, true, timeout);
+}
+
+async function readStill(target: Locator, scroll: boolean, timeout: number): Promise<Box> {
   const deadline = Date.now() + timeout;
   for (;;) {
     try {
-      await target.scrollIntoViewIfNeeded({ timeout: 2000 });
+      if (scroll) await target.scrollIntoViewIfNeeded({ timeout: 2000 });
       const first = await target.boundingBox();
       await nextFrames(target.page(), 2);
       const second = await target.boundingBox();

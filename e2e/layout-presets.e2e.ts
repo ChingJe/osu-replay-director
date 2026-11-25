@@ -27,7 +27,7 @@ import { clickTrackWav } from './synthetic-map.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { saveShot } from './shots.ts';
 import { layoutPresetNamed } from './saved.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -487,7 +487,7 @@ describe('layout presets', () => {
     await writeFile(file, makeZip([{ name: '../layout-preset.json', data: '{}' }]));
     await page.click('[data-tab="layouts"]');
     await pickUpFiles(page, [file]);
-    const box = await settledBox(page.locator('[data-studio="library"]'));
+    const box = await stillBox(page.locator('[data-studio="library"]'));
     await dragOver(page, { x: box.x + box.width / 2, y: box.y + 40 });
     await page.waitForSelector('.studio-lib[data-drop-target]');
     expect(await page.textContent('[data-studio="drop-tip"]')).toBe('Import layout preset');

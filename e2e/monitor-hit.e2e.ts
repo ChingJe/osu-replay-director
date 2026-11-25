@@ -7,7 +7,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { nextFrames, settledBox } from './layout.ts';
+import { nextFrames, stillBox } from './layout.ts';
 import { addElement, openAutoStudio, placeElement } from './studio-elements.ts';
 import { rulerBox, savedTimeline } from './timeline-parts.ts';
 
@@ -22,7 +22,7 @@ const HOVER = '[data-studio="hover"]:not([hidden])';
 const GLYPHS = { x: 500, y: 250 };
 
 async function onMonitor(ref: { x: number; y: number }): Promise<{ x: number; y: number }> {
-  const box = await settledBox(page.locator(MONITOR));
+  const box = await stillBox(page.locator(MONITOR));
   const scale = box.width / 1920;
   return { x: box.x + ref.x * scale, y: box.y + ref.y * scale };
 }
@@ -110,7 +110,7 @@ it('outlines the text over the selected playfield, and a press moves the text on
 
 it('outlines nothing else on the handle of the selected element, and a press there sizes its box', async () => {
   const handle = page.locator('[data-studio="selection"] [data-handle="size"]');
-  const box = await settledBox(handle);
+  const box = await stillBox(handle);
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(at.x - 12, at.y - 12);
   await page.mouse.move(at.x, at.y);

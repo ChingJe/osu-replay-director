@@ -17,7 +17,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { settledBox, waitForStableLayout } from './layout.ts';
+import { stillBox, waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
 import {
@@ -132,7 +132,7 @@ describeWithFfmpeg('a layout preset saved with a video', () => {
     );
     // The health bar is dragged on the monitor.
     await selectClipOnMonitor(page, (await savedElementClips(page)).find(ofType(BAR))!.id);
-    const box = await settledBox(page.locator('[data-studio="selection"]'));
+    const box = await stillBox(page.locator('[data-studio="selection"]'));
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();

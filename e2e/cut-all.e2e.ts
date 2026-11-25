@@ -12,7 +12,7 @@ import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { saveShot } from './shots.ts';
 import { dragTo, rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -76,7 +76,7 @@ async function centre(target: Locator): Promise<{ x: number; y: number }> {
 async function centreOnce(target: Locator): Promise<{ x: number; y: number }> {
   let box = await settledBox(target);
   const scroller = page.locator('[data-studio="timeline-scroll"]');
-  const clear = (await settledBox(scroller)).x + 232 + 8;
+  const clear = (await stillBox(scroller)).x + 232 + 8;
   if (box.x < clear) {
     await scroller.evaluate((node, by) => {
       node.scrollLeft -= by;

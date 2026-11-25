@@ -16,7 +16,7 @@ import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -291,9 +291,7 @@ describe('a group row', () => {
     await page.mouse.down();
     await page.mouse.move(at.x + 70, at.y, { steps: 8 });
     // Live: the block of the row has moved with the clips and shows the dragging style.
-    const during = await settledBox(
-      page.locator('[data-lane-group="skin-hud"] .tl-gspan').first(),
-    );
+    const during = await stillBox(page.locator('[data-lane-group="skin-hud"] .tl-gspan').first());
     expect(during.x).toBeGreaterThan(box.x + 20);
     expect(await attr('[data-group-span="skin-hud"]', 'data-moving')).toBe('true');
     await shot('select-group-row-drag');
@@ -368,7 +366,7 @@ async function clipInfo(id: string): Promise<{ start: number; end: number }> {
 }
 
 const centreOf = async (selector: string): Promise<{ x: number; y: number }> => {
-  const box = await settledBox(page.locator(selector).first());
+  const box = await stillBox(page.locator(selector).first());
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 

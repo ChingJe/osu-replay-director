@@ -21,7 +21,7 @@ import { effectivePrefs } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
-import { settledBox } from './layout.ts';
+import { stillBox } from './layout.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 500;
@@ -56,7 +56,7 @@ const track = (id: string) => `[data-mixer-track="${id}"]`;
 
 /** The middle of the cap of the fader `name`. */
 async function capOf(name: string): Promise<{ x: number; y: number }> {
-  const box = await settledBox(page.locator(`[data-fader="${name}"] .mx-fader__cap`));
+  const box = await stillBox(page.locator(`[data-fader="${name}"] .mx-fader__cap`));
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
@@ -394,7 +394,7 @@ describe('the stem faders', () => {
     await showTab('timeline');
     const first = gameClips(await savedTimeline(page))[0]!;
     const at = first.start + 6000;
-    const ruler = await settledBox(page.locator('[data-lane="ruler"]'));
+    const ruler = await stillBox(page.locator('[data-lane="ruler"]'));
     await page.mouse.click(await xOfTime(page, at), ruler.y + ruler.height / 2);
     await clickClip(first.id);
     await page.keyboard.press('Control+KeyK');

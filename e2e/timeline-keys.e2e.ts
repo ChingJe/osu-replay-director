@@ -10,7 +10,7 @@ import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -84,7 +84,7 @@ describe('the keyframe rows of a clip', () => {
 
   it('adds a keyframe with a double-click on the row, on the frame grid', async () => {
     const lane = page.locator('[data-row="keys"][data-key-prop="opacity"] [data-lane-keys]');
-    const box = await settledBox(lane);
+    const box = await stillBox(lane);
     const x = await xOfTime(page, 12_000);
     await page.mouse.dblclick(x + 1, box.y + box.height / 2);
     const timeline = await savedWhen(
@@ -100,7 +100,7 @@ describe('the keyframe rows of a clip', () => {
   it('drags a keyframe along the frame grid as one step, and Ctrl+Z puts it back', async () => {
     const before = keysOf(clipKeys(await savedTimeline(page), 'playfield-1', 'opacity'))[1]!;
     const keyNode = page.locator('.tl-key[data-key-prop="opacity"]').nth(1);
-    const box = await settledBox(keyNode);
+    const box = await stillBox(keyNode);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
     await dragTo(
       page,
@@ -127,8 +127,8 @@ describe('the keyframe rows of a clip', () => {
 
   it('refuses to drop a keyframe on the frame of another and keeps the last place', async () => {
     const keyNode = page.locator('.tl-key[data-key-prop="opacity"]').nth(1);
-    const box = await settledBox(keyNode);
-    const other = await settledBox(page.locator('.tl-key[data-key-prop="opacity"]').nth(0));
+    const box = await stillBox(keyNode);
+    const other = await stillBox(page.locator('.tl-key[data-key-prop="opacity"]').nth(0));
     const before = keysOf(clipKeys(await savedTimeline(page), 'playfield-1', 'opacity'));
     // One jump onto the other key: the places in between would each be accepted (the last of
     // them left the two diamonds overlapping, which the next tests cannot click).
@@ -178,7 +178,7 @@ describe('the keyframe rows of a clip', () => {
     const handle = page.locator('[data-curve-handle="0"]');
     // The editor is in the scrolling panel: its lower part may be out of view, and the mouse does not scroll.
     const box = await settledBox(handle);
-    const plot = await settledBox(page.locator('[data-curve="plot"]'));
+    const plot = await stillBox(page.locator('[data-curve="plot"]'));
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     // Right by a quarter of the plot (x +0.25 within 0–1), up a bit.
@@ -248,7 +248,7 @@ describe('the keyframe rows of a clip', () => {
 
   it('jumps the playhead between keyframes with the header buttons', async () => {
     const lane = page.locator('[data-row="keys"][data-key-prop="scale"] [data-lane-keys]');
-    const box = await settledBox(lane);
+    const box = await stillBox(lane);
     for (const ms of [11_000, 13_000]) {
       await page.mouse.dblclick(await xOfTime(page, ms), box.y + box.height / 2);
     }
@@ -275,9 +275,7 @@ describe('the track list with keyframe rows open', () => {
     }
     await page.waitForSelector('[data-row="keys"][data-key-of="playfield"][data-key-prop="crop"]');
     // Dragging the track: its five keyframe rows dim with it.
-    const grip = await settledBox(
-      page.locator('[data-track="playfield"] [data-grip="track"]'),
-    );
+    const grip = await stillBox(page.locator('[data-track="playfield"] [data-grip="track"]'));
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
     await page.mouse.move(grip.x + grip.width / 2, grip.y - 30, { steps: 6 });
@@ -291,10 +289,10 @@ describe('the track list with keyframe rows open', () => {
     // Dragging a group below the track: the line goes under the track's last keyframe row.
     const timeline = await savedTimeline(page);
     const group = timeline.groups.find((entry) => entry.kind === 'video')!;
-    const groupGrip = await settledBox(
+    const groupGrip = await stillBox(
       page.locator(`[data-group-head="${group.id}"] [data-grip="group"]`),
     );
-    const crop = await settledBox(
+    const crop = await stillBox(
       page.locator('[data-row="keys"][data-key-of="playfield"][data-key-prop="crop"]'),
     );
     await page.mouse.move(groupGrip.x + groupGrip.width / 2, groupGrip.y + groupGrip.height / 2);

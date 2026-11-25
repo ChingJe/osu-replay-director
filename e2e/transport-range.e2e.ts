@@ -18,7 +18,7 @@ import { rulerBox, savedWhen } from './timeline-parts.ts';
 import { savedProject } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 
 const SECONDS = 6 * 60;
 const FPS = 60;
@@ -476,7 +476,7 @@ describe('selecting on the timeline', () => {
     const ruler = await rulerBox(page);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
     const lane = page.locator('[data-lane="cards"]').first();
-    const box = await settledBox(lane);
+    const box = await stillBox(lane);
     // The far end of the card lane has no clip.
     const x = ruler.x + (videoEnd - 20_000) * px;
     await page.mouse.click(x, box.y + box.height / 2);

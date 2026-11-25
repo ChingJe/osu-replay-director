@@ -20,7 +20,7 @@ import { makePng } from '../test-support/images.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForInspector, setInspectorField } from './inspector.ts';
-import { nextFrames, settledBox, waitForStableLayout } from './layout.ts';
+import { nextFrames, stillBox, waitForStableLayout } from './layout.ts';
 import { addElement, addMediaElement, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
 import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
@@ -52,13 +52,13 @@ const MONITOR = '[data-studio="monitor"]';
 
 /** A page point of the reference point (`x`, `y`) of the monitor, and the monitor's scale. */
 async function onMonitor(ref: { x: number; y: number }): Promise<{ x: number; y: number }> {
-  const box = await settledBox(page.locator(MONITOR));
+  const box = await stillBox(page.locator(MONITOR));
   const scale = box.width / 1920;
   return { x: box.x + ref.x * scale, y: box.y + ref.y * scale };
 }
 
 async function monitorScale(): Promise<number> {
-  return (await settledBox(page.locator(MONITOR))).width / 1920;
+  return (await stillBox(page.locator(MONITOR))).width / 1920;
 }
 
 /** Sets the window's size and waits for the layout to settle. */
@@ -188,13 +188,13 @@ async function pageState(): Promise<string> {
 
 /** The centre of the selection box, page pixels. */
 async function selectionCentre(): Promise<{ x: number; y: number }> {
-  const box = await settledBox(page.locator('[data-studio="selection"]'));
+  const box = await stillBox(page.locator('[data-studio="selection"]'));
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 /** A page point on the selected box where the amber outline is on the webcam. */
 async function webcamSpot(): Promise<{ x: number; y: number }> {
-  const box = await settledBox(page.locator('[data-studio="selection"]'));
+  const box = await stillBox(page.locator('[data-studio="selection"]'));
   for (const fx of [0.5, 0.35, 0.65, 0.2, 0.8]) {
     for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85]) {
       const at = { x: box.x + box.width * fx, y: box.y + box.height * fy };
@@ -405,7 +405,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     };
     /** A guide runs through the centre of the picture on each axis, within a pixel. */
     const expectCentred = async (): Promise<void> => {
-      const monitor = await settledBox(page.locator(MONITOR));
+      const monitor = await stillBox(page.locator(MONITOR));
       const centre = { x: monitor.x + monitor.width / 2, y: monitor.y + monitor.height / 2 };
       for (const axis of ['x', 'y'] as const) {
         const nearest = Math.min(
@@ -473,7 +473,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await shots('group');
     // From there it is an ordinary selection: a drag in the shared box moves both.
     const before = await positionOf(webcam);
-    const box = await settledBox(page.locator('[data-studio="multi-box"]'));
+    const box = await stillBox(page.locator('[data-studio="multi-box"]'));
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.keyboard.down('Alt');
@@ -606,8 +606,8 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     const added = (await savedTimeline(page)).video.find((track) => track.clips.length === 0)!;
     const beforeDrag = await savedTimeline(page);
     // Drag the right half up to the new track.
-    const from = await settledBox(page.locator(`[data-clip="${right.id}"]`));
-    const lane = await settledBox(page.locator(`[data-lane="${added.id}"]`));
+    const from = await stillBox(page.locator(`[data-clip="${right.id}"]`));
+    const lane = await stillBox(page.locator(`[data-lane="${added.id}"]`));
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
     await page.mouse.move(from.x + from.width / 2, lane.y + lane.height / 2, { steps: 10 });
@@ -645,9 +645,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await click({ x: 100, y: 100 });
     await expect.poll(selected).toEqual([right.id]);
     const handle = async (name: string) => {
-      const box = await settledBox(
-        page.locator(`[data-studio="selection"] [data-handle="${name}"]`),
-      );
+      const box = await stillBox(page.locator(`[data-studio="selection"] [data-handle="${name}"]`));
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
     // The corner across stays; the grabbed corner goes 40 % of the way to it from the other.

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { osuFile } from '../test-support/osu-file.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { settledBox, waitForStableLayout } from './layout.ts';
+import { settledBox, stillBox, waitForStableLayout } from './layout.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
@@ -122,7 +122,7 @@ describe('elements seen only at times', () => {
     await dimmed.first().waitFor();
     expect(await dimmed.count()).toBe(1);
     const clipBox = await settledBox(node);
-    const dimBox = await settledBox(dimmed.first());
+    const dimBox = await stillBox(dimmed.first());
     // The dimmed part starts where the old clip ended and runs to the clip's new end.
     expect(dimBox.x - clipBox.x).toBeGreaterThan(box.width - 3);
     expect(dimBox.x - clipBox.x).toBeLessThan(box.width + 3);

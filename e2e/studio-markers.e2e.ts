@@ -15,7 +15,7 @@ import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
-import { settledBox } from './layout.ts';
+import { stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -24,7 +24,7 @@ const OSU_TEXT = syntheticOsuFile('click.wav');
 
 /** The x (page pixels) of the centre of the marker of `kind`, and of the studio's playhead. */
 const markerX = async (kind: string): Promise<number> => {
-  const box = await settledBox(page.locator(`.tl-marker[data-kind="${kind}"]`));
+  const box = await stillBox(page.locator(`.tl-marker[data-kind="${kind}"]`));
   return box.x + box.width / 2;
 };
 const playheadX = async (): Promise<number> =>

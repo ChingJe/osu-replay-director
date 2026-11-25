@@ -24,7 +24,7 @@ import { importRealPlays } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { settledBox, waitForStableLayout } from './layout.ts';
+import { settledBox, stillBox, waitForStableLayout } from './layout.ts';
 import { soundsOf } from './edit-timeline.ts';
 import { addElement, addMediaElement, openReplayStudio } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
@@ -214,7 +214,7 @@ describeWithLocalData(
         for (const at of [span.start + 8000, span.start + 5000]) {
           // The time line is drawn again after the cut: the lane is waited for.
           const laneBox = page.locator(`[data-lane="${lane}"]`);
-          const box = await settledBox(laneBox);
+          const box = await stillBox(laneBox);
           await page.mouse.click(await xOfTime(page, at), box.y + box.height / 2);
         }
         await page.keyboard.press('KeyV');

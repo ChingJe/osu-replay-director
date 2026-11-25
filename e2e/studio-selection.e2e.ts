@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { waitForInspector } from './inspector.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { settledBox, waitForStableLayout } from './layout.ts';
+import { stillBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
@@ -116,7 +116,7 @@ describe('clicking on nothing', () => {
   it('on the empty part of a lane clears it too, and a drag from there draws a box instead', async () => {
     await selectClip();
     // The card music lane has nothing under the first seconds.
-    const lane = await settledBox(page.locator('[data-lane="card-music"]'));
+    const lane = await stillBox(page.locator('[data-lane="card-music"]'));
     const x = lane.x + 260;
     const y = lane.y + lane.height / 2;
     // A drag there
@@ -133,12 +133,12 @@ describe('clicking on nothing', () => {
 
   it('between the tracks and below them clears it', async () => {
     await selectClip();
-    const note = await settledBox(page.locator('[data-row="section-video"] .tl-lane'));
+    const note = await stillBox(page.locator('[data-row="section-video"] .tl-lane'));
     await page.mouse.click(note.x + note.width - 60, note.y + note.height / 2);
     await inspectorShows('project');
     await selectClip();
-    const scroller = await settledBox(page.locator('[data-studio="timeline-scroll"]'));
-    const rows = await settledBox(page.locator('.tl-grid'));
+    const scroller = await stillBox(page.locator('[data-studio="timeline-scroll"]'));
+    const rows = await stillBox(page.locator('.tl-grid'));
     // Below the last row, when the rows leave room.
     const below = rows.y + rows.height + 4;
     if (below < scroller.y + scroller.height - 20) {
@@ -205,7 +205,7 @@ describe('a gap', () => {
     await gap.dblclick();
     await inspectorShows('empty space');
     // A click elsewhere on empty space goes back to the Project.
-    const note = await settledBox(page.locator('[data-row="section-video"] .tl-lane'));
+    const note = await stillBox(page.locator('[data-row="section-video"] .tl-lane'));
     await page.mouse.click(note.x + note.width - 60, note.y + note.height / 2);
     await inspectorShows('project');
     await page.keyboard.press('Control+KeyZ');
