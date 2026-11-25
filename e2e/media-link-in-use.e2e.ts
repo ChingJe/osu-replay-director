@@ -77,16 +77,14 @@ describeWithFfmpeg('files another program is using', () => {
       await answerImportDialog(launched.app, [file]);
       await page.click('[data-media-add="file"]');
       // The app answers with the panel or a message; either must say the file is in use.
-      const answer = await until(
-        async () =>
-          page
-            .locator(`${PANEL}, .toast`)
-            .allTextContents()
-            .then((texts) => texts.join(' | ')),
-        (text) => text !== '',
-        { timeoutMs: 30_000, intervalMs: 200 },
-      );
-      expect(answer).toMatch(/in use|used by another program/i);
+      const inUse = /in use|used by another program/i;
+      const said = async (): Promise<string> =>
+        page
+          .locator(`${PANEL}, .toast`)
+          .allTextContents()
+          .then((texts) => texts.join(' | '));
+      // `until` names the last text the app showed when it never matches.
+      await until(said, (text) => inUse.test(text), { timeoutMs: 30_000, intervalMs: 200 });
       expect(await page.locator(`${PANEL} [data-action="confirm"]`).count()).toBe(0);
       await closeOpenDialogs(page);
       await hold.release();

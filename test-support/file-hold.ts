@@ -48,6 +48,8 @@ export async function holdFileOpen(file: string): Promise<FileHold> {
       windowsHide: true,
     },
   );
+  // A PowerShell that already died must not turn `release` into an unhandled EPIPE.
+  child.stdin.on('error', () => undefined);
   const exited = new Promise<void>((resolve) => child.once('close', () => resolve()));
   await heldBy(child);
   let released = false;

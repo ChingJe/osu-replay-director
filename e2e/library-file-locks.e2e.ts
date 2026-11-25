@@ -109,6 +109,8 @@ describe.skipIf(!HOLDS_LOCK)(
       expect(info.ok && info.value.dataDir).toBe(defaultDir);
     });
 
+    // Continues the test before: its location dialog is still open with the target chosen and the
+    // file still held.
     it('moves once the file is let go', async () => {
       const before = await lists();
       await hold!.release();

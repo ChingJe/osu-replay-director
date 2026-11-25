@@ -127,6 +127,8 @@ describeWithFfmpeg('a conversion that is stopped', () => {
     });
 
     it('ends the application and ffmpeg when the answer is Quit anyway', async () => {
+      // The conversion of the test before is still running; otherwise this would pass for nothing.
+      expect(ffmpegProcesses().length).toBeGreaterThan(0);
       await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
       await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
       const closed = launched.app.waitForEvent('close', { timeout: 60_000 });

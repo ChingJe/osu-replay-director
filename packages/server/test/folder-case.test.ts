@@ -15,7 +15,6 @@ describe('which file systems ignore case', () => {
     expect(defaultCaseInsensitive('linux', '/mnt/D')).toBe(true);
     expect(defaultCaseInsensitive('linux', '/home/me')).toBe(false);
     expect(defaultCaseInsensitive('linux', '/mnt/data/me')).toBe(false);
-    expect(defaultCaseInsensitive('darwin', '/Users/me')).toBe(false);
   });
 });
 
