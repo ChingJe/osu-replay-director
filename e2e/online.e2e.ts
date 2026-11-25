@@ -451,7 +451,8 @@ describe('the osu! API in the library', () => {
     // "Set up osu! API…" closes the dialog and opens the settings where the API is connected.
     await dialog.locator('[data-action="api-setup"]').click();
     await page.waitForSelector('.settings__page[data-category="api"]');
-    expect(await page.locator('dialog[data-dialog="score-link"]').count()).toBe(0);
+    // The dialog leaves the page on its close event, a moment after the settings are drawn.
+    await page.waitForSelector('dialog[data-dialog="score-link"]', { state: 'detached' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('.settings', { state: 'detached' });
 
