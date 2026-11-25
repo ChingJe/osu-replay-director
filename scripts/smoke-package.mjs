@@ -357,29 +357,18 @@ async function userFlow(page, session) {
     imported.ok === true && imported.value.every((result) => result.ok),
     `a beatmap set is imported (${imported.ok ? imported.value.length : imported.error?.message})`,
   );
-  try {
-    await page.waitForSelector('#beatmap-sets[data-count="1"]', { timeout: 60_000 });
-  } catch (error) {
-    // What the library holds and shows, to tell a failed import from a screen that did not refresh.
-    const listed = await invoke('library.listBeatmapSets', {});
-    const shown = await page.evaluate(() =>
-      JSON.stringify(
-        Object.fromEntries(
-          [...(document.getElementById('beatmap-sets')?.attributes ?? [])].map((a) => [
-            a.name,
-            a.value,
-          ]),
-        ),
-      ),
-    );
-    console.log(`the library lists ${listed.value?.length} sets; the screen shows ${shown}`);
-    await shot('import-failed');
-    throw error;
-  }
+  // The packaged app also lists the beatmaps of any osu! installation on this computer (read
+  // only), so the new set is looked for by its difficulty, not by the library's size.
+  const listed = await until('the imported set to be listed', async () => {
+    const sets = await invoke('library.listBeatmapSets', {});
+    return sets.value?.some((set) => set.difficulties.some((d) => d.filename === DIFFICULTY));
+  });
+  check(listed === true, 'the library lists the imported set');
 
   // Play it with Auto.
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.click(`[data-difficulty="${DIFFICULTY}"]`);
+  // The import selects the new set; its difficulty is in the detail panel.
+  await page.click(`[data-difficulty="${DIFFICULTY}"]`, { timeout: 60_000 });
   await page.click('#play-button');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
   check(true, 'Auto plays the beatmap (the player is ready)');
