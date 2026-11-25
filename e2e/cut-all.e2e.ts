@@ -70,10 +70,6 @@ function clipsOf(timeline: EditTimeline) {
  * timeline draws its rows again after a selection, so the box is read once the node is still.
  */
 async function centre(target: Locator): Promise<{ x: number; y: number }> {
-  return centreOnce(target);
-}
-
-async function centreOnce(target: Locator): Promise<{ x: number; y: number }> {
   let box = await settledBox(target);
   const scroller = page.locator('[data-studio="timeline-scroll"]');
   const clear = (await stillBox(scroller)).x + 232 + 8;
@@ -81,7 +77,7 @@ async function centreOnce(target: Locator): Promise<{ x: number; y: number }> {
     await scroller.evaluate((node, by) => {
       node.scrollLeft -= by;
     }, clear - box.x);
-    box = await settledBox(target);
+    box = await stillBox(target);
   }
   return { x: box.x + Math.min(box.width / 2, 200), y: box.y + box.height / 2 };
 }
