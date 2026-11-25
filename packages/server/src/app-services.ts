@@ -421,9 +421,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         () => false,
       ),
   });
-  // Temporary files a crash left in the asset folder.
+  // Temporary files an earlier run left in the asset folder, of any age: only one instance runs
+  // and no import can have begun yet, so none of them is in use.
   void assets
-    .removeStaleTemporaries()
+    .removeStaleTemporaries(0)
     .catch((error: unknown) => log.warn('The asset folder could not be tidied.', error));
   // Names and records of files that have been gone from the folder for a month.
   void assets

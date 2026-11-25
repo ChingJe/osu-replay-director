@@ -583,6 +583,19 @@ describe('the asset library', () => {
     expect(await readdir(folder)).toEqual([names.otherOld]);
   });
 
+  it('removes every leftover temporary file at startup, but not a fresh one later', async () => {
+    await mkdir(folder, { recursive: true });
+    const leftover = path.join(folder, `.ord-import-0123456789ab-${'d'.repeat(64)}`);
+    await writeFile(leftover, 'x');
+    later = 0;
+    // The periodic rule: a file made moments ago is left alone, as an import may be writing it.
+    await library().removeStaleTemporaries();
+    expect(await readdir(folder)).toEqual([path.basename(leftover)]);
+    // At startup nothing can be importing, so whatever an earlier run left goes, of any age.
+    await library().removeStaleTemporaries(0);
+    expect(await readdir(folder)).toEqual([]);
+  });
+
   it('is served as ord://asset/<sha256>, by the hash alone', async () => {
     const png = solidPng(2, 2, [0, 0, 0, 255]);
     const { sha256 } = await library().addFile(await file('x.png', png), PICTURES);
