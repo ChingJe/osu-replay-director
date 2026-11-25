@@ -320,7 +320,16 @@ describe('PictureStore', () => {
     expect(await store().download([addresses[0]!])).toEqual([SHA256]);
   });
 
-  it('spreads more pictures than the limit over the minutes and loses none', async () => {
+  it('downloads a leaderboard of avatars at the default limit without waiting', async () => {
+    const addresses = Array.from({ length: 69 }, (_, n) => `https://a.ppy.sh/${6300000 + n}?1.png`);
+    for (const address of addresses) website.on(`GET ${address}`, picture());
+    const pictures = store({ now: clock.now, sleep: clock.sleep });
+    const hashes = await pictures.download(addresses);
+    expect(hashes).toEqual(addresses.map(() => SHA256));
+    expect(clock.sleepers).toBe(0);
+  });
+
+  it('spreads more pictures than a set limit over the minutes and loses none', async () => {
     const addresses = Array.from({ length: 69 }, (_, n) => `https://a.ppy.sh/${6100000 + n}?1.png`);
     for (const address of addresses) website.on(`GET ${address}`, picture());
     const pictures = store({ now: clock.now, sleep: clock.sleep, maxPerMinute: 60 });

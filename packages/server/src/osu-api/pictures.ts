@@ -62,11 +62,13 @@ function pictureLimits(url: string, timeoutMs: number): AnswerLimits {
 const CONCURRENT_DOWNLOADS = 4;
 
 /**
- * Downloads started per minute, all requests together. The hosts' pictures are not API requests,
- * but a page that asks for a great many addresses should not turn into a crawler: a page showing
- * a leaderboard of 50 players needs well below this, and later asks fetch what is left.
+ * Downloads started per minute, all requests together. The pictures come from the website's
+ * image host, not the API, so this is no API limit: the leaderboard shows only once its ~51
+ * avatars are there, and a user changing its filter a few times in a minute must not wait for a
+ * window to move. The number only stops a runaway storm of requests (a loop, a page asking for
+ * thousands of addresses); over it, downloads wait for the window.
  */
-export const MAX_DOWNLOADS_PER_MINUTE = 60;
+export const MAX_DOWNLOADS_PER_MINUTE = 600;
 
 /**
  * The longest a download waits for the per-minute limit; a picture that would wait longer fails
