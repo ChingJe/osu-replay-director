@@ -360,16 +360,27 @@ const SHUTDOWN_TIMEOUT_MS = 3000;
 // to exit before the app does, but a scan stuck on a slow disk must not keep
 // the app from quitting.
 let shuttingDown = false;
+let servicesClosed = false;
 app.on('before-quit', (event) => {
   if (!services) return;
   const started = services;
+  // The window's `closed` and `window-all-closed` also ask to quit; while the services are still
+  // closing, those requests must not let the process exit under them (an import's temporary file
+  // would be left behind).
+  if (shuttingDown && !servicesClosed) {
+    event.preventDefault();
+    return;
+  }
   // The page writes what it holds first.
   beforeQuit(
     event,
     closeGuard,
     () => {
       shuttingDown = true;
-      void closeServices(started).finally(() => app.quit());
+      void closeServices(started).finally(() => {
+        servicesClosed = true;
+        app.quit();
+      });
     },
     () => shuttingDown,
   );
