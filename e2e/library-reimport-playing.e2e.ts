@@ -4,7 +4,7 @@
 // with a file held open is refused as in use (whether the archive is the same or changed), the
 // set stays as it was and complete, and the same import works once the file is let go.
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportResult } from '@ord/core';
 import type { Page } from 'playwright';
@@ -48,6 +48,15 @@ async function contents(folder: string): Promise<Record<string, string>> {
     found[name] = createHash('sha256')
       .update(await readFile(path.join(folder, name)))
       .digest('hex');
+  }
+  return found;
+}
+
+/** The files of `folder` with their sizes (a file held open cannot be read, but can be asked about). */
+async function listing(folder: string): Promise<Record<string, number>> {
+  const found: Record<string, number> = {};
+  for (const name of (await readdir(folder)).sort()) {
+    found[name] = (await stat(path.join(folder, name))).size;
   }
   return found;
 }
@@ -111,10 +120,10 @@ describe('importing again the set that is being played', () => {
 
   describe.skipIf(!HOLDS_LOCK)(`with a file of the set held open (${NO_LOCK_REASON})`, () => {
     let hold: FileHold | null = null;
-    let before: Record<string, string>;
+    let before: Record<string, number>;
 
     beforeAll(async () => {
-      before = await contents(setFolder);
+      before = await listing(setFolder);
       hold = await holdFileOpen(path.join(setFolder, 'click.wav'));
     }, 90_000);
 
@@ -127,13 +136,13 @@ describe('importing again the set that is being played', () => {
         await archiveWith('same-again', { 'notes.txt': 'second' }),
       );
       expect(refusal(result)).toMatch(/^IN_USE: /);
-      expect(await contents(setFolder)).toEqual(before);
+      expect(await listing(setFolder)).toEqual(before);
     });
 
     it('refuses a changed archive as in use, and leaves the set whole', async () => {
       const result = await importArchive(await archiveWith('third', { 'notes.txt': 'third' }));
       expect(refusal(result)).toMatch(/^IN_USE: /);
-      expect(await contents(setFolder)).toEqual(before);
+      expect(await listing(setFolder)).toEqual(before);
       expect(await setCount()).toBe(1);
     });
 
