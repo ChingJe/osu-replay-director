@@ -7,7 +7,7 @@ import { resolveOrdUrl } from '../../src/ord-url.ts';
 import { PictureStore } from '../../src/osu-api/pictures.ts';
 import { ApiCache } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
-import { FakeClock } from './fake-clock.ts';
+import { FakeClock, flush } from './fake-clock.ts';
 import { FakeWebsite } from './fake-website.ts';
 import type { Answer } from './fake-website.ts';
 import { sleep } from '../../../../test-support/timing.ts';
@@ -320,19 +320,44 @@ describe('PictureStore', () => {
     expect(await store().download([addresses[0]!])).toEqual([SHA256]);
   });
 
-  it('starts at most the downloads of the limit in a minute, and again once it has passed', async () => {
-    const addresses = [1, 2, 3, 4].map((n) => `https://a.ppy.sh/${6000000 + n}?1.png`);
+  it('spreads more pictures than the limit over the minutes and loses none', async () => {
+    const addresses = Array.from({ length: 69 }, (_, n) => `https://a.ppy.sh/${6100000 + n}?1.png`);
     for (const address of addresses) website.on(`GET ${address}`, picture());
-    const pictures = store({ now: clock.now, maxPerMinute: 3 });
-    const first = await pictures.download(addresses);
-    expect(first.filter((hash) => hash !== null)).toHaveLength(3);
-    const skipped = addresses[first.indexOf(null)]!;
-    expect(pictureRequests()).toHaveLength(3);
-    expect(logs.join('\n')).toContain('too many in the last minute');
-    // A skipped picture is not remembered as missing: it is fetched once the minute is over.
-    await clock.advance(61_000);
-    expect(await pictures.download([skipped])).toEqual([SHA256]);
-    expect(pictureRequests()).toHaveLength(4);
+    const pictures = store({ now: clock.now, sleep: clock.sleep, maxPerMinute: 60 });
+    let done = false;
+    const all = pictures.download(addresses).then((hashes) => {
+      done = true;
+      return hashes;
+    });
+    await flush();
+    await sleep(50);
+    // Sixty started at once; the rest wait for the minute to pass.
+    expect(pictureRequests().length).toBeLessThanOrEqual(60);
+    expect(pictureRequests().length).toBeGreaterThan(0);
+    await clock.advance(30_000);
+    await sleep(50);
+    expect(done).toBe(false);
+    await clock.advance(31_000);
+    const hashes = await all;
+    expect(hashes).toEqual(addresses.map(() => SHA256));
+    expect(pictureRequests()).toHaveLength(69);
+    expect(logs).toEqual([]);
+  });
+
+  it('gives a picture up, like a failed one, when the wait would be too long', async () => {
+    const addresses = Array.from({ length: 5 }, (_, n) => `https://a.ppy.sh/${6200000 + n}?1.png`);
+    for (const address of addresses) website.on(`GET ${address}`, picture());
+    const pictures = store({ now: clock.now, sleep: clock.sleep, maxPerMinute: 1 });
+    const all = pictures.download(addresses);
+    await flush();
+    await sleep(50);
+    await clock.advance(60_000);
+    await sleep(50);
+    await clock.advance(60_000);
+    const hashes = await all;
+    // One at once, one after a minute, one after two; the others would wait more than two minutes.
+    expect(hashes.filter((hash) => hash !== null)).toHaveLength(3);
+    expect(logs.join('\n')).toContain('too many waiting');
   });
 
   it('stops downloading once a session has taken its bytes, but serves what is kept', async () => {

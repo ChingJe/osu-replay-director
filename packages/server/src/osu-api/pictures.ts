@@ -68,6 +68,12 @@ const CONCURRENT_DOWNLOADS = 4;
  */
 export const MAX_DOWNLOADS_PER_MINUTE = 60;
 
+/**
+ * The longest a download waits for the per-minute limit; a picture that would wait longer fails
+ * like one the network could not deliver (not downloaded, not remembered, logged).
+ */
+export const MAX_DOWNLOAD_WAIT_MS = 120_000;
+
 /** Bytes downloaded in one session (until the application restarts), all pictures together. */
 export const MAX_DOWNLOADED_BYTES = 512 * 1024 * 1024;
 
@@ -113,6 +119,8 @@ export interface PictureStoreOptions {
   log?: (message: string) => void;
   /** The clock of the per-minute limit (milliseconds); the system's by default. */
   now?: () => number;
+  /** Waits for the per-minute limit (milliseconds); a timer by default. */
+  sleep?: (ms: number) => Promise<void>;
   /** Downloads per minute; {@link MAX_DOWNLOADS_PER_MINUTE} by default. */
   maxPerMinute?: number;
   /** Bytes per session; {@link MAX_DOWNLOADED_BYTES} by default. */
@@ -127,6 +135,7 @@ export class PictureStore {
   /** Pictures being looked up or downloaded, by address: asked twice, fetched once. */
   private readonly pending = new Map<string, Promise<string | null>>();
   private readonly now: () => number;
+  private readonly sleep: (ms: number) => Promise<void>;
   private readonly maxPerMinute: number;
   private readonly maxBytes: number;
   /** When the downloads of the last minute started. */
@@ -143,6 +152,7 @@ export class PictureStore {
     this.fetch = options.fetch;
     this.log = options.log ?? (() => {});
     this.now = options.now ?? Date.now;
+    this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.maxPerMinute = options.maxPerMinute ?? MAX_DOWNLOADS_PER_MINUTE;
     this.maxBytes = options.maxBytes ?? MAX_DOWNLOADED_BYTES;
   }
@@ -214,7 +224,7 @@ export class PictureStore {
     }
     return this.inTurn(async () => {
       if (batch.unreachable) return null;
-      if (!this.mayDownload()) return null;
+      if (!(await this.mayDownload())) return null;
       try {
         const picture = await this.fetchPicture(url);
         await this.cache.set('picture', url, picture).catch(() => {});
@@ -250,21 +260,27 @@ export class PictureStore {
   }
 
   /**
-   * Whether one more download may start now, and counts it when so. Over the limits the picture
-   * is skipped, not remembered as missing: it is asked again later and fetched then.
+   * Waits until one more download may start without passing the per-minute limit, and counts it;
+   * false when that would take longer than {@link MAX_DOWNLOAD_WAIT_MS} or the session's bytes
+   * are used up. Starts are reserved in order, each at least a minute after the one `maxPerMinute`
+   * places before it, so a request for more pictures than the limit is spread over the minutes,
+   * not cut off.
    */
-  private mayDownload(): boolean {
-    const now = this.now();
-    this.started = this.started.filter((time) => time > now - 60_000);
+  private async mayDownload(): Promise<boolean> {
     if (this.downloadedBytes >= this.maxBytes) {
       this.log('osu! API: pictures are not downloaded any more in this session (size limit).');
       return false;
     }
-    if (this.started.length >= this.maxPerMinute) {
-      this.log('osu! API: a picture was not downloaded (too many in the last minute).');
+    const now = this.now();
+    this.started = this.started.filter((time) => time > now - 60_000);
+    const earlier = this.started[this.started.length - this.maxPerMinute];
+    const start = earlier === undefined ? now : Math.max(now, earlier + 60_000);
+    if (start - now > MAX_DOWNLOAD_WAIT_MS) {
+      this.log('osu! API: a picture was not downloaded (too many waiting for the limit).');
       return false;
     }
-    this.started.push(now);
+    this.started.push(start);
+    if (start > now) await this.sleep(start - now);
     return true;
   }
 
