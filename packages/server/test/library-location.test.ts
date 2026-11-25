@@ -18,6 +18,7 @@ import { snapshotTree } from '../../../test-support/stable-install.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
 import { spaceMargin } from '../src/fs/free-space.ts';
+import { caseInsensitiveAt } from '../src/installs/folder-overlap.ts';
 import { LIBRARY_SUBFOLDER, LibraryLocationService } from '../src/library/library-location.ts';
 import {
   isAsideOf,
@@ -151,6 +152,20 @@ describe('library.checkMove', () => {
     // Nothing was created or left behind.
     expect(existsSync(path.join(root, 'new'))).toBe(false);
     expect(await readdir(empty)).toEqual([]);
+  });
+
+  it('takes a path that differs only in case as the same folder where the file system ignores case', async () => {
+    const insensitive = await caseInsensitiveAt(root);
+    // Windows keeps no two folders apart by their case: this is the check that matters there.
+    if (process.platform === 'win32') expect(insensitive).toBe(true);
+    const shouted = path.join(root, 'APP', 'LIBRARY');
+    if (insensitive) {
+      expect(await problem(shouted)).toBe('same');
+      expect(await problem(path.join(root, 'app', 'LIBRARY', 'songs'))).toBe('insideLibrary');
+    } else {
+      // Another folder, which does not exist: a new place for the library.
+      expect(await problem(shouted)).toBeNull();
+    }
   });
 
   it('reports the first problem, in the documented order', async () => {

@@ -3,6 +3,8 @@
  * started is gone after the app stopped it (ffmpeg after a cancelled conversion, for one).
  */
 import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import path from 'node:path';
 
 /** A running process: its id, the name of its program and its command line. */
 export interface ProcessInfo {
@@ -15,7 +17,7 @@ export interface ProcessInfo {
 const WINDOWS_LIST =
   'Get-CimInstance Win32_Process | Select-Object ProcessId, Name, CommandLine | ConvertTo-Json -Compress';
 
-/** Every process now running (on Windows through PowerShell, elsewhere through `ps`). */
+/** Every process now running (on Windows through PowerShell, on Linux through `/proc`). */
 export function runningProcesses(): ProcessInfo[] {
   if (process.platform === 'win32') {
     const result = spawnSync(
@@ -33,16 +35,24 @@ export function runningProcesses(): ProcessInfo[] {
       commandLine: entry.CommandLine ?? '',
     }));
   }
-  const result = spawnSync('ps', ['-eo', 'pid=,comm=,args='], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  if (result.status !== 0) throw new Error(`The processes could not be listed: ${result.stderr}`);
+  // The name `ps` shows is the main thread's, which a runtime may rename (Node's is "MainThread").
+  // The program's own file name is what the tests mean.
   const found: ProcessInfo[] = [];
-  for (const line of result.stdout.split('\n')) {
-    const match = /^\s*(\d+)\s+(\S+)\s*(.*)$/.exec(line);
-    if (match === null) continue;
-    found.push({ pid: Number(match[1]), name: match[2]!, commandLine: match[3]! });
+  for (const entry of readdirSync('/proc')) {
+    if (!/^\d+$/.test(entry)) continue;
+    try {
+      const argv = readFileSync(`/proc/${entry}/cmdline`, 'utf8').split('\0').filter(Boolean);
+      if (argv.length === 0) continue;
+      let program = argv[0]!;
+      try {
+        program = readlinkSync(`/proc/${entry}/exe`);
+      } catch {
+        // Not ours to look into: the first word of its command line stands in.
+      }
+      found.push({ pid: Number(entry), name: path.basename(program), commandLine: argv.join(' ') });
+    } catch {
+      // The process ended meanwhile.
+    }
   }
   return found;
 }
