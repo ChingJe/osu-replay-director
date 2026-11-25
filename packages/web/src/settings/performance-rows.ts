@@ -22,41 +22,64 @@ function memoryLabel(mb: number): string {
   return mb < 1024 ? `${mb} MB` : `${mb / 1024} GB`;
 }
 
-export function studioMemoryControl(ctx: SettingsContext): HTMLElement {
+/** A select over a few numeric steps, the default one marked `(default)`. */
+function stepRow(
+  ctx: SettingsContext,
+  row: {
+    label: string;
+    name: string;
+    steps: readonly number[];
+    defaultStep: number;
+    current: number;
+    labelOf: (step: number) => string;
+    key: keyof PerformancePrefs;
+  },
+): HTMLElement {
   return new Select<string>({
+    label: row.label,
+    name: row.name,
+    options: row.steps.map((step) => ({
+      value: String(step),
+      label: `${row.labelOf(step)}${step === row.defaultStep ? ' (default)' : ''}`,
+    })),
+    value: String(row.current),
+    onChange: (value) => setPerformance(ctx, { [row.key]: Number(value) }),
+  }).element;
+}
+
+export function studioMemoryControl(ctx: SettingsContext): HTMLElement {
+  return stepRow(ctx, {
     label: 'Media memory limit',
     name: 'studio-memory',
-    options: STUDIO_MEMORY_STEPS_MB.map((mb) => ({
-      value: String(mb),
-      label: `${memoryLabel(mb)}${mb === DEFAULT_PERFORMANCE_PREFS.studioMemoryMb ? ' (default)' : ''}`,
-    })),
-    value: String(ctx.prefs().performance.studioMemoryMb),
-    onChange: (value) => setPerformance(ctx, { studioMemoryMb: Number(value) }),
-  }).element;
+    steps: STUDIO_MEMORY_STEPS_MB,
+    defaultStep: DEFAULT_PERFORMANCE_PREFS.studioMemoryMb,
+    current: ctx.prefs().performance.studioMemoryMb,
+    labelOf: memoryLabel,
+    key: 'studioMemoryMb',
+  });
 }
 
 export function ffmpegFramesControl(ctx: SettingsContext): HTMLElement {
-  return new Select<string>({
+  return stepRow(ctx, {
     label: 'Frames in flight to ffmpeg',
     name: 'ffmpeg-frames',
-    options: FFMPEG_FRAMES_IN_FLIGHT_STEPS.map((frames) => ({
-      value: String(frames),
-      label: `${frames}${frames === DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight ? ' (default)' : ''}`,
-    })),
-    value: String(ctx.prefs().performance.ffmpegFramesInFlight),
-    onChange: (value) => setPerformance(ctx, { ffmpegFramesInFlight: Number(value) }),
-  }).element;
+    steps: FFMPEG_FRAMES_IN_FLIGHT_STEPS,
+    defaultStep: DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight,
+    current: ctx.prefs().performance.ffmpegFramesInFlight,
+    labelOf: String,
+    key: 'ffmpegFramesInFlight',
+  });
 }
 
 export function ffmpegThreadsControl(ctx: SettingsContext): HTMLElement {
-  return new Select<string>({
+  return stepRow(ctx, {
     label: 'ffmpeg threads',
     name: 'ffmpeg-threads',
-    options: FFMPEG_THREADS_STEPS.map((threads) => ({
-      value: String(threads),
-      label: threads === 0 ? 'Automatic (default)' : String(threads),
-    })),
-    value: String(ctx.prefs().performance.ffmpegThreads),
-    onChange: (value) => setPerformance(ctx, { ffmpegThreads: Number(value) }),
-  }).element;
+    steps: FFMPEG_THREADS_STEPS,
+    defaultStep: DEFAULT_PERFORMANCE_PREFS.ffmpegThreads,
+    current: ctx.prefs().performance.ffmpegThreads,
+    // The default (0) reads "Automatic (default)".
+    labelOf: (threads) => (threads === 0 ? 'Automatic' : String(threads)),
+    key: 'ffmpegThreads',
+  });
 }
