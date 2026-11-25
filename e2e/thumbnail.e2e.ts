@@ -74,14 +74,14 @@ async function fieldValue(selector: string): Promise<string> {
 }
 
 /** The playback once it has had time to react to a key (a quiet time: it must not change). */
-async function settled(): Promise<PlaybackSnapshot> {
+async function afterQuietTime(): Promise<PlaybackSnapshot> {
   await page.waitForTimeout(QUIET_MS);
   return (await playbackSnapshot(page))!;
 }
 
 /** Expects the playback as `still` was: paused, at the same time and speed. */
 async function expectStill(still: PlaybackSnapshot, why: string): Promise<void> {
-  const now = await settled();
+  const now = await afterQuietTime();
   expect({ playing: now.playing, time: now.time, speed: now.speed }, why).toEqual({
     playing: false,
     time: still.time,
@@ -133,7 +133,7 @@ describe('the thumbnail workspace', () => {
     await page.waitForFunction(() =>
       document.querySelector('[data-thumb="data-strip"]')?.textContent?.includes('Thumbnail Song'),
     );
-    const still = await settled();
+    const still = await afterQuietTime();
     expect(still.playing).toBe(false);
     // Space is not the player's while the workspace shows.
     await page.focus('[data-thumb="canvas"]');
@@ -253,7 +253,7 @@ describe('the thumbnail workspace', () => {
     await expect.poll(() => fieldValue(size)).toBe('100');
     // A size moved with the keyboard on the slider (the key is the slider's, not the player's),
     // then another weight.
-    const still = await settled();
+    const still = await afterQuietTime();
     await page.focus('[data-thumb-slider="Size"]');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
@@ -319,7 +319,7 @@ describe('the thumbnail workspace', () => {
     await shot('thumbnail-youtube');
 
     // Keys typed in the fields are theirs: the playback stays paused, the studio open.
-    const still = await settled();
+    const still = await afterQuietTime();
     for (const field of [TITLE, DESCRIPTION]) {
       await page.focus(field);
       for (const key of ['Space', 'KeyE', 'KeyH', 'Digit2', 'ArrowLeft', 'ArrowRight', 'Comma']) {

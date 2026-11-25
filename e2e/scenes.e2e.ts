@@ -53,7 +53,7 @@ function failure(shot: FailureShot): Promise<string> {
 const FULL_HD = { width: 1920, height: 1080 };
 
 /** A shot of a card once everything has appeared (its settle time, before the fade-out). */
-function settled(
+function settledShot(
   kind: SceneShot['kind'],
   options: Partial<SceneShot> & Pick<SceneShot, 'online' | 'failed'>,
 ): SceneShot {
@@ -82,7 +82,7 @@ describe('scenes', () => {
           [true, true],
         ] as const) {
           const picture = await scene(
-            settled(kind, { online, failed, styleId, preset: `builtin:${look}` }),
+            settledShot(kind, { online, failed, styleId, preset: `builtin:${look}` }),
           );
           await save(
             `${kind}-${look}-${online ? 'api' : 'offline'}${failed ? '-failed' : ''}`,
@@ -110,8 +110,8 @@ describe('scenes', () => {
         [played, rest, marker],
       ] as [string, [number, number][]]);
     const options = { online: true, styleId: 'builtin:results.arc', preset: 'builtin:arc' };
-    const failed = await scene(settled('results', { ...options, failed: true }));
-    const passed = await scene(settled('results', { ...options, failed: false }));
+    const failed = await scene(settledShot('results', { ...options, failed: true }));
+    const passed = await scene(settledShot('results', { ...options, failed: false }));
     const [left, right, line] = (await sample(failed)) as [number[], number[], number[]];
     const detail = JSON.stringify({ left, right, line });
     // Red before the fail point (red well above green and blue), nearly grey after it, and a
@@ -134,7 +134,7 @@ describe('scenes', () => {
   });
 
   it('is the same picture every time at the same instant', async () => {
-    const shot = settled('results', { online: true, failed: false, sceneTime: 2600 });
+    const shot = settledShot('results', { online: true, failed: false, sceneTime: 2600 });
     const first = await scene(shot);
     const second = await scene(shot);
 
@@ -153,23 +153,23 @@ describe('scenes', () => {
     for (const sceneTime of [250, 600, 1200, 1925]) {
       await save(
         `results-at-${sceneTime}`,
-        await scene(settled('results', { online: true, failed: false, sceneTime })),
+        await scene(settledShot('results', { online: true, failed: false, sceneTime })),
       );
     }
     // A 2 s results scene shows everything by its end, like a long one.
     await save(
       'results-short-2000',
       await scene(
-        settled('results', { online: true, failed: false, sceneTime: 1580, duration: 2000 }),
+        settledShot('results', { online: true, failed: false, sceneTime: 1580, duration: 2000 }),
       ),
     );
     await save(
       'player-card-720p',
-      await scene(settled('playerCard', { online: true, failed: false, width: 1280, height: 720 })),
+      await scene(settledShot('playerCard', { online: true, failed: false, width: 1280, height: 720 })),
     );
     await save(
       'player-card-no-background',
-      await scene(settled('playerCard', { online: false, failed: false, background: false })),
+      await scene(settledShot('playerCard', { online: false, failed: false, background: false })),
     );
     expect(pageErrors).toEqual([]);
   });
