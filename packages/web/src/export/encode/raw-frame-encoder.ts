@@ -117,8 +117,8 @@ export function createRawFrameEncoder(
     if (profiler.enabled) {
       profiler.sendStarted(bytes.byteLength);
       const sentAt = performance.now();
-      // The synchronous part of the call (handing the bytes over) is its `invoke`.
-      const answer = profiler.time('invoke', () => sink.writeFrames(bytes), index);
+      // The synchronous part of the call (handing the bytes over) is its `handover`.
+      const answer = profiler.time('handover', () => sink.writeFrames(bytes), index);
       sending = answer.finally(() => {
         profiler.sendEnded();
         profiler.record(index, 'rtt', performance.now() - sentAt);

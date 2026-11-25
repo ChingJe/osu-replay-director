@@ -449,7 +449,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
     });
     expect(Object.keys(measured.report?.series ?? {}).sort()).toEqual([
       'frame',
-      'invoke',
+      'handover',
       'read',
       'rtt',
       'start',
