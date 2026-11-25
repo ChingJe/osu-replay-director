@@ -1,0 +1,149 @@
+// End-to-end check of how a conversion under way ends when it is stopped: cancelling it, and
+// closing the application while it runs (the question about the imports first, and "Cancel"
+// there keeps everything going). Either way the ffmpeg process is gone and no temporary file of
+// the import is left in the folders of the application, right after, not only at the next start.
+// The video that has to be converted is made by ffmpeg at test time.
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { programProcesses } from '../test-support/processes.ts';
+import { invoke, launchApp, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { ffmpeg } from './test-videos.ts';
+
+const QUIT_QUESTION = 'dialog[data-dialog="quit-imports"]';
+
+let launched: LaunchedApp;
+let page: Page;
+/** A video in a format the app does not read itself, long enough to convert for many seconds. */
+let longClip = '';
+
+/** What identifies the processes of this test's ffmpeg: the temporary folder their files are in. */
+const marker = (): string => path.basename(launched.tempDir);
+
+/** The ffmpeg processes of this test that are running. */
+function ffmpegProcesses(): number[] {
+  return programProcesses('ffmpeg', marker()).map((entry) => entry.pid);
+}
+
+/** The temporary files and folders an import leaves while it works, anywhere under `folder`. */
+async function importLeftovers(folder: string): Promise<string[]> {
+  const found: string[] = [];
+  for (const entry of await readdir(folder, { withFileTypes: true, recursive: true })) {
+    if (/^\.?ord-import-/.test(entry.name)) found.push(path.join(entry.parentPath, entry.name));
+  }
+  return found;
+}
+
+/** Starts converting the long clip and waits until ffmpeg is working on it. */
+async function startConversion(): Promise<void> {
+  await openImportPanel(launched, [longClip]);
+  expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toBe(
+    'Convert & import',
+  );
+  await confirmImportPanel(page);
+  const job = page.locator('[data-job]');
+  await job.waitFor({ timeout: 30_000 });
+  await until(
+    async () => (await job.locator('[data-job-text]').textContent()) ?? '',
+    (text) => text.startsWith('Converting'),
+    { timeoutMs: 30_000 },
+  );
+  // The detector itself works: ffmpeg is there to be found while it converts.
+  await until(
+    async () => ffmpegProcesses().length,
+    (count) => count > 0,
+    { timeoutMs: 10_000 },
+  );
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.click('[data-tab="media"]');
+  longClip = path.join(launched.tempDir, 'long clip.nut');
+  ffmpeg([
+    '-f',
+    'lavfi',
+    '-i',
+    'testsrc2=size=1920x1080:rate=30:duration=240',
+    '-c:v',
+    'mpeg4',
+    '-q:v',
+    '4',
+    longClip,
+  ]);
+}, 300_000);
+
+afterEach(async () => {
+  if (page) await closeOpenDialogs(page).catch(() => undefined);
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describeWithFfmpeg('a conversion that is stopped', () => {
+  it('leaves no ffmpeg and no temporary file when it is cancelled', async () => {
+    await startConversion();
+    const job = page.locator('[data-job]');
+    await job.locator('[data-media-cancel]').click();
+    await page.waitForSelector('[data-job]', { state: 'detached', timeout: 30_000 });
+    await until(
+      async () => ffmpegProcesses(),
+      (pids) => pids.length === 0,
+      { timeoutMs: 15_000 },
+    );
+    expect(await importLeftovers(launched.tempDir)).toEqual([]);
+    const names = (await invoke(page, 'assets.list', {})).map((asset) => asset.name);
+    expect(names.some((name) => name.startsWith('long clip'))).toBe(false);
+  });
+
+  describe('closing the application meanwhile', () => {
+    it('asks first, and keeps converting when the answer is Cancel', async () => {
+      await startConversion();
+      await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+      await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
+      expect(await page.textContent(`${QUIT_QUESTION} .dialog__head`)).toContain(
+        '1 import will be cancelled',
+      );
+      await page.click(`${QUIT_QUESTION} [data-action="cancel"]`);
+      await page.waitForSelector(QUIT_QUESTION, { state: 'detached' });
+      expect(await page.locator('[data-job]').count()).toBe(1);
+      expect(ffmpegProcesses().length).toBeGreaterThan(0);
+    });
+
+    it('ends ffmpeg and leaves no temporary file when the answer is Quit anyway', async () => {
+      await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
+      await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
+      const closed = launched.app.waitForEvent('close', { timeout: 60_000 });
+      await page.click(`${QUIT_QUESTION} [data-action="confirm"]`);
+      await closed;
+      await until(
+        async () => ffmpegProcesses(),
+        (pids) => pids.length === 0,
+        {
+          timeoutMs: 15_000,
+        },
+      );
+      expect(await importLeftovers(launched.tempDir)).toEqual([]);
+      // And the next start finds the library as it was: nothing converted, nothing left over.
+      launched = await launched.restart();
+      page = launched.page;
+      await page.waitForSelector('#beatmap-sets', { timeout: 60_000 });
+      const names = (await invoke(page, 'assets.list', {})).map((asset) => asset.name);
+      expect(names.some((name) => name.startsWith('long clip'))).toBe(false);
+      expect(await importLeftovers(launched.tempDir)).toEqual([]);
+    });
+  });
+
+  it('logged no console errors', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
