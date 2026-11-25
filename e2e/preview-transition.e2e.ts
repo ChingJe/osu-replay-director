@@ -8,7 +8,9 @@
 // stop of a window is a single slow frame, so no figure of one run is held to a fixed number: the
 // stop across the cut is read against the same play's own run-up to it (under the same load) and
 // against the short play's, and the share of the time the page is stopped after the cut against
-// the run-up's, which finds a card that costs something in every frame.
+// the run-up's, which finds a card that costs something in every frame. A round that is over a
+// limit is measured again, up to three rounds, since a busy machine can add the slow frame to one
+// play and not to the next.
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
@@ -165,12 +167,19 @@ async function beat(page: Page): Promise<void> {
  * play within its limit is enough to show that the cut costs nothing.
  */
 const MAX_ROUNDS = 3;
+/** No new round is started once the test has run this long, so a stuck run ends in minutes, ms. */
+const ROUNDS_DEADLINE_MS = 25 * 60_000;
 
 describe('the cut into the results card', () => {
   it('costs a play of 22 minutes no more of the page than one of 40 seconds', async () => {
     const reports: string[] = [];
+    const began = Date.now();
     let passed = false;
-    for (let round = 1; round <= MAX_ROUNDS && !passed; round++) {
+    for (
+      let round = 1;
+      round <= MAX_ROUNDS && !passed && (round === 1 || Date.now() - began < ROUNDS_DEADLINE_MS);
+      round++
+    ) {
       const short = await playOverTheCut(DEFAULT_MAP_MS);
       const long = await playOverTheCut(LONG_MS);
       const stopLimit = Math.max(short.before, long.before) * RATIO + MARGIN_MS;
@@ -184,5 +193,5 @@ describe('the cut into the results card', () => {
       passed = long.across <= stopLimit && long.shareAfter <= shareLimit;
     }
     expect(passed, reports.join('\n')).toBe(true);
-  }, 3_600_000);
+  }, 2_400_000);
 });

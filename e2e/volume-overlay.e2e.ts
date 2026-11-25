@@ -88,19 +88,22 @@ const calm = (): Promise<void> => page.waitForTimeout(RUN_ENDS_MS);
 
 /**
  * Gets the display into a known state whatever the earlier tests left: hidden first, then shown
- * with Master picked by a step up and a step down (the volumes end as they began). Every test
+ * with Master picked by a step up and a step down (the volumes end as they began, which is asserted). Every test
  * that needs a display that shows starts here, instead of relying on the one before it, since
  * the display hides by itself a second after its last use and a busy machine takes longer than
  * that between two tests. Returns when the last key was sent, a time before the display's.
  */
 async function freshDisplay(): Promise<number> {
   await waitShown(false);
+  const before = await stored();
   await page.keyboard.press('Alt+ArrowUp');
   await calm();
   const pressed = Date.now();
   await page.keyboard.press('Alt+ArrowDown');
   await waitShown(true);
   expect(await selectedMeters()).toEqual(['master']);
+  // A step up and a step down only cancel away from 0 and 100 and while not muted.
+  expect(await stored()).toEqual(before);
   return pressed;
 }
 
@@ -144,17 +147,18 @@ describe('the volume display in the library', () => {
 
   it('picks the next meter with Alt+→ while it shows, and changes that one', async () => {
     await freshDisplay();
+    const start = await stored();
     await page.keyboard.press('Alt+ArrowRight');
     expect(await selectedMeters()).toEqual(['music']);
     await page.keyboard.press('Alt+ArrowDown');
-    expect(await ringNumber('music')).toBe('79');
+    expect(await ringNumber('music')).toBe(String(start.music - 1));
     await page.keyboard.press('Alt+ArrowRight');
     expect(await selectedMeters()).toEqual(['effects']);
     await page.keyboard.press('Alt+ArrowRight');
     expect(await selectedMeters()).toEqual(['master']);
     await page.keyboard.press('Alt+ArrowLeft');
     expect(await selectedMeters()).toEqual(['effects']);
-    expect(await stored()).toEqual({ master: 51, music: 79, effects: 80, listen: 80 });
+    expect(await stored()).toEqual({ ...start, music: start.music - 1 });
   });
 
   it('fades away a second after the last key', async () => {
