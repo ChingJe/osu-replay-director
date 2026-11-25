@@ -24,10 +24,50 @@ import type { MixedMedia } from './audio/media-sources.ts';
 import type { MixAssets } from './audio/mixer.ts';
 import type { LoadedExport } from './export-load.ts';
 
-/** Decodes an audio file at the export's sample rate; null when it cannot be read. */
-export async function decode(url: string): Promise<Pcm | null> {
+/**
+ * True for a file that holds no sound on purpose: no bytes, or a WAV whose data chunk is empty.
+ * Beatmaps and skins use such files to mute a sound; the decoder rejects them, but they are not
+ * broken, so nothing is reported for them.
+ */
+export function isSilentFile(bytes: ArrayBuffer): boolean {
+  if (bytes.byteLength === 0) return true;
+  const view = new DataView(bytes);
+  const tag = (at: number): string =>
+    String.fromCharCode(
+      view.getUint8(at),
+      view.getUint8(at + 1),
+      view.getUint8(at + 2),
+      view.getUint8(at + 3),
+    );
+  if (bytes.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return false;
+  for (let at = 12; at + 8 <= bytes.byteLength;) {
+    const size = view.getUint32(at + 4, true);
+    if (tag(at) === 'data') return size === 0;
+    at += 8 + size + (size % 2);
+  }
+  // No data chunk at all: nothing to play.
+  return true;
+}
+
+/** The name of the file `url` points at, for a message. */
+function fileNameOf(url: string): string {
+  const last = url.split(/[/\\]/).pop() ?? url;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
+/**
+ * Decodes an audio file at the export's sample rate; null when it cannot be read. A file that
+ * cannot be read or decoded (other than one that is silent on purpose, `isSilentFile`) is left
+ * out of the video, and `problems` is told so, naming it.
+ */
+export async function decode(url: string, problems?: string[]): Promise<Pcm | null> {
   try {
     const bytes = await fetchBytes(url);
+    if (isSilentFile(bytes)) return null;
     const context = new OfflineAudioContext(2, 1, EXPORT_SAMPLE_RATE);
     const buffer = await context.decodeAudioData(bytes);
     const channels: Float32Array[] = [];
@@ -35,6 +75,7 @@ export async function decode(url: string): Promise<Pcm | null> {
     return { sampleRate: buffer.sampleRate, channels };
   } catch (error) {
     console.warn(`Could not decode ${url}:`, error);
+    problems?.push(`${fileNameOf(url)} could not be read as audio: it is left out of the video.`);
     return null;
   }
 }
@@ -45,9 +86,11 @@ export function sampleUrls(plans: readonly MixPlan[]): string[] {
 }
 
 /** Every sample file the plan plays, decoded, by URL (a file that cannot be read is left out). */
-export async function decodeSamples(plan: MixPlan): Promise<Map<string, Pcm>> {
+export async function decodeSamples(plan: MixPlan, problems?: string[]): Promise<Map<string, Pcm>> {
   const urls = sampleUrls([plan]);
-  const decoded = await Promise.all(urls.map(async (url) => [url, await decode(url)] as const));
+  const decoded = await Promise.all(
+    urls.map(async (url) => [url, await decode(url, problems)] as const),
+  );
   const samples = new Map<string, Pcm>();
   for (const [url, pcm] of decoded) if (pcm !== null) samples.set(url, pcm);
   return samples;
@@ -121,6 +164,8 @@ export interface ExportAudioOptions {
   onPlan?: (plan: MixPlan) => void;
   /** Told what normalising did to the mix, when the peak ceiling kept it from the target loudness. */
   onPeakLimited?: (limited: PeakLimitedLoudness) => void;
+  /** Told, once the mix is made, of each song or sample file that was left out because it could not be decoded. */
+  onWarning?: (message: string) => void;
 }
 
 /**
@@ -138,7 +183,8 @@ export async function exportAudio(
   const { job, play, facts, offline } = loaded;
   const { data } = play.play;
   const sounds = playSounds(play.play, play.events, job.look.gameplay);
-  const music = data.audioUrl === null ? null : await decode(data.audioUrl);
+  const problems: string[] = [];
+  const music = data.audioUrl === null ? null : await decode(data.audioUrl, problems);
   options.signal?.throwIfAborted();
   const missing = new Set(offline.names.keys());
   // The media files are open for the length of the mix.
@@ -159,7 +205,8 @@ export async function exportAudio(
       range: job.output.range,
     });
     options.onPlan?.(plan);
-    const samples = new Map<string, MixSound>(await decodeSamples(plan));
+    const samples = new Map<string, MixSound>(await decodeSamples(plan, problems));
+    for (const problem of problems) options.onWarning?.(problem);
     for (const [key, sound] of mixed.sounds) samples.set(key, sound);
     options.signal?.throwIfAborted();
     // What the test hook asked to see of the sound of each media file: the windows the mix read.

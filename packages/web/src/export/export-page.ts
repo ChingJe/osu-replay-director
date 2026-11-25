@@ -153,7 +153,9 @@ async function runJob(work: ExportWork): Promise<void> {
       recorder.add(block);
       await audioEncoder.addAudio(block);
     };
+    const audioWarnings: string[] = [];
     await exportAudio(loaded, sendBlock, {
+      onWarning: (message) => audioWarnings.push(message),
       onPeakLimited: (limited) => {
         peakLimited = limited;
       },
@@ -194,7 +196,10 @@ async function runJob(work: ExportWork): Promise<void> {
     await encoder.finish();
     const rendered = profiler.report();
     if (rendered) await call('exportWorker.profile', { id, render: rendered });
-    const warnings = [...loaded.warnings, ...renderer.warnings].slice(0, MAX_EXPORT_WARNINGS);
+    const warnings = [...loaded.warnings, ...audioWarnings, ...renderer.warnings].slice(
+      0,
+      MAX_EXPORT_WARNINGS,
+    );
     await call('exportWorker.finish', { id, warnings, peakLimited });
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
