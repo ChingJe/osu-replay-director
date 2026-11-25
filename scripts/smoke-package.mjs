@@ -1,13 +1,20 @@
 // Starts a built package once and checks that it works: the files the app reads are in place,
 // the helper answers, the app opens its window, loads its library screen and answers the page's
-// first IPC call; then it quits. Used on what `npm run dist` makes (see scripts/dist.mjs).
+// first IPC call. Then it runs what a user does with the package: imports a made-up beatmap set,
+// plays it with Auto, opens the studio and leaves it, and exports a three second part of the
+// video twice, with the built-in encoder and with ffmpeg (when ffmpeg is installed), checking the
+// frames of each file. The windows' consoles are watched: any error, such as a worker that
+// could not load from the application archive, fails the run. Used on what `npm run dist` makes
+// (see scripts/dist.mjs).
 //
 // Usage: node scripts/smoke-package.mjs <folder of the extracted package> [--shots <folder>]
 //   --shots   saves a screenshot of the window there
 //   --version also checks that the app reports this version
 //
-// The app gets its own library and cache folders (ORD_DATA_DIR, ORD_CACHE_DIR) and settings
-// folder (`--user-data-dir`); nothing is exported, so no video folder is touched.
+// The app gets its own library, cache, settings and video folders (ORD_DATA_DIR, ORD_CACHE_DIR,
+// `--user-data-dir`, and an output folder saved in its settings); none of the user's own is
+// touched. ffmpeg and ffprobe are taken from PATH (ORD_FFMPEG_PATH and ORD_FFPROBE_PATH name
+// others); without ffmpeg the ffmpeg export is skipped and the run says so.
 //
 // Environment: ORD_SMOKE_ARGS adds command-line switches for the app (space separated). It is
 // for CI only: a hosted Linux runner may not allow the app's sandbox (`--no-sandbox`); on a
@@ -17,12 +24,14 @@
 // Linux it gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
+import { makeZip } from '../test-support/archives.ts';
 
 /** A 1x1 transparent PNG. */
 const TINY_PNG = Buffer.from(
@@ -213,6 +222,248 @@ async function stop() {
   if (gone === 'timeout') app.kill('SIGKILL');
 }
 
+// What the windows' consoles and workers did, over the whole run.
+const consoleErrors = [];
+const workersStarted = [];
+const workerName = (url) => (url.split('/').pop() ?? url).replace(/[?#].*$/, '');
+
+/** Collects the console errors and the workers of every window the app opens. */
+function watchWindows(browser) {
+  const watchPage = (candidate) => {
+    const where = () => candidate.url().replace(/^ord:\/\/app\//, '') || '(window)';
+    candidate.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(`${where()}: ${message.text()}`);
+    });
+    candidate.on('pageerror', (error) => consoleErrors.push(`${where()}: ${error.message}`));
+    const watchWorker = (worker) => {
+      workersStarted.push(worker.url());
+      worker.on('close', () => {});
+    };
+    for (const worker of candidate.workers()) watchWorker(worker);
+    candidate.on('worker', watchWorker);
+  };
+  for (const context of browser.contexts()) {
+    for (const candidate of context.pages()) watchPage(candidate);
+    context.on('page', watchPage);
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Polls `read` until it answers something other than null/false, or throws after `timeout`. */
+async function until(what, read, timeout = 30_000) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const value = await read();
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error(`${what} did not happen in ${timeout / 1000} s`);
+    await sleep(250);
+  }
+}
+
+/** The path of the first `name` on PATH (or the one `variable` names), or null. */
+function findProgram(variable, name) {
+  const probeProgram = (file) =>
+    spawnSync(file, ['-version'], { stdio: 'ignore', timeout: 10_000 }).status === 0;
+  const chosen = process.env[variable];
+  if (chosen) return probeProgram(chosen) ? chosen : null;
+  return probeProgram(name) ? name : null;
+}
+
+/** The decoded video frames and the audio stream of `file`, read with ffprobe. */
+function probeVideo(ffprobe, file) {
+  const result = spawnSync(
+    ffprobe,
+    ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', file],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+  );
+  if (result.status !== 0) throw new Error(`ffprobe failed: ${result.stderr}`);
+  const parsed = JSON.parse(result.stdout);
+  const video = parsed.streams.find((stream) => stream.codec_type === 'video');
+  const audio = parsed.streams.find((stream) => stream.codec_type === 'audio');
+  return {
+    frames: Number(video?.nb_read_frames),
+    size: video === undefined ? null : `${video.width}x${video.height}`,
+    audio: audio?.codec_name ?? null,
+    seconds: Number(parsed.format.duration),
+  };
+}
+
+/** The part of the video the smoke test exports, in ms of video time (on the frame grid). */
+const MARK_IN = 11_000;
+const MARK_OUT = 14_000;
+const FPS = 30;
+const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
+
+/**
+ * What a user does with the package, on a made-up beatmap set: import, play with Auto, open the
+ * studio and leave it, then export a part of the video with each encoder.
+ */
+async function userFlow(page, session) {
+  const shot = async (name) => {
+    if (values.shots === undefined) return;
+    await mkdir(values.shots, { recursive: true });
+    await page.screenshot({
+      path: path.join(values.shots, `smoke-${process.platform}-${name}.png`),
+    });
+  };
+  const invoke = (channel, request) =>
+    page.evaluate(([name, body]) => window.ord.invoke(name, body), [channel, request]);
+
+  // The user's export settings: where the videos go (a folder of this run).
+  const videos = path.join(tempDir, 'videos');
+  await mkdir(videos, { recursive: true });
+  // The folder is a setting of this computer; the page reads it again after a reload.
+  const saved = await invoke('settings.writeMachine', {
+    settings: { export: { output: { folder: videos } } },
+  });
+  check(
+    saved.ok === true,
+    `the export folder is set (${saved.ok ? videos : saved.error?.message})`,
+  );
+  await page.reload();
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]', { timeout: 60_000 });
+
+  // Import a made-up beatmap set as a drop on the page does.
+  const archive = path.join(tempDir, 'Synthetic Artist - Synthetic Song.osz');
+  await writeFile(
+    archive,
+    makeZip([
+      { name: DIFFICULTY, data: syntheticOsuFile('click.wav') },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await page.evaluate(() => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.id = 'smoke-set';
+    input.hidden = true;
+    document.body.append(input);
+  });
+  const { root } = await session.send('DOM.getDocument');
+  const { nodeId } = await session.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: '#smoke-set',
+  });
+  await session.send('DOM.setFileInputFiles', { files: [archive], nodeId });
+  const imported = await page.evaluate(async () => {
+    const input = document.getElementById('smoke-set');
+    const dropped = await window.ord.dropFiles([...input.files]);
+    if (!dropped.ok) return dropped;
+    const tokens = dropped.value.flatMap((entry) => (entry.ok ? [entry.token] : []));
+    return window.ord.invoke('library.import', { tokens });
+  });
+  check(
+    imported.ok === true && imported.value.every((result) => result.ok),
+    `a beatmap set is imported (${imported.ok ? imported.value.length : imported.error?.message})`,
+  );
+  await page.waitForSelector('#beatmap-sets[data-count="1"]', { timeout: 60_000 });
+
+  // Play it with Auto.
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.click(`[data-difficulty="${DIFFICULTY}"]`);
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  check(true, 'Auto plays the beatmap (the player is ready)');
+  await sleep(1500);
+  await shot('play');
+
+  // The studio, and back.
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]', { timeout: 30_000 });
+  await page.waitForSelector('.playback-stage .preview-canvas', {
+    state: 'attached',
+    timeout: 30_000,
+  });
+  check(true, 'the studio opens (its preview is drawn)');
+  await sleep(1500);
+  await shot('studio');
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback:not([data-studio])', { timeout: 30_000 });
+  check(true, 'the studio closes again');
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]', { timeout: 30_000 });
+  await page.waitForSelector('.playback-stage .preview-canvas', { state: 'attached' });
+
+  // The part to export: In and Out marks on the timeline's ruler.
+  const mark = async (ms, key) => {
+    const lane = page.locator('[data-lane="ruler"]');
+    await lane.waitFor({ state: 'visible' });
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const box = await lane.boundingBox();
+    const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+    await page.mouse.click(box.x + ms * px, box.y + box.height / 2);
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press(key);
+  };
+  await mark(MARK_IN, 'KeyI');
+  await mark(MARK_OUT, 'KeyO');
+
+  const ffmpegStatus = await invoke('ffmpeg.status', {});
+  const ffmpegFound = ffmpegStatus.ok === true && ffmpegStatus.value.found;
+  const ffprobe = findProgram('ORD_FFPROBE_PATH', 'ffprobe');
+  if (ffprobe === null)
+    console.log('note: ffprobe was not found; the frame counts are not checked');
+  const frames = ((MARK_OUT - MARK_IN) * FPS) / 1000;
+
+  const encoders = [['webcodecs', 'built-in encoder']];
+  if (ffmpegFound) encoders.push(['ffmpeg', 'ffmpeg']);
+  else console.log('SKIPPED: the ffmpeg export (no ffmpeg was found by the app)');
+  for (const [kind, label] of encoders) {
+    const name = `smoke ${kind}`;
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.fill('[data-export-name]', name);
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    await page.click(`[data-segmented="export-encoder"] [data-value="${kind}"]`);
+    await page.click('[data-select="export-resolution"] .select__btn');
+    await page.click('[data-select="export-resolution"] [role="option"][data-value="1280x720"]');
+    await page.click('[data-select="export-fps"] .select__btn');
+    await page.click(`[data-select="export-fps"] [role="option"][data-value="${FPS}"]`);
+    const blur = page.locator('[data-switch="export-motion-blur"]');
+    if ((await blur.getAttribute('aria-checked')) === 'true') await blur.click();
+    // Never write outside this run's folder: stop before the export when the dialog says another.
+    const folder = await page.textContent('[data-export-folder]');
+    if (folder !== videos) throw new Error(`the dialog's folder is ${JSON.stringify(folder)}`);
+    const summary = await page.textContent('[data-export-summary]');
+    check(
+      summary.includes(`${frames} frames`),
+      `the ${label}'s dialog counts ${frames} frames (${JSON.stringify(summary)})`,
+    );
+    if (kind === 'webcodecs') await shot('export-dialog');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const item = await until(
+      `the ${label} export to end`,
+      async () => {
+        const queue = await invoke('export.queue', {});
+        const found = queue.value?.items.find((candidate) => candidate.fileName.startsWith(name));
+        return found !== undefined && ['done', 'failed', 'cancelled'].includes(found.state)
+          ? found
+          : null;
+      },
+      300_000,
+    );
+    check(
+      item.state === 'done',
+      `the ${label} export is done (${item.state}${item.error ? `: ${JSON.stringify(item.error)}` : ''})`,
+    );
+    const file = path.join(videos, item.fileName);
+    const written = await stat(file).catch(() => null);
+    check(written !== null && written.size > 0, `the ${label} file exists (${item.fileName})`);
+    if (written !== null && ffprobe !== null) {
+      const probed = probeVideo(ffprobe, file);
+      check(
+        probed.frames === frames && probed.size === '1280x720' && probed.audio !== null,
+        `the ${label} file has ${frames} frames of 1280x720 and sound (${JSON.stringify(probed)})`,
+      );
+    }
+    if (kind === 'webcodecs') await shot('export-done');
+  }
+}
+
 try {
   const { chromium } = await import('playwright');
   let browser = null;
@@ -226,6 +477,7 @@ try {
   }
   check(browser !== null, 'the app starts and its window can be reached');
   if (browser !== null) {
+    watchWindows(browser);
     const page = await (async () => {
       const deadline = Date.now() + 30_000;
       while (Date.now() < deadline) {
@@ -293,6 +545,24 @@ try {
         await page.screenshot({ path: file });
         console.log(`screenshot: ${file}`);
       }
+      try {
+        await userFlow(page, session);
+      } catch (error) {
+        check(false, `the user flow runs (${error.message})`);
+      }
+      const workerKinds = [...new Set(workersStarted.map(workerName))].sort();
+      console.log(`workers started: ${workerKinds.join(', ') || 'none'}`);
+      for (const wanted of ['auto-worker', 'wave-worker', 'mix-worker', 'frame-sender-worker']) {
+        check(
+          workerKinds.some((kind) => kind.startsWith(wanted)),
+          `the ${wanted} started`,
+        );
+      }
+      check(
+        consoleErrors.length === 0,
+        `no console errors in any window (${consoleErrors.length})`,
+      );
+      for (const line of consoleErrors.slice(0, 10)) console.error(`  console error: ${line}`);
     }
     await browser.close().catch(() => {});
   }
