@@ -672,8 +672,7 @@ export class AssetLibrary {
       const file = path.join(folder, entry);
       try {
         const info = await stat(file);
-        if (info.isFile() && info.mtimeMs <= now - maxAgeMs)
-          await rm(file, { force: true });
+        if (info.isFile() && info.mtimeMs <= now - maxAgeMs) await rm(file, { force: true });
       } catch {
         // Gone meanwhile.
       }
