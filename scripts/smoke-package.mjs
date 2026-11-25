@@ -219,8 +219,24 @@ async function stop() {
     exited,
     new Promise((r) => setTimeout(() => r('timeout'), 10_000)),
   ]);
-  if (gone === 'timeout') app.kill('SIGKILL');
+  if (gone === 'timeout') {
+    app.kill('SIGKILL');
+    await Promise.race([exited, new Promise((r) => setTimeout(r, 5_000))]);
+  }
 }
+
+// One deadline for the whole run, and the same clean-up for an interrupt: a call without a
+// timeout of its own (a page call that never answers) cannot leave the app or the folder behind.
+async function abandon(reason) {
+  console.error(`The smoke test stopped: ${reason}`);
+  if (appOutput !== '') console.error(`--- the app's last output ---\n${appOutput}`);
+  await stop();
+  await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+  process.exit(1);
+}
+const deadlineMs = Number(process.env.ORD_SMOKE_TIMEOUT_MS) || 15 * 60_000;
+setTimeout(() => void abandon(`it ran longer than ${deadlineMs / 1000} s`), deadlineMs).unref();
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void abandon(`${signal}`));
 
 // What the windows' consoles and workers did, over the whole run.
 const consoleErrors = [];
@@ -237,7 +253,6 @@ function watchWindows(browser) {
     candidate.on('pageerror', (error) => consoleErrors.push(`${where()}: ${error.message}`));
     const watchWorker = (worker) => {
       workersStarted.push(worker.url());
-      worker.on('close', () => {});
     };
     for (const worker of candidate.workers()) watchWorker(worker);
     candidate.on('worker', watchWorker);
@@ -413,6 +428,11 @@ async function userFlow(page, session) {
   const ffmpegStatus = await invoke('ffmpeg.status', {});
   const ffmpegFound = ffmpegStatus.ok === true && ffmpegStatus.value.found;
   const ffprobe = findProgram('ORD_FFPROBE_PATH', 'ffprobe');
+  // As in the tests (`ORD_REQUIRE_FFMPEG=1`), a missing ffmpeg or ffprobe is a failure, not a skip.
+  if (process.env.ORD_REQUIRE_FFMPEG === '1') {
+    check(ffmpegFound, 'the app finds ffmpeg (ORD_REQUIRE_FFMPEG=1)');
+    check(ffprobe !== null, 'ffprobe is found (ORD_REQUIRE_FFMPEG=1)');
+  }
   if (ffprobe === null)
     console.log('note: ffprobe was not found; the frame counts are not checked');
   const frames = ((MARK_OUT - MARK_IN) * FPS) / 1000;

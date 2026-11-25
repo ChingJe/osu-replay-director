@@ -68,11 +68,24 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgbm1 libnss3 libasound2t64
+      - name: Install ffmpeg (the smoke test exports with it)
+        shell: bash
+        run: |
+          if [ "${{ matrix.name }}" = linux ]; then
+            sudo apt-get install -y ffmpeg
+          else
+            # The runner image's package manager; the version is whatever Chocolatey serves.
+            choco install ffmpeg --no-progress -y
+          fi
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
       - run: npm ci
       - run: npm run dist
       - name: Start the Windows package once and check it
         if: matrix.name == 'windows'
         shell: bash
+        env:
+          ORD_REQUIRE_FFMPEG: '1'
         run: |
           mkdir smoke
           7z x -y out/release/*-win-x64.zip -osmoke > /dev/null
@@ -82,6 +95,7 @@ jobs:
         env:
           # The hosted runner does not allow the sandbox's user namespaces; only CI does this.
           ORD_SMOKE_ARGS: --no-sandbox
+          ORD_REQUIRE_FFMPEG: '1'
         run: |
           mkdir smoke
           tar -xzf out/release/*-linux-x64.tar.gz -C smoke
