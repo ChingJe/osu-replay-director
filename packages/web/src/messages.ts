@@ -63,6 +63,11 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
 
 /** Turns any failure into a message for the user. */
 export function describeError(error: unknown): string {
+  // IN_USE has several causes (a file still being written, one an export reads, one another
+  // program holds open); the server's sentence says which, the generic one only fits them all.
+  if (error instanceof IpcCallError && error.code === 'IN_USE' && error.message !== '') {
+    return error.message;
+  }
   if (error instanceof IpcCallError && error.code !== null) return ERROR_MESSAGES[error.code];
   return error instanceof Error ? error.message : 'Something unexpected went wrong.';
 }

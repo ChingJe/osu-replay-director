@@ -107,6 +107,9 @@ describe('messages', () => {
       'Not found.',
     );
     expect(describeError(new IpcCallError(null, 'bridge missing'))).toBe('bridge missing');
+    expect(describeError(new IpcCallError('IN_USE', 'This file is still being written.'))).toBe(
+      'This file is still being written.',
+    );
     expect(describeError('?')).toBe('Something unexpected went wrong.');
   });
 });
