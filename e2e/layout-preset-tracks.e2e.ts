@@ -22,9 +22,9 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/l
 import { stableBeatmapIndex } from '../test-support/osu-songs.ts';
 import { importRealPlays } from './export-run.ts';
 import type { ImportedPlay } from './export-run.ts';
-import { invoke, launchApp, until } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { soundsOf } from './edit-timeline.ts';
 import { addElement, addMediaElement, openReplayStudio } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
