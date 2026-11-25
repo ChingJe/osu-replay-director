@@ -6,5 +6,12 @@ import { createBridge } from './bridge.ts';
 
 contextBridge.exposeInMainWorld(
   'ord',
-  createBridge(ipcRenderer, (file) => webUtils.getPathForFile(file as File)),
+  createBridge(ipcRenderer, (file) => webUtils.getPathForFile(file as File), {
+    create() {
+      const { port1, port2 } = new MessageChannel();
+      return { main: port1, page: port2 };
+    },
+    // A port reaches the page's own scripts only as a transferred port of a message.
+    toPage: (token, port) => window.postMessage(token, '*', [port]),
+  }),
 );

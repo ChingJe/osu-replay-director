@@ -25,7 +25,12 @@ export interface ExportSink {
   writeFile(position: number, data: ArrayBuffer): Promise<void>;
   writeAudio(position: number, data: ArrayBuffer): Promise<void>;
   startFfmpeg(format: RawFrameFormat): Promise<void>;
-  writeFrames(data: ArrayBuffer): Promise<void>;
+  /**
+   * Hands whole frames over and resolves once ffmpeg has taken them; the bytes are the sink's
+   * until then (the buffer may be detached), and the answer is a buffer of the same size to
+   * use again.
+   */
+  writeFrames(data: ArrayBuffer): Promise<ArrayBuffer>;
 }
 
 export interface ExportEncoder {

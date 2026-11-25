@@ -144,6 +144,7 @@ async function readBackSyntheticFrame(): Promise<RawFrameResult> {
       async writeFrames(data) {
         calls.push(`frames ${data.byteLength}`);
         frame = new Uint8Array(data);
+        return data;
       },
     },
     () => canvasFrameSource(canvas),

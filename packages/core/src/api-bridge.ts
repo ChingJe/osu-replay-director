@@ -69,6 +69,15 @@ export interface OrdBridge {
   /** `projects.dropFile` for a `.ordproject` file dropped into the window, as `dropLayoutPresetFile`. */
   dropProjectFile(file: DomFile): Promise<IpcResult<string>>;
   /**
+   * Opens a message channel to the main process for the render window's raw frames and posts
+   * its page-side end to the page itself as a message whose data is `token` (a `MessageEvent`
+   * on `window` with the port in `ports`). The main process takes frames from it as
+   * `exportWorker.writeFrames` calls, so that a worker thread of the page can send them and
+   * the page's own thread does not copy each frame into the call. Only the render window's
+   * page gets a channel the main process listens to.
+   */
+  openFrameChannel(token: string): void;
+  /**
    * Calls `listener` whenever the main process sends `event`, until the
    * returned function is called. Throws for an unknown event name.
    */

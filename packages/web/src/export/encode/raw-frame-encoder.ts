@@ -8,7 +8,8 @@
  * are drawn (a read is started at `addFrame` and finished `readAhead` frames later), and up to
  * `framesInFlight` frames are on their way to the main process at once. The main process
  * writes them to ffmpeg in the order they were sent. Each frame has a buffer of its own until
- * its send is answered, so a frame cannot change while it is on its way. When the sends are
+ * its send is answered (the sink hands the bytes back then), so a frame cannot change while it
+ * is on its way. When the sends are
  * all in flight, `addFrame` waits for one to be answered: ffmpeg's pace holds the drawing back.
  */
 
@@ -112,11 +113,11 @@ export function createRawFrameEncoder(
   /** Hands frame `index` to the main process; the time it takes to answer is its `rtt`. */
   function send(buffer: Uint8Array, index: number): void {
     const bytes = buffer.buffer as ArrayBuffer;
-    let sending: Promise<void>;
+    let sending: Promise<ArrayBuffer>;
     if (profiler.enabled) {
       profiler.sendStarted(bytes.byteLength);
       const sentAt = performance.now();
-      // The synchronous part of the call (copying the bytes across) is its `invoke`.
+      // The synchronous part of the call (handing the bytes over) is its `invoke`.
       const answer = profiler.time('invoke', () => sink.writeFrames(bytes), index);
       sending = answer.finally(() => {
         profiler.sendEnded();
@@ -126,12 +127,17 @@ export function createRawFrameEncoder(
       sending = sink.writeFrames(bytes);
     }
     const settled: Promise<void> = sending
-      .catch((error: unknown) => {
-        failure ??= { error };
-      })
+      .then(
+        // The sink gives the bytes back once it is done with them: the buffer is used again.
+        (returned) => {
+          free.push(new Uint8Array(returned));
+        },
+        (error: unknown) => {
+          failure ??= { error };
+        },
+      )
       .finally(() => {
         sends.delete(settled);
-        free.push(buffer);
       });
     sends.add(settled);
   }

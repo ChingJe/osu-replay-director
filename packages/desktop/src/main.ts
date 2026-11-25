@@ -50,7 +50,8 @@ import { createRenderWindow, pageReplayJob } from './render-window.ts';
 import { RenderWindowKeeper } from './render-window-keeper.ts';
 import { DIALOG_FOLDERS_FILE, createDialogFolders, rememberingDialogs } from './dialog-folders.ts';
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './output-folders.ts';
-import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
+import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
+import { attachFrameChannel } from './frame-channel.ts';
 import {
   backgroundSwitches,
   backgroundWindowOptions,
@@ -639,6 +640,19 @@ app
     ipcMain.handle(INVOKE_CHANNEL, handleFrom(channelAllowed));
     // Only the preload calls this one, with the paths of dropped files it read itself.
     ipcMain.handle(DROP_CHANNEL, handleFrom(dropAllowed));
+    // Only the render window's page may open a channel for its frames; any other sender's ports
+    // are closed unread.
+    ipcMain.on(FRAME_PORT_CHANNEL, (event) => {
+      const from = senderWindow(
+        event,
+        { main: mainWindow, render: renderWindows?.current ?? null },
+        (url) => isAppUrl(url, devServer),
+      );
+      for (const port of event.ports) {
+        if (from === 'render') attachFrameChannel(port, dispatch);
+        else port.close();
+      }
+    });
 
     if (command.kind === 'export') {
       await runCommandLine(started, command);

@@ -89,6 +89,7 @@ function fakeSink(delayMs: (index: number) => number) {
       }
       log.inFlight--;
       log.answered++;
+      return data;
     },
   };
   return {
@@ -224,7 +225,7 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
     sink.writeFrames = async (data) => {
       calls++;
       if (calls === 2) throw new Error('ffmpeg stopped unexpectedly.');
-      await writeFrames(data);
+      return writeFrames(data);
     };
     const { source } = fakeSource(2);
     const encoder = createRawFrameEncoder(job(), sink, () => source);

@@ -106,6 +106,7 @@ describe('desktop app', () => {
         'dropProjectFile',
         'invoke',
         'on',
+        'openFrameChannel',
       ],
     });
   });

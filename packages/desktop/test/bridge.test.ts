@@ -1,9 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IpcEventName } from '@ord/core';
 import { createBridge } from '../src/bridge.ts';
-import type { RendererIpc } from '../src/bridge.ts';
+import type { FramePorts, RendererIpc } from '../src/bridge.ts';
 import type { DomFile } from '@ord/core';
-import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from '../src/shared.ts';
+import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from '../src/shared.ts';
+
+/** Channels made of plain objects, and the tokens posted to the page. */
+function fakePorts() {
+  const posted: Array<{ token: string; port: unknown }> = [];
+  const end = (name: string) => name as unknown as MessagePort;
+  const ports: FramePorts = {
+    create: () => ({ main: end('main end'), page: end('page end') }),
+    toPage: (token, port) => posted.push({ token, port }),
+  };
+  return { ports, posted };
+}
 
 type Listener = (event: unknown, ...args: unknown[]) => void;
 
@@ -12,6 +23,7 @@ function fakeIpc() {
   const listeners = new Map<string, Set<Listener>>();
   const ipc: RendererIpc & { invoke: ReturnType<typeof vi.fn> } = {
     invoke: vi.fn(async () => ({ ok: true, value: 1 })),
+    postMessage: vi.fn(),
     on(channel, listener) {
       const set = listeners.get(channel) ?? new Set();
       set.add(listener);
@@ -32,14 +44,14 @@ function fakeIpc() {
 describe('the preload bridge', () => {
   it('sends invoke calls over the single invoke channel', async () => {
     const { ipc } = fakeIpc();
-    const bridge = createBridge(ipc, () => '');
+    const bridge = createBridge(ipc, () => '', fakePorts().ports);
     expect(await bridge.invoke('app.info', {})).toEqual({ ok: true, value: 1 });
     expect(ipc.invoke).toHaveBeenCalledWith(INVOKE_CHANNEL, 'app.info', {});
   });
 
   it('passes only the payload of the subscribed event to the listener', () => {
     const { ipc, deliver } = fakeIpc();
-    const bridge = createBridge(ipc, () => '');
+    const bridge = createBridge(ipc, () => '', fakePorts().ports);
     const received: unknown[][] = [];
     bridge.on('library.changed', (...args: unknown[]) => received.push(args));
     deliver(EVENT_CHANNEL, 'library.changed', { kinds: ['skins'] });
@@ -50,7 +62,7 @@ describe('the preload bridge', () => {
 
   it('stops calling the listener once unsubscribed, and unsubscribing twice is harmless', () => {
     const { ipc, deliver, count } = fakeIpc();
-    const bridge = createBridge(ipc, () => '');
+    const bridge = createBridge(ipc, () => '', fakePorts().ports);
     const listener = vi.fn();
     const unsubscribe = bridge.on('library.changed', listener);
     expect(count(EVENT_CHANNEL)).toBe(1);
@@ -63,7 +75,7 @@ describe('the preload bridge', () => {
 
   it('still calls the other listeners when one throws', () => {
     const { ipc, deliver } = fakeIpc();
-    const bridge = createBridge(ipc, () => '');
+    const bridge = createBridge(ipc, () => '', fakePorts().ports);
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const later = vi.fn();
     bridge.on('library.changed', () => {
@@ -78,7 +90,7 @@ describe('the preload bridge', () => {
 
   it('rejects unknown events and listeners that are not functions', () => {
     const { ipc, count } = fakeIpc();
-    const bridge = createBridge(ipc, () => '');
+    const bridge = createBridge(ipc, () => '', fakePorts().ports);
     const on = bridge.on as (event: unknown, listener: unknown) => () => void;
     for (const event of ['nope', '__proto__', '', 1, null]) {
       expect(() => on(event, () => {})).toThrow(TypeError);
@@ -104,7 +116,7 @@ describe('dropped files', () => {
 
   it('are never reached through invoke, which cannot name their paths', async () => {
     const { ipc } = fakeIpc();
-    const bridge = createBridge(ipc, pathForFile);
+    const bridge = createBridge(ipc, pathForFile, fakePorts().ports);
     const invoke = bridge.invoke as (channel: string, request: unknown) => Promise<unknown>;
     for (const [channel, request] of [
       ['library.dropFiles', { paths: ['/etc/passwd'] }],
@@ -121,7 +133,7 @@ describe('dropped files', () => {
 
   it('are sent over the drop channel by the paths the preload reads from them', async () => {
     const { ipc } = fakeIpc();
-    const bridge = createBridge(ipc, pathForFile);
+    const bridge = createBridge(ipc, pathForFile, fakePorts().ports);
     await bridge.dropFiles([file('a.osz'), file('made-by-the-page'), file('b.osr')]);
     expect(ipc.invoke).toHaveBeenCalledWith(DROP_CHANNEL, 'library.dropFiles', {
       paths: ['/in/a.osz', '/in/b.osr'],
@@ -149,7 +161,7 @@ describe('dropped files', () => {
 
   it('send nothing for files without a path, or what is not a file', async () => {
     const { ipc } = fakeIpc();
-    const bridge = createBridge(ipc, pathForFile);
+    const bridge = createBridge(ipc, pathForFile, fakePorts().ports);
     expect(await bridge.dropFiles([file('made-by-the-page')])).toEqual({ ok: true, value: [] });
     const fake = { name: 'x', size: 1, type: '', lastModified: 0 };
     expect(await bridge.dropFiles([fake])).toEqual({ ok: true, value: [] });
@@ -166,5 +178,25 @@ describe('dropped files', () => {
     const dropMedia = bridge.dropMediaFiles as (files: unknown, prefs: unknown) => Promise<unknown>;
     expect(await dropMedia('/etc/passwd', noPrefs)).toMatchObject({ ok: false });
     expect(ipc.invoke).not.toHaveBeenCalled();
+  });
+
+  it('gives the main process one end of a channel and the page the other', () => {
+    const { ipc } = fakeIpc();
+    const { ports, posted } = fakePorts();
+    const bridge = createBridge(ipc, () => '', ports);
+    bridge.openFrameChannel('token-1');
+    expect(ipc.postMessage).toHaveBeenCalledWith(FRAME_PORT_CHANNEL, null, ['main end']);
+    expect(posted).toEqual([{ token: 'token-1', port: 'page end' }]);
+  });
+
+  it('refuses a token that is not a short, non-empty string', () => {
+    const { ipc } = fakeIpc();
+    const { ports, posted } = fakePorts();
+    const bridge = createBridge(ipc, () => '', ports);
+    for (const token of ['', 'x'.repeat(101), 5 as unknown as string]) {
+      expect(() => bridge.openFrameChannel(token)).toThrow(TypeError);
+    }
+    expect(ipc.postMessage).not.toHaveBeenCalled();
+    expect(posted).toEqual([]);
   });
 });

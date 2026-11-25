@@ -58,6 +58,7 @@ function memorySink() {
       calls.push(`frames ${data.byteLength}`);
       // The encoder reuses its buffers once a frame is answered: keep what it was.
       frames.push(data.slice(0));
+      return data;
     },
   };
   return { sink, calls, audio, frames, file: () => file };
@@ -379,8 +380,8 @@ describe('the ffmpeg encoder (raw frames)', () => {
     const writes: string[] = [];
     sink.writeFrames = (data) => {
       writes.push(`frame ${new Uint8Array(data)[0]}`);
-      return new Promise<void>((resolve) => {
-        releases.push(resolve);
+      return new Promise<ArrayBuffer>((resolve) => {
+        releases.push(() => resolve(data));
       });
     };
     let read = 0;

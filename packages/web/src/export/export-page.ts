@@ -37,6 +37,8 @@ import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import type { Pcm } from './audio/mix-types.ts';
 import { exportAudio } from './export-audio.ts';
+import { openFrameSender } from './frame-sender.ts';
+import type { FrameSender } from './frame-sender.ts';
 import type { ExportAudioOptions } from './export-audio.ts';
 import { ExportFailure } from './export-failure.ts';
 import { loadExport } from './export-load.ts';
@@ -72,7 +74,7 @@ function failureMessage(error: unknown): string {
 }
 
 /** The `exportWorker.*` calls of job `id` an encoder makes. */
-function workerSink(id: string, profiling: boolean): ExportSink {
+function workerSink(id: string, profiling: boolean, frames: FrameSender | null): ExportSink {
   return {
     writeFile: async (position, data) => {
       await call('exportWorker.writeFile', { id, position, data });
@@ -83,13 +85,11 @@ function workerSink(id: string, profiling: boolean): ExportSink {
     startFfmpeg: async (format) => {
       await call('exportWorker.startFfmpeg', { id, format });
     },
-    writeFrames: async (data) => {
-      // Measuring: the main process learns how long the call took to arrive.
-      await call(
-        'exportWorker.writeFrames',
-        profiling ? { id, data, sentAt: performance.timeOrigin + performance.now() } : { id, data },
-      );
-    },
+    // Measuring: the main process learns how long the call took to arrive.
+    writeFrames: (data) =>
+      frames
+        ? frames.send(id, data, profiling)
+        : Promise.reject(new Error('This job does not send frames to ffmpeg.')),
   };
 }
 
@@ -120,6 +120,7 @@ async function runJob(work: ExportWork): Promise<void> {
     }
   };
   let encoder: ExportEncoder | null = null;
+  let frameSender: FrameSender | null = null;
   let renderer: FrameRenderer | null = null;
   let loaded: LoadedExport | null = null;
   try {
@@ -129,10 +130,12 @@ async function runJob(work: ExportWork): Promise<void> {
     meter = new ProgressMeter(loaded.frameCount);
     // Read again: the main window may have changed it since the last job.
     const framesInFlight = await ffmpegFramesInFlight();
+    // Frames for ffmpeg go over a channel of their own, from a worker (see `openFrameSender`).
+    if (job.video.encoder.kind === 'ffmpeg') frameSender = await openFrameSender(bridge());
     // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
     encoder = await createExportEncoder(
       job,
-      workerSink(id, profiler.enabled),
+      workerSink(id, profiler.enabled, frameSender),
       (layout) => {
         if (!renderer) throw new Error('No frame renderer.');
         return renderer.frameSource(layout);
@@ -205,6 +208,7 @@ async function runJob(work: ExportWork): Promise<void> {
       console.error('The failure could not be reported:', failed),
     );
   } finally {
+    frameSender?.close();
     renderer?.dispose();
     loaded?.releasePictures();
   }
