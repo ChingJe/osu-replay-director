@@ -42,12 +42,22 @@ export function picturesRefusal(shots) {
   return `${shots.output.trim()}\nThe manual's pictures are missing, so the site is not published. Run \`npm run site:shots\` first.`;
 }
 
+/**
+ * `text` with the credentials of any URL in it removed (`https://user:token@host/...` becomes
+ * `https://host/...`), so that nothing printed carries a password or a token.
+ * @param {string} text
+ * @returns {string}
+ */
+export function withoutCredentials(text) {
+  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/@]*@/gi, '$1');
+}
+
 /** The lines a dry run prints: what a push would do and where the built site is. */
 export function dryRunReport(distDir, remoteUrl) {
   return [
     `Built site: ${distDir}`,
     `Dry run: nothing was pushed. With --push this would force-push the built site, as the only`,
-    `content of the "${BRANCH}" branch, to the "${REMOTE}" remote (${remoteUrl}).`,
+    `content of the "${BRANCH}" branch, to the "${REMOTE}" remote (${withoutCredentials(remoteUrl)}).`,
     'Run `npm run site:publish -- --push` to do it.',
   ];
 }
@@ -60,6 +70,9 @@ export function dryRunReport(distDir, remoteUrl) {
  */
 export function identityRefusal({ name, email }) {
   if (name.trim() === '') return 'git config user.name is not set. Set it, then run again.';
+  if (name.includes('@')) {
+    return `git config user.name must be a name, not an address ("${name.trim()}"): the pushed commit is public. Fix it, then run again.`;
+  }
   if (!email.trim().endsWith('@users.noreply.github.com')) {
     return `git config user.email must be a GitHub anonymous address (ending with @users.noreply.github.com), not "${email.trim() || 'unset'}": the pushed commit is public. Fix it, then run again.`;
   }
@@ -74,7 +87,9 @@ function gitConfig(key) {
 function git(args, cwd) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
   if (result.status !== 0) {
-    throw new Error(`git ${args[0]} failed: ${(result.stderr || result.stdout).trim()}`);
+    throw new Error(
+      `git ${args[0]} failed: ${withoutCredentials((result.stderr || result.stdout).trim())}`,
+    );
   }
   return result.stdout.trim();
 }

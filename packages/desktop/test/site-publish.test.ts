@@ -1,12 +1,13 @@
 /** The pure parts of the manual site's publishing command (`scripts/site-publish.mjs`). */
 import { describe, expect, it } from 'vitest';
 
-const { parseArgs, picturesRefusal, dryRunReport, identityRefusal } = (await import(
+const { parseArgs, picturesRefusal, dryRunReport, identityRefusal, withoutCredentials } = (await import(
   new URL('../../../scripts/site-publish.mjs', import.meta.url).href
 )) as {
   parseArgs: (argv: string[]) => { push: boolean } | { error: string };
   picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
   identityRefusal: (identity: { name: string; email: string }) => string | null;
+  withoutCredentials: (text: string) => string;
   dryRunReport: (distDir: string, remoteUrl: string) => string[];
 };
 
@@ -49,5 +50,23 @@ describe('site publish command', () => {
     expect(identityRefusal({ ...ok, email: 'real.person@example.com' })).toContain('user.email');
     expect(identityRefusal({ ...ok, email: '' })).toContain('unset');
     expect(identityRefusal({ ...ok, name: ' ' })).toContain('user.name');
+    expect(identityRefusal({ ...ok, name: 'real.person@example.com' })).toContain('user.name');
+  });
+
+  it('never prints the credentials of a remote address', () => {
+    expect(withoutCredentials('https://user:secret@example.test/r.git')).toBe(
+      'https://example.test/r.git',
+    );
+    expect(withoutCredentials('https://ghp_token@example.test/r.git')).toBe(
+      'https://example.test/r.git',
+    );
+    expect(withoutCredentials('fatal: unable to access https://u:p@h.test/x/: 403')).toBe(
+      'fatal: unable to access https://h.test/x/: 403',
+    );
+    expect(withoutCredentials('git@example.test:me/r.git')).toBe('git@example.test:me/r.git');
+    expect(withoutCredentials('https://example.test/a@b')).toBe('https://example.test/a@b');
+    const report = dryRunReport('/d', 'https://u:secret@example.test/r.git').join('\n');
+    expect(report).not.toContain('secret');
+    expect(report).toContain('https://example.test/r.git');
   });
 });
