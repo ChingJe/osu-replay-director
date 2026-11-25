@@ -126,7 +126,7 @@ describeWithFfmpeg('a conversion that is stopped', () => {
       expect(ffmpegProcesses().length).toBeGreaterThan(0);
     });
 
-    it('ends ffmpeg and leaves no temporary file when the answer is Quit anyway', async () => {
+    it('ends the application and ffmpeg when the answer is Quit anyway', async () => {
       await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close());
       await page.waitForSelector(`${QUIT_QUESTION}[open]`, { timeout: 30_000 });
       const closed = launched.app.waitForEvent('close', { timeout: 60_000 });
@@ -135,17 +135,20 @@ describeWithFfmpeg('a conversion that is stopped', () => {
       await until(
         async () => ffmpegProcesses(),
         (pids) => pids.length === 0,
-        {
-          timeoutMs: 15_000,
-        },
+        { timeoutMs: 15_000 },
       );
-      // And the next start finds the library as it was: nothing converted, nothing left over.
+    });
+
+    it('leaves no temporary file of the import behind', async () => {
+      expect(await importLeftovers(launched.tempDir)).toEqual([]);
+    });
+
+    it('starts again with the library as it was, nothing converted', async () => {
       launched = await launched.restart();
       page = launched.page;
       await page.waitForSelector('#beatmap-sets', { timeout: 60_000 });
       const names = (await invoke(page, 'assets.list', {})).map((asset) => asset.name);
       expect(names.some((name) => name.startsWith('long clip'))).toBe(false);
-      expect(await importLeftovers(launched.tempDir)).toEqual([]);
     });
   });
 
