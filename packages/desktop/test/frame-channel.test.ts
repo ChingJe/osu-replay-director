@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IpcResult } from '@ord/core';
-import { acceptFramePorts, attachFrameChannel } from '../src/frame-channel.ts';
+import {
+  acceptFramePorts,
+  attachFrameChannel,
+  MAX_PENDING_BYTES,
+  MAX_PENDING_MESSAGES,
+} from '../src/frame-channel.ts';
 import type { FramePort } from '../src/frame-channel.ts';
 
 /** A port that the test feeds messages and reads answers from. */
@@ -155,5 +160,65 @@ describe('the render window frame channel', () => {
     acceptFramePorts('render', [render.port], async () => ok);
     expect(render.closed()).toBe(false);
     expect(render.started()).toBe(true);
+  });
+
+  it('closes the channel before when the render window opens another, so one is live', () => {
+    const first = fakePort();
+    const second = fakePort();
+    acceptFramePorts('render', [first.port], async () => ok);
+    acceptFramePorts('render', [second.port], async () => ok);
+    expect(first.closed()).toBe(true);
+    expect(second.closed()).toBe(false);
+    // A channel that ended on its own is not closed again by the next one.
+    first.closeListeners.forEach((listener) => listener());
+    second.closeListeners.forEach((listener) => listener());
+    const third = fakePort();
+    acceptFramePorts('render', [third.port], async () => ok);
+    expect(second.closed()).toBe(false);
+    expect(third.closed()).toBe(false);
+  });
+
+  it('refuses a message beyond the pending count, and takes more once answers come', async () => {
+    const { port, sent, receive } = fakePort();
+    const release: Array<() => void> = [];
+    let calls = 0;
+    attachFrameChannel(
+      port,
+      () =>
+        new Promise((resolve) => {
+          calls++;
+          release.push(() => resolve(ok));
+        }),
+    );
+    for (let seq = 0; seq < MAX_PENDING_MESSAGES + 1; seq++) {
+      receive({ seq, id: 'a', data: new ArrayBuffer(1) });
+    }
+    expect(calls).toBe(MAX_PENDING_MESSAGES);
+    expect(sent).toEqual([
+      { seq: MAX_PENDING_MESSAGES, result: expect.objectContaining({ ok: false }) },
+    ]);
+    release[0]?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    receive({ seq: 100, id: 'a', data: new ArrayBuffer(1) });
+    expect(calls).toBe(MAX_PENDING_MESSAGES + 1);
+  });
+
+  it('refuses a message beyond the pending bytes, but always takes a lone one', async () => {
+    const { port, sent, receive } = fakePort();
+    let calls = 0;
+    attachFrameChannel(port, () => {
+      calls++;
+      return new Promise(() => undefined);
+    });
+    // A fake view of the size avoids allocating a gigabyte.
+    const view = (bytes: number) =>
+      Object.defineProperty(new Uint8Array(8), 'byteLength', { value: bytes });
+    receive({ seq: 0, id: 'a', data: view(MAX_PENDING_BYTES - 4) });
+    receive({ seq: 1, id: 'a', data: view(5) });
+    expect(calls).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ seq: 1, result: { ok: false } });
+    receive({ seq: 2, id: 'a', data: view(4) });
+    expect(calls).toBe(2);
   });
 });
