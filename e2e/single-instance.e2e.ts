@@ -93,20 +93,30 @@ describe('a second instance', () => {
   });
 
   // On a desktop the tests run with windows kept out of the way and never focused (the switch
-  // that also keeps the app from raising its window), so only the virtual display shows the
-  // window coming forward.
-  it.skipIf(process.platform === 'win32')(
-    'brings the first window forward, restoring it when it was minimized',
-    async () => {
-      await launched.app.evaluate(({ BrowserWindow }) =>
-        BrowserWindow.getAllWindows()[0]!.minimize(),
-      );
-      await until(windowState, (state) => state.minimized, { timeoutMs: 10_000, intervalMs: 100 });
-      const second = await startSecond();
-      expect(second.code).toBe(0);
-      await until(windowState, (state) => !state.minimized, { timeoutMs: 10_000, intervalMs: 100 });
-    },
-  );
+  // that also keeps the app from raising its window), so only the virtual display shows it. It
+  // has no window manager that could minimize a window, so the window says it is minimized and
+  // the calls that bring it forward are noted instead of reaching the system.
+  it.skipIf(process.platform === 'win32')('restores and focuses the first window', async () => {
+    await launched.app.evaluate(({ BrowserWindow }) => {
+      const window = BrowserWindow.getAllWindows()[0]!;
+      const calls: string[] = [];
+      (globalThis as { ordWindowCalls?: string[] }).ordWindowCalls = calls;
+      window.isMinimized = () => true;
+      window.restore = () => void calls.push('restore');
+      window.focus = () => void calls.push('focus');
+    });
+    const second = await startSecond();
+    expect(second.code).toBe(0);
+    const calls = await until(
+      () =>
+        launched.app.evaluate(
+          () => (globalThis as { ordWindowCalls?: string[] }).ordWindowCalls ?? [],
+        ),
+      (noted) => noted.length >= 2,
+      { timeoutMs: 10_000, intervalMs: 100 },
+    );
+    expect(calls).toEqual(['restore', 'focus']);
+  });
 
   it('logged no console errors', () => {
     expect(launched.consoleErrors).toEqual([]);
