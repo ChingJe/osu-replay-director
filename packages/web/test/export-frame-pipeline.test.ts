@@ -157,6 +157,38 @@ describe('the ffmpeg encoder’s limit of frames in flight', () => {
   });
 });
 
+describe('the encoder threads handed to ffmpeg', () => {
+  async function startedWith(threads?: number): Promise<number[]> {
+    const started: number[] = [];
+    const sink: ExportSink = {
+      async writeFile() {},
+      async writeAudio() {},
+      async startFfmpeg(_format, count) {
+        started.push(count);
+      },
+      async writeFrames(data) {
+        return data;
+      },
+    };
+    const encoder = createRawFrameEncoder(
+      job(),
+      sink,
+      () => fakeSource(1).source,
+      undefined,
+      undefined,
+      threads,
+    );
+    await writeAudio(encoder, silence);
+    await encoder.finish();
+    return started;
+  }
+
+  it('are 0 (ffmpeg chooses) unless a count is given, and the count is passed on', async () => {
+    expect(await startedWith()).toEqual([0]);
+    expect(await startedWith(4)).toEqual([4]);
+  });
+});
+
 describe('the ffmpeg encoder’s frame pipeline', () => {
   it('sends every frame once, in order and unchanged, with at most 3 on their way', async () => {
     const { sink, log } = fakeSink((index) => 2 + ((index * 7) % 9));

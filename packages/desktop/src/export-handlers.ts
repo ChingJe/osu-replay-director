@@ -92,8 +92,8 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       await exports.writeAudio(id, position, bytesOf(data));
       return null;
     },
-    'exportWorker.startFfmpeg': async ({ id, format }) => {
-      await exports.startFfmpeg(id, format);
+    'exportWorker.startFfmpeg': async ({ id, format, threads }) => {
+      await exports.startFfmpeg(id, format, threads);
       return null;
     },
     'exportWorker.writeFrames': async ({ id, data, sentAt }) => {

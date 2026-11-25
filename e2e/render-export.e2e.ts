@@ -260,7 +260,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     console.info(render.log.filter((line) => line.startsWith('Drew')).join('\n'));
   });
 
-  it('draws the same frames whatever number of frames the settings let be on their way to ffmpeg', async () => {
+  it('draws the same frames whatever number of frames the settings let be on their way to ffmpeg, and encodes with the threads chosen', async () => {
     const short = (name: string) =>
       variant((copy) => {
         copy.output.fileNameTemplate = name;
@@ -276,15 +276,22 @@ describeWithFfmpeg('Exporting real videos', () => {
         };
       });
     const exported: { drawn: string[]; frames: number | undefined }[] = [];
-    for (const limit of [1, 8]) {
+    // The second job also limits ffmpeg's encoder to 4 threads; the first leaves it automatic.
+    for (const [limit, threads] of [
+      [1, 0],
+      [8, 4],
+    ] as const) {
       // The render window reads the settings again for every job: no restart is needed.
       await invoke(page, 'settings.writeMachine', {
-        settings: { performance: { ffmpegFramesInFlight: limit } },
+        settings: { performance: { ffmpegFramesInFlight: limit, ffmpegThreads: threads } },
       });
       render.log.splice(0);
       const item = await runExport(page, short(`in-flight-${limit}`));
       expect(item.error).toBeNull();
       expect(render.log).toContain(`Frames on their way to ffmpeg at once: ${limit}.`);
+      expect(render.log).toContain(
+        `ffmpeg encoder threads: ${threads > 0 ? threads : 'automatic'}.`,
+      );
       exported.push({
         drawn: await drawnFrameHashes(page, item),
         frames: probe(videoFile(videos, item)).video?.frames,

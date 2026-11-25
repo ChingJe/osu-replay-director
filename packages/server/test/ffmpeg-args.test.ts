@@ -9,6 +9,7 @@ function args(
   encoder: FfmpegVideoEncoder,
   quality: QualityPreset = 'balanced',
   frame: RawFrameFormat = FRAME,
+  threads?: number,
 ): string[] {
   return ffmpegExportArgs({
     encoder,
@@ -17,6 +18,7 @@ function args(
     audioFile: '/tmp/job/audio.f32',
     audioBitrate: 256_000,
     outputFile: '/videos/My video.mp4.part',
+    ...(threads === undefined ? {} : { threads }),
   });
 }
 
@@ -27,6 +29,24 @@ function option(list: readonly string[], flag: string, from = 0): string | undef
 }
 
 describe('ffmpegExportArgs', () => {
+  it('passes no thread count by default or for automatic (0)', () => {
+    for (const encoder of FFMPEG_VIDEO_ENCODERS) {
+      expect(args(encoder)).not.toContain('-threads');
+      expect(args(encoder, 'balanced', FRAME, 0)).not.toContain('-threads');
+    }
+  });
+
+  it('passes a chosen thread count to every encoder, as an output option after its codec', () => {
+    for (const encoder of FFMPEG_VIDEO_ENCODERS) {
+      const list = args(encoder, 'balanced', FRAME, 4);
+      expect(list.filter((item) => item === '-threads')).toHaveLength(1);
+      expect(option(list, '-threads')).toBe('4');
+      // After the last input and the codec, so that it limits the encoder and not the raw input.
+      expect(list.indexOf('-threads')).toBeGreaterThan(list.indexOf('-c:v'));
+      expect(list.indexOf('-threads')).toBeLessThan(list.indexOf('-c:a'));
+    }
+  });
+
   it('reads the audio file first and the raw frames from standard input second', () => {
     const list = args('libx264');
     expect(list.slice(0, 7)).toEqual([

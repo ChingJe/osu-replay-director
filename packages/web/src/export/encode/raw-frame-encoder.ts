@@ -64,7 +64,8 @@ class AudioPacker {
 /**
  * The encoder for a job whose encoder is `ffmpeg`, with up to `framesInFlight` frames on their
  * way at once (each holds a buffer of one frame's bytes: 3 MB at 1080p in YUV 4:2:0). The file
- * does not depend on it: the frames are written in order whatever the number.
+ * does not depend on it: the frames are written in order whatever the number. `threads` is
+ * ffmpeg's encoder thread count (0: its own choice).
  */
 export function createRawFrameEncoder(
   job: ExportJob,
@@ -72,6 +73,7 @@ export function createRawFrameEncoder(
   makeSource: FrameSourceFactory,
   profiler: ExportProfiler = createProfiler(false),
   framesInFlight: number = DEFAULT_FRAMES_IN_FLIGHT,
+  threads = 0,
 ): ExportEncoder {
   if (!Number.isInteger(framesInFlight) || framesInFlight < 1) {
     throw new Error('At least one frame must be allowed on its way to ffmpeg.');
@@ -182,9 +184,10 @@ export function createRawFrameEncoder(
       if (rest !== null) await writePiece(rest);
       check();
       source = makeSource(layout);
-      await sink.startFfmpeg({ width, height, fps, pixelFormat: source.format });
+      await sink.startFfmpeg({ width, height, fps, pixelFormat: source.format }, threads);
       console.info(`Sending frames to ffmpeg as ${source.format}.`);
       console.info(`Frames on their way to ffmpeg at once: ${framesInFlight}.`);
+      console.info(`ffmpeg encoder threads: ${threads > 0 ? threads : 'automatic'}.`);
       started = true;
     },
 

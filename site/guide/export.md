@@ -58,6 +58,11 @@ frames may be on that way at once: 1 to 16, 3 to start with. Each takes about 3 
 fewer save a little memory, and more may help a fast hardware encoder that seems to wait for frames.
 ffmpeg gets the same frames in the same order at any number.
 
+**Settings → Performance → ffmpeg threads** sets how many threads ffmpeg encodes with: Automatic (the
+default) or 1 to 16. Most of ffmpeg's own memory comes with its automatic thread count, so fewer threads
+use less memory and encode slower (with x264 at 1080p60 on a 20-thread computer, 8 threads took about
+half the memory and a little longer, 2 threads about 40% of the memory and twice as long).
+
 ### The export queue
 
 **Export** puts the job in the queue. The queue button in the

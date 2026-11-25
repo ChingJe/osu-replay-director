@@ -581,16 +581,18 @@ describe('the settings screen', () => {
     await expect.poll(seconds).toBeUndefined();
   });
 
-  it('sets the studio memory limit and the frames in flight to ffmpeg, which apply at once and are the computer’s', async () => {
+  it('sets the studio memory limit, the frames in flight to ffmpeg and its threads, which apply at once and are the computer’s', async () => {
     await openSettings('performance');
     const memory = '[data-setting="studio-memory"] [data-select="studio-memory"]';
     const frames = '[data-setting="ffmpeg-frames"] [data-select="ffmpeg-frames"]';
+    const threads = '[data-setting="ffmpeg-threads"] [data-select="ffmpeg-threads"]';
     const performance = async (): Promise<Record<string, number> | undefined> =>
       (await stored()).performance as Record<string, number> | undefined;
     const limit = (): Promise<number> => page.evaluate(() => window.__ordTestMedia!.memory().limit);
     // The defaults are marked, and nothing is stored for them.
     expect(await page.textContent(`${memory} .select__btn`)).toContain('1.5 GB (default)');
     expect(await page.textContent(`${frames} .select__btn`)).toContain('(default)');
+    expect(await page.textContent(`${threads} .select__btn`)).toContain('Automatic (default)');
     expect(await performance()).toBeUndefined();
     expect(await limit()).toBe(1536 * 1024 * 1024);
     // The tip says what lowering it costs.
@@ -605,6 +607,16 @@ describe('the settings screen', () => {
     await page.click(`${frames} .select__btn`);
     await page.click('.menu [role="option"][data-value="8"]');
     await expect.poll(performance).toEqual({ studioMemoryMb: 512, ffmpegFramesInFlight: 8 });
+    await page.click(`${threads} .select__btn`);
+    await page.click('.menu [role="option"][data-value="4"]');
+    await expect.poll(performance).toEqual({
+      studioMemoryMb: 512,
+      ffmpegFramesInFlight: 8,
+      ffmpegThreads: 4,
+    });
+    expect(
+      await page.getAttribute('[data-setting="ffmpeg-threads"] [data-tip]', 'data-tip'),
+    ).toContain('Fewer threads use less memory and encode slower');
     // They belong to this computer: not in the settings that go with the user.
     const { portable } = await invoke(page, 'settings.read', {});
     expect(portable ?? {}).not.toHaveProperty('performance');
@@ -615,6 +627,8 @@ describe('the settings screen', () => {
     await expect.poll(limit).toBe(768 * 1024 * 1024);
     await page.click(`${frames} .select__btn`);
     await page.click('.menu [role="option"][data-value="3"]');
+    await page.click(`${threads} .select__btn`);
+    await page.click('.menu [role="option"][data-value="0"]');
     await expect.poll(performance).toEqual({ studioMemoryMb: 768 });
   });
 

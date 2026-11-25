@@ -335,9 +335,10 @@ export class ExportQueue {
     return this.write(id, (active) => active.writeAudio(position, data));
   }
 
-  startFfmpeg(id: string, format: RawFrameFormat): Promise<void> {
+  /** `threads`: the encoder's threads, 0 for ffmpeg's own choice. */
+  startFfmpeg(id: string, format: RawFrameFormat, threads = 0): Promise<void> {
     return this.write(id, async (active) =>
-      active.startFfmpeg(await this.ffmpegExecutable(active.job), format),
+      active.startFfmpeg(await this.ffmpegExecutable(active.job), format, threads),
     );
   }
 

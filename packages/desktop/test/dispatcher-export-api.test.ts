@@ -62,9 +62,9 @@ const VALID: Record<string, unknown[]> = {
   ],
   'exportWorker.writeAudio': [{ id: 'a', position: 0, data: bytes }],
   'exportWorker.startFfmpeg': [
-    { id: 'a', format },
-    { id: 'a', format: { ...format, pixelFormat: 'yuv420p', fps: 240 } },
-    { id: 'a', format: { ...format, pixelFormat: 'nv12' } },
+    { id: 'a', format, threads: 0 },
+    { id: 'a', format: { ...format, pixelFormat: 'yuv420p', fps: 240 }, threads: 4 },
+    { id: 'a', format: { ...format, pixelFormat: 'nv12' }, threads: 64 },
   ],
   'exportWorker.writeFrames': [
     { id: 'a', data: bytes },
@@ -176,9 +176,14 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', position: 0.5, data: bytes },
   ],
   'exportWorker.startFfmpeg': [
-    { id: 'a', format: { ...format, width: 1921 } },
-    { id: 'a', format: { ...format, fps: 59.94 } },
-    { id: 'a', format: { ...format, pixelFormat: 'bgra' } },
+    { id: 'a', format: { ...format, width: 1921 }, threads: 0 },
+    { id: 'a', format: { ...format, fps: 59.94 }, threads: 0 },
+    { id: 'a', format: { ...format, pixelFormat: 'bgra' }, threads: 0 },
+    { id: 'a', format },
+    { id: 'a', format, threads: -1 },
+    { id: 'a', format, threads: 1.5 },
+    { id: 'a', format, threads: 65 },
+    { id: 'a', format, threads: '4' },
   ],
   'exportWorker.writeFrames': [
     { id: 'a', data: 'frames' },

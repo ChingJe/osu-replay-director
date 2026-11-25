@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PERFORMANCE_PREFS,
   FFMPEG_FRAMES_IN_FLIGHT_STEPS,
+  FFMPEG_THREADS_STEPS,
   STUDIO_MEMORY_STEPS_MB,
   parsePerformancePrefs,
 } from '../src/prefs/performance-prefs.ts';
@@ -12,14 +13,24 @@ describe('the performance settings', () => {
   it('start at a default that is one of the steps offered', () => {
     expect(STUDIO_MEMORY_STEPS_MB).toContain(DEFAULT_PERFORMANCE_PREFS.studioMemoryMb);
     expect(FFMPEG_FRAMES_IN_FLIGHT_STEPS).toContain(DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight);
+    expect(FFMPEG_THREADS_STEPS).toContain(DEFAULT_PERFORMANCE_PREFS.ffmpegThreads);
+    // Automatic is the default: no thread count is passed to ffmpeg.
+    expect(DEFAULT_PERFORMANCE_PREFS.ffmpegThreads).toBe(0);
     expect(DEFAULT_PREFS.performance).toBe(DEFAULT_PERFORMANCE_PREFS);
   });
 
   it('are read back step by step, anything else taking its own default', () => {
-    expect(parsePerformancePrefs({ studioMemoryMb: 512, ffmpegFramesInFlight: 8 })).toEqual({
+    expect(
+      parsePerformancePrefs({ studioMemoryMb: 512, ffmpegFramesInFlight: 8, ffmpegThreads: 4 }),
+    ).toEqual({
       studioMemoryMb: 512,
       ffmpegFramesInFlight: 8,
+      ffmpegThreads: 4,
     });
+    for (const bad of [-1, 3, 1.5, 17, 32, '4', null, Number.NaN]) {
+      expect(parsePerformancePrefs({ ffmpegThreads: bad }).ffmpegThreads).toBe(0);
+    }
+    expect(parsePerformancePrefs({ ffmpegThreads: 0 }).ffmpegThreads).toBe(0);
     expect(parsePerformancePrefs({ studioMemoryMb: 512 }).ffmpegFramesInFlight).toBe(
       DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight,
     );
@@ -44,14 +55,22 @@ describe('the performance settings', () => {
   it('belong to this computer: kept in its half only, and written only when changed', () => {
     const prefs = {
       ...DEFAULT_PREFS,
-      performance: { studioMemoryMb: 1024, ffmpegFramesInFlight: 6 },
+      performance: { studioMemoryMb: 1024, ffmpegFramesInFlight: 6, ffmpegThreads: 2 },
     };
     const { portable, machine } = splitPrefs(prefs);
     expect(portable).not.toHaveProperty('performance');
-    expect(machine.performance).toEqual({ studioMemoryMb: 1024, ffmpegFramesInFlight: 6 });
+    expect(machine.performance).toEqual({
+      studioMemoryMb: 1024,
+      ffmpegFramesInFlight: 6,
+      ffmpegThreads: 2,
+    });
     // Persisted: the machine half survives the round trip through its file.
     const stored = JSON.parse(JSON.stringify(changedHalves(prefs)));
-    expect(stored.machine.performance).toEqual({ studioMemoryMb: 1024, ffmpegFramesInFlight: 6 });
+    expect(stored.machine.performance).toEqual({
+      studioMemoryMb: 1024,
+      ffmpegFramesInFlight: 6,
+      ffmpegThreads: 2,
+    });
     expect(parsePrefs(joinPrefs(stored.portable, stored.machine)).performance).toEqual(
       prefs.performance,
     );

@@ -24,7 +24,8 @@ import { createWebCodecsEncoder } from './webcodecs-encoder.ts';
 export interface ExportSink {
   writeFile(position: number, data: ArrayBuffer): Promise<void>;
   writeAudio(position: number, data: ArrayBuffer): Promise<void>;
-  startFfmpeg(format: RawFrameFormat): Promise<void>;
+  /** `threads`: the encoder's thread count, 0 for ffmpeg's own choice. */
+  startFfmpeg(format: RawFrameFormat, threads: number): Promise<void>;
   /**
    * Hands whole frames over and resolves once ffmpeg has taken them; the bytes are the sink's
    * until then (the buffer may be detached), and the answer is a buffer of the same size to
@@ -55,7 +56,8 @@ export interface ExportEncoder {
 /**
  * The encoder for `job.video.encoder`: WebCodecs (with `mp4-muxer`) or ffmpeg (raw
  * frames read back from the canvas, by the source `makeSource` makes when given, with up to
- * `framesInFlight` of them on their way to ffmpeg at once). Rejects with an error whose
+ * `framesInFlight` of them on their way to ffmpeg at once, and `threads` encoder threads, 0 for
+ * ffmpeg's own choice). Rejects with an error whose
  * message is for the user when the configuration is not supported.
  */
 export async function createExportEncoder(
@@ -64,8 +66,9 @@ export async function createExportEncoder(
   makeSource?: FrameSourceFactory,
   profiler?: ExportProfiler,
   framesInFlight?: number,
+  threads?: number,
 ): Promise<ExportEncoder> {
   if (job.video.encoder.kind === 'webcodecs') return createWebCodecsEncoder(job, sink);
   if (!makeSource) throw new Error('The ffmpeg encoder needs a source of frames.');
-  return createRawFrameEncoder(job, sink, makeSource, profiler, framesInFlight);
+  return createRawFrameEncoder(job, sink, makeSource, profiler, framesInFlight, threads);
 }

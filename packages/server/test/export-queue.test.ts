@@ -592,7 +592,7 @@ describe('ExportQueue: ffmpeg', () => {
     await expect(
       queue.startFfmpeg(item.id, { ...format, width: 1280, height: 720 }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
-    await queue.startFfmpeg(item.id, format);
+    await queue.startFfmpeg(item.id, format, 4);
 
     const started = ffmpeg.started[0]!;
     expect(started).toMatchObject({
@@ -601,6 +601,7 @@ describe('ExportQueue: ffmpeg', () => {
       quality: 'high',
       frame: format,
       audioBitrate: 192_000,
+      threads: 4,
     });
     expect([...(await readFile(started.audioFile as string))]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     await expect(queue.writeAudio(item.id, 8, new Uint8Array(4))).rejects.toMatchObject({

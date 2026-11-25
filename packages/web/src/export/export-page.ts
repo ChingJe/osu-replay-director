@@ -24,6 +24,7 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
 import { leaderboardQuery } from '../playback/widget-sources.ts';
 import { timelineNeedsScenes } from './job-online.ts';
 import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
+import type { PerformancePrefs } from '../prefs/performance-prefs.ts';
 import { buildExportJob } from './build-job.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';
@@ -82,8 +83,8 @@ function workerSink(id: string, profiling: boolean, frames: FrameSender | null):
     writeAudio: async (position, data) => {
       await call('exportWorker.writeAudio', { id, position, data });
     },
-    startFfmpeg: async (format) => {
-      await call('exportWorker.startFfmpeg', { id, format });
+    startFfmpeg: async (format, threads) => {
+      await call('exportWorker.startFfmpeg', { id, format, threads });
     },
     // Measuring: the main process learns how long the call took to arrive.
     writeFrames: (data) =>
@@ -98,10 +99,10 @@ function mediaSoundRecorder(id: string): NonNullable<ExportAudioOptions['onMedia
   return (hash, sound) => recordAudioHash(id, `media:${hash}`, sound);
 }
 
-/** How many frames the user lets be on their way to ffmpeg at once, from the settings as they are now. */
-async function ffmpegFramesInFlight(): Promise<number> {
+/** The ffmpeg settings (frames in flight, threads) as they are now. */
+async function ffmpegPerformance(): Promise<PerformancePrefs> {
   await initPrefs({ peek: true });
-  return loadPrefs().performance.ffmpegFramesInFlight;
+  return loadPrefs().performance;
 }
 
 /** Runs one job to its end; never rejects. */
@@ -129,7 +130,7 @@ async function runJob(work: ExportWork): Promise<void> {
     exposeExportHook(id, loaded);
     meter = new ProgressMeter(loaded.frameCount);
     // Read again: the main window may have changed it since the last job.
-    const framesInFlight = await ffmpegFramesInFlight();
+    const { ffmpegFramesInFlight: framesInFlight, ffmpegThreads } = await ffmpegPerformance();
     // Frames for ffmpeg go over a channel of their own, from a worker (see `openFrameSender`).
     if (job.video.encoder.kind === 'ffmpeg') frameSender = await openFrameSender(bridge());
     // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
@@ -142,6 +143,7 @@ async function runJob(work: ExportWork): Promise<void> {
       },
       profiler,
       framesInFlight,
+      ffmpegThreads,
     );
     meter.enter('audio');
     await report(true);

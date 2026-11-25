@@ -601,6 +601,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'ffmpeg export speed frames buffer pipeline queue memory encoder',
     help: 'settings-ffmpeg-frames',
   },
+  {
+    id: 'ffmpeg-threads',
+    category: 'performance',
+    label: 'ffmpeg threads',
+    description:
+      'With the ffmpeg encoder: how many threads ffmpeg encodes with. Fewer threads use less memory and encode slower.',
+    keywords: 'ffmpeg export speed threads cpu cores memory encoder x264 x265',
+    help: 'settings-ffmpeg-threads',
+  },
   // ---- Keyboard shortcuts
   {
     id: 'shortcuts',

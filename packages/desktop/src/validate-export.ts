@@ -38,6 +38,8 @@ const MAX_FILE_BYTES = 64 * 1024 ** 3;
 const MAX_MESSAGE_LENGTH = 1000;
 /** Largest raw frame side accepted (8K). */
 const MAX_FRAME_SIDE = 8192;
+/** The most encoder threads a job may ask ffmpeg for. */
+const MAX_FFMPEG_THREADS = 64;
 const PROGRESS_PHASES: readonly unknown[] = ['preparing', 'audio', 'video', 'finishing'];
 
 function isJobId(value: unknown): value is string {
@@ -191,7 +193,12 @@ export const EXPORT_VALIDATORS: {
   'exportWorker.writeFile': isWriteAtRequest,
   'exportWorker.writeAudio': isWriteAtRequest,
   'exportWorker.startFfmpeg': (value) =>
-    hasExactKeys(value, ['id', 'format']) && isJobId(value.id) && isRawFrameFormat(value.format),
+    hasExactKeys(value, ['id', 'format', 'threads']) &&
+    isJobId(value.id) &&
+    isRawFrameFormat(value.format) &&
+    Number.isInteger(value.threads) &&
+    (value.threads as number) >= 0 &&
+    (value.threads as number) <= MAX_FFMPEG_THREADS,
   'exportWorker.writeFrames': (value) => {
     if (isPlainObject(value) && Object.hasOwn(value, 'sentAt')) {
       return (

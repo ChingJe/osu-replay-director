@@ -347,6 +347,15 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['ffmpeg', 'export', 'speed', 'frames', 'buffer', 'queue', 'pipeline', 'memory'],
   ),
   topic(
+    'settings-ffmpeg-threads',
+    'ffmpeg threads',
+    [
+      'With the ffmpeg encoder, this is how many threads ffmpeg encodes with. Automatic lets ffmpeg decide, which on a computer with many cores means many threads, and most of ffmpeg’s own memory goes with them.',
+      'Fewer threads use less memory and encode slower: with x264 at 1080p, 60 fps, on a computer with 20 threads, 8 threads used about half the memory of Automatic and took slightly longer, and 2 threads about 40% of the memory and twice as long. The video is the same quality at any number. Hardware encoders do their work on the graphics card and may ignore it.',
+    ],
+    ['ffmpeg', 'export', 'speed', 'threads', 'cpu', 'cores', 'memory', 'encoder'],
+  ),
+  topic(
     'settings-shortcuts',
     'Changing shortcut keys',
     [

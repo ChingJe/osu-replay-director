@@ -92,8 +92,11 @@ export class ActiveJob {
     await writeFully(this.audio, position, data);
   }
 
-  /** Starts ffmpeg on `executable` with the audio written so far and frames in `format`. */
-  async startFfmpeg(executable: string, format: RawFrameFormat): Promise<void> {
+  /**
+   * Starts ffmpeg on `executable` with the audio written so far and frames in `format`;
+   * `threads` is the encoder's thread count (0: ffmpeg's own choice).
+   */
+  async startFfmpeg(executable: string, format: RawFrameFormat, threads = 0): Promise<void> {
     const { video } = this.job;
     if (video.encoder.kind !== 'ffmpeg' || this.encoder) {
       throw new OrdError('BAD_REQUEST', 'ffmpeg cannot be started for this export.');
@@ -120,6 +123,7 @@ export class ActiveJob {
       frame: format,
       audioFile: this.audioFile,
       audioBitrate: video.encoder.audioBitrate,
+      threads,
       outputFile: this.output.partPath,
     });
   }

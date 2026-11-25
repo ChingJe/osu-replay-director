@@ -6,6 +6,7 @@
 import {
   DEFAULT_PERFORMANCE_PREFS,
   FFMPEG_FRAMES_IN_FLIGHT_STEPS,
+  FFMPEG_THREADS_STEPS,
   STUDIO_MEMORY_STEPS_MB,
 } from '../prefs/performance-prefs.ts';
 import type { PerformancePrefs } from '../prefs/performance-prefs.ts';
@@ -44,5 +45,18 @@ export function ffmpegFramesControl(ctx: SettingsContext): HTMLElement {
     })),
     value: String(ctx.prefs().performance.ffmpegFramesInFlight),
     onChange: (value) => setPerformance(ctx, { ffmpegFramesInFlight: Number(value) }),
+  }).element;
+}
+
+export function ffmpegThreadsControl(ctx: SettingsContext): HTMLElement {
+  return new Select<string>({
+    label: 'ffmpeg threads',
+    name: 'ffmpeg-threads',
+    options: FFMPEG_THREADS_STEPS.map((threads) => ({
+      value: String(threads),
+      label: threads === 0 ? 'Automatic (default)' : String(threads),
+    })),
+    value: String(ctx.prefs().performance.ffmpegThreads),
+    onChange: (value) => setPerformance(ctx, { ffmpegThreads: Number(value) }),
   }).element;
 }

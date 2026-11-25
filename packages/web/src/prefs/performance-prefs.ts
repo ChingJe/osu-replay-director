@@ -11,6 +11,9 @@ export const STUDIO_MEMORY_STEPS_MB = [512, 768, 1024, 1536, 2048, 3072, 4096] a
 /** How many frames may be on their way to ffmpeg at once, in the steps offered. */
 export const FFMPEG_FRAMES_IN_FLIGHT_STEPS = [1, 2, 3, 4, 6, 8, 12, 16] as const;
 
+/** ffmpeg's encoder threads, in the steps offered: 0 lets ffmpeg decide (one per core or more). */
+export const FFMPEG_THREADS_STEPS = [0, 1, 2, 4, 6, 8, 12, 16] as const;
+
 export interface PerformancePrefs {
   /**
    * The memory the studio's preview may keep of decoded video frames and sound windows, MB. When
@@ -25,11 +28,19 @@ export interface PerformancePrefs {
    * 1 to 16 gave the same speed within the noise of the runs, so the default stays at 3.
    */
   readonly ffmpegFramesInFlight: number;
+  /**
+   * The threads ffmpeg's encoder may use, or 0 to let ffmpeg choose. Most of ffmpeg's own memory
+   * comes from its automatic thread count: measured with x264 (medium) at 1080p60 on 20 threads,
+   * automatic took 1.2 GB and 24 s for 40 s of video, 8 threads 0.63 GB and 26 s, 4 threads 0.53
+   * GB and 34 s, 2 threads 0.48 GB and 52 s. So fewer threads trade speed for memory.
+   */
+  readonly ffmpegThreads: number;
 }
 
 export const DEFAULT_PERFORMANCE_PREFS: PerformancePrefs = Object.freeze({
   studioMemoryMb: 1536,
   ffmpegFramesInFlight: 3,
+  ffmpegThreads: 0,
 });
 
 /** `value` when it is one of `steps`, else `fallback`. */
@@ -51,6 +62,11 @@ export function parsePerformancePrefs(value: unknown): PerformancePrefs {
       FFMPEG_FRAMES_IN_FLIGHT_STEPS,
       source.ffmpegFramesInFlight,
       DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight,
+    ),
+    ffmpegThreads: step(
+      FFMPEG_THREADS_STEPS,
+      source.ffmpegThreads,
+      DEFAULT_PERFORMANCE_PREFS.ffmpegThreads,
     ),
   };
 }

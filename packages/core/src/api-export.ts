@@ -284,8 +284,14 @@ export interface ExportChannels {
     request: { id: string; position: number; data: ArrayBuffer };
     response: null;
   };
-  /** Render window, ffmpeg: starts ffmpeg on the audio written and frames to come in `format`. */
-  'exportWorker.startFfmpeg': { request: { id: string; format: RawFrameFormat }; response: null };
+  /**
+   * Render window, ffmpeg: starts ffmpeg on the audio written and frames to come in `format`,
+   * with `threads` encoder threads (0: ffmpeg's own choice; at most 64).
+   */
+  'exportWorker.startFfmpeg': {
+    request: { id: string; format: RawFrameFormat; threads: number };
+    response: null;
+  };
   /**
    * Render window, ffmpeg: one or more whole frames (at most 256 MB), in order. Answers once
    * ffmpeg has taken them (this is the back-pressure: send the next call after the answer).

@@ -43,7 +43,11 @@ import {
 } from './system-rows.ts';
 import { autoLoadLeaderboardControl } from './online-rows.ts';
 import { updateCheckControl } from './update-rows.ts';
-import { ffmpegFramesControl, studioMemoryControl } from './performance-rows.ts';
+import {
+  ffmpegFramesControl,
+  ffmpegThreadsControl,
+  studioMemoryControl,
+} from './performance-rows.ts';
 import { importVideosControl, importVideosNote } from './import-rows.ts';
 import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
 import {
@@ -157,6 +161,7 @@ export const BUILDERS: Readonly<
   'file-name': { build: fileNameControl },
   'studio-memory': { build: studioMemoryControl },
   'ffmpeg-frames': { build: ffmpegFramesControl },
+  'ffmpeg-threads': { build: ffmpegThreadsControl },
   shortcuts: { build: shortcutsControl },
   privacy: { build: privacyControl },
 };

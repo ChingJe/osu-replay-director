@@ -20,6 +20,7 @@
  * | *_qsv | `-preset` veryfast / fast / medium / veryslow, `-b:v`, `-maxrate`, `-bufsize`, `-pix_fmt nv12` |
  * | *_amf | `-quality` speed / balanced / quality / quality, `-rc vbr_peak`, `-b:v`, `-maxrate`, `-bufsize`, `-pix_fmt nv12` |
  *
+ * `-threads N` follows the encoder's options when a thread count is chosen (every family).
  * Keyframes every 2 seconds (`-g 2×fps`); HEVC is tagged `hvc1` so that players on every system
  * accept it.
  */
@@ -47,6 +48,8 @@ export interface FfmpegExportArguments {
   audioFile: string;
   /** Bits per second, one of `AAC_BITRATES`. */
   audioBitrate: number;
+  /** The encoder's thread count (`-threads`); 0 or left out lets ffmpeg choose. */
+  threads?: number;
   /** The temporary output file (absolute; written as MP4 whatever its extension). */
   outputFile: string;
 }
@@ -110,6 +113,8 @@ export function ffmpegExportArgs(options: FfmpegExportArguments): string[] {
     ...['-map', '1:v:0', '-map', '0:a:0'],
     ...colourFilter(frame.pixelFormat, pixelFormat),
     ...['-c:v', encoder, ...encoderOptions(family, quality)],
+    // An output option: it limits the encoder, not the decoding of the raw input.
+    ...((options.threads ?? 0) > 0 ? ['-threads', String(options.threads)] : []),
     ...[
       '-b:v',
       String(bitrate),
