@@ -23,7 +23,7 @@ import { onHostGpu } from '../test-support/e2e-display.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen, trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { settledBox } from './layout.ts';
+import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -308,7 +308,7 @@ describe('a clip edge that has a transition', () => {
     const before = await widthOf();
     const handle = await settledBox(node.locator('[data-edge="end"]'));
     // The beatmap card ends with a Cross Dissolve: the block lies over this very handle.
-    const block = await settledBox(blocks('cards').nth(1));
+    const block = await stillBox(blocks('cards').nth(1));
     expect(handle.x).toBeGreaterThan(block.x);
     expect(handle.x).toBeLessThan(block.x + block.width);
     const y = handle.y + handle.height / 2;

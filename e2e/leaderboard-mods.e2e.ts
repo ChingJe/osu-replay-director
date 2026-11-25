@@ -161,7 +161,6 @@ async function previewChangedFrom(hash: string | null): Promise<void> {
 
 /** Moves the pointer onto the middle of `selector` (a control that takes no pointer events) and reads its tip. */
 async function tipOf(selector: string): Promise<string> {
-  await page.locator(selector).scrollIntoViewIfNeeded();
   const box = await settledBox(page.locator(selector));
   await page.mouse.move(box.x - 40, box.y - 40);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });

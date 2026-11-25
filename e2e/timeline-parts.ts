@@ -5,6 +5,7 @@ import type { Page } from 'playwright';
 import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { stillBox } from './layout.ts';
+import type { Box } from './layout.ts';
 
 /** The time line the page keeps for the play (its project file), as the studio last saved it. */
 export async function savedTimeline(page: Page): Promise<EditTimeline> {
@@ -23,9 +24,7 @@ export async function savedWhen(
  * The ruler lane's box, read once the lane is laid out and still: the time line is drawn again
  * after an edit, and a box read during that is null or the old one.
  */
-export async function rulerBox(
-  page: Page,
-): Promise<{ x: number; y: number; width: number; height: number }> {
+export async function rulerBox(page: Page): Promise<Box> {
   return stillBox(page.locator('[data-lane="ruler"]'));
 }
 

@@ -32,8 +32,8 @@ import { COLOURS, VIDEO_MS, colourName, ffmpeg, makeVideo } from './test-videos.
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
+import type { Box } from './layout.ts';
 
-type Box = { x: number; y: number; width: number; height: number };
 
 /** The video's first box (reference pixels), and where it is moved to. */
 const FIRST: Box = { x: 100, y: 200, width: 480, height: 270 };

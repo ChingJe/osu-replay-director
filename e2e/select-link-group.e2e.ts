@@ -16,6 +16,7 @@ import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { centreOf } from './drop-files.ts';
 import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
@@ -249,7 +250,7 @@ describe('a group row', () => {
       await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
       const lane = page.locator(`[data-lane-group="${group}"]`);
       const laneBox = await settledBox(lane);
-      const spanBox = await settledBox(lane.locator('.tl-gspan').first());
+      const spanBox = await stillBox(lane.locator('.tl-gspan').first());
       // The bigger gap beside the block has no member clip under it.
       const left = spanBox.x - laneBox.x;
       const right = laneBox.x + laneBox.width - (spanBox.x + spanBox.width);
@@ -365,11 +366,6 @@ async function clipInfo(id: string): Promise<{ start: number; end: number }> {
   return { start: clip.start, end: clipEnd(clip, timeline.clockRate) };
 }
 
-const centreOf = async (selector: string): Promise<{ x: number; y: number }> => {
-  const box = await stillBox(page.locator(selector).first());
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-};
-
 describe('edits on a selection of several clips', () => {
   it('drags the whole selection, and with Alt only the clip under the pointer', async () => {
     await page.keyboard.press('Escape');
@@ -387,7 +383,7 @@ describe('edits on a selection of several clips', () => {
     );
     // Without Alt the press does not narrow the selection: both clips and their partners move.
     await page.waitForTimeout(600);
-    const at = await centreOf('[data-clip="playfield-1"]');
+    const at = await centreOf(page, '[data-clip="playfield-1"]');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 40, at.y, { steps: 6 });
@@ -426,7 +422,7 @@ describe('edits on a selection of several clips', () => {
     await page.waitForTimeout(600);
     const edge = '[data-clip="playfield-1"] [data-edge="end"]';
     const trim = async (selector: string, by: number, alt: boolean): Promise<void> => {
-      const at = await centreOf(selector);
+      const at = await centreOf(page, selector);
       if (alt) await page.keyboard.down('Alt');
       await page.mouse.move(at.x, at.y);
       await page.mouse.down();
@@ -438,7 +434,7 @@ describe('edits on a selection of several clips', () => {
     const sound = await clipInfo('gameplay-audio-1');
     expect(sound.end).toBeCloseTo(picture.end, 6);
     // Level with the picture: the sound follows the trim and is outlined while it goes.
-    let at = await centreOf(edge);
+    let at = await centreOf(page, edge);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x - 30, at.y, { steps: 6 });
@@ -455,7 +451,7 @@ describe('edits on a selection of several clips', () => {
     const shorter = (await clipInfo('playfield-1')).end;
     expect((await clipInfo('gameplay-audio-1')).end).toBeCloseTo(sound.end, 6);
     await page.waitForTimeout(600);
-    at = await centreOf(edge);
+    at = await centreOf(page, edge);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x - 30, at.y, { steps: 6 });
