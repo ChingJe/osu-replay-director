@@ -49,6 +49,7 @@ export default defineConfig({
           { text: 'Layout presets', link: '/guide/layout-presets' },
           { text: 'Media', link: '/guide/media' },
           { text: 'Export', link: '/guide/export' },
+          { text: 'Settings', link: '/guide/settings' },
           { text: 'Style packs', link: '/guide/style-packs' },
           { text: 'Troubleshooting and FAQ', link: '/guide/troubleshooting' },
           { text: 'Privacy', link: '/guide/privacy' },

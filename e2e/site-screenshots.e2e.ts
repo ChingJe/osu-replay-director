@@ -326,6 +326,16 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('.settings', { state: 'detached' });
   };
 
+  steps['settings-window'] = async () => {
+    // The Playback category: it names no folder or account of this computer.
+    await openSettings('playback');
+    await page.waitForSelector('.settings');
+    await settle(['.settings']);
+    await save('settings-window');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.settings', { state: 'detached' });
+  };
+
   steps['library-overview'] = async () => {
     const folder = path.join(launched.tempDir, 'picked');
     const library = await makeFakeLibrary(folder, 24);

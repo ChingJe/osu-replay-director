@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { manualPage } from '../src/help/manual-links.ts';
 import { HELP_TOPICS } from '../src/help/topics.ts';
+import { SETTING_ROWS } from '../src/settings/setting-rows.ts';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../site');
 
@@ -65,6 +66,19 @@ describe('help links to the manual site', () => {
     const ids = new Set(HELP_TOPICS.map((topic) => topic.id));
     const unknown = Object.keys(links.topics).filter((id) => !ids.has(id));
     expect(unknown).toEqual([]);
+  });
+
+  it('names a page for every topic of the Settings chapter', () => {
+    // A settings row's "?" must lead to the row's own explanation, not only to its chapter's page.
+    const settingsTopics = HELP_TOPICS.filter((topic) => topic.screen === 'settings');
+    expect(settingsTopics.length).toBeGreaterThan(0);
+    const unlisted = settingsTopics.map((topic) => topic.id).filter((id) => !(id in links.topics));
+    expect(unlisted).toEqual([]);
+  });
+
+  it('names a page for the help key of every settings row', () => {
+    const unlisted = SETTING_ROWS.map((row) => row.help).filter((id) => !(id in links.topics));
+    expect([...new Set(unlisted)]).toEqual([]);
   });
 
   it('sends every topic to a page', () => {

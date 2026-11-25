@@ -2,7 +2,7 @@
   "chapters": {
     "library": "guide/library",
     "player": "guide/player",
-    "settings": "guide/getting-started",
+    "settings": "guide/settings",
     "common": "guide/player"
   },
   "topics": {
@@ -58,6 +58,23 @@
     "settings-studio-memory": "guide/studio#memory",
     "settings-ffmpeg-frames": "guide/export#ffmpeg-optional",
     "settings-ffmpeg-threads": "guide/export#ffmpeg-optional",
-    "settings-privacy": "guide/privacy"
+    "settings-privacy": "guide/privacy",
+    "settings": "guide/settings",
+    "settings-import-videos": "guide/settings#library",
+    "settings-theme": "guide/settings#appearance",
+    "settings-intro-music": "guide/settings#video-export",
+    "settings-shortcuts": "guide/settings#keyboard-shortcuts",
+    "settings-skin": "guide/settings#playback",
+    "settings-auto-cursor": "guide/settings#playback",
+    "settings-background-dim": "guide/settings#playback",
+    "settings-beatmap-video": "guide/settings#playback",
+    "settings-cursor-size": "guide/settings#playback",
+    "settings-automatic-cursor-size": "guide/settings#playback",
+    "settings-skip-intro": "guide/settings#playback",
+    "settings-ignore-beatmap-skin": "guide/settings#playback",
+    "settings-ignore-beatmap-colours": "guide/settings#playback",
+    "settings-ignore-beatmap-hitsounds": "guide/settings#playback",
+    "settings-audio-offset": "guide/settings#playback",
+    "list-styles": "guide/settings#appearance"
   }
 }

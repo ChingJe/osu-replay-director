@@ -1,0 +1,140 @@
+# Settings
+
+Choose the gear button in the library or the player to open the settings. The categories are on the
+left; type in the search box (`/` jumps to it) to find a row in every category at once. A change
+applies at once and is remembered: there is no Save button. **✕** or Esc goes back to where you were.
+
+<Shot name="settings-window" caption="Settings, the Playback category" />
+
+Rows marked with a **?** open the in-app manual. The tables list each row as the app shows it, what
+it does and what it starts as.
+
+## General
+
+| Row                   | What it does                                                                                                                                    | Default |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **Version**           | The version of the app and the system it runs on.                                                                                               |         |
+| **Library folder**    | Where imported beatmaps, skins and replays are kept. **Open folder** shows it.                                                                  |         |
+| **Cache folder**      | Where the app keeps what it can make again: the osu! API cache and temporary export files.                                                      |         |
+| **Log files**         | Where errors and warnings are written. Attach them to a bug report; they stay on this computer.                                                 |         |
+| **Check for updates** | Looks at the project's GitHub releases page when the app starts, at most once a day, and tells you about a newer version. Nothing is installed. | On      |
+
+## osu! folders
+
+| Row                  | What it does                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| **osu! stable**      | The osu! folder with `osu!.db`, `Songs`, `Skins` and `Replays`.                       |
+| **osu! lazer**       | The data folder with `client.realm` and its files.                                    |
+| **Read-only access** | The app only reads these folders. It never writes, moves or deletes anything in them. |
+
+Both are found on their own; see [Getting started](/guide/getting-started#how-the-app-finds-osu).
+
+## Library
+
+| Row                                | What it does                                                                                                            | Default               |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **Library location**               | Moves the library. The files are moved for you; if anything fails they stay where they were.                            | The platform's folder |
+| **Use an existing library folder** | Points the app at a library made on another computer or kept from before. Nothing is copied, moved or deleted.          |                       |
+| **Import beatmap videos**          | Keeps the videos of the beatmaps in the `.osz` files you import. They can be large.                                     | Off                   |
+| **Settings file**                  | Exports the settings that go with you (shortcuts, Auto, looks, export defaults) to a file, or imports one.              |                       |
+| **Disk usage**                     | How much space the app's own files take, and **Clear temporary files** and **Clear API cache**.                         |                       |
+| **Media library**                  | Every picture, video and sound the library holds or points to. Delete files, remove links or remove files nothing uses. |                       |
+
+## Media
+
+How the files you add in the studio are brought in. See [Media](/guide/media).
+
+| Row                            | What it does                                                                                                      | Default    |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Link files larger than**     | A file larger than this is linked to the original instead of copied. Choices run from **All files** to **Never**. | All files  |
+| **Ask when files are dropped** | Off: a dropped file is added at once when it can be used as it is. On: every drop opens the import panel.         | Off        |
+| **Sound tracks of a video**    | Which sound tracks come with a video: **Each track**, **First only**, **Mixed** or **None**.                      | Each track |
+| **Conversion quality**         | For a file the app cannot read as it is: **Efficient**, **Balanced** or **High**.                                 | Balanced   |
+| **Pictures last**              | How long a picture lasts on the timeline, 1 to 600 seconds.                                                       | 5 seconds  |
+
+## osu! API
+
+Optional. Setting it up is in [Getting started](/guide/getting-started#the-osu-api-optional).
+
+| Row                         | What it does                                                                                      | Default |
+| --------------------------- | ------------------------------------------------------------------------------------------------- | ------- |
+| **Connect to the osu! API** | A three-step wizard for your own OAuth application. The secret is kept in the system's keychain.  |         |
+| **Auto-load leaderboards**  | On: the library's Online leaderboard tab loads by itself. Off: it waits for **Load leaderboard**. | Off     |
+
+## Appearance
+
+The look of the interface. Videos are not affected.
+
+| Row                         | What it does                                                                 | Default   |
+| --------------------------- | ---------------------------------------------------------------------------- | --------- |
+| **Theme**                   | **Lazer**, **Tool** or **Monitor**.                                          | Monitor   |
+| **List style**              | How the library lists beatmap sets: **Rows**, **Banners** or **Grid**.       | Banners   |
+| **Detail panel**            | Which side of the library the selected set's panel is on.                    | Left      |
+| **Curved banner list**      | Banners curve like a carousel.                                               | On        |
+| **Background blur and dim** | The selected beatmap's picture behind the library; each theme keeps its own. | Per theme |
+
+## Playback
+
+How the player shows replays and Auto, and what new projects start with. A project keeps its own
+values once it is made. See [Player](/guide/player#skin-and-cursor).
+
+| Row                                                     | What it does                                                                                                      | Default    |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
+| **Default skin**                                        | Built-in skins, and those of your osu! folders and library.                                                       | Clean      |
+| **Default Auto cursor**                                 | How the cursor moves when Auto plays: **Natural**, **lazer** or **Dancer**.                                       | Natural    |
+| **Show 300s**                                           | Draws the 300 judgements, which osu! hides.                                                                       | Off        |
+| **Background dim**                                      | Darkens the beatmap background in the player; the Dim a new project's Background clip starts with.                | 70%        |
+| **Use the beatmap's video**                             | New projects get the beatmap's video as a clip under the gameplay.                                                | Off        |
+| **Cursor size**                                         | Relative to the skin's cursor, from half to twice.                                                                | 1×         |
+| **Automatic cursor size**                               | Shrinks the cursor on beatmaps with smaller circles, as osu! does.                                                | Off        |
+| **Skip intro automatically**                            | Starts playbacks and exported gameplay where the skip button would go.                                            | On         |
+| **Ignore beatmap skin**                                 | Uses only the skin's images, leaving out the skin elements a beatmap brings.                                      | Off        |
+| **Ignore beatmap colours**                              | Uses the skin's combo and slider colours instead of the beatmap's.                                                | Off        |
+| **Ignore beatmap hitsounds**                            | Plays the skin's hitsounds instead of the beatmap's own samples.                                                  | Off        |
+| **Audio offset**                                        | -100 to 100 ms; positive values play the audio later. Only the preview on this computer moves.                    | 0 ms       |
+| **Master volume**, **Music volume**, **Effects volume** | Listening levels only; they never change an exported video, whose mix is set in the [Mixer](/guide/studio#mixer). | 50, 80, 80 |
+| **Volume keys**                                         | Alt with the arrow keys picks a level and changes it on every screen.                                             |            |
+
+## Video export
+
+What every export starts from; the Export video dialog can change it for one job. See
+[Export](/guide/export).
+
+| Row                             | What it does                                                                          | Default                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Encoder**                     | **Built-in**, or **ffmpeg** with hardware encoders and AAC audio.                     | Built-in                                               |
+| **Video codec**                 | H.264 plays everywhere; AV1 is smaller at the same quality but slower.                | H.264                                                  |
+| **FFmpeg**                      | Your own ffmpeg, and **Test encoders** to find which hardware encoders work.          | Found on the `PATH`                                    |
+| **Resolution**                  | 1280 × 720 to 3840 × 2160.                                                            | 1920 × 1080                                            |
+| **Frame rate**                  | 30, 60, 120 or 240 fps.                                                               | 60 fps                                                 |
+| **Quality**                     | **Draft**, **Balanced**, **High** or **Archive**: the bitrate.                        | High                                                   |
+| **Motion blur**                 | Blends several rendered frames into each frame of the video.                          | Off                                                    |
+| **Music under the intro cards** | New projects only: nothing, or the beatmap's song from its preview point.             | Nothing                                                |
+| **Audio codec**                 | Opus at 192 kbit/s with the built-in encoder; AAC with ffmpeg.                        | Opus                                                   |
+| **Loudness normalisation**      | New projects start with the video brought to -14 LUFS, the loudness YouTube plays at. | On                                                     |
+| **Output folder**               | Where videos are written. A file that exists is never overwritten.                    | `osu-replay-director` in Videos                        |
+| **File name template**          | Click a token such as `{player}` or `{title}` to insert it.                           | `{player} - {artist} - {title} [{diff}] {mods} {acc}%` |
+
+## Performance
+
+What this computer spends memory on for speed. These are kept for this computer and are not part of
+the exported settings file.
+
+| Row                            | What it does                                                                                                                    | Default   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| **Media memory limit**         | The most memory the studio and the player keep of decoded video frames, decoders and sound. See [Studio](/guide/studio#memory). | 1.5 GB    |
+| **Frames in flight to ffmpeg** | With the ffmpeg encoder, how many frames may be on their way to ffmpeg at once, 1 to 16.                                        | 3         |
+| **ffmpeg threads**             | With the ffmpeg encoder, how many threads it encodes with: Automatic or 1 to 16.                                                | Automatic |
+
+The last two trade speed for memory; the numbers measured are in [Export](/guide/export#ffmpeg-optional).
+
+## Keyboard shortcuts
+
+Click a key, then press the new one; Esc cancels. Only shortcuts of a single key can be changed.
+**Reset** gives one its default back and **Reset all** every one. A key that already does something on
+the same screen can be swapped with it. See [Time line](/guide/timeline#cut-and-trim) for the key sets.
+
+## Privacy
+
+Shows what the app does with your data: no telemetry, and the only connections are the osu! website
+(after you set up the API) and the update check. The full page is [Privacy](/guide/privacy).
