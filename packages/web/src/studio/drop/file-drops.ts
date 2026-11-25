@@ -97,6 +97,8 @@ export class FileDrops {
     window.addEventListener('dragover', (event) => this.over(event), listen);
     window.addEventListener('dragleave', (event) => this.left(event), listen);
     window.addEventListener('drop', (event) => this.dropped(event), listen);
+    // Any drop ends the marks, also one a panel takes for itself and stops before the bubble phase.
+    window.addEventListener('drop', () => this.marks.clear(), { ...listen, capture: true });
     // The end of any drag (also when it was let go nowhere, where no drop comes): the marks go.
     window.addEventListener('dragend', () => this.ended(), listen);
   }

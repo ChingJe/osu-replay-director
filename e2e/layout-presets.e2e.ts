@@ -24,7 +24,7 @@ import { waitForPlayback } from './player.ts';
 import { elementLooksOf } from './edit-timeline.ts';
 import { savedClipIdsOfType, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
-import { dragAway, dragOver, pickUpFiles } from './drop-files.ts';
+import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { saveShot } from './shots.ts';
 import { layoutPresetNamed } from './saved.ts';
 
@@ -466,20 +466,6 @@ describe('layout presets', () => {
     expect(await page.textContent('[data-studio="status"]')).not.toContain('Modified');
   });
 
-  it('light the panel while a file is dragged over the Layouts tab', async () => {
-    const file = path.join(launched.tempDir, 'shared', 'drag-me.ordlayout');
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, 'x');
-    await page.click('[data-tab="layouts"]');
-    await pickUpFiles(page, [file]);
-    const box = (await page.locator('[data-studio="library"]').boundingBox())!;
-    await dragOver(page, { x: box.x + box.width / 2, y: box.y + 40 });
-    await page.waitForSelector('.studio-lib[data-drop-target]');
-    expect(await page.textContent('[data-studio="drop-tip"]')).toBe('Import layout preset');
-    await dragAway(page);
-    await page.waitForSelector('.studio-lib[data-drop-target]', { state: 'detached' });
-  });
-
   it('refuse a broken file, writing nothing', async () => {
     const bad = path.join(launched.tempDir, 'shared', 'broken.ordlayout');
     await writeFile(bad, makeZip([{ name: '../layout-preset.json', data: '{}' }]));
@@ -492,5 +478,21 @@ describe('layout presets', () => {
     expect(launched.consoleErrors.filter((line) => !line.includes('usable layout preset'))).toEqual(
       [],
     );
+  });
+
+  it('light the panel while a file is dragged over the Layouts tab, and end the marks at the drop', async () => {
+    const file = path.join(launched.tempDir, 'shared', 'drag-me.ordlayout');
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, makeZip([{ name: '../layout-preset.json', data: '{}' }]));
+    await page.click('[data-tab="layouts"]');
+    await pickUpFiles(page, [file]);
+    const box = (await page.locator('[data-studio="library"]').boundingBox())!;
+    await dragOver(page, { x: box.x + box.width / 2, y: box.y + 40 });
+    await page.waitForSelector('.studio-lib[data-drop-target]');
+    expect(await page.textContent('[data-studio="drop-tip"]')).toBe('Import layout preset');
+    // The panel takes the drop for itself (the file is refused, as it is broken): the marks go.
+    await letGo(page, { x: box.x + box.width / 2, y: box.y + 40 });
+    await page.waitForSelector('.studio-lib[data-drop-target]', { state: 'detached' });
+    expect(await page.isVisible('[data-studio="drop-tip"]')).toBe(false);
   });
 });

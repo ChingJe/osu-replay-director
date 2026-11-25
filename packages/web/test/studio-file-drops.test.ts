@@ -5,12 +5,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const marks = { shown: 0, cleared: 0 };
+const marks = { shown: 0, cleared: 0, last: '' };
 
 vi.mock('../src/studio/drop/drop-marks.ts', () => ({
   DropMarks: class {
-    show(): void {
+    show(mark: { text: string }): void {
       marks.shown += 1;
+      marks.last = mark.text;
     }
     clear(): void {
       marks.cleared += 1;
@@ -40,6 +41,9 @@ class FakeNode {}
 const monitorNode = new FakeNode();
 const monitor = { contains: (node: unknown) => node === monitorNode };
 const none = { contains: () => false };
+const libraryNode = new FakeNode();
+const library = { contains: (node: unknown) => node === libraryNode };
+let layoutsShown = false;
 
 function fire(type: string, event: object): void {
   for (const handler of handlers.get(type) ?? []) handler(event);
@@ -90,12 +94,12 @@ const host = {
   state: { committed: {} },
   params: () => ({}),
   scene: () => 'gameplay',
-  regions: { screen: none, timeline: none, monitor, library: none },
+  regions: { screen: none, timeline: none, monitor, library },
   site: () => null,
   monitorPoint: () => ({ x: 0, y: 0 }),
   showBox: () => {},
   mediaTab: () => false,
-  layoutsTab: () => false,
+  layoutsTab: () => layoutsShown,
   drop: () => {},
   itemContext: () => ({}),
   dropItem: vi.fn(),
@@ -105,6 +109,8 @@ beforeEach(() => {
   handlers.clear();
   marks.shown = 0;
   marks.cleared = 0;
+  marks.last = '';
+  layoutsShown = false;
   vi.stubGlobal('window', {
     innerWidth: 1000,
     innerHeight: 800,
@@ -176,5 +182,47 @@ describe('FileDrops: the drag of an item', () => {
     // The first one's data is of an id no longer in progress.
     overMonitor(first);
     expect(marks.shown).toBe(1);
+  });
+});
+
+describe('FileDrops: files over the library panel', () => {
+  const files = (kinds: string[]): Data =>
+    ({
+      ...data(['Files']),
+      items: kinds.map((type) => ({ kind: 'file', type })),
+    }) as Data;
+  const overLibrary = (transfer: Data): void =>
+    fire('dragover', {
+      target: libraryNode,
+      dataTransfer: transfer,
+      clientX: 5,
+      clientY: 5,
+      preventDefault: () => {},
+    });
+
+  it('lights the panel for a file of no known type on the Layouts tab', () => {
+    layoutsShown = true;
+    overLibrary(files(['']));
+    expect(marks.last).toBe('Import layout preset');
+    overLibrary(files(['', '']));
+    expect(marks.last).toBe('Import layout presets');
+  });
+
+  it('keeps the window mark for pictures on the Layouts tab, and off other tabs', () => {
+    layoutsShown = true;
+    overLibrary(files(['image/png']));
+    expect(marks.last).toContain('Import');
+    expect(marks.last).not.toContain('layout preset');
+    layoutsShown = false;
+    overLibrary(files(['']));
+    expect(marks.last).not.toContain('layout preset');
+  });
+
+  it('takes the marks away at any drop, also one the panel stops itself', () => {
+    layoutsShown = true;
+    const before = marks.cleared;
+    // The window's capture listener is the first to hear it.
+    fire('drop', { target: libraryNode, dataTransfer: files(['']), preventDefault: () => {} });
+    expect(marks.cleared).toBeGreaterThan(before);
   });
 });
