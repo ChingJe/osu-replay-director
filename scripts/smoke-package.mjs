@@ -367,7 +367,9 @@ async function userFlow(page, session) {
 
   // Play it with Auto.
   await page.setViewportSize({ width: 1600, height: 900 });
-  // The import selects the new set; its difficulty is in the detail panel.
+  // Searched for in the list, then picked; its difficulty is in the detail panel.
+  await page.fill('#library-search', 'Synthetic Song');
+  await page.click(`#beatmap-sets [data-set-id="${imported.value[0].id}"]`, { timeout: 60_000 });
   await page.click(`[data-difficulty="${DIFFICULTY}"]`, { timeout: 60_000 });
   await page.click('#play-button');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
