@@ -8,7 +8,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
@@ -73,8 +73,7 @@ describe('the timeline', () => {
     const first = members[0]!.clips[0]!;
     const second = members[1]!.clips[0]!;
     const node = page.locator(`[data-lane="${members[0]!.id}"] [data-clip="${first.id}"]`);
-    await node.scrollIntoViewIfNeeded();
-    const box = (await node.boundingBox())!;
+    const box = await settledBox(node);
     // A little to the right and not beyond the others: only that clip moves.
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -94,12 +93,10 @@ describe('the timeline', () => {
     const group = timeline.groups.find((entry) => entry.kind === 'video' && !entry.collapsed)!;
     const members = timeline.video.filter((track) => track.group === group.id);
     const loose = timeline.video.find((track) => track.group === null)!;
-    const grip = (await page
-      .locator(`[data-track="${loose.id}"] [data-grip="track"]`)
-      .boundingBox())!;
-    const target = (await page
-      .locator(`[data-row="track"][data-id="${members[0]!.id}"]`)
-      .boundingBox())!;
+    const grip = await settledBox(page.locator(`[data-track="${loose.id}"] [data-grip="track"]`));
+    const target = await settledBox(
+      page.locator(`[data-row="track"][data-id="${members[0]!.id}"]`),
+    );
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
     await page.mouse.down();
     // Between two members, right of the grip column: inside the folder.
@@ -134,8 +131,7 @@ describe('the timeline', () => {
           .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.clip!))
       ).sort();
     const node = page.locator('[data-clip="gameplay-audio-1"]');
-    await node.scrollIntoViewIfNeeded();
-    const box = (await node.boundingBox())!;
+    const box = await settledBox(node);
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     // A click on the sound selects the link: the picture is selected with it, and both show the chain.
     await page.mouse.click(at.x, at.y);
@@ -263,8 +259,7 @@ describe('the timeline', () => {
       track.clips.map((entry) => [entry.id, entry.start] as const),
     );
     const span = page.locator(`[data-lane-group="${group.id}"] .tl-gspan`).first();
-    await span.scrollIntoViewIfNeeded();
-    const box = (await span.boundingBox())!;
+    const box = await settledBox(span);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 6 });
@@ -324,8 +319,7 @@ describe('the timeline', () => {
     // A flag still drags.
     const before = (await inOutOf()).in!;
     const flag = page.locator('[data-flag="in"]');
-    await flag.scrollIntoViewIfNeeded();
-    const box = (await flag.boundingBox())!;
+    const box = await settledBox(flag);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 5 });

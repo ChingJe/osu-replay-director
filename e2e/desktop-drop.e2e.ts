@@ -18,6 +18,7 @@ import { solidPng } from '../test-support/images.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { centreOf, dragAway, dragOver, dropTip, letGo, pickUpFiles } from './drop-files.ts';
 import { invoke, launchApp, sleep, until } from './launch.ts';
+import { settledBox } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { savedProject } from './saved.ts';
@@ -234,9 +235,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
 
   /** Picks up the Media row or Elements item `source` and holds it over `point`, as the page's own drag does. */
   async function holdDrag(source: string, point: { x: number; y: number }): Promise<void> {
-    await page.locator(source).first().scrollIntoViewIfNeeded();
-    const box = await page.locator(source).first().boundingBox();
-    if (box === null) throw new Error(`${source} has no box`);
+    const box = await settledBox(page.locator(source).first());
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -338,14 +337,19 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
 
     // An item of the Elements tab: its ghost on the timeline, then dropped on the monitor.
     await page.click('[data-tab="elements"]');
-    const mark = await savedTimeline(page);
-    await holdDrag('[data-add-custom="text"]', await onTimeline(18_000));
-    const ghost = await ghostBlocks();
-    expect(ghost).toHaveLength(1);
-    await page.mouse.up();
-    const placed = await savedWhen(page, (t) => newClips(mark, t).length >= 1);
-    await expectGhostIs(ghost, mark, newClips(mark, placed));
-    await page.click('[data-tab="media"]');
+    try {
+      const mark = await savedTimeline(page);
+      await holdDrag('[data-add-custom="text"]', await onTimeline(18_000));
+      const ghost = await ghostBlocks();
+      expect(ghost).toHaveLength(1);
+      await page.mouse.up();
+      const placed = await savedWhen(page, (t) => newClips(mark, t).length >= 1);
+      await expectGhostIs(ghost, mark, newClips(mark, placed));
+    } finally {
+      // The tests after this one use the Media tab, whatever became of this one.
+      await page.mouse.up();
+      await page.click('[data-tab="media"]');
+    }
   }, 180_000);
 
   it('lays several files in a row in one step, after the panel names where they go', async () => {
@@ -429,7 +433,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       await xOfTime(page, 3000),
       (await centreOf(page, '[data-lane="ruler"]')).y,
     );
-    const monitor = (await page.locator('[data-studio="monitor"]').boundingBox())!;
+    const monitor = await settledBox(page.locator('[data-studio="monitor"]'));
     const point = { x: monitor.x + monitor.width / 2, y: monitor.y + monitor.height / 2 };
     const before = await savedTimeline(page);
     await drop([wide], point);
