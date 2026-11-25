@@ -6,7 +6,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
@@ -39,7 +39,7 @@ const playheadBox = async () =>
 
 /** The right edge of the head column, page px. */
 const headEdge = async (): Promise<number> => {
-  const head = (await page.locator('.tl-head--ruler').first().boundingBox())!;
+  const head = await settledBox(page.locator('.tl-head--ruler').first());
   return head.x + head.width;
 };
 
@@ -136,7 +136,7 @@ describe('the playhead on the timeline', () => {
     await scrollTo(0);
     await playFrom();
     // Scrolled by hand (the wheel) while it plays: it plays on out of view and the lanes stay.
-    const lanes = (await page.locator(scroller).boundingBox())!;
+    const lanes = await settledBox(page.locator(scroller));
     await page.mouse.move(lanes.x + lanes.width / 2, lanes.y + lanes.height / 2);
     await page.mouse.wheel(40, 0);
     await expect.poll(scrollLeft).toBeGreaterThan(0);

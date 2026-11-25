@@ -7,7 +7,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
@@ -247,7 +247,7 @@ describe('the box dragged from empty space', () => {
     await scroller.evaluate((node) => {
       node.scrollLeft = 0;
     });
-    const area = (await scroller.boundingBox())!;
+    const area = await settledBox(scroller);
     const main = await laneBox('cards');
     const music = await laneBox('card-music');
     const start = { x: area.x + 260, y: music.y + music.height / 2 };

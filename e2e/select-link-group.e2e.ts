@@ -16,6 +16,7 @@ import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -81,7 +82,7 @@ afterAll(async () => {
 describe('selection', () => {
   it('selects the whole link of the clip clicked; the inspector shows the clip clicked', async () => {
     const node = clipNode('gameplay-audio-1');
-    await node.scrollIntoViewIfNeeded();
+    await settledBox(node);
     await node.click();
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
     // Both are selected, so neither is outlined as a partner; both show the chain.
@@ -145,7 +146,7 @@ describe('selection', () => {
     await page.waitForTimeout(600);
     const audio = await startOf('gameplay-audio-1');
     const picture = await startOf('playfield-1');
-    const box = (await clipNode('gameplay-audio-1').boundingBox())!;
+    const box = await settledBox(clipNode('gameplay-audio-1'));
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -164,7 +165,7 @@ describe('selection', () => {
     // Not a double press with the drag before, on the same spot (that adds a volume point).
     await page.waitForTimeout(600);
     await page.keyboard.down('Alt');
-    const again = (await clipNode('gameplay-audio-1').boundingBox())!;
+    const again = await settledBox(clipNode('gameplay-audio-1'));
     const from = { x: again.x + again.width / 2, y: again.y + again.height / 2 };
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
@@ -205,7 +206,7 @@ describe('a group row', () => {
     await expect.poll(selectedClips).toEqual([...ids].sort());
     await shot('select-group-row');
     // Ctrl+click on a member takes it out: the row is not selected any more.
-    await clipNode(ids[0]!).scrollIntoViewIfNeeded();
+    await settledBox(clipNode(ids[0]!));
     await clipNode(ids[0]!).click({ modifiers: ['Control'] });
     await expect.poll(async () => (await selectedClips()).length).toBe(ids.length - 1);
     expect(await attr('[data-group-head="skin-hud"]', 'aria-selected')).toBe('false');
@@ -243,13 +244,12 @@ describe('a group row', () => {
     // The skin group is expanded here, the widgets one is collapsed: both rows are checked.
     for (const group of ['skin-hud', 'widgets']) {
       // Something selected first (this scrolls), then the row's boxes are measured.
-      await clipNode('gameplay-audio-1').scrollIntoViewIfNeeded();
+      await settledBox(clipNode('gameplay-audio-1'));
       await clipNode('gameplay-audio-1').click();
       await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
       const lane = page.locator(`[data-lane-group="${group}"]`);
-      await lane.scrollIntoViewIfNeeded();
-      const laneBox = (await lane.boundingBox())!;
-      const spanBox = (await lane.locator('.tl-gspan').first().boundingBox())!;
+      const laneBox = await settledBox(lane);
+      const spanBox = await settledBox(lane.locator('.tl-gspan').first());
       // The bigger gap beside the block has no member clip under it.
       const left = spanBox.x - laneBox.x;
       const right = laneBox.x + laneBox.width - (spanBox.x + spanBox.width);
@@ -285,17 +285,15 @@ describe('a group row', () => {
     const before = await savedTimeline(page);
     const was = groupClips(before, 'skin-hud').map((clip) => clip.start);
     const span = page.locator('[data-lane-group="skin-hud"] .tl-gspan').first();
-    await span.scrollIntoViewIfNeeded();
-    const box = (await span.boundingBox())!;
+    const box = await settledBox(span);
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 70, at.y, { steps: 8 });
     // Live: the block of the row has moved with the clips and shows the dragging style.
-    const during = (await page
-      .locator('[data-lane-group="skin-hud"] .tl-gspan')
-      .first()
-      .boundingBox())!;
+    const during = await settledBox(
+      page.locator('[data-lane-group="skin-hud"] .tl-gspan').first(),
+    );
     expect(during.x).toBeGreaterThan(box.x + 20);
     expect(await attr('[data-group-span="skin-hud"]', 'data-moving')).toBe('true');
     await shot('select-group-row-drag');
@@ -370,7 +368,7 @@ async function clipInfo(id: string): Promise<{ start: number; end: number }> {
 }
 
 const centreOf = async (selector: string): Promise<{ x: number; y: number }> => {
-  const box = (await page.locator(selector).first().boundingBox())!;
+  const box = await settledBox(page.locator(selector).first());
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
@@ -495,7 +493,7 @@ describe('a group with a locked member track', () => {
     await page.waitForTimeout(600);
     await shot('select-group-locked-member');
     const span = page.locator('[data-lane-group="skin-hud"] .tl-gspan').first();
-    const box = (await span.boundingBox())!;
+    const box = await settledBox(span);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2, { steps: 6 });
@@ -540,7 +538,7 @@ describe('the chain of a linked clip', () => {
         expect(name!.left - tag!.right, `${id} gap tag to name`).toBeGreaterThanOrEqual(4);
       }
     }
-    await clipNode('gameplay-audio-1').scrollIntoViewIfNeeded();
+    await settledBox(clipNode('gameplay-audio-1'));
     await saveShot(page.locator('[data-studio="timeline"]'), 'select-chain-layout-timeline');
     await page.click('[data-studio="zoom-in"]');
     await page.waitForTimeout(300);

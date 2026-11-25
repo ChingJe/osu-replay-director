@@ -23,6 +23,7 @@ import { onHostGpu } from '../test-support/e2e-display.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen, trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -44,7 +45,7 @@ const blocks = (lane: string) => page.locator(`.tl-lane[data-lane="${lane}"] .tl
  * trim handles of the clips lie over it (at a join, in the middle), and a press on one trims.
  */
 async function pressBlock(block: Locator): Promise<void> {
-  await block.scrollIntoViewIfNeeded();
+  await settledBox(block);
   const point = await block.evaluate((node) => {
     const box = node.getBoundingClientRect();
     const y = box.top + box.height / 2;
@@ -302,12 +303,12 @@ describe('a clip edge that has a transition', () => {
     );
     await page.waitForSelector('.tl-transition');
     const node = card();
-    await node.scrollIntoViewIfNeeded();
+    await settledBox(node);
     const widthOf = () => card().evaluate((clip) => clip.getBoundingClientRect().width);
     const before = await widthOf();
-    const handle = (await node.locator('[data-edge="end"]').boundingBox())!;
+    const handle = await settledBox(node.locator('[data-edge="end"]'));
     // The beatmap card ends with a Cross Dissolve: the block lies over this very handle.
-    const block = (await blocks('cards').nth(1).boundingBox())!;
+    const block = await settledBox(blocks('cards').nth(1));
     expect(handle.x).toBeGreaterThan(block.x);
     expect(handle.x).toBeLessThan(block.x + block.width);
     const y = handle.y + handle.height / 2;

@@ -43,6 +43,7 @@ import { syntheticBeatmapMd5 } from './synthetic-replay.ts';
 import type { ProgramSettings } from '../test-support/program-settings.ts';
 import { savedProject } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
+import { settledBox } from './layout.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** The same map with the highest HP drain, which a replay that never clicks fails. */
@@ -567,8 +568,7 @@ describeWithFfmpeg('Exporting real videos', () => {
           .first();
         // The lanes scroll: with the window's size and scrollbar on Windows the bottom lane
         // (Background) lies under the timeline's own scroll area until it is scrolled into view.
-        await handleLocator.scrollIntoViewIfNeeded();
-        const handle = (await handleLocator.boundingBox())!;
+        const handle = await settledBox(handleLocator);
         await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
         await page.mouse.down();
         await page.mouse.move(toX, handle.y + handle.height / 2, { steps: 8 });

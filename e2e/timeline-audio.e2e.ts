@@ -14,6 +14,7 @@ import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { patchSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { settledBox } from './layout.ts';
 
 /**
  * The longest stretch of the page's main thread that the waveform work may hold, ms. The work is
@@ -135,7 +136,7 @@ describe('the waveforms during a drag', () => {
     try {
       // A drag of the game sound's fade handle draws the timeline at every move (twelve here).
       const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
-      const box = (await handle.boundingBox())!;
+      const box = await settledBox(handle);
       const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
@@ -168,7 +169,7 @@ describe('the fades', () => {
     const before = audioClip(await savedTimeline(page), GAME_AUDIO);
     expect(before.fadeInMs).toBe(0);
     const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
-    const box = (await handle.boundingBox())!;
+    const box = await settledBox(handle);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
     await dragTo(
       page,
@@ -197,7 +198,7 @@ describe('the fades', () => {
     const length =
       clip.kind === 'gameplayAudio' && clip.part === 'play' ? clip.outPoint - clip.inPoint : 0;
     const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--out`);
-    const box = (await handle.boundingBox())!;
+    const box = await settledBox(handle);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
     // Far to the left of the whole clip: the fade out takes all the clip leaves.
     await dragTo(
@@ -224,8 +225,7 @@ describe('the fades', () => {
 describe('the volume line', () => {
   it('gets a point with a double-click, at the level the line has', async () => {
     const node = page.locator(`[data-clip="${GAME_AUDIO}"]`);
-    await node.scrollIntoViewIfNeeded();
-    const box = (await node.boundingBox())!;
+    const box = await settledBox(node);
     const x = await xOfTime(page, 14_000);
     await page.mouse.dblclick(x, box.y + box.height / 2);
     const clip = audioClip(
@@ -240,7 +240,7 @@ describe('the volume line', () => {
   it('moves a point in time and level as one step, within the clip', async () => {
     const before = audioClip(await savedTimeline(page), GAME_AUDIO).volume[0]!;
     const point = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-vpoint`);
-    const box = (await point.boundingBox())!;
+    const box = await settledBox(point);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();

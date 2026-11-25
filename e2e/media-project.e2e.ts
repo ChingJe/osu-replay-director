@@ -22,6 +22,7 @@ import { saveShot } from './shots.ts';
 import { openReplayStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import path from 'node:path';
+import { settledBox } from './layout.ts';
 
 const row = (item: string): string => `[data-project="${item}"]`;
 const add = (item: string): string => `${row(item)} [data-project-add]`;
@@ -154,8 +155,7 @@ describe('the Project section (Auto)', () => {
       (track) => !before.audio.some((old) => old.id === track.id),
     )!;
     const lane = page.locator(`[data-lane="${empty.id}"]`);
-    await lane.scrollIntoViewIfNeeded();
-    const box = (await lane.boundingBox())!;
+    const box = await settledBox(lane);
     const x = await xOfTime(page, 12_000);
     await page.locator(row('gameplayAudio')).dragTo(lane, {
       targetPosition: { x: x - box.x, y: box.height / 2 },
@@ -171,8 +171,7 @@ describe('the Project section (Auto)', () => {
 
     // Over the play's own sound: busy, so it goes on a new track after the last game sound track.
     const game = page.locator('[data-lane="gameplay-audio"]');
-    await game.scrollIntoViewIfNeeded();
-    const gameBox = (await game.boundingBox())!;
+    const gameBox = await settledBox(game);
     await page.locator(row('gameplayAudio')).dragTo(game, {
       targetPosition: { x: (await xOfTime(page, 14_000)) - gameBox.x, y: gameBox.height / 2 },
     });

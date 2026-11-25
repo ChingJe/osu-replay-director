@@ -49,7 +49,7 @@ async function centre(target: Locator): Promise<{ x: number; y: number }> {
   let box = await settledBox(target);
   const scroller = page.locator('[data-studio="timeline-scroll"]');
   if (await target.evaluate((node) => node.closest('[data-studio="timeline-scroll"]') !== null)) {
-    const clear = (await scroller.boundingBox())!.x + 232 + 8;
+    const clear = (await settledBox(scroller)).x + 232 + 8;
     if (box.x < clear) {
       await scroller.evaluate((node, by) => {
         node.scrollLeft -= by;
@@ -66,16 +66,16 @@ async function startDrag(kind: 'crossDissolve' | 'dipToBlack'): Promise<void> {
   const from = await centre(page.locator(`[data-transition-row="${kind}"]`));
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
-  const cards = (await lane('cards').boundingBox())!;
+  const scroll = await settledBox(page.locator('[data-studio="timeline-scroll"]'));
+  const cards = await settledBox(lane('cards'));
   await page.mouse.move(scroll.x + scroll.width / 2, cards.y + cards.height / 2, { steps: 12 });
   await page.waitForSelector('.tl-zone');
 }
 
 /** Lets go of the drag in the cards lane's far right, where no zone is: nothing is dropped. */
 async function dropNowhere(): Promise<void> {
-  const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
-  const cards = (await lane('cards').boundingBox())!;
+  const scroll = await settledBox(page.locator('[data-studio="timeline-scroll"]'));
+  const cards = await settledBox(lane('cards'));
   await page.mouse.move(scroll.x + scroll.width - 30, cards.y + cards.height / 2, { steps: 8 });
   expect(await page.locator('.tl-zone [data-on="true"]').count()).toBe(0);
   await page.mouse.up();
@@ -165,7 +165,7 @@ describe('dropping a transition', () => {
     const px = await pxPerMs();
     const cut = await centre(join);
     const window = async () =>
-      (await lane('cards').locator('.tl-transition[data-preview]').boundingBox())!;
+      await settledBox(lane('cards').locator('.tl-transition[data-preview]'));
     const label = () => page.locator('.tl-droplabel').textContent();
     for (const align of ['end', 'center', 'start'] as const) {
       await hoverPart(join.locator(`[data-align="${align}"]`));
@@ -317,7 +317,7 @@ describe('resizing a transition by its edge', () => {
     await openFresh();
     const block = await settledBox(backgroundJoin());
     // The playhead is 0.4 s into the window (a click on the ruler).
-    const ruler = (await lane('ruler').boundingBox())!;
+    const ruler = await settledBox(lane('ruler'));
     const markX = block.x + 0.4 * 1000 * (await pxPerMs());
     await page.mouse.click(markX, ruler.y + ruler.height / 2);
     const playheadX = async () => {

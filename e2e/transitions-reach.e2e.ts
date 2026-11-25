@@ -10,6 +10,7 @@ import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -33,12 +34,11 @@ async function openFitted(
 async function startDrag(): Promise<void> {
   await page.click('button[data-tab="transitions"]');
   const row = page.locator('[data-transition-row="crossDissolve"]');
-  await row.scrollIntoViewIfNeeded();
-  const from = (await row.boundingBox())!;
+  const from = await settledBox(row);
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
-  const cards = (await lane('cards').boundingBox())!;
+  const scroll = await settledBox(page.locator('[data-studio="timeline-scroll"]'));
+  const cards = await settledBox(lane('cards'));
   await page.mouse.move(scroll.x + scroll.width / 2, cards.y + cards.height / 2, { steps: 12 });
   await page.waitForSelector('.tl-zone');
 }
@@ -48,7 +48,7 @@ async function startDrag(): Promise<void> {
  * pixels of it); returns false when there is no such place.
  */
 async function pressBlock(block: Locator): Promise<boolean> {
-  const box = (await block.boundingBox())!;
+  const box = await settledBox(block);
   const x = await block.evaluate((node) => {
     const rect = node.getBoundingClientRect();
     const y = rect.top + rect.height / 2;
@@ -65,8 +65,8 @@ async function pressBlock(block: Locator): Promise<boolean> {
 }
 
 async function endDrag(): Promise<void> {
-  const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
-  const cards = (await lane('cards').boundingBox())!;
+  const scroll = await settledBox(page.locator('[data-studio="timeline-scroll"]'));
+  const cards = await settledBox(lane('cards'));
   await page.mouse.move(scroll.x + scroll.width - 6, cards.y + cards.height / 2, { steps: 8 });
   await page.mouse.up();
   await page.waitForFunction(() => document.querySelector('.tl-zone') === null);

@@ -17,7 +17,7 @@ import { dragField, largestPerPixel } from './field-drag.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import { clickClip, openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { savedProject } from './saved.ts';
@@ -461,8 +461,7 @@ describe('putting things on tracks', () => {
     const timeline = await savedWhen(page, (t) => t.video.length > tracks);
     const track = timeline.video.at(-1)!;
     const lane = page.locator(`[data-lane="${track.id}"]`);
-    await lane.scrollIntoViewIfNeeded();
-    const box = (await lane.boundingBox())!;
+    const box = await settledBox(lane);
     const x = await xOfTime(page, 12_000);
     await page.locator('[data-add-custom="text"]').dragTo(lane, {
       targetPosition: { x: x - box.x, y: box.height / 2 },

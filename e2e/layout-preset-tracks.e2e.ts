@@ -209,16 +209,12 @@ describeWithLocalData(
         const frameMs = 1000 / 60;
         endGap = Math.round(span.end / frameMs) * frameMs - span.end;
         const lane = trackOfElement(before, trimmed).id;
-        await page.locator(`[data-lane="${lane}"]`).scrollIntoViewIfNeeded();
+        await settledBox(page.locator(`[data-lane="${lane}"]`));
         await page.keyboard.press('KeyC');
         for (const at of [span.start + 8000, span.start + 5000]) {
           // The time line is drawn again after the cut: the lane is waited for.
           const laneBox = page.locator(`[data-lane="${lane}"]`);
-          await laneBox.waitFor({ state: 'visible' });
-          const box = (await until(
-            () => laneBox.boundingBox(),
-            (found) => found !== null,
-          ))!;
+          const box = await settledBox(laneBox);
           await page.mouse.click(await xOfTime(page, at), box.y + box.height / 2);
         }
         await page.keyboard.press('KeyV');

@@ -12,6 +12,7 @@ import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { saveShot } from './shots.ts';
 import { dragTo, rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { settledBox } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -66,29 +67,21 @@ function clipsOf(timeline: EditTimeline) {
 
 /**
  * The centre of `target`, after scrolling it into view and clear of the sticky headers. The
- * timeline draws its rows again after a selection, which can take the node from under the
- * scrolling; it is asked for again then.
+ * timeline draws its rows again after a selection, so the box is read once the node is still.
  */
-async function centre(target: Locator, tries = 4): Promise<{ x: number; y: number }> {
-  try {
-    return await centreOnce(target);
-  } catch (error) {
-    if (tries <= 1) throw error;
-    await page.waitForTimeout(250);
-    return centre(target, tries - 1);
-  }
+async function centre(target: Locator): Promise<{ x: number; y: number }> {
+  return centreOnce(target);
 }
 
 async function centreOnce(target: Locator): Promise<{ x: number; y: number }> {
-  await target.scrollIntoViewIfNeeded({ timeout: 5000 });
-  let box = (await target.boundingBox())!;
+  let box = await settledBox(target);
   const scroller = page.locator('[data-studio="timeline-scroll"]');
-  const clear = (await scroller.boundingBox())!.x + 232 + 8;
+  const clear = (await settledBox(scroller)).x + 232 + 8;
   if (box.x < clear) {
     await scroller.evaluate((node, by) => {
       node.scrollLeft -= by;
     }, clear - box.x);
-    box = (await target.boundingBox())!;
+    box = await settledBox(target);
   }
   return { x: box.x + Math.min(box.width / 2, 200), y: box.y + box.height / 2 };
 }

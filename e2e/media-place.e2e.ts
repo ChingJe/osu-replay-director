@@ -29,6 +29,7 @@ import { saveShot } from './shots.ts';
 import { soundsOf } from './edit-timeline.ts';
 import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { settledBox } from './layout.ts';
 
 /** A frame of the video at 60 fps, ms: a clip cut to the video's end stops within one frame of it. */
 const FRAME_MS = 1000 / 60 + 0.5;
@@ -132,8 +133,7 @@ describeWithLocalData(
     it('shows the frame the clip would start at while its start is dragged, and the sounds follow', async () => {
       await page.locator(`[data-clip="${video.id}"]`).click();
       const edge = page.locator(`[data-clip="${video.id}"] [data-edge="start"]`);
-      await edge.scrollIntoViewIfNeeded();
-      const box = (await edge.boundingBox())!;
+      const box = await settledBox(edge);
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width / 2, y);
       await page.mouse.down();
@@ -171,8 +171,7 @@ describeWithLocalData(
     it('lets the end go past the end of the file, with the sounds following it', async () => {
       await page.locator(`[data-clip="${video.id}"]`).click();
       const edge = page.locator(`[data-clip="${video.id}"] [data-edge="end"]`);
-      await edge.scrollIntoViewIfNeeded();
-      const box = (await edge.boundingBox())!;
+      const box = await settledBox(edge);
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width / 2, y);
       await page.mouse.down();
@@ -222,7 +221,7 @@ describeWithLocalData(
       await waitFor({ option: true, sounds: [true, true] });
       // A sound linked to a picture carries its Loop to the picture and to every other sound of the video.
       const first = sounds[0]!.clip.id;
-      await page.locator(`[data-clip="${first}"]`).scrollIntoViewIfNeeded();
+      await settledBox(page.locator(`[data-clip="${first}"]`));
       await page.locator(`[data-clip="${first}"]`).click();
       await waitForInspector(page);
       await switchOf('clip-loop').click();
@@ -237,8 +236,7 @@ describeWithLocalData(
 
     it('shows the frame the clip would end at while its end is dragged on the timeline', async () => {
       const edge = page.locator(`[data-clip="${video.id}"] [data-edge="end"]`);
-      await edge.scrollIntoViewIfNeeded();
-      const box = (await edge.boundingBox())!;
+      const box = await settledBox(edge);
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width / 2, y);
       await page.mouse.down();
@@ -288,8 +286,7 @@ describeWithLocalData(
       await shot('video-longer-notice');
       // Dragging the card's right edge past the old end lengthens it, and the song linked to it.
       const edge = page.locator('[data-clip="results"] [data-edge="end"]');
-      await edge.scrollIntoViewIfNeeded();
-      const box = (await edge.boundingBox())!;
+      const box = await settledBox(edge);
       const y = box.y + box.height / 2;
       await page.mouse.move(box.x + box.width / 2, y);
       await page.mouse.down();
