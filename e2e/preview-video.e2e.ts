@@ -34,7 +34,6 @@ import { saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
 import type { Box } from './layout.ts';
 
-
 /** The video's first box (reference pixels), and where it is moved to. */
 const FIRST: Box = { x: 100, y: 200, width: 480, height: 270 };
 const MOVED: Box = { x: 1100, y: 500, width: 640, height: 360 };
