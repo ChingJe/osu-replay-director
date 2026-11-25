@@ -95,6 +95,7 @@ const host = {
   monitorPoint: () => ({ x: 0, y: 0 }),
   showBox: () => {},
   mediaTab: () => false,
+  layoutsTab: () => false,
   drop: () => {},
   itemContext: () => ({}),
   dropItem: vi.fn(),

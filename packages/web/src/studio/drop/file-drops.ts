@@ -56,6 +56,8 @@ export interface FileDropsHost {
   showBox(box: Readonly<LayoutRect> | null): void;
   /** Whether the library panel shows its Media tab. */
   mediaTab(): boolean;
+  /** Whether the library panel shows its Layouts tab (it takes a layout preset's file). */
+  layoutsTab(): boolean;
   /** The files were let go at `where`. */
   drop(files: readonly File[], where: DropWhere): void;
   /** What putting an item of the studio's panels takes besides where it goes. */
@@ -114,13 +116,16 @@ export class FileDrops {
       : 'Close the open dialog first';
   }
 
-  private region(event: DragEvent): 'timeline' | 'monitor' | 'library' | 'window' {
+  private region(event: DragEvent): 'timeline' | 'monitor' | 'library' | 'layouts' | 'window' {
     const target = event.target instanceof Node ? event.target : null;
     const { regions } = this.host;
     if (target !== null && regions.timeline.contains(target)) return 'timeline';
     if (target !== null && regions.monitor.contains(target)) return 'monitor';
     if (target !== null && regions.library.contains(target) && this.host.mediaTab()) {
       return 'library';
+    }
+    if (target !== null && regions.library.contains(target) && this.host.layoutsTab()) {
+      return 'layouts';
     }
     return 'window';
   }
@@ -161,6 +166,14 @@ export class FileDrops {
         element: host.regions.monitor,
         denied,
         box: denied ? null : droppedBox(point, LANDSCAPE, 0),
+      };
+    }
+    // Files of no known type may be a layout preset's file: the panel takes those (and says so).
+    if (where === 'layouts' && kinds.every((kind) => kind === 'unknown')) {
+      return {
+        kind: 'media',
+        text: count > 1 ? 'Import layout presets' : 'Import layout preset',
+        element: host.regions.library,
       };
     }
     if (where === 'library') {

@@ -471,6 +471,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     monitorPoint: (x, y) => monitor.referencePoint(x, y),
     showBox: (box) => monitor.showDropBox(box),
     mediaTab: () => library.mediaTabShown,
+    layoutsTab: () => library.layoutsTabShown,
     drop: (files, where) => hooks.dropFiles(files, where),
     itemContext: () => hooks.itemContext(),
     dropItem: (item, where) => hooks.dropItem(item, where),

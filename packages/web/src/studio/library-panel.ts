@@ -113,6 +113,11 @@ export class LibraryPanel {
     return this.tab === 'media';
   }
 
+  /** Whether the Layouts tab is the one shown. */
+  get layoutsTabShown(): boolean {
+    return this.tab === 'layouts';
+  }
+
   /** Shows the tab `tab`. */
   show(tab: Tab): void {
     this.tab = tab;

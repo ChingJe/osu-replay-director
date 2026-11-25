@@ -293,7 +293,7 @@ export class LayoutsTab {
         : mine.length === 0
           ? el('p', {
               class: 'studio-empty',
-              text: 'Save the look as a layout preset, or import an .ordlayout file (drop it here).',
+              text: 'Save the look as a layout preset, or import an .ordlayout file (drop it on this panel).',
             })
           : null;
     const { bins } = this.config;

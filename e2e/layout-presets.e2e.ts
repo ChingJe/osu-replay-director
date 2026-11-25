@@ -24,6 +24,7 @@ import { waitForPlayback } from './player.ts';
 import { elementLooksOf } from './edit-timeline.ts';
 import { savedClipIdsOfType, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
+import { dragAway, dragOver, pickUpFiles } from './drop-files.ts';
 import { saveShot } from './shots.ts';
 import { layoutPresetNamed } from './saved.ts';
 
@@ -463,6 +464,20 @@ describe('layout presets', () => {
     await page.click('[data-studio="revert-layout-preset"]');
     await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
     expect(await page.textContent('[data-studio="status"]')).not.toContain('Modified');
+  });
+
+  it('light the panel while a file is dragged over the Layouts tab', async () => {
+    const file = path.join(launched.tempDir, 'shared', 'drag-me.ordlayout');
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, 'x');
+    await page.click('[data-tab="layouts"]');
+    await pickUpFiles(page, [file]);
+    const box = (await page.locator('[data-studio="library"]').boundingBox())!;
+    await dragOver(page, { x: box.x + box.width / 2, y: box.y + 40 });
+    await page.waitForSelector('.studio-lib[data-drop-target]');
+    expect(await page.textContent('[data-studio="drop-tip"]')).toBe('Import layout preset');
+    await dragAway(page);
+    await page.waitForSelector('.studio-lib[data-drop-target]', { state: 'detached' });
   });
 
   it('refuse a broken file, writing nothing', async () => {
