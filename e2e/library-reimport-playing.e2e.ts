@@ -91,8 +91,8 @@ describe('importing again the set that is being played', () => {
       const hold = await holdFileOpen(file);
       try {
         const refused = await importAgain();
-        expect(refused.ok).toBe(false);
-        expect(!refused.ok && refused.error.code).toBe('IN_USE');
+        // The whole answer is compared, so that a failure shows what the app said.
+        expect(refused).toMatchObject({ ok: false, error: { code: 'IN_USE' } });
         expect(await contents(setFolder)).toEqual(before);
         const sets = await page.evaluate(() => window.ord!.invoke('library.listBeatmapSets', {}));
         expect(sets.ok && sets.value.length).toBe(2);

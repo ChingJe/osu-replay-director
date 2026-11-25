@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { HOLDS_LOCK, NO_LOCK_REASON, holdFileOpen } from '../test-support/file-hold.ts';
 import type { FileHold } from '../test-support/file-hold.ts';
-import { launchApp } from './launch.ts';
+import { answerImportDialog, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, openImportPanel } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -74,10 +74,20 @@ describeWithFfmpeg('files another program is using', () => {
     it('says the file is in use, and imports it once it is let go', async () => {
       const file = await recording('held-recording.mp4', 60_000);
       hold = await holdFileOpen(file);
-      await openImportPanel(launched, [file]);
-      const text = (await page.textContent(PANEL)) ?? '';
-      expect(text).toMatch(/in use|used by another program/i);
-      expect(await page.locator(`${PANEL} [data-action="confirm"]`).isDisabled()).toBe(true);
+      await answerImportDialog(launched.app, [file]);
+      await page.click('[data-media-add="file"]');
+      // The app answers with the panel or a message; either must say the file is in use.
+      const answer = await until(
+        async () =>
+          page
+            .locator(`${PANEL}, .toast`)
+            .allTextContents()
+            .then((texts) => texts.join(' | ')),
+        (text) => text !== '',
+        { timeoutMs: 30_000, intervalMs: 200 },
+      );
+      expect(answer).toMatch(/in use|used by another program/i);
+      expect(await page.locator(`${PANEL} [data-action="confirm"]`).count()).toBe(0);
       await closeOpenDialogs(page);
       await hold.release();
       hold = null;
