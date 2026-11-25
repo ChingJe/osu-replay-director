@@ -32,11 +32,25 @@ Downloading a replay from a score link asks the osu! website, which needs an API
 See [the osu! API](/guide/getting-started#the-osu-api-optional). Some scores have no replay on the
 website at all; the dialog says so.
 
+## The osu! API cannot be set up on Linux
+
+**Settings → osu! API** shows "This system offers no keychain (such as GNOME Keyring or KWallet)
+to keep the secret in, so the osu! API cannot be set up." The app never writes the client secret in
+a plain file, so it needs a keychain service. Install and start one (GNOME Keyring or KWallet, with
+a login that unlocks it), then open Settings again. Everything that does not use the API works as
+before.
+
 ## The online leaderboard is empty or missing
 
 Only ranked, approved, qualified and loved beatmaps have an online leaderboard, and it needs the
 osu! API. The tab shows **Load leaderboard** until you ask for it, which uses some of the 30 requests
 a minute the app allows itself.
+
+## A dialog says media files are missing
+
+When you export, a project that uses files the library no longer has asks first: **Cancel**, or
+**Export anyway**. The video then shows a "Media offline" card where each file would show, and their
+sound is silent. See [Media](/guide/media) to relink them.
 
 ## The preview or the export is slow
 
@@ -79,7 +93,7 @@ are used from then on).
 
 Yes. Replays are judged by the rules of the game that recorded them, stable or lazer, with their mods.
 A few lazer fun mods are not judged exactly the same way: the replay plays, but its result may differ
-from the game's. Beatmap storyboards and background videos are not supported yet.
+from the game's. Beatmap storyboards are not supported yet (a beatmap's background video is).
 
 ## Is macOS supported?
 

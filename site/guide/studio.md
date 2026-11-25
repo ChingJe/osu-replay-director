@@ -69,7 +69,7 @@ Each drag is one step of the history, named after what it changed ("Position of 
 Score").
 
 To look closely at the picture, choose a zoom in the menu above the monitor, or hold Ctrl and turn
-the wheel. Space and drag, or the middle button, pans. Shift+Z goes back to Fit. A zoomed picture is
+the wheel. Space and drag, or the middle button, pans. Shift+Z (Alt+Z with the DaVinci Resolve keys) goes back to Fit. A zoomed picture is
 drawn at a lower resolution while the video plays; paused, it is the exported picture.
 
 <Shot name="studio-select-element" caption="Selecting an element on the monitor" />
@@ -222,5 +222,17 @@ can write only that part. See [Time line](/guide/timeline#in-and-out).
 
 The studio saves your work as a project with several versions of each play. The library's Projects
 tab lists them (see [Library](/guide/library#projects)). Opening a replay again opens the version
-edited last. The project menu in the top bar offers
+edited last.
+
+**Work is saved by itself.** Next to the project's name the header says what state it is in:
+**Unsaved draft** (the play has no project file yet; one is made at your first change), **Saving…**,
+**Saved · just now** (the time moves on), or **Save failed · Retry**. Ctrl+S writes at once.
+
+**Versions.** Choose the project's name in the header to open the version menu. It lists the
+versions of this replay; choose one to switch to it. **Save as…** (Ctrl+Shift+S) keeps the work so
+far as a new version and carries on in it, **Rename…** (F2) renames the version you are in, and
+**Show all versions in Library › Projects** opens the library's list. Each version is saved on its
+own, so a new one is a safe place to try something.
+
+The project menu in the top bar offers
 **Export project…**, which writes a `.ordproject` file you can open on another computer.

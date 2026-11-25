@@ -42,6 +42,9 @@ The keys are `stars` (or `sr`), `ar`, `cs`, `od`, `hp`, `length` (seconds or `m:
 under the search box; its × removes it, and Clear all removes them all. The search box and the panel
 are one filter: a change in one is shown in the other.
 
+The arrow keys move through the list: up and down between difficulties, left and right between
+sets. Enter plays with Auto.
+
 ## Sorting
 
 The Sort menu above the list orders beatmap sets by title, artist, star rating, date added, when
@@ -55,6 +58,9 @@ Select a beatmap to see its difficulties in the detail panel. Under them:
 - **Play best replay** plays the best replay of the selected difficulty, when it has one.
 - **Play with Auto** (or Enter) plays the difficulty perfectly. It uses the mods and the cursor
   style chosen in the Auto tab.
+- **Music preview** (the switch in the top bar, F3) plays about 10 seconds of the selected
+  beatmap's song, again and again, until you select another beatmap or switch it off. It is on by
+  default.
 - The tabs **Local replays**, **Online leaderboard** and **Auto** show the replays the library has
   for this difficulty, its top scores on the osu! website (needs the
   [osu! API](/guide/getting-started#the-osu-api-optional)), and Auto's settings.
@@ -63,7 +69,8 @@ Select a beatmap to see its difficulties in the detail panel. Under them:
 
 Auto has three cursor styles. **Natural** moves like a human player, **lazer** moves like
 osu!lazer's Auto, and **Dancer** moves in curves between the objects. In the Auto tab you also choose
-the mods Auto plays with (EZ, HT, NF, HR, HD, DT, NC and FL) and, for DT, NC and HT, the speed. The
+the mods Auto plays with (EZ, HT, NF, HR, HD, DT, NC and FL) and, for DT, NC and HT, the speed.
+Mods that cannot go together replace each other: EZ and HR, and DT, NC and HT. The
 choices are remembered.
 
 Every object of an Auto play is a 300, and the same settings always give the same play.

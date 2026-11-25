@@ -68,7 +68,9 @@ walks through it:
 2. **Paste the client id and secret**: enter the application's **Client ID** and **Client Secret**.
 3. **Test**: choose **Test connection**. The credentials are saved only when the test works.
 
-The secret is stored with your system's keychain, never in a plain file. The app sends at most 30
+The secret is stored with your system's keychain, never in a plain file. On Linux that needs a
+keychain service such as GNOME Keyring or KWallet. Without one, **Settings → osu! API** says the
+system offers no keychain and the API cannot be set up; everything else works without it. The app sends at most 30
 requests a minute and keeps the answers, so the website is not asked twice. See
 [Privacy](/guide/privacy) for everything the app stores and every connection it can make.
 
