@@ -20,7 +20,11 @@ import {
 /** Decides whether a rename fails: returns the error to throw, or undefined to let it run. */
 type RenameHook = (from: string, to: string) => Error | undefined;
 
-const hooks = vi.hoisted(() => ({ rename: null as RenameHook | null }));
+const hooks = vi.hoisted(() => ({
+  rename: null as RenameHook | null,
+  /** Decides whether reading a file fails (the file a playing beatmap holds open, say). */
+  readFile: null as ((file: string) => Error | undefined) | null,
+}));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>();
@@ -29,7 +33,12 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     if (error) throw error;
     return actual.rename(from, to);
   };
-  return { ...actual, default: { ...actual, rename }, rename };
+  const readFile = (async (file: Parameters<typeof actual.readFile>[0], ...rest: unknown[]) => {
+    const error = hooks.readFile?.(String(file));
+    if (error) throw error;
+    return (actual.readFile as (...args: unknown[]) => unknown)(file, ...rest);
+  }) as typeof actual.readFile;
+  return { ...actual, default: { ...actual, rename, readFile }, rename, readFile };
 });
 
 const { readdir, rename } = await import('node:fs/promises');
@@ -67,7 +76,18 @@ beforeEach(async () => {
 
 afterEach(async () => {
   hooks.rename = null;
+  hooks.readFile = null;
   await removeTempRoot(tempRoot);
+});
+
+describe('importing the same archive again', () => {
+  it('is refused as in use when a file of the stored set is held open', async () => {
+    hooks.readFile = (file) =>
+      file.startsWith(finalDir + path.sep) && file.endsWith('.osu') ? fsError('EBUSY') : undefined;
+    expect(await importSet('Old')).toEqual({ ok: false, code: 'IN_USE' });
+    hooks.readFile = null;
+    expect(await storedVersions()).toEqual(['Old']);
+  });
 });
 
 describe('replacing an existing entry', () => {

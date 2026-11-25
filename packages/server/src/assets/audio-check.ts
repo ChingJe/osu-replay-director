@@ -10,17 +10,18 @@ import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { AudioProblem, readAudio } from '@ord/core';
 import type { AudioInfo } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { unreadableFile } from '../fs/open-failure.ts';
 
 /**
  * Checks the sound file `file` and tells what it is; UNSUPPORTED_TYPE, with what is wrong, when
- * it is not a sound file taken, NOT_FOUND when it cannot be read.
+ * it is not a sound file taken, NOT_FOUND when it cannot be read, IN_USE when another program holds it.
  */
 export function checkAudioFile(file: string): AudioInfo {
   let handle: number;
   try {
     handle = openSync(file, 'r');
   } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    throw unreadableFile(error);
   }
   try {
     const { size } = fstatSync(handle);

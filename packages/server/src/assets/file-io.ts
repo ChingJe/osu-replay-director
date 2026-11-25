@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { OrdError } from '../errors.ts';
+import { unreadableFile } from '../fs/open-failure.ts';
 
 /** What watches and can stop the adding of a file that takes a while (a copy of a recording of hours). */
 export interface AddOptions {
@@ -21,13 +22,13 @@ export interface AddOptions {
 /** How many leading bytes tell a file's kind. */
 const HEAD_BYTES = 12;
 
-/** The first bytes of `file` (fewer for a shorter file); NOT_FOUND when it cannot be read. */
+/** The first bytes of `file` (fewer for a shorter file); NOT_FOUND when it cannot be read, IN_USE when another program holds it. */
 export async function readHead(file: string): Promise<Uint8Array> {
   let handle: Awaited<ReturnType<typeof open>>;
   try {
     handle = await open(file, 'r');
   } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    throw unreadableFile(error);
   }
   try {
     if (!(await handle.stat()).isFile()) throw new OrdError('NOT_FOUND', 'That is not a file.');
@@ -89,7 +90,7 @@ export async function copyHashed(
   try {
     source = await open(file, 'r');
   } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    throw unreadableFile(error);
   }
   try {
     const info = await source.stat();
@@ -137,7 +138,7 @@ export async function readLimited(file: string, limit: number): Promise<Uint8Arr
   try {
     handle = await open(file, 'r');
   } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    throw unreadableFile(error);
   }
   try {
     const info = await handle.stat();

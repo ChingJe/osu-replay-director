@@ -5,7 +5,7 @@
 
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { VideoProblem } from '@ord/core';
-import { OrdError } from '../errors.ts';
+import { unreadableFile } from './open-failure.ts';
 
 export interface FileBytes {
   readonly length: number;
@@ -18,7 +18,7 @@ export interface OpenedFile {
 }
 
 /**
- * Opens `file` for reading; NOT_FOUND when it cannot be read. `cutShort` is the sentence for a
+ * Opens `file` for reading; NOT_FOUND when it cannot be read, IN_USE when another program holds it. `cutShort` is the sentence for a
  * file that gets shorter while it is read.
  */
 export function openFileBytes(file: string, cutShort = 'The video file is cut short.'): OpenedFile {
@@ -26,7 +26,7 @@ export function openFileBytes(file: string, cutShort = 'The video file is cut sh
   try {
     handle = openSync(file, 'r');
   } catch (error) {
-    throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
+    throw unreadableFile(error);
   }
   try {
     const { size } = fstatSync(handle);

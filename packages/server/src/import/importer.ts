@@ -22,6 +22,7 @@ import type { BeatmapVideos } from './beatmap-videos.ts';
 import type { ImportLimits } from '../model/limits.ts';
 import { moveWithRetry } from './move.ts';
 import { parseReplay, readReplayFile, replayTooLarge } from '../model/replay-file.ts';
+import { isLockError } from '../fs/file-locks.ts';
 import { sameFiles } from './same-files.ts';
 import { nameVariants, newWorkDir, parkedPath } from './scratch.ts';
 import type { LibraryDirName } from './scratch.ts';
@@ -422,10 +423,21 @@ export class Importer {
     const libraryDir = this.options.paths[library];
     const variants = await nameVariants(libraryDir, id);
     if (variants.length === 0) return 'added';
-    const same =
-      variants.length === 1 &&
-      variants[0] === id &&
-      (await sameFiles(contentDir, path.join(libraryDir, id), ignore));
+    let same = false;
+    if (variants.length === 1 && variants[0] === id) {
+      try {
+        same = await sameFiles(contentDir, path.join(libraryDir, id), ignore);
+      } catch (error) {
+        // A file of the stored set that another program holds open (a playing beatmap) cannot be
+        // compared; the change of a different archive is refused the same way.
+        if (!isLockError(error)) throw error;
+        throw new OrdError(
+          'IN_USE',
+          'The files are in use by another program. Close it and try again.',
+          error,
+        );
+      }
+    }
     return same ? 'unchanged' : 'updated';
   }
 

@@ -30,7 +30,8 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   CONFLICT: 'That is already there, or the name is taken. Choose another name.',
   SOURCE_UNAVAILABLE: 'This osu! folder cannot be read right now. Check the osu! folder settings.',
   BAD_REQUEST: 'The request was malformed.',
-  IN_USE: 'The files are in use (for example by a playing beatmap). Close it and try again.',
+  IN_USE:
+    'A file is in use by another program (a playing beatmap or a video player, say). Close it and try again.',
   INTERNAL: 'Something went wrong in the application.',
   READ_ONLY: 'Items from an osu! folder are read-only and cannot be changed here.',
   TARGET_NOT_EMPTY: 'The destination folder must be empty.',
