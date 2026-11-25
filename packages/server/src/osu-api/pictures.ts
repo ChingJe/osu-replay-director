@@ -61,6 +61,16 @@ function pictureLimits(url: string, timeoutMs: number): AnswerLimits {
 /** Downloads under way at once, all requests together. */
 const CONCURRENT_DOWNLOADS = 4;
 
+/**
+ * Downloads started per minute, all requests together. The hosts' pictures are not API requests,
+ * but a page that asks for a great many addresses should not turn into a crawler: a page showing
+ * a leaderboard of 50 players needs well below this, and later asks fetch what is left.
+ */
+export const MAX_DOWNLOADS_PER_MINUTE = 60;
+
+/** Bytes downloaded in one session (until the application restarts), all pictures together. */
+export const MAX_DOWNLOADED_BYTES = 512 * 1024 * 1024;
+
 /** How long a picture no play has asked for is kept. */
 export const UNUSED_PICTURE_DAYS = 60;
 
@@ -101,6 +111,12 @@ export interface PictureStoreOptions {
   fetch: FetchLike;
   /** Logs problems (never a picture's bytes). */
   log?: (message: string) => void;
+  /** The clock of the per-minute limit (milliseconds); the system's by default. */
+  now?: () => number;
+  /** Downloads per minute; {@link MAX_DOWNLOADS_PER_MINUTE} by default. */
+  maxPerMinute?: number;
+  /** Bytes per session; {@link MAX_DOWNLOADED_BYTES} by default. */
+  maxBytes?: number;
 }
 
 export class PictureStore {
@@ -110,6 +126,12 @@ export class PictureStore {
   private readonly log: (message: string) => void;
   /** Pictures being looked up or downloaded, by address: asked twice, fetched once. */
   private readonly pending = new Map<string, Promise<string | null>>();
+  private readonly now: () => number;
+  private readonly maxPerMinute: number;
+  private readonly maxBytes: number;
+  /** When the downloads of the last minute started. */
+  private started: number[] = [];
+  private downloadedBytes = 0;
   private active = 0;
   private readonly waiting: (() => void)[] = [];
   /** Settles once no pruning is under way. */
@@ -120,6 +142,9 @@ export class PictureStore {
     this.cache = options.cache;
     this.fetch = options.fetch;
     this.log = options.log ?? (() => {});
+    this.now = options.now ?? Date.now;
+    this.maxPerMinute = options.maxPerMinute ?? MAX_DOWNLOADS_PER_MINUTE;
+    this.maxBytes = options.maxBytes ?? MAX_DOWNLOADED_BYTES;
   }
 
   /**
@@ -189,6 +214,7 @@ export class PictureStore {
     }
     return this.inTurn(async () => {
       if (batch.unreachable) return null;
+      if (!this.mayDownload()) return null;
       try {
         const picture = await this.fetchPicture(url);
         await this.cache.set('picture', url, picture).catch(() => {});
@@ -221,6 +247,25 @@ export class PictureStore {
       if (next === undefined) this.active--;
       else next();
     }
+  }
+
+  /**
+   * Whether one more download may start now, and counts it when so. Over the limits the picture
+   * is skipped, not remembered as missing: it is asked again later and fetched then.
+   */
+  private mayDownload(): boolean {
+    const now = this.now();
+    this.started = this.started.filter((time) => time > now - 60_000);
+    if (this.downloadedBytes >= this.maxBytes) {
+      this.log('osu! API: pictures are not downloaded any more in this session (size limit).');
+      return false;
+    }
+    if (this.started.length >= this.maxPerMinute) {
+      this.log('osu! API: a picture was not downloaded (too many in the last minute).');
+      return false;
+    }
+    this.started.push(now);
+    return true;
   }
 
   /** Whether `picture` is kept; when it is, it counts as used now (see `prune`). */
@@ -261,6 +306,7 @@ export class PictureStore {
       if (response.status === 404) return null;
       if (response.status < 200 || response.status >= 300) throw httpError(response.status);
       const bytes = response.body;
+      this.downloadedBytes += bytes.length;
       const { type } = await checkImage(bytes);
       const picture = { sha256: createHash('sha256').update(bytes).digest('hex'), type };
       if (!(await this.has(picture))) {

@@ -23,8 +23,9 @@ let clock: FakeClock;
 let cache: ApiCache;
 let logs: string[];
 
-function store(): PictureStore {
+function store(limits: Partial<ConstructorParameters<typeof PictureStore>[0]> = {}): PictureStore {
   return new PictureStore({
+    ...limits,
     folder,
     cache,
     fetch: website.fetch,
@@ -317,6 +318,33 @@ describe('PictureStore', () => {
     website.offline = null;
     website.on(`GET ${addresses[0]}`, picture());
     expect(await store().download([addresses[0]!])).toEqual([SHA256]);
+  });
+
+  it('starts at most the downloads of the limit in a minute, and again once it has passed', async () => {
+    const addresses = [1, 2, 3, 4].map((n) => `https://a.ppy.sh/${6000000 + n}?1.png`);
+    for (const address of addresses) website.on(`GET ${address}`, picture());
+    const pictures = store({ now: clock.now, maxPerMinute: 3 });
+    const first = await pictures.download(addresses);
+    expect(first.filter((hash) => hash !== null)).toHaveLength(3);
+    const skipped = addresses[first.indexOf(null)]!;
+    expect(pictureRequests()).toHaveLength(3);
+    expect(logs.join('\n')).toContain('too many in the last minute');
+    // A skipped picture is not remembered as missing: it is fetched once the minute is over.
+    await clock.advance(61_000);
+    expect(await pictures.download([skipped])).toEqual([SHA256]);
+    expect(pictureRequests()).toHaveLength(4);
+  });
+
+  it('stops downloading once a session has taken its bytes, but serves what is kept', async () => {
+    const [a, b] = ['https://a.ppy.sh/6000011?1.png', 'https://a.ppy.sh/6000012?1.png'];
+    website.on(`GET ${a}`, picture());
+    website.on(`GET ${b}`, picture());
+    const pictures = store({ maxBytes: PICTURE.length });
+    expect(await pictures.download([a!])).toEqual([SHA256]);
+    expect(await pictures.download([b!])).toEqual([null]);
+    expect(await pictures.download([a!])).toEqual([SHA256]);
+    expect(pictureRequests()).toEqual([a]);
+    expect(logs.join('\n')).toContain('size limit');
   });
 
   it('deletes pictures unused for 60 days, but those a job draws, before downloading', async () => {
