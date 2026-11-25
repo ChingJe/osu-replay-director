@@ -165,7 +165,7 @@ describe('dropping a transition', () => {
     const px = await pxPerMs();
     const cut = await centre(join);
     const window = async () =>
-      await settledBox(lane('cards').locator('.tl-transition[data-preview]'));
+      await stillBox(lane('cards').locator('.tl-transition[data-preview]'));
     const label = () => page.locator('.tl-droplabel').textContent();
     for (const align of ['end', 'center', 'start'] as const) {
       await hoverPart(join.locator(`[data-align="${align}"]`));
