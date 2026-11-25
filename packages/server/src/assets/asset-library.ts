@@ -714,5 +714,3 @@ export class AssetLibrary {
     return next;
   }
 }
-
-/** How long a picture's animation plays, ms; null for a still picture or an animation that never ends. */

@@ -60,6 +60,7 @@ export function keptName(name: string): string {
   return [...plain].slice(0, MAX_NAME).join('') || 'file';
 }
 
+/** How long a picture's animation plays, ms; null for a still picture or an animation that never ends. */
 export function animationLength(bytes: Uint8Array): number | null {
   const probe = probeImage(bytes);
   if (!probe.ok || probe.info.frames < 2 || probe.info.plays === 0) return null;

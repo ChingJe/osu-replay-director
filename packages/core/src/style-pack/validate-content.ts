@@ -35,6 +35,7 @@ export function checkImage(
 /** What looks like an address or a file path rather than a name. */
 const LOOKS_LIKE_ADDRESS = /(?:^[a-z][a-z0-9+.-]*:)|[/\\]|\.(?:png|jpe?g|webp|gif|svg|bmp)$/i;
 
+/** The `src` of an image: one of the pack's images, an image parameter, or an image value. */
 function checkSource(context: PackContext, src: unknown, path: string, scope: ExprScope): void {
   if (typeof src !== 'string') {
     context.report(path, 'must be an image of the pack, an image parameter or an image value');

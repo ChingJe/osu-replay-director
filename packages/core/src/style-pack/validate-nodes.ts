@@ -669,5 +669,3 @@ function checkPolygon(
     }
   }
 }
-
-/** The `src` of an image: one of the pack's images, an image parameter, or an image value. */
