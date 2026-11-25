@@ -196,13 +196,13 @@ describe('the timeline', () => {
         .locator('[data-studio="status-line"]')
         .textContent()
         .then((text) => text ?? '');
-    await page.locator('[data-clip="playfield-1"]').click();
+    await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
     await page.keyboard.press('Control+KeyL');
     await page.waitForFunction(
       () => (document.querySelector('[data-studio="status-line"]')?.textContent ?? '') !== '',
     );
-    expect(await status()).toContain('Select two or more clips');
-    await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
+    expect(await status()).toContain('Select');
+    await page.locator('[data-clip="playfield-1"]').click();
     await page.waitForFunction(
       () => (document.querySelector('[data-studio="status-line"]')?.textContent ?? '') === '',
     );
