@@ -14,7 +14,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const CODE_ROOTS = ['packages', 'e2e', 'scripts', 'test-support', 'helpers', '.github'];
 const CODE_FILES = ['package.json', 'vitest.config.ts', 'vitest.e2e.config.ts'];
 const CODE_EXTENSIONS = new Set(['.ts', '.mjs', '.js', '.cs', '.yml', '.json']);
-const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'test-results', '.git']);
+const SKIPPED_FOLDERS = new Set([
+  'node_modules',
+  'dist',
+  'bin',
+  'obj',
+  'test-results',
+  'artifacts',
+  '.git',
+]);
 
 /**
  * Names that look like variables but are test data, not something the code reads: a made-up

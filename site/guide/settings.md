@@ -31,14 +31,14 @@ Both are found on their own; see [Getting started](/guide/getting-started#how-th
 
 ## Library
 
-| Row                                | What it does                                                                                                            | Default               |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| **Library location**               | Moves the library. The files are moved for you; if anything fails they stay where they were.                            | The platform's folder |
-| **Use an existing library folder** | Points the app at a library made on another computer or kept from before. Nothing is copied, moved or deleted.          |                       |
-| **Import beatmap videos**          | Keeps the videos of the beatmaps in the `.osz` files you import. They can be large.                                     | Off                   |
-| **Settings file**                  | Exports the settings that go with you (shortcuts, Auto, looks, export defaults) to a file, or imports one.              |                       |
-| **Disk usage**                     | How much space the app's own files take, and **Clear temporary files** and **Clear API cache**.                         |                       |
-| **Media library**                  | Every picture, video and sound the library holds or points to. Delete files, remove links or remove files nothing uses. |                       |
+| Row                                | What it does                                                                                                                                                                                                     | Default               |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **Library location**               | Moves the library. The files are moved for you; if anything fails they stay where they were.                                                                                                                     | The platform's folder |
+| **Use an existing library folder** | Points the app at a library made on another computer or kept from before. Nothing is copied, moved or deleted.                                                                                                   |                       |
+| **Import beatmap videos**          | Keeps the videos of the beatmaps in the `.osz` files you import. They can be large. When an import has videos you are asked each time; **Ask on import again** brings the question back after "Don't ask again". | Off                   |
+| **Settings file**                  | Exports the settings that go with you (shortcuts, Auto, looks, export defaults) to a file, or imports one.                                                                                                       |                       |
+| **Disk usage**                     | How much space the app's own files take, and **Clear temporary files** and **Clear API cache**.                                                                                                                  |                       |
+| **Media library**                  | Every picture, video and sound the library holds or points to. Delete files, remove links or remove files nothing uses.                                                                                          |                       |
 
 ## Media
 
@@ -100,20 +100,20 @@ values once it is made. See [Player](/guide/player#skin-and-cursor).
 What every export starts from; the Export video dialog can change it for one job. See
 [Export](/guide/export).
 
-| Row                             | What it does                                                                          | Default                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Encoder**                     | **Built-in**, or **ffmpeg** with hardware encoders and AAC audio.                     | Built-in                                               |
-| **Video codec**                 | H.264 plays everywhere; AV1 is smaller at the same quality but slower.                | H.264                                                  |
-| **FFmpeg**                      | Your own ffmpeg, and **Test encoders** to find which hardware encoders work.          | Found on the `PATH`                                    |
-| **Resolution**                  | 1280 × 720 to 3840 × 2160.                                                            | 1920 × 1080                                            |
-| **Frame rate**                  | 30, 60, 120 or 240 fps.                                                               | 60 fps                                                 |
-| **Quality**                     | **Draft**, **Balanced**, **High** or **Archive**: the bitrate.                        | High                                                   |
-| **Motion blur**                 | Blends several rendered frames into each frame of the video.                          | Off                                                    |
-| **Music under the intro cards** | New projects only: nothing, or the beatmap's song from its preview point.             | Nothing                                                |
-| **Audio codec**                 | Opus at 192 kbit/s with the built-in encoder; AAC with ffmpeg.                        | Opus                                                   |
-| **Loudness normalisation**      | New projects start with the video brought to -14 LUFS, the loudness YouTube plays at. | On                                                     |
-| **Output folder**               | Where videos are written. A file that exists is never overwritten.                    | `osu-replay-director` in Videos                        |
-| **File name template**          | Click a token such as `{player}` or `{title}` to insert it.                           | `{player} - {artist} - {title} [{diff}] {mods} {acc}%` |
+| Row                             | What it does                                                                                 | Default                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Encoder**                     | **Built-in**, or **FFmpeg** with hardware encoders and AAC audio.                            | Built-in                                               |
+| **Video codec**                 | H.264 plays everywhere; AV1 is smaller at the same quality but slower.                       | H.264                                                  |
+| **FFmpeg**                      | Your own ffmpeg, and **Test encoders** to find which hardware encoders work.                 | Found on the `PATH`                                    |
+| **Resolution**                  | 1280 × 720 to 3840 × 2160.                                                                   | 1920 × 1080                                            |
+| **Frame rate**                  | 30, 60, 120 or 240 fps.                                                                      | 60 fps                                                 |
+| **Quality**                     | **Draft**, **Balanced**, **High** or **Archive**: the bitrate.                               | High                                                   |
+| **Motion blur**                 | Blends several rendered frames into each frame of the video.                                 | Off                                                    |
+| **Music under the intro cards** | New projects only: **None**, or **Song preview**, the beatmap's song from its preview point. | None                                                   |
+| **Audio codec**                 | Opus at 192 kbit/s with the built-in encoder; AAC with ffmpeg.                               | Opus                                                   |
+| **Loudness normalisation**      | New projects start with the video brought to -14 LUFS, the loudness YouTube plays at.        | On                                                     |
+| **Output folder**               | Where videos are written. A file that exists is never overwritten.                           | `osu-replay-director` in Videos                        |
+| **File name template**          | Click a token such as `{player}` or `{title}` to insert it.                                  | `{player} - {artist} - {title} [{diff}] {mods} {acc}%` |
 
 ## Performance
 
