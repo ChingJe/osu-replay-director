@@ -32,7 +32,7 @@ describeWithLocalData(
   [LOCAL_FILES.stableJudgementManifest, LOCAL_FILES.osuPaths, LOCAL_FILES.stableInstall],
   () => {
     // One test per replay: each replays a whole beatmap, which is too slow to do for all of
-    // them in one test. The suite body also runs (to collect skipped tests) when data is missing.
+    // them in one test.
     const manifestPath = LOCAL_FILES.stableJudgementManifest.path;
     const entries: Entry[] =
       manifestPath === null
