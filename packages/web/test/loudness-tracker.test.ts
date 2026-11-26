@@ -25,6 +25,8 @@ function setUp(
   options: {
     target?: number | null;
     provisional?: LoudnessMeasurement | null;
+    /** The last real measure of this session, kept by an earlier tracker of the project. */
+    applied?: LoudnessMeasurement | null;
     /** The project as it is now, when the test says whether it has sounds of media files. */
     now?: () => {
       timeline: unknown;
@@ -42,6 +44,7 @@ function setUp(
   const memory: LoudnessMemory = {
     cache,
     provisional: options.provisional ?? null,
+    applied: options.applied ?? null,
     keep: (key, measure) => kept.push({ key, measure }),
   };
   const state = { target: options.target === undefined ? -14 : options.target };
@@ -277,6 +280,22 @@ describe('the measures kept', () => {
     // Not the whole gain: the file's measure is of the mix as it was, and may be of another.
     expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
     expect(t.last()).toMatchObject({ state: 'measured', lufs: -20 });
+  });
+
+  it('of a tracker made anew start from the last real measure of the session, never from the older file’s', () => {
+    // The file says -25.3 LUFS (+11.3 dB); the real measure of this session, -4.1 (-9.9 dB), was
+    // applied before the playback was rebuilt for an edit.
+    const file: LoudnessMeasurement = { integratedLufs: -25.3, samplePeak: 0.05 };
+    const real: LoudnessMeasurement = { integratedLufs: -4.1, samplePeak: 0.5 };
+    const t = setUp({ provisional: file, applied: real });
+    t.tracker.targetChanged();
+    expect(t.tracker.gain).toBeCloseTo(gainFor(real, -14));
+    expect(t.last()).toMatchObject({ state: 'measured', lufs: -4.1 });
+    // The re-measure of the edited mix is in flight: the gain stays, the reading stays.
+    measure(t, 'K2', 1, project(['edit']));
+    expect(t.tracker.gain).toBeCloseTo(gainFor(real, -14));
+    expect(Math.max(...t.gains)).toBeLessThan(gainFor(file, -14));
+    expect(t.readings.every((r) => r.state !== 'measured' || r.lufs === -4.1)).toBe(true);
   });
 
   it('are the whole gain once the key of the mix says the file’s measure is of it', () => {

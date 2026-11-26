@@ -38,6 +38,13 @@ describe('the loudness a project file holds', () => {
 });
 
 describe('the memory of a project’s loudness', () => {
+  it('has the last measure kept in the session as the one applied, whatever the file holds', () => {
+    const memory = loudnessMemory(holder({ key: KEY, lufs: -25.3, peak: 0.05 }));
+    expect(memory.applied).toBeNull();
+    memory.keep('f'.repeat(64), { integratedLufs: -4.1, samplePeak: 0.5 });
+    expect(memory.applied).toEqual({ integratedLufs: -4.1, samplePeak: 0.5 });
+  });
+
   it('has the file’s measure in its cache by the key, and as the measure to start with', () => {
     const memory = loudnessMemory(holder({ key: KEY, lufs: -16, peak: 0.4 }));
     expect(memory.cache.get(KEY)).toEqual({ integratedLufs: -16, samplePeak: 0.4 });

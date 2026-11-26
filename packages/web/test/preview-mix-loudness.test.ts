@@ -84,6 +84,7 @@ describe('when the loudness is measured', () => {
     const memory: LoudnessMemory = {
       cache: new LoudnessCache(),
       provisional: null,
+      applied: null,
       keep: () => {},
     };
     const first = setUp({ normalize: -14, memory });
@@ -199,6 +200,7 @@ describe('when the loudness is measured', () => {
     const memory: LoudnessMemory = {
       cache: new LoudnessCache(),
       provisional: null,
+      applied: null,
       keep: (key, measure) => kept.push({ key, measure }),
     };
     const { mix, measured, current, project, heard, status, gains } = setUp({
@@ -310,6 +312,7 @@ describe('when the loudness is measured', () => {
     const memory: LoudnessMemory = {
       cache: new LoudnessCache(),
       provisional: null,
+      applied: null,
       keep: (key, measure) => kept.push({ key, measure }),
     };
     const first = setUp({ normalize: -14, memory });
@@ -324,6 +327,7 @@ describe('when the loudness is measured', () => {
       memory: {
         cache: Object.assign(new LoudnessCache(), {}),
         provisional: MEASURE,
+        applied: null,
         keep: () => {},
       },
     });
@@ -335,7 +339,7 @@ describe('when the loudness is measured', () => {
     again.set(kept[0]!.key, MEASURE);
     const third = setUp({
       normalize: -14,
-      memory: { cache: again, provisional: MEASURE, keep: () => {} },
+      memory: { cache: again, provisional: MEASURE, applied: null, keep: () => {} },
     });
     await measureOnce(third.mix);
     expect(third.measured).toEqual([]);

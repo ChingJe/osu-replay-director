@@ -18,6 +18,12 @@ export interface LoudnessMemory {
    * for is not known to be the one now (the measure of the mix as it is replaces it).
    */
   readonly provisional: LoudnessMeasurement | null;
+  /**
+   * The last measure of a mix made or found in this session: what the sound was last brought to
+   * the target with. A preview host made anew (the playback was rebuilt) starts from it, not from
+   * the file's, which is older whenever a measure was made since it was saved.
+   */
+  readonly applied: LoudnessMeasurement | null;
   /** Called with each measure the worker made, to be kept in the project file. */
   keep(key: string, measure: LoudnessMeasurement): void;
 }
@@ -48,6 +54,7 @@ export interface LoudnessHolder {
 /** The memory of a project's loudness: its file's measure first, every new one kept to the file. */
 export function loudnessMemory(holder: LoudnessHolder): LoudnessMemory {
   const cache = new LoudnessCache();
+  let applied: LoudnessMeasurement | null = null;
   const stored = holder.project.loudness;
   if (stored !== null) cache.set(stored.key, measureOfStored(stored));
   return {
@@ -56,7 +63,11 @@ export function loudnessMemory(holder: LoudnessHolder): LoudnessMemory {
       const kept = holder.project.loudness;
       return kept === null ? null : measureOfStored(kept);
     },
+    get applied() {
+      return applied;
+    },
     keep(key, measure) {
+      applied = measure;
       const next = storedOf(key, measure);
       const kept = holder.project.loudness;
       if (kept?.key === next.key && kept.lufs === next.lufs && kept.peak === next.peak) return;

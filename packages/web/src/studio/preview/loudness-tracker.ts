@@ -122,8 +122,10 @@ export class LoudnessTracker {
     this.memory = memory;
     this.target = target;
     this.now = now;
-    this.known = memory.provisional;
-    this.unverified = this.known !== null;
+    // A measure of a mix of this session is the basis the sound was last at: it is not gone back
+    // from to the file's, which is older. The file's is trusted less (`unverified`).
+    this.known = memory.applied ?? memory.provisional;
+    this.unverified = memory.applied === null && this.known !== null;
   }
 
   /** What the tracker asks for is no more wanted: the host that made it was replaced. */

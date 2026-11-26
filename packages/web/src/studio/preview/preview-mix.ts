@@ -161,7 +161,7 @@ export class PreviewMix {
     play: MixPlay,
     project: () => MixProject,
     loudness: LoudnessStatus = new LoudnessStatus(),
-    memory: LoudnessMemory = { cache: new LoudnessCache(), provisional: null, keep: () => {} },
+    memory: LoudnessMemory = { cache: new LoudnessCache(), provisional: null, applied: null, keep: () => {} },
     onProblem: (message: string) => void = () => {},
   ) {
     this.onProblem = onProblem;
