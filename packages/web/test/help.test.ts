@@ -354,3 +354,26 @@ describe('the studio topic', () => {
     }
   });
 });
+
+describe('topics that name keys', () => {
+  it('read well under both key sets', () => {
+    try {
+      for (const preset of ['premiere', 'resolve'] as const) {
+        setTimelineKeymap(preset);
+        for (const id of ['studio', 'mixer']) {
+          for (const paragraph of helpTopic(id)!.body) {
+            expect(paragraph, `${preset} ${id}`).not.toMatch(/ {2}|; ;|\(\)|\band\s*,|\.\s+\./);
+            expect(paragraph, `${preset} ${id}`).not.toMatch(/undefined|\[object/);
+          }
+        }
+        const studio = helpTopic('studio')!.body.join('\n');
+        const razor = studio.match(/With the razor[^.]*\./)?.[0] ?? '';
+        expect(razor.match(/every unlocked track at the pointer/g)).toHaveLength(1);
+        expect(razor).toContain('hold Shift');
+        expect(razor.includes('cuts them at the playhead')).toBe(preset === 'premiere');
+      }
+    } finally {
+      setTimelineKeymap('premiere');
+    }
+  });
+});

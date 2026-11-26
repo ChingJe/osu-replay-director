@@ -540,6 +540,11 @@ export function setTimelineKeymap(preset: KeymapPreset): void {
   timelineKeymap = preset;
 }
 
+/** The timeline's key preset in force. */
+export function currentTimelineKeymap(): KeymapPreset {
+  return timelineKeymap;
+}
+
 /** Every screen's table, in the order of the full list (the timeline's has the preset's keys). */
 function allTables(): readonly ShortcutTable<unknown>[] {
   return [

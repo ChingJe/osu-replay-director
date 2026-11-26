@@ -18,12 +18,14 @@ import { highlightPieces, queryWords, searchTopics } from './search.ts';
 import { joinKeys, toggleShortcutSheet } from './shortcut-sheet.ts';
 import {
   currentShortcutOverrides,
+  currentTimelineKeymap,
   matchCommonShortcut,
   rowLabels,
   shortcutGroups,
   shortcutLabel,
 } from '../keys/shortcuts.ts';
 import type { HelpScreen, ShortcutOverrides } from '../keys/shortcuts.ts';
+import type { KeymapPreset } from '../keys/timeline-keys.ts';
 import { manualUrl } from './manual-links.ts';
 import { HELP_CHAPTERS, HELP_TOPICS, SHORTCUTS_TOPIC } from './topics.ts';
 import type { HelpTopic } from './topics.ts';
@@ -320,17 +322,24 @@ class Manual {
 }
 
 let manual: Manual | null = null;
-/** The rebound keys the manual's shortcut lists were written with. */
+/** The rebound keys and the key set the manual's text was written with. */
 let manualKeys: ShortcutOverrides | null = null;
+let manualKeymap: KeymapPreset | null = null;
 
 function theManual(): Manual {
-  // Rebound keys rewrite the lists; a manual that is open stays as it is until it is closed.
-  if (manual !== null && !manual.isOpen && manualKeys !== currentShortcutOverrides()) {
+  // Rebound keys or another key set rewrite the lists and the topics that name keys; a manual that
+  // is open stays as it is until it is closed.
+  if (
+    manual !== null &&
+    !manual.isOpen &&
+    (manualKeys !== currentShortcutOverrides() || manualKeymap !== currentTimelineKeymap())
+  ) {
     manual.element.remove();
     manual = null;
   }
   if (manual === null) {
     manualKeys = currentShortcutOverrides();
+    manualKeymap = currentTimelineKeymap();
     manual = new Manual();
     manual.render();
   }
