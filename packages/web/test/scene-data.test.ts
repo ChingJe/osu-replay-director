@@ -127,6 +127,20 @@ describe('sceneOnline', () => {
       expect(online.totalPpAfter).toBe(SAMPLE_USER.pp);
     });
 
+    it('stays at the uploaded score’s row even when a score just below it ties by rounding', () => {
+      const input = onlineInput({
+        topPlays: [
+          sampleScore(600, { beatmapId: 8000 }),
+          sampleScore(590, { beatmapId: 8001 }),
+          own(584.4),
+          sampleScore(584.35, { beatmapId: 8002 }),
+        ],
+      });
+      const online = sceneOnline(input)!;
+      expect(online.topPlayIndex).toBe(2);
+      expect(online.topPlays.map((score) => score.pp)).toEqual([600, 590, 584.35]);
+    });
+
     it('keeps the place on the leaderboard and who was first before, without the own score', () => {
       const online = sceneOnline(uploaded(584.4))!;
       expect(online.leaderboardRank).toBe(1);

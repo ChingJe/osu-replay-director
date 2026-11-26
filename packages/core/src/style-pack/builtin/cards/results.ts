@@ -463,7 +463,6 @@ function bestScores(context: PartContext): StyleNode {
         colour: ACCENT,
         flat: true,
         caption: true,
-        visible: 'online.topPlayIndex != null',
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
       // The scores in view (the window is nine places: the eighth and the one pushed out of

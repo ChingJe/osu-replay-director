@@ -392,12 +392,8 @@ describe('the results card', () => {
     const names = placed(
       at({ ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } }, 2200),
     );
-    expect(
-      names.some(
-        (entry) =>
-          entry.node.id === 'best-this' && entry.node.type === 'text' && entry.node.opacity > 0,
-      ),
-    ).toBe(false);
+    // Nothing says "this play": its label is not drawn at all.
+    expect(names.some((entry) => entry.node.id === 'best-this')).toBe(false);
   });
 
   it('slides this play in at 1,700 ms: the rows below it move down a row and the last one fades out', () => {
@@ -471,16 +467,16 @@ describe('the results card', () => {
   });
 
   it('keeps the counts, the score and the combo within their columns with six-digit counts, in every look', () => {
-    // A long map: counts of six digits, a score of ten and a combo of five.
+    // A long map: counts of six digits, a score of ten and a combo of seven.
     const wide: SceneData = {
       ...ONLINE,
       play: {
         ...ONLINE.play,
         score: 2_147_483_647,
-        maxCombo: 24_680,
+        maxCombo: 1_234_567,
         counts: { count300: 654_321, count100: 123_456, count50: 98_765, countMiss: 12_345 },
       },
-      beatmap: { ...ONLINE.beatmap, maxCombo: 24_680 },
+      beatmap: { ...ONLINE.beatmap, maxCombo: 1_234_567 },
     };
     /** What a figure takes, in ems, of the number font: digits a little over half, a comma a third. */
     const ems = (text: string): number =>
