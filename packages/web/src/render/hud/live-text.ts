@@ -31,7 +31,7 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
     values.grade = gradeLetter(frame.grade);
     if (frame.leaderboard !== null) {
       const rank = frame.leaderboard.liveRank;
-      values.rank = rank === null ? '-' : `#${rank}`;
+      values.rank = rank === null ? '—' : `#${rank}`;
     }
   }
   return values;

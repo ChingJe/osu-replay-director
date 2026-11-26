@@ -169,8 +169,8 @@ describe('the classic rows', () => {
     const unknown = frame(0, {}, [row(1, 'A', true, { pp: null })]);
     expect(text(unknown[0]!.children, 'value').text).toBe('—pp');
     // A live row whose place is not known (below every score the website gave) has a dash.
-    const noPlace = frame(0, {}, [row(1, 'A', true, { rank: null, 'rank.text': '-' })]);
-    expect(text(noPlace[0]!.children, 'rank').text).toBe('-');
+    const noPlace = frame(0, {}, [row(1, 'A', true, { rank: null, 'rank.text': '—' })]);
+    expect(text(noPlace[0]!.children, 'rank').text).toBe('—');
   });
 
   it('draws the live row filled and framed in the accent, the others plain', () => {
@@ -266,8 +266,8 @@ describe('the compact rows', () => {
       (inside(drawn(id, rows, options), 'rows')[0] as GroupFrame).children;
     expect(text(first({}), 'rank').text).toBe('1');
     expect(
-      text(first({}, [row(1, 'A', true, { rank: null, 'rank.text': '-' })]), 'rank').text,
-    ).toBe('-');
+      text(first({}, [row(1, 'A', true, { rank: null, 'rank.text': '—' })]), 'rank').text,
+    ).toBe('—');
     const pp = inside(first({ order: 'pp' }), 'value-column') as TextFrame[];
     expect(pp.map((node) => node.text)).toEqual(['611', 'pp']);
     const score = inside(first({ order: 'score' }), 'value-column') as TextFrame[];
@@ -364,8 +364,8 @@ describe('the avatar rows', () => {
     const nodes = first();
     expect(text(nodes, 'rank').text).toBe('01');
     expect(
-      text(first({}, [row(1, 'A', true, { rank: null, 'rank.text': '-' })]), 'rank').text,
-    ).toBe('-');
+      text(first({}, [row(1, 'A', true, { rank: null, 'rank.text': '—' })]), 'rank').text,
+    ).toBe('—');
     expect(text(nodes, 'stats').text).toBe('1,234x · HDDT');
     expect(text(nodes, 'accuracy')).toMatchObject({ text: '98.42%', x: 324, align: 'right' });
     const line = inside(nodes, 'name-line') as TextFrame[];
@@ -465,10 +465,10 @@ describe('the showcase cards', () => {
     expect(text(nodes, 'grade')).toMatchObject({ text: 'S', size: 34 });
     expect(text(nodes, 'name')).toMatchObject({ text: 'A', size: 24 });
     expect(text(nodes, 'detail').text).toBe('#1 · 98.42%');
-    const noPlace = [row(1, 'A', true, { rank: null, 'rank.text': '-' })];
+    const noPlace = [row(1, 'A', true, { rank: null, 'rank.text': '—' })];
     const cardOf = (rows: Item[]) =>
       (inside(drawn(id, rows, { rows: 6 }), 'cards')[0] as GroupFrame).children;
-    expect(text(cardOf(noPlace), 'detail').text).toBe('- · 98.42%');
+    expect(text(cardOf(noPlace), 'detail').text).toBe('— · 98.42%');
     expect(text(frame(2)[0]!.children, 'name').size).toBe(19);
     expect((inside(nodes, 'value-column') as TextFrame[]).map((node) => node.text)).toEqual([
       '611',

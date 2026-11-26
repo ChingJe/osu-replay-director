@@ -496,7 +496,7 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
       'number',
       'Place of the row, from 1; no value for the live row where its place is not known.',
     ),
-    'rank.text': field('text', 'The place as text, `-` where it is not known.'),
+    'rank.text': field('text', 'The place as text, `—` where it is not known.'),
     name: field('text', 'Player’s name.'),
     avatar: field('image', 'Player’s avatar; no value without one.'),
     pp: field('number', 'pp of the score; no value for the live row of Auto.', 'pp'),

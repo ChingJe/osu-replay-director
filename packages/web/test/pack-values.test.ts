@@ -336,7 +336,7 @@ describe('the values a style pack reads of a frame', () => {
     });
     expect((unknown.get('leaderboard.rows') as Record<string, Value>[])[0]).toMatchObject({
       rank: null,
-      'rank.text': '-',
+      'rank.text': '—',
     });
     expect(unknown.get('leaderboard.liveRank')).toBeNull();
     const long = Array.from({ length: 150 }, () => row);

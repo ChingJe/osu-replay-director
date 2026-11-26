@@ -82,7 +82,7 @@ export const LEADERBOARD_CLASSIC = builtinManifest({
             radius: ROW.radius,
             stroke: { width: 2, colour: 'theme.accent' },
           },
-          rowText('rank', "{item.rank == null ? '-' : '#' + item.rank.text}", {
+          rowText('rank', "{item.rank == null ? '—' : '#' + item.rank.text}", {
             x: ROW.padding,
             size: 17,
             weight: 700,

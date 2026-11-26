@@ -171,7 +171,7 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `rank` | `number` | - | Place of the row, from 1; no value for the live row where its place is not known. |
-| `rank.text` | `text` | - | The place as text, `-` where it is not known. |
+| `rank.text` | `text` | - | The place as text, `—` where it is not known. |
 | `name` | `text` | - | Player’s name. |
 | `avatar` | `image` | - | Player’s avatar; no value without one. |
 | `pp` | `number` | pp | pp of the score; no value for the live row of Auto. |
