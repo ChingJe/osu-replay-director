@@ -21,26 +21,32 @@ function isLogRequest(value: unknown): boolean {
   );
 }
 
-/** The most files, and the most bytes of one, of an audio capture. */
+/** The most files of an audio capture, and the most bytes of all of them together. */
 export const MAX_CAPTURE_FILES = 16;
-export const MAX_CAPTURE_FILE_BYTES = 64 * 1024 * 1024;
-/** A file name of a capture: letters, digits, dots, dashes and underscores, not starting with a dot. */
-export const CAPTURE_FILE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}$/;
+export const MAX_CAPTURE_BYTES = 128 * 1024 * 1024;
+/** A file name of a capture: a plain name with one of the extensions it writes. */
+export const CAPTURE_FILE_NAME = /^[A-Za-z0-9_-]{1,64}\.(wav|json|txt)$/;
+/** Names Windows keeps for devices, whatever extension they have. */
+const RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 
 function isCaptureRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['files']) || !Array.isArray(value.files)) return false;
   const files: unknown[] = value.files;
-  return (
-    files.length >= 1 &&
-    files.length <= MAX_CAPTURE_FILES &&
-    files.every(
-      (file) =>
-        hasExactKeys(file, ['name', 'data']) &&
-        typeof file.name === 'string' &&
-        CAPTURE_FILE_NAME.test(file.name) &&
-        isBytes(file.data, MAX_CAPTURE_FILE_BYTES),
-    )
-  );
+  if (files.length < 1 || files.length > MAX_CAPTURE_FILES) return false;
+  const names = new Set<string>();
+  let bytes = 0;
+  for (const file of files) {
+    if (!hasExactKeys(file, ['name', 'data'])) return false;
+    const { name, data } = file;
+    if (typeof name !== 'string' || !CAPTURE_FILE_NAME.test(name)) return false;
+    if (RESERVED_NAME.test(name.slice(0, name.lastIndexOf('.')))) return false;
+    // Two files of one name (or of names a case-insensitive file system takes for one) would overwrite each other.
+    if (names.has(name.toLowerCase())) return false;
+    names.add(name.toLowerCase());
+    if (!isBytes(data, MAX_CAPTURE_BYTES)) return false;
+    bytes += data instanceof ArrayBuffer ? data.byteLength : data.length;
+  }
+  return bytes <= MAX_CAPTURE_BYTES;
 }
 
 type AppChannel = Extract<

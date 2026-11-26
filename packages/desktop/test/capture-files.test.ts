@@ -34,4 +34,13 @@ describe('saveCapture', () => {
     ]);
     expect(await readdir(folder)).toEqual(['escape.txt']);
   });
+
+  it('keeps two captures of the same millisecond apart', async () => {
+    const now = new Date('2026-11-27T01:02:03.456Z');
+    const first = await saveCapture(root, [{ name: 'a.txt', data: new Uint8Array([1]) }], now);
+    const second = await saveCapture(root, [{ name: 'a.txt', data: new Uint8Array([2]) }], now);
+    expect(second).not.toBe(first);
+    expect([...(await readFile(path.join(first, 'a.txt')))]).toEqual([1]);
+    expect([...(await readFile(path.join(second, 'a.txt')))]).toEqual([2]);
+  });
 });

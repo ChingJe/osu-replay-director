@@ -579,6 +579,23 @@ describe('library files', () => {
     ]);
   });
 
+  it('writes an audio capture only in a test build', async () => {
+    const { handlers, context } = setup();
+    const files = [{ name: 'a.txt', data: new ArrayBuffer(1) }];
+    await expect(handlers['app.saveCapture']({ files })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    const root = await mkdtemp(path.join(tmpdir(), 'ord-logs-'));
+    try {
+      context.log = { ...context.log, folder: root };
+      context.captureEnabled = true;
+      const { folder } = await handlers['app.saveCapture']({ files });
+      expect(path.dirname(folder)).toBe(path.join(root, 'audio-captures'));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it('lets 20 page entries a second into the log and tells once how many it dropped', async () => {
     vi.useFakeTimers();
     try {

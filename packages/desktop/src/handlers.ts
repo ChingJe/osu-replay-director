@@ -107,6 +107,8 @@ export interface HandlerContext
     write(level: 'warn' | 'error', message: string, detail?: unknown): void;
   };
   performance: PerformanceRequests;
+  /** Whether this is a test build, which may write audio captures (`app.saveCapture`). */
+  captureEnabled?: boolean;
   /** Answered by `app.info`. */
   appInfo: AppInfo;
   /** Logs a problem that fails no request (on this machine only). */
@@ -324,9 +326,11 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       context.log.write(level, `[page] ${message}`, detail ?? undefined);
       return null;
     },
-    'app.saveCapture': async ({ files }) => ({
-      folder: await saveCapture(context.log.folder, files),
-    }),
+    'app.saveCapture': async ({ files }) => {
+      if (context.captureEnabled !== true)
+        throw new OrdError('BAD_REQUEST', 'Audio capture is only in test builds.');
+      return { folder: await saveCapture(context.log.folder, files) };
+    },
     'library.listBeatmapSets': () => library.listBeatmapSets(),
     'library.listSkins': () => library.listSkins(),
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),

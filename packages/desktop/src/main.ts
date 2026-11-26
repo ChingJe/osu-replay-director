@@ -38,6 +38,7 @@ import { devToolsEnabled, stopWarningScript } from './devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
 import { CliExport, interruptListener } from './cli-export.ts';
+import { isTestHooksBuild } from './build-flags.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app-log.ts';
 import { createDispatcher } from './dispatcher.ts';
 import { createCloseGuard } from './close-guard.ts';
@@ -544,6 +545,7 @@ app
       assetUsage: (sha256, places) => started.assetUsage(sha256, places),
       settings: started.settings,
       updates: started.updates,
+      captureEnabled: isTestHooksBuild(),
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: fileDialogs.open,
       showSaveDialog: fileDialogs.save,

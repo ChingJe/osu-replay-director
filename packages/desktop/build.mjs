@@ -16,6 +16,8 @@ const common = {
   external: ['electron'],
   sourcemap: true,
   logLevel: 'warning',
+  // Test builds (`ORD_TEST_HOOKS=1`, as the renderer's) allow the audio capture's file writes.
+  define: { __ORD_TEST_HOOKS__: JSON.stringify(process.env.ORD_TEST_HOOKS === '1') },
 };
 
 /**

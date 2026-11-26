@@ -622,23 +622,41 @@ describe('library operation and pp channels', () => {
 });
 
 describe('audio captures from a test build', () => {
-  const file = (name: string) => ({ name, data: new ArrayBuffer(8) });
-  it('are accepted with a few plain file names and some data', () => {
+  const file = (name: string, bytes = 8) => ({ name, data: new ArrayBuffer(bytes) });
+  it('are accepted with a few plain file names of the extensions it writes', () => {
     expect(
-      isValidRequest('app.saveCapture', { files: [file('summary.txt'), file('a-b_1.wav')] }),
+      isValidRequest('app.saveCapture', {
+        files: [file('summary.txt'), file('a-b_1.wav'), file('events.json')],
+      }),
     ).toBe(true);
+  });
+
+  it('are refused for bad names, device names, repeated names, bad data and too much of it', () => {
     for (const bad of [
       { files: [] },
       { files: [file('../x.wav')] },
       { files: [file('.hidden')] },
       { files: [file('a/b.wav')] },
-      { files: [file('x'.repeat(65))] },
-      { files: [{ name: 'a.wav', data: new ArrayBuffer(0) }] },
+      { files: [file('a.exe')] },
+      { files: [file('noextension')] },
+      { files: [file('a.b.wav')] },
+      { files: [file(`${'x'.repeat(65)}.wav`)] },
+      { files: [file('con.txt')] },
+      { files: [file('NUL.wav')] },
+      { files: [file('com1.json')] },
+      { files: [file('lpt9.txt')] },
+      { files: [file('a.wav'), file('A.WAV')] },
+      { files: [file('a.wav', 0)] },
       { files: [{ name: 'a.wav', data: 'text' }] },
       { files: Array.from({ length: 17 }, (_, k) => file(`f${k}.wav`)) },
       { files: [file('a.wav')], more: 1 },
     ]) {
       expect(isValidRequest('app.saveCapture', bad)).toBe(false);
     }
+    // 129 MB in all: no single file is over the total, yet together they are.
+    const big = 64 * 1024 * 1024;
+    const files = [file('a.wav', big), file('b.wav', big), file('c.txt', 1024 * 1024)];
+    expect(isValidRequest('app.saveCapture', { files })).toBe(false);
+    expect(isValidRequest('app.saveCapture', { files: files.slice(0, 2) })).toBe(true);
   });
 });
