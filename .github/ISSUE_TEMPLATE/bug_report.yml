@@ -45,4 +45,6 @@ body:
     attributes:
       label: Log files (optional)
       description: |
-        The app writes errors and warnings to log files on your computer; they are never sent anywhere. Settings → General → Open logs folder shows them. Attaching the latest one often helps, but that is up to you: look through it first and leave out anything you do not want to share (it can contain file paths).
+        The app writes errors and warnings to log files on your computer. They are never sent anywhere. Settings → General → Open logs folder shows them.
+
+        The latest log often helps, but attaching it is up to you. Look through it first and leave out anything you do not want to share: it can contain file paths.

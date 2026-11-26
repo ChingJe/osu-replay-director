@@ -1,12 +1,10 @@
 # Contributing
 
-Contributions to osu-replay-director are welcome.
-
 ## Open an issue first
 
-Please open an issue and wait until the maintainer agrees to the change before you start a pull
-request. A pull request that has no agreed issue may be closed without review, however good the
-code is; this saves you from work that does not fit the direction of the project.
+Open an issue and wait until the maintainer agrees to the change before you start a pull request.
+A pull request without an agreed issue may be closed without review, however good the code is. The
+rule saves you work that does not fit the direction of the project.
 
 ## Building and checking
 
@@ -20,12 +18,16 @@ npm run dev       # run the app with hot reload
 npm run check     # typecheck, lint, audit, helper tests and unit tests
 ```
 
-`npm run check` must pass before you open a pull request. The end-to-end tests drive the real app
-(`npm run test:e2e`); they take long, so run the ones that cover what you changed, for example
-`npm run test:e2e -- e2e/settings.e2e.ts`. On Linux they run in a virtual X display (`xvfb-run`, from the `xvfb` package) when no display
-is available, or whenever `ORD_E2E_XVFB=1` is set, and always under WSL; the app they start has its
-audio muted. Tests that need real beatmaps, skins or replays skip themselves when those
-files are not on your computer.
+`npm run check` must pass before you open a pull request.
+
+The end-to-end tests drive the real app (`npm run test:e2e`). They take long, so run the ones that
+cover what you changed, for example `npm run test:e2e -- e2e/settings.e2e.ts`.
+
+- On Linux they run in a virtual X display (`xvfb-run`, from the `xvfb` package) when no display is
+  available, or whenever `ORD_E2E_XVFB=1` is set, and always under WSL.
+- The app they start has its audio muted.
+- Tests that need real beatmaps, skins or replays skip themselves when those files are not on your
+  computer.
 
 ## Rules for the code
 
