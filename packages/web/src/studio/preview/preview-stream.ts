@@ -42,11 +42,11 @@ const NORM_WAIT_FRAMES = PREVIEW_RATE;
 
 /**
  * Where the output limiter starts to turn the sound down while the mix is normalised: -1 dBFS,
- * the peak ceiling the export normalises to, with room for the rounding of a sound that is
- * exactly at it in 32-bit floats. A mix the export finished stays at or below it, so the limiter
+ * the peak ceiling the export normalises to. The curve leaves the knee with the slope of 1, so a
+ * sample a float above the ceiling comes out as it went in. A mix the export finished stays at or below it, so the limiter
  * leaves every sound that is at the export's level alone, sample for sample.
  */
-const LIMIT_KNEE = 10 ** (-1 / 20) * (1 + 2 ** -23);
+const LIMIT_KNEE = 10 ** (-1 / 20);
 /** What is left above the knee for the limiter's curve to fall into: the output stays below full scale. */
 const LIMIT_ROOM = 1 - LIMIT_KNEE;
 
