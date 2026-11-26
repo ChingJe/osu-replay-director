@@ -361,7 +361,7 @@ describe('the results card', () => {
         {},
       ],
     ] as const) {
-      const other = ids(at(data, 2200, options));
+      const other = ids(at(data as SceneData, 2200, options));
       expect(other.has('best-scores'), name).toBe(false);
       expect(other.has('left-graph'), name).toBe(true);
     }

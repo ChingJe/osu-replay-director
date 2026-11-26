@@ -310,7 +310,7 @@ describe('the text the user adds', () => {
     const unknown = {
       ...widgets,
       leaderboard: { rows: [], liveRank: null },
-    } as HudState['widgets'];
+    } as unknown as NonNullable<HudState['widgets']>;
     expect(liveTextValues({ ...state, widgets: unknown }).rank).toBe('-');
   });
 });
