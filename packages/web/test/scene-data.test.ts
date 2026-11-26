@@ -103,6 +103,66 @@ describe('sceneOnline', () => {
     );
   });
 
+  describe('a play that is already the player’s score on the website', () => {
+    // The player's score on this beatmap is the play being rendered, uploaded earlier.
+    const own = (pp: number) => sampleScore(pp, { beatmapId: 9001 });
+    const uploaded = (pp: number) =>
+      onlineInput({
+        topPlays: [642, 611, 598]
+          .map((p, i) => sampleScore(p, { beatmapId: 8000 + i }))
+          .concat([own(pp)]),
+        leaderboard: [
+          sampleScore(571.2, { userId: 77, username: 'tidepool', beatmapId: 9001 }),
+          own(pp),
+        ],
+      });
+
+    it('takes the place the uploaded score has, once, and leaves the total pp as it is', () => {
+      const online = sceneOnline(uploaded(584.4))!;
+      // 584.4 and 584.3 round to the same pp: this play is that score, at its place (4th).
+      expect(online.topPlayIndex).toBe(3);
+      expect(online.topPlays.map((score) => score.pp)).toEqual([642, 611, 598]);
+      expect(online.topPlays.some((score) => score.beatmapId === 9001)).toBe(false);
+      expect(online.totalPpBefore).toBe(SAMPLE_USER.pp);
+      expect(online.totalPpAfter).toBe(SAMPLE_USER.pp);
+    });
+
+    it('keeps the place on the leaderboard and who was first before, without the own score', () => {
+      const online = sceneOnline(uploaded(584.4))!;
+      expect(online.leaderboardRank).toBe(1);
+      expect(online.previousFirst?.user.username).toBe('tidepool');
+    });
+
+    it('is taken for another play when the pp differs by more than rounding', () => {
+      // The website's 586 is better than this play's 584.3: the play does not enter.
+      const better = sceneOnline(uploaded(586))!;
+      expect(better.topPlayIndex).toBeNull();
+      expect(better.topPlays).toHaveLength(4);
+      expect(better.totalPpAfter).toBeNull();
+      // 580 is worse than this play: replaced as an improved score, the total pp rises.
+      const worse = sceneOnline(uploaded(580))!;
+      expect(worse.topPlayIndex).toBe(3);
+      expect(worse.totalPpAfter!).toBeGreaterThan(SAMPLE_USER.pp);
+    });
+  });
+
+  it('keeps the player’s best scores and says no place for a play that does not enter', () => {
+    // Not in the top hundred, a loved map, and a failed play: the list is there, from the first.
+    const hundred = Array.from({ length: 100 }, (_, i) =>
+      sampleScore(700 - i, { beatmapId: 8000 + i }),
+    );
+    const cases = [
+      onlineInput({ topPlays: hundred, pp: 100 }),
+      onlineInput({ beatmap: { ...ONLINE_BEATMAP, status: 'loved' } }),
+      onlineInput({ failed: true }),
+    ];
+    for (const input of cases) {
+      const online = sceneOnline(input)!;
+      expect(online.topPlayIndex).toBeNull();
+      expect(online.topPlays).toEqual(input.topPlays);
+    }
+  });
+
   it('leaves the total pp unknown when the best scores or the beatmap are not known', () => {
     for (const unknown of [{ topPlays: null }, { beatmap: null }]) {
       const online = sceneOnline(onlineInput(unknown))!;

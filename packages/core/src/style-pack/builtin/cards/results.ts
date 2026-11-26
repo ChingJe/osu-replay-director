@@ -28,9 +28,13 @@ import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 const DANGER = 'theme.judgement.miss';
-/** The test of the layout with the best scores, and of there being a difficulty to draw. */
+/**
+ * The test of the layout with the best scores, and of there being a difficulty to draw: the
+ * player's best scores are shown whenever the website gave them, whether or not this play enters
+ * them (`topPlayIndex` is then null and the list is drawn from the first place without it).
+ */
 const TOP_PLAYS =
-  'var(--topPlays) and scene.online and play.failedAt == null and not play.auto and online.topPlayIndex != null';
+  'var(--topPlays) and scene.online and not play.auto and (online.topPlayIndex != null or length(online.topPlays) > 0)';
 const HAS_STRAIN = 'length(beatmap.strainCurve) >= 2';
 
 /** Where the best scores' list stands, how high a row is and how many rows are in view. */
@@ -459,6 +463,7 @@ function bestScores(context: PartContext): StyleNode {
         colour: ACCENT,
         flat: true,
         caption: true,
+        visible: 'online.topPlayIndex != null',
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
       // The scores in view (the window is nine places: the eighth and the one pushed out of
@@ -633,7 +638,7 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
         kind: 'boolean',
         label: 'Top plays',
         default: true,
-        help: "The player's best scores with this play among them (osu! API); off: the difficulty instead.",
+        help: "The player's best scores, whenever the osu! API knows them (this play among them if it enters). Without them, or off: the difficulty.",
       },
       {
         key: 'ppSource',

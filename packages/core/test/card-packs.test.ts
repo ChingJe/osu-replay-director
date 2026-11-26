@@ -350,19 +350,54 @@ describe('the results card', () => {
     expect(scores.has('best-scores') && scores.has('left-scores')).toBe(true);
     expect(scores.has('left-graph')).toBe(false);
     for (const [name, data, options] of [
-      ['failed', FAILED, {}],
-      // A failed play and an Auto play that the website would have given a place.
-      ['failed with a place', FAILED_PLACED, {}],
+      ['failed without the API', { ...FAILED, online: null }, {}],
       ['Auto', AUTO, {}],
       ['Auto with the website data', AUTO_ONLINE, {}],
       ['without the API', OFFLINE, {}],
       ['the switch off', ONLINE, { topPlays: false }],
-      ['no place', { ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } }, {}],
+      [
+        'no best scores known',
+        { ...ONLINE, online: { ...ONLINE.online!, topPlays: [], topPlayIndex: null } },
+        {},
+      ],
     ] as const) {
       const other = ids(at(data, 2200, options));
       expect(other.has('best-scores'), name).toBe(false);
       expect(other.has('left-graph'), name).toBe(true);
     }
+  });
+
+  it('shows the best scores from the first place, without this play, when it takes no place among them', () => {
+    // A failed play, one the website would have given a place, and one that does not enter.
+    for (const [name, data] of [
+      ['failed', FAILED],
+      ['failed with a place', FAILED_PLACED],
+      ['no place', { ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } }],
+    ] as const) {
+      const frame = at(
+        name === 'failed with a place'
+          ? { ...data, online: { ...data.online!, topPlayIndex: null } }
+          : data,
+        2200,
+      );
+      expect(ids(frame).has('best-scores'), name).toBe(true);
+      expect(ids(frame).has('left-graph'), name).toBe(false);
+      const shown = rows(frame);
+      expect(shown.has('Velvet Horizon'), name).toBe(false);
+      expect(shown.size, name).toBeGreaterThan(0);
+      // The first of the player's best scores is at the top of the list, and nothing says "this play".
+      const first = [...shown.values()].map((entry) => entry.y).sort((a, b) => a - b)[0];
+      expect(first, name).toBe(42);
+    }
+    const names = placed(
+      at({ ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } }, 2200),
+    );
+    expect(
+      names.some(
+        (entry) =>
+          entry.node.id === 'best-this' && entry.node.type === 'text' && entry.node.opacity > 0,
+      ),
+    ).toBe(false);
   });
 
   it('slides this play in at 1,700 ms: the rows below it move down a row and the last one fades out', () => {
@@ -432,6 +467,62 @@ describe('the results card', () => {
       const found = byId(frame, id)!;
       const node = found.node;
       expect(node.type === 'text' && found.x + node.textWidth, id).toBeLessThan(plateLeft());
+    }
+  });
+
+  it('keeps the counts, the score and the combo within their columns with six-digit counts, in every look', () => {
+    // A long map: counts of six digits, a score of ten and a combo of five.
+    const wide: SceneData = {
+      ...ONLINE,
+      play: {
+        ...ONLINE.play,
+        score: 2_147_483_647,
+        maxCombo: 24_680,
+        counts: { count300: 654_321, count100: 123_456, count50: 98_765, countMiss: 12_345 },
+      },
+      beatmap: { ...ONLINE.beatmap, maxCombo: 24_680 },
+    };
+    /** What a figure takes, in ems, of the number font: digits a little over half, a comma a third. */
+    const ems = (text: string): number =>
+      [...text].reduce((sum, c) => sum + (c === ',' ? 0.3 : 0.6), 0);
+    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'results')) {
+      const frame = cardFrame(manifest, wide, {}, manifest.scene!.settle!, themeOf(manifest));
+      const cells = placed(frame).filter((entry) => entry.node.id === 'counts-cell');
+      const counts = placed(frame).filter((entry) => entry.node.id === 'counts-count');
+      expect(cells.length, manifest.id).toBe(4);
+      expect(counts.length, manifest.id).toBe(4);
+      const texts = counts.map((entry) => (entry.node.type === 'text' ? entry.node.text : ''));
+      expect(texts, manifest.id).toEqual(['654,321', '123,456', '98,765', '12,345']);
+      for (const [index, entry] of counts.entries()) {
+        const node = entry.node;
+        if (node.type !== 'text') throw new Error('a count is text');
+        // The figure's width stays inside the cell, with the room the look keeps at its edge.
+        expect(ems(node.text) * node.size, `${manifest.id} ${node.text}`).toBeLessThanOrEqual(
+          cells[index]!.node.width - 12,
+        );
+      }
+      // Shorter figures keep the size they always had.
+      const normal = cardFrame(manifest, ONLINE, {}, manifest.scene!.settle!, themeOf(manifest));
+      const sizeOf = (nodes: FrameNode[]): number => {
+        const node = placed(nodes).find((entry) => entry.node.id === 'counts-count')!.node;
+        return node.type === 'text' ? node.size : 0;
+      };
+      expect(sizeOf(frame), manifest.id).toBeLessThan(sizeOf(normal));
+      const text = (id: string, nodes: FrameNode[]) => {
+        const node = byId(nodes, id)!.node;
+        return node.type === 'text' ? node : null;
+      };
+      // The score stays within the column of 400 and the combo line within 370.
+      expect(
+        ems(text('score', frame)!.text) * text('score', frame)!.size,
+        manifest.id,
+      ).toBeLessThanOrEqual(400);
+      const combo = text('combo', frame)!;
+      const full = text('combo-full', frame)!;
+      expect(
+        (ems(combo.text) + ems(full.text) + 0.5) * combo.size,
+        manifest.id,
+      ).toBeLessThanOrEqual(400);
     }
   });
 
@@ -537,7 +628,7 @@ describe('the results card', () => {
   });
 
   it('draws a failed play with where it stopped, FAILED and no pp, and Auto with its own line', () => {
-    const failed = ids(at(FAILED, 2200));
+    const failed = ids(at({ ...FAILED, online: null }, 2200));
     for (const id of ['failed-title', 'failed-share', 'graph-stop', 'failed-label', 'failed-at']) {
       expect(failed.has(id), id).toBe(true);
     }

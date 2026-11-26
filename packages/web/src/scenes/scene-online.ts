@@ -14,6 +14,12 @@ import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuScore, OsuUser, SceneData } from '@ord/core';
 /** The weight of each further best score. */
 const WEIGHT = 0.95;
+/**
+ * How close (in pp) the player's score on the beatmap must be to this play for it to be taken
+ * for this very play, already uploaded: the website's pp and the calculator's differ in the
+ * decimals.
+ */
+const UPLOADED_PP_TOLERANCE = 0.5;
 
 export interface SceneOnlineInput {
   /** The player's profile; null without the API, for Auto, or when not found. */
@@ -79,8 +85,13 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   const totalPpBefore = input.player?.pp ?? null;
   const { beatmap } = input;
   // A score of the same beatmap is replaced when this play is better, else this play does not
-  // count.
+  // count. A score of the same pp is this play itself, already on the website: it is replaced
+  // by the lit row at the same place, and the total pp does not change.
   const same = beatmap === null ? -1 : before.findIndex((s) => s.beatmapId === beatmap.beatmapId);
+  const uploaded =
+    same >= 0 &&
+    input.pp !== null &&
+    Math.abs((before[same]?.pp ?? 0) - input.pp) < UPLOADED_PP_TOLERANCE;
   const counts =
     !input.failed &&
     input.pp !== null &&
@@ -88,7 +99,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
     input.topPlays !== null &&
     beatmap !== null &&
     givesPp(beatmap) &&
-    (same < 0 || (before[same]?.pp ?? 0) < input.pp);
+    (same < 0 || uploaded || (before[same]?.pp ?? 0) < input.pp);
   if (!counts || input.pp === null) {
     return {
       leaderboardRank: place.rank,
@@ -102,10 +113,12 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   const pp = input.pp;
   const topPlays = before.filter((_, i) => i !== same);
   const found = topPlays.findIndex((score) => (score.pp ?? 0) < pp);
-  const index = found < 0 ? topPlays.length : found;
+  const index = uploaded ? same : found < 0 ? topPlays.length : found;
   const fits = index < TOP_PLAYS_SIZE;
   let totalPpAfter: number | null = null;
-  if (fits && totalPpBefore !== null) {
+  if (uploaded) {
+    totalPpAfter = totalPpBefore;
+  } else if (fits && totalPpBefore !== null) {
     const weightAt = (i: number): number => WEIGHT ** i;
     const after =
       weightedPp(topPlays.slice(0, index)) +
