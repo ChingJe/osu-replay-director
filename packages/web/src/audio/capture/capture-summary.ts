@@ -88,6 +88,8 @@ export interface TapLevels {
   readonly sampleRate: number;
   /** The audio context's time of the first block, s. */
   readonly startTime: number;
+  /** How many holes the stream had (blocks that did not follow each other). */
+  readonly gaps: number;
   readonly rms: readonly number[];
   readonly peak: readonly number[];
 }
@@ -107,7 +109,7 @@ export function summaryText(taps: readonly TapLevels[]): string {
     const loudest = tap.peak.reduce((top, value) => Math.max(top, value), 0);
     const bursts = findBursts(tap.rms);
     lines.push(
-      `${tap.name}: ${seconds.toFixed(2)} s at ${tap.sampleRate} Hz, starting at context time ${tap.startTime.toFixed(3)} s, peak ${dB(loudest)}, ${bursts.length} burst(s)`,
+      `${tap.name}: ${seconds.toFixed(2)} s at ${tap.sampleRate} Hz, starting at context time ${tap.startTime.toFixed(3)} s, peak ${dB(loudest)}, ${bursts.length} burst(s), ${tap.gaps} gap(s)`,
     );
     for (const burst of bursts) {
       lines.push(

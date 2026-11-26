@@ -5,7 +5,7 @@
  * Retry" when a write failed. Ctrl+S writes at once and lights "Saved" for a moment.
  */
 
-import { audioCapture } from '../../audio/capture/audio-capture.ts';
+import { trace } from '../../audio/capture/audio-capture.ts';
 import { el } from '../../dom.ts';
 import { retrySaves } from '../../project/save-guard.ts';
 import { ago } from '../../time-ago.ts';
@@ -125,8 +125,8 @@ export class SaveStatusChip {
     if (key === this.shown) return;
     this.shown = key;
     this.nameText.textContent = name;
-    if (__ORD_TEST_HOOKS__ && this.chip.dataset.state !== (flashing ? 'flash' : state.kind))
-      audioCapture.event('page', `header says "${text}"`);
+    if (this.chip.dataset.state !== (flashing ? 'flash' : state.kind))
+      trace('page', `header says "${text}"`);
     this.chip.dataset.state = flashing ? 'flash' : state.kind;
     this.name.dataset.draft = String(state.kind === 'draft');
     const tips: Record<SaveState['kind'], string> = {

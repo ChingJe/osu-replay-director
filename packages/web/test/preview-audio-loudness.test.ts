@@ -52,7 +52,6 @@ class FakeContext {
 
 beforeEach(() => {
   workers.length = 0;
-  vi.stubGlobal('__ORD_TEST_HOOKS__', false);
   vi.stubGlobal('Worker', FakeWorker);
   vi.stubGlobal('AudioContext', FakeContext);
   vi.stubGlobal('AudioWorkletNode', FakeNode);

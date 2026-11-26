@@ -8,7 +8,8 @@
  */
 
 import { hashCanvas, litShare } from '../../export/test-hook.ts';
-import { tapRecorder } from './tap-recorder.ts';
+import { blockLevels } from '../../audio/capture/capture-summary.ts';
+import { tapRecorder } from '../../audio/capture/tap-recorder.ts';
 import type { PreviewHost } from './preview-host.ts';
 
 /** Exposes `host` until the function returned is called. Does nothing outside test builds. */
@@ -17,7 +18,8 @@ export function exposePreviewHook(
   frameMs: () => number,
   seek: (ms: number) => void,
 ): () => void {
-  if (!__ORD_TEST_HOOKS__) return () => {};
+  const recorder = tapRecorder;
+  if (!__ORD_TEST_HOOKS__ || recorder === null) return () => {};
   const status: NonNullable<Window['__ordTestPreview']>['status'] = () => ({
     ready: host.ready,
     playing: host.playing,
@@ -50,27 +52,13 @@ export function exposePreviewHook(
     play: () => host.play(),
     pause: () => host.pause(),
     tap: {
-      start: () => tapRecorder.start(),
-      note: (label) => tapRecorder.note(label),
+      start: () => recorder.start(),
+      note: (label) => recorder.note(label),
       stop: () => {
-        const recording = tapRecorder.stop();
-        // Per 10 ms (480 frames): the RMS and the peak of both channels together.
-        const levels = (left: Float32Array, right: Float32Array) => {
-          const block = 480;
-          const rms: number[] = [];
-          const peak: number[] = [];
-          for (let at = 0; at + block <= left.length; at += block) {
-            let sum = 0;
-            let top = 0;
-            for (let k = at; k < at + block; k++) {
-              sum += left[k]! * left[k]! + right[k]! * right[k]!;
-              top = Math.max(top, Math.abs(left[k]!), Math.abs(right[k]!));
-            }
-            rms.push(Math.sqrt(sum / (2 * block)));
-            peak.push(top);
-          }
-          return { rms, peak };
-        };
+        const recording = recorder.stop();
+        // Per 10 ms: the RMS and the peak of both channels together.
+        const levels = (left: Float32Array, right: Float32Array) =>
+          blockLevels(left, right, 48_000);
         const before = levels(recording.left, recording.right);
         const after = levels(recording.finalLeft, recording.finalRight);
         return {

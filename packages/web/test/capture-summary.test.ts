@@ -64,20 +64,21 @@ describe('summaryText', () => {
     const rms = steady(300, 0.03);
     rms[100] = 0.3;
     const text = summaryText([
-      { name: 'one', sampleRate: 48_000, startTime: 10, rms, peak: rms },
+      { name: 'one', sampleRate: 48_000, startTime: 10, gaps: 2, rms, peak: rms },
       {
         name: 'two',
         sampleRate: 44_100,
         startTime: 0,
+        gaps: 0,
         rms: steady(100, 0.1),
         peak: steady(100, 0.1),
       },
     ]);
     expect(text).toContain('one: 3.00 s at 48000 Hz');
-    expect(text).toContain('1 burst(s)');
+    expect(text).toContain('1 burst(s), 2 gap(s)');
     expect(text).toContain('at 11.00 s, 10 ms: RMS -10.5 dBFS, median -30.5 dBFS, +20.0 dB');
     expect(text).toContain('two: 1.00 s at 44100 Hz');
-    expect(text).toContain('0 burst(s)');
+    expect(text).toContain('0 burst(s), 0 gap(s)');
   });
 });
 

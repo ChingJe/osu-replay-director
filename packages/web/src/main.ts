@@ -1,8 +1,7 @@
 // The entry point of the main window: the library screen and the Auto playback. The hidden
 // render window has a page of its own (`export.html`, `export-main.ts`).
-import { masterTap } from './audio/master-tap.ts';
 import { audioCapture, captureNode } from './audio/capture/audio-capture.ts';
-import tapWorkletUrl from './audio/capture/tap-worklet.ts?worker&url';
+import { installCaptureShortcut } from './audio/capture/capture-shortcut.ts';
 import './ui/tokens.css';
 import './fonts.css';
 import './ui/themes.css';
@@ -99,35 +98,22 @@ installPeaksHook();
 
 // The end-to-end tests read what the page saved from its files: they have it written first.
 if (__ORD_TEST_HOOKS__) {
-  window.__ordTestMasterTap = masterTap;
+  window.__ordTestMasterTap = {
+    start: () => audioCapture?.startLevels('player-master'),
+    stop: () => audioCapture?.stopLevels('player-master') ?? { rms: [], peak: [] },
+  };
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
 }
 
-// Ctrl+Alt+Shift+D writes the audio capture (the last 30 s of what the preview and the player
-// played, and what the page did) to a folder of the application's logs and shows where.
+// Ctrl+Alt+Shift+D writes the audio capture to a folder of the application's logs and shows where.
 if (__ORD_TEST_HOOKS__) {
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (!(event.ctrlKey && event.altKey && event.shiftKey && event.code === 'KeyD')) return;
-      event.preventDefault();
-      event.stopPropagation();
-      audioCapture.event('page', 'capture written');
-      const files = audioCapture.files().files.map(({ name, data }) => ({
-        name,
-        data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer,
-      }));
-      call('app.saveCapture', { files }).then(
-        ({ folder }) =>
-          showToast(`Audio capture saved to ${folder}`, 'info', { durationMs: 60_000 }),
-        (error: unknown) =>
-          showToast(`The audio capture could not be saved: ${String(error)}`, 'error'),
-      );
-    },
-    true,
-  );
+  installCaptureShortcut(window, {
+    save: async (files) => (await call('app.saveCapture', { files })).folder,
+    say: (message, kind) =>
+      showToast(message, kind, kind === 'info' ? { durationMs: 60_000 } : undefined),
+  });
 }
 
 /** The screen currently shown. */
@@ -150,8 +136,7 @@ function audioOutput(): { output: AudioOutput<AudioContext>; master: GainNode } 
     const master = audio.createGain();
     master.connect(audio.destination);
     if (__ORD_TEST_HOOKS__) {
-      masterTap.attach(master);
-      captureNode(master, 'player', 'player-master', tapWorkletUrl).catch((error: unknown) => {
+      captureNode(master, 'player', 'player-master').catch((error: unknown) => {
         console.warn('The audio capture could not tap the player output:', error);
       });
     }

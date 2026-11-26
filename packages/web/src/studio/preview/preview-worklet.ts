@@ -7,14 +7,6 @@
 import { PreviewStream } from './preview-stream.ts';
 import type { Tap, Tick, ToStream, ToWorklet } from './audio-protocol.ts';
 
-// The worklet scope's globals, which the DOM library does not describe.
-declare const currentTime: number;
-declare const currentFrame: number;
-declare class AudioWorkletProcessor {
-  readonly port: MessagePort;
-}
-declare function registerProcessor(name: string, processor: new () => AudioWorkletProcessor): void;
-
 /** How often it reports, in frames: 20 ms. */
 const TICK_FRAMES = 960;
 

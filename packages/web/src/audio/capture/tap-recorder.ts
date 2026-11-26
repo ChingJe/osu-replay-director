@@ -1,19 +1,27 @@
 /**
  * What a test build records of the preview's real output: the blocks the audio worklet played
- * (`Tap`) and the moments the page told the sound something, so that a test can look at the
- * samples around a moment. It is only used when the build has the test hooks.
+ * and the moments the page told the sound something, so that a test can look at the samples
+ * around a moment. It exists only when the build has the test hooks.
  */
 
-import { audioCapture } from '../../audio/capture/audio-capture.ts';
-import type { Tap } from './audio-protocol.ts';
+import { trace } from './audio-capture.ts';
 
 /** The most blocks kept (about 4 minutes at 128 frames). */
 const MAX_BLOCKS = 100_000;
 
 export interface TapEvent {
   readonly label: string;
-  /** The context frame of the latest block the page had heard of when it happened. */
+  /** The context frame of the latest block the page had heard of when it happened (approximate: the sound ran on after that block). */
   readonly frame: number;
+}
+
+/** A block of what the preview's worklet played. */
+export interface WorkletBlock {
+  readonly frame: number;
+  readonly left: Float32Array;
+  readonly right: Float32Array;
+  /** The normalisation gain at the end of the block. */
+  readonly norm: number;
 }
 
 /** A block of what reaches the speakers. */
@@ -39,16 +47,16 @@ export interface TapRecording {
 }
 
 export class TapRecorder {
-  private blocks: Tap[] = [];
+  private blocks: WorkletBlock[] = [];
   private finals: FinalBlock[] = [];
   private events: TapEvent[] = [];
   private recording = false;
   private latest = 0;
 
-  take(tap: Tap): void {
-    this.latest = tap.frame;
+  take(block: WorkletBlock): void {
+    this.latest = block.frame;
     if (!this.recording || this.blocks.length >= MAX_BLOCKS) return;
-    this.blocks.push(tap);
+    this.blocks.push(block);
   }
 
   takeFinal(block: FinalBlock): void {
@@ -57,7 +65,6 @@ export class TapRecorder {
 
   /** Notes that something happened now. */
   note(label: string): void {
-    audioCapture.event('preview', label);
     if (this.recording) this.events.push({ label, frame: this.latest });
   }
 
@@ -99,5 +106,11 @@ export class TapRecorder {
   }
 }
 
-/** The one recorder of the page. */
-export const tapRecorder = new TapRecorder();
+/** The one recorder of the page; there is none outside test builds. */
+export const tapRecorder: TapRecorder | null = __ORD_TEST_HOOKS__ ? new TapRecorder() : null;
+
+/** Notes something the page told the preview's sound, for a test's recording and the capture's timeline. */
+export function noteSound(label: string): void {
+  tapRecorder?.note(label);
+  trace('preview', label);
+}

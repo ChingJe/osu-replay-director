@@ -6,6 +6,7 @@
  */
 
 import { CaptureRing } from './capture-ring.ts';
+import { LevelRecorder } from './level-recorder.ts';
 import type { CaptureGap } from './capture-ring.ts';
 import { blockLevels, summaryText } from './capture-summary.ts';
 import { encodeFloatWav } from './capture-wav.ts';
@@ -25,9 +26,10 @@ export interface CaptureEvent {
   readonly contextTimes: Readonly<Record<string, number>>;
 }
 
-/** The files of a capture, ready to be written to one folder. */
-export interface CaptureFiles {
-  readonly files: { name: string; data: Uint8Array }[];
+/** One file of a capture, ready to be written to the capture's folder. */
+export interface CaptureFile {
+  readonly name: string;
+  readonly data: Uint8Array;
 }
 
 interface Tap {
@@ -40,6 +42,8 @@ class AudioCapture {
   private readonly contexts = new Map<string, BaseAudioContext>();
   private taps = new Map<string, Tap>();
   private events: CaptureEvent[] = [];
+  /** The streams whose levels are being recorded for a test, and their recorders (made at the first block). */
+  private readonly levels = new Map<string, LevelRecorder | null>();
 
   /**
    * Registers the audio context `name` ("preview", "player"). A context made again under the
@@ -66,6 +70,23 @@ class AudioCapture {
       this.taps.set(tap, kept);
     }
     kept.ring.push(frame, left, right);
+    if (this.levels.has(tap)) {
+      const recorder = this.levels.get(tap) ?? new LevelRecorder(kept.sampleRate);
+      this.levels.set(tap, recorder);
+      recorder.push(left, right);
+    }
+  }
+
+  /** Starts recording the level of the stream `tap` every 10 ms (what a test reads of an output). */
+  startLevels(tap: string): void {
+    this.levels.set(tap, null);
+  }
+
+  /** Stops recording the levels of `tap` and gives what it played since `startLevels`. */
+  stopLevels(tap: string): { rms: number[]; peak: number[] } {
+    const recorder = this.levels.get(tap);
+    this.levels.delete(tap);
+    return recorder?.result() ?? { rms: [], peak: [] };
   }
 
   /** Notes that `label` happened now, with the time of every context. */
@@ -81,8 +102,8 @@ class AudioCapture {
   }
 
   /** The files of what is kept: a WAV per tap, `events.json` and `summary.txt`. */
-  files(): CaptureFiles {
-    const files: CaptureFiles['files'] = [];
+  files(): CaptureFile[] {
+    const files: CaptureFile[] = [];
     const levels = [];
     const info: Record<
       string,
@@ -107,6 +128,7 @@ class AudioCapture {
         name,
         sampleRate: tap.sampleRate,
         startTime,
+        gaps: kept.gaps.length,
         ...blockLevels(kept.left, kept.right, tap.sampleRate),
       });
       info[name] = {
@@ -126,26 +148,48 @@ class AudioCapture {
     const encoder = new TextEncoder();
     files.push({ name: 'events.json', data: encoder.encode(JSON.stringify(json, null, 1)) });
     files.push({ name: 'summary.txt', data: encoder.encode(summaryText(levels)) });
-    return { files };
+    return files;
   }
 }
 
-/** The one capture of the page. */
-export const audioCapture = new AudioCapture();
+/** The one capture of the page; there is none outside test builds. */
+export const audioCapture: AudioCapture | null = __ORD_TEST_HOOKS__ ? new AudioCapture() : null;
 
-/** Taps the output of `node` (the player's master) into the stream `tap` of context `name`. */
+/** Notes that `label` happened now, in the capture's timeline. Does nothing outside test builds. */
+export function trace(source: string, label: string): void {
+  audioCapture?.event(source, label);
+}
+
+/** A block of a stream that a tap heard: the context frame of its first sample, and its samples. */
+export interface TappedBlock {
+  readonly frame: number;
+  readonly left: Float32Array;
+  readonly right: Float32Array;
+}
+
+/**
+ * Taps the output of `node` into the stream `tap` of the audio context `name` (an extra branch;
+ * what is heard does not change), and then registers the context with the capture. `onBlock` also
+ * gets every block. Rejects when the worklet cannot be loaded or the nodes cannot be made, and
+ * the context is then not registered by it.
+ */
 export async function captureNode(
   node: AudioNode,
   name: string,
   tap: string,
-  workletUrl: string,
+  onBlock?: (block: TappedBlock) => void,
 ): Promise<void> {
+  const capture = audioCapture;
+  if (capture === null) return;
   const context = node.context as AudioContext;
-  audioCapture.context(name, context);
-  await context.audioWorklet.addModule(workletUrl);
+  // The worklet's file is only loaded here, so that a normal build does not contain it.
+  const { default: url } = await import('./tap-worklet.ts?worker&url');
+  await context.audioWorklet.addModule(url);
   const worklet = new AudioWorkletNode(context, 'output-tap', { numberOfOutputs: 1 });
-  worklet.port.onmessage = (
-    event: MessageEvent<{ frame: number; left: Float32Array; right: Float32Array }>,
-  ) => audioCapture.push(tap, name, event.data.frame, event.data.left, event.data.right);
+  worklet.port.onmessage = (event: MessageEvent<TappedBlock>) => {
+    capture.push(tap, name, event.data.frame, event.data.left, event.data.right);
+    onBlock?.(event.data);
+  };
   node.connect(worklet).connect(context.destination);
+  capture.context(name, context);
 }

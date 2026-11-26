@@ -6,13 +6,22 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LaunchedApp } from './launch.ts';
+import { invoke } from './launch.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+
+/** The listening volume the test starts the app with, percent. */
+const LISTEN = 37;
 
 let launched: LaunchedApp;
 let page: Page;
 
 beforeAll(async () => {
-  ({ launched, page } = await launchWithLongMap());
+  // The user's listening volume is set before the studio opens, so that the sound is made at it.
+  ({ launched, page } = await launchWithLongMap(async ({ page: fresh }) => {
+    await invoke(fresh, 'settings.writeMachine', { settings: { volume: { listen: LISTEN } } });
+    await fresh.reload();
+    await fresh.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
+  }));
   await openStudioWith(
     page,
     true,
@@ -50,18 +59,22 @@ function wavInfo(bytes: Buffer): { rate: number; channels: number; bits: number;
   };
 }
 
+/** The left channel of a WAV of the capture (32-bit float, stereo). */
+async function floats(folder: string, name: string): Promise<{ left: Float32Array }> {
+  const bytes = await readFile(path.join(folder, `${name}.wav`));
+  const frames = wavInfo(bytes).frames;
+  const left = new Float32Array(frames);
+  for (let k = 0; k < frames; k++) left[k] = bytes.readFloatLE(44 + k * 8);
+  return { left };
+}
+
 describe('the audio capture', () => {
   it('writes the taps, the events and the summary when Ctrl+Alt+Shift+D is pressed', async () => {
-    const slider = '[data-studio="listen-volume"]';
-    await page.evaluate((selector) => {
-      const input = document.querySelector<HTMLInputElement>(selector)!;
-      input.value = '37';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }, slider);
+    expect(await page.inputValue('[data-studio="listen-volume"]')).toBe(String(LISTEN));
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await page.waitForTimeout(3500);
+    await page.waitForFunction(() => window.__ordTestPreview!.status().time >= 3000);
     await page.evaluate(() => window.__ordTestPreview!.pause());
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => !window.__ordTestPreview!.status().playing);
 
     await page.keyboard.press('Control+Alt+Shift+D');
     const toast = page.locator('.toast .msg', { hasText: 'Audio capture saved to ' });
@@ -102,13 +115,33 @@ describe('the audio capture', () => {
     const labels = meta.events.map((event) => event.label);
     expect(labels).toContain('playing true');
     expect(labels).toContain('playing false');
-    expect(labels.some((label) => /^listening volume 0\.\d+/.test(label))).toBe(true);
-    expect(labels.some((label) => label.startsWith('sound made, listening volume'))).toBe(true);
+    // The sound was made at the listening volume, and it was not set to anything else after.
+    expect(labels).toContain('sound made, listening volume 0.3700');
+    expect(labels.filter((label) => label.startsWith('listening volume'))).toEqual([
+      'listening volume 0.3700',
+    ]);
     expect(labels).toContain('capture written');
     for (const event of meta.events) expect(typeof event.perf).toBe('number');
     // An event of the page has the time of every audio context there is when it happens.
     const written = meta.events.find((event) => event.label === 'capture written')!;
     expect(Object.keys(written.contextTimes).sort()).toEqual(['player', 'preview']);
+
+    // What reaches the speakers is the worklet's sound at the listening volume, from the first block.
+    const worklet = await floats(folder, 'preview-worklet');
+    const listening = await floats(folder, 'preview-listening');
+    const peak = worklet.left.reduce((top, value) => Math.max(top, Math.abs(value)), 0);
+    expect(peak).toBeGreaterThan(0.001);
+    const offset =
+      meta.taps['preview-listening']!.startFrame - meta.taps['preview-worklet']!.startFrame;
+    let compared = 0;
+    for (let k = Math.max(0, -offset); k < listening.left.length; k++) {
+      const from = worklet.left[k + offset];
+      if (from === undefined) break;
+      // Within the float32 rounding of the product.
+      expect(Math.abs(listening.left[k]! - from * (LISTEN / 100))).toBeLessThan(1e-6);
+      if (Math.abs(from) > 0.001) compared++;
+    }
+    expect(compared).toBeGreaterThan(1000);
 
     const summary = await readFile(path.join(folder, 'summary.txt'), 'utf8');
     for (const name of ['preview-worklet', 'preview-listening', 'player-master']) {

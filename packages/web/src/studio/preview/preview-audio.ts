@@ -9,15 +9,14 @@ import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
-import tapUrl from '../../audio/capture/tap-worklet.ts?worker&url';
-import { audioCapture } from '../../audio/capture/audio-capture.ts';
+import { audioCapture, captureNode, trace } from '../../audio/capture/audio-capture.ts';
+import { noteSound, tapRecorder } from '../../audio/capture/tap-recorder.ts';
 import type { MeasureChunk, Tap, Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
 import { SeekGate } from './seek-gate.ts';
 import { LevelBank } from './level-bank.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { FeedStart } from './mix-feeder.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
-import { tapRecorder } from './tap-recorder.ts';
 
 /** What the page needs of the sound, however it is played (the tests use a fake). */
 export interface PreviewSound {
@@ -133,15 +132,14 @@ export class PreviewAudio implements PreviewSound {
     this.toWorker({ type: 'link', port: channel.port2 }, [channel.port2]);
     node.port.onmessage = (event: MessageEvent<Tick | Tap>) => {
       if (event.data.type === 'tap') {
-        tapRecorder.take(event.data);
+        tapRecorder?.take(event.data);
         const { frame, left, right } = event.data;
-        audioCapture.push('preview-worklet', 'preview', frame, left, right);
+        audioCapture?.push('preview-worklet', 'preview', frame, left, right);
       } else this.tick = event.data;
     };
     this.worker.onmessage = (event: MessageEvent<ToPage>) => {
       const message = event.data;
-      if (__ORD_TEST_HOOKS__ && message.type === 'loudness')
-        tapRecorder.note(`loudness ${message.id}`);
+      if (__ORD_TEST_HOOKS__ && message.type === 'loudness') noteSound(`loudness ${message.id}`);
       if (message.type === 'levels') this.bank.push(message);
       else if (message.type === 'estimate') this.estimateListener?.(message.measurement);
       // An answer to a measure that a newer one has replaced says nothing of the project now.
@@ -185,19 +183,15 @@ export class PreviewAudio implements PreviewSound {
       listening.gain.value = volume;
       node.connect(listening).connect(context.destination);
       if (__ORD_TEST_HOOKS__) {
-        audioCapture.context('preview', context);
-        audioCapture.event('preview', `sound made, listening volume ${volume.toFixed(4)}`);
-        // The samples that reach the speakers, after the listening volume.
-        await context.audioWorklet.addModule(tapUrl);
-        const tap = new AudioWorkletNode(context, 'output-tap', { numberOfOutputs: 1 });
-        tap.port.onmessage = (
-          event: MessageEvent<{ frame: number; left: Float32Array; right: Float32Array }>,
-        ) => {
-          tapRecorder.takeFinal(event.data);
-          const { frame, left, right } = event.data;
-          audioCapture.push('preview-listening', 'preview', frame, left, right);
-        };
-        listening.connect(tap).connect(context.destination);
+        audioCapture?.context('preview', context);
+        trace('preview', `sound made, listening volume ${volume.toFixed(4)}`);
+        // The samples that reach the speakers, after the listening volume. The capture is only a
+        // help to find a fault: when it cannot be set up the sound plays without it.
+        await captureNode(listening, 'preview', 'preview-listening', (block) =>
+          tapRecorder?.takeFinal(block),
+        ).catch((error: unknown) => {
+          console.warn('The audio capture could not tap the preview output:', error);
+        });
       }
       return new PreviewAudio(context, node, listening);
     } catch (error) {
@@ -239,7 +233,7 @@ export class PreviewAudio implements PreviewSound {
   begin(start: FeedStart): void {
     // An unanswered move adopts whichever mixing begins first, so a seek's mixing must have bumped
     // the generation synchronously before this call (the mix does): no splice can come in between.
-    if (__ORD_TEST_HOOKS__) tapRecorder.note(`begin ${start.mode} ${start.gen}`);
+    if (__ORD_TEST_HOOKS__) noteSound(`begin ${start.mode} ${start.gen}`);
     this.gate.began(start.gen, start.mode === 'seek');
     this.toWorker({ type: 'begin', start });
   }
@@ -257,7 +251,7 @@ export class PreviewAudio implements PreviewSound {
     this.endStart(0);
     this.startedAt = null;
     const id = ++this.measures;
-    if (__ORD_TEST_HOOKS__) tapRecorder.note(`measure ${id}`);
+    if (__ORD_TEST_HOOKS__) noteSound(`measure ${id}`);
     this.toWorker({ type: 'measure', id, plan, sources: [...sources] });
     return id;
   }
@@ -314,12 +308,12 @@ export class PreviewAudio implements PreviewSound {
   }
 
   setNormalization(gain: number, normalizing: boolean): void {
-    if (__ORD_TEST_HOOKS__) tapRecorder.note(`gain ${gain.toFixed(4)}`);
+    if (__ORD_TEST_HOOKS__) noteSound(`gain ${gain.toFixed(4)}`);
     this.toWorker({ type: 'gain', gain, normalizing });
   }
 
   setPlaying(playing: boolean): void {
-    if (__ORD_TEST_HOOKS__) tapRecorder.note(`playing ${playing}`);
+    if (__ORD_TEST_HOOKS__) noteSound(`playing ${playing}`);
     if (this.idle !== null) clearTimeout(this.idle);
     this.idle = null;
     if (playing && this.context.state !== 'running') void this.context.resume();
@@ -339,7 +333,7 @@ export class PreviewAudio implements PreviewSound {
   setVolume(volume: number): void {
     if (__ORD_TEST_HOOKS__ && this.listened !== volume) {
       this.listened = volume;
-      audioCapture.event('preview', `listening volume ${volume.toFixed(4)}`);
+      trace('preview', `listening volume ${volume.toFixed(4)}`);
     }
     this.volume.gain.value = volume;
   }
@@ -373,7 +367,7 @@ export class PreviewAudio implements PreviewSound {
   }
 
   dispose(): void {
-    if (__ORD_TEST_HOOKS__) audioCapture.event('preview', 'sound disposed');
+    trace('preview', 'sound disposed');
     if (this.idle !== null) clearTimeout(this.idle);
     this.endChunk(false);
     this.toWorker({ type: 'stop' });

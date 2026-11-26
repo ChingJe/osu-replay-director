@@ -1,13 +1,7 @@
 /**
- * Test builds only: an audio worklet that sits at the very end of the preview's graph (after the
- * listening volume) and tells the page the samples that go to the speakers, block by block.
+ * Test builds only: an audio worklet that sits in an audio graph after the node to be listened to
+ * and tells the page the samples that pass, block by block.
  */
-
-declare const currentFrame: number;
-declare class AudioWorkletProcessor {
-  readonly port: MessagePort;
-}
-declare function registerProcessor(name: string, processor: new () => AudioWorkletProcessor): void;
 
 class OutputTap extends AudioWorkletProcessor {
   process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
