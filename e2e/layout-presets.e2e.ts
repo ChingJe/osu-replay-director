@@ -244,7 +244,7 @@ describe('layout presets', () => {
       (
         await savedProjectWhen(
           page,
-          (project) => (project.thumbnail as { styleId: string }).styleId === id,
+          (saved) => (saved.project.thumbnail as { styleId: string }).styleId === id,
         )
       ).project.thumbnail as { styleId: string; options: unknown; layers: unknown[] };
     for (const set of ['arc', 'block', 'hairline', 'arcade']) {
