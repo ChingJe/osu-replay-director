@@ -384,7 +384,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
     });
 
     it('takes the highest of several lasts, as with merged requests', () => {
-      const lasts = [SCORES[3]!, SCORES[0]!];
+      const lasts = [SCORES[2]!, SCORES[0]!];
       // Alpha, 100 pp, is the highest: pp 120 is above it (known), 40 is not.
       expect(frameAt(lasts, 3000).liveRank).toBe(2);
       expect(frameAt(lasts, 2000).liveRank).toBeNull();
@@ -396,7 +396,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
     });
 
     it('reads a last score in the units of the order and the client', () => {
-      // By score on a stable play: Charlie's stable score is 600,000, Bravo has none (skipped).
+      // By score on a stable play: Charlie's stable score is 600,000.
       const byScore = (score: number, limits: typeof SCORES) =>
         widgetFrameAt(
           sources({
@@ -409,7 +409,28 @@ describe('widgetFrameAt: the live leaderboard', () => {
         ).leaderboard!.liveRank;
       expect(byScore(650_000, [SCORES[2]!])).toBe(2);
       expect(byScore(550_000, [SCORES[2]!])).toBeNull();
-      expect(byScore(550_000, [SCORES[1]!])).toBe(3);
+    });
+
+    it('knows no place below a last score that has no value in the order', () => {
+      // Bravo has no stable score (set only in lazer): on a stable play ranked by score nothing is
+      // known of what lies below it, so no place is, however high the play is.
+      const byScore = (limits: typeof SCORES, order: 'pp' | 'score', client: RulesClient) =>
+        widgetFrameAt(
+          sources({
+            client,
+            leaderboard: { scores: SCORES, limits, order },
+            player: PLAYER,
+          }),
+          { ...LIVE, score: 9_500_000 },
+          3000,
+        ).leaderboard!.liveRank;
+      expect(byScore([SCORES[1]!], 'score', 'stable')).toBeNull();
+      // The same last score has a stable-independent value on a lazer play.
+      expect(byScore([SCORES[1]!], 'score', 'lazer')).toBe(1);
+      // A last score without pp, by pp: unknown, not the 0 the row shows for it.
+      expect(byScore([SCORES[3]!], 'pp', 'lazer')).toBeNull();
+      // One such limit among others spoils the rest.
+      expect(byScore([SCORES[2]!, SCORES[3]!], 'pp', 'lazer')).toBeNull();
     });
   });
 

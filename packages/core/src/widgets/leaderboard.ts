@@ -82,11 +82,17 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
   rows.sort((a, b) => b.score - a.score);
   // A request that came back full may hold more scores below its last one, so the place of a
   // value is known only above the highest of those lasts (a tie with it is not: an unseen score
-  // of the same value ranks above).
+  // of the same value ranks above). This is exact only in the website's own order, the total
+  // score of the play's client, where the last score is the lowest of the request. By pp, or
+  // for a stable play reading stable's score, an unseen score can have a higher value than the
+  // last one, so the line is a best effort. A last score with no value in the order (no pp, or
+  // a lazer-only score under a stable play) says nothing about what lies below it: no place is
+  // known then.
   let floor = Number.NEGATIVE_INFINITY;
   for (const last of source.limits ?? []) {
-    const value = scoreValue(last, source.order, stablePlay);
-    if (value !== null) floor = Math.max(floor, value);
+    const value = source.order === 'pp' ? last.pp : scoreValue(last, source.order, stablePlay);
+    floor = value === null ? Number.POSITIVE_INFINITY : Math.max(floor, value);
+    if (floor === Number.POSITIVE_INFINITY) break;
   }
   const sorted: SortedRows = {
     scores: source.scores,
