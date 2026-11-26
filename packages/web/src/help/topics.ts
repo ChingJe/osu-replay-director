@@ -79,7 +79,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'rescan',
     title: 'Rescan',
     body: [
-      "Reads osu! stable's osu!.db and lazer's database again to find new beatmaps and replays. This also happens on start-up, so you rarely need it.",
+      "Reads osu! stable's osu!.db and lazer's database again to find new beatmaps and replays. The app also does this on start-up, so use it when something you changed does not show up.",
       'It also reads the library folder again: beatmap sets, skins and replays put back into it (for example from the recycle bin) are listed again, and those removed from it are no longer listed.',
       'The line under the top bar shows the progress while the folders are read.',
     ],
@@ -90,7 +90,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'osu-folders',
     title: 'osu! folders',
     body: [
-      'The app looks for osu! stable and osu! lazer in their usual places. If osu! is somewhere else, for example on another drive, choose its folder with Browse… in the settings (the gear), category osu! folders. Rescan reads it again; Open shows it in the file manager; “Don’t read” leaves it out of the library.',
+      'The app looks for osu! stable and osu! lazer in their usual places. If osu! is somewhere else, for example on another drive, choose its folder with Browse… in the settings (the gear), category osu! folders. Rescan reads it again, Open shows it in the file manager, and “Don’t read” leaves it out of the library.',
       'The app only reads these folders and never modifies their files.',
     ],
     keywords: ['settings', 'gear', 'folder', 'path', 'songs', 'not found', 'browse', 'rescan'],
@@ -208,7 +208,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'library-location',
     title: 'Moving the library folder',
     body: [
-      'The Library category of the settings (the gear) shows where the app keeps its imported files; Change… moves them to another folder, and “Reset to default” moves them back. A new or empty folder is used as it is; a folder that already holds other things gets a new folder named osu-replay-director inside it for the library (which must itself be empty, if it is there already). The dialog shows the folder that will be used before anything moves. “Open folder” shows the folder in the file manager.',
+      'The Library category of the settings (the gear) shows where the app keeps its imported files; Change… moves them to another folder, and “Reset to default” moves them back. A new or empty folder is used as it is. A folder that already holds other things gets a new folder named osu-replay-director inside it for the library, which must itself be empty if it is there already. The dialog shows the folder that will be used before anything moves. “Open folder” shows the folder in the file manager.',
       'Every file is copied and checked before the old ones are removed; if anything fails, everything stays in the old folder. Playback and importing stop while the library moves. The osu! folders are not affected.',
     ],
     keywords: ['library folder', 'move', 'location', 'data folder', 'disk', 'reset'],

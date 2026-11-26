@@ -67,7 +67,7 @@ export class SourcesBar {
       helpButton(
         'rescan',
         'Rescan',
-        "Reads osu! stable's osu!.db and lazer's database again to find new beatmaps and replays. This also happens on start-up, so you rarely need it.",
+        "Reads osu! stable's osu!.db and lazer's database again to find new beatmaps and replays. The app also does this on start-up, so use it when something you changed does not show up.",
       ),
     ]);
     this.scanLabel = el('span', {
