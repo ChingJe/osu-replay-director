@@ -67,12 +67,13 @@ export interface PreviewApp {
  * Launches the app with the long synthetic map in its library. `before` runs on the fresh page
  * first (to set the user's settings). `lastMs` is the time of the map's last circle (a map of
  * 20 minutes or more is a long project; its sound is then a quiet, low-rate file to stay small).
- * `timingPoints` are the lines of the map's `[TimingPoints]`.
+ * `timingPoints` are the lines of the map's `[TimingPoints]`; `song` is the map's sound file (a WAV).
  */
 export async function launchWithLongMap(
   before: (launched: LaunchedApp) => Promise<void> = async () => {},
   lastMs: number = DEFAULT_MAP_MS,
   timingPoints: readonly string[] = DEFAULT_TIMING,
+  song?: Buffer,
 ): Promise<PreviewApp> {
   const launched = await launchApp();
   const { page } = launched;
@@ -92,9 +93,10 @@ export async function launchWithLongMap(
       {
         name: 'click.wav',
         data:
-          lastMs === DEFAULT_MAP_MS
+          song ??
+          (lastMs === DEFAULT_MAP_MS
             ? clickTrackWav(46_000)
-            : wavFile(lastMs + 6000, { sampleRate: 8000, clicks: { everyMs: 500 } }),
+            : wavFile(lastMs + 6000, { sampleRate: 8000, clicks: { everyMs: 500 } })),
         deflate: true,
       },
       { name: 'bg.png', data: backgroundPng() },

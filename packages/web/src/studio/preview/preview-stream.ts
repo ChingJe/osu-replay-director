@@ -188,6 +188,11 @@ export class PreviewStream {
     return label === null || label.gen >= gen;
   }
 
+  /** The normalisation gain the output is at now. */
+  get normGain(): number {
+    return this.norm;
+  }
+
   get isPlaying(): boolean {
     return this.playing;
   }

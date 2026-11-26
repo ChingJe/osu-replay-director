@@ -3,6 +3,8 @@
 export interface WavOptions {
   /** Default: 8000. */
   readonly sampleRate?: number;
+  /** A steady sine over the whole file; silence when absent (clicks are added on top). */
+  readonly tone?: { readonly frequency: number; readonly amplitude: number };
   /** A short sine click every `everyMs`, starting at 0; silence when absent. */
   readonly clicks?: {
     readonly everyMs: number;
@@ -34,6 +36,13 @@ export function wavFile(durationMs: number, options: WavOptions = {}): Buffer {
   wav.writeUInt16LE(16, 34); // bits per sample
   wav.write('data', 36, 'ascii');
   wav.writeUInt32LE(dataBytes, 40);
+  const { tone } = options;
+  if (tone) {
+    for (let i = 0; i < samples; i++) {
+      const value = Math.sin((2 * Math.PI * tone.frequency * i) / sampleRate) * tone.amplitude;
+      wav.writeInt16LE(Math.round(value * 32767), 44 + i * 2);
+    }
+  }
   const clicks = options.clicks;
   if (!clicks) return wav;
   const { everyMs, frequency = 880, lengthMs = 30, amplitude = 0.3 } = clicks;

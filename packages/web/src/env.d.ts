@@ -235,6 +235,25 @@ declare global {
       loseContext(): void;
       play(): void;
       pause(): void;
+      /** The samples the preview's audio worklet really outputs, for tests that measure them. */
+      tap: {
+        /** Starts recording the output (what was recorded before is dropped). */
+        start(): void;
+        /** Puts a mark in the recording now. */
+        note(label: string): void;
+        /** Stops, and gives what was recorded from context frame `first`: the RMS and peak of each 10 ms, the gains and the marks. */
+        stop(): {
+          first: number;
+          rms: number[];
+          peak: number[];
+          /** The same of the samples that reach the speakers (after the listening volume), from context frame `finalFirst`. */
+          finalFirst: number;
+          finalRms: number[];
+          finalPeak: number[];
+          norms: [number, number][];
+          events: { label: string; frame: number }[];
+        };
+      };
     };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: names the play's scene data now made (another name when it was made again); null when it cannot be made. */
     __ordTestPlayScenes?: () => Promise<number | null>;

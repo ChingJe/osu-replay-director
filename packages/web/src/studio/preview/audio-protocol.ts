@@ -117,6 +117,19 @@ export interface Tick {
   readonly time: number;
 }
 
+/** What a test build's worklet says of every block it outputs (see `PreviewAudio.tapped`). */
+export interface Tap {
+  readonly type: 'tap';
+  /** The audio context's frame of the block's first sample. */
+  readonly frame: number;
+  readonly left: Float32Array;
+  readonly right: Float32Array;
+  /** The normalisation gain at the end of the block. */
+  readonly norm: number;
+  /** The mixing of the sound heard at the end of the block. */
+  readonly gen: number | null;
+}
+
 /** What the worker sends the worklet over the linked port. */
 export type ToStream =
   | ({ readonly type: 'chunk'; readonly seq: number } & Chunk)

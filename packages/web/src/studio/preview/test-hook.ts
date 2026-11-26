@@ -8,6 +8,7 @@
  */
 
 import { hashCanvas, litShare } from '../../export/test-hook.ts';
+import { tapRecorder } from './tap-recorder.ts';
 import type { PreviewHost } from './preview-host.ts';
 
 /** Exposes `host` until the function returned is called. Does nothing outside test builds. */
@@ -48,6 +49,42 @@ export function exposePreviewHook(
     loseContext: () => host.loseContext(),
     play: () => host.play(),
     pause: () => host.pause(),
+    tap: {
+      start: () => tapRecorder.start(),
+      note: (label) => tapRecorder.note(label),
+      stop: () => {
+        const recording = tapRecorder.stop();
+        // Per 10 ms (480 frames): the RMS and the peak of both channels together.
+        const levels = (left: Float32Array, right: Float32Array) => {
+          const block = 480;
+          const rms: number[] = [];
+          const peak: number[] = [];
+          for (let at = 0; at + block <= left.length; at += block) {
+            let sum = 0;
+            let top = 0;
+            for (let k = at; k < at + block; k++) {
+              sum += left[k]! * left[k]! + right[k]! * right[k]!;
+              top = Math.max(top, Math.abs(left[k]!), Math.abs(right[k]!));
+            }
+            rms.push(Math.sqrt(sum / (2 * block)));
+            peak.push(top);
+          }
+          return { rms, peak };
+        };
+        const before = levels(recording.left, recording.right);
+        const after = levels(recording.finalLeft, recording.finalRight);
+        return {
+          first: recording.first,
+          rms: before.rms,
+          peak: before.peak,
+          finalFirst: recording.finalFirst,
+          finalRms: after.rms,
+          finalPeak: after.peak,
+          norms: recording.norms.map(([frame, norm]) => [frame, norm]),
+          events: [...recording.events],
+        };
+      },
+    },
   };
   window.__ordTestPreview = hook;
   return () => {
