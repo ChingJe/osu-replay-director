@@ -22,6 +22,17 @@ import { measuredReading } from './loudness-status.ts';
 import type { LoudnessReading } from './loudness-status.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 
+/**
+ * How far below the gain the song's loudness gives the sound plays while the whole mix is still
+ * being measured, dB. The guess is of the song alone, at full volume: the mix it is for has the
+ * hit sounds and effects on top of the song, and faders, stems and clip gains that the guess
+ * does not know, so it is wrong by whatever they add, and a mix measured against it came out up
+ * to ten decibels louder than the guess took it to be. Starting too quiet is a smaller fault than
+ * starting too loud (the sound comes up to the measure within a ramp, and nothing clips), so the
+ * guess is not trusted further than this.
+ */
+export const ESTIMATE_MARGIN_DB = 10;
+
 /** What the tracker asks of the world. */
 export interface TrackerEffects {
   /** The sound is multiplied by `gain` from now on. */
@@ -154,8 +165,10 @@ export class LoudnessTracker {
       this.effects.show({ state: 'none' });
       return;
     }
-    const basis = this.known ?? this.estimated;
-    if (basis !== null) this.tell(normalizationGain(basis, target));
+    if (this.known !== null) this.tell(normalizationGain(this.known, target));
+    else if (this.estimated !== null) {
+      this.tell(normalizationGain(this.estimated, target) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
+    }
     // A measure of a mix that is the same as one known is no news: the line says Measuring… for
     // a project that has nothing better to say, and for a measure that is under way.
     if (this.underWay() || (this.busy && this.known === null)) {

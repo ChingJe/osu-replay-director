@@ -9,7 +9,7 @@ import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
 import { LoudnessCache } from '../src/studio/preview/loudness-cache.ts';
 import type { LoudnessMemory } from '../src/studio/preview/loudness-memory.ts';
 import type { LoudnessReading } from '../src/studio/preview/loudness-status.ts';
-import { LoudnessTracker } from '../src/studio/preview/loudness-tracker.ts';
+import { ESTIMATE_MARGIN_DB, LoudnessTracker } from '../src/studio/preview/loudness-tracker.ts';
 
 const M20: LoudnessMeasurement = { integratedLufs: -20, samplePeak: 0.1 };
 const M30: LoudnessMeasurement = { integratedLufs: -30, samplePeak: 0.1 };
@@ -295,9 +295,35 @@ describe('the gain', () => {
     const t = setUp();
     measure(t, 'K', 1);
     t.tracker.estimate({ integratedLufs: -18, samplePeak: 0.1 });
-    expect(t.tracker.gain).toBeCloseTo(gainFor({ integratedLufs: -18, samplePeak: 0.1 }, -14));
+    // The guess is of the song alone, so the sound starts below the gain it gives, never above.
+    const guessed = gainFor({ integratedLufs: -18, samplePeak: 0.1 }, -14);
+    expect(t.tracker.gain).toBeCloseTo(guessed * 10 ** (-ESTIMATE_MARGIN_DB / 20));
+    expect(t.tracker.gain).toBeLessThan(guessed);
     expect(t.last()).toEqual({ state: 'measuring', progress: null });
     t.tracker.answer(M30, 1);
+    expect(t.tracker.gain).toBeCloseTo(gainFor(M30, -14));
+  });
+
+  it('plays below what the finished measure gives while it is under way, when the mix is louder than the guess took it to be', () => {
+    const t = setUp();
+    measure(t, 'K', 1);
+    // The song alone is -24 LUFS; with the hit sounds and effects the mix measures 9.6 dB louder.
+    t.tracker.estimate({ integratedLufs: -24, samplePeak: 0.1 });
+    const finished = gainFor({ integratedLufs: -24 + 9.6, samplePeak: 0.1 }, -14);
+    expect(t.tracker.gain).toBeLessThan(finished);
+    t.tracker.answer({ integratedLufs: -24 + 9.6, samplePeak: 0.1 }, 1);
+    expect(t.tracker.gain).toBeCloseTo(finished);
+  });
+
+  it('keeps the gain of the measure it has while an edited mix is measured, and does not use the guess then', () => {
+    const t = setUp();
+    measure(t, 'K', 1);
+    t.tracker.answer(M20, 1);
+    t.tracker.estimate({ integratedLufs: -40, samplePeak: 0.1 });
+    const before = t.tracker.gain;
+    measure(t, 'K2', 2, project(['a']));
+    expect(t.tracker.gain).toBe(before);
+    t.tracker.answer(M30, 2);
     expect(t.tracker.gain).toBeCloseTo(gainFor(M30, -14));
   });
 

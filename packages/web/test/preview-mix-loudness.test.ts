@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { normalizationGain } from '../src/export/audio/loudness.ts';
 import type { LoudnessMeasurement } from '../src/export/audio/loudness.ts';
+import { ESTIMATE_MARGIN_DB } from '../src/studio/preview/loudness-tracker.ts';
 import { LoudnessCache } from '../src/studio/preview/loudness-cache.ts';
 import type { MixProject } from '../src/studio/preview/preview-mix.ts';
 import type { LoudnessMemory } from '../src/studio/preview/loudness-memory.ts';
@@ -275,7 +276,8 @@ describe('when the loudness is measured', () => {
     await until(() => decoding.waiting.size > 0);
     // The worker has the song and tells what it sounds like on its own.
     heard.estimate({ integratedLufs: -18, samplePeak: 0.1 });
-    expect(gains.at(-1)).toBeCloseTo(10 ** (4 / 20));
+    // Below the gain the song gives, by the margin the guess is not trusted beyond.
+    expect(gains.at(-1)).toBeCloseTo(10 ** ((4 - ESTIMATE_MARGIN_DB) / 20));
     expect(status.reading).toEqual({ state: 'measuring', progress: null });
     await decoded('song', 'hit');
     await refreshed;
