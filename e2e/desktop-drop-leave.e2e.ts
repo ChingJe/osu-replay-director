@@ -1,0 +1,96 @@
+// End-to-end check of leaving the studio right after files were dropped on it: pictures made at
+// test time (no real media, so it runs everywhere) are dropped on the monitor, and the studio is
+// left to the library at once, before the import has finished placing them. Nothing may fail
+// (no console error, no error notice), no placeholder may be left behind, and every picture the
+// project holds must be one the library holds too, so no clip is half placed.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { ElementClip } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { solidPng } from '../test-support/images.ts';
+import { centreOf, dragOver, letGo, pickUpFiles } from './drop-files.ts';
+import { invoke, launchApp, sleep } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { PANEL } from './media-panel.ts';
+import { savedProject } from './saved.ts';
+import { openAutoStudio } from './studio-elements.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let wide: string;
+let tall: string;
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  const dir = path.join(launched.tempDir, 'pictures');
+  await mkdir(dir, { recursive: true });
+  wide = path.join(dir, 'wide.png');
+  tall = path.join(dir, 'tall.png');
+  await writeFile(wide, solidPng(64, 32, [200, 60, 60, 255]));
+  await writeFile(tall, solidPng(32, 64, [60, 60, 200, 255]));
+  await openAutoStudio(launched);
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.click('[data-tab="media"]');
+}, 120_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** Drops the files at `paths` on the monitor's centre. */
+async function dropOnMonitor(paths: string[]): Promise<void> {
+  const point = await centreOf(page, '[data-studio="monitor"]');
+  await pickUpFiles(page, paths);
+  await dragOver(page, point);
+  await letGo(page, point);
+}
+
+/** Leaves the studio for the library, and opens the studio of the same play again. */
+async function leaveAndComeBack(): Promise<void> {
+  await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('.library-top');
+  // Whatever the import still did is done a moment later.
+  await sleep(2000);
+  expect(await page.locator('.toast--error').count()).toBe(0);
+  expect(launched.consoleErrors).toEqual([]);
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  if ((await page.locator('.playback[data-studio]').count()) === 0)
+    await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+  await page.waitForSelector('.playback-stage .preview-canvas', { state: 'attached' });
+  expect(await page.locator('.tl-pending, [data-studio="pending"] [data-pending]').count()).toBe(0);
+  await page.click('[data-tab="media"]');
+}
+
+/** Every picture that the open project's element clips use is one of the library's files. */
+async function expectNoHalfPlacedClip(): Promise<void> {
+  const library = new Set((await invoke(page, 'assets.list', {})).map((entry) => entry.sha256));
+  const clips = (await savedProject(page)).project.timeline.video
+    .flatMap((track) => track.clips)
+    .filter((clip): clip is ElementClip => clip.kind === 'element' && clip.options.file != null);
+  for (const clip of clips) expect(library.has(clip.options.file as string)).toBe(true);
+}
+
+describe('leaving the studio right after files were dropped', () => {
+  it('leaves cleanly after one picture was dropped on the monitor', async () => {
+    await dropOnMonitor([wide]);
+    await leaveAndComeBack();
+    await expectNoHalfPlacedClip();
+  }, 120_000);
+
+  it('leaves cleanly right after two pictures were confirmed in the import panel', async () => {
+    await dropOnMonitor([wide, tall]);
+    await page.waitForSelector(PANEL);
+    // Confirmed, and gone before the pictures are placed.
+    await page.click(`${PANEL} [data-action="confirm"]:not([disabled])`);
+    await leaveAndComeBack();
+    await expectNoHalfPlacedClip();
+  }, 120_000);
+
+  it('left no error behind', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
