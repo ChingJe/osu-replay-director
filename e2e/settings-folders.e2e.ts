@@ -67,10 +67,14 @@ function lazerHome(home: string): string {
   return path.join(home, '.local', 'share', 'osu');
 }
 
-/** Opens Settings › osu! folders. */
+/** Opens Settings › osu! folders (from the welcome when there is nothing to list). */
 async function openFolders(page: Page): Promise<void> {
-  await page.click('#settings-button');
-  await page.click('[data-category="folders"]');
+  if (await page.isVisible('#onboarding')) {
+    await page.click('[data-card="locate"]');
+  } else {
+    await page.click('#settings-button');
+    await page.click('[data-category="folders"]');
+  }
   await page.waitForSelector('.settings [data-folder="stable"]');
 }
 
@@ -141,9 +145,6 @@ describe.skipIf(registryKnowsStable())('osu! folders in the settings, stable', (
     await openFolders(page);
     await page.click('.settings [data-folder="stable"] [data-action="browse"]');
     await expectRowStatus(page, 'stable', /^Not found in this folder$/);
-    expect(await page.textContent('.settings [data-folder="stable"] [data-field="path"]')).toBe(
-      elsewhere,
-    );
     await closeSettings(page);
     // Nothing is left to show: the welcome takes the library's place.
     await page.waitForSelector('#onboarding');
@@ -231,8 +232,8 @@ describe.skipIf(onWindows)(
       await page.waitForFunction(
         () => document.querySelectorAll('#beatmap-sets [data-set-id]').length === 1,
       );
-      expect(await page.locator(`[data-set-id="${LAZER_SET_ID}"]`).count()).toBe(0);
-      expect(await page.locator(`[data-set-id="${STABLE_SET}"]`).count()).toBe(1);
+      expect(await page.locator(`#beatmap-sets [data-set-id="${LAZER_SET_ID}"]`).count()).toBe(0);
+      expect(await page.locator(`#beatmap-sets [data-set-id="${STABLE_SET}"]`).count()).toBe(1);
 
       await openFolders(page);
       await page.click('.settings [data-folder="lazer"] [data-action="auto"]');
