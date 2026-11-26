@@ -37,6 +37,12 @@ import type { SceneData } from '../src/scenes/scene-data.ts';
 const look = (manifest: StylePackManifest): 'arc' | 'block' | 'hairline' | 'arcade' =>
   manifest.id.slice(manifest.id.lastIndexOf('.') + 1) as 'arc';
 
+/**
+ * The px between the right edge of a cell's counts and the edge of the cell that its figures may
+ * not pass, by look (the room each look's cell leaves for its counts).
+ */
+const ROOM_INSET = { arc: 26, block: 18, hairline: 22, arcade: 24 } as const;
+
 const themeOf = (manifest: StylePackManifest) =>
   CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
 
@@ -512,12 +518,30 @@ describe('the results card', () => {
           cells[index]!.node.width - 12,
         );
       }
-      // Counts of up to three digits keep exactly the size the look draws them in.
-      const normal = cardFrame(manifest, ONLINE, {}, manifest.scene!.settle!, themeOf(manifest));
-      const base = manifest.id.endsWith('.hairline') ? 46 : 36;
-      expect(sizes(normal, 'counts-count'), manifest.id).toEqual([base, base, base, base]);
+      // Counts of up to three digits keep the size the look draws them in where they fit, and
+      // every count of one to seven characters fits the room beside its cell's edge.
+      const room = cells[0]!.node.width - ROOM_INSET[look(manifest)];
+      const countSizes = (count: number): number => {
+        const counts = { count300: count, count100: count, count50: count, countMiss: count };
+        const data = { ...ONLINE, play: { ...ONLINE.play, counts } };
+        const row = sizes(
+          cardFrame(manifest, data, {}, manifest.scene!.settle!, themeOf(manifest)),
+          'counts-count',
+        );
+        expect(new Set(row).size, manifest.id).toBe(1);
+        return row[0]!;
+      };
+      const base = countSizes(9);
+      for (const count of [9, 99, 999, 9_999, 99_999, 999_999, 9_999_999]) {
+        const label = `${manifest.id} ${count.toLocaleString('en-US')}`;
+        const size = countSizes(count);
+        const expected = Math.min(base, room / ems(count.toLocaleString('en-US')));
+        expect(size, label).toBeCloseTo(expected, 1);
+        expect(ems(count.toLocaleString('en-US')) * size, label).toBeLessThanOrEqual(room + 0.01);
+      }
       expect(wideSizes[0]!, manifest.id).toBeLessThan(base);
       // A typical score and combo are not changed either.
+      const normal = cardFrame(manifest, ONLINE, {}, manifest.scene!.settle!, themeOf(manifest));
       expect(sizes(normal, 'score'), manifest.id).toEqual([64]);
       expect(sizes(normal, 'combo'), manifest.id).toEqual([40]);
       const text = (id: string, nodes: FrameNode[]) => {

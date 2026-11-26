@@ -25,7 +25,10 @@ export interface FitSpec {
   readonly lengths: readonly string[];
   /** The texts stand one after the other in one line, with `chars` more characters besides them. */
   readonly line?: { readonly chars: number };
-  /** A text of up to this many characters is drawn at `size` whatever its width (a count of 999). */
+  /**
+   * A text of up to this many characters is drawn at `size` whatever its width (a count of 999),
+   * but never more characters than fit `room` at `size`, so that nothing it allows can overflow.
+   */
   readonly free?: number;
 }
 
@@ -52,7 +55,9 @@ export function fitSize(size: number, room: number, spec: FitSpec): string {
       ? ems(widest)
       : `(${spec.lengths.map(ems).join(' + ')} + ${num(spec.line.chars * digit)})`;
   const fit = `min(${num(size)}, ${num(room)} / ${width})`;
-  return spec.free === undefined ? fit : `(${widest} <= ${spec.free} ? ${num(size)} : ${fit})`;
+  if (spec.free === undefined) return fit;
+  const free = Math.min(spec.free, Math.floor(room / (digit * size)));
+  return `(${widest} <= ${free} ? ${num(size)} : ${fit})`;
 }
 
 /** The accent colour of the card (the pack's parameter). */

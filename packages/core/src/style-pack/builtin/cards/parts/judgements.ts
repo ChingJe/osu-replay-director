@@ -61,7 +61,8 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       x: typeof x === 'number' ? num(x) : x,
       y,
       align,
-      // A play of many judgements has counts of more digits than the cell was drawn for.
+      // A play of many judgements has counts of more digits than the cell was drawn for; up to
+      // three digits keep `size` where they fit the room.
       size: fitSize(size, room, { widths: figures, lengths: [longest], free: 3 }),
       weight: 900,
       colour,

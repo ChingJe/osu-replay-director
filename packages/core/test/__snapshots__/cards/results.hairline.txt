@@ -202,19 +202,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
 
 ## with the best scores, 400 (400 ms)
@@ -421,19 +421,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
 
 ## with the best scores, 800 (800 ms)
@@ -640,19 +640,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
 
 ## with the best scores, 1500 (1500 ms)
@@ -859,19 +859,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
 
 ## with the best scores, 1800 (1800 ms)
@@ -1091,19 +1091,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0.7
 
 ## with the best scores, 1925 (1925 ms)
@@ -1323,19 +1323,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0.9
 
 ## with the best scores, settle (2200 ms)
@@ -1555,19 +1555,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## with the best scores, exit (6800 ms)
@@ -1787,19 +1787,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## with the pictures, settled (2200 ms)
@@ -2020,19 +2020,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## failed, entering (900 ms)
@@ -2237,19 +2237,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84 opacity 0.18
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "27" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "27" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84 opacity 0
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
 
 ## failed, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -2453,19 +2453,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "301" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "301" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "31" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "31" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "6" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "6" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "14" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "14" numbers 39.39 w300 left/top #f2efe8
 
 ## Auto, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -2582,19 +2582,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## without the osu! API, settled (2200 ms)
@@ -2718,19 +2718,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## without the strain and the pp, settled (2200 ms)
@@ -2920,19 +2920,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
 
 ## first place of the best scores, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -3151,19 +3151,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## the hundredth place, inserting (1925 ms)
@@ -3372,19 +3372,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0.9
 
 ## the hundredth place, settled (2200 ms)
@@ -3593,19 +3593,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## failed with a place among the best, settled (2200 ms)
@@ -3824,19 +3824,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "301" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "301" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "31" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "31" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "6" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "6" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "14" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "14" numbers 39.39 w300 left/top #f2efe8
 
 ## Auto with the website data, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -3953,19 +3953,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## failed without the osu! API, settled (2200 ms)
@@ -4086,19 +4086,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "301" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "301" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "31" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "31" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "6" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "6" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "14" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "14" numbers 39.39 w300 left/top #f2efe8
 
 ## no place among the best, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -4303,19 +4303,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## nobody before in first place, settled (2200 ms)
@@ -4532,19 +4532,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## the website data without pp, settled (2200 ms)
@@ -4758,19 +4758,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
 
 ## a title with braces, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -4989,19 +4989,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## long names, settled (2200 ms)
@@ -5221,19 +5221,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## 32 mods, settled (2200 ms)
@@ -5400,19 +5400,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
 
 ## the best scores off, settled (2200 ms)
@@ -5532,19 +5532,19 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
 
 ## a custom accent, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -5763,17 +5763,17 @@ group#card 0,0 1920x1080
       group#counts 0,0 400x84
         group#counts-cell 0,0 100x84
           text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
-          text#counts-count 0,26 0x0 "912" numbers 46 w300 left/top #f2efe8
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 100,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
-          text#counts-count 16,26 0x0 "18" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 200,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
         group#counts-cell 300,0 100x84
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
-          text#counts-count 16,26 0x0 "0" numbers 46 w300 left/top #f2efe8
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
