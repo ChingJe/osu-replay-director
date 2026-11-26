@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PREVIEW_RATE, PreviewStream, SEAM_FRAMES } from '../src/studio/preview/preview-stream.ts';
+import {
+  NORM_RAMP_FRAMES,
+  PREVIEW_RATE,
+  PreviewStream,
+  SEAM_FRAMES,
+  limit,
+} from '../src/studio/preview/preview-stream.ts';
 import type { JoinMode } from '../src/studio/preview/preview-stream.ts';
 import { sine as sineWave } from '../../../test-support/pcm.ts';
 
@@ -261,15 +267,61 @@ describe('PreviewStream', () => {
     /** The level of the steady sine, read in a window. */
     const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
 
-    it('ramps to a new gain over 300 ms while playing, without a step', () => {
+    it('ramps to a new gain over one short ramp while playing, without a step', () => {
       const { stream } = steady(40_000);
       stream.setNormalization(0.5);
       const ramp = play(stream, 20_000);
       expect(steepest(ramp)).toBeLessThan(NATURAL_STEP);
-      // Still on the way a fifth of a second in, and there by 300 ms.
-      expect(level(ramp.subarray(9_000, 9_480))).toBeGreaterThan(0.3);
-      expect(level(ramp.subarray(9_000, 9_480))).toBeLessThan(0.5);
-      expect(level(ramp.subarray(15_000, 15_480))).toBeCloseTo(0.25, 2);
+      // Half way along the ramp it is half way between the two gains, and there at its end.
+      const half = NORM_RAMP_FRAMES / 2;
+      expect(level(ramp.subarray(half - 240, half + 240))).toBeGreaterThan(0.3);
+      expect(level(ramp.subarray(half - 240, half + 240))).toBeLessThan(0.45);
+      expect(level(ramp.subarray(NORM_RAMP_FRAMES + 500, NORM_RAMP_FRAMES + 980))).toBeCloseTo(
+        0.25,
+        2,
+      );
+      // The ramp is short: between 50 and 150 ms.
+      expect(NORM_RAMP_FRAMES).toBeGreaterThanOrEqual(PREVIEW_RATE * 0.05);
+      expect(NORM_RAMP_FRAMES).toBeLessThanOrEqual(PREVIEW_RATE * 0.15);
+    });
+
+    it('holds a gain that is for the sound of a later mixing until that sound is heard, then ramps to it', () => {
+      const stream = new PreviewStream();
+      stream.push(chunk(1000, sine(1000, 40_000, 440, 0.2), 'append', 1));
+      stream.setPlaying(true);
+      play(stream, SEAM_FRAMES * 4);
+      stream.setNormalization(2);
+      play(stream, NORM_RAMP_FRAMES + 100);
+      // The edit's sound (a louder one) is written from 2000 frames ahead; its gain is waited for.
+      const at = 1000 + SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100 + 2000;
+      stream.push(chunk(at, sine(at, 20_000, 440, 0.8), 'splice', 2));
+      stream.setNormalization(0.5, 2);
+      const before = play(stream, 1500);
+      // Still the old sound at the old gain: not turned down for a sound that has not come.
+      expect(level(before)).toBeCloseTo(0.4, 1);
+      const through = play(stream, 2000 + SEAM_FRAMES * 3);
+      // The sound is four times louder, the gain a quarter of what it was: at the join the two
+      // change together, so the sound never gets near the 1.6 that the old gain would give it.
+      expect(level(through)).toBeLessThan(0.8);
+      expect(level(through.subarray(through.length - 480))).toBeCloseTo(0.4, 1);
+    });
+
+    it('takes a gain that waits for a sound that never plays after a second', () => {
+      const { stream } = steady(120_000);
+      stream.setNormalization(0.5, 99);
+      expect(level(play(stream, PREVIEW_RATE / 2))).toBeCloseTo(0.5, 1);
+      play(stream, PREVIEW_RATE / 2 + 100);
+      expect(level(play(stream, NORM_RAMP_FRAMES + 2000).subarray(NORM_RAMP_FRAMES))).toBeCloseTo(
+        0.25,
+        2,
+      );
+    });
+
+    it('applies a gain for the mixing already heard at once, as a gain with none does', () => {
+      const { stream } = steady(40_000);
+      stream.setNormalization(0.5, 1);
+      const ramp = play(stream, NORM_RAMP_FRAMES + 1000);
+      expect(level(ramp.subarray(NORM_RAMP_FRAMES + 500))).toBeCloseTo(0.25, 2);
     });
 
     it('takes the gain at once while nothing is heard, so that playing starts at the right level', () => {
@@ -281,5 +333,38 @@ describe('PreviewStream', () => {
       const heard = play(stream, SEAM_FRAMES * 3);
       expect(level(heard.subarray(SEAM_FRAMES * 2))).toBeCloseTo(0.25, 2);
     });
+  });
+
+  describe('the output limiter', () => {
+    it('leaves a sound that is at or below -1 dBFS as it is, sample for sample', () => {
+      const ceiling = 10 ** (-1 / 20);
+      for (const x of [0, 0.1, -0.5, ceiling, -ceiling, 0.7071]) expect(limit(x)).toBe(x);
+    });
+
+    it('never lets a sound reach full scale, however loud, and keeps its sign and order', () => {
+      let before = 0.89;
+      for (const x of [0.9, 1, 1.5, 4, 40, 1000]) {
+        expect(limit(x)).toBeLessThanOrEqual(1);
+        expect(limit(-x)).toBe(-limit(x));
+        expect(limit(x)).toBeGreaterThanOrEqual(before);
+        before = limit(x);
+      }
+      expect(limit(1)).toBeGreaterThan(limit(0.9));
+    });
+
+    it('keeps the output of the stream below full scale when the gain takes the sound over it', () => {
+      const stream = new PreviewStream();
+      stream.push(chunk(0, sine(0, 20_000, 440, 0.9), 'append'));
+      stream.setNormalization(1.3);
+      stream.setPlaying(true);
+      const heard = play(stream, 10_000);
+      expect(level(heard)).toBeLessThanOrEqual(1);
+      expect(level(heard.subarray(5000))).toBeGreaterThan(0.95);
+      expect(level(heard.subarray(5000))).toBeLessThan(1);
+      // It bends smoothly, without a corner: no step beyond what the sine makes by itself, scaled.
+      expect(steepest(heard)).toBeLessThan(NATURAL_STEP * (0.9 / 0.5) * 1.3);
+    });
+
+    const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
   });
 });

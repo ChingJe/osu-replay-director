@@ -118,8 +118,12 @@ export interface Tick {
 export type ToStream =
   | ({ readonly type: 'chunk'; readonly seq: number } & Chunk)
   | { readonly type: 'end' }
-  /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped). */
-  | { readonly type: 'gain'; readonly gain: number };
+  /**
+   * The loudness normalisation's gain: the sound is multiplied by it from now on (ramped), once
+   * the sound of the mixing `gen` (the worker's latest when it took the gain; null: none yet) is
+   * heard, so that a gain that follows an edit meets the edited sound.
+   */
+  | { readonly type: 'gain'; readonly gain: number; readonly gen: number | null };
 
 /** What the worker tells the page. */
 export type ToPage =
