@@ -6,12 +6,12 @@
 // back. An audio clock that stands still while playing pauses with a warning.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Page } from 'playwright';
+import type { ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { playbackSnapshot, waitForPlayback } from './player.ts';
+import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 
 /** What the test adds to the page's window to reach and steer its audio context. */
@@ -19,6 +19,8 @@ interface AudioTestHooks {
   testAudioContext: AudioContext;
   testAudioLost: number;
   testAudioFrozenAt: number | null;
+  /** The looping sound sources that started and have neither been stopped nor ended. */
+  testLoopingSources: Set<AudioBufferSourceNode>;
 }
 
 /**
@@ -52,6 +54,21 @@ beforeAll(async () => {
     )!.get!;
     reachable.testAudioLost = 0;
     reachable.testAudioFrozenAt = null;
+    // Which looping sounds (the slider's slide, the spinner's spin) are sounding at the moment.
+    const looping = new Set<AudioBufferSourceNode>();
+    reachable.testLoopingSources = looping;
+    const { start, stop } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) {
+        looping.add(this);
+        this.addEventListener('ended', () => looping.delete(this));
+      }
+      return start.apply(this, args);
+    };
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      looping.delete(this);
+      return stop.apply(this, args);
+    };
     window.AudioContext = class extends Original {
       constructor(options?: AudioContextOptions) {
         super(options);
@@ -81,6 +98,25 @@ async function leaveWindowAndComeBack(): Promise<void> {
   await page.evaluate(() => {
     window.dispatchEvent(new Event('blur'));
     window.dispatchEvent(new Event('focus'));
+  });
+}
+
+/** Hides the app's window, as minimizing it does for the page. */
+async function hideWindow(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+}
+
+/** Shows the app's window again, without taking the focus where the tests must not. */
+async function showWindow(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0]!;
+    // Windows tests keep the windows from taking the focus of the person at the machine.
+    if (process.env.ORD_TEST_BACKGROUND_WINDOWS === '1') {
+      window.showInactive();
+    } else {
+      window.show();
+      window.focus();
+    }
   });
 }
 
@@ -141,9 +177,32 @@ describe('playing again after leaving the window', () => {
     await pause();
   });
 
+  it('pauses a playing playback when the window is hidden, and no sound keeps looping', async () => {
+    const { app } = launched;
+    const start = (await playbackSnapshot(page))!;
+    // Just before the spinner (the slider and the spinner both loop a sound while they are on).
+    await clickTimeline(page, 4300, start.range);
+    await page.keyboard.press('Space');
+    await page.waitForFunction(
+      () => (window as unknown as AudioTestHooks).testLoopingSources.size > 0,
+      undefined,
+      { timeout: 20_000, polling: 'raf' },
+    );
+    expect((await playbackSnapshot(page))!.playing).toBe(true);
+    await hideWindow(app);
+    await waitForPlayback(page, (state) => !state.playing, 20_000);
+    expect(
+      await page.evaluate(() => (window as unknown as AudioTestHooks).testLoopingSources.size),
+    ).toBe(0);
+    await showWindow(app);
+    await page.waitForFunction(() => document.visibilityState === 'visible');
+    // Still paused where it was left: the playback waits for the person.
+    expect((await playbackSnapshot(page))!.playing).toBe(false);
+  });
+
   it('plays at once with Space after the window was hidden and the audio clock lost time', async () => {
     const { app } = launched;
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.hide());
+    await hideWindow(app);
     // The audio clock cannot lose more time than passed, so the window stays hidden longer than
     // the 3 s that the clock is held back below.
     await page.waitForTimeout(HIDDEN_MS);
@@ -152,16 +211,7 @@ describe('playing again after leaving the window', () => {
     await page.evaluate(() => {
       (window as unknown as AudioTestHooks).testAudioLost += 3;
     });
-    await app.evaluate(({ BrowserWindow }) => {
-      const window = BrowserWindow.getAllWindows()[0]!;
-      // Windows tests keep the windows from taking the focus of the person at the machine.
-      if (process.env.ORD_TEST_BACKGROUND_WINDOWS === '1') {
-        window.showInactive();
-      } else {
-        window.show();
-        window.focus();
-      }
-    });
+    await showWindow(app);
     await page.waitForFunction(() => document.visibilityState === 'visible');
     const paused = (await playbackSnapshot(page))!;
     expect(paused.playing).toBe(false);
