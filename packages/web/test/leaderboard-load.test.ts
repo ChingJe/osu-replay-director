@@ -297,3 +297,39 @@ describe('SD and PF in a leaderboard with a mods filter', () => {
     expect(new Set(asked.map((list) => list.join(','))).size).toBe(1);
   });
 });
+
+describe('the scores below which more may exist', () => {
+  const fullBoard = (from: number, top: number): OsuScore[] =>
+    Array.from({ length: LEADERBOARD_SIZE }, (_, index) => score(from + index, top - index));
+
+  it('names the last score of a global leaderboard that came back full, none for a short one', async () => {
+    const full = fullBoard(1, 9000);
+    const parts = await load(bridgeOf({ '': full }).bridge);
+    expect(parts.leaderboardLimits.map((entry) => entry.user.userId)).toEqual([
+      full[LEADERBOARD_SIZE - 1]!.user.userId,
+    ]);
+    const short = await load(bridgeOf({ '': full.slice(0, 10) }).bridge);
+    expect(short.leaderboardLimits).toEqual([]);
+  });
+
+  it('names the last of each full request of a filter, and not that of a short one', async () => {
+    const dt = fullBoard(1, 9000);
+    const hd = fullBoard(1000, 8000);
+    const parts = await load(
+      bridgeOf({ DT: dt, NC: hd, DTHD: [score(5000, 100)] }).bridge,
+      custom('DT'),
+    );
+    const users = parts.leaderboardLimits.map((entry) => entry.user.userId);
+    expect(users).toContain(dt[LEADERBOARD_SIZE - 1]!.user.userId);
+    expect(users).toContain(hd[LEADERBOARD_SIZE - 1]!.user.userId);
+    expect(users).not.toContain(5000);
+  });
+
+  it('has none for a filter whose requests all came back short', async () => {
+    const parts = await load(
+      bridgeOf({ DT: [score(1, 900)], NC: [score(2, 800)] }).bridge,
+      custom('DT'),
+    );
+    expect(parts.leaderboardLimits).toEqual([]);
+  });
+});

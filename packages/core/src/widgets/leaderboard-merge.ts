@@ -24,6 +24,11 @@ export interface MergedLeaderboard {
    * for and some score has no total.
    */
   order: LeaderboardOrder;
+  /**
+   * The lowest score of every request that came back full (and of the merged list when it was cut
+   * to {@link LEADERBOARD_SIZE}): more scores may exist below each. Empty when none did.
+   */
+  limits: OsuScore[];
 }
 
 /**
@@ -42,6 +47,16 @@ export function rankingOrder(
 function keptByVariants(score: OsuScore, keep: VariantSwitches): boolean {
   const has = (acronym: string): boolean => score.mods.some((mod) => mod.acronym === acronym);
   return (keep.sd || !has('SD')) && (keep.pf || !has('PF'));
+}
+
+/**
+ * The lowest score of each of `boards` (each best first) that came back full, as the website
+ * gives at most {@link LEADERBOARD_SIZE} of a leaderboard: more may exist below it.
+ */
+export function fullBoardLimits(boards: readonly (readonly OsuScore[])[]): OsuScore[] {
+  return boards.flatMap((board) =>
+    board.length >= LEADERBOARD_SIZE ? [board[board.length - 1]!] : [],
+  );
 }
 
 /**
@@ -74,9 +89,9 @@ export function mergeLeaderboards(
     best.set(score.user.userId, { score, value });
   }
   // `Map` keeps the order the kept scores were met in and `sort` is stable: ties stay in it.
-  const scores = [...best.values()]
-    .sort((a, b) => b.value - a.value)
-    .slice(0, LEADERBOARD_SIZE)
-    .map((entry) => entry.score);
-  return { scores, order: ranked };
+  const sorted = [...best.values()].sort((a, b) => b.value - a.value);
+  const scores = sorted.slice(0, LEADERBOARD_SIZE).map((entry) => entry.score);
+  const limits = fullBoardLimits(boards);
+  if (sorted.length > LEADERBOARD_SIZE) limits.push(scores[scores.length - 1]!);
+  return { scores, order: ranked, limits };
 }

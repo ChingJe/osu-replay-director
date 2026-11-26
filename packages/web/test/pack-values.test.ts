@@ -324,7 +324,21 @@ describe('the values a style pack reads of a frame', () => {
       grade: 'S',
       'accuracy.text': '98.76',
       'grade.colour': { kind: 'colour', r: 0xd5, g: 0xdb, b: 0xe6 },
+      rank: 1,
+      'rank.text': '1',
     });
+    // The live row whose place is not known has no rank and a dash for its text.
+    const unknown = read(['leaderboard.rows', 'leaderboard.liveRank'], {
+      widgets: {
+        leaderboard: { rows: [{ ...row, rank: null, live: true }], liveRank: null },
+      } as unknown as WidgetFrame,
+      widgetSources: { clockRate: 1 } as unknown as WidgetSources,
+    });
+    expect((unknown.get('leaderboard.rows') as Record<string, Value>[])[0]).toMatchObject({
+      rank: null,
+      'rank.text': '-',
+    });
+    expect(unknown.get('leaderboard.liveRank')).toBeNull();
     const long = Array.from({ length: 150 }, () => row);
     const capped = read(['leaderboard.rows'], {
       widgets: { leaderboard: { rows: long, liveRank: 1 } } as unknown as WidgetFrame,

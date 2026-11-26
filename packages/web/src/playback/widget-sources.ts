@@ -214,6 +214,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
         query.mods,
         mods.map((mod) => mod.acronym),
       ),
+      online.leaderboardLimits,
     ),
     player: online.player,
     playerName: input.playerName,
@@ -257,6 +258,7 @@ function playText(
 interface LoadedBoard {
   scores: OsuScore[] | null;
   incomplete: boolean;
+  limits: OsuScore[];
   avatars: AvatarRef[];
 }
 
@@ -402,7 +404,7 @@ export class WidgetFeed {
   private async loadBoard(query: Readonly<LeaderboardQuery>): Promise<LoadedBoard> {
     const { ask, online, play } = this;
     if (ask === null || online === null || play === null) {
-      return { scores: null, incomplete: false, avatars: [] };
+      return { scores: null, incomplete: false, limits: [], avatars: [] };
     }
     const board = await loadLeaderboard(ask, online.beatmap, { ...play, query });
     const avatars = await loadAvatars(ask, { leaderboard: board.scores, player: online.player });
@@ -416,11 +418,12 @@ export class WidgetFeed {
       ...this.online,
       leaderboard: board.scores,
       leaderboardIncomplete: board.incomplete,
+      leaderboardLimits: board.limits,
       avatars: board.avatars,
     };
     this.sources = {
       ...this.sources,
-      leaderboard: leaderboardSource(board.scores, query.order, label),
+      leaderboard: leaderboardSource(board.scores, query.order, label, board.limits),
       avatars: board.avatars.map((avatar) => ({ ...avatar })),
     };
     this.tellIfIncomplete(query, board.incomplete);

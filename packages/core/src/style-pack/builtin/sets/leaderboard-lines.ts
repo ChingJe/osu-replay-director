@@ -46,7 +46,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
       },
       setText(tokens, {
         id: 'rank',
-        text: '{item.rank}',
+        text: '{item.rank.text}',
         x: shape.rank.x,
         y: row.height / 2,
         align: 'center',

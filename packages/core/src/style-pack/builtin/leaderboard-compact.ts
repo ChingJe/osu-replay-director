@@ -67,7 +67,7 @@ export const LEADERBOARD_COMPACT = builtinManifest({
             fill: 'var(--highlight)',
           },
           {
-            ...themeLabel({ id: 'rank', text: '{item.rank}', y: 'var(--middle)', size: 11 }),
+            ...themeLabel({ id: 'rank', text: '{item.rank.text}', y: 'var(--middle)', size: 11 }),
             x: ROW.padding,
           },
           {

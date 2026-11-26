@@ -44,6 +44,7 @@ function board(count = 8): Item[] {
   ].slice(0, count);
   return names.map((name, index) => ({
     rank: index + 1,
+    'rank.text': String(index + 1),
     name,
     avatar: null,
     pp: 702 - index * 21,

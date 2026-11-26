@@ -206,7 +206,7 @@ export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
-export { mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
+export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export { isLeaderboardFilterKey } from './style-pack/leaderboard-filter-options.ts';
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';

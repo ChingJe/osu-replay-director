@@ -137,7 +137,7 @@ export const LEADERBOARD_AVATAR = builtinManifest({
           {
             ...themeLabel({
               id: 'rank',
-              text: '{pad(item.rank, 2)}',
+              text: "{item.rank == null ? '-' : pad(item.rank, 2)}",
               y: 'var(--middle)',
               size: 12,
             }),

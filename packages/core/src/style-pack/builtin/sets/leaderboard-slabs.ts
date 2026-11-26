@@ -79,7 +79,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           },
           text({
             id: 'rank',
-            text: '{item.rank}',
+            text: '{item.rank.text}',
             x: rank.side / 2,
             y: rank.side / 2,
             align: 'center',

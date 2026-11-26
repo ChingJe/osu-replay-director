@@ -306,6 +306,12 @@ describe('the text the user adds', () => {
     ).toBe('FC');
     // The accuracy is written as the play's client writes it: 98.765% is 98.77 on stable.
     expect(liveTextValues({ ...state, client: 'stable' }).acc).toBe('98.77');
+    // A place that is not known (below every score the website gave) reads as a dash.
+    const unknown = {
+      ...widgets,
+      leaderboard: { rows: [], liveRank: null },
+    } as HudState['widgets'];
+    expect(liveTextValues({ ...state, widgets: unknown }).rank).toBe('-');
   });
 });
 

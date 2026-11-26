@@ -264,6 +264,7 @@ describe('a job’s online data', () => {
       beatmap: null,
       leaderboard: [RIVAL],
       leaderboardIncomplete: false,
+      leaderboardLimits: [],
       player: PLAYER,
       avatars: [],
     };
@@ -275,6 +276,7 @@ describe('a job’s online data', () => {
       beatmap: null,
       leaderboard: null,
       leaderboardIncomplete: false,
+      leaderboardLimits: [],
       player: null,
       topPlays: null,
       avatars: [],

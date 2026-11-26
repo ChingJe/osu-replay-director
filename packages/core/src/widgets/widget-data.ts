@@ -44,6 +44,13 @@ export interface LeaderboardSource {
    */
   scores: OsuScore[];
   /**
+   * The lowest score of every request behind `scores` that came back full, so that more scores
+   * may exist below it (the website gives at most `LEADERBOARD_SIZE` per request); empty when
+   * every request came back short. A play's place is known only above the highest of them: below
+   * that line unseen scores may rank above the play.
+   */
+  limits?: OsuScore[];
+  /**
    * `pp` (default): the player's live pp against the scores' pp, comparable between stable and
    * lazer scores. `score`: the live score against the scores of the play's own client: for a
    * stable play the `legacyTotalScore` (scores set only in lazer have none and are left out), for
@@ -124,8 +131,11 @@ export interface LiveValues {
 
 /** One row of the live leaderboard. */
 export interface LeaderboardRow {
-  /** 1-based, after the player's live row is placed. */
-  rank: number;
+  /**
+   * 1-based, after the player's live row is placed. null for the live row when its place is not
+   * known: it is below every score the website gave and more scores may rank above it.
+   */
+  rank: number | null;
   username: string;
   /** null for the live row of Auto. */
   userId: number | null;
@@ -184,7 +194,11 @@ export interface WidgetFrame {
   /** The play's grade so far (`F` once the engine marks the play failed). */
   grade: ReplayRank;
   /** null without a leaderboard. */
-  leaderboard: { rows: LeaderboardRow[]; liveRank: number } | null;
+  /**
+   * `liveRank` is null where the play's place is not known (below the scores the website gave of
+   * a leaderboard that has more).
+   */
+  leaderboard: { rows: LeaderboardRow[]; liveRank: number | null } | null;
 }
 
 /**

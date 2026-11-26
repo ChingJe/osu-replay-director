@@ -157,7 +157,7 @@ export const LEADERBOARD_CARD = builtinManifest({
           {
             ...themeLabel({
               id: 'detail',
-              text: '#{item.rank} · {item.accuracy.text}%',
+              text: "{item.rank == null ? '-' : '#' + item.rank.text} · {item.accuracy.text}%",
               y: `${MIDDLE} + 13`,
               size: 12,
             }),

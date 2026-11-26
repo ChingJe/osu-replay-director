@@ -221,9 +221,13 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
     },
   ),
   'progress.intro': general('boolean', 'True before the first object.'),
-  'leaderboard.liveRank': general('number', 'Rank of the play on the leaderboard right now.', {
-    need: ['online', 'performance'],
-  }),
+  'leaderboard.liveRank': general(
+    'number',
+    'Rank of the play on the leaderboard right now; no value where it is not known (below every score the website gave of a leaderboard that has more).',
+    {
+      need: ['online', 'performance'],
+    },
+  ),
   // How the leaderboards rank the play, `pp` or `score` (every leaderboard follows the first
   // one's setting); no value without a leaderboard.
   'leaderboard.order': general(
@@ -488,7 +492,11 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     ),
   }),
   'leaderboard.rows': fields({
-    rank: field('number', 'Place of the row, from 1.'),
+    rank: field(
+      'number',
+      'Place of the row, from 1; no value for the live row where its place is not known.',
+    ),
+    'rank.text': field('text', 'The place as text, `-` where it is not known.'),
     name: field('text', 'Player’s name.'),
     avatar: field('image', 'Player’s avatar; no value without one.'),
     pp: field('number', 'pp of the score; no value for the live row of Auto.', 'pp'),

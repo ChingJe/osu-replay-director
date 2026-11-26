@@ -69,7 +69,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `k2.pressed` | `boolean` | - | `keys` | True while the second key is down. |
 | `kiai` | `boolean` | - | - | True while the timing point in effect has kiai time on. |
 | `leaderboard.filter` | `text` | - | `online`, `performance` | The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard. |
-| `leaderboard.liveRank` | `number` | - | `online`, `performance` | Rank of the play on the leaderboard right now. |
+| `leaderboard.liveRank` | `number` | - | `online`, `performance` | Rank of the play on the leaderboard right now; no value where it is not known (below every score the website gave of a leaderboard that has more). |
 | `leaderboard.order` | `text` | - | `online`, `performance` | How the leaderboard ranks: `pp` or `score`; no value without a leaderboard. |
 | `play.modList` | `list` | - | - | The mods of the play, one item each. |
 | `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
@@ -170,7 +170,8 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
-| `rank` | `number` | - | Place of the row, from 1. |
+| `rank` | `number` | - | Place of the row, from 1; no value for the live row where its place is not known. |
+| `rank.text` | `text` | - | The place as text, `-` where it is not known. |
 | `name` | `text` | - | Player’s name. |
 | `avatar` | `image` | - | Player’s avatar; no value without one. |
 | `pp` | `number` | pp | pp of the score; no value for the live row of Auto. |

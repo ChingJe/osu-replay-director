@@ -463,6 +463,7 @@ describe('the leaderboard', () => {
         'leaderboard.rows': [
           {
             rank: 1,
+            'rank.text': '1',
             name: 'Player',
             avatar: null,
             pp: 515.4,

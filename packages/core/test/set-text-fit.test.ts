@@ -79,6 +79,7 @@ describe('the leaderboard rows of a set with lines', () => {
           'leaderboard.rows': [
             {
               rank: 1,
+              'rank.text': '1',
               name: 'Alder',
               avatar: null,
               pp: 702,
@@ -120,6 +121,7 @@ describe('the leaderboard rows of a set with slabs', () => {
           'leaderboard.rows': [
             {
               rank: 1,
+              'rank.text': '1',
               name: 'Alder',
               avatar: null,
               pp: 702,

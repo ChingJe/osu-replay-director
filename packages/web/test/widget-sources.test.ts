@@ -148,6 +148,7 @@ const NO_PARTS: OnlineParts = {
   beatmap: null,
   leaderboard: null,
   leaderboardIncomplete: false,
+  leaderboardLimits: [],
   player: null,
   avatars: [],
 };
@@ -500,6 +501,7 @@ describe('the profile pictures of the widgets’ sources', () => {
       beatmap: { ...ONLINE_BEATMAP, beatmapsetId: 7 },
       leaderboard: board(3).scores,
       leaderboardIncomplete: false,
+      leaderboardLimits: [],
       player: { ...USER, avatarUrl: picture(7) },
       avatars: [{ userId: 100, sha256: hash(1) }],
     };
@@ -509,7 +511,12 @@ describe('the profile pictures of the widgets’ sources', () => {
     );
     expect(sources.avatars).toEqual(given.avatars);
     expect(sources.avatars).not.toBe(given.avatars);
-    expect(sources.leaderboard).toEqual({ scores: given.leaderboard, order: 'score', filter: '' });
+    expect(sources.leaderboard).toEqual({
+      scores: given.leaderboard,
+      limits: [],
+      order: 'score',
+      filter: '',
+    });
     expect(sources.player).toBe(given.player);
     expect(sources.playText?.beatmap_url).toBe('https://osu.ppy.sh/beatmapsets/7#osu/42');
     expect(channels().filter((channel) => channel.startsWith('osuApi.'))).toEqual([]);

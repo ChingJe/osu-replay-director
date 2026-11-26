@@ -42,6 +42,11 @@ export interface ExportOnline {
    * should; the export tells the user.
    */
   leaderboardIncomplete: boolean;
+  /**
+   * The lowest score of every request behind the leaderboard that came back full: below the
+   * highest of them the live place of a play is not known (`LeaderboardSource.limits`).
+   */
+  leaderboardLimits: OsuScore[];
   /** The player's profile; null for Auto, without the API, or when not found. */
   player: OsuUser | null;
   /**
@@ -295,6 +300,7 @@ export function checkExportOnline(value: unknown, path: string): void {
     'beatmap',
     'leaderboard',
     'leaderboardIncomplete',
+    'leaderboardLimits',
     'player',
     'topPlays',
     'avatars',
@@ -305,6 +311,7 @@ export function checkExportOnline(value: unknown, path: string): void {
     nullable(fields.leaderboard, (scores) => checkScores(scores, `${path}.leaderboard`)) ?? [],
   );
   boolean(fields.leaderboardIncomplete, `${path}.leaderboardIncomplete`);
+  checkScores(fields.leaderboardLimits, `${path}.leaderboardLimits`);
   const player = nullable(fields.player, (user) => checkUser(user, `${path}.player`));
   if (player !== null) players.add(player);
   nullable(fields.topPlays, (scores) => checkScores(scores, `${path}.topPlays`));

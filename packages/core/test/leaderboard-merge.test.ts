@@ -5,7 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import type { OsuScore } from '../src/api-osu.ts';
 import { LEADERBOARD_SIZE } from '../src/api-osu.ts';
-import { mergeLeaderboards, rankingOrder } from '../src/widgets/leaderboard-merge.ts';
+import {
+  fullBoardLimits,
+  mergeLeaderboards,
+  rankingOrder,
+} from '../src/widgets/leaderboard-merge.ts';
 
 interface Fake {
   user: number;
@@ -158,7 +162,11 @@ describe('mergeLeaderboards', () => {
   });
 
   it('is empty without boards or scores', () => {
-    expect(mergeLeaderboards([], 'score', 'lazer', ALL)).toEqual({ scores: [], order: 'score' });
+    expect(mergeLeaderboards([], 'score', 'lazer', ALL)).toEqual({
+      scores: [],
+      order: 'score',
+      limits: [],
+    });
     expect(mergeLeaderboards([[], []], 'pp', 'stable', ALL).scores).toEqual([]);
   });
 
@@ -209,5 +217,48 @@ describe('mergeLeaderboards with the SD and PF switches', () => {
   it('leaves out a player whose only score has SD', () => {
     const only = [[score({ user: 9, mods: ['SD'] }, 9)]];
     expect(mergeLeaderboards(only, 'score', 'lazer', { sd: false, pf: true }).scores).toEqual([]);
+  });
+});
+
+describe('mergeLeaderboards: where more scores may exist', () => {
+  const full = (from: number, total: (index: number) => number) =>
+    Array.from({ length: LEADERBOARD_SIZE }, (_, index) =>
+      score({ user: from + index, total: total(index) }, from + index),
+    );
+
+  it('has no limit when every request came back short', () => {
+    const short = Array.from({ length: LEADERBOARD_SIZE - 1 }, (_, i) =>
+      score({ user: i + 1, total: 1000 - i }),
+    );
+    expect(mergeLeaderboards([short, short.slice(0, 5)], 'score', 'lazer', ALL).limits).toEqual([]);
+    expect(fullBoardLimits([short])).toEqual([]);
+  });
+
+  it('names the last score of each request that came back full, and only those', () => {
+    const a = full(1, (i) => 900_000 - i);
+    const b = full(1000, (i) => 800_000 - i);
+    const short = [score({ user: 5000, total: 100 }, 5000)];
+    const merged = mergeLeaderboards([a, short, b], 'score', 'lazer', ALL);
+    expect(merged.limits.map((entry) => entry.scoreId)).toContain(a.at(-1)!.scoreId);
+    expect(merged.limits.map((entry) => entry.scoreId)).toContain(b.at(-1)!.scoreId);
+    expect(merged.limits.map((entry) => entry.scoreId)).not.toContain(5000);
+  });
+
+  it('also names the last kept score when the merged list was cut to fifty', () => {
+    const a = full(1, (i) => 900_000 - i);
+    const b = full(1000, (i) => 899_999 - i);
+    const merged = mergeLeaderboards([a, b], 'score', 'lazer', ALL);
+    expect(merged.scores).toHaveLength(LEADERBOARD_SIZE);
+    expect(merged.limits.map((entry) => entry.scoreId)).toContain(merged.scores.at(-1)!.scoreId);
+  });
+
+  it('names the last of a full request even when its player is dropped from the merge', () => {
+    const a = full(1, (i) => 900_000 - i);
+    const last = a.at(-1)!;
+    // The same player has a better score in the other request: the last of `a` is not kept.
+    const b = [score({ user: last.user.userId, total: 950_000 }, 7777)];
+    const merged = mergeLeaderboards([a, b], 'score', 'lazer', ALL);
+    expect(merged.scores.map((entry) => entry.scoreId)).not.toContain(last.scoreId);
+    expect(merged.limits.map((entry) => entry.scoreId)).toEqual([last.scoreId]);
   });
 });

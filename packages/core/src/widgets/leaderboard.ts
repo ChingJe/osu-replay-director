@@ -47,10 +47,13 @@ function websiteRow(score: OsuScore, value: number): LeaderboardRow {
 /** The website's rows sorted for one order and client; see `sortedWebsiteRows`. */
 interface SortedRows {
   readonly scores: readonly OsuScore[];
+  readonly limits: LeaderboardSource['limits'];
   readonly order: LeaderboardSource['order'];
   readonly stablePlay: boolean;
   /** Best first, ranks not set. */
   readonly rows: readonly LeaderboardRow[];
+  /** The place of a value is known only above this one; minus infinity when it always is. */
+  readonly floor: number;
 }
 
 const sortedCache = new WeakMap<LeaderboardSource, SortedRows>();
@@ -60,18 +63,16 @@ const sortedCache = new WeakMap<LeaderboardSource, SortedRows>();
  * They are fixed for a playback while `widgetFrameAt` asks for them every frame, so they are
  * built and sorted once per leaderboard, order and client.
  */
-function sortedWebsiteRows(
-  source: LeaderboardSource,
-  stablePlay: boolean,
-): readonly LeaderboardRow[] {
+function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): SortedRows {
   const cached = sortedCache.get(source);
   if (
     cached !== undefined &&
     cached.scores === source.scores &&
     cached.order === source.order &&
+    cached.limits === source.limits &&
     cached.stablePlay === stablePlay
   ) {
-    return cached.rows;
+    return cached;
   }
   const rows = source.scores.flatMap((score) => {
     const value = scoreValue(score, source.order, stablePlay);
@@ -79,8 +80,24 @@ function sortedWebsiteRows(
   });
   // A stable sort: equal values stay in the website's order.
   rows.sort((a, b) => b.score - a.score);
-  sortedCache.set(source, { scores: source.scores, order: source.order, stablePlay, rows });
-  return rows;
+  // A request that came back full may hold more scores below its last one, so the place of a
+  // value is known only above the highest of those lasts (a tie with it is not: an unseen score
+  // of the same value ranks above).
+  let floor = Number.NEGATIVE_INFINITY;
+  for (const last of source.limits ?? []) {
+    const value = scoreValue(last, source.order, stablePlay);
+    if (value !== null) floor = Math.max(floor, value);
+  }
+  const sorted: SortedRows = {
+    scores: source.scores,
+    limits: source.limits,
+    order: source.order,
+    stablePlay,
+    rows,
+    floor,
+  };
+  sortedCache.set(source, sorted);
+  return sorted;
 }
 
 /** How many of `rows` (best first) have a value equal to or higher than `value`. */
@@ -105,14 +122,26 @@ export function livePlace(
   sources: Pick<WidgetSources, 'client'>,
   value: number,
 ): number {
-  return placeOf(sortedWebsiteRows(source, sources.client === 'stable'), value);
+  return placeOf(sortedWebsiteRows(source, sources.client === 'stable').rows, value);
+}
+
+/** Whether the place of `value` among the website's scores is known; see `LeaderboardSource.limits`. */
+export function livePlaceKnown(
+  source: LeaderboardSource,
+  sources: Pick<WidgetSources, 'client'>,
+  value: number,
+): boolean {
+  return value > sortedWebsiteRows(source, sources.client === 'stable').floor;
 }
 
 /**
  * The rows of the leaderboard with the live row placed: the website's scores in the order's
  * value (best first; equal values keep the website's order), the live row above every score
  * lower than its own and below those equal or higher (a tie does not overtake). Ranks are
- * 1-based over all rows. The live row has `grade` (the play's, as the widget frame has it); its
+ * 1-based over all rows, except that the live row has none (and the scores below it keep the
+ * website's) where its place is not known: below every score of a leaderboard that came back
+ * full, more scores may rank above it (osu!lazer's gameplay leaderboard shows no place then
+ * either). The live row has `grade` (the play's, as the widget frame has it); its
  * misses are not known here and read 0. Every row returned is new; the website rows' `mods`
  * arrays are shared between frames.
  */
@@ -122,14 +151,15 @@ export function liveLeaderboard(
   live: LiveValues,
   pp: number | null,
   grade: ReplayRank,
-): { rows: LeaderboardRow[]; liveRank: number } {
-  const website = sortedWebsiteRows(source, sources.client === 'stable');
+): { rows: LeaderboardRow[]; liveRank: number | null } {
+  const { rows: website, floor } = sortedWebsiteRows(source, sources.client === 'stable');
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
   const index = placeOf(website, value);
+  const known = value > floor;
   const rows: LeaderboardRow[] = [];
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({
-    rank: index + 1,
+    rank: known ? index + 1 : null,
     username: sources.playerName,
     userId: sources.player?.userId ?? null,
     pp,
@@ -141,6 +171,7 @@ export function liveLeaderboard(
     grade,
     live: true,
   });
-  for (let i = index; i < website.length; i++) rows.push({ ...website[i]!, rank: i + 2 });
-  return { rows, liveRank: index + 1 };
+  for (let i = index; i < website.length; i++)
+    rows.push({ ...website[i]!, rank: known ? i + 2 : i + 1 });
+  return { rows, liveRank: known ? index + 1 : null };
 }

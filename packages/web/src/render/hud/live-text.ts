@@ -29,7 +29,10 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
     if (frame.stars !== null) values.stars = frame.stars.toFixed(2);
     if (frame.pp.current !== null) values.pp = String(Math.round(frame.pp.current));
     values.grade = gradeLetter(frame.grade);
-    if (frame.leaderboard !== null) values.rank = `#${frame.leaderboard.liveRank}`;
+    if (frame.leaderboard !== null) {
+      const rank = frame.leaderboard.liveRank;
+      values.rank = rank === null ? '-' : `#${rank}`;
+    }
   }
   return values;
 }

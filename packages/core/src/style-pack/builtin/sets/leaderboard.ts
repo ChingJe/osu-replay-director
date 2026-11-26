@@ -110,7 +110,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
       ...plates,
       cell(tokens, shape, {
         id: 'rank',
-        text: '{item.rank}',
+        text: '{item.rank.text}',
         x: rank.x,
         y: 'var(--rankY)',
         align: 'center',

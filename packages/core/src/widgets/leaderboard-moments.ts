@@ -9,7 +9,7 @@
 import type { PlayRecord } from '../hud/play-record.ts';
 import type { ValueEntry } from '../hud/value-record.ts';
 import { STYLE_PACK_LIMITS } from '../style-pack/limits.ts';
-import { livePlace } from './leaderboard.ts';
+import { livePlace, livePlaceKnown } from './leaderboard.ts';
 import { lastAtOrBefore } from './timed.ts';
 import { ppAt } from './widget-data.ts';
 import type { LiveValues, WidgetSources } from './widget-data.ts';
@@ -49,16 +49,20 @@ export function leaderboardMoments(
   if (sources.markedFailTime !== null) times.add(sources.markedFailTime);
   const moments: LeaderboardMoment[] = [];
   let place = -1;
+  let known = true;
   let highest = 0;
   let combos = 0;
   for (const time of [...times].sort((a, b) => a - b)) {
     const score = valueAt(record.scores, time, 0);
     const value = board.order === 'pp' ? (ppAt(sources, time) ?? 0) : score;
     const here = livePlace(board, sources, value);
-    if (here === place) continue;
+    const placeKnown = livePlaceKnown(board, sources, value);
+    // A row's rank shows only where its place is known, so crossing that line is a change too.
+    if (here === place && placeKnown === known) continue;
     // A bound on the work however the pp moves: the changes after it are not recorded.
     if (moments.length >= STYLE_PACK_LIMITS.historyStates) break;
     place = here;
+    known = placeKnown;
     // The highest combo so far: the combo track up to this time.
     while (combos < record.combos.length && record.combos[combos]!.time <= time) {
       highest = Math.max(highest, record.combos[combos]!.value);

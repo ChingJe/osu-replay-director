@@ -161,6 +161,26 @@ describe('the moments the live row changes its place', () => {
     }
   });
 
+  it('include the time the place becomes known, though the row stays where it is', () => {
+    // A full request's last score of 50 pp is not among the rows; the row passes it from 40 to 55
+    // without passing a row (the lowest is 60), so its rank turns from unknown to known there.
+    const limit = score('Echo', 50, 123);
+    const crossing = sources({
+      performance: {
+        ...sources().performance!,
+        points: [
+          { time: 1000, starRating: 1, pp: 40, fcPp: 120 },
+          { time: 2000, starRating: 1, pp: 55, fcPp: 120 },
+        ],
+      },
+      leaderboard: { scores: SCORES, limits: [limit], order: 'pp' },
+    });
+    expect(leaderboardMoments(crossing, RECORD).map((moment) => moment.time)).toEqual([
+      Number.NEGATIVE_INFINITY,
+      2000,
+    ]);
+  });
+
   it('are none without a leaderboard', () => {
     expect(leaderboardMoments(sources({ leaderboard: null }), RECORD)).toEqual([]);
   });

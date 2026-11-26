@@ -16,6 +16,7 @@ import {
   TOP_PLAYS_SIZE,
   isMd5Hex,
   leaderboardRequests,
+  fullBoardLimits,
   mergeLeaderboards,
   rankingOrder,
 } from '@ord/core';
@@ -107,6 +108,8 @@ export interface OnlineParts {
   leaderboard: OsuScore[] | null;
   /** Whether some requests of a filtered leaderboard failed, so that it lists less than it should. */
   leaderboardIncomplete: boolean;
+  /** The lowest score of every request that came back full; see `LeaderboardSource.limits`. */
+  leaderboardLimits: OsuScore[];
   player: OsuUser | null;
   avatars: AvatarRef[];
 }
@@ -116,6 +119,7 @@ export const NO_ONLINE: Readonly<ExportOnline> = Object.freeze({
   beatmap: null,
   leaderboard: null,
   leaderboardIncomplete: false,
+  leaderboardLimits: [],
   player: null,
   topPlays: null,
   avatars: [],
@@ -144,6 +148,7 @@ export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<
     beatmap,
     leaderboard: board.scores,
     leaderboardIncomplete: board.incomplete,
+    leaderboardLimits: board.limits,
     player,
     avatars: [],
   };
@@ -155,6 +160,8 @@ export interface LoadedLeaderboard {
   scores: OsuScore[] | null;
   /** Some (or all) requests of a filtered leaderboard failed: it lists less than it should. */
   incomplete: boolean;
+  /** The lowest score of every request that came back full; see `LeaderboardSource.limits`. */
+  limits: OsuScore[];
 }
 
 /**
@@ -167,7 +174,8 @@ export async function loadLeaderboard(
   online: OsuBeatmap | null,
   play: LeaderboardAsk,
 ): Promise<LoadedLeaderboard> {
-  if (online === null || !hasLeaderboard(online.status)) return { scores: null, incomplete: false };
+  if (online === null || !hasLeaderboard(online.status))
+    return { scores: null, incomplete: false, limits: [] };
   const query = play.query ?? DEFAULT_LEADERBOARD_QUERY;
   const request = (mods: string[]) => ({
     beatmapId: online.beatmapId,
@@ -176,11 +184,12 @@ export async function loadLeaderboard(
   });
   if (query.mods.mode === 'global') {
     const board = await ask('osuApi.leaderboard', request([]));
-    return { scores: board?.scores ?? null, incomplete: false };
+    const scores = board?.scores ?? null;
+    return { scores, incomplete: false, limits: scores === null ? [] : fullBoardLimits([scores]) };
   }
   const requests = leaderboardRequests(query.mods, play.replayMods);
   // A custom filter without a combination lists nothing: no request to send.
-  if (requests.length === 0) return { scores: [], incomplete: false };
+  if (requests.length === 0) return { scores: [], incomplete: false, limits: [] };
   const boards: (readonly OsuScore[] | null)[] = [];
   // What the API client kept first: it answers at once, whatever the limit has left.
   for (const mods of requests) {
@@ -198,9 +207,9 @@ export async function loadLeaderboard(
       `The leaderboard is incomplete: ${requests.length - answered.length} of ${requests.length} requests failed.`,
     );
   }
-  if (answered.length === 0) return { scores: null, incomplete };
+  if (answered.length === 0) return { scores: null, incomplete, limits: [] };
   const merged = mergeLeaderboards(answered, query.order, play.client, query.mods);
-  return { scores: merged.scores, incomplete };
+  return { scores: merged.scores, incomplete, limits: merged.limits };
 }
 
 /**
@@ -212,12 +221,13 @@ export function leaderboardSource(
   scores: readonly OsuScore[] | null,
   order: LeaderboardOrder,
   filter = '',
+  limits: readonly OsuScore[] = [],
 ): LeaderboardSource | null {
   if (scores === null) return null;
   const ranked = rankingOrder(scores, order);
   if (ranked !== order)
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');
-  return { scores: [...scores], order: ranked, filter };
+  return { scores: [...scores], limits: [...limits], order: ranked, filter };
 }
 
 /**

@@ -316,6 +316,7 @@ export async function fakeOnlineOf(
     beatmap,
     leaderboard: board?.scores ?? null,
     leaderboardIncomplete: false,
+    leaderboardLimits: [],
     player,
     topPlays,
     avatars: [],

@@ -35,6 +35,7 @@ export function leaderboardRowItems(
 ): Item[] {
   return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => ({
     rank: row.rank,
+    'rank.text': row.rank === null ? '-' : String(row.rank),
     name: row.username,
     avatar: avatarRef(sources, row.userId),
     pp: row.pp,

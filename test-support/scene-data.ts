@@ -113,6 +113,7 @@ export function sampleOnline(): ExportOnline {
     beatmap: scene.beatmap.online,
     leaderboard: [rival, sampleScore(650, { beatmapId: 9001 })],
     leaderboardIncomplete: false,
+    leaderboardLimits: [],
     player: SAMPLE_USER,
     topPlays: TOP_PLAYS,
     avatars: [
@@ -128,6 +129,7 @@ export const EMPTY_ONLINE: ExportOnline = Object.freeze({
   beatmap: null,
   leaderboard: null,
   leaderboardIncomplete: false,
+  leaderboardLimits: [],
   player: null,
   topPlays: null,
   avatars: [],
