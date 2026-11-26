@@ -17,6 +17,12 @@ import type { LaunchedApp } from './launch.ts';
 
 const onWindows = process.platform === 'win32';
 
+/** The registry keys automatic detection reads, where stable's file types are registered. */
+const REGISTRY_KEYS = [
+  'HKEY_CLASSES_ROOT\\osu!\\shell\\open\\command',
+  'HKEY_CLASSES_ROOT\\osustable.File.osz\\Shell\\Open\\Command',
+];
+
 const STABLE_SET = `stable:${STABLE_FOLDER}`;
 const LAZER_SET_ID = `lazer:${LAZER_SET}`;
 
@@ -27,14 +33,14 @@ const LAZER_SET_ID = `lazer:${LAZER_SET}`;
  */
 function registryKnowsStable(): boolean {
   if (!onWindows) return false;
-  try {
-    execFileSync('reg.exe', ['query', 'HKEY_CLASSES_ROOT\\osu!\\shell\\open\\command', '/ve'], {
-      stdio: 'ignore',
-    });
-    return true;
-  } catch {
-    return false;
-  }
+  return REGISTRY_KEYS.some((key) => {
+    try {
+      execFileSync('reg.exe', ['query', key, '/ve'], { stdio: 'ignore' });
+      return true;
+    } catch {
+      return false;
+    }
+  });
 }
 
 /**
@@ -99,23 +105,35 @@ async function setCount(page: Page): Promise<number> {
   return page.locator('#beatmap-sets [data-set-id]').count();
 }
 
-describe.skipIf(registryKnowsStable())('osu! folders in the settings, stable', () => {
+describe('osu! folders in the settings, stable', () => {
   let launched: LaunchedApp;
   let page: Page;
-  let home: string;
+  let stableRoot: string;
   let elsewhere: string;
   let before: Record<string, string>;
 
   beforeAll(async () => {
     launched = await launchApp(
       async ({ tempDir }) => {
-        home = path.join(tempDir, 'home');
-        await makePlayableStable(stableHome(home));
+        const home = path.join(tempDir, 'home');
+        stableRoot = stableHome(home);
+        await makePlayableStable(stableRoot);
         // A folder that exists but is no osu! installation.
         elsewhere = path.join(tempDir, 'documents');
         await mkdir(elsewhere, { recursive: true });
         await writeFile(path.join(elsewhere, 'notes.txt'), 'not osu!');
-        before = await snapshotTree(stableHome(home));
+        before = await snapshotTree(stableRoot);
+        // Starts on the synthetic folder as a person's chosen one, so that nothing looks for the
+        // machine's own installation (on Windows the registry could name one).
+        await mkdir(path.join(tempDir, 'user-data'), { recursive: true });
+        await writeFile(
+          path.join(tempDir, 'user-data', 'local-sources.json'),
+          JSON.stringify({
+            version: 1,
+            stable: { mode: 'manual', path: stableRoot },
+            lazer: { mode: 'auto' },
+          }),
+        );
       },
       ({ tempDir }) => accountEnvironment(path.join(tempDir, 'home'), ''),
     );
@@ -127,23 +145,25 @@ describe.skipIf(registryKnowsStable())('osu! folders in the settings, stable', (
     await launched?.close();
   });
 
-  it('finds the installation in the usual place', async () => {
+  /** Browse… in the stable row, answered with `folder`. */
+  async function browseTo(folder: string): Promise<void> {
+    await answerImportDialog(launched.app, [folder]);
+    await openFolders(page);
+    await page.click('.settings [data-folder="stable"] [data-action="browse"]');
+  }
+
+  it('reads the folder that was chosen', async () => {
     await page.waitForSelector(`[data-set-id="${STABLE_SET}"]`, { timeout: 60_000 });
     await openFolders(page);
-    await expectRowStatus(page, 'stable', /^Detected · 1 beatmap set/);
+    await expectRowStatus(page, 'stable', /^Chosen folder · 1 beatmap set/);
     expect(await page.textContent('.settings [data-folder="stable"] [data-field="path"]')).toBe(
-      stableHome(home),
+      stableRoot,
     );
-    expect(
-      await page.locator('.settings [data-folder="stable"] [data-action="auto"]').count(),
-    ).toBe(0);
     await closeSettings(page);
   });
 
   it('shows Not found and drops the sets after Browse… to a folder that is not osu!', async () => {
-    await answerImportDialog(launched.app, [elsewhere]);
-    await openFolders(page);
-    await page.click('.settings [data-folder="stable"] [data-action="browse"]');
+    await browseTo(elsewhere);
     await expectRowStatus(page, 'stable', /^Not found in this folder$/);
     await closeSettings(page);
     // Nothing is left to show: the welcome takes the library's place.
@@ -151,16 +171,15 @@ describe.skipIf(registryKnowsStable())('osu! folders in the settings, stable', (
     expect(await setCount(page)).toBe(0);
   });
 
-  it('reads the installation again after Detect automatically', async () => {
-    await openFolders(page);
-    await page.click('.settings [data-folder="stable"] [data-action="auto"]');
-    await expectRowStatus(page, 'stable', /^Detected · 1 beatmap set/);
+  it('reads the installation again after Browse… to its folder', async () => {
+    await browseTo(stableRoot);
+    await expectRowStatus(page, 'stable', /^Chosen folder · 1 beatmap set/);
     await closeSettings(page);
     await page.waitForSelector(`#beatmap-sets [data-set-id="${STABLE_SET}"]`);
     expect(await setCount(page)).toBe(1);
   });
 
-  it('hides the sets with Don’t read and brings them back the same way', async () => {
+  it('hides the sets with Don’t read and brings them back with Browse…', async () => {
     await openFolders(page);
     await page.click('.settings [data-folder="stable"] [data-action="off"]');
     await expectRowStatus(page, 'stable', /^Off: not read/);
@@ -175,9 +194,8 @@ describe.skipIf(registryKnowsStable())('osu! folders in the settings, stable', (
     await page.waitForSelector('#onboarding');
     expect(await setCount(page)).toBe(0);
 
-    await openFolders(page);
-    await page.click('.settings [data-folder="stable"] [data-action="auto"]');
-    await expectRowStatus(page, 'stable', /^Detected · 1 beatmap set/);
+    await browseTo(stableRoot);
+    await expectRowStatus(page, 'stable', /^Chosen folder · 1 beatmap set/);
     await closeSettings(page);
     await page.waitForSelector(`#beatmap-sets [data-set-id="${STABLE_SET}"]`);
   });
@@ -190,8 +208,29 @@ describe.skipIf(registryKnowsStable())('osu! folders in the settings, stable', (
     expect(await setCount(page)).toBe(1);
   });
 
+  // Automatic detection asks the registry first on Windows, which a test cannot redirect: where
+  // osu! is installed it would read the machine's own installation, so the step is left out there.
+  it.skipIf(registryKnowsStable())(
+    'finds the installation in the usual place after Detect automatically',
+    async () => {
+      await browseTo(elsewhere);
+      await expectRowStatus(page, 'stable', /^Not found in this folder$/);
+      await page.click('.settings [data-folder="stable"] [data-action="auto"]');
+      await expectRowStatus(page, 'stable', /^Detected · 1 beatmap set/);
+      expect(await page.textContent('.settings [data-folder="stable"] [data-field="path"]')).toBe(
+        stableRoot,
+      );
+      expect(
+        await page.locator('.settings [data-folder="stable"] [data-action="auto"]').count(),
+      ).toBe(0);
+      await closeSettings(page);
+      await page.waitForSelector(`#beatmap-sets [data-set-id="${STABLE_SET}"]`);
+      expect(await setCount(page)).toBe(1);
+    },
+  );
+
   it('left the stable folder as it was', async () => {
-    expect(await snapshotTree(stableHome(home))).toEqual(before);
+    expect(await snapshotTree(stableRoot)).toEqual(before);
     expect(launched.consoleErrors).toEqual([]);
   });
 });

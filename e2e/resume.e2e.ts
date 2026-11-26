@@ -190,26 +190,22 @@ describe('playing again after leaving the window', () => {
     );
     expect((await playbackSnapshot(page))!.playing).toBe(true);
     await hideWindow(app);
-    // A virtual X display has no window manager, so hiding the window never reaches the page
-    // there; the page is then told what a hidden window tells it. Windows does it for real.
-    const emulate = process.platform !== 'win32';
-    if (emulate) {
-      await page.evaluate(() => {
-        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-        document.dispatchEvent(new Event('visibilitychange'));
-      });
-    }
+    // The test runs keep the page "visible" whatever happens to the window (a virtual X display has
+    // no window manager, and Windows test runs keep their windows from being treated as covered
+    // or minimized), so the page is told what a hidden window tells it.
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
     await waitForPlayback(page, (state) => !state.playing, 20_000);
     expect(
       await page.evaluate(() => (window as unknown as AudioTestHooks).testLoopingSources.size),
     ).toBe(0);
     await showWindow(app);
-    if (emulate) {
-      await page.evaluate(() => {
-        delete (document as { visibilityState?: unknown }).visibilityState;
-        document.dispatchEvent(new Event('visibilitychange'));
-      });
-    }
+    await page.evaluate(() => {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
     await page.waitForFunction(() => document.visibilityState === 'visible');
     // Still paused where it was left: the playback waits for the person.
     expect((await playbackSnapshot(page))!.playing).toBe(false);
