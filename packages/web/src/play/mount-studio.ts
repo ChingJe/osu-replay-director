@@ -4,8 +4,7 @@
  * makes for the play.
  */
 
-import { beatmapFacts, sceneFacts } from '@ord/core';
-import { beatmapTempo, lastObjectEnd } from '@ord/core';
+import { beatmapFacts, beatmapTempo, lastObjectEnd, sceneFacts } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import { beatmapSetFileUrlByName } from '../library/files.ts';

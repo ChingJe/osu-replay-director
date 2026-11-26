@@ -64,8 +64,8 @@ function sliderBreakProblems(
         event.objectIndex === mark.objectIndex &&
         event.time === mark.time &&
         !event.hit &&
-        // A missed tail keeps the combo in both clients (lazer's Strict mod, which breaks it, aside); a
-        // lazer play that does break on a tail is allowed here.
+        // A missed tail keeps the combo in both clients (lazer's Strict mod, which breaks it,
+        // aside); a lazer play that does break on a tail is allowed here.
         (!stable || event.kind !== 'tail'),
     );
     if (!missedPoint)

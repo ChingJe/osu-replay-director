@@ -1,8 +1,8 @@
 /**
  * The count of slider breaks of a play (`sliderBreaksUntilFail`), on plays of the real engine under
  * each client's rules: which missed part of a slider breaks the combo is the engine's (both
- * clients keep the combo through a missed tail; lazer's Strict mod breaks it), and the count only has to take
- * the engine's combo breaks that no missed object caused, up to the fail.
+ * clients keep the combo through a missed tail; lazer's Strict mod breaks it), and the count
+ * only has to take the engine's combo breaks that no missed object caused, up to the fail.
  */
 import { describe, expect, it } from 'vitest';
 import { comboBreaksOf, sliderBreaksUntilFail } from '../src/game/combo-breaks.ts';
@@ -15,7 +15,10 @@ import { frame as lazerFrame, lazerGame } from './lazer-helpers.ts';
 // 350 px at 0.28 px/ms: head 1000, ticks 1500 and 2000, the tail near 2213, the end 2249.
 const MAP = { hitObjects: ['100,100,1000,2,0,L|450:100,1,350', '300,300,3000,1,0'] };
 
-/** The frames of a play that clicks the head, follows the ball until `until` and then lets go of it. */
+/**
+ * The frames of a play that clicks the head, follows the ball until `until` and then lets go of
+ * it.
+ */
 function framesLosingTheBallAt(game: Game, until: number): GameFrame[] {
   const slider = sliderOf(game);
   const frames: GameFrame[] = [lazerFrame(1000, 100, 100), lazerFrame(1000, 100, 100, ['k1'])];
