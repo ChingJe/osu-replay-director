@@ -222,3 +222,35 @@ describe('a repeat with a layout', () => {
     ).toEqual([]);
   });
 });
+
+describe('fitWidth of a group that hugs', () => {
+  const padding = [0, 5, 0, 5];
+
+  it('draws a box wider than it smaller, about its middle, and keeps the box as it is', () => {
+    const group = hugging({ padding, fitWidth: 55, children: [rect(100, 10)] });
+    // 110 wide with the padding: scaled by a half, nothing cut and nothing moved.
+    expect(group).toMatchObject({ x: -5, width: 110, scaleX: 0.5, scaleY: 0.5 });
+    expect(group.children[0]).toMatchObject({ x: 5, width: 100 });
+    expect(group.originX).toBe(55);
+  });
+
+  it('leaves a box that fits alone, and takes the scale the group has on top', () => {
+    expect(hugging({ fitWidth: 200, children: [rect(100, 10)] })).toMatchObject({ scaleX: 1 });
+    expect(hugging({ fitWidth: 50, scale: 2, children: [rect(100, 10)] })).toMatchObject({
+      scaleX: 1,
+      scaleY: 1,
+    });
+  });
+
+  it('takes an expression, and is only for a group that hugs', () => {
+    expect(
+      hugging({ fitWidth: 'combo', children: [rect(100, 10)] }, { values: { combo: 25 } }),
+    ).toMatchObject({ scaleX: 0.25 });
+    expect(problems([{ type: 'group', hug: true, fitWidth: -1, children: [] }])).toEqual([
+      'root[0].fitWidth: -1 is below 0',
+    ]);
+    expect(problems([{ type: 'group', fitWidth: 10, children: [] }])).toEqual([
+      'root[0].fitWidth: is only used with hug',
+    ]);
+  });
+});
