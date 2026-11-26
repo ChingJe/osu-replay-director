@@ -10,8 +10,22 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { build } from 'vite';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-/** Text that only the capture's code and worklet have. */
-const MARKERS = ['output-tap', 'player-master', 'preview-listening', 'Audio capture saved'];
+/**
+ * Text that only the capture's code and worklet have: the worklet's name, the stream names, the
+ * toasts, and the strings of the capture class itself (its files and their texts), so that the
+ * class leaking into a normal build shows even when nothing else of the capture does.
+ */
+const MARKERS = [
+  'output-tap',
+  'player-master',
+  'preview-listening',
+  'Audio capture saved',
+  'The audio capture could not be saved',
+  'events.json',
+  'summary.txt',
+  'above the median RMS',
+  'capture written',
+];
 
 let out = '';
 afterEach(async () => {
