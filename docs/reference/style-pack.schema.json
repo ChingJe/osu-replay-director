@@ -606,7 +606,7 @@
         },
         "fitWidth": {
           "$ref": "#/$defs/num",
-          "description": "The widest a group that hugs is drawn, in pixels: a hugged box (children and padding) wider than this is made smaller, as one scale about the middle of the box and on top of scale, so that it fits. Unlike maxWidth, nothing is cut or left out. Only with hug; none below 0. Ignored by a group with nothing drawn to measure."
+          "description": "The widest a group that hugs is drawn, in pixels: a hugged box (children and padding) drawn wider than this (its width times its scale) is made smaller, as one scale about the middle of the box and on top of scale, so that it is this wide. Unlike maxWidth, nothing is cut or left out. Only with hug; above 0. Ignored by a group with nothing drawn to measure."
         },
         "centerX": {
           "$ref": "#/$defs/bool",

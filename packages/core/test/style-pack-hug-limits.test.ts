@@ -236,9 +236,14 @@ describe('fitWidth of a group that hugs', () => {
 
   it('leaves a box that fits alone, and takes the scale the group has on top', () => {
     expect(hugging({ fitWidth: 200, children: [rect(100, 10)] })).toMatchObject({ scaleX: 1 });
+    // The scale counts: 100 wide at twice the size is drawn 200 wide, so it shrinks to 50.
     expect(hugging({ fitWidth: 50, scale: 2, children: [rect(100, 10)] })).toMatchObject({
-      scaleX: 1,
-      scaleY: 1,
+      scaleX: 0.5,
+      scaleY: 0.5,
+    });
+    // Drawn exactly as wide as allowed: left as it is, at its own scale.
+    expect(hugging({ fitWidth: 200, scale: 2, children: [rect(100, 10)] })).toMatchObject({
+      scaleX: 2,
     });
   });
 
@@ -248,6 +253,9 @@ describe('fitWidth of a group that hugs', () => {
     ).toMatchObject({ scaleX: 0.25 });
     expect(problems([{ type: 'group', hug: true, fitWidth: -1, children: [] }])).toEqual([
       'root[0].fitWidth: -1 is below 0',
+    ]);
+    expect(problems([{ type: 'group', hug: true, fitWidth: 0, children: [] }])).toEqual([
+      'root[0].fitWidth: must be above 0',
     ]);
     expect(problems([{ type: 'group', fitWidth: 10, children: [] }])).toEqual([
       'root[0].fitWidth: is only used with hug',

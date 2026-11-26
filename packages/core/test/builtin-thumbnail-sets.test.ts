@@ -213,4 +213,18 @@ describe('what each set writes of how the play went', () => {
       expect(runs('a { b')).toEqual(['caption-plain:a { b']);
     }
   });
+
+  it('shrinks a caption that is measured wider than 1200 to 1200, and leaves a short one alone', () => {
+    for (const set of SETS) {
+      const widest = (typed: string) => {
+        const row = find(
+          thumbnailFrame(set, {}, played(0, 0), {}, { caption: { kind: 'manual', value: typed } }),
+          'caption',
+        ) as { width: number; scaleX: number };
+        return row.width * row.scaleX;
+      };
+      expect(widest('2nd {FL} FC'), set.id).toBeLessThan(1200);
+      expect(widest('a {very} long sentence '.repeat(4)), set.id).toBeCloseTo(1200, 3);
+    }
+  });
 });

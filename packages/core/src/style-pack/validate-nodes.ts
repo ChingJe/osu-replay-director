@@ -367,6 +367,8 @@ function checkWidthLimit(
   checkValue(context, path, node[key], 'number', scope);
   const value = node[key];
   if (typeof value === 'number' && value < 0) context.report(path, `${value} is below 0`);
+  // A width to fit that is nothing leaves nothing to draw.
+  else if (key === 'fitWidth' && value === 0) context.report(path, 'must be above 0');
 }
 
 function checkLayout(

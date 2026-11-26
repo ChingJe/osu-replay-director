@@ -237,7 +237,8 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     add('break.end', period.endTime);
   }
   // The time line's markers stop at the fail, and so does this count (see `failTime`).
-  for (const info of sliderBreaksUntilFail(gameEvents)) add('sliderBreak', info.time);
+  const sliderBreaks = sliderBreaksUntilFail(gameEvents);
+  for (const info of sliderBreaks) add('sliderBreak', info.time);
   for (const list of events.values()) list.sort(byTime);
 
   const tracks = new Map<string, ValueTrack>([
@@ -259,7 +260,7 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
   tracks.set(
     'count.sliderBreak',
     trackOf(
-      sliderBreaksUntilFail(gameEvents)
+      sliderBreaks
         .map((info) => info.time)
         .sort((a, b) => a - b)
         .map((time, index) => ({ time, value: index + 1 })),
