@@ -12,6 +12,7 @@ import {
   chordLabel,
   matchShortcut,
   rowLabels,
+  setTimelineKeymap,
   shortcutGroups,
 } from '../src/keys/shortcuts.ts';
 import type { KeyPress, ShortcutTable } from '../src/keys/shortcuts.ts';
@@ -337,5 +338,19 @@ describe('highlightPieces', () => {
     expect(highlightPieces('Plain', [])).toEqual([{ text: 'Plain', hit: false }]);
     expect(highlightPieces('İstanbul', ['stan'])).toEqual([{ text: 'İstanbul', hit: false }]);
     expect(highlightPieces('', ['a'])).toEqual([]);
+  });
+});
+
+describe('the studio topic', () => {
+  it('names the split key of the key set in force', () => {
+    const studio = (): string => helpTopic('studio')!.body.join('\n');
+    try {
+      setTimelineKeymap('premiere');
+      expect(studio()).toContain('Ctrl+K splits the selected clips');
+      setTimelineKeymap('resolve');
+      expect(studio()).toContain('Ctrl+\\ / Ctrl+B splits the selected clips');
+    } finally {
+      setTimelineKeymap('premiere');
+    }
   });
 });
