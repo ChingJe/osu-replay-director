@@ -47,14 +47,14 @@ describe('the accuracy of a set with labels', () => {
 
 describe('the hit error counts', () => {
   for (const { tokens } of CHECKED_SETS.filter(({ tokens }) => tokens.hitError.countFit !== null)) {
-    it(`keep a four-digit count inside its cell in the ${tokens.id} set`, () => {
+    it(`keep a six-digit count inside its cell in the ${tokens.id} set`, () => {
       const { draw, pack } = setDrawing(tokens);
       const wide = state('normal', {
         values: {
-          'count.ok': 1234,
-          'count.meh': 2345,
-          'count.miss': 3456,
-          'count.sliderBreak': 4567,
+          'count.ok': 123_456,
+          'count.meh': 234_567,
+          'count.miss': 345_678,
+          'count.sliderBreak': 456_789,
         },
       });
       const frames = draw('hitError', wide);
