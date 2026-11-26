@@ -103,7 +103,10 @@ describe('resolving the style of a design', () => {
   const registry = BUILTIN_STYLES;
 
   it('completes the options of a style the registry has, dropping what it does not have', () => {
-    const design = { ...newThumbnailDesign(), options: { accent: '#ff0000', gone: true, blur: 'x' } };
+    const design = {
+      ...newThumbnailDesign(),
+      options: { accent: '#ff0000', gone: true, blur: 'x' },
+    };
     const { design: resolved, warning } = resolveThumbnailStyle(design, registry);
     expect(warning).toBeNull();
     expect(resolved.options).toEqual({
