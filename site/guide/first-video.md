@@ -1,7 +1,7 @@
 # Make your first video
 
 This page is the shortest way from a replay to a video file. Each step links to the page that
-explains it in full.
+explains it.
 
 You need a beatmap and a replay (or none: Auto plays the beatmap for you) in the
 [library](/guide/library). If the library is empty, see

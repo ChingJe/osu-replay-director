@@ -1,7 +1,6 @@
 # Privacy
 
-The app runs on your computer and keeps what it makes there. This page says what is stored, where,
-and the places it can connect to.
+The app runs on your computer and keeps what it makes there.
 
 ## No telemetry
 
@@ -38,10 +37,9 @@ The cache can be deleted at any time. **Settings → Library** has two rows for 
 
 ### Your osu! folders
 
-osu! stable and osu!lazer folders are only read. Nothing in them is created, changed or deleted. The
-app does not read the files that hold your account name or login, only what it needs to list
-beatmaps, skins and replays. Importing copies a file into the library folder; the original stays
-where it was.
+The app only reads them (see [osu! folders are read-only](/guide/getting-started#osu-folders-are-read-only)),
+and only what it needs to list beatmaps, skins and replays: not the files that hold your account
+name or login. Importing copies a file into the library folder; the original stays where it was.
 
 ## The connections the app can make
 

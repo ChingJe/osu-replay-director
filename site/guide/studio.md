@@ -3,9 +3,9 @@
 The studio is where a play becomes a video. It opens around the player: press `E`, or choose the
 **Edit video** button in the player's bottom-right controls. `E` again, or **Player view**, closes it.
 
-New to the studio? [Make your first video](/guide/first-video) is the shortest path. This page
-is the tour of the screen; [Time line](/guide/timeline), [Layout presets](/guide/layout-presets) and
-[Media](/guide/media) have the how-to.
+This page tours the screen. For the shortest path to a video, see
+[Make your first video](/guide/first-video); [Time line](/guide/timeline),
+[Layout presets](/guide/layout-presets) and [Media](/guide/media) have the how-to.
 
 What the studio shows is what the video will be. The monitor draws the picture exactly as the
 export draws it.
@@ -125,14 +125,14 @@ picture or a track. Adding makes a new track with a clip over the play, in the e
 style and place. **Text** adds your own words.
 Pictures and videos of your own are added from the **Media** tab.
 
-Select a clip, on the timeline or on the monitor, and the inspector chooses **its** Style and the
+Select a clip, on the timeline or on the monitor, and the inspector chooses its Style and the
 style's options (see [The inspector](#the-inspector)). Nothing is shared with
 other clips: splitting a clip copies its style, options and transform, and the two halves can then
 look different. A clip shows where it lies on the timeline; to hide it, disable it (Shift+E) or
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
 
 The same goes for the cards: the intro cards (the player and the beatmap) and the results card each
-have **their own** style and options. Select a card clip and the inspector chooses its Style, as for an
+have their own style and options. Select a card clip and the inspector chooses its Style, as for an
 element; select several cards of one kind (Ctrl+click) to change them together. Splitting a card
 copies its style and options, so the two halves can then look different, and a second results card
 can be in another style than the first. The failure effect is chosen on its own clip.
@@ -224,11 +224,11 @@ The studio saves your work as a project with several versions of each play. The 
 tab lists them (see [Library](/guide/library#projects)). Opening a replay again opens the version
 edited last.
 
-**Work is saved by itself.** Next to the project's name the header says what state it is in:
+Work is saved by itself. Next to the project's name the header says what state it is in:
 **Unsaved draft** (the play has no project file yet; one is made at your first change), **Saving…**,
 **Saved · just now** (the time moves on), or **Save failed · Retry**. Ctrl+S writes at once.
 
-**Versions.** Choose the project's name in the header to open the version menu. It lists the
+Choose the project's name in the header to open the version menu. It lists the
 versions of this replay; choose one to switch to it. **Save as…** (Ctrl+Shift+S) keeps the work so
 far as a new version and carries on in it, **Rename…** (F2) renames the version you are in, and
 **Show all versions in Library › Projects** opens the library's list. Each version is saved on its

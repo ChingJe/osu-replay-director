@@ -16,8 +16,7 @@ problem.
   **Rescan** reads everything again.
 - osu!lazer's data may have been moved. The app reads lazer's own setting that says where.
 
-The app never changes anything in your osu! folders, so a problem here is never caused by a change
-the app made.
+The app never writes to your osu! folders.
 
 ## A replay is listed as "(Unknown beatmap)"
 

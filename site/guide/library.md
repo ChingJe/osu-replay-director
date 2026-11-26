@@ -122,4 +122,4 @@ The app also checks for changes by itself, and reads only what changed:
 - when the window gains focus,
 - every 60 seconds while the library is shown.
 
-You rarely need Rescan; use it when something you changed does not show up.
+Use Rescan when something you changed does not show up.

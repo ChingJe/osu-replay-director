@@ -70,12 +70,9 @@ walks through it:
 
 The secret is stored with your system's keychain, never in a plain file. On Linux that needs a
 keychain service such as GNOME Keyring or KWallet. Without one, **Settings → osu! API** says the
-system offers no keychain and the API cannot be set up; everything else works without it. The app sends at most 30
-requests a minute and keeps the answers, so the website is not asked twice. See
-[Privacy](/guide/privacy) for everything the app stores and every connection it can make.
+system offers no keychain and the API cannot be set up; everything else works without it.
+
+The app sends at most 30 requests a minute and keeps the answers, so the website is not asked
+twice. [Privacy](/guide/privacy) lists what the app stores and the connections it can make.
 
 <Shot name="getting-started-api" caption="Settings, osu! API, before and after connecting" />
-
-## Next
-
-Go to the [Library](/guide/library) to find something to play.

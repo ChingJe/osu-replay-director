@@ -30,7 +30,7 @@ the clip's edges to show another part, or drag the right edge past the end to ho
   clips with Ctrl or Shift.
 - A linked clip is selected with the clips it is linked to: click a video and its sound is selected
   too. A box, Shift or Ctrl does the same.
-- **Hold Alt to select or act on one clip alone**, out of its link.
+- Hold Alt to select or act on one clip alone, out of its link.
 - Ctrl+A selects every clip on the unlocked tracks.
 
 A locked track is never cut or moved. Right-click a track's head to lock it.
@@ -79,7 +79,7 @@ Clips and the playhead snap to the edges of other clips, to the playhead and to 
 
 ## Hide a track
 
-The eye at a track's head switches the track on or off in the monitor **and** in the exported video.
+The eye at a track's head switches the track on or off in the monitor and in the exported video.
 Hide Playfield and the HUD and the background stay. The same eye on a group switches all its tracks.
 The eye is also in the right-click menu of a track (**Hide the track** and **Show the track**).
 To switch off one clip only, select it and press Shift+E.

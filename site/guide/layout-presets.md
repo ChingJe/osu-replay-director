@@ -13,9 +13,9 @@ A layout preset never changes unless you save over it.
 
 Click a layout preset in the **Layouts** tab. It applies in a single step, and Ctrl+Z undoes it.
 
-- **New project.** A new project starts from the layout preset you applied last. Apply one once and
+- New project: a new project starts from the layout preset you applied last. Apply one once and
   every project you start after it begins with that look.
-- **Open project.** Your clips keep their times, cuts and transitions. Their look changes: style,
+- Open project: your clips keep their times, cuts and transitions. Their look changes: style,
   options, place and motion come from the layout preset. This works like Paste Attributes in a video
   editor.
 
@@ -78,7 +78,7 @@ every element and sound track and every clip, as it is.
 
 <Shot name="layout-presets-save" caption="The Save as layout preset dialog, with Choose parts… open" />
 
-**Cutting the play before you save.** A clip you cut with Shift+Razor is saved as the pieces it
+Cutting the play before you save: a clip you cut with Shift+Razor is saved as the pieces it
 became, each placed by its offset from the start of the play. On another replay the cuts fall at the
 same offsets, which are not that replay's cuts. Save before you cut the HUD, or delete the pieces
 you do not want kept.
