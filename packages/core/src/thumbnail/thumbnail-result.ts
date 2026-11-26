@@ -20,7 +20,8 @@ export interface ThumbnailResult {
 /**
  * The result of a play with `misses` missed objects and `sliderBreaks` slider breaks; null when
  * the data tells neither, and for a failed play that has no miss and no slider break. A miss
- * counts first, and a play that has both says its slider breaks on a second line. Slider breaks are the combo breaks that no missed object caused.
+ * counts first, and a play that has both says its slider breaks on a second line. Slider breaks
+ * are the combo breaks that no missed object caused.
  */
 export function resultOf(
   misses: number | null,
