@@ -160,6 +160,9 @@ export function avatar(spec: {
   size: number;
   radius: number;
   ring: number;
+  /** The ring's colour (the accent when left out) and where its line falls (centred when left out). */
+  ringColour?: string;
+  ringAlign?: 'center' | 'inside';
 }): StyleNode {
   const { size, radius } = spec;
   const standIn = 'player.avatar == null';
@@ -207,14 +210,22 @@ export function avatar(spec: {
         height: size,
         radius,
       },
-      {
-        type: round ? 'ellipse' : 'rect',
-        id: 'avatar-ring',
-        width: size,
-        height: size,
-        ...(round ? {} : { radius }),
-        stroke: { width: spec.ring, colour: 'var(--accent)', align: 'center' },
-      },
+      ...(spec.ring > 0
+        ? [
+            {
+              type: round ? 'ellipse' : 'rect',
+              id: 'avatar-ring',
+              width: size,
+              height: size,
+              ...(round ? {} : { radius }),
+              stroke: {
+                width: spec.ring,
+                colour: spec.ringColour ?? 'var(--accent)',
+                align: spec.ringAlign ?? 'center',
+              },
+            } as StyleNode,
+          ]
+        : []),
     ],
   };
 }

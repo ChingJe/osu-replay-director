@@ -1,0 +1,1116 @@
+## project, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x118.8
+  rect#pp-rule 280.66,8.8 0x110 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 139.84x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 111.84x52
+      rect#combo-plate 0,0 111.84x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 459.07,-38.28 361.85x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 108.62x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+      group#caption-part 108.62,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-accent 18,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 269.55,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "FC" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## replay without the website, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x118.8
+  rect#pp-rule 280.66,8.8 0x110 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 139.84x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 111.84x52
+      rect#combo-plate 0,0 111.84x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  ellipse#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 522.38,-38.28 235.23x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 142.94x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 142.94,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "FC" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## project, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a6a shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x177
+  rect#pp-rule 280.66,8.8 0x168.2 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+  text#pp-fc 280.66,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 459.07,-38.28 361.85x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 108.62x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+      group#caption-part 108.62,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-accent 18,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 269.55,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "3x" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## replay without the website, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a6a shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x177
+  rect#pp-rule 280.66,8.8 0x168.2 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+  text#pp-fc 280.66,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  ellipse#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 522.38,-38.28 235.23x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 142.94x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 142.94,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "3x" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## project, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x228.38
+  rect#result-rule 0,12.16 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a6a shadow 4,4 blur 0 #000000
+  text#result-sub 0,156.24 0x63.84 "2xSB" nunito 63.84 w900 left/middle #cfd3db shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x177
+  rect#pp-rule 280.66,8.8 0x168.2 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+  text#pp-fc 280.66,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 459.07,-38.28 361.85x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 108.62x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+      group#caption-part 108.62,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-accent 18,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 269.55,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "3x" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## replay without the website, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x228.38
+  rect#result-rule 0,12.16 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a6a shadow 4,4 blur 0 #000000
+  text#result-sub 0,156.24 0x63.84 "2xSB" nunito 63.84 w900 left/middle #cfd3db shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x177
+  rect#pp-rule 280.66,8.8 0x168.2 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+  text#pp-fc 280.66,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  ellipse#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 522.38,-38.28 235.23x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 142.94x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 142.94,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "3x" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## project, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,21.2 225.66x118.8
+  rect#result-rule 0,8.8 0x110 fill none
+  text#result-text 0,0 0x110 "1xSB" nunito 110 w900 left/middle #cfd3db shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x177
+  rect#pp-rule 280.66,8.8 0x168.2 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+  text#pp-fc 280.66,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 424.75,-38.28 430.49x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 108.62x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+      group#caption-part 108.62,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-accent 18,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 269.55,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "1xSB" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## replay without the website, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,21.2 225.66x118.8
+  rect#result-rule 0,8.8 0x110 fill none
+  text#result-text 0,0 0x110 "1xSB" nunito 110 w900 left/middle #cfd3db shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x177
+  rect#pp-rule 280.66,8.8 0x168.2 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+  text#pp-fc 280.66,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  ellipse#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 488.06,-38.28 303.87x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 142.94x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 142.94,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "1xSB" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## beatmap only
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  ellipse#avatar-disc 0,0 150x150 fill #76608a
+  text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#mods 718,490 520x52
+group#caption-row 0,636.5 1280x0
+  group#caption 640,0 0x0
+    group#caption-parts 0,0 0x0
+
+## failed play
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "8x" nunito 152 w900 left/middle #ff5a6a shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "F" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 459.07,-38.28 361.85x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 108.62x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+      group#caption-part 108.62,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-accent 18,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 269.55,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "8x" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## Auto
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x118.8
+  rect#pp-rule 280.66,8.8 0x110 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 139.84x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 111.84x52
+      rect#combo-plate 0,0 111.84x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Auto" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+group#caption-row 0,636.5 1280x0
+  group#caption 534.21,-38.28 211.58x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 211.58x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd FC" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## no picture of the player
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x118.8
+  rect#pp-rule 280.66,8.8 0x110 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 139.84x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 111.84x52
+      rect#combo-plate 0,0 111.84x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  ellipse#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 459.07,-38.28 361.85x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 108.62x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+      group#caption-part 108.62,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-accent 18,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 269.55,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "FC" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## no mods
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x164.16
+  rect#result-rule 0,12.16 0x152 fill none
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x118.8
+  rect#pp-rule 280.66,8.8 0x110 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 139.84x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 111.84x52
+      rect#combo-plate 0,0 111.84x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  ellipse#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+group#caption-row 0,636.5 1280x0
+  group#caption 534.21,-38.28 211.58x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 211.58x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd FC" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+
+## a very long title and name
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.68
+group#result 42,-4.16 157.66x228.38
+  rect#result-rule 0,12.16 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a6a shadow 4,4 blur 0 #000000
+  text#result-sub 0,156.24 0x63.84 "1xSB" nunito 63.84 w900 left/middle #cfd3db shadow 4,4 blur 0 #000000
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    polygon#stars-plate 0,0 0x0 4 points 0,0..16.6,64 #2629df4b58 closed fill #111111
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #7cc4ff cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #7cc4ff cap round join round
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#pp 957.34,13.2 280.66x177
+  rect#pp-rule 280.66,8.8 0x168.2 fill none
+  text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+  text#pp-fc 280.66,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+rect#rule 18,264 1244x4 fill #7cc4ff
+group#combo-row 42,240 600x52
+  group#combo-lean 0,0 223.04x52
+    polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#combo 14,0 195.04x52
+      rect#combo-plate 0,0 195.04x52 fill #111111
+      rect#combo-rule 6,0 0x52 fill none
+      text#combo-text 6,7.44 0x32 "1.2K / 1.3K" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 209.04,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#diff-row 0,240 1280x52
+  group#diff-lean 503.52,0 272.96x52
+    polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#diff 14,0 244.96x52
+      rect#diff-plate 0,0 244.96x52 fill #111111
+      rect#diff-rule 6,0 0x52 fill none
+      text#diff-text 6,7.44 0x32 "Crimson Insane" nunito 32 w800 left/middle #ffffff
+    polygon#diff-right 258.96,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+group#bpm-row 0,240 1238x52
+  group#bpm-lean 1098.16,0 139.84x52
+    polygon#bpm-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
+    group#bpm 14,0 111.84x52
+      rect#bpm-plate 0,0 111.84x52 fill #111111
+      rect#bpm-rule 6,0 0x52 fill none
+      text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
+    polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+text#title 300,297.88 920x0 "An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
+group#rank 468.34,474.07 51.66x50.83
+  rect#rank-rule 51.66,2.53 0x48.3 fill none
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #7cc4ff shadow 4,4 blur 0 #000000
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #111111
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
+text#name 740,407.32 0x46 "A Player With An Unreasonably Long Name Indeed" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+group#mods 718,490 520x52
+  group#mod-lean 0,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "HD" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+  group#mod-lean 68,0 58x52
+    polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff
+    group#mod 14,0 30x52
+      rect#mod-plate 0,0 30x52 fill #7cc4ff
+      rect#mod-rule 0,0 0x52 fill none
+      text#mod-text 0,8.6 0x30 "DT" nunito 30 w800 left/middle #111111
+    polygon#mod-right 44,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #7cc4ff
+group#caption-row 0,636.5 1280x0
+  group#caption 459.07,-38.28 361.85x66
+    group#caption-parts 0,38.28 0x0
+      group#caption-part 0,-38.28 108.62x66
+        rect#caption-space 0,38.28 0x1 fill none
+        text#caption-plain 0,0 0x66 "3rd" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000
+      group#caption-part 108.62,-38.28 160.94x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-accent 18,0 0x66 "HDDT" nunito 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
+      group#caption-part 269.55,-38.28 92.3x66
+        rect#caption-space 0,38.28 18x1 fill none
+        text#caption-plain 18,0 0x66 "3x" nunito 66 w900 left/middle #ffffff shadow 4,4 blur 0 #000000

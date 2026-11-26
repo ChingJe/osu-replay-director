@@ -9,6 +9,7 @@ import { thumbnailValues } from '../src/style-pack/run/thumbnail-values.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
 import type { StylePackManifest } from '../src/style-pack/types.ts';
+import type { ThumbnailDesign } from '../src/thumbnail/design.ts';
 import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
@@ -60,8 +61,9 @@ export function thumbnailFrame(
   change: Record<string, unknown> = {},
   facts: Facts = FACTS,
   images: { avatar?: boolean; background?: boolean } = {},
+  fields: ThumbnailDesign['fields'] = {},
 ): FrameNode[] {
-  const values = thumbnailValues(thumbnailData(facts, {}));
+  const values = thumbnailValues(thumbnailData(facts, fields));
   const picture = (source: 'avatar' | 'beatmap'): Value => ({ kind: 'image', source, id: source });
   values.set('player.avatar', images.avatar === true ? picture('avatar') : null);
   values.set('beatmap.background', images.background === true ? picture('beatmap') : null);

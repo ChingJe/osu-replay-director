@@ -1,0 +1,866 @@
+## project, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" outfit 152 w200 left/middle #f2efe8
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 176.4x52
+    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 428.5,-36.3 423x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-33 138.6x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 138.6,-36.3 162x66
+        rect#caption-space 0,36.3 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 300.6,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "FC" outfit 66 w300 left/middle #f2efe8
+
+## replay without the website, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" outfit 152 w200 left/middle #f2efe8
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 176.4x52
+    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 512.8,-36.3 254.4x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-36.3 132x66
+        rect#caption-space 0,36.3 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 132,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "FC" outfit 66 w300 left/middle #f2efe8
+
+## project, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" outfit 50.6 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 428.5,-36.3 423x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-33 138.6x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 138.6,-36.3 162x66
+        rect#caption-space 0,36.3 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 300.6,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8
+
+## replay without the website, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" outfit 50.6 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 512.8,-36.3 254.4x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-36.3 132x66
+        rect#caption-space 0,36.3 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 132,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8
+
+## project, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x216.22
+  rect#result-rule 0,0 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-sub 0,149.19 0x63.84 "2xSB" outfit 63.84 w200 left/middle #cfd3db
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" outfit 50.6 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 428.5,-36.3 423x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-33 138.6x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 138.6,-36.3 162x66
+        rect#caption-space 0,36.3 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 300.6,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8
+
+## replay without the website, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x216.22
+  rect#result-rule 0,0 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-sub 0,149.19 0x63.84 "2xSB" outfit 63.84 w200 left/middle #cfd3db
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" outfit 50.6 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 512.8,-36.3 254.4x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-36.3 132x66
+        rect#caption-space 0,36.3 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 132,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8
+
+## project, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,30 211.2x110
+  rect#result-rule 0,0 0x110 fill none
+  text#result-text 0,0 0x110 "1xSB" outfit 110 w200 left/middle #cfd3db
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" outfit 50.6 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 382.3,-36.3 515.4x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-33 138.6x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 138.6,-36.3 162x66
+        rect#caption-space 0,36.3 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 300.6,-33 214.8x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "1XSB" outfit 66 w300 left/middle #f2efe8
+
+## replay without the website, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,30 211.2x110
+  rect#result-rule 0,0 0x110 fill none
+  text#result-text 0,0 0x110 "1xSB" outfit 110 w200 left/middle #cfd3db
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" outfit 50.6 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 466.6,-36.3 346.8x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-36.3 132x66
+        rect#caption-space 0,36.3 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 132,-33 214.8x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "1XSB" outfit 66 w300 left/middle #f2efe8
+
+## beatmap only
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #76608a
+  text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
+group#mods 718,490 520x52
+group#caption-row 0,628.5 1280x0
+  group#caption 640,0 0x0
+    group#caption-parts 0,0 0x0
+
+## failed play
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "8x" outfit 152 w200 left/middle #ff4f1f
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "F" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 428.5,-36.3 423x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-33 138.6x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 138.6,-36.3 162x66
+        rect#caption-space 0,36.3 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 300.6,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "8X" outfit 66 w300 left/middle #f2efe8
+
+## Auto
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" outfit 152 w200 left/middle #f2efe8
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 176.4x52
+    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Auto" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+group#caption-row 0,628.5 1280x0
+  group#caption 501.4,-33 277.2x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 277.2x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD FC" outfit 66 w300 left/middle #f2efe8
+
+## no picture of the player
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" outfit 152 w200 left/middle #f2efe8
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 176.4x52
+    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 428.5,-36.3 423x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-33 138.6x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 138.6,-36.3 162x66
+        rect#caption-space 0,36.3 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 300.6,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "FC" outfit 66 w300 left/middle #f2efe8
+
+## no mods
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x152
+  rect#result-rule 0,0 0x152 fill none
+  text#result-text 0,0 0x152 "FC" outfit 152 w200 left/middle #f2efe8
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x110
+  rect#pp-rule 264,0 0x110 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 176.4x52
+    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+group#caption-row 0,628.5 1280x0
+  group#caption 501.4,-33 277.2x66
+    group#caption-parts 0,33 0x0
+      group#caption-part 0,-33 277.2x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD FC" outfit 66 w300 left/middle #f2efe8
+
+## a very long title and name
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.15
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,8 145.92x216.22
+  rect#result-rule 0,0 0x216.22 fill none
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-sub 0,149.19 0x63.84 "1xSB" outfit 63.84 w200 left/middle #cfd3db
+group#stars 470,0 0x0
+  text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
+  text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+group#pp 974,22 264x168.2
+  rect#pp-rule 264,0 0x168.2 fill none
+  text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+  text#pp-fc 264,113.8 0x50.6 "617PP" outfit 50.6 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
+rect#rule 18,264 1244x1 fill #f2efe8@0.55
+group#combo-row 42,240 600x52
+  group#combo 0,0 288.4x52
+    rect#combo-plate 0,0 288.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#combo-rule 21,0 0x52 fill none
+    text#combo-text 21,10 0x32 "1.2K / 1.3K" outfit 32 w400 left/middle #f2efe8
+group#diff-row 0,240 1280x52
+  group#diff 462.2,0 355.6x52
+    rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#diff-rule 21,0 0x52 fill none
+    text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
+group#bpm-row 0,240 1238x52
+  group#bpm 1061.6,0 176.4x52
+    rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+    rect#bpm-rule 21,0 0x52 fill none
+    text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
+text#title 300,296.14 920x0 "An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit" newsreader 58 w400 italic center/top #f2efe8
+text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
+text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
+group#rank 474,476.6 46x48.3
+  rect#rank-rule 46,0 0x48.3 fill none
+  text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+group#country 584,528 44.64x34
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
+rect#name-bar 718,398 1x72 fill #7cc4ff
+text#name 741,408.7 0x46 "A Player With An Unreasonably Long Name Indeed" newsreader 46 w400 italic left/middle #f2efe8
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "HD" outfit 30 w800 left/middle #f2efe8
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill none stroke 1 #f2efe8@0.7
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
+group#caption-row 0,628.5 1280x0
+  group#caption 428.5,-36.3 423x69.3
+    group#caption-parts 0,36.3 0x0
+      group#caption-part 0,-33 138.6x66
+        rect#caption-space 0,33 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 138.6,-36.3 162x66
+        rect#caption-space 0,36.3 30x1 fill none
+        text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
+      group#caption-part 300.6,-33 122.4x66
+        rect#caption-space 0,33 30x1 fill none
+        text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8

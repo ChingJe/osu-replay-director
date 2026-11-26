@@ -1,0 +1,989 @@
+## project, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #7cc4ff
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "FC" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x119.32
+  rect#pp-plate 0,0 311x119.32 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x110 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 147.52x52
+    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 452.68,-33.79 374.64x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 110.88x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 110.88,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 279.72,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## replay without the website, fc
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #7cc4ff
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "FC" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x119.32
+  rect#pp-plate 0,0 311x119.32 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x110 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 147.52x52
+    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 518.62,-33.79 242.76x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 147.84x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 147.84,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## project, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #ff3b30
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "3x" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x177.52
+  rect#pp-plate 0,0 311x177.52 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x168.2 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+  text#pp-fc 293,120.51 0x50.6 "617PP" saira-semi-condensed 50.6 w600 right/middle #7cc4ff
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 452.68,-33.79 374.64x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 110.88x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 110.88,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 279.72,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## replay without the website, 3-misses
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #ff3b30
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "3x" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x177.52
+  rect#pp-plate 0,0 311x177.52 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x168.2 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+  text#pp-fc 293,120.51 0x50.6 "617PP" saira-semi-condensed 50.6 w600 right/middle #7cc4ff
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 518.62,-33.79 242.76x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 147.84x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 147.84,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## project, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x194.57
+  rect#result-plate 0,0 172x194.57 fill #ff3b30
+  rect#result-rule 20,7.58 0x186.98 fill none
+  text#result-text 20,6 0x132 "3x" saira-semi-condensed 132 w600 left/middle #0b0b0c
+  text#result-sub 20,135.69 0x55.44 "2xSB" saira-semi-condensed 55.44 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x177.52
+  rect#pp-plate 0,0 311x177.52 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x168.2 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+  text#pp-fc 293,120.51 0x50.6 "617PP" saira-semi-condensed 50.6 w600 right/middle #7cc4ff
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 452.68,-33.79 374.64x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 110.88x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 110.88,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 279.72,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## replay without the website, 3-misses-2-slider-breaks
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x194.57
+  rect#result-plate 0,0 172x194.57 fill #ff3b30
+  rect#result-rule 20,7.58 0x186.98 fill none
+  text#result-text 20,6 0x132 "3x" saira-semi-condensed 132 w600 left/middle #0b0b0c
+  text#result-sub 20,135.69 0x55.44 "2xSB" saira-semi-condensed 55.44 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x177.52
+  rect#pp-plate 0,0 311x177.52 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x168.2 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+  text#pp-fc 293,120.51 0x50.6 "617PP" saira-semi-condensed 50.6 w600 right/middle #7cc4ff
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 518.62,-33.79 242.76x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 147.84x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 147.84,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## project, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,28.68 260x117.32
+  rect#result-plate 0,0 260x117.32 fill #f4f4f0
+  rect#result-rule 20,7.32 0x110 fill none
+  text#result-text 20,6 0x110 "1xSB" saira-semi-condensed 110 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x177.52
+  rect#pp-plate 0,0 311x177.52 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x168.2 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+  text#pp-fc 293,120.51 0x50.6 "617PP" saira-semi-condensed 50.6 w600 right/middle #7cc4ff
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 415.72,-33.79 448.56x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 110.88x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 110.88,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 279.72,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "1XSB" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## replay without the website, 1-slider-break
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,28.68 260x117.32
+  rect#result-plate 0,0 260x117.32 fill #f4f4f0
+  rect#result-rule 20,7.32 0x110 fill none
+  text#result-text 20,6 0x110 "1xSB" saira-semi-condensed 110 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x177.52
+  rect#pp-plate 0,0 311x177.52 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x168.2 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+  text#pp-fc 293,120.51 0x50.6 "617PP" saira-semi-condensed 50.6 w600 right/middle #7cc4ff
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 481.66,-33.79 316.68x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 147.84x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-accent 0,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 147.84,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "1XSB" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## beatmap only
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #76608a
+  text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#mods 718,490 520x52
+group#caption-row 0,636.5 1280x0
+  group#caption 640,0 0x0
+    group#caption-parts 0,0 0x0
+
+## failed play
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #ff3b30
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "8x" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "F" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 452.68,-33.79 374.64x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 110.88x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 110.88,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 279.72,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "8X" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## Auto
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #7cc4ff
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "FC" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x119.32
+  rect#pp-plate 0,0 311x119.32 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x110 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 147.52x52
+    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Auto" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+group#caption-row 0,636.5 1280x0
+  group#caption 529.12,-33.79 221.76x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 221.76x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## no picture of the player
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #7cc4ff
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "FC" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x119.32
+  rect#pp-plate 0,0 311x119.32 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x110 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 147.52x52
+    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 452.68,-33.79 374.64x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 110.88x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 110.88,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 279.72,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## no mods
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x139.58
+  rect#result-plate 0,0 172x139.58 fill #7cc4ff
+  rect#result-rule 20,7.58 0x132 fill none
+  text#result-text 20,6 0x132 "FC" saira-semi-condensed 132 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x119.32
+  rect#pp-plate 0,0 311x119.32 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x110 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 147.52x52
+    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  rect#avatar-disc 0,0 150x150 fill #8a5a68
+  text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+group#caption-row 0,636.5 1280x0
+  group#caption 529.12,-33.79 221.76x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 221.76x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
+
+## a very long title and name
+rect#fallback 0,0 1280x720 fill gradient(2)
+group#upper 0,0 1280x268 clip
+  image#upper-picture 0,-135.6 1280x720 beatmap:beatmap cover
+  rect#upper-dim 0,0 1280x268 fill #000000@0.1
+  rect#upper-shade 0,0 1280x268 fill gradient(3)
+group#lower 0,268 1280x452 clip
+  image#lower-picture -30,-199.25 1340x753.75 beatmap:beatmap cover
+  rect#lower-dim 0,0 1280x452 fill #000000@0.7
+group#result 42,12.42 172x194.57
+  rect#result-plate 0,0 172x194.57 fill #ff3b30
+  rect#result-rule 20,7.58 0x186.98 fill none
+  text#result-text 20,6 0x132 "3x" saira-semi-condensed 132 w600 left/middle #0b0b0c
+  text#result-sub 20,135.69 0x55.44 "1xSB" saira-semi-condensed 55.44 w600 left/middle #0b0b0c
+group#stars 470,0 0x0
+  group#stars-tab 0,0 92x64
+    rect#stars-plate 0,0 92x64 fill #7cc4ff
+    polygon#stars-chevron-1 28,11 0x0 3 points 9,19.5..27,19.5 #e64706fe40 closed fill none stroke 3.9 #0b0b0c cap round join round
+    polygon#stars-chevron-2 28,11 0x0 3 points 9,28.5..27,28.5 #bc72bd4259 closed fill none stroke 3.9 #0b0b0c cap round join round
+  text#stars-value 108,6.99 0x84 "7.21" saira-semi-condensed 84 w600 left/middle #f4f4f0
+group#pp 927,18.68 311x177.52
+  rect#pp-plate 0,0 311x177.52 fill #0b0b0c
+  rect#pp-rule 293,7.32 0x168.2 fill none
+  text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
+  text#pp-fc 293,120.51 0x50.6 "617PP" saira-semi-condensed 50.6 w600 right/middle #7cc4ff
+rect#rule 18,264 1244x10 fill #0b0b0c
+group#combo-row 42,240 600x52
+  group#combo 0,0 237.12x52
+    rect#combo-plate 0,0 237.12x52 fill #0b0b0c
+    rect#combo-rule 20,0 0x52 fill none
+    text#combo-text 20,9.62 0x32 "1.2K / 1.3K" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#diff-row 0,240 1280x52
+  group#diff 494.56,0 290.88x52
+    rect#diff-plate 0,0 290.88x52 fill #0b0b0c
+    rect#diff-rule 20,0 0x52 fill none
+    text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
+group#bpm-row 0,240 1238x52
+  group#bpm 1090.48,0 147.52x52
+    rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
+    rect#bpm-rule 20,0 0x52 fill none
+    text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
+text#title 300,306 920x0 "AN EXTRAORDINARILY LONG TITLE THAT GOES ON AND ON AND ON PAST EVERY REASONABLE LIMIT" saira-semi-condensed 58 w700 center/top #f4f4f0
+rect#grade-plate 40,322 250x290 fill #f4f4f0
+text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
+text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
+group#rank 450,476.6 70x48.3
+  rect#rank-plate 0,0 70x48.3 fill #7cc4ff
+  rect#rank-rule 58,0 0x48.3 fill none
+  text#rank-text 58,0.6 0x46 "#3" saira-semi-condensed 46 w600 right/middle #0b0b0c
+group#avatar 544,396 150x150
+  image#avatar-picture 0,0 150x150 avatar:avatar cover
+  rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
+group#country 584,528 44.64x34
+  rect#country-plate 0,0 44.64x34 fill #7cc4ff
+  rect#country-rule 10,0 0x34 fill none
+  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+rect#name-plate 718,398 470x72 fill #0b0b0c
+rect#name-bar 718,398 10x72 fill #7cc4ff
+text#name 750,410.45 0x46 "A Player With An Unreasonably Long Name Indeed" saira-semi-condensed 46 w600 left/middle #f4f4f0
+group#mods 718,490 520x52
+  group#mod 0,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "HD" saira-semi-condensed 30 w800 left/middle #0b0b0c
+  group#mod 68,0 58x52
+    rect#mod-plate 0,0 58x52 fill #f4f4f0
+    rect#mod-rule 14,0 0x52 fill none
+    text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
+group#caption-row 0,636.5 1280x0
+  group#caption 452.68,-33.79 374.64x66
+    group#caption-parts 0,33.79 0x0
+      group#caption-part 0,-33.79 110.88x66
+        rect#caption-space 0,33.79 0x1 fill none
+        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 110.88,-33.79 168.84x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
+      group#caption-part 279.72,-33.79 94.92x66
+        rect#caption-space 0,33.79 21x1 fill none
+        text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0

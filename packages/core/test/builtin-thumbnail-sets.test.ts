@@ -1,0 +1,216 @@
+/**
+ * The four thumbnail styles of the sets of styles (Arc, Block, Hairline, Arcade): what they are,
+ * the frame tree each draws for each result of a play (a full combo, misses, misses with slider
+ * breaks, slider breaks only) and each kind of data (a replay with the website's data, a replay
+ * without it, a beatmap alone), and the odd cases (a failed play, Auto, no place, no picture, no
+ * mods, a very long title and name). The trees are in snapshot files: a change to what a style
+ * draws shows up as a change to its file, to be read and then accepted (`vitest -u`).
+ */
+import { describe, expect, it } from 'vitest';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import {
+  THUMBNAIL_ARC,
+  THUMBNAIL_ARCADE,
+  THUMBNAIL_BLOCK,
+  THUMBNAIL_HAIRLINE,
+} from '../src/style-pack/builtin/thumbnails/thumbnail-sets.ts';
+import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { find, textOf, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
+import type { Facts } from './thumbnail-pack-fixtures.ts';
+import { outline } from './set-pack-outline.ts';
+
+const SETS: readonly StylePackManifest[] = [
+  THUMBNAIL_ARC,
+  THUMBNAIL_BLOCK,
+  THUMBNAIL_HAIRLINE,
+  THUMBNAIL_ARCADE,
+];
+
+const WEBSITE_VALUES = {
+  player: 'Sample Player',
+  artist: 'Lumen Drift',
+  title: 'Velvet Horizon',
+  diff: 'Crimson Insane',
+  stars: '7.21',
+  mods: 'HDDT',
+  acc: '98.71',
+  pp: '584',
+  fcpp: '617',
+  combo: '1201',
+  maxcombo: '1284',
+  bpm: '270',
+  country: 'FI',
+  rank: '3',
+  grade: 'S',
+};
+const BEATMAP_VALUES = {
+  artist: 'Lumen Drift',
+  title: 'Velvet Horizon',
+  diff: 'Crimson Insane',
+  stars: '7.21',
+};
+
+/** The facts of a play with `misses` and `sliderBreaks`, as the project's own play gives them. */
+const played = (
+  misses: number,
+  sliderBreaks: number,
+  values: Record<string, string> = WEBSITE_VALUES,
+  status: Partial<Facts['status']> = {},
+): Facts => ({
+  values: { ...values, misses: String(misses), sliderbreaks: String(sliderBreaks) },
+  status: { rank: 3, topPlay: false, misses, sliderBreaks, ...status },
+});
+
+const RESULTS: readonly [string, number, number][] = [
+  ['fc', 0, 0],
+  ['3-misses', 3, 0],
+  ['3-misses-2-slider-breaks', 3, 2],
+  ['1-slider-break', 0, 1],
+];
+
+const NO_WEBSITE = {
+  ...WEBSITE_VALUES,
+  rank: '',
+  country: '',
+};
+
+const LONG = {
+  ...WEBSITE_VALUES,
+  title: 'An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit',
+  player: 'A Player With An Unreasonably Long Name Indeed',
+};
+
+/** Every state a set is drawn in, in the order of its snapshot file. */
+function states(): {
+  name: string;
+  facts: Facts;
+  images?: { avatar?: boolean; background?: boolean };
+}[] {
+  const pictures = { avatar: true, background: true };
+  const list: ReturnType<typeof states> = [];
+  for (const [name, misses, breaks] of RESULTS) {
+    list.push({ name: `project, ${name}`, facts: played(misses, breaks), images: pictures });
+    list.push({
+      name: `replay without the website, ${name}`,
+      facts: played(misses, breaks, NO_WEBSITE, { rank: null, topPlay: null }),
+      images: { background: true },
+    });
+  }
+  list.push({
+    name: 'beatmap only',
+    facts: {
+      values: BEATMAP_VALUES,
+      status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
+    },
+    images: { background: true },
+  });
+  list.push({
+    name: 'failed play',
+    facts: played(8, 0, { ...WEBSITE_VALUES, grade: 'F', pp: '', fcpp: '' }),
+    images: pictures,
+  });
+  list.push({
+    name: 'Auto',
+    facts: played(0, 0, { ...WEBSITE_VALUES, player: 'Auto', mods: 'NM', rank: '', country: '' }),
+    images: pictures,
+  });
+  list.push({
+    name: 'no picture of the player',
+    facts: played(0, 0),
+    images: { background: true },
+  });
+  list.push({ name: 'no mods', facts: played(0, 0, { ...WEBSITE_VALUES, mods: 'NM' }) });
+  list.push({ name: 'a very long title and name', facts: played(3, 1, LONG), images: pictures });
+  return list;
+}
+
+describe('the thumbnail styles of the sets', () => {
+  it('are built-in thumbnail styles, Arc, Block, Hairline and Arcade, with only the accent to choose', () => {
+    expect(SETS.map((set) => [set.id, set.name])).toEqual([
+      ['builtin:thumbnail.arc', 'Arc'],
+      ['builtin:thumbnail.block', 'Block'],
+      ['builtin:thumbnail.hairline', 'Hairline'],
+      ['builtin:thumbnail.arcade', 'Arcade'],
+    ]);
+    for (const set of SETS) {
+      expect(set).toMatchObject({ type: 'thumbnail', box: { width: 1280, height: 720 } });
+      expect(BUILTIN_STYLES.get(set.id)!.options.map((option) => option.key)).toEqual(['accent']);
+    }
+  });
+
+  for (const set of SETS) {
+    it(`${set.id} in its states`, async () => {
+      const sections = states().map(
+        (state) =>
+          `## ${state.name}\n${outline(thumbnailFrame(set, {}, state.facts, state.images ?? {}))}`,
+      );
+      await expect(sections.join('\n')).toMatchFileSnapshot(
+        `__snapshots__/thumbnails/${set.id.replace('builtin:thumbnail.', '')}.txt`,
+      );
+    });
+  }
+});
+
+describe('what each set writes of how the play went', () => {
+  for (const set of SETS) {
+    it(`${set.id}: the result, the combo, the caption and the pp of a full combo`, () => {
+      const draw = (misses: number, breaks: number) =>
+        thumbnailFrame(set, {}, played(misses, breaks));
+      const fc = draw(0, 0);
+      expect(textOf(fc, 'result-text')).toBe('FC');
+      expect(find(fc, 'result-sub')).toBeUndefined();
+      // Block and Hairline write labels in capitals.
+      expect(textOf(fc, 'combo-text')!.toLowerCase()).toBe('1,201x');
+      // A full combo has no pp of a full combo under its pp.
+      expect(find(fc, 'pp-fc')).toBeUndefined();
+      const miss = draw(3, 2);
+      expect(textOf(miss, 'result-text')).toBe('3x');
+      expect(textOf(miss, 'result-sub')).toBe('2xSB');
+      expect(textOf(miss, 'combo-text')!.toLowerCase()).toBe('1.2k / 1.3k');
+      expect(textOf(miss, 'pp-fc')).toMatch(/617/);
+      const breaks = draw(0, 1);
+      expect(textOf(breaks, 'result-text')).toBe('1xSB');
+      expect(find(breaks, 'result-sub')).toBeUndefined();
+      // No result: nothing in the corner and no combo label from it.
+      const none = thumbnailFrame(
+        set,
+        {},
+        {
+          values: BEATMAP_VALUES,
+          status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
+        },
+      );
+      expect(find(none, 'result')).toBeUndefined();
+      expect(find(none, 'combo')).toBeUndefined();
+    });
+  }
+
+  it('lays the caption out in runs, the accent ones apart, hidden when empty', () => {
+    for (const set of SETS) {
+      const caption = (typed: string) =>
+        thumbnailFrame(set, {}, played(0, 0), {}, { caption: { kind: 'manual', value: typed } });
+      const runs = (typed: string) =>
+        ['caption-plain', 'caption-accent'].flatMap((id) => {
+          const nodes: string[] = [];
+          const walk = (list: readonly unknown[]): void => {
+            for (const node of list as { id?: string; text?: string; children?: unknown[] }[]) {
+              if (node.id === id && node.text !== undefined)
+                nodes.push(`${id}:${node.text.toLowerCase()}`);
+              if (node.children !== undefined) walk(node.children);
+            }
+          };
+          walk(caption(typed));
+          return nodes;
+        });
+      // Typed text replaces the generated one; `{…}` runs are the accent's (some sets write capitals).
+      expect(runs('2nd {FL} FC')).toEqual([
+        'caption-plain:2nd',
+        'caption-plain:fc',
+        'caption-accent:fl',
+      ]);
+      expect(runs('')).toEqual([]);
+      // A brace without a partner is shown as typed.
+      expect(runs('a { b')).toEqual(['caption-plain:a { b']);
+    }
+  });
+});

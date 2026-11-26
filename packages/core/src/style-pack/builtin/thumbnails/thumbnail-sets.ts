@@ -1,0 +1,644 @@
+/**
+ * The thumbnail styles of the four sets of styles (Arc, Block, Hairline, Arcade): one layout and
+ * four looks. The picture runs in two halves, a result in the upper left corner, the star
+ * rating and the pp across the top, a rule with the combo, the difficulty and the BPM on it, the
+ * title, a big grade, the accuracy and the place, the player's picture, name and mods, and a
+ * caption at the foot whose words in `{…}` are in the accent. What a set changes is in
+ * `thumbnail-set-looks.ts`.
+ */
+
+import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
+import { ACCENT_PARAM, builtinManifest } from '../shared.ts';
+import { avatar } from './thumbnail-parts.ts';
+import type { SetLook } from './thumbnail-set-looks.ts';
+import { ARC_LOOK, ARCADE_LOOK, BLOCK_LOOK, HAIRLINE_LOOK } from './thumbnail-set-looks.ts';
+import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
+
+const PARAMS: StyleParam[] = [ACCENT_PARAM];
+
+/** The share of its size that the second line of the result and of the pp take. */
+const SUB_SHARE = 0.42;
+const FC_PP_SHARE = 0.46;
+
+/** `match` on the kind of result: the colour of a full combo, a miss and slider breaks only. */
+function byKind(fc: string, miss: string, sliderBreak: string): string {
+  return `match(result.kind, 'miss', ${miss}, 'sb', ${sliderBreak}, ${fc})`;
+}
+
+/** The result in the upper left corner: FC, the misses, or the slider breaks, with a second line. */
+function result(look: SetLook): StyleNode {
+  const plated = look.fcPlate !== null;
+  const padX = plated ? 20 : 0;
+  const padTop = plated ? 6 : 0;
+  const sub = `${SUB_SHARE}`;
+  const ink = (kind: 'text' | 'sub'): string =>
+    plated
+      ? look.miss.ink
+      : kind === 'sub'
+        ? look.sliderBreak.ink
+        : byKind(look.fc, look.miss.ink, look.sliderBreak.ink);
+  return {
+    type: 'group',
+    id: 'result',
+    visible: 'result.text != null',
+    x: 42 + padX,
+    y: `var(--resTop) + ${padTop}`,
+    hug: true,
+    padding: [padTop, padX, 0, padX],
+    children: [
+      ...(plated
+        ? [
+            {
+              type: 'rect',
+              id: 'result-plate',
+              width: '100%',
+              height: '100%',
+              fill: byKind(
+                look.fcPlate!,
+                look.miss.plate ?? '#ff3b30',
+                look.sliderBreak.plate ?? '#f4f4f0',
+              ),
+            } as StyleNode,
+          ]
+        : []),
+      {
+        type: 'rect',
+        id: 'result-rule',
+        x: 0,
+        y: 0,
+        width: 0,
+        height: `result.sub != null ? var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 1.1} : var(--resSize)`,
+      },
+      setText(look, {
+        id: 'result-text',
+        text: '{result.text}',
+        x: 0,
+        y: 'var(--resSize) / 2',
+        size: 'var(--resSize)',
+        weight: look.weight.big,
+        colour: ink('text'),
+        shadow: look.shadow,
+        extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
+      }),
+      setText(look, {
+        id: 'result-sub',
+        visible: 'result.sub != null',
+        text: '{result.sub}',
+        x: 0,
+        y: `var(--resSize) - 6 + var(--resSize) * ${SUB_SHARE * 0.55}`,
+        size: `var(--resSize) * ${sub}`,
+        weight: look.weight.big,
+        colour: look.sliderBreak.ink,
+        shadow: look.shadow,
+      }),
+    ],
+  };
+}
+
+/** The mark and the number of the star rating across the top. */
+function stars(look: SetLook): StyleNode {
+  const { tab } = look;
+  const mark: StyleNode =
+    tab.kind === 'word'
+      ? setText(look, {
+          id: 'stars-word',
+          text: 'STARS',
+          x: 0,
+          y: 46.5,
+          size: 22,
+          weight: look.weight.pill,
+          colour: tab.ink,
+          spacing: 0.2,
+        })
+      : {
+          type: 'group',
+          id: 'stars-tab',
+          width: 92,
+          height: 64,
+          children: [
+            tab.kind === 'block'
+              ? { type: 'rect', id: 'stars-plate', width: 92, height: 64, fill: tab.fill }
+              : {
+                  type: 'polygon',
+                  id: 'stars-plate',
+                  points:
+                    tab.kind === 'arrow'
+                      ? [
+                          [0, 0],
+                          [92, 0],
+                          [92, 39.7],
+                          [46, 64],
+                          [0, 39.7],
+                        ]
+                      : [
+                          [0, 0],
+                          [92, 0],
+                          [75.4, 64],
+                          [16.6, 64],
+                        ],
+                  fill: tab.fill,
+                },
+            ...[19.5, 28.5].map((foot, index): StyleNode => ({
+              type: 'polygon',
+              id: `stars-chevron-${index + 1}`,
+              x: 28,
+              y: 11,
+              points: [
+                [9, foot],
+                [18, foot - 9],
+                [27, foot],
+              ],
+              stroke: { width: 3.9, colour: tab.ink, cap: 'round', join: 'round' },
+            })),
+          ],
+        };
+  return {
+    type: 'group',
+    id: 'stars',
+    visible: 'token.stars != null',
+    x: 470,
+    y: 0,
+    layout: { direction: 'row', gap: 16 },
+    children: [
+      mark,
+      setText(look, {
+        id: 'stars-value',
+        text: '{token.stars}',
+        x: 0,
+        y: 50,
+        size: 84,
+        weight: look.weight.mid,
+        colour: look.stars,
+        shadow: look.numberShadow,
+      }),
+    ],
+  };
+}
+
+/** The pp at the right edge, and under it the pp of a full combo when the play was not one. */
+function pp(look: SetLook): StyleNode {
+  const plated = look.ppPlate !== null;
+  const padX = plated ? 18 : 0;
+  const padTop = plated ? 6 : 0;
+  const showFc = "result.kind != null and result.kind != 'fc' and token.fcpp != null";
+  const fcSize = Math.round(110 * FC_PP_SHARE * 10) / 10;
+  return {
+    type: 'group',
+    id: 'pp',
+    visible: 'token.pp != null',
+    x: 1238 - padX,
+    y: (plated ? 20 : 22) + padTop,
+    hug: true,
+    padding: [padTop, padX, plated ? 2 : 0, padX],
+    children: [
+      ...(plated
+        ? [
+            {
+              type: 'rect',
+              id: 'pp-plate',
+              width: '100%',
+              height: '100%',
+              fill: look.ppPlate!,
+            } as StyleNode,
+          ]
+        : []),
+      {
+        type: 'rect',
+        id: 'pp-rule',
+        x: 0,
+        y: 0,
+        width: 0,
+        height: `${showFc} ? ${110 + Math.round(fcSize * 1.15 * 10) / 10} : 110`,
+      },
+      setText(look, {
+        id: 'pp-text',
+        text: `{token.pp}${look.ppUnit}`,
+        x: 0,
+        y: 55,
+        size: 110,
+        weight: look.weight.mid,
+        colour: look.ink,
+        align: 'right',
+        spacing: look.bigSpacing,
+        shadow: look.numberShadow,
+      }),
+      setText(look, {
+        id: 'pp-fc',
+        visible: showFc,
+        text: `{token.fcpp}${look.ppUnit}`,
+        x: 0,
+        y: 110 + (fcSize * 1.15) / 2,
+        size: fcSize,
+        weight: look.weight.mid,
+        colour: look.fc,
+        align: 'right',
+        spacing: look.bigSpacing,
+        shadow: look.numberShadow,
+      }),
+    ],
+  };
+}
+
+/** The three labels on the rule: the combo, the difficulty and the BPM. */
+function pills(look: SetLook): StyleNode[] {
+  const { pill } = look;
+  const padX = 20 + (pill.border?.width ?? 0);
+  const label = (id: string, expression: string, visible: string): StyleNode =>
+    plateOf({
+      id,
+      visible,
+      plate: pill,
+      padX,
+      height: 52,
+      children: [
+        setText(look, {
+          id: `${id}-text`,
+          text: expression,
+          x: 0,
+          y: 26,
+          size: 32,
+          weight: look.weight.pill,
+          colour: pill.ink,
+          spacing: look.spacing,
+          upper: look.upper,
+        }),
+      ],
+    });
+  const row = (
+    id: string,
+    x: number,
+    width: number,
+    align: 'start' | 'center' | 'end',
+    child: StyleNode,
+  ) => inRow({ id, x, y: 240, width, height: 52, align, child });
+  return [
+    {
+      type: 'rect',
+      id: 'rule',
+      x: 18,
+      y: 264,
+      width: 1244,
+      height: look.rule.height,
+      fill: look.rule.colour,
+    },
+    row(
+      'combo-row',
+      42,
+      600,
+      'start',
+      label('combo', '{play.comboText}', 'play.comboText != null'),
+    ),
+    row('diff-row', 0, 1280, 'center', label('diff', '{token.diff}', 'token.diff != null')),
+    row('bpm-row', 0, 1238, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
+  ];
+}
+
+/**
+ * How far up, in sizes of the title, a face's lines are raised so that the first one sits where
+ * a browser sets it in a line box of 1.1 (the renderer puts the first line lower).
+ */
+const TITLE_LIFT: Readonly<Record<string, number>> = {
+  nunito: 0.14,
+  newsreader: 0.17,
+};
+
+/** The title, centred under the rule: two lines at most, smaller when it is still too long. */
+function title(look: SetLook): StyleNode {
+  return setText(look, {
+    id: 'title',
+    visible: 'token.title != null',
+    text: '{token.title}',
+    x: 300,
+    y: 306 - (TITLE_LIFT[look.display] ?? 0) * 58,
+    size: 58,
+    weight: look.weight.title,
+    colour: look.ink,
+    align: 'center',
+    font: look.display,
+    italic: look.displayItalic,
+    spacing: look.titleSpacing,
+    upper: look.titleUpper,
+    shadow: look.shadow,
+    line: null,
+    extra: {
+      valign: 'top',
+      width: 920,
+      wrap: true,
+      lineHeight: 1.1,
+      maxWidth: 1840,
+      shrink: 'both',
+      minShrink: 0.35,
+    },
+  });
+}
+
+/** The big grade, on a block of its own in Block. */
+function grade(look: SetLook): StyleNode[] {
+  const { block } = look.grade;
+  const visible = 'token.grade != null';
+  if (block === null) {
+    return [
+      setText(look, {
+        id: 'grade',
+        visible,
+        text: '{token.grade}',
+        x: 60,
+        y: 465,
+        size: 330,
+        weight: look.weight.big,
+        colour: look.grade.colour,
+        shadow: look.shadow,
+      }),
+    ];
+  }
+  return [
+    {
+      type: 'rect',
+      id: 'grade-plate',
+      visible,
+      x: block.x,
+      y: block.y,
+      width: block.width,
+      height: block.height,
+      fill: block.fill,
+    },
+    setText(look, {
+      id: 'grade',
+      visible,
+      text: '{token.grade}',
+      x: block.x + block.width / 2,
+      y: block.y + block.height / 2,
+      size: block.size,
+      weight: look.weight.big,
+      colour: look.grade.colour,
+      align: 'center',
+    }),
+  ];
+}
+
+/** The accuracy and, under it, the place on the leaderboard. */
+function accuracy(look: SetLook): StyleNode[] {
+  const plated = look.rankPlate !== null;
+  const padX = plated ? 12 : 0;
+  return [
+    setText(look, {
+      id: 'acc',
+      visible: 'token.acc != null',
+      text: '{token.acc}%',
+      x: 520,
+      y: 435.3,
+      size: 52,
+      weight: look.weight.mid,
+      colour: look.figure,
+      align: 'right',
+      shadow: look.shadow,
+    }),
+    plateOf({
+      id: 'rank',
+      visible: 'token.rank != null',
+      plate: { fill: look.rankPlate, border: null, radius: 0, lean: 0 },
+      padX,
+      height: 48.3,
+      children: [
+        setText(look, {
+          id: 'rank-text',
+          text: '#{token.rank}',
+          x: 0,
+          y: 24.15,
+          size: 46,
+          weight: look.weight.mid,
+          colour: look.rank,
+          align: 'right',
+          shadow: look.shadow,
+        }),
+      ],
+    }),
+  ].map((node, index) => (index === 1 ? { ...node, x: 520 - padX, y: 476.6 } : node));
+}
+
+/** The player: the picture with the country under it, and the name and the mods beside it. */
+function player(look: SetLook): StyleNode[] {
+  const { nameBox: name, avatar: face, country } = look;
+  const barWidth = name.bar?.width ?? 0;
+  const textX = 718 + barWidth + 22;
+  return [
+    avatar({
+      visible: 'true',
+      x: 544,
+      y: 396,
+      size: 150,
+      radius: face.radius,
+      ring: face.ring?.width ?? 0,
+      ...(face.ring === null ? {} : { ringColour: face.ring.colour, ringAlign: 'inside' }),
+    }),
+    {
+      ...plateOf({
+        id: 'country',
+        visible: 'token.country != null',
+        plate: { fill: country.fill, border: null, radius: 4, lean: 0 },
+        padX: 10,
+        height: 34,
+        children: [
+          setText(look, {
+            id: 'country-text',
+            text: '{token.country}',
+            x: 0,
+            y: 17,
+            size: 22,
+            weight: 700,
+            colour: country.ink,
+            spacing: 0.06,
+          }),
+        ],
+      }),
+      x: 594,
+      y: 528,
+    },
+    ...(name.lean > 0
+      ? [
+          {
+            type: 'polygon',
+            id: 'name-plate',
+            visible: 'token.player != null',
+            x: 718,
+            y: 398,
+            points: [
+              [name.lean, 0],
+              [470, 0],
+              [470 - name.lean, 72],
+              [0, 72],
+            ],
+            fill: name.fill ?? '#111111',
+          } as StyleNode,
+        ]
+      : name.fill === null
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: 'name-plate',
+              visible: 'token.player != null',
+              x: 718,
+              y: 398,
+              width: 470,
+              height: 72,
+              fill: name.fill,
+            } as StyleNode,
+          ]),
+    ...(name.bar === null
+      ? []
+      : [
+          {
+            type: 'rect',
+            id: 'name-bar',
+            visible: 'token.player != null',
+            x: 718,
+            y: 398,
+            width: name.bar.width,
+            height: 72,
+            fill: name.bar.colour,
+          } as StyleNode,
+        ]),
+    setText(look, {
+      id: 'name',
+      visible: 'token.player != null',
+      text: '{token.player}',
+      x: textX,
+      y: 434,
+      size: 46,
+      weight: look.weight.name,
+      colour: look.ink,
+      font: look.display,
+      italic: look.displayItalic,
+      shadow: look.shadow,
+      extra: { maxWidth: 470 - barWidth - 22 - 14, shrink: 'both', minShrink: 0.4 },
+    }),
+    {
+      type: 'repeat',
+      id: 'mods',
+      each: 'play.modList',
+      max: 8,
+      x: 718,
+      y: 490,
+      width: 520,
+      height: 52,
+      layout: { direction: 'row', gap: 10, align: 'start' },
+      item: plateOf({
+        id: 'mod',
+        plate: look.mod,
+        padX: 14,
+        height: 52,
+        children: [
+          setText(look, {
+            id: 'mod-text',
+            text: '{item.acronym}',
+            x: 0,
+            y: 26,
+            size: 30,
+            weight: 800,
+            colour: look.mod.ink,
+          }),
+        ],
+      }),
+    },
+  ];
+}
+
+/** The caption at the foot: its runs in a row, centred, the whole row smaller when it is too wide. */
+function caption(look: SetLook): StyleNode {
+  const size = 66;
+  const plain = look.captionAccentPlain;
+  const word = (id: string, accent: boolean): StyleNode =>
+    setText(look, {
+      id,
+      visible: accent ? 'item.accent' : 'not item.accent',
+      text: '{item.text}',
+      x: 0,
+      y: 0,
+      size,
+      weight: look.weight.caption,
+      colour: accent ? 'var(--accent)' : look.ink,
+      font: accent && plain ? look.display : look.font,
+      italic: accent && plain,
+      spacing: accent && plain ? 0 : look.spacing,
+      upper: accent && plain ? false : look.upper,
+      shadow: look.shadow,
+    });
+  return inRow({
+    id: 'caption-row',
+    x: 0,
+    y: 636.5 - look.captionLift,
+    width: 1280,
+    height: 0,
+    align: 'center',
+    child: {
+      type: 'group',
+      id: 'caption',
+      hug: true,
+      fitWidth: 1200,
+      children: [
+        {
+          type: 'repeat',
+          id: 'caption-parts',
+          each: 'caption.parts',
+          max: 24,
+          layout: { direction: 'row', gap: 0 },
+          item: {
+            type: 'group',
+            id: 'caption-part',
+            hug: true,
+            layout: { direction: 'row', gap: 0 },
+            children: [
+              {
+                type: 'rect',
+                id: 'caption-space',
+                x: 0,
+                y: 0,
+                width: `item.space ? ${Math.round(size * (0.26 + look.spacing))} : 0`,
+                height: 1,
+              },
+              word('caption-plain', false),
+              word('caption-accent', true),
+            ],
+          },
+        },
+      ],
+    },
+  });
+}
+
+/** The pack of a set's thumbnail. */
+function setThumbnail(look: SetLook): StylePackManifest {
+  const big = look.fcPlate === null ? 152 : 132;
+  const top = look.fcPlate === null ? 8 : 14;
+  return builtinManifest({
+    styleId: `thumbnail.${look.id}`,
+    type: 'thumbnail',
+    name: look.name,
+    description: look.description,
+    box: { width: 1280, height: 720, resize: 'scale' },
+    place: { x: 0, y: 0 },
+    params: PARAMS,
+    vars: {
+      resSize: `result.kind == 'sb' ? 110 : ${big}`,
+      resTop: `result.kind == 'sb' ? 30 : ${top}`,
+    },
+    root: [
+      ...halves(look),
+      result(look),
+      stars(look),
+      pp(look),
+      ...pills(look),
+      title(look),
+      ...grade(look),
+      ...accuracy(look),
+      ...player(look),
+      caption(look),
+    ],
+  });
+}
+
+export const THUMBNAIL_ARC = setThumbnail(ARC_LOOK);
+export const THUMBNAIL_BLOCK = setThumbnail(BLOCK_LOOK);
+export const THUMBNAIL_HAIRLINE = setThumbnail(HAIRLINE_LOOK);
+export const THUMBNAIL_ARCADE = setThumbnail(ARCADE_LOOK);
