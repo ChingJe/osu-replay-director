@@ -179,6 +179,20 @@ describe('the moments the live row changes its place', () => {
       Number.NEGATIVE_INFINITY,
       2000,
     ]);
+    // Reaching exactly the limit's value is not passing it: the rank stays unknown.
+    const tied = sources({
+      performance: {
+        ...sources().performance!,
+        points: [
+          { time: 1000, starRating: 1, pp: 40, fcPp: 120 },
+          { time: 2000, starRating: 1, pp: 50, fcPp: 120 },
+        ],
+      },
+      leaderboard: { scores: SCORES, limits: [limit], order: 'pp' },
+    });
+    expect(leaderboardMoments(tied, RECORD).map((moment) => moment.time)).toEqual([
+      Number.NEGATIVE_INFINITY,
+    ]);
   });
 
   it('are none without a leaderboard', () => {

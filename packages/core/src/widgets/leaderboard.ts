@@ -125,13 +125,18 @@ export function livePlace(
   return placeOf(sortedWebsiteRows(source, sources.client === 'stable').rows, value);
 }
 
+/** Whether a value's place is known given the `floor` of its rows (a tie with it is not). */
+function isKnown(value: number, floor: number): boolean {
+  return value > floor;
+}
+
 /** Whether the place of `value` among the website's scores is known; see `LeaderboardSource.limits`. */
 export function livePlaceKnown(
   source: LeaderboardSource,
   sources: Pick<WidgetSources, 'client'>,
   value: number,
 ): boolean {
-  return value > sortedWebsiteRows(source, sources.client === 'stable').floor;
+  return isKnown(value, sortedWebsiteRows(source, sources.client === 'stable').floor);
 }
 
 /**
@@ -155,7 +160,7 @@ export function liveLeaderboard(
   const { rows: website, floor } = sortedWebsiteRows(source, sources.client === 'stable');
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
   const index = placeOf(website, value);
-  const known = value > floor;
+  const known = isKnown(value, floor);
   const rows: LeaderboardRow[] = [];
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({
