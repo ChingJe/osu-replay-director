@@ -172,6 +172,67 @@ describe('the library screen', () => {
     });
   }
 
+  it('moves through the difficulties with the arrow keys, plays with Enter and returns to the same place', async () => {
+    await appearance('b', 'rows');
+    await page.$eval('#beatmap-sets', (list) => {
+      list.scrollTop = (list.scrollHeight - list.clientHeight) / 2;
+    });
+    await frames();
+    // A fake set (not the stable one) with several difficulties, in view.
+    const first = await page.evaluate(async () => {
+      const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
+      const box = list.getBoundingClientRect();
+      const items = [...list.querySelectorAll<HTMLElement>('[data-set-id]')];
+      return items.find((item) => item.getBoundingClientRect().top >= box.top)!.dataset.setId!;
+    });
+    await page.click(`#beatmap-sets [data-set-id="${first}"]`);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const place = () =>
+      page.evaluate(() => ({
+        set: document.querySelector<HTMLElement>('#detail')?.dataset.setId ?? null,
+        difficulty:
+          document.querySelector<HTMLElement>('#detail [data-difficulty][aria-selected="true"]')
+            ?.dataset.difficulty ?? null,
+        difficulties: document.querySelectorAll('#detail [data-difficulty]').length,
+      }));
+    const start = await place();
+    expect(start.set).toBe(first);
+    expect(start.difficulties).toBeGreaterThan(1);
+
+    // Down goes to the next difficulty of the set, up goes back.
+    await page.keyboard.press('ArrowDown');
+    const second = await place();
+    expect(second.set).toBe(first);
+    expect(second.difficulty).not.toBe(start.difficulty);
+    await page.keyboard.press('ArrowUp');
+    expect(await place()).toEqual(start);
+    // Past the set's last difficulty, down goes on into the next set; up comes back.
+    for (let step = 1; step < start.difficulties; step++) await page.keyboard.press('ArrowDown');
+    const last = await place();
+    expect(last.set).toBe(first);
+    await page.keyboard.press('ArrowDown');
+    const next = await place();
+    expect(next.set).not.toBe(first);
+    await page.keyboard.press('ArrowUp');
+    expect(await place()).toEqual(last);
+
+    // Enter plays the selected difficulty; Escape comes back with it still selected and the list
+    // where it was.
+    const before = await listState();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(`#beatmap-sets[data-count="${ALL_SETS}"] [data-set-id]`);
+    await frames();
+    expect(await place()).toEqual(last);
+    expect(Math.abs((await listState()).scrollTop - before.scrollTop)).toBeLessThanOrEqual(1);
+    // / goes to the search box, and Escape there gives the keys back to the list.
+    await page.keyboard.press('Slash');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('library-search');
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('library-search');
+  });
+
   it('filters from the panel, which floats over the list', async () => {
     await appearance('b', 'rows');
     const listBox = await page.locator('#beatmap-sets').boundingBox();
