@@ -17,15 +17,15 @@ The application serves each skin from `skins/<style>/` at
 | `neon`            | See-through circles with glowing outlines          | Vivid         |
 | `line`            | Thin outlines only                                 | Mono          |
 
-All four share one set of hitsounds. It is bass-led; the three sample sets
-use the same basic hit; slider slides, slider whistles and drum slider ticks
-are silent, and the countdown, fail and applause sounds are silent, as in most
-skins. Every judgement, 300s included, has a visible image; hiding 300s is a
-player setting.
+All four share one set of hitsounds. It is bass-led, and the three sample
+sets use the same basic hit. Slider slides, slider whistles, drum slider ticks
+and the countdown, fail and applause sounds are silent, as in most skins.
+Every judgement, 300s included, has a visible image; hiding 300s is a player
+setting.
 
-The skins contain every osu!standard element the player uses (see
-`test/elements.ts`, which the tests check every folder against), because the built-in skin is the fallback for anything a
-user's skin lacks. Optional elements whose presence changes how other
+The skins contain every osu!standard element the player uses (the list is in
+`test/elements.ts`, and the tests check each folder against it), because the
+built-in skin is the fallback for anything a user's skin lacks. Optional elements whose presence changes how other
 elements are drawn (`sliderstartcircle`, `spinner-background`, `cursormiddle`,
 `scorebar-ki`, `scorebar-marker`, ...) are left out on purpose, so that a
 fallback copy never switches that behaviour on for a user's skin.
