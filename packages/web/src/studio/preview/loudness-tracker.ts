@@ -24,12 +24,13 @@ import type { LoudnessMemory } from './loudness-memory.ts';
 
 /**
  * How far below the gain a guess gives the sound plays while the whole mix is still being
- * measured, dB (the song's loudness; the project file's measure of the mix as it was). The guess is of the song alone, at full volume: the mix it is for has the
- * hit sounds and effects on top of the song, and faders, stems and clip gains that the guess
- * does not know, so it is wrong by whatever they add, and a mix measured against it came out up
- * to ten decibels louder than the guess took it to be. Starting too quiet is a smaller fault than
- * starting too loud (the sound comes up to the measure within a ramp, and nothing clips), so the
- * guess is not trusted further than this.
+ * measured, dB (the song's loudness; the project file's measure of the mix as it was). The guess
+ * is of the song alone, at full volume: the mix it is for has the hit sounds and effects on top
+ * of the song, and faders, stems and clip gains that the guess does not know, so it is wrong by
+ * whatever they add, and a mix measured against it came out up to ten decibels louder than the
+ * guess took it to be. Starting too quiet is a smaller fault than starting too loud (the sound
+ * comes up to the measure within a ramp, and nothing clips), so the guess is not trusted further
+ * than this.
  */
 export const ESTIMATE_MARGIN_DB = 10;
 /** `ESTIMATE_MARGIN_DB` as the gain the guess's own is multiplied by. */
@@ -37,8 +38,10 @@ const ESTIMATE_MARGIN_GAIN = 10 ** (-ESTIMATE_MARGIN_DB / 20);
 
 /** What the tracker asks of the world. */
 export interface TrackerEffects {
-  /** The sound is multiplied by `gain` from now on. */
-  /** The sound is multiplied by `gain` from now on; `normalizing`: whether the mix is normalised at all. */
+  /**
+   * The sound is multiplied by `gain` from now on; `normalizing`: whether the mix is normalised
+   * at all.
+   */
   setGain(gain: number, normalizing: boolean): void;
   /** The worker stops measuring. */
   cancelMeasure(): void;

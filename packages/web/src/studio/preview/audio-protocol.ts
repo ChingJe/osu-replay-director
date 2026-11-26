@@ -69,7 +69,10 @@ export type ToWorker =
    * stretch before), and answers `measured`; or `loudness`, when the mix is all measured.
    */
   | { readonly type: 'measureChunk'; readonly id: number; readonly chunk: MeasureChunk }
-  /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for none. `normalizing`: whether the mix is normalised at all. */
+  /**
+   * The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for
+   * none. `normalizing`: whether the mix is normalised at all.
+   */
   | { readonly type: 'gain'; readonly gain: number; readonly normalizing: boolean }
   | { readonly type: 'stop' };
 
