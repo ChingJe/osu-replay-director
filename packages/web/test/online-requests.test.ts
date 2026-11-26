@@ -287,7 +287,7 @@ describe('the pictures of a play’s scenes', () => {
       waiting: () => {},
       open: () => true,
       leaderboard: DEFAULT_LEADERBOARD_QUERY,
-      ...(play === null ? {} : { play: () => play }),
+      ...(play === null ? {} : { play: () => ({ ...play, mods: [], client: 'lazer' as const }) }),
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
     const job = buildExportJob({

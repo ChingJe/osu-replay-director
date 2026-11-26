@@ -3,7 +3,7 @@
  * beatmap's leaderboard, the best scores with this play inserted, and the total pp.
  */
 import { describe, expect, it } from 'vitest';
-import type { WidgetSources } from '@ord/core';
+import type { OsuScore, WidgetSources } from '@ord/core';
 import { buildSceneData, scenePlayOf } from '../src/scenes/build-scene-data.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
 import { LEADERBOARD_SIZE } from '@ord/core';
@@ -31,6 +31,9 @@ function onlineInput(overrides: Partial<SceneOnlineInput> = {}): SceneOnlineInpu
     beatmap: ONLINE_BEATMAP,
     pp: 584.3,
     failed: false,
+    // The mods the sample scores have.
+    mods: ['HD', 'DT'],
+    client: 'lazer',
     ...overrides,
   };
 }
@@ -145,6 +148,40 @@ describe('sceneOnline', () => {
       const online = sceneOnline(uploaded(584.4))!;
       expect(online.leaderboardRank).toBe(1);
       expect(online.previousFirst?.user.username).toBe('tidepool');
+    });
+
+    it('is another play when the mods or the client differ, or the website has no pp for it', () => {
+      const withMods = (mods: string[]) => {
+        const score = own(584.4);
+        score.mods = mods.map((acronym) => ({ acronym }));
+        return score;
+      };
+      const input = (score: OsuScore, extra: Partial<SceneOnlineInput> = {}) =>
+        onlineInput({
+          topPlays: [sampleScore(642, { beatmapId: 8000 }), score],
+          ...extra,
+        });
+      // Within 0.5 pp, but with HD alone on the website and HDDT on this play: not this play, and 584.4
+      // is better than 584.3, so it does not enter.
+      expect(sceneOnline(input(withMods(['HD'])))!.topPlayIndex).toBeNull();
+      expect(sceneOnline(input(withMods(['HD'])))!.topPlays).toHaveLength(2);
+      // The same mods, in any order and with or without Classic, are this play.
+      const same = sceneOnline(input(withMods(['DT', 'HD', 'CL']), { mods: ['HD', 'DT'] }))!;
+      expect(same.topPlayIndex).toBe(1);
+      expect(same.topPlays).toHaveLength(1);
+      // A stable play is a score with a legacy id; a lazer score is not it.
+      const stable = sceneOnline(input(own(584.4), { client: 'stable' }))!;
+      expect(stable.topPlayIndex).toBeNull();
+      const legacy = own(584.4);
+      legacy.legacyScoreId = 5;
+      expect(sceneOnline(input(legacy, { client: 'stable' }))!.topPlayIndex).toBe(1);
+      expect(sceneOnline(input(legacy))!.topPlayIndex).toBeNull();
+      // A score without pp is not taken for one of 0 pp: a play of 0 pp does not replace it.
+      const noPp = own(584.4);
+      noPp.pp = null;
+      const none = sceneOnline(input(noPp, { pp: 0 }))!;
+      expect(none.topPlayIndex).toBeNull();
+      expect(none.topPlays).toHaveLength(2);
     });
 
     it('is taken for another play when the pp differs by more than rounding', () => {
@@ -383,13 +420,16 @@ describe('buildSceneData', () => {
 
 describe('scenePlayOf', () => {
   it('gives the play’s pp, or none and a failure for a play marked failed', () => {
-    expect(scenePlayOf(widgetSources())).toEqual({ pp: 584.3, failed: false });
-    expect(scenePlayOf(widgetSources({ markedFailTime: 135_820 }))).toEqual({
+    expect(scenePlayOf(widgetSources())).toMatchObject({ pp: 584.3, failed: false });
+    expect(scenePlayOf(widgetSources({ markedFailTime: 135_820 }))).toMatchObject({
       pp: null,
       failed: true,
     });
     // A play whose pp is not worked out (no calculator) has none, and has not failed.
-    expect(scenePlayOf(widgetSources({ performance: null }))).toEqual({ pp: null, failed: false });
+    expect(scenePlayOf(widgetSources({ performance: null }))).toMatchObject({
+      pp: null,
+      failed: false,
+    });
   });
 
   it('is what the scene data is built from', async () => {

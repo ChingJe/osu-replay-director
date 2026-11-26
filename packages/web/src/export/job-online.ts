@@ -98,6 +98,8 @@ export async function jobOnline(
           beatmap: parts.beatmap,
           pp: play.pp,
           failed: play.failed,
+          mods: play.mods,
+          client: play.client,
         });
   const pictures = await loadScenePictures(
     ask,

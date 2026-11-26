@@ -9,7 +9,14 @@
  * scores. Online parts the caller does not have stay null, and what depends on them is not shown.
  */
 
-import type { OsuBeatmap, OsuScore, PictureRef, SceneData, WidgetSources } from '@ord/core';
+import type {
+  OsuBeatmap,
+  OsuScore,
+  PictureRef,
+  RulesClient,
+  SceneData,
+  WidgetSources,
+} from '@ord/core';
 import { pictureMap } from '../playback/online-pictures.ts';
 import { sceneOnline } from './scene-online.ts';
 
@@ -43,6 +50,9 @@ export interface SceneDataInput {
 export interface ScenePlay {
   pp: number | null;
   failed: boolean;
+  /** The mods the play has, as acronyms. */
+  mods: string[];
+  client: RulesClient;
 }
 
 /**
@@ -52,13 +62,18 @@ export interface ScenePlay {
  */
 export function scenePlayOf(widgets: WidgetSources): ScenePlay {
   const failed = widgets.markedFailTime !== null;
-  return { failed, pp: failed ? null : (widgets.performance?.finalPp ?? null) };
+  return {
+    failed,
+    pp: failed ? null : (widgets.performance?.finalPp ?? null),
+    mods: widgets.mods.map((mod) => mod.acronym),
+    client: widgets.client,
+  };
 }
 
 export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
   const { widgets } = input;
   const failedAt = failedPlay(widgets);
-  const { pp, failed } = scenePlayOf(widgets);
+  const { pp, failed, mods, client } = scenePlayOf(widgets);
   const difficulty = widgets.difficulty;
   const performance = widgets.performance;
   const leaderboard = widgets.leaderboard?.scores ?? null;
@@ -86,6 +101,8 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       beatmap: input.onlineBeatmap,
       pp,
       failed,
+      mods,
+      client,
     }),
     pictures: pictureMap(input.pictures),
   });

@@ -11,7 +11,7 @@
  */
 
 import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
-import type { OsuBeatmap, OsuScore, OsuUser, SceneData } from '@ord/core';
+import type { OsuBeatmap, OsuScore, OsuUser, RulesClient, SceneData } from '@ord/core';
 /** The weight of each further best score. */
 const WEIGHT = 0.95;
 /**
@@ -33,6 +33,22 @@ export interface SceneOnlineInput {
   /** The play's pp; null when not known. */
   pp: number | null;
   failed: boolean;
+  /** The play's mods, as acronyms. */
+  mods: readonly string[];
+  /** The client the play was set in. */
+  client: RulesClient;
+}
+
+/** Whether the website's score has the mods `acronyms` (Classic left out: the clients differ in it). */
+function sameMods(score: OsuScore, acronyms: readonly string[]): boolean {
+  const own = new Set(score.mods.map((mod) => mod.acronym).filter((acronym) => acronym !== 'CL'));
+  const play = new Set(acronyms.filter((acronym) => acronym !== 'CL'));
+  return own.size === play.size && [...own].every((acronym) => play.has(acronym));
+}
+
+/** Whether the score was set in the play's client: a stable score has a legacy id, a lazer one has none. */
+function sameClient(score: OsuScore, client: RulesClient): boolean {
+  return (score.legacyScoreId !== null) === (client === 'stable');
 }
 
 /** The weighted sum of best scores, best first, as the website counts them. */
@@ -88,10 +104,14 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   // count. A score of the same pp is this play itself, already on the website: it is replaced
   // by the lit row at the same place, and the total pp does not change.
   const same = beatmap === null ? -1 : before.findIndex((s) => s.beatmapId === beatmap.beatmapId);
+  const existing = same < 0 ? null : (before[same] ?? null);
   const uploaded =
-    same >= 0 &&
+    existing !== null &&
     input.pp !== null &&
-    Math.abs((before[same]?.pp ?? 0) - input.pp) < UPLOADED_PP_TOLERANCE;
+    existing.pp !== null &&
+    Math.abs(existing.pp - input.pp) < UPLOADED_PP_TOLERANCE &&
+    sameMods(existing, input.mods) &&
+    sameClient(existing, input.client);
   const counts =
     !input.failed &&
     input.pp !== null &&
