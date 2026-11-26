@@ -37,6 +37,7 @@ function setUp(
   } = {},
 ) {
   const gains: number[] = [];
+  const normalizings: boolean[] = [];
   const readings: LoudnessReading[] = [];
   let cancelled = 0;
   const kept: { key: string; measure: LoudnessMeasurement }[] = [];
@@ -50,7 +51,10 @@ function setUp(
   const state = { target: options.target === undefined ? -14 : options.target };
   const tracker = new LoudnessTracker(
     {
-      setGain: (gain) => gains.push(gain),
+      setGain: (gain, normalizing) => {
+        gains.push(gain);
+        normalizings.push(normalizing);
+      },
       cancelMeasure: () => void cancelled++,
       show: (reading) => readings.push(reading),
     },
@@ -61,6 +65,7 @@ function setUp(
   return {
     tracker,
     gains,
+    normalizings,
     readings,
     kept,
     cache,
@@ -277,8 +282,8 @@ describe('the measures kept', () => {
   it('are used for the project file’s measure at once, until the mix’s own is known', () => {
     const t = setUp({ provisional: M20 });
     t.tracker.targetChanged();
-    // Not the whole gain: the file's measure is of the mix as it was, and may be of another.
-    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
+    // With nothing else to go by, the file's measure is what the sound is brought to the target with.
+    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14));
     expect(t.last()).toMatchObject({ state: 'measured', lufs: -20 });
   });
 
@@ -298,6 +303,19 @@ describe('the measures kept', () => {
     expect(t.readings.every((r) => r.state !== 'measured' || r.lufs === -4.1)).toBe(true);
   });
 
+  it('are the lower of the file’s gain and the guess’s, once there is a guess, until the mix’s own is known', () => {
+    const guess: LoudnessMeasurement = { integratedLufs: -12, samplePeak: 0.1 };
+    const t = setUp({ provisional: M20 });
+    t.tracker.estimate(guess);
+    const fromGuess = gainFor(guess, -14) * 10 ** (-ESTIMATE_MARGIN_DB / 20);
+    expect(t.tracker.gain).toBe(Math.min(gainFor(M20, -14), fromGuess));
+    // A guess that is higher than the file's does not raise it.
+    const quiet: LoudnessMeasurement = { integratedLufs: -40, samplePeak: 0.1 };
+    const u = setUp({ provisional: M20 });
+    u.tracker.estimate(quiet);
+    expect(u.tracker.gain).toBe(gainFor(M20, -14));
+  });
+
   it('are the whole gain once the key of the mix says the file’s measure is of it', () => {
     const t = setUp({ provisional: M20 });
     t.cache.set('K', M20);
@@ -310,8 +328,12 @@ describe('the measures kept', () => {
     const stale: LoudnessMeasurement = { integratedLufs: -25, samplePeak: 0.05 };
     const real: LoudnessMeasurement = { integratedLufs: -4, samplePeak: 0.5 };
     const t = setUp({ provisional: stale });
+    const guess: LoudnessMeasurement = { integratedLufs: -16, samplePeak: 0.1 };
+    t.tracker.estimate(guess);
     measure(t, 'K', 1);
     const before = t.tracker.gain;
+    // The guess, trusted less, is below the file's +11 dB: that is the gain until the answer.
+    expect(before).toBe(gainFor(guess, -14) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
     expect(before).toBeLessThan(gainFor(stale, -14));
     t.tracker.answer(real, 1);
     expect(t.tracker.gain).toBeCloseTo(gainFor(real, -14));
@@ -447,11 +469,23 @@ describe('the gain', () => {
     expect(t.tracker.gainKnown).toBe(true);
   });
 
-  it('is never taken from the guess once a measure is known', () => {
-    const t = setUp({ provisional: M20 });
+  it('is never taken from the guess once a measure of this session is known', () => {
+    const t = setUp({ provisional: M30, applied: M20 });
     t.tracker.estimate({ integratedLufs: -5, samplePeak: 0.1 });
     t.tracker.targetChanged();
-    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
+    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14));
+  });
+
+  it('tells the sound whether the mix is normalised, even when the gain is 1 either way', () => {
+    const t = setUp({ provisional: { integratedLufs: -14, samplePeak: 0.1 } });
+    t.tracker.targetChanged();
+    expect(t.tracker.gain).toBe(1);
+    t.state.target = null;
+    t.tracker.targetChanged();
+    expect(t.normalizings.at(-1)).toBe(false);
+    t.state.target = -14;
+    t.tracker.targetChanged();
+    expect(t.normalizings.at(-1)).toBe(true);
   });
 
   it('is 1 and says nothing while the mix is not normalised, and comes back with the target', () => {

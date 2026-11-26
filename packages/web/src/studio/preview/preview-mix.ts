@@ -180,7 +180,7 @@ export class PreviewMix {
     this.loudness = loudness;
     this.tracker = new LoudnessTracker(
       {
-        setGain: (gain) => sound.setNormalization(gain),
+        setGain: (gain, normalizing) => sound.setNormalization(gain, normalizing),
         cancelMeasure: () => {
           this.feeding = null;
           void sound.measure(null, new Map());

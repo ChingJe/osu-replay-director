@@ -332,8 +332,8 @@ describe('when the loudness is measured', () => {
       },
     });
     reopened.mix.targetChanged();
-    // Until the key says the file's measure is of this mix, it is trusted a little less.
-    expect(reopened.gains.at(-1)).toBeCloseTo(10 ** ((6 - ESTIMATE_MARGIN_DB) / 20));
+    // With no guess yet, the file's measure is what there is to go by.
+    expect(reopened.gains.at(-1)).toBeCloseTo(10 ** (6 / 20));
     // The cache holds it by the key, so that the mix as it is needs no measure.
     const again = new LoudnessCache();
     again.set(kept[0]!.key, MEASURE);

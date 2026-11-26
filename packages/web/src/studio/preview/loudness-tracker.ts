@@ -32,11 +32,14 @@ import type { LoudnessMemory } from './loudness-memory.ts';
  * guess is not trusted further than this.
  */
 export const ESTIMATE_MARGIN_DB = 10;
+/** `ESTIMATE_MARGIN_DB` as the gain the guess's own is multiplied by. */
+const ESTIMATE_MARGIN_GAIN = 10 ** (-ESTIMATE_MARGIN_DB / 20);
 
 /** What the tracker asks of the world. */
 export interface TrackerEffects {
   /** The sound is multiplied by `gain` from now on. */
-  setGain(gain: number): void;
+  /** The sound is multiplied by `gain` from now on; `normalizing`: whether the mix is normalised at all. */
+  setGain(gain: number, normalizing: boolean): void;
   /** The worker stops measuring. */
   cancelMeasure(): void;
   show(reading: LoudnessReading): void;
@@ -106,6 +109,7 @@ export class LoudnessTracker {
   private measuredFor: Claim | null = null;
   /** The gain the sound was last told. */
   private told = 1;
+  private toldNormalizing = true;
   private disposed = false;
 
   /**
@@ -171,17 +175,12 @@ export class LoudnessTracker {
     if (this.disposed) return;
     const target = this.target();
     if (target === null) {
-      this.tell(1);
+      this.tell(1, false);
       this.effects.show({ state: 'none' });
       return;
     }
-    if (this.known !== null) {
-      // A measure of the file is of the mix as it was: it is trusted no further than the guess.
-      const trust = this.unverified ? 10 ** (-ESTIMATE_MARGIN_DB / 20) : 1;
-      this.tell(normalizationGain(this.known, target) * trust);
-    } else if (this.estimated !== null) {
-      this.tell(normalizationGain(this.estimated, target) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
-    }
+    const gain = this.basisGain(target);
+    if (gain !== null) this.tell(gain, true);
     // A measure of a mix that is the same as one known is no news: the line says Measuring… for
     // a project that has nothing better to say, and for a measure that is under way.
     if (this.underWay() || (this.busy && this.known === null)) {
@@ -189,16 +188,34 @@ export class LoudnessTracker {
     } else if (this.known !== null) this.effects.show(measuredReading(this.known, target));
   }
 
-  private tell(gain: number): void {
-    if (gain === this.told) return;
+  /**
+   * The gain to play at while no measure of the mix as it is has come: the measure the sound was
+   * last brought to the target with (this session's, or the file's), or else the song's guess
+   * below its margin. The file's measure is of the mix as it was and may be of another, so with a
+   * guess at hand the lower of the two gains is used; a measure made in this session is kept to
+   * until the re-measure of an edit answers.
+   */
+  private basisGain(target: number): number | null {
+    const guessed =
+      this.estimated === null
+        ? null
+        : normalizationGain(this.estimated, target) * ESTIMATE_MARGIN_GAIN;
+    if (this.known === null) return guessed;
+    const known = normalizationGain(this.known, target);
+    return this.unverified && guessed !== null ? Math.min(known, guessed) : known;
+  }
+
+  private tell(gain: number, normalizing: boolean): void {
+    if (gain === this.told && normalizing === this.toldNormalizing) return;
     this.told = gain;
-    this.effects.setGain(gain);
+    this.toldNormalizing = normalizing;
+    this.effects.setGain(gain, normalizing);
   }
 
   /** The guess made of the song came. */
   estimate(measure: LoudnessMeasurement): void {
     this.estimated = measure;
-    if (this.known === null) this.targetChanged();
+    if (this.known === null || this.unverified) this.targetChanged();
   }
 
   /** The mix worker failed: nothing will say the loudness, so the sound is not waited for. */

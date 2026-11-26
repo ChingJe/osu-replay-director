@@ -41,22 +41,27 @@ export const NORM_RAMP_FRAMES = 4800;
 const NORM_WAIT_FRAMES = PREVIEW_RATE;
 
 /**
- * Where the output limiter starts to turn the sound down: -1 dBFS, the peak ceiling the export
- * normalises to. A mix the export finished stays at or below it, so the limiter leaves every
- * sound that is at the export's level alone, sample for sample.
+ * Where the output limiter starts to turn the sound down while the mix is normalised: -1 dBFS,
+ * the peak ceiling the export normalises to, with room for the rounding of a sound that is
+ * exactly at it in 32-bit floats. A mix the export finished stays at or below it, so the limiter
+ * leaves every sound that is at the export's level alone, sample for sample.
  */
-const LIMIT_KNEE = 10 ** (-1 / 20);
+const LIMIT_KNEE = 10 ** (-1 / 20) * (1 + 2 ** -23);
 /** What is left above the knee for the limiter's curve to fall into: the output stays below full scale. */
 const LIMIT_ROOM = 1 - LIMIT_KNEE;
 
 /**
- * The sound after the master bus's last stage: unchanged up to `LIMIT_KNEE`, and above it bent
- * smoothly (a tangent curve that starts at the slope of 1) toward full scale, which it never
- * reaches. The preview mixes with faders and a gain that can take a sound over full scale (a
- * fader moved up, a gain that is not yet corrected), and the output must not clip then.
+ * The sound after the master bus's last stage. While the mix is normalised: unchanged up to
+ * `LIMIT_KNEE`, and above it bent smoothly (a tangent curve that starts at the slope of 1) toward
+ * full scale, which it does not go over. Not normalised (`normalizing` false): the export writes
+ * the mix as it is, peaks between -1 dBFS and full scale included, so nothing below full scale is
+ * touched and only what goes over it is held at it. The preview mixes with faders and a gain that
+ * can take a sound over full scale (a fader moved up, a gain not yet corrected), and the output
+ * must not clip then.
  */
-export function limit(sample: number): number {
+export function limit(sample: number, normalizing = true): number {
   const level = Math.abs(sample);
+  if (!normalizing) return level <= 1 ? sample : Math.sign(sample);
   if (level <= LIMIT_KNEE) return sample;
   const bent = LIMIT_KNEE + LIMIT_ROOM * Math.tanh((level - LIMIT_KNEE) / LIMIT_ROOM);
   return sample < 0 ? -bent : bent;
@@ -111,14 +116,14 @@ export class PreviewStream {
   private norm = 1;
   private normTarget = 1;
   private normStep = 0;
-  /** A gain that waits for the sound of the mixing `gen` to be heard, and how many frames more it is waited for. */
-  private waiting: {
-    gain: number;
-    gen: number;
-    left: number;
-    /** The stream index where that sound starts, once it is written. */
-    at: number | null;
-  } | null = null;
+  /**
+   * A gain that waits for the sound of the mixing `gen` (or a later one) to be heard: `left` is
+   * how many more frames of sound are played before it is given up on, and `at` the stream index
+   * where that sound starts, once it is written.
+   */
+  private waiting: { gain: number; gen: number; left: number; at: number | null } | null = null;
+  /** Whether the mix is normalised: the limiter's knee depends on it. */
+  private normalizing = true;
   /** Frames of the stream's data that were dropped for want of room. */
   overflow = 0;
 
@@ -143,18 +148,23 @@ export class PreviewStream {
    * for the edited sound, which comes a moment after the edit (the mix worker is busy measuring
    * it), so the gain is held back and changes over the join of that sound (`SEAM_FRAMES`, the
    * length of the join's own crossing), and does not turn the old sound down or up for the edited
-   * one. With none, or once the sound of `gen` or a later one is heard, it ramps now.
+   * one; paused, the sound that is written but not heard yet is the old one, and plays at the old
+   * gain when play resumes. With none, or once the sound of `gen` or a later one is heard, it ramps
+   * now (at once while nothing is heard).
+   *
+   * `normalizing` is whether the mix is normalised at all: it sets where the output limiter starts.
    */
-  setNormalization(gain: number, gen: number | null = null): void {
+  setNormalization(gain: number, gen: number | null = null, normalizing = true): void {
     this.waiting = null;
+    this.normalizing = normalizing;
+    if (gen !== null && !this.reached(gen)) {
+      this.waiting = { gain, gen, left: NORM_WAIT_FRAMES, at: null };
+      return;
+    }
     if (!this.playing && this.gain <= 0) {
       this.norm = gain;
       this.normTarget = gain;
       this.normStep = 0;
-      return;
-    }
-    if (gen !== null && !this.reached(gen)) {
-      this.waiting = { gain, gen, left: NORM_WAIT_FRAMES, at: null };
       return;
     }
     this.rampTo(gain);
@@ -361,14 +371,8 @@ export class PreviewStream {
     const step = 1 / SEAM_FRAMES;
     const held = this.waiting;
     if (held !== null) {
-      held.left -= count;
       // Worked out again at every read: a seek can drop the sound it was found in.
       held.at = this.startOf(held.gen);
-      // Given up on: the sound it waits for did not come in time.
-      if (held.left <= 0) {
-        this.waiting = null;
-        this.rampTo(held.gain);
-      }
     }
     let played = 0;
     let starved = false;
@@ -391,8 +395,14 @@ export class PreviewStream {
         starved = this.playing && !this.finished;
         continue;
       }
-      // The sound the gain waits for starts here: the gain changes over its join.
+      // Only sound that is played counts against waiting: not a pause, not a starved stream.
       const waiting = this.waiting;
+      if (waiting !== null && --waiting.left <= 0) {
+        // Given up on: the sound it waits for did not come in time.
+        this.waiting = null;
+        this.rampTo(waiting.gain);
+      }
+      // The sound the gain waits for starts here: the gain changes over its join.
       if (waiting?.at != null && this.readIndex >= waiting.at) {
         this.waiting = null;
         this.rampTo(waiting.gain, SEAM_FRAMES);
@@ -404,8 +414,8 @@ export class PreviewStream {
         }
       }
       const slot = this.slot(this.readIndex++);
-      left[i] = limit(this.left[slot]! * this.gain * this.norm);
-      right[i] = limit(this.right[slot]! * this.gain * this.norm);
+      left[i] = limit(this.left[slot]! * this.gain * this.norm, this.normalizing);
+      right[i] = limit(this.right[slot]! * this.gain * this.norm, this.normalizing);
       played++;
     }
     this.starving = starved;

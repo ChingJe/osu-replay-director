@@ -41,7 +41,8 @@ class PreviewProcessor extends AudioWorkletProcessor {
     if (message.type === 'chunk') {
       this.stream.push(message);
       this.seq = message.seq;
-    } else if (message.type === 'gain') this.stream.setNormalization(message.gain, message.gen);
+    } else if (message.type === 'gain')
+      this.stream.setNormalization(message.gain, message.gen, message.normalizing);
     else this.stream.finish();
   }
 

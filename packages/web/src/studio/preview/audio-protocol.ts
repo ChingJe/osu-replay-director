@@ -69,8 +69,8 @@ export type ToWorker =
    * stretch before), and answers `measured`; or `loudness`, when the mix is all measured.
    */
   | { readonly type: 'measureChunk'; readonly id: number; readonly chunk: MeasureChunk }
-  /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for none. */
-  | { readonly type: 'gain'; readonly gain: number }
+  /** The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for none. `normalizing`: whether the mix is normalised at all. */
+  | { readonly type: 'gain'; readonly gain: number; readonly normalizing: boolean }
   | { readonly type: 'stop' };
 
 /** A stretch of the mix to measure, and the sound of the media files that it reads. */
@@ -123,7 +123,12 @@ export type ToStream =
    * the sound of the mixing `gen` (the worker's latest when it took the gain; null: none yet) is
    * heard, so that a gain that follows an edit meets the edited sound.
    */
-  | { readonly type: 'gain'; readonly gain: number; readonly gen: number | null };
+  | {
+      readonly type: 'gain';
+      readonly gain: number;
+      readonly gen: number | null;
+      readonly normalizing: boolean;
+    };
 
 /** What the worker tells the page. */
 export type ToPage =

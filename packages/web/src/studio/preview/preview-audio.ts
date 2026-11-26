@@ -67,7 +67,7 @@ export interface PreviewSound {
   /** Calls `listener` with a guess at the mix's loudness from the song alone, once the song is there. */
   onEstimate(listener: (estimate: LoudnessMeasurement) => void): void;
   /** Multiplies the sound by `gain` (1: not at all) from now on, ramping to it: the loudness normalisation. */
-  setNormalization(gain: number): void;
+  setNormalization(gain: number, normalizing: boolean): void;
   setPlaying(playing: boolean): void;
   /** Forgets the sound held from where the playhead was (it plays on from elsewhere now): it is silent until a mixing arrives. */
   discard(): void;
@@ -280,8 +280,8 @@ export class PreviewAudio implements PreviewSound {
     this.failureListener = listener;
   }
 
-  setNormalization(gain: number): void {
-    this.toWorker({ type: 'gain', gain });
+  setNormalization(gain: number, normalizing: boolean): void {
+    this.toWorker({ type: 'gain', gain, normalizing });
   }
 
   setPlaying(playing: boolean): void {
