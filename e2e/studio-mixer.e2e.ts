@@ -242,7 +242,7 @@ describe('the master', () => {
     expect(await page.getAttribute(note, 'data-tip')).toContain(
       'Normalization sets the final level',
     );
-    expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('true');
+    await page.waitForSelector('[data-fader="master"][aria-disabled="true"]');
     expect(await page.locator('[data-field="mixer-master"]').isDisabled()).toBe(true);
     await dragCap('master', 60);
     expect((await savedTimeline(page)).master.volumeDb).toBe(0);
@@ -250,15 +250,15 @@ describe('the master', () => {
     // Turn normalization off: the fader works and its tip is gone.
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (t) => !t.master.normalize);
-    expect(await page.getAttribute(note, 'data-tip')).toBeNull();
-    expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('false');
+    await page.waitForSelector(`${note}:not([data-tip])`, { state: 'attached' });
+    await page.waitForSelector('[data-fader="master"][aria-disabled="false"]');
     await dragCap('master', 60);
     const lowered = await savedWhen(page, (t) => t.master.volumeDb < -1);
     // Turning it on again keeps the value; the fader shows it, off.
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (t) => t.master.normalize);
     expect((await savedTimeline(page)).master.volumeDb).toBe(lowered.master.volumeDb);
-    expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('true');
+    await page.waitForSelector('[data-fader="master"][aria-disabled="true"]');
     // The target is chosen from the menu or typed.
     await page.fill('[data-field="master-target"]', '-16');
     await page.keyboard.press('Enter');
