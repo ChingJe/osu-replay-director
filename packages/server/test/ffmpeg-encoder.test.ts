@@ -241,13 +241,18 @@ describe('FfmpegEncoder', () => {
 
   it('fails when ffmpeg ends before the input is closed', async () => {
     const encoder = await start({ crashAfter: 1 });
-    await expect(
-      (async () => {
-        await encoder.write(new Uint8Array(FRAME_BYTES));
-        await sleep(200);
-        await encoder.write(new Uint8Array(FRAME_BYTES));
-      })(),
-    ).rejects.toMatchObject({ code: 'ENCODER_UNAVAILABLE' });
+    await encoder.write(new Uint8Array(FRAME_BYTES));
+    // The fake ffmpeg crashes after the first frame; how soon a write notices depends on how fast
+    // its process starts, so keep writing until one is refused (or give up after a deadline).
+    const deadline = performance.now() + 30_000;
+    let error: unknown;
+    while (error === undefined && performance.now() < deadline) {
+      await encoder.write(new Uint8Array(FRAME_BYTES)).catch((caught: unknown) => {
+        error = caught;
+      });
+      if (error === undefined) await sleep(50);
+    }
+    expect(error).toMatchObject({ code: 'ENCODER_UNAVAILABLE' });
   });
 
   it('rejects with ENCODER_UNAVAILABLE when ffmpeg does not start', async () => {

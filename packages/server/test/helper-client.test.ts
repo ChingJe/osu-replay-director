@@ -621,13 +621,15 @@ describe('pp methods', () => {
 
   it('give one difficulty or play its own time limit', async () => {
     const answers = { 'pp.difficulty': {}, 'pp.play': {} };
-    const behaviour = { answers, delayMs: { 'pp.difficulty': 600, 'pp.play': 600 } };
-    const client = fakeClient(behaviour, { timeoutMs: 200, ppTimeoutMs: 2_000 });
+    // `timeoutMs` also limits the handshake, which includes starting a process, so it must not
+    // be tight; the delay only has to exceed it to show that the pp calls do not use it.
+    const behaviour = { answers, delayMs: { 'pp.difficulty': 1_500, 'pp.play': 1_500 } };
+    const client = fakeClient(behaviour, { timeoutMs: 1_000, ppTimeoutMs: 5_000 });
     await expect(client.ppDifficulty(beatmap, { objectCount: 10 })).resolves.toBeDefined();
     await expect(client.ppPlay({ ...beatmap, snapshots: [] })).resolves.toBeDefined();
     const strict = fakeClient(behaviour, {
-      ppTimeoutMs: 200,
-      ppUnknownSizeTimeoutMs: 200,
+      ppTimeoutMs: 500,
+      ppUnknownSizeTimeoutMs: 500,
       cancelGraceMs: 100,
     });
     expect((await errorOf(strict.ppDifficulty(beatmap))).code).toBe('TIMEOUT');

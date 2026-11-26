@@ -10,7 +10,7 @@ import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { FakeClock, flush } from './fake-clock.ts';
 import { FakeWebsite } from './fake-website.ts';
 import type { Answer } from './fake-website.ts';
-import { sleep } from '../../../../test-support/timing.ts';
+import { sleep, until } from '../../../../test-support/timing.ts';
 
 const PICTURE = solidPng(4, 4, [200, 40, 40, 255]);
 const SHA256 = createHash('sha256').update(PICTURE).digest('hex');
@@ -339,7 +339,7 @@ describe('PictureStore', () => {
       return hashes;
     });
     await flush();
-    await sleep(50);
+    await until(() => pictureRequests().length === 60);
     // Sixty started at once; the rest wait for the minute to pass.
     expect(pictureRequests().length).toBeLessThanOrEqual(60);
     expect(pictureRequests().length).toBeGreaterThan(0);
@@ -359,9 +359,9 @@ describe('PictureStore', () => {
     const pictures = store({ now: clock.now, sleep: clock.sleep, maxPerMinute: 1 });
     const all = pictures.download(addresses);
     await flush();
-    await sleep(50);
+    await until(() => pictureRequests().length === 1);
     await clock.advance(60_000);
-    await sleep(50);
+    await until(() => pictureRequests().length === 2);
     await clock.advance(60_000);
     const hashes = await all;
     // One at once, one after a minute, one after two; the others would wait more than two minutes.

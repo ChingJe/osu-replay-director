@@ -27,7 +27,7 @@ import {
   removeTempRoot,
   settled,
 } from './helpers.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { sleep, until } from '../../../test-support/timing.ts';
 
 // The order of the control operations (start, configure, rescan, check)
 // when they overlap. Only stable is used; lazer has no helper here.
@@ -196,7 +196,7 @@ describe('LocalSources before and during the start', () => {
       },
     });
     const started = sources.start();
-    await sleep(100);
+    await until(() => sources.statuses()[0]?.path === auto.root);
     expect(sources.statuses()[0]?.path).toBe(auto.root);
     const configured = sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
     await sleep(100);
@@ -270,7 +270,7 @@ describe('LocalSources with operations at the same time', () => {
     await settled(sources);
     hang = true;
     const first = sources.check();
-    await sleep(100);
+    await until(() => waiting === 1);
     await rename(chosen.root, path.join(root, 'moved'));
     const looksBefore = looks;
     const later = [sources.check(), sources.check(), sources.check()];
@@ -341,7 +341,7 @@ describe('LocalSources with operations at the same time', () => {
     expect((await settled(sources))[0]).toMatchObject({ path: auto.root, state: 'ready' });
     heard.length = 0;
     const configured = sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
-    await sleep(100);
+    await until(() => heard.at(-1)?.state === 'scanning');
     // Told to the listeners (the page), not only there to be asked for.
     expect(heard.at(-1)).toMatchObject({ mode: 'manual', state: 'scanning' });
     expect(sources.statuses()[0]).toMatchObject({ mode: 'manual', state: 'scanning' });
@@ -368,7 +368,7 @@ describe('LocalSources with operations at the same time', () => {
     await settled(sources);
     hangOnce = true;
     const check = sources.check();
-    await sleep(50);
+    await until(() => !hangOnce);
     // The disk answers again; the rescan does not wait for the hung detection.
     const rescan = sources.rescan(['stable']);
     expect(await settlesWithin(rescan, 1500)).toBe(true);
@@ -400,13 +400,13 @@ describe('LocalSources with operations at the same time', () => {
     plan.push(first.wait, rescanned.wait, null);
     // A check hangs; a second one waits for the next detection.
     const checks = [sources.check()];
-    await sleep(30);
+    await until(() => plan.length === 2);
     checks.push(sources.check());
     await sleep(30);
     progress = 0;
     // The rescan starts its own detection, which hangs for a while too.
     const rescan = sources.rescan(['stable']);
-    await sleep(30);
+    await until(() => plan.length === 1);
     rescanned.release();
     await rescan;
     await settled(sources);
@@ -437,11 +437,11 @@ describe('LocalSources with operations at the same time', () => {
     plan.push(hung.wait, rescanned.wait);
     // A check hangs on the disk, and another waits for it.
     const older = [sources.check()];
-    await sleep(30);
+    await until(() => plan.length === 1);
     older.push(sources.check());
     await sleep(30);
     const rescan = sources.rescan(['stable']);
-    await sleep(30);
+    await until(() => plan.length === 0);
     // Asked while the rescan's detection runs: it waits for that one, not the hung one.
     const check = sources.check();
     await sleep(30);
@@ -469,7 +469,7 @@ describe('LocalSources with operations at the same time', () => {
     plan.push(hung.wait, null);
     // A check sees the folder, then hangs; meanwhile the folder goes away.
     const check = sources.check();
-    await sleep(50);
+    await until(() => plan.length === 1);
     await rename(chosen.root, path.join(root, 'moved'));
     await sources.rescan(['stable']);
     expect(sources.statuses()[0]).toMatchObject({ path: null, state: 'notFound' });
