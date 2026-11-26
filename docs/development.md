@@ -255,6 +255,34 @@ which has the d3d12 driver) draws on the Windows GPU instead and prints the rend
 start; a few tests keep SwiftShader on purpose, and a few allow slightly different pixels on a
 GPU.
 
+## Audio capture (test builds)
+
+A build made with `ORD_TEST_HOOKS=1` (for example `ORD_TEST_HOOKS=1 npm run build`, then `npm start`,
+or the same variable when packaging with `npm run dist`) can record what it plays, to find a
+sound that should not be there. It keeps the last 30 s of three streams as raw samples, each at its
+audio context's sample rate (the preview's is 48 kHz; the player's is the output device's):
+
+- `preview-worklet`: what the preview's audio worklet outputs;
+- `preview-listening`: the same after the listening volume, what the preview sends to the speakers;
+- `player-master`: the player's main output (its music and hit sounds).
+
+It also keeps a timeline of what the page did: loudness measures, normalisation gain changes, play
+and pause, the project being written and the header's save state, the preview being made again,
+the listening volume being set and the player's music starting and stopping. Every event carries
+`performance.now()` and the `currentTime` of both audio contexts, so the streams can be lined up.
+
+Press **Ctrl+Alt+Shift+D** in the app. It writes a folder `audio-captures/<time>` inside the
+application's logs folder (the one "Open logs folder" shows; nothing is written anywhere else) and
+shows its path in a toast:
+
+- one 32-bit float stereo WAV per stream (`preview-worklet.wav`, `preview-listening.wav`,
+  `player-master.wav`; a preview made again leaves the earlier one as `…-previous.wav`);
+- `events.json`: the events, the two clocks and each stream's start frame, length and gaps;
+- `summary.txt`: for each stream, the 10 ms blocks whose RMS is more than 6 dB above the median
+  of the surrounding 2 s, joined into runs, with their time (the stream's audio context time) and level.
+
+Builds without `ORD_TEST_HOOKS=1` contain none of this.
+
 ## Environment variables
 
 None of these are needed for normal use.
