@@ -1,5 +1,6 @@
 // The entry point of the main window: the library screen and the Auto playback. The hidden
 // render window has a page of its own (`export.html`, `export-main.ts`).
+import { masterTap } from './audio/master-tap.ts';
 import './ui/tokens.css';
 import './fonts.css';
 import './ui/themes.css';
@@ -96,6 +97,7 @@ installPeaksHook();
 
 // The end-to-end tests read what the page saved from its files: they have it written first.
 if (__ORD_TEST_HOOKS__) {
+  window.__ordTestMasterTap = masterTap;
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
@@ -120,6 +122,7 @@ function audioOutput(): { output: AudioOutput<AudioContext>; master: GainNode } 
     const audio = new AudioContext({ latencyHint: 'interactive' });
     const master = audio.createGain();
     master.connect(audio.destination);
+    if (__ORD_TEST_HOOKS__) masterTap.attach(master);
     audioGraph = { output: new AudioOutput(audio), master };
   }
   audioGraph.output.ensureRunning();

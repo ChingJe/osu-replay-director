@@ -255,6 +255,11 @@ declare global {
         };
       };
     };
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: records what the player's main audio output (music and hit sounds) plays. */
+    __ordTestMasterTap?: {
+      start(): void;
+      stop(): { rms: number[]; peak: number[] };
+    };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: names the play's scene data now made (another name when it was made again); null when it cannot be made. */
     __ordTestPlayScenes?: () => Promise<number | null>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
