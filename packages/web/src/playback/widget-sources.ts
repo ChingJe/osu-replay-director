@@ -23,6 +23,7 @@ import {
   modsFilterLabel,
   modsToken,
   scoreSnapshots,
+  sliderBreaksUntilFail,
   widgetFrameAt,
 } from '@ord/core';
 import type {
@@ -222,6 +223,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     // The page of the beatmap when the `.osu` does not say: the website's.
     playText: playText(input, online.beatmap),
     markedFailTime: markedFailTime(input.events),
+    sliderBreaks: sliderBreaksUntilFail(input.events).length,
   };
 }
 

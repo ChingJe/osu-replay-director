@@ -345,6 +345,7 @@ const SOURCES = {
   // Every other row has a profile picture.
   avatars: [1, 3, 5, 7].map((userId) => ({ userId, sha256: AVATAR })),
   markedFailTime: null,
+  sliderBreaks: 0,
 } as unknown as WidgetSources;
 
 /** The pp over the play, a step every second. */

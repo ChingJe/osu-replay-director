@@ -74,6 +74,7 @@ function sources(change: Partial<WidgetSources> = {}): WidgetSources {
     playerName: 'Player',
     avatars: [],
     markedFailTime: null,
+    sliderBreaks: 0,
     ...change,
   };
 }

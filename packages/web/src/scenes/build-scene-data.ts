@@ -24,7 +24,7 @@ export interface SceneDataInput {
   /** The widgets' sources of the same play (pp, leaderboard, layout preset are shared). */
   widgets: WidgetSources;
   /** What the rest of the play contributes; filled in by the player or the export. */
-  play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator' | 'failed'>;
+  play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator' | 'failed' | 'sliderBreaks'>;
   beatmap: Omit<SceneData['beatmap'], 'stars' | 'maxCombo' | 'strains' | 'online'>;
   playedAt: number | null;
   /**
@@ -89,6 +89,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
     play: {
       ...input.play,
       failed: failedAt,
+      sliderBreaks: input.play.auto ? 0 : widgets.sliderBreaks,
       pp,
       fcPp: failed ? null : (performance?.fcPp ?? null),
       ssPp: performance?.ssPp ?? difficulty?.ssPp ?? null,

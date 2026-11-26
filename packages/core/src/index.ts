@@ -192,7 +192,7 @@ export type { ValueEntry } from './hud/value-record.ts';
 export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
-export { comboBreaksOf, failTime } from './game/combo-breaks.ts';
+export { comboBreaksOf, failTime, sliderBreaksUntilFail } from './game/combo-breaks.ts';
 export type { KeyState } from './hud/hud-values.ts';
 export {
   NO_KEYS,

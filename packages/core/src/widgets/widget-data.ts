@@ -114,6 +114,11 @@ export interface WidgetSources {
    * the stars stop here, since the website gives a failed play none.
    */
   markedFailTime: number | null;
+  /**
+   * How many slider breaks the play has, as the time line marks them (the combo broke with no
+   * missed object at that moment, up to the fail); 0 for Auto.
+   */
+  sliderBreaks: number;
 }
 
 /** The engine's values at the frame's time (the session's HUD state). */

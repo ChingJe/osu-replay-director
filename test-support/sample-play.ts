@@ -119,6 +119,7 @@ const BASE: SceneData = {
     pp: 584.3,
     fcPp: 617.4,
     ssPp: 702.9,
+    sliderBreaks: 0,
     calculator: 'official calculator, 2026.718.0',
     failed: null,
   },

@@ -90,6 +90,11 @@ export interface SceneData {
     pp: number | null;
     fcPp: number | null;
     ssPp: number | null;
+    /**
+     * How many slider breaks the play has: combo breaks with no missed object at that moment,
+     * by the client's own rules, up to the fail (the time line marks the same ones). 0 for Auto.
+     */
+    sliderBreaks: number;
     /** The calculator's version, for the "pp source" note. */
     calculator: string | null;
     /**
