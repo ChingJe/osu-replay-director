@@ -78,4 +78,40 @@ describe('the preview’s loudness normalisation', () => {
     }
     expect(worst).toBe(0);
   });
+
+  describe('what the measure reads', () => {
+    /** The loudness the preview measures for `timeline`: the export's plan, mixed, before any normalising gain. */
+    async function measured(timeline: ReturnType<typeof newTimeline>) {
+      const plan = mixPlanOf({
+        timeline,
+        facts: FACTS,
+        frameMs: 1000 / 60,
+        offline: new Set(),
+        sounds: sounds(),
+        media: { files: new Map() },
+        solo: { preview: false, tracks: new Set() },
+        range: null,
+      });
+      return measureLoudness(await mix(plan, ASSETS));
+    }
+
+    it('is of the mix after the track faders: a fader moved by 0.6 dB moves the measure by 0.6 dB', async () => {
+      const base = newTimeline();
+      const raised = newTimeline();
+      for (const track of raised.audio) track.volumeDb = 0.6;
+      const before = await measured(base);
+      const after = await measured(raised);
+      expect(after.integratedLufs - before.integratedLufs).toBeCloseTo(0.6, 2);
+      expect(20 * Math.log10(after.samplePeak / before.samplePeak)).toBeCloseTo(0.6, 2);
+    });
+
+    it('is of the mix before the normalising gain: the master’s volume and target do not enter it', async () => {
+      const base = newTimeline();
+      const other = newTimeline();
+      other.master.volumeDb = -20;
+      other.master.targetLufs = -23;
+      expect(base.master.normalize).toBe(true);
+      expect(await measured(other)).toEqual(await measured(base));
+    });
+  });
 });
