@@ -15,6 +15,7 @@
 
 import { freeVersionName, versionNames } from '@ord/core';
 import type { ProjectMeta, StoredProject } from '@ord/core';
+import { audioCapture } from '../audio/capture/audio-capture.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
 
@@ -160,6 +161,7 @@ async function writePending(): Promise<void> {
     try {
       writingId = id;
       statusChanged();
+      if (__ORD_TEST_HOOKS__) audioCapture.event('page', 'project write start');
       const meta = await send(id, entry);
       // Kept if it changed while it was written; the file is there now, so it replaces it.
       const newer = pending.get(id);
@@ -184,6 +186,7 @@ async function writePending(): Promise<void> {
       return;
     } finally {
       writingId = null;
+      if (__ORD_TEST_HOOKS__) audioCapture.event('page', 'project write end');
       statusChanged();
     }
   }

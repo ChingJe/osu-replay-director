@@ -31,6 +31,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
   return {
     'app.info': async () => ({ version: '1.0.0', platform: 'linux', dataDir: '/data' }),
     'app.log': async () => null,
+    'app.saveCapture': async () => ({ folder: '/logs/audio-captures/x' }),
     'library.listBeatmapSets': async () => [],
     'library.listSkins': async () => [],
     'library.beatmapSetManifest': async ({ id }) => ({ id, files: {} }),
@@ -616,6 +617,28 @@ describe('library operation and pp channels', () => {
       null,
     ]) {
       expect(isValidRequest('shell.openFolder', request), JSON.stringify(request)).toBe(false);
+    }
+  });
+});
+
+describe('audio captures from a test build', () => {
+  const file = (name: string) => ({ name, data: new ArrayBuffer(8) });
+  it('are accepted with a few plain file names and some data', () => {
+    expect(
+      isValidRequest('app.saveCapture', { files: [file('summary.txt'), file('a-b_1.wav')] }),
+    ).toBe(true);
+    for (const bad of [
+      { files: [] },
+      { files: [file('../x.wav')] },
+      { files: [file('.hidden')] },
+      { files: [file('a/b.wav')] },
+      { files: [file('x'.repeat(65))] },
+      { files: [{ name: 'a.wav', data: new ArrayBuffer(0) }] },
+      { files: [{ name: 'a.wav', data: 'text' }] },
+      { files: Array.from({ length: 17 }, (_, k) => file(`f${k}.wav`)) },
+      { files: [file('a.wav')], more: 1 },
+    ]) {
+      expect(isValidRequest('app.saveCapture', bad)).toBe(false);
     }
   });
 });

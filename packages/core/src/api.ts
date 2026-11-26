@@ -193,6 +193,14 @@ export interface IpcContract
     request: { level: 'warn' | 'error'; message: string; detail: string | null };
     response: null;
   };
+  /**
+   * Test builds only: writes the files of an audio capture into a new folder of the application's
+   * logs folder (`audio-captures/<time>`) and answers its path. A name is a plain file name.
+   */
+  'app.saveCapture': {
+    request: { files: { name: string; data: ArrayBuffer }[] };
+    response: { folder: string };
+  };
   'library.listBeatmapSets': { request: EmptyRequest; response: BeatmapSetInfo[] };
   /** Includes the built-in skins (`builtin: true`). */
   'library.listSkins': { request: EmptyRequest; response: SkinInfo[] };
@@ -363,6 +371,7 @@ export type IpcResponse<C extends IpcChannel> = IpcContract[C]['response'];
 export const IPC_CHANNELS = [
   'app.info',
   'app.log',
+  'app.saveCapture',
   'library.listBeatmapSets',
   'library.listSkins',
   'library.beatmapSetManifest',

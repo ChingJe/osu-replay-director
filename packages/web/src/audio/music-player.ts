@@ -1,6 +1,7 @@
 import { ContextClock } from './context-clock.ts';
 import type { ContextClockOptions } from './context-clock.ts';
 import { fetchBytes } from '../fetch.ts';
+import { audioCapture } from './capture/audio-capture.ts';
 import { MusicRenderer, needsStretch } from './music-render.ts';
 import type { MusicSpeed } from './music-render.ts';
 import { StreamedMusic } from './music-stream.ts';
@@ -251,6 +252,11 @@ export class MusicPlayer {
     const bufferOffset = Math.max(0, (when - trackStart) * rate);
     if (bufferOffset >= buffer.duration) return;
 
+    if (__ORD_TEST_HOOKS__)
+      audioCapture.event(
+        'player',
+        `music source start at ${when.toFixed(3)} from ${bufferOffset.toFixed(3)} s`,
+      );
     const renderer = this.stretch?.renderer;
     if (renderer !== undefined) {
       this.source = new StreamedMusic({
@@ -309,6 +315,7 @@ export class MusicPlayer {
   private stopSource(): void {
     const source = this.source;
     if (source === null) return;
+    if (__ORD_TEST_HOOKS__) audioCapture.event('player', 'music source stop');
     this.source = null;
     if (source instanceof StreamedMusic) {
       source.stop();

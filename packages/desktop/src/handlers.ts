@@ -36,6 +36,7 @@ import type {
 import type { CloseAnswer } from './close-guard.ts';
 import type { DialogPurpose } from './dialog-folders.ts';
 import type { IpcHandlers } from './dispatcher.ts';
+import { saveCapture } from './capture-files.ts';
 import { NETWORK_SHARE_MESSAGE, createOfferedPaths, isLocalPath } from './offered-paths.ts';
 import type { OfferedPaths } from './offered-paths.ts';
 import { createExportHandlers } from './export-handlers.ts';
@@ -323,6 +324,9 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       context.log.write(level, `[page] ${message}`, detail ?? undefined);
       return null;
     },
+    'app.saveCapture': async ({ files }) => ({
+      folder: await saveCapture(context.log.folder, files),
+    }),
     'library.listBeatmapSets': () => library.listBeatmapSets(),
     'library.listSkins': () => library.listSkins(),
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),

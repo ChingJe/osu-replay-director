@@ -1,6 +1,8 @@
 // The entry point of the main window: the library screen and the Auto playback. The hidden
 // render window has a page of its own (`export.html`, `export-main.ts`).
 import { masterTap } from './audio/master-tap.ts';
+import { audioCapture, captureNode } from './audio/capture/audio-capture.ts';
+import tapWorkletUrl from './audio/capture/tap-worklet.ts?worker&url';
 import './ui/tokens.css';
 import './fonts.css';
 import './ui/themes.css';
@@ -103,6 +105,31 @@ if (__ORD_TEST_HOOKS__) {
   };
 }
 
+// Ctrl+Alt+Shift+D writes the audio capture (the last 30 s of what the preview and the player
+// played, and what the page did) to a folder of the application's logs and shows where.
+if (__ORD_TEST_HOOKS__) {
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!(event.ctrlKey && event.altKey && event.shiftKey && event.code === 'KeyD')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      audioCapture.event('page', 'capture written');
+      const files = audioCapture.files().files.map(({ name, data }) => ({
+        name,
+        data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer,
+      }));
+      call('app.saveCapture', { files }).then(
+        ({ folder }) =>
+          showToast(`Audio capture saved to ${folder}`, 'info', { durationMs: 60_000 }),
+        (error: unknown) =>
+          showToast(`The audio capture could not be saved: ${String(error)}`, 'error'),
+      );
+    },
+    true,
+  );
+}
+
 /** The screen currently shown. */
 let screen:
   { kind: 'library'; view: MountedLibrary } | { kind: 'playback'; view: MountedPlayback } | null =
@@ -122,7 +149,12 @@ function audioOutput(): { output: AudioOutput<AudioContext>; master: GainNode } 
     const audio = new AudioContext({ latencyHint: 'interactive' });
     const master = audio.createGain();
     master.connect(audio.destination);
-    if (__ORD_TEST_HOOKS__) masterTap.attach(master);
+    if (__ORD_TEST_HOOKS__) {
+      masterTap.attach(master);
+      captureNode(master, 'player', 'player-master', tapWorkletUrl).catch((error: unknown) => {
+        console.warn('The audio capture could not tap the player output:', error);
+      });
+    }
     audioGraph = { output: new AudioOutput(audio), master };
   }
   audioGraph.output.ensureRunning();

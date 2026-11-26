@@ -4,6 +4,7 @@
  * samples around a moment. It is only used when the build has the test hooks.
  */
 
+import { audioCapture } from '../../audio/capture/audio-capture.ts';
 import type { Tap } from './audio-protocol.ts';
 
 /** The most blocks kept (about 4 minutes at 128 frames). */
@@ -56,6 +57,7 @@ export class TapRecorder {
 
   /** Notes that something happened now. */
   note(label: string): void {
+    audioCapture.event('preview', label);
     if (this.recording) this.events.push({ label, frame: this.latest });
   }
 
