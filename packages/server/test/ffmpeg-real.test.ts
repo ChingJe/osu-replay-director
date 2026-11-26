@@ -192,7 +192,13 @@ describeWithFfmpeg('ffmpeg export arguments with the real ffmpeg', () => {
     const psnr = 10 * Math.log10((255 * 255) / Math.max(squares / a.length, 1e-9));
     console.info(`test card through x264: rgba route vs yuv420p route ${psnr.toFixed(1)} dB`);
     expect(psnr).toBeGreaterThan(35);
-    expect(await probe(viaYuv.file)).toMatchObject(await probe(viaRgba.file));
+    // The two files hold slightly different pictures, so the average bit rate (a size of the
+    // encoded content) can differ by a few bytes. Every other field is a tag and must match.
+    const withoutBitRate = (stream: ProbedStream) =>
+      Object.fromEntries(Object.entries(stream).filter(([key]) => key !== 'bit_rate'));
+    expect(withoutBitRate(await probe(viaYuv.file))).toEqual(
+      withoutBitRate(await probe(viaRgba.file)),
+    );
   });
 
   it('makes the same video from 3/8 of the bytes with YUV frames', async () => {
