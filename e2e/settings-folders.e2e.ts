@@ -4,7 +4,8 @@
 // Rescan ("nothing new"). The osu! installations are synthetic folders in a fake home, so the
 // run works on every platform and never sees the machine's own osu!: the folder dialog is
 // answered by the test. Lazer needs a POSIX fake helper (see sources.e2e.ts), so its own
-// Don't read check runs there only.
+// Don't read check runs there only. The tests of a block build on each other (each starts from
+// what the one before left in the app), so they run in file order and must not be shuffled.
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';

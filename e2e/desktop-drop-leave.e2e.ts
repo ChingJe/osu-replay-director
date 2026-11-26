@@ -10,7 +10,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
 import { centreOf, dragOver, letGo, pickUpFiles } from './drop-files.ts';
-import { invoke, launchApp, sleep } from './launch.ts';
+import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL } from './media-panel.ts';
 import { savedProject } from './saved.ts';
@@ -50,10 +50,14 @@ async function dropOnMonitor(paths: string[]): Promise<void> {
 const BACK = '[data-tip="Back to the library"]';
 
 /** From the library after the studio was left: waits, checks nothing failed, opens the studio again. */
-async function comeBack(): Promise<void> {
+async function comeBack(imported: string[]): Promise<void> {
   await page.waitForSelector('.library-top');
-  // Whatever the import still did is done a moment later.
-  await sleep(2000);
+  // The imports that were under way finish in the library, whatever the studio did.
+  await until(
+    async () => (await invoke(page, 'assets.list', {})).map((entry) => entry.name),
+    (names) => imported.every((name) => names.includes(name)),
+    { timeoutMs: 30_000 },
+  );
   expect(await page.locator('.toast--error').count()).toBe(0);
   expect(launched.consoleErrors).toEqual([]);
   await page.click('#play-button');
@@ -79,7 +83,7 @@ describe('leaving the studio right after files were dropped', () => {
   it('leaves cleanly after one picture was dropped on the monitor', async () => {
     await dropOnMonitor([wide]);
     await page.click(BACK);
-    await comeBack();
+    await comeBack(['wide.png']);
     await expectNoHalfPlacedClip();
   }, 120_000);
 
@@ -94,7 +98,7 @@ describe('leaving the studio right after files were dropped', () => {
       },
       [`${PANEL} [data-action="confirm"]:not([disabled])`, BACK],
     );
-    await comeBack();
+    await comeBack(['wide.png', 'tall.png']);
     await expectNoHalfPlacedClip();
     // The picture is in the library, and the project the studio opens again does not use it.
     const sha = (await invoke(page, 'assets.list', {})).find(

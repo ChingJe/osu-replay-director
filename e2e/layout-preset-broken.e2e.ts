@@ -75,11 +75,13 @@ describe('a layout preset with more clips than a time line may have', () => {
     );
     const clipCount = (timeline: typeof before): number =>
       [...timeline.video, ...timeline.audio].reduce((sum, track) => sum + track.clips.length, 0);
-    const applied = (await savedProject(page)).project.timeline;
+    // The page saves a moment after the change: wait for the applied project, not the old one.
+    const wasSaved = JSON.stringify(before);
+    const applied = await savedWhen(page, (timeline) => JSON.stringify(timeline) !== wasSaved);
     expect(clipCount(applied)).toBeLessThanOrEqual(CLIPS_AT_MOST);
     // One undo, and the project is as it was.
     await page.keyboard.press('Control+KeyZ');
-    await savedWhen(page, (timeline) => timeline.video.length === before.video.length);
+    await savedWhen(page, (timeline) => JSON.stringify(timeline) === wasSaved);
     expect((await savedProject(page)).project.timeline).toEqual(before);
     expect(launched.consoleErrors).toEqual([]);
   });

@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { STABLE_FOLDER, makePlayableStable } from './fake-osu.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import type { FakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp } from './launch.ts';
+import { importFiles, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { savedPrefs } from './saved.ts';
@@ -208,24 +208,33 @@ describe('the library screen', () => {
     expect(start.set).toBe(first);
     expect(start.difficulties).toBeGreaterThan(1);
 
+    /** The place once it satisfies `check` (the keys act on the next turn of the page). */
+    type Place = Awaited<ReturnType<typeof place>>;
+    const placeWhen = (check: (now: Place) => boolean): Promise<Place> =>
+      until(place, check, { timeoutMs: 10_000 });
+    const differs = (from: Place) => (now: Place) =>
+      now.set !== from.set || now.difficulty !== from.difficulty;
+    const same = (to: Place) => (now: Place) =>
+      now.set === to.set && now.difficulty === to.difficulty;
+
     // Down goes to the next difficulty of the set, up goes back.
     await page.keyboard.press('ArrowDown');
-    const second = await place();
+    const second = await placeWhen(differs(start));
     expect(second.set).toBe(first);
-    expect(second.difficulty).not.toBe(start.difficulty);
     await page.keyboard.press('ArrowUp');
-    expect(await place()).toEqual(start);
+    expect(await placeWhen(same(start))).toEqual(start);
     // Past the set's last difficulty, down goes on into the next set; up comes back.
-    let last = await place();
+    let last = start;
+    let now = start;
     for (let step = 0; step <= start.difficulties; step++) {
       await page.keyboard.press('ArrowDown');
-      const now = await place();
+      now = await placeWhen(differs(last));
       if (now.set !== first) break;
       last = now;
     }
-    expect((await place()).set).not.toBe(first);
+    expect(now.set).not.toBe(first);
     await page.keyboard.press('ArrowUp');
-    expect(await place()).toEqual(last);
+    expect(await placeWhen(same(last))).toEqual(last);
 
     // Enter plays the selected difficulty; Escape comes back with it still selected and the list
     // where it was.

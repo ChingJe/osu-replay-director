@@ -55,6 +55,8 @@ beforeAll(async () => {
     reachable.testAudioLost = 0;
     reachable.testAudioFrozenAt = null;
     // Which looping sounds (the slider's slide, the spinner's spin) are sounding at the moment.
+    // Once per page: a second patch would wrap the first one's wrappers.
+    if (reachable.testLoopingSources !== undefined) return;
     const looping = new Set<AudioBufferSourceNode>();
     reachable.testLoopingSources = looping;
     const { start, stop } = AudioBufferSourceNode.prototype;

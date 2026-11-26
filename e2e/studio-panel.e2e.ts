@@ -15,7 +15,7 @@ import { toneWav } from '../test-support/sounds.ts';
 import { waitForInspector } from './inspector.ts';
 import { dragField, largestPerPixel } from './field-drag.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
-import { answerImportDialog, launchApp } from './launch.ts';
+import { answerImportDialog, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { settledBox, waitForStableLayout } from './layout.ts';
 import { clickClip, openAutoStudio } from './studio-elements.ts';
@@ -173,23 +173,25 @@ describe('the property panel', () => {
     await clickClip(page, element.id);
     await waitForInspector(page);
     await page.waitForSelector('[data-field="prop-scale"]');
-    expect(await rowLabels()).toEqual([
-      'Position',
-      'Size',
-      'Scale',
-      'Rotation',
-      'Opacity',
-      'Crop',
-      'Anchor',
-    ]);
+    const elementRows = ['Position', 'Size', 'Scale', 'Rotation', 'Opacity', 'Crop', 'Anchor'];
+    expect(
+      await until(rowLabels, (labels) => labels.length === elementRows.length, {
+        timeoutMs: 10_000,
+      }),
+    ).toEqual(elementRows);
     for (const select of [
       '[data-clip="playfield-1"]',
       '[data-lane="cards"] [data-kind="scene"]',
       '[data-clip="background-gameplay"]',
     ]) {
-      await page.locator(select).first().click();
-      await waitForInspector(page);
-      const labels = await rowLabels();
+      const clip = page.locator(select).first();
+      const id = (await clip.getAttribute('data-clip'))!;
+      await clip.click();
+      await waitForInspector(page, [id]);
+      // The panel is drawn on the next frame: wait for the clip's own rows.
+      const labels = await until(rowLabels, (found) => found.includes('Position'), {
+        timeoutMs: 10_000,
+      });
       expect(labels, select).not.toContain('Size');
       expect(labels, select).not.toContain('Anchor');
     }
