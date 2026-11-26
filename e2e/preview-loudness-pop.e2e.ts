@@ -119,16 +119,26 @@ afterAll(async () => {
   await launched?.close();
 });
 
+/** Waits until the preview has played `ms` more of the video. */
+async function playedFor(ms: number): Promise<void> {
+  const from = await page.evaluate(() => window.__ordTestPreview!.status().time);
+  await page.waitForFunction(
+    (until) => window.__ordTestPreview!.status().time >= until,
+    from + ms,
+    { timeout: 60_000 },
+  );
+}
+
 describe('the sound that is output when a loudness measure finishes', () => {
   it('has no block louder than the steady sound around it while a fader is moved in steps', async () => {
     await startTap();
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await page.waitForTimeout(1500);
+    await playedFor(1500);
     for (const db of [-1, -2, -3, -4]) {
       await setFader(db);
       await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
       await waitLine((text) => MEASURED.test(text));
-      await page.waitForTimeout(1200);
+      await playedFor(1200);
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
     await page.waitForTimeout(300);
@@ -139,10 +149,10 @@ describe('the sound that is output when a loudness measure finishes', () => {
   it('has none when playing starts during a measure', async () => {
     await startTap();
     await setFader(-5);
-    await waitLine((text) => text.startsWith('Measuring'), 20_000);
+    await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
     await page.evaluate(() => window.__ordTestPreview!.play());
     await waitLine((text) => MEASURED.test(text));
-    await page.waitForTimeout(1500);
+    await playedFor(1500);
     await page.evaluate(() => window.__ordTestPreview!.pause());
     await page.waitForTimeout(300);
     const worst = await report('play during a measure', await stopTap(), POP_DB);

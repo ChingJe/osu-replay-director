@@ -281,7 +281,9 @@ shows its path in a toast:
 - `summary.txt`: for each stream, the 10 ms blocks whose RMS is more than 6 dB above the median
   of the surrounding 2 s, joined into runs, with their time (the stream's audio context time) and level.
 
-Builds without `ORD_TEST_HOOKS=1` contain none of this.
+Builds without `ORD_TEST_HOOKS=1` contain none of this: the renderer leaves out the capture code and
+its worklet (a unit test builds the pages both ways and looks for them), and the main process,
+which is bundled with the same variable, refuses `app.saveCapture` (the one call that writes the files).
 
 ## Environment variables
 
