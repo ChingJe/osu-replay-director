@@ -11,6 +11,8 @@ const sound = vi.hoisted(() => ({
   /** Settles the sound the host asks for: a rejection is a computer with no audio output. */
   /** Called when the host asks for the sound. */
   asked: () => {},
+  /** The listening volume the host asked the sound to be made at. */
+  madeAt: null as number | null,
   gate: null as {
     resolve: () => void;
     reject: (error: Error) => void;
@@ -25,7 +27,8 @@ vi.mock('../src/studio/preview/preview-screen.ts', () => ({
 }));
 vi.mock('../src/studio/preview/preview-audio.ts', () => ({
   PreviewAudio: {
-    create: async () => {
+    create: async (volume: number) => {
+      sound.madeAt = volume;
       sound.asked();
       await sound.gate!.promise;
       return { dispose: () => {} };
@@ -66,6 +69,7 @@ function setUp() {
       export: { video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } } },
     }),
     loudness,
+    listenGain: () => 0.2,
     toast: () => {},
     changed: () => {},
   } as unknown as PreviewHostConfig;
@@ -85,6 +89,22 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('a preview host that makes its sound', () => {
+  it('has it made at the listening volume, so that it is not heard at full level at first', async () => {
+    sound.gate = gate();
+    sound.madeAt = null;
+    const { host } = setUp();
+    const asked = new Promise<void>((done) => {
+      sound.asked = done;
+    });
+    host.setVisible(true);
+    await asked;
+    expect(sound.madeAt).toBe(0.2);
+    sound.gate.resolve();
+    host.dispose();
+  });
 });
 
 describe('a preview host that has no sound', () => {

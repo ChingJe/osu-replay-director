@@ -9,7 +9,8 @@ import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import type { LoudnessMeasurement } from '../../export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../../export/audio/mix-types.ts';
 import workletUrl from './preview-worklet.ts?worker&url';
-import tapUrl from './tap-worklet.ts?worker&url';
+import tapUrl from '../../audio/capture/tap-worklet.ts?worker&url';
+import { audioCapture } from '../../audio/capture/audio-capture.ts';
 import type { MeasureChunk, Tap, Tick, ToPage, ToWorker, ToWorklet } from './audio-protocol.ts';
 import { SeekGate } from './seek-gate.ts';
 import { LevelBank } from './level-bank.ts';
@@ -102,6 +103,8 @@ export class PreviewAudio implements PreviewSound {
   private readonly worker: Worker;
   private readonly bank = new LevelBank();
   private tick: Tick | null = null;
+  /** The listening volume last set, for the test build's capture (NaN: none yet). */
+  private listened = Number.NaN;
   private measures = 0;
   /** Waits for the worker to say the stretch of the latest measure is done, if one is waiting. */
   private chunkDone: ((more: boolean) => void) | null = null;
@@ -129,8 +132,11 @@ export class PreviewAudio implements PreviewSound {
     this.toWorklet({ type: 'link', port: channel.port1 }, [channel.port1]);
     this.toWorker({ type: 'link', port: channel.port2 }, [channel.port2]);
     node.port.onmessage = (event: MessageEvent<Tick | Tap>) => {
-      if (event.data.type === 'tap') tapRecorder.take(event.data);
-      else this.tick = event.data;
+      if (event.data.type === 'tap') {
+        tapRecorder.take(event.data);
+        const { frame, left, right } = event.data;
+        audioCapture.push('preview-worklet', 'preview', frame, left, right);
+      } else this.tick = event.data;
     };
     this.worker.onmessage = (event: MessageEvent<ToPage>) => {
       const message = event.data;
@@ -158,8 +164,12 @@ export class PreviewAudio implements PreviewSound {
     };
   }
 
-  /** Makes the sound, once the page may start an audio context (call it from the user's action). */
-  static async create(): Promise<PreviewAudio> {
+  /**
+   * Makes the sound, once the page may start an audio context (call it from the user's action).
+   * It is heard at `volume` (the listening volume, 0-1) from its first block: a new gain node
+   * would otherwise pass everything at full level until the first `setVolume`.
+   */
+  static async create(volume: number): Promise<PreviewAudio> {
     const context = new AudioContext({
       sampleRate: EXPORT_SAMPLE_RATE,
       latencyHint: 'interactive',
@@ -171,18 +181,25 @@ export class PreviewAudio implements PreviewSound {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      const volume = context.createGain();
-      node.connect(volume).connect(context.destination);
+      const listening = context.createGain();
+      listening.gain.value = volume;
+      node.connect(listening).connect(context.destination);
       if (__ORD_TEST_HOOKS__) {
+        audioCapture.context('preview', context);
+        audioCapture.event('preview', `sound made, listening volume ${volume.toFixed(4)}`);
         // The samples that reach the speakers, after the listening volume.
         await context.audioWorklet.addModule(tapUrl);
         const tap = new AudioWorkletNode(context, 'output-tap', { numberOfOutputs: 1 });
         tap.port.onmessage = (
           event: MessageEvent<{ frame: number; left: Float32Array; right: Float32Array }>,
-        ) => tapRecorder.takeFinal(event.data);
-        volume.connect(tap).connect(context.destination);
+        ) => {
+          tapRecorder.takeFinal(event.data);
+          const { frame, left, right } = event.data;
+          audioCapture.push('preview-listening', 'preview', frame, left, right);
+        };
+        listening.connect(tap).connect(context.destination);
       }
-      return new PreviewAudio(context, node, volume);
+      return new PreviewAudio(context, node, listening);
     } catch (error) {
       void context.close();
       throw error;
@@ -320,6 +337,10 @@ export class PreviewAudio implements PreviewSound {
   }
 
   setVolume(volume: number): void {
+    if (__ORD_TEST_HOOKS__ && this.listened !== volume) {
+      this.listened = volume;
+      audioCapture.event('preview', `listening volume ${volume.toFixed(4)}`);
+    }
     this.volume.gain.value = volume;
   }
 
@@ -352,6 +373,7 @@ export class PreviewAudio implements PreviewSound {
   }
 
   dispose(): void {
+    if (__ORD_TEST_HOOKS__) audioCapture.event('preview', 'sound disposed');
     if (this.idle !== null) clearTimeout(this.idle);
     this.endChunk(false);
     this.toWorker({ type: 'stop' });

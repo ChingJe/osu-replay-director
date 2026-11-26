@@ -66,7 +66,7 @@ const plan = {} as MixPlan;
 describe('the preview sound’s loudness answers', () => {
   it('passes on the answer to the latest measure and drops the answer to an older one', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     const heard: (LoudnessMeasurement | null)[] = [];
     const heardIds: number[] = [];
     sound.onLoudness((result, id) => {
@@ -96,7 +96,7 @@ describe('the preview sound’s loudness answers', () => {
 
   it('tells how far the latest measure is, and drops the progress of an older one', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     const heard: number[] = [];
     sound.onProgress((fraction) => heard.push(fraction));
     sound.measure(plan, new Map());
@@ -111,7 +111,7 @@ describe('the preview sound’s loudness answers', () => {
 
   it('tells where the latest measure begins, whether the worker said so before it was asked or after', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     const worker = workers[0]!;
     // Asked first: the answer comes when the worker says.
     const first = sound.measure(plan, new Map([['song', 'a']]));
@@ -136,7 +136,7 @@ describe('the preview sound’s loudness answers', () => {
 
   it('lets go of the wait for a start when the measure is given up, answered or fails', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     const worker = workers[0]!;
     const asked = sound.measure(plan, new Map());
     const waiting = sound.measureStart(asked);
@@ -155,7 +155,7 @@ describe('the preview sound’s loudness answers', () => {
 
   it('passes on the worker’s guess from the song, whichever measure is the latest', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     const heard: LoudnessMeasurement[] = [];
     sound.onEstimate((estimate) => heard.push(estimate));
     workers[0]!.say({ type: 'estimate', measurement: { integratedLufs: -18, samplePeak: 0.7 } });
@@ -165,7 +165,7 @@ describe('the preview sound’s loudness answers', () => {
 
   it('tells the worker the normalisation gain, which it passes on to the worklet', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     sound.setNormalization(0.5, true);
     expect(workers[0]!.sent.at(-1)).toEqual({ type: 'gain', gain: 0.5, normalizing: true });
     sound.dispose();
@@ -173,7 +173,7 @@ describe('the preview sound’s loudness answers', () => {
 
   it('does not take the worker’s peaks for an answer', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     const heard: unknown[] = [];
     sound.onLoudness((result) => heard.push(result));
     workers[0]!.say({
@@ -189,7 +189,7 @@ describe('the preview sound’s loudness answers', () => {
 
   it('tells when the worker fails (it could not be loaded, or it died)', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
-    const sound = await PreviewAudio.create();
+    const sound = await PreviewAudio.create(1);
     const heard: unknown[] = [];
     sound.onFailure((error) => heard.push(error));
     const error = new Error('no worker');

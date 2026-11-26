@@ -29,6 +29,7 @@ import type { PlayScenes } from '../play-scenes.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { LoudnessStatus } from './loudness-status.ts';
+import { audioCapture } from '../../audio/capture/audio-capture.ts';
 import { PreviewAudio } from './preview-audio.ts';
 import type { PreviewSound } from './preview-audio.ts';
 import { PreviewMix } from './preview-mix.ts';
@@ -308,6 +309,7 @@ export class PreviewHost {
     const playback = this.config.playback();
     if (playback === null) return;
     this.starting = true;
+    if (__ORD_TEST_HOOKS__) audioCapture.event('preview', 'preview made');
     // What is made on the way, to be released when the start fails before the host holds it.
     const made: { screen: PreviewScreen | null; sound: PreviewSound | null } = {
       screen: null,
@@ -440,7 +442,7 @@ export class PreviewHost {
   /** The sound of the preview; null when the computer has no audio output to make it on. */
   private async makeSound(): Promise<PreviewSound | null> {
     try {
-      return await PreviewAudio.create();
+      return await PreviewAudio.create(this.config.listenGain());
     } catch (error) {
       console.warn('The preview has no sound:', error);
       this.config.toast(
