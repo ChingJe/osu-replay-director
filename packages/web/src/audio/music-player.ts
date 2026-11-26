@@ -252,7 +252,10 @@ export class MusicPlayer {
     const bufferOffset = Math.max(0, (when - trackStart) * rate);
     if (bufferOffset >= buffer.duration) return;
 
-    trace('player', 'music source start');
+    // The label is only built in test builds.
+    if (__ORD_TEST_HOOKS__) {
+      trace('player', `music source start at ${when.toFixed(3)} from ${bufferOffset.toFixed(3)} s`);
+    }
     const renderer = this.stretch?.renderer;
     if (renderer !== undefined) {
       this.source = new StreamedMusic({
