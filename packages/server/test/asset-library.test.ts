@@ -592,7 +592,7 @@ describe('the asset library', () => {
     await library().removeStaleTemporaries();
     expect(await readdir(folder)).toEqual([path.basename(leftover)]);
     // At startup nothing can be importing, so whatever an earlier run left goes, of any age.
-    await library().removeStaleTemporaries(0);
+    await library().removeAllTemporaries();
     expect(await readdir(folder)).toEqual([]);
   });
 

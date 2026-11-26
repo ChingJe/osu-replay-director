@@ -468,7 +468,7 @@ export class AssetLibrary {
       const unused = (await this.#judge(keep, now)).unused.filter(
         (asset) => chosen === null || chosen.has(asset.sha256),
       );
-      await this.#removeStaleTemporaries(now, STALE_TEMPORARY_MS);
+      await this.#removeTemporaries(now, STALE_TEMPORARY_MS);
       const gone: string[] = [];
       for (const asset of unused) {
         // A linked file is only forgotten: the original is never touched.
@@ -642,19 +642,27 @@ export class AssetLibrary {
 
   /**
    * Removes the temporary files a crash left behind that are at least `maxAgeMs` old (a day, as
-   * {@link removeUnused} does). At startup, before any import can begin, pass 0: nothing else is
-   * writing a temporary file then, whatever its age.
+   * {@link removeUnused} does).
    */
   removeStaleTemporaries(maxAgeMs: number = STALE_TEMPORARY_MS): Promise<void> {
-    return this.exclusive(() => this.#removeStaleTemporaries(this.#now(), maxAgeMs));
+    return this.exclusive(() => this.#removeTemporaries(this.#now(), maxAgeMs));
+  }
+
+  /**
+   * Removes every temporary file, whatever its age. At startup, before any import can begin,
+   * nothing else is writing one; file times are not compared because a file system's clock can
+   * be a little ahead of the process's.
+   */
+  removeAllTemporaries(): Promise<void> {
+    return this.exclusive(() => this.#removeTemporaries(null, 0));
   }
 
   #now(): number {
     return this.#options.now?.() ?? Date.now();
   }
 
-  /** Removes imports' and atomic writes' temporary files at least `maxAgeMs` old. */
-  async #removeStaleTemporaries(now: number, maxAgeMs: number): Promise<void> {
+  /** Removes imports' and atomic writes' temporary files at least `maxAgeMs` old (any age when `now` is null). */
+  async #removeTemporaries(now: number | null, maxAgeMs: number): Promise<void> {
     const folder = this.#options.folder();
     let entries: string[];
     try {
@@ -672,7 +680,8 @@ export class AssetLibrary {
       const file = path.join(folder, entry);
       try {
         const info = await stat(file);
-        if (info.isFile() && info.mtimeMs <= now - maxAgeMs) await rm(file, { force: true });
+        if (info.isFile() && (now === null || info.mtimeMs <= now - maxAgeMs))
+          await rm(file, { force: true });
       } catch {
         // Gone meanwhile.
       }
