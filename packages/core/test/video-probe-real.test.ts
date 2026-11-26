@@ -116,7 +116,8 @@ describeWithFfmpeg('readVideo on files ffmpeg writes', () => {
     const bytes = readFileSync(mp4);
     // The moov box is after the samples.
     expect(bytes.indexOf('moov')).toBeGreaterThan(bytes.indexOf('mdat'));
-  });
+    // Making the noise is slow (47 s measured on two busy cores), hence the long limit.
+  }, 180_000);
 
   for (const sample of CASES) {
     it(`reads ${sample.file} as ffprobe does`, () => {
