@@ -604,6 +604,10 @@
           "$ref": "#/$defs/num",
           "description": "The widest a group that hugs gets, in pixels (CSS max-width): a hugged box wider than this is cut to it, and its children, which stay where they are, may run out of it unless centerX holds them in the middle. Only with hug; none below 0. Like minWidth, it is ignored by a group with nothing drawn to measure."
         },
+        "fitWidth": {
+          "$ref": "#/$defs/num",
+          "description": "The widest a group that hugs is drawn, in pixels: a hugged box (children and padding) wider than this is made smaller, as one scale about the middle of the box and on top of scale, so that it fits. Unlike maxWidth, nothing is cut or left out. Only with hug; none below 0. Ignored by a group with nothing drawn to measure."
+        },
         "centerX": {
           "$ref": "#/$defs/bool",
           "description": "Move the children together, drawn ones only and not a backdrop of shares, so that what they cover is in the middle of the group's box across (the box's width). Their places relative to each other do not change, unlike a layout with align center, which closes the gaps."

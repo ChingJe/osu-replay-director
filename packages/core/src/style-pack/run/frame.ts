@@ -339,6 +339,12 @@ class FrameBuilder {
       children,
     );
     frame.hugged = true;
+    // A box wider than `fitWidth` is drawn smaller (about its middle), not cut.
+    const room = number(values.get('fitWidth'), Number.POSITIVE_INFINITY);
+    if (room > 0 && width > room) {
+      frame.scaleX *= room / width;
+      frame.scaleY *= room / width;
+    }
     return frame;
   }
 

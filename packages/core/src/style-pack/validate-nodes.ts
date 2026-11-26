@@ -67,6 +67,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'padding',
     'minWidth',
     'maxWidth',
+    'fitWidth',
     'centerX',
     'centerY',
   ],
@@ -311,7 +312,7 @@ function checkGroup(
       checkValue(context, `${path}.${key}`, node[key], 'boolean', place.scope);
   }
   if (Object.hasOwn(node, 'padding')) checkPadding(context, node, `${path}.padding`, place.scope);
-  for (const key of ['minWidth', 'maxWidth'] as const) {
+  for (const key of ['minWidth', 'maxWidth', 'fitWidth'] as const) {
     if (Object.hasOwn(node, key))
       checkWidthLimit(context, node, key, `${path}.${key}`, place.scope);
   }
@@ -354,11 +355,11 @@ function checkPadding(
   });
 }
 
-/** `minWidth` or `maxWidth` of a group that hugs: a width in pixels, not below 0. */
+/** `minWidth`, `maxWidth` or `fitWidth` of a group that hugs: a width in pixels, not below 0. */
 function checkWidthLimit(
   context: PackContext,
   node: Record<string, unknown>,
-  key: 'minWidth' | 'maxWidth',
+  key: 'minWidth' | 'maxWidth' | 'fitWidth',
   path: string,
   scope: ExprScope,
 ): void {
