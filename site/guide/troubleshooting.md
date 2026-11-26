@@ -6,6 +6,19 @@
 warnings and files it could not read. They stay on your computer. Attach them when you report a
 problem.
 
+## The app does not start
+
+- **Windows says it protected your PC.** The app is not code-signed, so SmartScreen may stop it the
+  first time. Choose **More info**, then **Run anyway**.
+- **Linux stops with a message that `chrome-sandbox` must be owned by root and have mode 4755.**
+  Some distributions (recent Ubuntu, for example) do not let ordinary programs create user
+  namespaces, so the app's sandbox needs its helper program set up once. In the extracted folder,
+  run (it asks for your password):
+
+  ```sh
+  sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
+  ```
+
 ## My osu! beatmaps or replays are not listed
 
 - The app looks for osu! stable and osu!lazer in their usual places. If yours is somewhere else,

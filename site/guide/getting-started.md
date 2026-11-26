@@ -2,8 +2,26 @@
 
 ## Install
 
-Windows and Linux are supported. The installation steps for each system are in the
-[Installation section of the README](https://github.com/ChingJe/osu-replay-director#download-and-install).
+Windows and Linux are supported (macOS is not). Packages are on the
+[releases page](https://github.com/ChingJe/osu-replay-director/releases). They are not code-signed,
+and nothing is installed system-wide. You need a 64-bit Windows 10 or 11, or a recent 64-bit Linux
+desktop distribution, and a graphics driver with WebGL 2. The package includes what the app needs,
+the .NET runtime of its helper among it. FFmpeg is optional: install it yourself to export with a
+hardware encoder.
+
+**Windows** (`osu-replay-director-<version>-win-x64.zip`): right-click the zip and choose
+**Extract All…** (any folder you can write to will do), then run `osu-replay-director.exe` from the
+extracted folder.
+
+**Linux** (`osu-replay-director-<version>-linux-x64.tar.gz`): extract it anywhere you can write to
+(`tar -xzf osu-replay-director-*-linux-x64.tar.gz`), then run `./osu-replay-director` inside the
+extracted folder. If the app stops with a message about `chrome-sandbox`, see
+[Troubleshooting](/guide/troubleshooting#the-app-does-not-start).
+
+To update, download the new package and replace the folder. Your library, settings and cache are
+kept elsewhere ([where](/guide/privacy#what-is-stored-and-where)), so replacing or deleting the
+folder loses nothing. The app also tells you when a newer version is out (see
+[GitHub: the update check](/guide/privacy#github-the-update-check)).
 
 You do not need osu! installed to use the app: you can import files instead (see
 [Bring in beatmaps, skins and replays](#bring-in-beatmaps-skins-and-replays)).
