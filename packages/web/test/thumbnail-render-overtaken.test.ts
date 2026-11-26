@@ -41,7 +41,7 @@ function canvas() {
 
 const scene = {
   design: newThumbnailDesign(),
-  data: thumbnailData({ values: {}, status: { rank: null, topPlay: null, misses: null } }, {}),
+  data: thumbnailData({ values: {}, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } }, {}),
   theme: CLASSIC_THEME,
   pictures: { background: null, avatar: null, assets: new Map() },
 };

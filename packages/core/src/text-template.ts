@@ -19,6 +19,7 @@ export type TextPurpose = (typeof TEXT_PURPOSES)[number];
 
 const ALL_PURPOSES = TEXT_PURPOSES;
 const NOT_FILE_NAMES = ['scene', 'thumbnail', 'youtube'] as const;
+const THUMBNAIL_AND_YOUTUBE = ['thumbnail', 'youtube'] as const;
 
 export interface TextTokenInfo {
   readonly name: string;
@@ -63,6 +64,26 @@ export const TEXT_TOKENS = [
     purposes: NOT_FILE_NAMES,
   },
   {
+    name: 'fcpp',
+    description: 'pp of the play as a full combo, rounded; empty when unknown',
+    purposes: THUMBNAIL_AND_YOUTUBE,
+  },
+  {
+    name: 'sliderbreaks',
+    description: 'Number of slider breaks (combo broken with no missed object)',
+    purposes: THUMBNAIL_AND_YOUTUBE,
+  },
+  {
+    name: 'bpm',
+    description: "The beatmap's main BPM at the play's speed, rounded",
+    purposes: THUMBNAIL_AND_YOUTUBE,
+  },
+  {
+    name: 'country',
+    description: "The player's country code (NO, JP…); empty without the osu! API",
+    purposes: THUMBNAIL_AND_YOUTUBE,
+  },
+  {
     name: 'status',
     description: '#1, NEW TOP PLAY, FC or the misses (2 MISSES)',
     purposes: NOT_FILE_NAMES,
@@ -73,6 +94,12 @@ export const TEXT_TOKENS = [
     name: 'date',
     description: "Date of the play, YYYY-MM-DD (the export's for Auto)",
     purposes: ALL_PURPOSES,
+  },
+  {
+    name: 'caption',
+    description:
+      'The sentence at the bottom of a thumbnail: place, mods and result, with {…} for the accent colour',
+    purposes: ['thumbnail'],
   },
   {
     name: 'range',

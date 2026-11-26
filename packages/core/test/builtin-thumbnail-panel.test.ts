@@ -116,7 +116,7 @@ describe('Stats panel', () => {
   });
 
   it('shows the status badge only when there is a fact to say', () => {
-    const none = { ...FACTS, status: { rank: null, topPlay: null, misses: null } };
+    const none = { ...FACTS, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } };
     expect(find(frame({}, none), 'badge')).toBeUndefined();
   });
 

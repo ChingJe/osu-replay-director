@@ -100,11 +100,11 @@ describe('Bold', () => {
   it('shows the status badge for the most notable fact, and not when it is off or there is none', () => {
     expect(textOf(frame(), 'badge-text')).toBe('#1');
     expect(find(frame({ badge: 'off' }), 'badge')).toBeUndefined();
-    const none = { ...FACTS, status: { rank: null, topPlay: null, misses: null } };
+    const none = { ...FACTS, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } };
     expect(find(frame({}, none), 'badge')).toBeUndefined();
-    const fc = { ...FACTS, status: { rank: 9, topPlay: false, misses: 0 } };
+    const fc = { ...FACTS, status: { rank: 9, topPlay: false, misses: 0, sliderBreaks: null } };
     expect(textOf(frame({}, fc), 'badge-text')).toBe('FC');
-    const missed = { ...FACTS, status: { rank: 9, topPlay: false, misses: 3 } };
+    const missed = { ...FACTS, status: { rank: 9, topPlay: false, misses: 3, sliderBreaks: null } };
     expect(textOf(frame({}, missed), 'badge-text')).toBe('3 MISSES');
   });
 

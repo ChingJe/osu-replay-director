@@ -30,7 +30,12 @@ export function paramsOf(id: string, change: Record<string, unknown> = {}): Reco
 
 export interface Facts {
   values: Record<string, string>;
-  status: { rank: number | null; topPlay: boolean | null; misses: number | null };
+  status: {
+    rank: number | null;
+    topPlay: boolean | null;
+    misses: number | null;
+    sliderBreaks: number | null;
+  };
 }
 
 export const FACTS: Facts = {
@@ -46,7 +51,7 @@ export const FACTS: Facts = {
     combo: '1234',
     rank: '3',
   },
-  status: { rank: 1, topPlay: false, misses: 0 },
+  status: { rank: 1, topPlay: false, misses: 0, sliderBreaks: 0 },
 };
 
 /** The frame of `manifest` for `facts` (and the pictures `images` says there are). */

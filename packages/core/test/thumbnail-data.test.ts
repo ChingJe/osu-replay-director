@@ -19,17 +19,21 @@ const NOW = new Date(2026, 9, 30, 12).getTime();
 
 describe('the status of a play', () => {
   it('lists #1, a new top play, then FC or the misses', () => {
-    expect(statusTokens({ rank: 1, topPlay: true, misses: 0 })).toEqual([
+    expect(statusTokens({ rank: 1, topPlay: true, misses: 0, sliderBreaks: null })).toEqual([
       '#1',
       'NEW TOP PLAY',
       'FC',
     ]);
-    expect(statusTokens({ rank: 14, topPlay: true, misses: 1 })).toEqual([
+    expect(statusTokens({ rank: 14, topPlay: true, misses: 1, sliderBreaks: null })).toEqual([
       'NEW TOP PLAY',
       '1 MISS',
     ]);
-    expect(statusTokens({ rank: null, topPlay: false, misses: 3 })).toEqual(['3 MISSES']);
-    expect(statusTokens({ rank: null, topPlay: null, misses: null })).toEqual([]);
+    expect(statusTokens({ rank: null, topPlay: false, misses: 3, sliderBreaks: null })).toEqual([
+      '3 MISSES',
+    ]);
+    expect(statusTokens({ rank: null, topPlay: null, misses: null, sliderBreaks: null })).toEqual(
+      [],
+    );
   });
 
   it('colours badges by what they say', () => {
@@ -59,6 +63,10 @@ describe('the data of the project’s own play', () => {
       combo: '1201',
       maxcombo: '1284',
       misses: '0',
+      sliderbreaks: '0',
+      fcpp: '617',
+      bpm: '270',
+      country: 'FI',
       rank: '1',
       grade: 'S',
       skin: 'Clean',
@@ -91,7 +99,103 @@ describe('the data of the project’s own play', () => {
   });
 });
 
+describe('the result of the project’s own play', () => {
+  const sample = (play: object, failed = false) => {
+    const data = sampleSceneData({ online: true, failed });
+    return thumbnailData(
+      sceneFacts({ ...data, play: { ...data.play, ...play } }, 'Clean', NOW, null),
+      {},
+    );
+  };
+
+  it('is a full combo without misses and slider breaks, and its caption says so', () => {
+    const data = sample({ sliderBreaks: 0 });
+    expect(data.result).toEqual({ kind: 'fc', text: 'FC', sub: null });
+    expect(data.values.caption).toBe('1st {HDDT} FC');
+    expect(data.comboLabel).toBe('1,201x');
+  });
+
+  it('takes the slider breaks of the play', () => {
+    const data = sample({ sliderBreaks: 2 });
+    expect(data.result).toEqual({ kind: 'sb', text: '2xSB', sub: null });
+    expect(data.values.sliderbreaks).toBe('2');
+    expect(data.comboLabel).toBe('1.2K / 1.3K');
+  });
+
+  it('follows the misses of a failed play, whose grade is F', () => {
+    const data = sample({}, true);
+    expect(data.values.grade).toBe('F');
+    expect(data.result).toMatchObject({ kind: 'miss', text: '8x' });
+  });
+
+  it('is a full combo for Auto, whatever the engine counted', () => {
+    const data = sample({
+      auto: true,
+      sliderBreaks: 5,
+      counts: { count300: 1, count100: 0, count50: 0, countMiss: 4 },
+    });
+    expect(data.result).toEqual({ kind: 'fc', text: 'FC', sub: null });
+    expect(data.values.sliderbreaks).toBe('0');
+  });
+
+  it('gives the country, the BPM and the pp of a full combo as values', () => {
+    const { values } = sample({});
+    expect(values).toMatchObject({ country: 'FI', bpm: '270', fcpp: '617' });
+  });
+
+  it('has none for a beatmap without a play', () => {
+    const data = thumbnailData(
+      beatmapFacts(
+        { artist: 'A', title: 'T', version: 'V', creator: 'C', starRating: null },
+        'Clean',
+        null,
+      ),
+      {},
+    );
+    expect(data.result).toBeNull();
+    expect(data.comboLabel).toBeNull();
+    expect(data.values.caption).toBe('');
+  });
+});
+
 describe('values typed by the user', () => {
+  it('drive the result like the play’s own: typed misses and slider breaks', () => {
+    const facts = sceneFacts(sampleSceneData({ online: false, failed: false }), 'Clean', NOW, null);
+    const typed = (fields: Parameters<typeof thumbnailData>[1]) => thumbnailData(facts, fields);
+    expect(typed({ misses: { kind: 'manual', value: '3' } }).result).toMatchObject({
+      kind: 'miss',
+      text: '3x',
+    });
+    expect(
+      typed({
+        misses: { kind: 'manual', value: '3' },
+        sliderbreaks: { kind: 'manual', value: '2' },
+      }).result,
+    ).toEqual({ kind: 'miss', text: '3x', sub: '2xSB' });
+    expect(typed({ sliderbreaks: { kind: 'manual', value: '1' } }).result).toEqual({
+      kind: 'sb',
+      text: '1xSB',
+      sub: null,
+    });
+    // An unreadable typed value is not known: no result at all from it.
+    expect(typed({ misses: { kind: 'manual', value: '' } }).result).toBeNull();
+  });
+
+  it('replace the caption, and its default follows what was typed', () => {
+    const facts = sceneFacts(sampleSceneData({ online: true, failed: false }), 'Clean', NOW, null);
+    expect(
+      thumbnailData(facts, { caption: { kind: 'manual', value: 'my {words}' } }).values.caption,
+    ).toBe('my {words}');
+    const data = thumbnailData(facts, {
+      rank: { kind: 'manual', value: '#12' },
+      mods: { kind: 'manual', value: 'FL' },
+      misses: { kind: 'manual', value: '1' },
+    });
+    expect(data.values.caption).toBe('12th {FL} 1x');
+  });
+});
+
+describe('values typed by the user, in the status', () => {
   const facts = sceneFacts(sampleSceneData({ online: false, failed: false }), 'Clean', NOW, null);
 
   it('take the place of the source’s, and the status follows them', () => {
@@ -202,10 +306,12 @@ describe('the tokens a play keeps as it goes', () => {
   });
 
   it('give the short status the last fact of the status', () => {
-    expect(statusToken({ rank: 1, topPlay: true, misses: 0 })).toBe('FC');
-    expect(statusToken({ rank: null, topPlay: null, misses: 2 })).toBe('2 MISSES');
-    expect(statusToken({ rank: 1, topPlay: null, misses: null })).toBe('#1');
-    expect(statusToken({ rank: null, topPlay: null, misses: null })).toBe('');
+    expect(statusToken({ rank: 1, topPlay: true, misses: 0, sliderBreaks: null })).toBe('FC');
+    expect(statusToken({ rank: null, topPlay: null, misses: 2, sliderBreaks: null })).toBe(
+      '2 MISSES',
+    );
+    expect(statusToken({ rank: 1, topPlay: null, misses: null, sliderBreaks: null })).toBe('#1');
+    expect(statusToken({ rank: null, topPlay: null, misses: null, sliderBreaks: null })).toBe('');
   });
 });
 

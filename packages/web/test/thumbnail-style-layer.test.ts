@@ -20,7 +20,7 @@ import type { ThumbnailPictures, ThumbnailScene } from '../src/thumbnail/render.
 
 const FACTS = {
   values: { player: 'Someone', title: 'A Title', mods: 'HDDT', pp: '300' },
-  status: { rank: 1, topPlay: false, misses: 0 },
+  status: { rank: 1, topPlay: false, misses: 0, sliderBreaks: null },
 };
 const NO_PICTURES: ThumbnailPictures = { background: null, avatar: null, assets: new Map() };
 

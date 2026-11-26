@@ -29,6 +29,12 @@ const TOKEN_NOTES: Readonly<Record<string, string>> = {
   maxcombo: 'The beatmap’s maximum combo.',
   misses: 'Number of misses.',
   rank: 'Place on the beatmap’s leaderboard, without `#`.',
+  fcpp: 'pp of the play as a full combo, rounded, without `pp`.',
+  sliderbreaks: 'Number of slider breaks.',
+  bpm: 'The beatmap’s main BPM at the play’s speed, rounded.',
+  country: 'The player’s country code (`NO`).',
+  caption:
+    'The sentence at the bottom of a thumbnail: place, mods and result unless it was typed; words in `{…}` are the accent colour.',
   status: 'The least notable fact of the play’s status (`FC` or the misses), or what was typed.',
   grade: 'Grade letter (`SS`, `S`, `A`…).',
   skin: 'The skin’s name.',
@@ -60,6 +66,26 @@ export const THUMBNAIL_VALUE_INFO: Readonly<Record<string, NameInfo>> = dict<Nam
     '`FC` or the misses (`2 MISSES`); no value when they are not known.',
   ),
   'status.list': info('list', 'The facts of the play’s status, most notable first, at most three.'),
+  'result.kind': info(
+    'text',
+    'How the play went: `fc`, `miss` (it has misses) or `sb` (only slider breaks); no value without a result.',
+  ),
+  'result.text': info(
+    'text',
+    'The main line of the result: `FC`, the misses (`3x`) or the slider breaks (`2xSB`); no value without a result.',
+  ),
+  'result.sub': info(
+    'text',
+    'The second line of the result: the slider breaks (`2xSB`) of a play that also has misses; no value for none.',
+  ),
+  'play.comboText': info(
+    'text',
+    'The label of the combo: `9,288x` for a full combo, `2.4K / 9.3K` (reached / possible) for a play that broke; no value without a combo.',
+  ),
+  'caption.parts': info(
+    'list',
+    'The caption cut into runs, in order: the words inside `{…}` are accent runs.',
+  ),
 });
 
 export const THUMBNAIL_VALUES: Readonly<Record<string, ExprType>> = typesOf(THUMBNAIL_VALUE_INFO);
@@ -88,6 +114,14 @@ const THUMBNAIL_NEEDS: Readonly<Record<string, readonly StyleNeed[]>> = dict<rea
   'token.stars': ['performance'],
   'token.grade': ['performance'],
   'token.rank': ['online'],
+  'token.fcpp': ['performance'],
+  'token.sliderbreaks': ['performance'],
+  'token.country': ['online'],
+  'result.kind': ['performance'],
+  'result.text': ['performance'],
+  'result.sub': ['performance'],
+  'play.comboText': ['performance'],
+  'caption.parts': ['online', 'performance'],
   'status.top': ['online', 'performance'],
   'status.topKind': ['online', 'performance'],
   'status.misses': ['performance'],

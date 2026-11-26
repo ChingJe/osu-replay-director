@@ -1,13 +1,15 @@
 /**
  * The values a thumbnail's pack reads, worked out from the thumbnail's data: the text of each
  * token (what was typed in place of the source's, else the source's), the facts of the play's
- * status, and the play's mods. A pure function of the data: the same data gives the same values,
+ * status, how it went (the result and the label of the combo), the caption's runs and the play's
+ * mods. A pure function of the data: the same data gives the same values,
  * whenever and however often it is asked. The two pictures a thumbnail may read (`player.avatar`
  * and `beatmap.background`) are not here: the host that draws knows where they are.
  */
 
 import { statusKind } from '../../thumbnail/thumbnail-data.ts';
 import type { ThumbnailData } from '../../thumbnail/thumbnail-data.ts';
+import { captionParts } from '../../thumbnail/thumbnail-result.ts';
 import { tokensFor } from '../../text-template.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import type { Item, Value } from './values.ts';
@@ -36,6 +38,16 @@ export function thumbnailValues(data: Readonly<ThumbnailData>): Map<string, Valu
       .filter((text) => text !== '')
       .slice(0, STATUS_FACTS)
       .map((text): Item => ({ text, kind: statusKind(text) })),
+  );
+  values.set('result.kind', data.result?.kind ?? null);
+  values.set('result.text', data.result?.text ?? null);
+  values.set('result.sub', data.result?.sub ?? null);
+  values.set('play.comboText', data.comboLabel);
+  values.set(
+    'caption.parts',
+    captionParts(data.values.caption ?? '')
+      .slice(0, STYLE_PACK_LIMITS.captionParts)
+      .map((part): Item => ({ ...part })),
   );
   values.set(
     'play.modList',

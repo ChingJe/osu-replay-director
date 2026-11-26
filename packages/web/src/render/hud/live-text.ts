@@ -22,7 +22,12 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
   values.combo = String(state.maxCombo ?? state.combo);
   values.misses = String(state.judgements.countMiss);
   // As the thumbnail's: FC, or the misses so far.
-  values.status = statusToken({ rank: null, topPlay: null, misses: state.judgements.countMiss });
+  values.status = statusToken({
+    rank: null,
+    topPlay: null,
+    misses: state.judgements.countMiss,
+    sliderBreaks: null,
+  });
   const maxCombo = sources?.difficulty?.maxCombo;
   if (maxCombo !== undefined) values.maxcombo = String(maxCombo);
   if (frame !== null) {

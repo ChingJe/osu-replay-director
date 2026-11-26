@@ -87,7 +87,7 @@ describe('the pictures of a workspace', () => {
 
 describe('the data of a workspace', () => {
   const DATA: SourceData = {
-    facts: { values: { player: 'P' }, status: { rank: null, topPlay: null, misses: null } },
+    facts: { values: { player: 'P' }, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } },
     backgroundUrl: null,
     avatarUrl: null,
     label: 'P — Song',

@@ -520,6 +520,12 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
       'What kind of fact it is: `first`, `topPlay`, `fc` or `miss`; no value for none.',
     ),
   }),
+  // The runs of a thumbnail's caption (see `thumbnail-names.ts`).
+  'caption.parts': fields({
+    text: field('text', 'The words of the run, without the braces and the spaces at its ends.'),
+    accent: field('boolean', 'True for the words that were inside `{…}`.'),
+    space: field('boolean', 'True when a space came before the run (not for the first run).'),
+  }),
   // The lists of the scenes (see `SCENE_VALUE_INFO` in `scene-names.ts`).
   'player.badgeImages': fields({
     image: field('image', 'The badge’s picture.'),

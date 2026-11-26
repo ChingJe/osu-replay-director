@@ -77,7 +77,7 @@ describe('Minimal', () => {
     expect(find(noAcc, 'dot-acc')).toBeUndefined();
     expect(textOf(noAcc, 'dot-pp')).toBe('·');
     // Nothing at all: no dot.
-    const none = { ...without('acc', 'pp'), status: { rank: null, topPlay: null, misses: null } };
+    const none = { ...without('acc', 'pp'), status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } };
     for (const id of ['acc', 'dot-acc', 'pp', 'dot-pp', 'status']) {
       expect(find(frame({}, none), id), id).toBeUndefined();
     }

@@ -60,6 +60,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     'A text an expression gives (a function’s result, a join); a longer one is cut.',
   ),
   mods: count(32, 'The mods `play.modList` lists.'),
+  captionParts: count(24, 'The runs `caption.parts` lists; the rest of a longer caption is left out.'),
   keyPresses: count(
     400,
     'The key presses `keys.presses` lists: the newest of the last 10 seconds.',

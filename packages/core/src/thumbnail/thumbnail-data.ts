@@ -11,6 +11,8 @@ import { formatAccuracy, gradeLetter } from '../grades.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';
+import { comboLabel, defaultCaption, resultOf } from './thumbnail-result.ts';
+import type { ThumbnailResult } from './thumbnail-result.ts';
 
 /** What the status of a play is made of; null where the data does not tell. */
 export interface StatusFacts {
@@ -19,6 +21,8 @@ export interface StatusFacts {
   /** Whether it would be among the player's best scores. */
   topPlay: boolean | null;
   misses: number | null;
+  /** Combo breaks that no missed object caused; null where the data does not tell. */
+  sliderBreaks: number | null;
 }
 
 /** A play's data as a source gives it, before the user's own values. */
@@ -36,6 +40,10 @@ export interface ThumbnailData {
   status: string[];
   /** The badges' "FC or misses": empty when the misses are not known. */
   misses: string;
+  /** How the play went (FC, its misses or its slider breaks); null when the data does not tell. */
+  result: ThumbnailResult | null;
+  /** The label of the combo on the middle line (`9,288x`, `2.4K / 9.3K`); null without a combo. */
+  comboLabel: string | null;
 }
 
 /** `n MISS` or `n MISSES`. */
@@ -131,14 +139,22 @@ export function thumbnailData(
     rank: manual.has('rank') ? wholeNumber(values.rank ?? '') : facts.status.rank,
     topPlay: facts.status.topPlay,
     misses: manual.has('misses') ? wholeNumber(values.misses ?? '') : facts.status.misses,
+    sliderBreaks: manual.has('sliderbreaks')
+      ? wholeNumber(values.sliderbreaks ?? '')
+      : facts.status.sliderBreaks,
   };
   const tokens = statusTokens(status);
   if (!manual.has('status')) values.status = tokens.at(-1) ?? '';
+  const mods = modsOf(values.mods ?? '');
+  const result = resultOf(status.misses, status.sliderBreaks);
+  if (!manual.has('caption')) values.caption = defaultCaption(status.rank, mods, result);
   return {
     values,
-    mods: modsOf(values.mods ?? ''),
+    mods,
     status: manual.has('status') ? [values.status ?? ''] : tokens,
     misses: status.misses === null ? '' : status.misses === 0 ? 'FC' : missText(status.misses),
+    result,
+    comboLabel: comboLabel(result, values.combo, values.maxcombo),
   };
 }
 
@@ -201,7 +217,8 @@ export function sceneFacts(
   ids: Readonly<BeatmapIds> | null,
 ): ThumbnailFacts {
   const { player, beatmap, play, online } = data;
-  const misses = play.counts.countMiss;
+  // Auto's play is a full combo whatever the engine counted.
+  const misses = play.auto ? 0 : play.counts.countMiss;
   return {
     values: {
       player: player.name,
@@ -216,6 +233,10 @@ export function sceneFacts(
       combo: String(play.maxCombo),
       maxcombo: beatmap.maxCombo === null ? '' : String(beatmap.maxCombo),
       misses: String(misses),
+      sliderbreaks: String(play.auto ? 0 : play.sliderBreaks),
+      fcpp: play.fcPp === null ? '' : String(Math.round(play.fcPp)),
+      bpm: String(Math.round(beatmap.bpm.main)),
+      country: player.online?.countryCode ?? '',
       rank: online?.leaderboardRank == null ? '' : String(online.leaderboardRank),
       grade: gradeLetter(play.grade),
       ...fixedPlayTokens({ playedAt: player.playedAt ?? now, skin, ids, online: beatmap.online }),
@@ -224,6 +245,7 @@ export function sceneFacts(
       rank: online?.leaderboardRank ?? null,
       topPlay: online === null ? null : online.topPlayIndex !== null,
       misses,
+      sliderBreaks: play.auto ? 0 : play.sliderBreaks,
     },
   };
 }
@@ -244,6 +266,6 @@ export function beatmapFacts(
       stars: typeof difficulty.starRating === 'number' ? difficulty.starRating.toFixed(2) : '',
       skin,
     },
-    status: { rank: null, topPlay: null, misses: null },
+    status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
   };
 }
