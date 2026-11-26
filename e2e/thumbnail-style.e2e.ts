@@ -6,7 +6,7 @@
 // shows the layers on black; every change of them is one step of the history; the PNG export at
 // each of the three sizes is drawn at that size, gives the same bytes each time and shows what
 // the canvas shows; the style saved as a thumbnail style takes its pack along; and removing the
-// pack in use asks first and leaves the thumbnail in Bold. The three built-in styles are chosen
+// pack in use asks first and leaves the thumbnail in Bold. Bold, Minimal and Stats panel are chosen
 // in turn, each with its own options at their defaults and the layers kept. Screenshots go to
 // test-results/e2e.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -299,12 +299,20 @@ describe('a pack of a thumbnail', () => {
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === PACK_ID),
     );
     const accent = hexToRgb(await page.inputValue('[data-thumb="accent"]'));
-    // Three tiles, one for each built-in style, and the one in use is pressed.
+    // A tile for each built-in style: the three of the first kind, then the four of the sets.
     expect(
       await page
         .locator('[data-thumb="styles"] [data-style^="builtin:"]')
         .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.style)),
-    ).toEqual([BOLD_ID, MINIMAL_ID, PANEL_ID]);
+    ).toEqual([
+      BOLD_ID,
+      MINIMAL_ID,
+      PANEL_ID,
+      'builtin:thumbnail.arc',
+      'builtin:thumbnail.block',
+      'builtin:thumbnail.hairline',
+      'builtin:thumbnail.arcade',
+    ]);
     // Minimal: its options at their defaults, the layer and the fields still there, its divider
     // (a short bar of the accent in the middle) drawn.
     await page.click(STYLE_TILE(MINIMAL_ID));

@@ -200,6 +200,14 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `text` | `text` | - | The fact (`#1`, `NEW TOP PLAY`, `FC`, `2 MISSES`). |
 | `kind` | `text` | - | What kind of fact it is: `first`, `topPlay`, `fc` or `miss`; no value for none. |
 
+### `caption.parts`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `text` | `text` | - | The words of the run, without the braces and the spaces at its ends. |
+| `accent` | `boolean` | - | True for the words that were inside `{…}`. |
+| `space` | `boolean` | - | True when a space came before the run (not for the first run). |
+
 ### `player.badgeImages`
 
 | Field | Type | Unit | Meaning |
@@ -518,15 +526,25 @@ text typed in the thumbnail’s Data tab reaches the pack.
 | `token.maxcombo` | `text` | - | The beatmap’s maximum combo. The text of the `{maxcombo}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.misses` | `text` | - | Number of misses. The text of the `{misses}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.rank` | `text` | - | Place on the beatmap’s leaderboard, without `#`. The text of the `{rank}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.fcpp` | `text` | - | pp of the play as a full combo, rounded, without `pp`. The text of the `{fcpp}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.sliderbreaks` | `text` | - | Number of slider breaks. The text of the `{sliderbreaks}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.bpm` | `text` | - | The beatmap’s main BPM at the play’s speed, rounded. The text of the `{bpm}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.country` | `text` | - | The player’s country code (`NO`). The text of the `{country}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.status` | `text` | - | The least notable fact of the play’s status (`FC` or the misses), or what was typed. The text of the `{status}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.grade` | `text` | - | Grade letter (`SS`, `S`, `A`…). The text of the `{grade}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.skin` | `text` | - | The skin’s name. The text of the `{skin}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.date` | `text` | - | Date of the play, `YYYY-MM-DD`. The text of the `{date}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.caption` | `text` | - | The sentence at the bottom of a thumbnail: place, mods and result unless it was typed; words in `{…}` are the accent colour. The text of the `{caption}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.beatmap_url` | `text` | - | The difficulty’s page on the osu! website. The text of the `{beatmap_url}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `status.top` | `text` | - | The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC` or the misses), the text an automatic badge shows; no value when nothing is known. |
 | `status.topKind` | `text` | - | What kind of fact `status.top` is: `first`, `topPlay`, `fc` or `miss`; no value when it is none of them. |
 | `status.misses` | `text` | - | `FC` or the misses (`2 MISSES`); no value when they are not known. |
 | `status.list` | `list` | - | The facts of the play’s status, most notable first, at most three. |
+| `result.kind` | `text` | - | How the play went: `fc`, `miss` (it has misses) or `sb` (only slider breaks); no value without a result. |
+| `result.text` | `text` | - | The main line of the result: `FC`, the misses (`3x`) or the slider breaks (`2xSB`); no value without a result. |
+| `result.sub` | `text` | - | The second line of the result: the slider breaks (`2xSB`) of a play that also has misses; no value for none. |
+| `play.comboText` | `text` | - | The label of the combo: `9,288x` for a full combo, `2.4K / 9.3K` (reached / possible) for a play that broke; no value without a combo. |
+| `caption.parts` | `list` | - | The caption cut into runs, in order: the words inside `{…}` are accent runs. |
 
 ## Functions
 
@@ -616,6 +634,7 @@ unit counts things.
 | `wrappedTextChars` | 2000 | characters | A text that wraps, and a `template` parameter. |
 | `textValueChars` | 2000 | characters | A text an expression gives (a function’s result, a join); a longer one is cut. |
 | `mods` | 32 | - | The mods `play.modList` lists. |
+| `captionParts` | 24 | - | The runs `caption.parts` lists; the rest of a longer caption is left out. |
 | `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
 | `leaderboardRows` | 100 | - | The rows `leaderboard.rows` lists. |
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |

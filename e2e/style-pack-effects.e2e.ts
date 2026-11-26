@@ -479,7 +479,7 @@ describe('a thumbnail drawn with the thumbnail’s data', () => {
 
   function valuesOf(tokens: Record<string, string>): Record<string, Value> {
     const data = thumbnailData(
-      { values: tokens, status: { rank: null, topPlay: null, misses: null } },
+      { values: tokens, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } },
       {},
     );
     return Object.fromEntries(thumbnailValues(data));
@@ -503,7 +503,10 @@ describe('a thumbnail drawn with the thumbnail’s data', () => {
       Object.fromEntries(
         thumbnailValues(
           thumbnailData(
-            { values: { player: 'Example' }, status: { rank: null, topPlay: null, misses: null } },
+            {
+              values: { player: 'Example' },
+              status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
+            },
             { player: { kind: 'manual', value } },
           ),
         ),
