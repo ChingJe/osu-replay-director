@@ -479,9 +479,15 @@ describe('the results card', () => {
       beatmap: { ...ONLINE.beatmap, maxCombo: 1_234_567 },
     };
     for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'results')) {
-      const { digit, comma } = CHECKED_LOOKS.find((entry) =>
-        manifest.id.endsWith(`.${entry.tokens.id}`),
-      )!.tokens.figures;
+      // Measured on the bundled font files (Chromium canvas, 100 px): the widest digit and the
+      // comma of the weight each look draws its figures in; not read from the look's tokens.
+      const measured = {
+        arc: { digit: 0.6, comma: 0.27 },
+        arcade: { digit: 0.6, comma: 0.27 },
+        block: { digit: 0.59, comma: 0.29 },
+        hairline: { digit: 0.66, comma: 0.27 },
+      }[look(manifest)];
+      const { digit, comma } = measured;
       /** The worst case of the look's number font: every digit the widest, in ems. */
       const ems = (text: string): number =>
         [...text].reduce((sum, c) => sum + (c === ',' ? comma : digit), 0);
