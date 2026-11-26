@@ -105,10 +105,10 @@ describe('the audio capture', () => {
     expect(labels.some((label) => /^listening volume 0\.\d+/.test(label))).toBe(true);
     expect(labels.some((label) => label.startsWith('sound made, listening volume'))).toBe(true);
     expect(labels).toContain('capture written');
-    for (const event of meta.events) {
-      expect(typeof event.perf).toBe('number');
-      expect(Object.keys(event.contextTimes).sort()).toEqual(['player', 'preview']);
-    }
+    for (const event of meta.events) expect(typeof event.perf).toBe('number');
+    // An event of the page has the time of every audio context there is when it happens.
+    const written = meta.events.find((event) => event.label === 'capture written')!;
+    expect(Object.keys(written.contextTimes).sort()).toEqual(['player', 'preview']);
 
     const summary = await readFile(path.join(folder, 'summary.txt'), 'utf8');
     for (const name of ['preview-worklet', 'preview-listening', 'player-master']) {
