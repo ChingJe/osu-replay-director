@@ -72,7 +72,7 @@ import type {
 export interface AppInfo {
   version: string;
   platform: string;
-  /** The library folder (see the README for the per-platform default). */
+  /** The library folder (see docs/development.md for the per-platform default). */
   dataDir: string;
 }
 

@@ -1,5 +1,5 @@
 /**
- * The README's "Environment variables" section lists every `ORD_*` variable the repository reads,
+ * The "Environment variables" section of docs/development.md lists every `ORD_*` variable the repository reads,
  * once. A variable that code starts to read without a row there, or a row left behind after the
  * last reader is gone, fails here, so a contributor who meets one in a test's output can look it up.
  */
@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
-/** Places that hold code, scripts, tests and workflows (the README and the site are not code). */
+/** Places that hold code, scripts, tests and workflows (the docs and the site are not code). */
 const CODE_ROOTS = ['packages', 'e2e', 'scripts', 'test-support', 'helpers', '.github'];
 const CODE_FILES = ['package.json', 'vitest.config.ts', 'vitest.e2e.config.ts'];
 const CODE_EXTENSIONS = new Set(['.ts', '.mjs', '.js', '.cs', '.yml', '.json']);
@@ -63,25 +63,28 @@ function variablesInCode(): Map<string, string[]> {
   return found;
 }
 
-/** The README's "Environment variables" section, up to the next `## ` heading. */
-function readmeSection(): string {
-  const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  const start = readme.indexOf('\n### Environment variables\n');
-  expect(start, 'the "Environment variables" heading of the README').toBeGreaterThanOrEqual(0);
-  const rest = readme.slice(start + 1);
+/** The "Environment variables" section of docs/development.md, up to the next `## ` heading. */
+function developmentSection(): string {
+  const doc = readFileSync(path.join(ROOT, 'docs', 'development.md'), 'utf8');
+  const start = doc.indexOf('\n## Environment variables\n');
+  expect(
+    start,
+    'the "Environment variables" heading of docs/development.md',
+  ).toBeGreaterThanOrEqual(0);
+  const rest = doc.slice(start + 1);
   const end = rest.search(/\n## /);
   return end < 0 ? rest : rest.slice(0, end);
 }
 
-describe('the README environment variables', () => {
-  const documented = new Set(variablesIn(readmeSection()));
+describe('the development notes environment variables', () => {
+  const documented = new Set(variablesIn(developmentSection()));
   const used = variablesInCode();
 
   it('list every variable the code reads', () => {
     const missing = [...used].filter(([name]) => !documented.has(name));
     expect(
       missing.map(([name, files]) => `${name} (${files[0]})`),
-      'add a row to the README table',
+      'add a row to the table in docs/development.md',
     ).toEqual([]);
   });
 
@@ -90,7 +93,7 @@ describe('the README environment variables', () => {
   });
 
   it('give each variable in the table one row', () => {
-    const rows = readmeSection()
+    const rows = developmentSection()
       .split('\n')
       .map((line) => /^\| `(ORD_[A-Z0-9_]+)`/.exec(line)?.[1])
       .filter((name): name is string => name !== undefined);

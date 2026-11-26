@@ -18,7 +18,7 @@
 //
 // Environment: ORD_SMOKE_ARGS adds command-line switches for the app (space separated). It is
 // for CI only: a hosted Linux runner may not allow the app's sandbox (`--no-sandbox`); on a
-// computer, set the sandbox up as the README says instead.
+// computer, set the sandbox up as the README's Download section says instead.
 //
 // The app runs with its own temporary library, cache and settings folders and muted audio. On
 // Linux it gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.

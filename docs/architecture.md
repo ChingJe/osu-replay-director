@@ -2,7 +2,7 @@
 
 How the packages and folders of the repository depend on each other. `npm run lint` checks these
 rules, so a change that breaks one fails; the checks are listed in the
-[README](../README.md#code-checks).
+[development notes](development.md#code-checks).
 
 ## Packages
 

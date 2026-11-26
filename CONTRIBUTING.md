@@ -9,8 +9,8 @@ rule saves you work that does not fit the direction of the project.
 ## Building and checking
 
 You need [Node.js](https://nodejs.org/) 24 or later and, for the star ratings, pp and the
-osu!lazer reader, the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later (see the
-README).
+osu!lazer reader, the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later (see
+[docs/development.md](docs/development.md)).
 
 ```sh
 npm ci            # install the dependencies

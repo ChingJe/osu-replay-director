@@ -1,0 +1,326 @@
+# Development
+
+How to build, test and change osu-replay-director. Read [CONTRIBUTING.md](../CONTRIBUTING.md) before you open a pull request.
+
+## Requirements
+
+[Node.js](https://nodejs.org/) 24 or later (with npm). Windows and
+Linux are supported; macOS is not. Reading osu!lazer's database and computing
+star ratings and pp also need the .NET helper (`helpers/ord-helper`, which
+runs osu!'s own difficulty and performance calculators), built with the
+[.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The SDK is
+optional: without it the helper's build and tests are skipped with a warning,
+and the rest of the application works as before.
+
+## Scripts
+
+```sh
+npm ci              # install dependencies (Electron is downloaded on first launch)
+npm run dev         # run the app with hot reload (Vite dev server + Electron)
+npm start           # build and run the production version (`-- --devtools` adds F12)
+npm test            # all Vitest tests, the real-data suites included
+npm run test:unit   # the same without the slow real-data suites (*-real.test.ts, *-real-data.test.ts)
+npm run test:helper # build the .NET helper and run its tests (needs the .NET SDK)
+npm run test:e2e    # build, then drive the app with Playwright
+npm run typecheck   # type-check all packages
+npm run build       # build the renderer, the main process and the helper
+npm run site:dev    # the user manual site, with hot reload
+npm run site:build  # build the manual site (fails on broken links)
+npm run site:shots  # take the manual's pictures (not versioned) on made-up data
+npm run site:publish # build the site; `-- --push` force-pushes it to gh-pages (dry run without; refuses while pictures are missing)
+npm run lint        # formatting, lint rules, layering, unused code, file sizes
+npm run format      # rewrite files in the project's formatting
+npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)
+npm run check       # typecheck, lint, site build, audit, helper tests, all Vitest tests
+```
+
+`npm run test:helper` also saves the small synthetic lazer databases that
+the application's helper tests read, so run it (or `npm run check`) before
+`npm test` on a fresh checkout.
+
+### Replay verification
+
+measures how well the engine reproduces real replays: it plays every `.osr`
+of the folder on its beatmap (found by MD5 in an osu! stable `Songs` folder)
+and compares the judgement counts, max combo and score with each replay's
+header. Run it with `--help` for the options.
+
+### Media samples
+
+your ffmpeg (a recording in Matroska, a fragmented MP4, an HDR movie with a
+turn tag, ProRes, WebM, sound files, ...) in `media-samples` of the local data
+folder, with ffprobe's answer for each in a `manifest.json`; the tests of the
+media readers compare what they find with it. `--long` also makes a two-hour
+recording and other large files.
+
+## Code checks
+
+`npm run lint` runs these checks; each also has its own script:
+
+| Script                | Tool                                   | Checks                                                                                                                                                                                       |
+| --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                       |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                |
+| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
+| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source (`packages/*/src`, `helpers/*/src`, `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests`, `e2e`); exceptions in `file-size.config.json` |
+| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/web/src` and `packages/server/src` is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above                                           |
+
+`npm run audit:deps` (run by `npm run check`, not by `npm run lint`) asks the
+npm registry for known high or critical vulnerabilities in the dependencies
+(`scripts/audit.mjs`); without a connection it warns and passes.
+
+The layering of the packages and of the folders inside them, which `npm run lint` enforces, is described in
+[architecture.md](architecture.md).
+
+## Project layout
+
+| Folder                  | Contents                                                                                                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`         | Platform-independent logic and shared types: file formats, game rules, Auto, the time line edit model, layout presets, projects and the IPC contract                                     |
+| `packages/server`       | Node-only logic: the library and imports, the local osu! installations, media assets, the helper client, star ratings and pp, the export queue and FFmpeg, the osu! API client, settings |
+| `packages/desktop`      | Electron main process, preload script, validation of every request a page sends, the hidden render window and the command line                                                           |
+| `packages/web`          | The renderer (Vite, TypeScript, PixiJS): library, player, studio, thumbnail workspace, export dialog, settings and the in-app manual; it also draws and encodes the exported videos      |
+| `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                         |
+| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                            |
+| `test-support`          | Helpers shared by the tests                                                                                                                                                              |
+| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                           |
+| `site`                  | The user manual: Markdown pages and a VitePress setup                                                                                                                                    |
+| `docs`                  | Architecture notes and the style pack catalogue and schema                                                                                                                               |
+| `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                               |
+
+## Data folder
+
+What the application keeps of its own is stored in the library folder:
+
+| Platform | Folder                                                                      |
+| -------- | --------------------------------------------------------------------------- |
+| Windows  | `%LOCALAPPDATA%\osu-replay-director\library`                                |
+| Linux    | `$XDG_DATA_HOME/osu-replay-director/library` (default `~/.local/share/...`) |
+
+The library folder can also be moved in Settings → Library → Location, which
+moves the files for you. Set `ORD_DATA_DIR` to use a different folder (see
+[Environment variables](#environment-variables)); the tests always use a
+temporary one.
+
+Inside it:
+
+- `songs/<id>/` holds each extracted beatmap set (plus a `meta.json` cache of
+  its difficulties), and `skins/<id>/` each extracted skin. The id is the
+  imported file's name without its extension; importing a file with the same
+  name again replaces the earlier import.
+- `replays/` holds each imported replay as `<id>.osr`, where the id comes from
+  the file's contents (importing the same replay twice keeps one copy), and an
+  `index.json` of their headers, which is rebuilt from the files when it is
+  missing or damaged.
+- `assets/` holds the pictures, videos and sounds added to a project, one file
+  per content hash.
+- `projects/` holds the saved projects, one `<id>.json` file per version. A
+  project moves to another computer as a `.ordproject` file: a zip of the
+  version and the files it uses.
+- `layout-presets/` holds the saved layout presets, one `.json` file each. A
+  layout preset is shared as an `.ordlayout` file, a zip of the preset and the
+  files it packs.
+- `settings.json` holds the settings that follow the library; the settings of
+  this computer are kept in the application's own settings folder.
+- `.ord-import-tmp/` holds the imports in progress (left-overs of an import
+  that was interrupted are removed on the next start).
+
+The original `.osz` / `.osk` / `.osr` files are only read, never moved or
+changed.
+
+The osu! API client id and secret are entered in _Settings → osu! API_. The
+secret is encrypted with the operating system's key store, never written in
+clear text, and the application reads no environment file for it.
+
+Every beatmap set and skin has a library id of the form `<source>:<id>`:
+`imported:<id>` for imported items (the `<id>` above) and `builtin:<folder>`
+for the built-in skins. Their files are served from
+`ord://<source>/<songs|skins>/<id>/<file>`, for example
+`ord://imported/songs/<id>/audio.mp3` or
+`ord://builtin/skins/clean/hitcircle@2x.png`. Replays have library ids
+`imported:<id>` as well and are served from `ord://imported/replays/<id>.osr`.
+
+## Local osu! installations
+
+The app also lists the beatmaps, skins and replays of osu! stable and
+osu!lazer on the same computer. It finds them in their default places (on
+Windows, stable through the registry as well), or in folders chosen in
+_Settings → osu! folders_, where either can also be turned off. Both
+are only ever read: nothing in them is created, changed or deleted.
+
+- **stable**: `osu!.db` (the beatmap database stable writes when it exits),
+  the folders of `Songs` it does not list yet, `Skins`, and the replays in
+  `Data/r` and `Replays`. Account settings (`osu!.<user>.cfg`) are never read.
+- **lazer**: its database `client.realm` is copied into the cache and read
+  by a small .NET helper program (`helpers/ord-helper`); the files come from
+  lazer's `files/` folder. Only `storage.ini` of lazer's settings is read
+  (it says where the data was moved to). Without the helper, lazer's
+  database cannot be read; what was read before is still listed.
+
+The same beatmap set in several sources (its osu!standard difficulties have
+the same MD5s) is listed once, under imported, stable or lazer in that order,
+with the other sources shown as fainter labels; so is the same replay file.
+Their library ids are `stable:<folder>` and `lazer:<id>`, served from
+`ord://stable/...` and `ord://lazer/...` (replays from
+`ord://<stable|lazer>/replays/<id>.osr`).
+
+What was read is cached, so a start lists it at once and then only reads
+what changed. The app checks for changes when its window gains focus and
+every minute while the library is shown; _Rescan_ reads everything again.
+The cache folder also holds the osu! API answers and profile pictures
+(`osu-api/`, pictures in `osu-api/pictures/`), the star ratings and pp computed
+so far (`performance/`), the temporary files of unfinished exports
+(`export-temp/`) and the indexes of the local installations (`local/`). It can
+be deleted at any time (Settings → Library also clears parts of it):
+
+| Platform | Folder                                                         |
+| -------- | -------------------------------------------------------------- |
+| Windows  | `%LOCALAPPDATA%\osu-replay-director\cache`                     |
+| Linux    | `$XDG_CACHE_HOME/osu-replay-director` (default `~/.cache/...`) |
+
+The settings folder is Electron's own (`userData`). It holds the settings of
+this computer (`machine-settings.json`: the volume, the encoder, the output
+folder and the like), the state of the check for a newer version
+(`update-check.json`), the osu! API client id and secret (the secret encrypted
+with the system's keychain), the ffmpeg choice and the export queue, and
+Chromium's own files. Do not share it: it holds the credentials. Back it up
+with the library folder if you want to keep your settings:
+
+| Platform | Folder                                                           |
+| -------- | ---------------------------------------------------------------- |
+| Windows  | `%APPDATA%\osu-replay-director`                                  |
+| Linux    | `$XDG_CONFIG_HOME/osu-replay-director` (default `~/.config/...`) |
+
+## Tests that need real data
+
+Some tests need real beatmaps, skins or replays, which cannot be committed to
+this repository for copyright reasons. They read them from the folder named by
+`ORD_LOCAL_DATA` (default: a folder named `local` next to the repository
+folder) and are skipped when the files are missing. The real beatmap sets and
+skin are not found by fixed names: `real-data.manifest.json` in that folder
+lists them (see below). Set `ORD_REQUIRE_LOCAL_DATA=1` to turn those skips into
+failures (files marked optional in `test-support/local-data.ts` are still
+skipped). Real-data tests that also need the helper then fail without its build as well, unless
+`ORD_ALLOW_MISSING_HELPER=1` is set.
+
+`real-data.manifest.json` names the real files and what the tests expect of
+them; it is never committed. Its shape:
+
+```json
+{
+  "files": {
+    "<key>": { "extension": ".osz", "nameIncludes": "part of the file name, lower case" }
+  },
+  "maps": {
+    "<key>": {
+      "title": "",
+      "artist": "",
+      "previewTime": 0,
+      "difficulties": [
+        {
+          "version": "",
+          "maxCombo": 0,
+          "total": 0,
+          "circles": 0,
+          "sliders": 0,
+          "spinners": 0,
+          "difficultyMultiplier": 0
+        }
+      ]
+    }
+  },
+  "skins": { "<key>": { "name": "", "author": "" } }
+}
+```
+
+The keys are `realMapOsz` (a set with several difficulties), `realMapExtraOsz`
+(a second set, optional; only `version` and `maxCombo` are read) and
+`realSkinOsk` (`name` and `author` as in its `skin.ini`). The max combos come
+from osu-tools. List the difficulties easiest first: the last one is used as the
+hardest. Without the manifest the suites that use it are skipped, or
+fail with `ORD_REQUIRE_LOCAL_DATA=1`.
+
+## Machines without a usable GPU
+
+Chromium no longer falls back to software WebGL by itself, so the app enables
+SwiftShader (software WebGL) as a fallback: a working GPU is still used, and on
+machines without one (virtual machines, WSL, CI) rendering falls back to the
+CPU, which is much slower. On Linux without an X display (`DISPLAY`) and on WSL,
+`npm run test:e2e` runs the app inside `xvfb-run` (install the `xvfb` package),
+so that no window opens on your desktop; set `ORD_E2E_XVFB=1` to use it even when
+a display is available. On WSL, `ORD_E2E_GPU=1` (needs the `libgl1-mesa-dri` package,
+which has the d3d12 driver) draws on the Windows GPU instead and prints the renderer at the
+start; a few tests keep SwiftShader on purpose, and a few allow slightly different pixels on a
+GPU.
+
+## Environment variables
+
+None of these are needed for normal use.
+
+| Variable                       | Used by                                      | Effect                                                                                                                                                                            |
+| ------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORD_DATA_DIR`                 | the app                                      | Folder of the library (imported items, projects, media, layout presets) instead of the platform default                                                                           |
+| `ORD_USER_DATA_DIR`            | the app                                      | Electron's own settings folder instead of the platform default (not in a packaged app)                                                                                            |
+| `ORD_CACHE_DIR`                | the app                                      | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default                                                        |
+| `ORD_STABLE_PATH`              | the app                                      | osu! stable folder to read, instead of the settings and detection (for tests)                                                                                                     |
+| `ORD_LAZER_PATH`               | the app                                      | osu!lazer data folder to read, instead of the settings and detection (for tests)                                                                                                  |
+| `ORD_HELPER_PATH`              | the app                                      | Another helper executable (only when run from the repository, never in a packaged app)                                                                                            |
+| `ORD_VIDEO_DIR`                | the app                                      | Default folder of exported videos instead of `<Videos>/osu-replay-director` (not in a packaged app; for tests)                                                                    |
+| `ORD_TEST_TRASH_DIR`           | the app                                      | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)                                                                              |
+| `ORD_TEST_EXPORT_WORKER`       | the app                                      | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                                                                                            |
+| `ORD_EXPORT_PROFILE`           | the app                                      | `1` is the measuring mode of exports: each export writes how long every step of every frame took to the app's log folder                                                          |
+| `ORD_TEST_BACKGROUND_WINDOWS`  | the app                                      | `1` keeps the app's windows off the screens and without the focus, so that tests do not disturb the person at the machine (not in a packaged app)                                 |
+| `ORD_TEST_UPDATE_RESPONSE`     | the app                                      | A file holding the answer of the releases page, for the update check to read instead of asking GitHub (not in a packaged app; for tests)                                          |
+| `ORD_MUTE_AUDIO`               | the app                                      | `1` mutes all sound (the end-to-end tests set it)                                                                                                                                 |
+| `ORD_DEV_SERVER_URL`           | the app                                      | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine; not in a packaged app)                                             |
+| `ORD_WEB_PORT`                 | `npm run dev`                                | Port of the Vite dev server (default 5173)                                                                                                                                        |
+| `ORD_TEST_HOOKS`               | `npm run build`                              | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)                                                                      |
+| `ORD_E2E_XVFB`                 | `npm run test:e2e`                           | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                                                                       |
+| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e`                           | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it                                                                    |
+| `ORD_E2E_GPU`                  | `npm run test:e2e`                           | `1` (WSL only) draws the tests' WebGL on the Windows GPU through Mesa's d3d12 driver instead of SwiftShader; falls back, with a message, when `/dev/dxg` or the driver is missing |
+| `ORD_E2E_GPU_ADAPTER`          | `npm run test:e2e`                           | Part of the name of the GPU `ORD_E2E_GPU` uses (default `NVIDIA`)                                                                                                                 |
+| `ORD_E2E_ALLOW_FOCUS`          | `npm run test:e2e`                           | `1` (Windows only) lets the pointer-lock check focus the test window, which brings it in front of whoever is at the machine                                                       |
+| `ORD_E2E_NO_ZSCALE`            | `npm run test:e2e`                           | `1` runs the HDR conversion test on an ffmpeg without tone mapping, as on a computer whose ffmpeg lacks `zscale`                                                                  |
+| `ORD_FRAME_BASELINE`           | `npm run test:e2e`                           | `record` or `compare`: draws frames of default projects and stores or checks their hashes (`default-frames.e2e.ts`; without it that suite is skipped)                             |
+| `ORD_FRAME_CASES`              | `npm run test:e2e`                           | Comma-separated ids of the frame baseline cases to run (default: all)                                                                                                             |
+| `ORD_FRAME_OVERWRITE`          | `npm run test:e2e`                           | `1` lets `record` replace a case that already has a baseline                                                                                                                      |
+| `ORD_FRAME_ALLOW`              | `npm run test:e2e`                           | `baseline` lets frames inside the spans recorded with the baseline differ                                                                                                         |
+| `ORD_FRAME_ALLOW_FILE`         | `npm run test:e2e`                           | A JSON file of more spans whose frames may differ                                                                                                                                 |
+| `ORD_FRAME_SHORTER`            | `npm run test:e2e`                           | `<case>:<frames>` pairs, comma-separated: a video may have this many frames fewer than its baseline                                                                               |
+| `ORD_FRAME_MIXPLAN`            | `npm run test:e2e`                           | `strict` also compares the song and the fades of the mix plan                                                                                                                     |
+| `ORD_FRAME_PICTURES`           | `npm run test:e2e`                           | Frame numbers, comma-separated, whose pictures are kept when their stretch differs                                                                                                |
+| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e`                           | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                                                                                          |
+| `ORD_LOCAL_DATA`               | `npm test`                                   | Folder with the real-world test data (default: `local` next to the repository folder)                                                                                             |
+| `ORD_REQUIRE_LOCAL_DATA`       | `npm test`                                   | `1` makes a missing real-data file a failure instead of a skip                                                                                                                    |
+| `ORD_REQUIRE_HELPER`           | `npm test`                                   | `1` makes a missing helper build a failure instead of a skip                                                                                                                      |
+| `ORD_ALLOW_MISSING_HELPER`     | `npm test`                                   | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`                                                                               |
+| `ORD_FFMPEG_PATH`              | `npm test`                                   | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                                                                                               |
+| `ORD_FFPROBE_PATH`             | `npm test`                                   | The `ffprobe` those tests run (default: the one on `PATH`)                                                                                                                        |
+| `ORD_REQUIRE_FFMPEG`           | `npm test`, `node scripts/smoke-package.mjs` | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip (also in the packaged-app smoke test)                                                                           |
+| `ORD_MODEL_SCHEDULES`          | `npm test`                                   | How many random schedules the model test of the local sources runs (default 300)                                                                                                  |
+| `ORD_MODEL_FIRST_SEED`         | `npm test`                                   | The seed of that test's first schedule (default 1), to rerun a failing one                                                                                                        |
+| `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`                                   | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                                                                                |
+| `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`                                   | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder)                                                                   |
+| `ORD_AUTO_REAL_STRIDE`         | `npm test`                                   | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)                                                                          |
+| `ORD_PROPERTY_SEEDS`           | `npm test`                                   | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                                            |
+| `ORD_CONVERT_LOG`              | `npm test`                                   | A file the real-data conversion test appends its timings to (default: none)                                                                                                       |
+| `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps`                         | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                                  |
+| `ORD_REAL_TRASH`               | `npm run test:e2e`                           | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                                  |
+| `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`                           | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs`                |
+| `ORD_MEDIA_REPORT`             | `npm run test:e2e`                           | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                                |
+| `ORD_ELEMENT_SHOTS_DIR`        | `npm run test:e2e`                           | Folder the element clip test also saves its pictures to (default: not saved)                                                                                                      |
+| `ORD_CARD_SHOTS_DIR`           | `npm run test:e2e`                           | Folder the card pictures test writes to; the test runs only when it is set                                                                                                        |
+| `ORD_TRANSFORM_SHOTS_DIR`      | `npm run test:e2e`                           | Folder the transform test also saves its pictures to (default: not saved)                                                                                                         |
+| `ORD_PIE_LABEL`                | `npm run test:e2e`                           | Name of the progress pie picture the HUD test keeps (default `after`), to compare two builds                                                                                      |
+| `ORD_SITE_SHOTS`               | `npm run site:shots`                         | Set by that script: makes `site-screenshots.e2e.ts` take the pictures of the manual site                                                                                          |
+| `ORD_SMOKE_ARGS`               | `node scripts/smoke-package.mjs`             | Space-separated command-line switches for the packaged app, e.g. `--no-sandbox` on a hosted CI runner                                                                             |
+| `ORD_SMOKE_TIMEOUT_MS`         | `node scripts/smoke-package.mjs`             | Milliseconds the whole smoke run may take before it stops the app and fails (default 900000, 15 minutes)                                                                          |
+| `VITEST_MAX_WORKERS`           | `npm test`                                   | Most test files run at once (default 4; the suites are CPU-heavy)                                                                                                                 |
+
+The end-to-end tests also read a few variables that the scripts set for
+themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
+`ORD_TEST_COUNT_SERVED`, which makes the app count the bytes `ord://` serves, and
+`ORD_SMOKE_IN_XVFB`, which the smoke script sets when it runs itself in a virtual display),
+and `ORD_E2E_SHOTS_DIR`: a folder that gets a copy of every screenshot the tests
+save (they always save them to `test-results/e2e`). None of them is needed to
+run the tests.
