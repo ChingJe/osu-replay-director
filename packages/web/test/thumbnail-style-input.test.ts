@@ -33,7 +33,10 @@ describe('the thumbnail style rows', () => {
     input.onOption('accent', '#336699');
     const [design, label] = commit.mock.calls[0]!;
     expect(label).toBe('Option of Thumbnail');
-    expect(design).toMatchObject({ styleId: 'builtin:thumbnail.arc', options: { accent: '#336699' } });
+    expect(design).toMatchObject({
+      styleId: 'builtin:thumbnail.arc',
+      options: { accent: '#336699' },
+    });
   });
 
   it('put the options of a style back to their defaults', () => {
