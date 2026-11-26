@@ -1,7 +1,7 @@
 /**
  * The count of slider breaks of a play (`sliderBreaksUntilFail`), on plays of the real engine under
- * each client's rules: which missed part of a slider breaks the combo is the engine's (stable
- * keeps the combo through a missed tail, lazer's rules differ), and the count only has to take
+ * each client's rules: which missed part of a slider breaks the combo is the engine's (both
+ * clients keep the combo through a missed tail; lazer's Strict mod breaks it), and the count only has to take
  * the engine's combo breaks that no missed object caused, up to the fail.
  */
 import { describe, expect, it } from 'vitest';
