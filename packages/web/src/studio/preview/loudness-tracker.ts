@@ -23,8 +23,8 @@ import type { LoudnessReading } from './loudness-status.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 
 /**
- * How far below the gain the song's loudness gives the sound plays while the whole mix is still
- * being measured, dB. The guess is of the song alone, at full volume: the mix it is for has the
+ * How far below the gain a guess gives the sound plays while the whole mix is still being
+ * measured, dB (the song's loudness; the project file's measure of the mix as it was). The guess is of the song alone, at full volume: the mix it is for has the
  * hit sounds and effects on top of the song, and faders, stems and clip gains that the guess
  * does not know, so it is wrong by whatever they add, and a mix measured against it came out up
  * to ten decibels louder than the guess took it to be. Starting too quiet is a smaller fault than
@@ -77,6 +77,13 @@ export class LoudnessTracker {
   private latest: Claim | null = null;
   /** The measure of the mix as it is (or the project file's, until that is known), and the guess from the song. */
   private known: LoudnessMeasurement | null;
+  /**
+   * Whether `known` is the project file's measure and no measure of the mix as it is has taken
+   * its place: the file holds the measure of the mix as it was when it was last measured, which
+   * is not this mix when it was edited since (or its measure never finished, as it may not in a
+   * long project), and the key that would tell is worked out only after the song is read.
+   */
+  private unverified: boolean;
   private estimated: LoudnessMeasurement | null = null;
   /** The key of the mix as it is now (once worked out), and of the one whose plan is being got ready. */
   private current: string | null = null;
@@ -116,6 +123,7 @@ export class LoudnessTracker {
     this.target = target;
     this.now = now;
     this.known = memory.provisional;
+    this.unverified = this.known !== null;
   }
 
   /** What the tracker asks for is no more wanted: the host that made it was replaced. */
@@ -165,8 +173,11 @@ export class LoudnessTracker {
       this.effects.show({ state: 'none' });
       return;
     }
-    if (this.known !== null) this.tell(normalizationGain(this.known, target));
-    else if (this.estimated !== null) {
+    if (this.known !== null) {
+      // A measure of the file is of the mix as it was: it is trusted no further than the guess.
+      const trust = this.unverified ? 10 ** (-ESTIMATE_MARGIN_DB / 20) : 1;
+      this.tell(normalizationGain(this.known, target) * trust);
+    } else if (this.estimated !== null) {
       this.tell(normalizationGain(this.estimated, target) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
     }
     // A measure of a mix that is the same as one known is no news: the line says Measuring… for
@@ -262,6 +273,7 @@ export class LoudnessTracker {
       this.giveUp();
       this.busy = false;
       this.known = cached;
+      this.unverified = false;
       this.measuredFor = claim;
       this.memory.keep(key, cached);
       this.targetChanged();
@@ -334,6 +346,7 @@ export class LoudnessTracker {
       return;
     }
     this.known = result;
+    this.unverified = false;
     this.measuredFor = this.currentClaim;
     this.targetChanged();
   }

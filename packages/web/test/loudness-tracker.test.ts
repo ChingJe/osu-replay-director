@@ -274,8 +274,29 @@ describe('the measures kept', () => {
   it('are used for the project file’s measure at once, until the mix’s own is known', () => {
     const t = setUp({ provisional: M20 });
     t.tracker.targetChanged();
-    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14));
+    // Not the whole gain: the file's measure is of the mix as it was, and may be of another.
+    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
     expect(t.last()).toMatchObject({ state: 'measured', lufs: -20 });
+  });
+
+  it('are the whole gain once the key of the mix says the file’s measure is of it', () => {
+    const t = setUp({ provisional: M20 });
+    t.cache.set('K', M20);
+    expect(t.tracker.keyed(t.tracker.claim(project())!, 'K')).toBe('known');
+    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14));
+  });
+
+  it('of a file measured for another mix do not make the sound louder than the mix’s own measure gives, until it is known', () => {
+    // The file says -25 LUFS (+11 dB); the mix as it is measures -4 LUFS (-10 dB).
+    const stale: LoudnessMeasurement = { integratedLufs: -25, samplePeak: 0.05 };
+    const real: LoudnessMeasurement = { integratedLufs: -4, samplePeak: 0.5 };
+    const t = setUp({ provisional: stale });
+    measure(t, 'K', 1);
+    const before = t.tracker.gain;
+    expect(before).toBeLessThan(gainFor(stale, -14));
+    t.tracker.answer(real, 1);
+    expect(t.tracker.gain).toBeCloseTo(gainFor(real, -14));
+    expect(t.tracker.gain).toBeLessThan(before);
   });
 });
 
@@ -411,7 +432,7 @@ describe('the gain', () => {
     const t = setUp({ provisional: M20 });
     t.tracker.estimate({ integratedLufs: -5, samplePeak: 0.1 });
     t.tracker.targetChanged();
-    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14));
+    expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14) * 10 ** (-ESTIMATE_MARGIN_DB / 20));
   });
 
   it('is 1 and says nothing while the mix is not normalised, and comes back with the target', () => {
