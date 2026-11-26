@@ -2,7 +2,7 @@
 // project file, "Saving…" then "Saved · just now" after a change, Ctrl+S writing at once (making
 // the file of a draft) with "Saved" lit for a moment, and "Save failed · Retry" when the library
 // folder cannot be written (a click tries again). Screenshots go to test-results/e2e.
-import { chmod } from 'node:fs/promises';
+import { chmod, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -195,5 +195,40 @@ describe('the save state in the header', () => {
       { timeout: 10_000 },
     );
     expect(await text()).toBe('Saved · just now');
+  });
+
+  it('opens as an unsaved draft when its file was deleted on disk while it was not open', async () => {
+    await open();
+    await page.keyboard.press('Control+KeyS');
+    await page.waitForFunction(
+      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
+      chip,
+      { timeout: 10_000 },
+    );
+    expect(await hasFile()).toBe(true);
+    await page.click('button:has-text("Library")');
+    await page.waitForSelector('.library-top');
+    // The file goes in the file manager's way: the app is not told.
+    const folder = path.join(launched!.dataDir, 'projects');
+    const files = await readdir(folder);
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) await rm(path.join(folder, file), { force: true });
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    if ((await page.locator('.playback[data-studio]').count()) === 0)
+      await page.keyboard.press('KeyE');
+    await page.waitForSelector(chip);
+    expect(await state()).toBe('draft');
+    expect(await text()).toBe('Unsaved draft');
+    expect(await hasFile()).toBe(false);
+    // Nothing breaks: the next change makes a file again.
+    await edit();
+    await page.waitForFunction(
+      (selector) => document.querySelector<HTMLElement>(selector)?.dataset.state === 'saved',
+      chip,
+      { timeout: 10_000 },
+    );
+    expect(await hasFile()).toBe(true);
+    expect(launched!.consoleErrors).toEqual([]);
   });
 });
