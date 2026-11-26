@@ -1,5 +1,5 @@
 {
-  "comment": "The layering of the folders in packages/web/src, lowest tier first. A folder may import only the folders of the tiers before it (types included). This file is the one list of the folders: biome.jsonc (a noRestrictedImports override per tier), the render window's page check in vite.config.ts (the interface tiers) and the README are checked against it by scripts/check-folder-layers.mjs, which also fails for a folder that is not listed here. A tier's files are modules at the top of src that belong to it. The entries bring the folders together and the other modules at the top of src import no folder.",
+  "comment": "The layering of the folders in packages/web/src, lowest tier first. A folder may import only the folders of the tiers before it (types included). This file is the one list of the folders: biome.jsonc (a noRestrictedImports override per tier), the render window's page check in vite.config.ts (the interface tiers) and docs/architecture.md are checked against it by scripts/check-folder-layers.mjs, which also fails for a folder that is not listed here. A tier's files are modules at the top of src that belong to it. The entries bring the folders together and the other modules at the top of src import no folder.",
   "tiers": [
     {
       "name": "building blocks",

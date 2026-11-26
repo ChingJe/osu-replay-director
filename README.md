@@ -1,21 +1,22 @@
 # osu-replay-director
 
 A replay video studio for osu!standard. Play stable and lazer replays or an
-Auto run, arrange every on-screen element freely, and render the result to a
+Auto run, arrange the elements on the screen, and render the result to a
 video.
 
 **User guide:** <https://chingje.github.io/osu-replay-director/>
 
-> **Status:** early development. The app reads the beatmaps, skins and
-> replays of osu! stable and osu!lazer installations (read-only) or imports
-> them (`.osz`, `.osk`, `.osr`), plays Auto or a replay, judged by the rules of
-> the client that recorded it, with star ratings and pp from osu!'s own
-> calculators, and can fetch a replay with your own osu! API client. For a
-> video, the studio arranges elements, tracks, clips and sound on a time line,
-> keeps the work as projects and shareable layout presets, and exports MP4
-> with the built-in encoder or FFmpeg (also from the command line:
-> `osu-replay-director --export`, `--help` lists the options). The user guide
-> above covers every screen.
+Status: early development. The app:
+
+- reads the beatmaps, skins and replays of osu! stable and osu!lazer
+  installations (read-only), or imports them (`.osz`, `.osk`, `.osr`);
+- plays Auto or a replay, judged by the rules of the client that recorded it,
+  with star ratings and pp from osu!'s own calculators;
+- fetches a replay with your own osu! API client;
+- arranges elements, tracks, clips and sound on a time line, and keeps the work
+  as projects and shareable layout presets;
+- exports MP4 with the built-in encoder or FFmpeg, also from the command line
+  (`osu-replay-director --export`; `--help` lists the options).
 
 ## Auto's natural cursor
 
@@ -53,9 +54,10 @@ off the main thread, and the settings are remembered.
 Packages are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
 They are not code-signed, and nothing is installed system-wide.
 
-**Requirements:** a 64-bit Windows 10 or 11, or a recent 64-bit Linux desktop distribution, and a graphics driver with WebGL 2. Everything the app
-needs is in the package, the .NET runtime of the helper included. FFmpeg is optional: install it
-yourself to export with a hardware encoder. macOS is not supported.
+**Requirements:** 64-bit Windows 10 or 11, or a recent 64-bit Linux desktop distribution, and a
+graphics driver with WebGL 2. The package includes what the app needs, the .NET runtime of the
+helper among it. FFmpeg is optional: install it yourself to export with a hardware encoder. macOS
+is not supported.
 
 **Windows** (`osu-replay-director-<version>-win-x64.zip`):
 
@@ -87,8 +89,8 @@ nothing).
 
 ## Development
 
-Want to contribute? Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: open an issue before you
-start a pull request.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you contribute: open an issue before you start a pull
+request.
 
 Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows and
 Linux are supported; macOS is not. Reading osu!lazer's database and computing
@@ -101,21 +103,21 @@ and the rest of the application works as before.
 ```sh
 npm ci              # install dependencies (Electron is downloaded on first launch)
 npm run dev         # run the app with hot reload (Vite dev server + Electron)
-npm start           # build and run the production version (add `-- --devtools` for F12's developer tools)
-npm test            # every Vitest test, the real-data suites included
+npm start           # build and run the production version (`-- --devtools` adds F12)
+npm test            # all Vitest tests, the real-data suites included
 npm run test:unit   # the same without the slow real-data suites (*-real.test.ts, *-real-data.test.ts)
 npm run test:helper # build the .NET helper and run its tests (needs the .NET SDK)
 npm run test:e2e    # build, then drive the app with Playwright
-npm run typecheck   # type-check every package
+npm run typecheck   # type-check all packages
 npm run build       # build the renderer, the main process and the helper
-npm run site:dev    # the user manual site, with hot reload (site/)
-npm run site:build  # build the manual site into site/.vitepress/dist (also fails on broken links)
-npm run site:shots  # take the manual's pictures (site/public/screenshots/, not versioned) by driving the app on made-up data
-npm run site:publish # build the manual site and, with `-- --push`, force-push it to the gh-pages branch (a dry run without the flag; refuses while pictures are missing)
-npm run lint        # formatting, lint rules, package and folder boundaries, unused code, file sizes
+npm run site:dev    # the user manual site, with hot reload
+npm run site:build  # build the manual site (fails on broken links)
+npm run site:shots  # take the manual's pictures by driving the app on made-up data
+npm run site:publish # build the site; `-- --push` force-pushes it to gh-pages (dry run without)
+npm run lint        # formatting, lint rules, layering, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
 npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)
-npm run check       # typecheck + lint + site build + dependency audit + helper tests + every Vitest test (run before committing)
+npm run check       # typecheck, lint, site build, audit, helper tests, all Vitest tests
 ```
 
 `npm run test:helper` also saves the small synthetic lazer databases that
@@ -144,108 +146,31 @@ recording and other large files.
 | `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                                           |
 | `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                                    |
 | `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                                             |
-| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files longer than 800 lines in source (`packages/*/src`, `helpers/*/src` and `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests` and `e2e`) (`file-size.config.json`)                     |
-| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | The folders of `packages/web/src` and `packages/server/src` against the tiers in each package's `folder-tiers.json`: every folder is in a tier, and `biome.jsonc` bans each tier's imports of the tiers above it |
+| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source or 1,500 in tests (`file-size.config.json`) |
+| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/web/src` and `packages/server/src` is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above |
 
 `npm run audit:deps` (run by `npm run check`, not by `npm run lint`) asks the
 npm registry for known high or critical vulnerabilities in the dependencies
 (`scripts/audit.mjs`); without a connection it warns and passes.
 
-Packages may depend on each other only in this direction: `server` uses `core`;
-`desktop` uses `core` and `server` (and `builtin-skin` in a test that checks it
-serves the generated skins); `web` uses `core` only and reaches the main process
-through `window.ord`; `builtin-skin` imports no other package. `core` and the
-renderer code in `packages/web/src` do not import Node.js modules.
-
-Inside `core` the folders are layered the same way: the leaf modules
-(`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`,
-`safe-names.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`,
-`asset-refs.ts`, `asset-magic.ts`) and the file readers `images/`, `sound/` and
-`media/`, with `beatmap/` and `skin/`, come first, then `objects/`, `rules/`,
-`game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
-each lower layer from importing the ones above it. The rest of `core` builds
-on any of these layers: the IPC contract (`api*.ts`: types, constants,
-channel lists and their guards), `grades.ts`, `export/`, `edit/` (the time line),
-`scenes/`, `widgets/`, `thumbnail/`, `library/` (library ids and `ord://`
-URLs), `osu-api/` (profile picture URLs and score links) and `project/` (ids,
-metadata, versions and the `.ordproject` archive of a project); the lint
-keeps the layers up to `replay/` from importing it. The video's design data
-is layered as well: `theme/` (the component theme), then `styles/` (element
-types, the style registry, option schemas and the reference frame that boxes
-are placed in), which `export/`, `edit/`, `scenes/`, `widgets/`, `thumbnail/`,
-`library/` and `osu-api/` build on; `layout-preset/` (built-in and saved
-layout presets) builds on those, and only `project/` (its archive packs layout
-presets), the IPC contract and the package entry build on `layout-preset/`.
-
-`style-pack/` holds the style pack format (the manifest, its expression
-language, the validator, the evaluator) and the built-in packs; it builds on
-`styles/`. Every built-in info element, scene card and
-thumbnail is such a pack; only the skin's own looks, the playfield, the
-countdown and the video are drawn natively by the renderer. In the code a
-"widget" (`widgets/`) is one of the data feeds the info elements' packs read
-(pp, stars, strain, leaderboard, player info...), not something that draws.
-
-Inside `server` the folders are layered the same way
-(`packages/server/folder-tiers.json`), lowest first: `fs/` (atomic writes,
-file locks, hashing, zip and JSON guards) `logging/` (the application's log file) and `net/` (the limits of an HTTP exchange); `model/` (how the library stores
-beatmap sets, skins and replays), `assets/` (the media files a user adds),
-`helper/`, `ffmpeg/`, `media/` (the inspection of media files in a worker thread) and `settings/` (the settings store and the check for a newer version); `import/`, `installs/` (the local osu!
-installations), `osu-api/` and `style-packs/` (the installed style packs); `library/`, which composes the model, the
-importer and the installations; then the services `performance/`, `export/`,
-`layout-presets/` and `projects/`. The modules at the top of
-`packages/server/src` (`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...) import no
-folder; `app-services.ts` and `index.ts` bring them together.
-
-Inside `web` the folders are layered too, lowest first, and a folder may
-import only the ones before it (types included): the building blocks
-(`render/`, `audio/`, `skin/`, `library/`, `keys/`, `geometry/`, `fonts/`); `prefs/`;
-`assets/`, `playback/` and `scenes/`; `project/` (what a project is and how it
-is stored and edited); `layout-presets/`; `export/`; then the interface:
-`ui/`, then `help/`, `layout-presets-ui/` and `export-ui/`, then `thumbnail/`,
-then the screens `studio/`, `settings/`, `shell/` and `play/`.
-The tiers are listed in `packages/web/folder-tiers.json`, and
-`npm run lint:layers` fails for a folder that is in none. The modules at
-the top of `packages/web/src` (`ipc.ts`, `dom.ts`, `messages.ts`, ...) are
-shared by every folder and import none. Everything up to `export/` also runs in
-the hidden render window, without any interface. That window loads a page of
-its own (`packages/web/export.html`, entry `src/export-main.ts`) rather than the
-main window's (`index.html`, entry `src/main.ts`). The lint checks only direct
-imports; the build checks the rest: it fails when the export page bundles any
-module of the interface folders (`play/`, `shell/`, `settings/`, `studio/`,
-`thumbnail/`, `ui/`, `export-ui/`, `layout-presets-ui/` or `help/`), however
-indirectly. Type-only imports, which leave nothing in the build, are fine
-there.
-`biome.jsonc` explains these layers in its comments. An override's
-`noRestrictedImports` replaces the options of any earlier override that
-matches the same file instead of adding to them, so each of these folder rules
-repeats the list of packages its package must not import.
-
-A file that has to stay over the size limit for now is listed in
-`file-size.config.json` with the reason.
-
-An export of a package's entry point that only
-other packages' tests use is tagged `@internal`, which knip's production check
-accepts.
+The layering of the packages and of the folders inside them, which `npm run lint` enforces, is described in
+[docs/architecture.md](docs/architecture.md).
 
 ### Project layout
 
 | Folder                  | Contents                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core`         | Platform-independent logic and the types shared by every process: the beatmap, skin and replay formats, the game rules and Auto, the time line edit model (`src/edit`), layout presets and projects, and the IPC contract (`src/api.ts`, `src/api-*.ts`)                                                                                                                                                                                              |
-| `packages/server`       | Node-only logic, in the layers above: the library and imports, the local osu! installations (`src/installs`), the media assets, projects and layout presets stored in the library (`src/assets`, `src/projects`, `src/layout-presets`), the helper's client (`src/helper`), star ratings and pp (`src/performance`), the export queue and FFmpeg (`src/export`, `src/ffmpeg`), the osu! API client (`src/osu-api`), the settings files, `ord://` URLs |
-| `packages/desktop`      | Electron main process, preload script, the check of every request a page sends (`src/validate-*.ts`), the hidden render window and the command line                                                                                                                                                                                                                                                                                                   |
-| `packages/web`          | The renderer (Vite, TypeScript, PixiJS): the library screen (`src/shell`), the player (`src/play`) with the studio around it (`src/studio`: monitor, inspector, time line, mixer, media, versions), the thumbnail workspace (`src/thumbnail`), the export dialog and queue (`src/export-ui`), the settings and the in-app manual (`src/settings`, `src/help`); it also draws and encodes the exported videos (`src/export`)                           |
+| `packages/core`         | Platform-independent logic and shared types: file formats, game rules, Auto, the time line edit model, layout presets, projects and the IPC contract |
+| `packages/server`       | Node-only logic: the library and imports, the local osu! installations, media assets, the helper client, star ratings and pp, the export queue and FFmpeg, the osu! API client, settings |
+| `packages/desktop`      | Electron main process, preload script, validation of every request a page sends, the hidden render window and the command line |
+| `packages/web`          | The renderer (Vite, TypeScript, PixiJS): library, player, studio, thumbnail workspace, export dialog, settings and the in-app manual; it also draws and encodes the exported videos |
 | `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                                                                                                                                                                                                                                                                                         |
 | `test-support`          | Helpers shared by the tests                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `site`                  | The user manual: Markdown pages and a VitePress setup (spec pages include files of `docs/`)                                                                                                                                                                                                                                                                                                                                                           |
-| `docs`                  | Reference documents readable on GitHub: the style pack catalogue and schema                                                                                                                                                                                                                                                                                                                                                                           |
+| `site`                  | The user manual: Markdown pages and a VitePress setup |
+| `docs`                  | Architecture notes and the style pack catalogue and schema |
 | `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                                                                                                                                                                                                                                                                                            |
-
-The renderer runs sandboxed and talks to the main process only through
-`window.ord` (see `OrdBridge` in `packages/core/src/api.ts`). Library and skin
-files are read with `fetch()` from `ord://` URLs, served by the main process.
 
 ### Data folder
 

@@ -5,7 +5,7 @@
 //    of the tiers above it (or is missing), or the override of the modules at the top of src, or
 //    that does not ban exactly the other packages the package may not import;
 //  - an interface tier that is followed by one that is not;
-//  - a folder that the package's own layering paragraph in the README does not name.
+//  - a folder that the package's own layering paragraph in docs/architecture.md does not name.
 // The render window's page check in packages/web/vite.config.ts reads the web table itself.
 import { readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
@@ -77,9 +77,12 @@ function parseJsonc(text) {
 
 const biome = parseJsonc(readFileSync(path.join(root, 'biome.jsonc'), 'utf8'));
 // A checkout with Windows line endings must read like any other: paragraphs end at a blank line.
-const readme = readFileSync(path.join(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n');
+const architecture = readFileSync(path.join(root, 'docs', 'architecture.md'), 'utf8').replace(
+  /\r\n/g,
+  '\n',
+);
 
-/** Checks the folders of one package against its table, the overrides and the README. */
+/** Checks the folders of one package against its table, the overrides and docs/architecture.md. */
 async function checkPackage(name) {
   const problemsBefore = problems.length;
   const SRC = `packages/${name}/src`;
@@ -185,20 +188,20 @@ async function checkPackage(name) {
     listed,
   );
 
-  // The package's own layering paragraph of the README names every folder (folders such as
+  // The package's own layering paragraph of docs/architecture.md names every folder (folders such as
   // `library/` exist in both packages, so the other package's paragraph does not count).
-  const start = readme.indexOf(`Inside \`${name}\` the folders are layered`);
+  const start = architecture.indexOf(`Inside \`${name}\` the folders are layered`);
   if (start === -1) {
     problems.push(
-      `README.md has no paragraph starting "Inside \`${name}\` the folders are layered".`,
+      `docs/architecture.md has no paragraph starting "Inside \`${name}\` the folders are layered".`,
     );
   } else {
-    const end = readme.indexOf('\n\n', start);
-    const paragraph = readme.slice(start, end === -1 ? undefined : end);
+    const end = architecture.indexOf('\n\n', start);
+    const paragraph = architecture.slice(start, end === -1 ? undefined : end);
     for (const folder of listed) {
       if (!paragraph.includes(`\`${folder}/\``)) {
         problems.push(
-          `README.md does not name the folder \`${folder}/\` in its paragraph on the layers inside \`${name}\`.`,
+          `docs/architecture.md does not name the folder \`${folder}/\` in its paragraph on the layers inside \`${name}\`.`,
         );
       }
     }
