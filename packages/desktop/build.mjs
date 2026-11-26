@@ -7,6 +7,8 @@ import * as esbuild from 'esbuild';
 import { TEST_HOOKS_MARKER, testHooksRequested } from '../../scripts/test-hooks-marker.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+/** Where the bundles go; `ORD_DESKTOP_OUT_DIR` points a build elsewhere (for tests). */
+const outDir = process.env.ORD_DESKTOP_OUT_DIR ?? path.join(here, 'dist');
 
 /** @type {import('esbuild').BuildOptions} */
 const common = {
@@ -54,7 +56,7 @@ const targets = [
   {
     ...common,
     entryPoints: [path.join(here, 'src/main.ts')],
-    outfile: path.join(here, 'dist/main.mjs'),
+    outfile: path.join(outDir, 'main.mjs'),
     format: 'esm',
     // CommonJS dependencies (such as yauzl) call require() for Node built-ins,
     // which an ES module bundle does not provide on its own.
@@ -62,12 +64,12 @@ const targets = [
       js: "import { createRequire as __ordCreateRequire } from 'node:module'; const require = __ordCreateRequire(import.meta.url);",
     },
   },
-  ...mediaWorkerTargets(path.join(here, 'dist')),
+  ...mediaWorkerTargets(outDir),
   {
     // Sandboxed preload scripts must be CommonJS.
     ...common,
     entryPoints: [path.join(here, 'src/preload.ts')],
-    outfile: path.join(here, 'dist/preload.cjs'),
+    outfile: path.join(outDir, 'preload.cjs'),
     format: 'cjs',
   },
 ];
@@ -97,7 +99,7 @@ export async function buildMediaWorkers(folder) {
  */
 export async function buildDesktop({ watch = false, onRebuild } = {}) {
   // The output folder records whether it was built with the test hooks (see the marker's module).
-  const marker = path.join(here, 'dist', TEST_HOOKS_MARKER);
+  const marker = path.join(outDir, TEST_HOOKS_MARKER);
   if (testHooksRequested()) {
     await mkdir(path.dirname(marker), { recursive: true });
     await writeFile(marker, '');

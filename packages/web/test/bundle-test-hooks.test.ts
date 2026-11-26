@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { build } from 'vite';
+import { TEST_HOOKS_MARKER } from '../../../scripts/test-hooks-marker.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 /**
@@ -53,10 +54,12 @@ describe('the built pages', () => {
     const { text, files } = await built(false);
     for (const marker of MARKERS) expect(text, marker).not.toContain(marker);
     expect(files.filter((file) => file.includes('tap-worklet'))).toEqual([]);
+    expect(files).not.toContain(TEST_HOOKS_MARKER);
   }, 120_000);
 
   it('have it with the test hooks', async () => {
-    const { text } = await built(true);
+    const { text, files } = await built(true);
+    expect(files).toContain(TEST_HOOKS_MARKER);
     for (const marker of MARKERS) expect(text, marker).toContain(marker);
   }, 120_000);
 });

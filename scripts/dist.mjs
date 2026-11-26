@@ -47,6 +47,8 @@ const info = PLATFORMS[platform];
 const outDir = path.join(root, 'out', 'release');
 const stageDir = path.join(root, 'out', 'stage');
 const layout = repoLayout(root, info.helperRid);
+// For tests of the checks below: the main process build to look at instead of the repository's.
+if (process.env.ORD_DESKTOP_DIST) layout.desktopDist = path.resolve(process.env.ORD_DESKTOP_DIST);
 
 const desktopPackage = JSON.parse(await readFile(path.join(desktopDir, 'package.json'), 'utf8'));
 const electronVersion = desktopPackage.devDependencies.electron;
