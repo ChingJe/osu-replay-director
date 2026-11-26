@@ -338,7 +338,7 @@ describe('PreviewStream', () => {
   describe('the output limiter', () => {
     it('leaves a sound that is at or below -1 dBFS as it is, sample for sample', () => {
       const ceiling = 10 ** (-1 / 20);
-      for (const x of [0, 0.1, -0.5, ceiling, -ceiling, 0.7071]) expect(limit(x)).toBe(x);
+      for (const x of [0, 0.1, -0.5, ceiling, -ceiling, 0.7]) expect(limit(x)).toBe(x);
     });
 
     it('never lets a sound reach full scale, however loud, and keeps its sign and order', () => {
