@@ -5,6 +5,7 @@
     ".": {
       "entry": [
         "scripts/*.mjs",
+        "scripts/*.d.mts",
         "test-support/fake-helper.mjs",
         "site/.vitepress/config.ts!",
         "site/.vitepress/theme/index.ts!"

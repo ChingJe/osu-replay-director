@@ -4,13 +4,14 @@
 // when a display is available.
 //
 // The tests need the renderer's test hook, so the renderer is built with it
-// first; afterwards it is built again without, so that `dist` is left as a
+// first; afterwards it and the main process are built again without, so that `dist` is left as a
 // normal build, which is checked to contain no trace of the hook.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { root, resolveFrom, run, runNpm, webDir } from './lib.mjs';
+import { desktopDir, root, resolveFrom, run, runNpm, webDir } from './lib.mjs';
+import { testHookBuilds } from './test-hooks-marker.mjs';
 
 /**
  * The prefix of the globals the test hooks are exposed as (`__ordTest`, `__ordTestExports`);
@@ -34,8 +35,16 @@ function isWsl() {
 async function rebuildWithoutHook() {
   const env = { ...process.env };
   delete env.ORD_TEST_HOOKS;
-  const code = await runNpm(['run', 'build', '--workspace', '@ord/web'], { cwd: root, env });
-  if (code !== 0) return code;
+  // The main process is bundled with the same flag (it allows the audio capture's file writes).
+  for (const workspace of ['@ord/web', '@ord/desktop']) {
+    const code = await runNpm(['run', 'build', '--workspace', workspace], { cwd: root, env });
+    if (code !== 0) return code;
+  }
+  const flagged = testHookBuilds([path.join(webDir, 'dist'), path.join(desktopDir, 'dist')]);
+  if (flagged.length > 0) {
+    console.error('The normal build is marked as a test-hooks build:', flagged);
+    return 1;
+  }
   const dist = path.join(webDir, 'dist');
   const leaks = [];
   const files = [];

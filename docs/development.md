@@ -257,8 +257,7 @@ GPU.
 
 ## Audio capture (test builds)
 
-A build made with `ORD_TEST_HOOKS=1` (for example `ORD_TEST_HOOKS=1 npm run build`, then `npm start`,
-or the same variable when packaging with `npm run dist`) can record what it plays, to find a
+A build made with `ORD_TEST_HOOKS=1` (for example `ORD_TEST_HOOKS=1 npm run build`, then `npm start`) can record what it plays, to find a
 sound that should not be there. It keeps the last 30 s of three streams as raw samples, each at its
 audio context's sample rate (the preview's is 48 kHz; the player's is the output device's):
 
@@ -284,6 +283,10 @@ shows its path in a toast:
 Builds without `ORD_TEST_HOOKS=1` contain none of this: the renderer leaves out the capture code and
 its worklet (a unit test builds the pages both ways and looks for them), and the main process,
 which is bundled with the same variable, refuses `app.saveCapture` (the one call that writes the files).
+A build made with the variable leaves an empty `.test-hooks-build` file in the output folders of the
+renderer and of the main process (a build without it removes the file), and `npm run dist` refuses
+to package a folder that has one, unless `--allow-test-hooks` is given for a package made only for testing.
+`npm run test:e2e` builds with the variable and rebuilds both without it when it ends.
 
 ## Environment variables
 

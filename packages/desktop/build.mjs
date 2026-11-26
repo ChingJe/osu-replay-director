@@ -1,8 +1,10 @@
 // Bundles the Electron main process and preload script with esbuild.
 // `node build.mjs` builds once; scripts/dev.mjs uses buildDesktop({ watch }).
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
+import { TEST_HOOKS_MARKER, testHooksRequested } from '../../scripts/test-hooks-marker.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,7 +19,7 @@ const common = {
   sourcemap: true,
   logLevel: 'warning',
   // Test builds (`ORD_TEST_HOOKS=1`, as the renderer's) allow the audio capture's file writes.
-  define: { __ORD_TEST_HOOKS__: JSON.stringify(process.env.ORD_TEST_HOOKS === '1') },
+  define: { __ORD_TEST_HOOKS__: JSON.stringify(testHooksRequested()) },
 };
 
 /**
@@ -94,6 +96,14 @@ export async function buildMediaWorkers(folder) {
  * @param {{ watch?: boolean, onRebuild?: () => void }} [options]
  */
 export async function buildDesktop({ watch = false, onRebuild } = {}) {
+  // The output folder records whether it was built with the test hooks (see the marker's module).
+  const marker = path.join(here, 'dist', TEST_HOOKS_MARKER);
+  if (testHooksRequested()) {
+    await mkdir(path.dirname(marker), { recursive: true });
+    await writeFile(marker, '');
+  } else {
+    await rm(marker, { force: true });
+  }
   if (!watch) {
     await Promise.all(targets.map((options) => esbuild.build(options)));
     return async () => {};

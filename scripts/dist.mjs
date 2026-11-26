@@ -6,6 +6,7 @@
 // Usage: node scripts/dist.mjs [--dir] [--skip-build]
 //   --dir         only unpack the application into out/release/<platform>-unpacked (a quick check)
 //   --skip-build  reuse the web, desktop and helper builds that are there
+//   --allow-test-hooks  package builds made with ORD_TEST_HOOKS=1 (a package for testing only)
 //
 // Each platform is built on itself (the release workflow has a runner for each): the helper
 // is a native build, and the Windows executable's icon is written by a Windows tool. The steps:
@@ -25,11 +26,13 @@ import {
   stagedPackageJson,
 } from './dist-config.mjs';
 import { desktopDir, root, run, runNpm } from './lib.mjs';
+import { testHookBuilds } from './test-hooks-marker.mjs';
 
 const { values } = parseArgs({
   options: {
     dir: { type: 'boolean', default: false },
     'skip-build': { type: 'boolean', default: false },
+    'allow-test-hooks': { type: 'boolean', default: false },
   },
 });
 
@@ -69,6 +72,16 @@ if (!values['skip-build']) {
     { cwd: root },
   );
   if (helperCode !== 0) process.exit(helperCode);
+}
+
+// A release package must not hold the test-only code (the audio capture and the test hook).
+const withHooks = testHookBuilds([layout.webDist, layout.desktopDist]);
+if (withHooks.length > 0 && !values['allow-test-hooks']) {
+  console.error(
+    `Refusing to package builds made with ORD_TEST_HOOKS=1: ${withHooks.join(', ')}\n` +
+      'Build again without the variable (npm run build), or pass --allow-test-hooks for a package that is only for testing.',
+  );
+  process.exit(1);
 }
 
 await require(path.join(layout.webDist, 'index.html'), 'the built renderer (npm run build)');

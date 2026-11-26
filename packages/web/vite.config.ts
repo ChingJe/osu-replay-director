@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
+import { TEST_HOOKS_MARKER, testHooksRequested } from '../../scripts/test-hooks-marker.mjs';
 
 // Port of the Vite dev server; the desktop dev script reads the same variable.
 const webPort = Number(process.env.ORD_WEB_PORT) || 5173;
@@ -135,12 +136,24 @@ function exportPageLayeringPlugin(): Plugin {
   };
 }
 
+/** Marks the output as a build with the test hooks (the build empties its folder first). */
+function testHooksMarkerPlugin(): Plugin {
+  return {
+    name: 'ord-test-hooks-marker',
+    generateBundle() {
+      if (testHooksRequested()) {
+        this.emitFile({ type: 'asset', fileName: TEST_HOOKS_MARKER, source: '' });
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [cspPlugin(), exportPageLayeringPlugin()],
+  plugins: [cspPlugin(), exportPageLayeringPlugin(), testHooksMarkerPlugin()],
   define: {
     // The read-only test hook of the playback (`src/play/test-hook.ts`) is
     // only built in when asked for; the end-to-end tests build with it.
-    __ORD_TEST_HOOKS__: JSON.stringify(process.env.ORD_TEST_HOOKS === '1'),
+    __ORD_TEST_HOOKS__: JSON.stringify(testHooksRequested()),
   },
   server: {
     // Bind IPv4 explicitly: "localhost" may resolve to IPv6 and be unreachable.
