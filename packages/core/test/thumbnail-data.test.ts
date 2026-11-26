@@ -254,6 +254,10 @@ describe('values typed by the user', () => {
       sub: null,
     });
     expect(typed({ sliderbreaks: { kind: 'manual', value: 'many' } }).result?.kind).toBe('fc');
+    // Typed counts read like typed combos: a thousands separator, a K and a unit after the number.
+    expect(typed({ misses: { kind: 'manual', value: '1,000' } }).result?.text).toBe('1000x');
+    expect(typed({ sliderbreaks: { kind: 'manual', value: '1.2K' } }).result?.text).toBe('1200xSB');
+    expect(typed({ misses: { kind: 'manual', value: '12 keys' } }).result?.text).toBe('12x');
     expect(typed({ misses: { kind: 'manual', value: 'lots' } }).misses).toBe('FC');
   });
 

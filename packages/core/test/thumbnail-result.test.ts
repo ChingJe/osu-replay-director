@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   captionParts,
   comboLabel,
+  countOf,
   defaultCaption,
   ordinal,
   resultOf,
@@ -80,6 +81,18 @@ describe('the label of the combo', () => {
     expect(comboLabel(broken, '1,000', '2,000')).toBe('1.0K / 2.0K');
     expect(comboLabel(broken, '1.2K', '9.3k')).toBe('1.2K / 9.3K');
     expect(comboLabel(resultOf(0, 0), '1.2K', undefined)).toBe('1,200x');
+  });
+
+  it('reads a K as a thousand only right after the number', () => {
+    expect(countOf('1,000')).toBe(1000);
+    expect(countOf('#12')).toBe(12);
+    expect(countOf('3 misses')).toBe(3);
+    expect(countOf('1.2K')).toBe(1200);
+    expect(countOf('1.2 k')).toBe(1200);
+    expect(countOf('12 keys')).toBe(12);
+    expect(countOf('12keys')).toBe(12);
+    expect(countOf('12 k keys')).toBe(12);
+    expect(countOf('none')).toBeNull();
   });
 });
 

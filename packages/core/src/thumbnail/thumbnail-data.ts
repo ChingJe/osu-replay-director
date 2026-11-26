@@ -11,7 +11,7 @@ import { formatAccuracy, gradeLetter } from '../grades.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';
-import { comboLabel, defaultCaption, resultOf } from './thumbnail-result.ts';
+import { comboLabel, countOf, defaultCaption, resultOf } from './thumbnail-result.ts';
 import type { ThumbnailResult } from './thumbnail-result.ts';
 
 /** What the status of a play is made of; null where the data does not tell. */
@@ -122,12 +122,6 @@ export function badgeText(
   }
 }
 
-/** A whole number written in `value` (`#12`, `3 misses`), or null when there is none. */
-function wholeNumber(value: string): number | null {
-  const match = /\d+/.exec(value);
-  return match === null ? null : Number(match[0]);
-}
-
 /** Mod acronyms written in `value` (`HDDT`, `HD DT`, `+HD,DT`); none for `NM`. */
 export function modsOf(value: string): string[] {
   const acronyms: string[] = [];
@@ -158,12 +152,12 @@ export function thumbnailData(
     manual.add(token);
   }
   const status: StatusFacts = {
-    rank: manual.has('rank') ? wholeNumber(values.rank ?? '') : facts.status.rank,
+    rank: manual.has('rank') ? countOf(values.rank ?? '') : facts.status.rank,
     topPlay: facts.status.topPlay,
     // A typed count that cannot be read is not taken: the source's stays.
-    misses: (manual.has('misses') ? wholeNumber(values.misses ?? '') : null) ?? facts.status.misses,
+    misses: (manual.has('misses') ? countOf(values.misses ?? '') : null) ?? facts.status.misses,
     sliderBreaks:
-      (manual.has('sliderbreaks') ? wholeNumber(values.sliderbreaks ?? '') : null) ??
+      (manual.has('sliderbreaks') ? countOf(values.sliderbreaks ?? '') : null) ??
       facts.status.sliderBreaks,
     ...(facts.status.failed === undefined ? {} : { failed: facts.status.failed }),
   };

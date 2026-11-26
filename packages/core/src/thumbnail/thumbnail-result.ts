@@ -19,8 +19,8 @@ export interface ThumbnailResult {
 
 /**
  * The result of a play with `misses` missed objects and `sliderBreaks` slider breaks; null when
- * the data tells neither, and for a failed play that has no miss and no slider break. A miss counts first, and a play that has both says its slider breaks
- * on a second line. Slider breaks are the combo breaks that no missed object caused.
+ * the data tells neither, and for a failed play that has no miss and no slider break. A miss
+ * counts first, and a play that has both says its slider breaks on a second line. Slider breaks are the combo breaks that no missed object caused.
  */
 export function resultOf(
   misses: number | null,
@@ -48,15 +48,16 @@ export function shortCombo(count: number): string {
 }
 
 /**
- * The number written in `value`: `842`, `1,234`, or `1.2K` for 1200 (a K is a thousand); null
- * when there is none.
+ * The number written in `value`: `842`, `1,234`, `#12`, `3 misses`, or `1.2K` for 1200; null when
+ * there is none. A K is a thousand only right after the number (`1.2K`) or alone after it
+ * (`1.2 K`), so `12 keys` reads as 12.
  */
-function countOf(value: string | undefined): number | null {
+export function countOf(value: string | undefined): number | null {
   if (value === undefined) return null;
-  const match = /(\d[\d,]*(?:\.\d+)?)\s*([kK])?/.exec(value);
+  const match = /(\d[\d,]*(?:\.\d+)?)(?:([kK])(?![A-Za-z0-9])|\s+([kK])\s*$)?/.exec(value);
   if (match === null) return null;
   const number = Number(match[1]!.replace(/,/g, ''));
-  return Math.round(match[2] === undefined ? number : number * 1000);
+  return Math.round(match[2] === undefined && match[3] === undefined ? number : number * 1000);
 }
 
 /**
