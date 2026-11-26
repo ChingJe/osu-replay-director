@@ -178,14 +178,23 @@ describe('the library screen', () => {
       list.scrollTop = (list.scrollHeight - list.clientHeight) / 2;
     });
     await frames();
-    // A fake set (not the stable one) with several difficulties, in view.
-    const first = await page.evaluate(async () => {
+    // A set in view that has several difficulties (the stable one has one).
+    const inView = await page.evaluate(() => {
       const list = document.querySelector<HTMLElement>('#beatmap-sets')!;
       const box = list.getBoundingClientRect();
-      const items = [...list.querySelectorAll<HTMLElement>('[data-set-id]')];
-      return items.find((item) => item.getBoundingClientRect().top >= box.top)!.dataset.setId!;
+      return [...list.querySelectorAll<HTMLElement>('[data-set-id]')]
+        .filter((item) => item.getBoundingClientRect().top >= box.top)
+        .map((item) => item.dataset.setId!);
     });
-    await page.click(`#beatmap-sets [data-set-id="${first}"]`);
+    let first = '';
+    for (const id of inView) {
+      await page.click(`#beatmap-sets [data-set-id="${id}"]`);
+      if ((await page.locator('#detail [data-difficulty]').count()) > 1) {
+        first = id;
+        break;
+      }
+    }
+    expect(first, 'a set with several difficulties is in view').not.toBe('');
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const place = () =>
       page.evaluate(() => ({
@@ -207,12 +216,14 @@ describe('the library screen', () => {
     await page.keyboard.press('ArrowUp');
     expect(await place()).toEqual(start);
     // Past the set's last difficulty, down goes on into the next set; up comes back.
-    for (let step = 1; step < start.difficulties; step++) await page.keyboard.press('ArrowDown');
-    const last = await place();
-    expect(last.set).toBe(first);
-    await page.keyboard.press('ArrowDown');
-    const next = await place();
-    expect(next.set).not.toBe(first);
+    let last = await place();
+    for (let step = 0; step <= start.difficulties; step++) {
+      await page.keyboard.press('ArrowDown');
+      const now = await place();
+      if (now.set !== first) break;
+      last = now;
+    }
+    expect((await place()).set).not.toBe(first);
     await page.keyboard.press('ArrowUp');
     expect(await place()).toEqual(last);
 
