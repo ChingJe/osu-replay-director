@@ -72,7 +72,14 @@ describe('the audio capture', () => {
   it('writes the taps, the events and the summary when Ctrl+Alt+Shift+D is pressed', async () => {
     expect(await page.inputValue('[data-studio="listen-volume"]')).toBe(String(LISTEN));
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await page.waitForFunction(() => window.__ordTestPreview!.status().time >= 3000);
+    const from = await page.evaluate(() => window.__ordTestPreview!.status().time);
+    await page.waitForFunction(
+      (until) => window.__ordTestPreview!.status().time >= until,
+      from + 3500,
+      {
+        timeout: 60_000,
+      },
+    );
     await page.evaluate(() => window.__ordTestPreview!.pause());
     await page.waitForFunction(() => !window.__ordTestPreview!.status().playing);
 
