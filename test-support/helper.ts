@@ -117,5 +117,8 @@ function describeNeedingHelper(name: string, suite: () => void, realData: boolea
     name,
     missing: `${list} (no helper build${allowed}; ORD_REQUIRE_HELPER=1 makes this fail)`,
   });
-  describe.skip(name, suite);
+  // The suite body is not run: it may read the missing files while collecting its tests.
+  describe.skip(name, () => {
+    it('is skipped', () => {});
+  });
 }

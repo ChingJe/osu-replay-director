@@ -62,5 +62,8 @@ export function describeWithFfmpeg(name: string, suite: () => void): void {
       'ORD_FFPROBE_PATH; set ORD_REQUIRE_FFMPEG=1 to make this a failure.',
   );
   noteSkipped({ name, missing: `${list} (ORD_REQUIRE_FFMPEG=1 makes this fail)` });
-  describe.skip(name, suite);
+  // The suite body is not run: it may read the missing files while collecting its tests.
+  describe.skip(name, () => {
+    it('is skipped', () => {});
+  });
 }

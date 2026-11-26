@@ -628,5 +628,8 @@ export function describeWithLocalData(
   const optional = missingRequired.length === 0 ? ' (optional)' : '';
   console.warn(`Skipping "${name}": ${list} not found in ${LOCAL_DIR}${optional}`);
   noteSkipped({ name, missing: list });
-  describe.skip(name, suite);
+  // The suite body is not run: it may read the missing files while collecting its tests.
+  describe.skip(name, () => {
+    it('is skipped', () => {});
+  });
 }
