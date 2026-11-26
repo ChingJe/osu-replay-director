@@ -47,9 +47,10 @@ async function dropOnMonitor(paths: string[]): Promise<void> {
   await letGo(page, point);
 }
 
-/** Leaves the studio for the library, and opens the studio of the same play again. */
-async function leaveAndComeBack(): Promise<void> {
-  await page.click('[data-tip="Back to the library"]');
+const BACK = '[data-tip="Back to the library"]';
+
+/** From the library after the studio was left: waits, checks nothing failed, opens the studio again. */
+async function comeBack(): Promise<void> {
   await page.waitForSelector('.library-top');
   // Whatever the import still did is done a moment later.
   await sleep(2000);
@@ -77,17 +78,33 @@ async function expectNoHalfPlacedClip(): Promise<void> {
 describe('leaving the studio right after files were dropped', () => {
   it('leaves cleanly after one picture was dropped on the monitor', async () => {
     await dropOnMonitor([wide]);
-    await leaveAndComeBack();
+    await page.click(BACK);
+    await comeBack();
     await expectNoHalfPlacedClip();
   }, 120_000);
 
-  it('leaves cleanly right after two pictures were confirmed in the import panel', async () => {
+  it('imports but does not place pictures whose import was confirmed as the studio was left', async () => {
     await dropOnMonitor([wide, tall]);
     await page.waitForSelector(PANEL);
-    // Confirmed, and gone before the pictures are placed.
-    await page.click(`${PANEL} [data-action="confirm"]:not([disabled])`);
-    await leaveAndComeBack();
+    // Confirmed and left in the same turn: the pictures arrive after the studio is gone.
+    await page.evaluate(
+      ([confirm, back]) => {
+        document.querySelector<HTMLElement>(confirm!)!.click();
+        document.querySelector<HTMLElement>(back!)!.click();
+      },
+      [`${PANEL} [data-action="confirm"]:not([disabled])`, BACK],
+    );
+    await comeBack();
     await expectNoHalfPlacedClip();
+    // The picture is in the library, and the project the studio opens again does not use it.
+    const sha = (await invoke(page, 'assets.list', {})).find(
+      (entry) => entry.name === 'tall.png',
+    )?.sha256;
+    expect(sha, 'the picture reached the library').toBeDefined();
+    const clips = (await savedProject(page)).project.timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'element' && clip.options.file === sha);
+    expect(clips).toEqual([]);
   }, 120_000);
 
   it('left no error behind', () => {
