@@ -44,6 +44,25 @@ async function frames(): Promise<void> {
   );
 }
 
+/**
+ * Clicks the visible part of an element with the mouse. `page.click` first scrolls the element
+ * into view, and a banner that is still sliding in (it is set back to the right, so its box
+ * reaches past the list's clipped edge) makes it scroll the list sideways, which is not what the
+ * app does and not what the test is about.
+ */
+async function clickWithoutScrolling(selector: string): Promise<void> {
+  const point = await page.$eval(selector, (item) => {
+    const box = item.getBoundingClientRect();
+    const view = item.closest('#beatmap-sets')!.getBoundingClientRect();
+    const left = Math.max(box.left, view.left);
+    const right = Math.min(box.right, view.right);
+    const top = Math.max(box.top, view.top);
+    const bottom = Math.min(box.bottom, view.bottom);
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+  });
+  await page.mouse.click(point.x, point.y);
+}
+
 /** The ids of the set items in the DOM, and the list's scroll position and height. */
 function listState(): Promise<{ rendered: string[]; scrollTop: number; scrollHeight: number }> {
   return page.evaluate(() => {
@@ -146,7 +165,7 @@ describe('the library screen', () => {
       expect(bottom.scrollTop).toBeGreaterThan(0);
       expect(bottom.rendered).not.toContain(top.rendered[0]);
       const last = bottom.rendered.at(-1)!;
-      await page.click(`#beatmap-sets [data-set-id="${last}"]`);
+      await clickWithoutScrolling(`#beatmap-sets [data-set-id="${last}"]`);
       expect(
         await page.getAttribute(`#beatmap-sets [data-set-id="${last}"]`, 'aria-selected'),
       ).toBe('true');
