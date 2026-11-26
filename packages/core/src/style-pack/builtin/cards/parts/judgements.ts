@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { RULE_COLOUR, fitSize, inkOn, num } from '../expr.ts';
+import { RULE_COLOUR, fitSize, lengthOf, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -23,12 +23,22 @@ export interface JudgementCellsSpec {
 const KIND_COLOUR =
   "match(item.kind, 'great', theme.judgement.great, 'ok', theme.judgement.ok, 'meh', theme.judgement.meh, theme.judgement.miss)";
 
+/** The texts of the four counts: a row of cells is drawn in the size of the longest of them. */
+const COUNT_TEXTS = [
+  'play.count300.text',
+  'play.count100.text',
+  'play.count50.text',
+  'play.countMiss.text',
+];
+
 /** The space between two cells, by the look. */
 const GAP = { slanted: 8, tile: 4, rules: 0, shadowed: 8 } as const;
 
 /** The row of cells of `spec`. */
 export function judgementCells(context: PartContext, spec: JudgementCellsSpec): StyleNode {
   const style = context.tokens.judgements;
+  const figures = context.tokens.figures;
+  const longest = context.tests.use(`max(1, ${COUNT_TEXTS.map(lengthOf).join(', ')})`);
   const cells = 4;
   const gap = GAP[style.kind];
   const cell = (spec.width - gap * (cells - 1)) / cells;
@@ -52,7 +62,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       y,
       align,
       // A play of many judgements has counts of more digits than the cell was drawn for.
-      size: fitSize(size, room, 'item.text'),
+      size: fitSize(size, room, { widths: figures, lengths: [longest], free: 3 }),
       weight: 900,
       colour,
       font: 'numbers',

@@ -4,7 +4,7 @@
  * accent colour every card shares.
  */
 
-import type { CardTokens } from './tokens.ts';
+import type { CardTokens, FigureWidths } from './tokens.ts';
 
 /** A number as an expression reads it: no exponent, a negative one in brackets, rounded to 0.01. */
 export function num(value: number): string {
@@ -14,22 +14,45 @@ export function num(value: number): string {
   return rounded < 0 ? `(${text})` : text;
 }
 
-/**
- * What a digit (or the average character of a figure with its thousands separators) takes of a
- * line, as a share of the text's size, in the card's number font. Text cannot be measured in an
- * expression, so a figure's width is estimated from its length.
- */
-const FIGURE_GLYPH = 0.58;
+/** What {@link fitSize} fits. */
+export interface FitSpec {
+  /** The widths of the look's number font (`CardTokens.figures`). */
+  readonly widths: FigureWidths;
+  /**
+   * Expressions of the lengths (in characters) of the texts to fit: the widest one decides, or
+   * they are added when `line`. A long one is better a variable of the pack (`Tests.use`).
+   */
+  readonly lengths: readonly string[];
+  /** The texts stand one after the other in one line, with `chars` more characters besides them. */
+  readonly line?: { readonly chars: number };
+  /** A text of up to this many characters is drawn at `size` whatever its width (a count of 999). */
+  readonly free?: number;
+}
+
+/** The expression of the length of a text, 0 for no text. */
+export function lengthOf(text: string): string {
+  return `length(${text} ?? '')`;
+}
 
 /**
- * The size of a figure so that it stays within `width` px: `size` while it fits, smaller for a
- * longer one (`texts`, the expressions of the texts that share the width, one after the other).
- * A card's columns have fixed widths, but a long map or an old score gives counts and totals of
- * more digits than they were drawn for.
+ * The size of a figure so that it stays within `room` px: `size` while it fits, smaller for a
+ * longer one. Text cannot be measured in an expression, so the width of a figure of L characters
+ * is estimated as the worst case of the look's font: the widest digit for every digit and the
+ * comma for every thousands separator (one after every three digits, so a text of L characters
+ * has floor((L - 1) / 4) of them). One size serves every text in `lengths`, so a row of counts
+ * is drawn in one size, the longest figure's.
  */
-export function fitSize(size: number, width: number, ...texts: readonly string[]): string {
-  const length = texts.map((text) => `length(${text} ?? '')`).join(' + ');
-  return `min(${num(size)}, ${num(width)} / (${FIGURE_GLYPH} * max(1, ${length})))`;
+export function fitSize(size: number, room: number, spec: FitSpec): string {
+  const { digit, comma } = spec.widths;
+  const ems = (length: string): string =>
+    `(${length} * ${digit} - floor((${length} - 1) / 4) * ${num(digit - comma)})`;
+  const widest = spec.lengths.length === 1 ? spec.lengths[0]! : `max(${spec.lengths.join(', ')})`;
+  const width =
+    spec.line === undefined
+      ? ems(widest)
+      : `(${spec.lengths.map(ems).join(' + ')} + ${num(spec.line.chars * digit)})`;
+  const fit = `min(${num(size)}, ${num(room)} / ${width})`;
+  return spec.free === undefined ? fit : `(${widest} <= ${spec.free} ? ${num(size)} : ${fit})`;
 }
 
 /** The accent colour of the card (the pack's parameter). */

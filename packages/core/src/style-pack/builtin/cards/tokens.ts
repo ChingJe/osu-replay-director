@@ -197,6 +197,22 @@ export interface CardTokens {
   readonly displayItalic: boolean;
   /** The weight of the heavy text (800 and up) in the display and numbers fonts; null: as written. */
   readonly weights: { readonly display: number | null; readonly numbers: number | null };
+  /**
+   * The widest digit and the comma of the look's number font at the weight its figures are drawn
+   * in, as a share of the text's size. Measured with the font files the application bundles
+   * (`packages/web/src/fonts`), loaded in Chromium and measured on a canvas at 100 px: the
+   * widest digit and the comma are Nunito 800 or 900 0.60 and 0.27 (arc, arcade), Saira Semi
+   * Condensed 800 0.59 and 0.29 (block), Outfit 300 0.66 and 0.27 (hairline). Outfit 900 would
+   * be 0.68 and 0.29, Saira 900 0.59 and 0.31: a look that draws its figures that heavy needs
+   * its widths measured again.
+   */
+  readonly figures: FigureWidths;
+}
+
+/** The advance widths a figure is estimated from; see `CardTokens.figures`. */
+export interface FigureWidths {
+  readonly digit: number;
+  readonly comma: number;
 }
 
 const PLATE_BANNER = { kind: 'plate', rule: 0, cut: 0, tint: 'alpha(#000000, 0.42)' } as const;
@@ -235,6 +251,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: false,
   weights: { display: null, numbers: null },
+  figures: { digit: 0.6, comma: 0.27 },
 };
 
 /** Block: square black blocks, a heavy frame round the picture and the grade. */
@@ -271,6 +288,7 @@ export const BLOCK_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: true,
   weights: { display: 800, numbers: 800 },
+  figures: { digit: 0.59, comma: 0.29 },
 };
 
 /** Hairline: no plates, thin lines and a serif italic for names. */
@@ -307,6 +325,7 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
   displayItalic: true,
   captions: true,
   weights: { display: 400, numbers: 300 },
+  figures: { digit: 0.66, comma: 0.27 },
 };
 
 /** Arcade: slanted plates on hard shadows, thick rings and a lime accent. */
@@ -343,6 +362,7 @@ export const ARCADE_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: true,
   weights: { display: null, numbers: null },
+  figures: { digit: 0.6, comma: 0.27 },
 };
 
 /** The looks of the cards, in the order their packs are listed. */

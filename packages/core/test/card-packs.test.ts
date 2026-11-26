@@ -478,10 +478,17 @@ describe('the results card', () => {
       },
       beatmap: { ...ONLINE.beatmap, maxCombo: 1_234_567 },
     };
-    /** What a figure takes, in ems, of the number font: digits a little over half, a comma a third. */
-    const ems = (text: string): number =>
-      [...text].reduce((sum, c) => sum + (c === ',' ? 0.3 : 0.6), 0);
     for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'results')) {
+      const { digit, comma } = CHECKED_LOOKS.find((entry) =>
+        manifest.id.endsWith(`.${entry.tokens.id}`),
+      )!.tokens.figures;
+      /** The worst case of the look's number font: every digit the widest, in ems. */
+      const ems = (text: string): number =>
+        [...text].reduce((sum, c) => sum + (c === ',' ? comma : digit), 0);
+      const sizes = (nodes: FrameNode[], id: string): number[] =>
+        placed(nodes).flatMap((entry) =>
+          entry.node.id === id && entry.node.type === 'text' ? [entry.node.size] : [],
+        );
       const frame = cardFrame(manifest, wide, {}, manifest.scene!.settle!, themeOf(manifest));
       const cells = placed(frame).filter((entry) => entry.node.id === 'counts-cell');
       const counts = placed(frame).filter((entry) => entry.node.id === 'counts-count');
@@ -489,21 +496,24 @@ describe('the results card', () => {
       expect(counts.length, manifest.id).toBe(4);
       const texts = counts.map((entry) => (entry.node.type === 'text' ? entry.node.text : ''));
       expect(texts, manifest.id).toEqual(['654,321', '123,456', '98,765', '12,345']);
+      // One row of counts is one size, and the longest figure fits its cell.
+      const wideSizes = sizes(frame, 'counts-count');
+      expect(new Set(wideSizes).size, manifest.id).toBe(1);
       for (const [index, entry] of counts.entries()) {
         const node = entry.node;
         if (node.type !== 'text') throw new Error('a count is text');
-        // The figure's width stays inside the cell, with the room the look keeps at its edge.
         expect(ems(node.text) * node.size, `${manifest.id} ${node.text}`).toBeLessThanOrEqual(
           cells[index]!.node.width - 12,
         );
       }
-      // Shorter figures keep the size they always had.
+      // Counts of up to three digits keep exactly the size the look draws them in.
       const normal = cardFrame(manifest, ONLINE, {}, manifest.scene!.settle!, themeOf(manifest));
-      const sizeOf = (nodes: FrameNode[]): number => {
-        const node = placed(nodes).find((entry) => entry.node.id === 'counts-count')!.node;
-        return node.type === 'text' ? node.size : 0;
-      };
-      expect(sizeOf(frame), manifest.id).toBeLessThan(sizeOf(normal));
+      const base = manifest.id.endsWith('.hairline') ? 46 : 36;
+      expect(sizes(normal, 'counts-count'), manifest.id).toEqual([base, base, base, base]);
+      expect(wideSizes[0]!, manifest.id).toBeLessThan(base);
+      // A typical score and combo are not changed either.
+      expect(sizes(normal, 'score'), manifest.id).toEqual([64]);
+      expect(sizes(normal, 'combo'), manifest.id).toEqual([40]);
       const text = (id: string, nodes: FrameNode[]) => {
         const node = byId(nodes, id)!.node;
         return node.type === 'text' ? node : null;
@@ -515,10 +525,9 @@ describe('the results card', () => {
       ).toBeLessThanOrEqual(400);
       const combo = text('combo', frame)!;
       const full = text('combo-full', frame)!;
-      expect(
-        (ems(combo.text) + ems(full.text) + 0.5) * combo.size,
-        manifest.id,
-      ).toBeLessThanOrEqual(400);
+      expect((ems(combo.text) + ems(full.text)) * combo.size + 10, manifest.id).toBeLessThanOrEqual(
+        370,
+      );
     }
   });
 
