@@ -25,8 +25,11 @@ describe('the token registry', () => {
 
   it('offers file names exactly their own tokens, and the other texts every one but the range', () => {
     expect(tokensFor('fileName')).toEqual([...FILE_NAME_TOKENS]);
+    // The caption is the thumbnail's alone.
     expect(tokensFor('youtube')).toEqual(
-      TEXT_TOKENS.map((token) => token.name).filter((name) => name !== 'range'),
+      TEXT_TOKENS.map((token) => token.name).filter(
+        (name) => name !== 'range' && name !== 'caption',
+      ),
     );
   });
 });

@@ -1,6 +1,6 @@
 // End-to-end check of the studio's thumbnail workspace, on a synthetic map played by Auto: the
 // "Thumbnail" switch shows it (the playback paused, and no key of the player reaching it, even
-// from a focused button, checkbox or slider); the Bold style is drawn under the layers (a
+// from a focused button, checkbox or slider); the Arc style is drawn under the layers (a
 // screenshot); a text layer is added and its text typed in place on the canvas; a layer is
 // dragged, and the drag undone; changes of a text's style made one after another all stay; a token is typed in by hand in the Data tab;
 // the PNG export (through the save dialog, answered by the test) writes a 1280×720 PNG, the same
@@ -179,17 +179,17 @@ describe('the thumbnail workspace', () => {
     await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
   });
 
-  it('draws the Bold style under the layers, and has its row at the bottom of the layers', async () => {
+  it('draws the Arc style under the layers, and has its row at the bottom of the layers', async () => {
     await page.waitForSelector(
-      '[data-thumb="styles"] [data-style="builtin:thumbnail.bold"][aria-pressed="true"]',
+      '[data-thumb="styles"] [data-style="builtin:thumbnail.arc"][aria-pressed="true"]',
     );
     // The style's own row is the only one: locked, and selected at first.
     expect(await page.locator('[data-thumb="layers"] [data-layer]').count()).toBe(1);
     await page.waitForSelector('[data-thumb="layers"] [data-layer="style"][aria-selected="true"]');
     expect(await page.textContent('[data-thumb="layers"] [data-layer="style"]')).toContain(
-      'Style · Bold',
+      'Style · Arc',
     );
-    await shot('thumbnail-bold');
+    await shot('thumbnail-arc');
   });
 
   it('types a title in place, moves a layer and undoes the move', async () => {
@@ -506,7 +506,7 @@ describe('the thumbnail workspace', () => {
       description: `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
     });
     const thumb = stored.layoutPreset.parts.thumb!;
-    expect(thumb.styleId).toBe('builtin:thumbnail.bold');
+    expect(thumb.styleId).toBe('builtin:thumbnail.arc');
     expect(thumb.fields.player).toEqual({ kind: 'manual', value: 'Hand Typed' });
     expect(thumb.layers.find((layer) => layer.id === 'user-1')).toMatchObject({
       text: 'Typed {pp}pp',

@@ -95,9 +95,8 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 <Shot name="export-thumbnail" caption="The thumbnail workspace" />
 
 1. Pick a look under **Style**. A style is a [style pack](/guide/style-packs) of a thumbnail: it
-   draws the picture under everything else. Bold, Minimal and Stats panel come with the
-   application, and so do Arc, Block, Hairline and Arcade, the four looks of the
-   [layout presets](/guide/layout-presets) of the same names; the **+** next to **Style** imports
+   draws the picture under everything else. Arc, Block, Hairline and Arcade, the four looks of the
+   [layout presets](/guide/layout-presets) of the same names, come with the application; the **+** next to **Style** imports
    another one. The style is the bottom row of
    the layers, locked: it can be hidden but not moved. Select it (or click the canvas where no
    layer of yours is) to change its options in **Properties**.
@@ -111,7 +110,7 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 5. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
    scaled up.
 
-The four looks of the sets write how the play went in the top left corner (`FC`, the misses as
+The four styles write how the play went in the top left corner (`FC`, the misses as
 `3x`, and the slider breaks as `2xSB`; a miss count and a slider break count typed in the **Data**
 tab change it too) and a sentence at the foot, the `{caption}`. The caption starts as the place on
 the leaderboard, the mods and the result (`2nd {FL} FC`); type your own in **Data**. Words inside

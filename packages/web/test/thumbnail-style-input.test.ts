@@ -13,7 +13,10 @@ function host(styleId: string) {
   const commit = vi.fn();
   const scene: ThumbnailScene = {
     design,
-    data: thumbnailData({ values: {}, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } }, {}),
+    data: thumbnailData(
+      { values: {}, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } },
+      {},
+    ),
     theme: CLASSIC_THEME,
     pictures: { background: null, avatar: null, assets: new Map() },
   };
@@ -25,27 +28,27 @@ function host(styleId: string) {
 
 describe('the thumbnail style rows', () => {
   it('offer the built-in styles and commit a change of option on the style in use', () => {
-    const { input, commit } = host('builtin:thumbnail.bold');
-    expect(input.styles.map((style) => style.id)).toContain('builtin:thumbnail.bold');
-    input.onOption('dim', 55);
+    const { input, commit } = host('builtin:thumbnail.arc');
+    expect(input.styles.map((style) => style.id)).toContain('builtin:thumbnail.arc');
+    input.onOption('accent', '#336699');
     const [design, label] = commit.mock.calls[0]!;
     expect(label).toBe('Option of Thumbnail');
-    expect(design).toMatchObject({ styleId: 'builtin:thumbnail.bold', options: { dim: 55 } });
+    expect(design).toMatchObject({ styleId: 'builtin:thumbnail.arc', options: { accent: '#336699' } });
   });
 
   it('put the options of a style back to their defaults', () => {
-    const { input, commit } = host('builtin:thumbnail.bold');
+    const { input, commit } = host('builtin:thumbnail.arc');
     input.onReset();
     expect(commit.mock.calls[0]![1]).toBe('Reset options of Thumbnail');
-    expect(commit.mock.calls[0]![0]).toMatchObject({ options: { dim: 30 } });
+    expect(commit.mock.calls[0]![0]).toMatchObject({ options: { accent: 'accent' } });
   });
 
   it('act on the default style when the design’s style is not installed', () => {
     const { input, commit } = host('example:thumbnail.gone');
-    input.onOption('dim', 55);
+    input.onOption('accent', '#336699');
     expect(commit.mock.calls[0]![0]).toMatchObject({
-      styleId: 'builtin:thumbnail.bold',
-      options: { dim: 55 },
+      styleId: 'builtin:thumbnail.arc',
+      options: { accent: '#336699' },
     });
   });
 });

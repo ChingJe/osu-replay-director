@@ -61,7 +61,10 @@ import { YoutubePanel } from './youtube-panel.ts';
 /** The kinds of picture a thumbnail shows. */
 const PICTURE_TYPES = ['png', 'jpeg', 'webp'] as const;
 /** What a thumbnail shows before its data is read. */
-const NO_FACTS = { values: {}, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } };
+const NO_FACTS = {
+  values: {},
+  status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
+};
 /** The arrow keys' moves, reference pixels. */
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowLeft: [-1, 0],

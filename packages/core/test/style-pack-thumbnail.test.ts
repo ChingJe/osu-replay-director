@@ -45,7 +45,7 @@ function textProblems(text: string): string[] {
 describe('the type and the box of a thumbnail pack', () => {
   it('is a type a pack can style, with its own default style', () => {
     expect(PACK_TYPES).toContain('thumbnail');
-    expect(defaultStyleId('thumbnail')).toBe('builtin:thumbnail.bold');
+    expect(defaultStyleId('thumbnail')).toBe('builtin:thumbnail.arc');
     expect(problems(thumbnailPack())).toEqual([]);
   });
 
@@ -243,7 +243,9 @@ const BASIC: TextValues = {
 
 describe('thumbnailValues', () => {
   it('gives the text of every token, and no value for an empty one', () => {
-    const values = thumbnailValues(dataOf(BASIC, { rank: 3, topPlay: false, misses: 1, sliderBreaks: null }));
+    const values = thumbnailValues(
+      dataOf(BASIC, { rank: 3, topPlay: false, misses: 1, sliderBreaks: null }),
+    );
     expect(values.get('token.player')).toBe('Example');
     expect(values.get('token.acc')).toBe('98.76');
     expect(values.get('token.artist')).toBeNull();
@@ -253,7 +255,9 @@ describe('thumbnailValues', () => {
   });
 
   it('gives exactly the names the checker knows (and the mods)', () => {
-    const values = thumbnailValues(dataOf(BASIC, { rank: 1, topPlay: true, misses: 0, sliderBreaks: null }));
+    const values = thumbnailValues(
+      dataOf(BASIC, { rank: 1, topPlay: true, misses: 0, sliderBreaks: null }),
+    );
     expect([...values.keys()].sort()).toEqual(
       [...Object.keys(THUMBNAIL_VALUES), 'play.modList'].sort(),
     );
@@ -266,7 +270,9 @@ describe('thumbnailValues', () => {
   });
 
   it('gives the status, the most notable fact first, and its kinds', () => {
-    const values = thumbnailValues(dataOf(BASIC, { rank: 1, topPlay: true, misses: 0, sliderBreaks: null }));
+    const values = thumbnailValues(
+      dataOf(BASIC, { rank: 1, topPlay: true, misses: 0, sliderBreaks: null }),
+    );
     expect(values.get('status.top')).toBe('#1');
     expect(values.get('status.topKind')).toBe('first');
     expect(values.get('status.misses')).toBe('FC');
@@ -280,7 +286,9 @@ describe('thumbnailValues', () => {
   });
 
   it('gives the misses of a play that is not a full combo', () => {
-    const values = thumbnailValues(dataOf(BASIC, { rank: null, topPlay: null, misses: 2, sliderBreaks: null }));
+    const values = thumbnailValues(
+      dataOf(BASIC, { rank: null, topPlay: null, misses: 2, sliderBreaks: null }),
+    );
     expect(values.get('status.top')).toBe('2 MISSES');
     expect(values.get('status.topKind')).toBe('miss');
     expect(values.get('status.misses')).toBe('2 MISSES');
@@ -288,7 +296,9 @@ describe('thumbnailValues', () => {
   });
 
   it('gives no status where nothing is known', () => {
-    const values = thumbnailValues(dataOf(BASIC, { rank: null, topPlay: null, misses: null, sliderBreaks: null }));
+    const values = thumbnailValues(
+      dataOf(BASIC, { rank: null, topPlay: null, misses: null, sliderBreaks: null }),
+    );
     expect(values.get('status.top')).toBeNull();
     expect(values.get('status.topKind')).toBeNull();
     expect(values.get('status.misses')).toBeNull();
@@ -330,13 +340,16 @@ describe('thumbnailValues', () => {
 
   it('lists the mods, none for no mods', () => {
     expect(
-      thumbnailValues(dataOf(BASIC, { rank: null, topPlay: null, misses: null, sliderBreaks: null })).get(
-        'play.modList',
-      ),
+      thumbnailValues(
+        dataOf(BASIC, { rank: null, topPlay: null, misses: null, sliderBreaks: null }),
+      ).get('play.modList'),
     ).toEqual([{ acronym: 'HD' }, { acronym: 'DT' }]);
     expect(
       thumbnailValues(
-        dataOf({ ...BASIC, mods: 'NM' }, { rank: null, topPlay: null, misses: null, sliderBreaks: null }),
+        dataOf(
+          { ...BASIC, mods: 'NM' },
+          { rank: null, topPlay: null, misses: null, sliderBreaks: null },
+        ),
       ).get('play.modList'),
     ).toEqual([]);
   });

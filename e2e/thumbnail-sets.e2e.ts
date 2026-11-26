@@ -59,12 +59,17 @@ async function changedFrom(before: string): Promise<string> {
   return now;
 }
 
+/** Waits until the canvas shows exactly `picture` again. */
+async function settlesTo(picture: string): Promise<void> {
+  await expect.poll(canvasPicture).toBe(picture);
+}
+
 describe('the thumbnail styles of the sets', () => {
-  it('are listed in the style picker after the first three, each with a tile', async () => {
+  it('are listed in the style picker, each with a tile', async () => {
     const tiles = await page
       .locator('[data-thumb="styles"] [data-style^="builtin:"]')
       .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.style));
-    expect(tiles.slice(3)).toEqual(SET_STYLES.map((style) => `builtin:thumbnail.${style}`));
+    expect(tiles).toEqual(SET_STYLES.map((style) => `builtin:thumbnail.${style}`));
     for (const style of SET_STYLES) {
       expect(await page.locator(`${setTile(style)} canvas`).count()).toBe(1);
     }
@@ -99,7 +104,7 @@ describe('the thumbnail styles of the sets', () => {
     await changedFrom(empty);
     // Back to the generated caption.
     await typeToken(page, 'caption', null);
-    expect(await changedFrom(empty)).toBe(generated);
+    await settlesTo(generated);
   });
 
   it('follows a result typed in: the misses and the slider breaks', async () => {
@@ -114,7 +119,7 @@ describe('the thumbnail styles of the sets', () => {
     expect(new Set([full, missed, both, breaksOnly]).size).toBe(4);
     await typeToken(page, 'misses', null);
     await typeToken(page, 'sliderbreaks', null);
-    expect(await changedFrom(breaksOnly)).toBe(full);
+    await settlesTo(full);
   });
 
   it('exports every one as a PNG at 1280 x 720, the same bytes each time, one of its own', async () => {

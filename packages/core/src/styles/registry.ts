@@ -58,7 +58,7 @@ const OTHER_DEFAULT_STYLES: Readonly<Record<SceneKind | ThumbnailType, string>> 
   playerCard: 'builtin:playerCard.arc',
   beatmapCard: 'builtin:beatmapCard.arc',
   results: 'builtin:results.arc',
-  thumbnail: 'builtin:thumbnail.bold',
+  thumbnail: 'builtin:thumbnail.arc',
 };
 
 /** The id of the style a type falls back to (it may not be registered yet). */

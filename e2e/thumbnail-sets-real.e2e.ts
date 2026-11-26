@@ -5,7 +5,7 @@
 // otherwise they are only checked.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';

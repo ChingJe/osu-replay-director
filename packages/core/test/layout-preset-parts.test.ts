@@ -213,7 +213,7 @@ describe('layoutPresetChanges', () => {
     now.export!.video.fps = 60;
     now.timeline!.mix.master.volumeDb = -3;
     now.timeline!.mix.gameplay.stems.hitsoundsDb = -2;
-    now.thumb = applyStyle(now.thumb!, 'builtin:thumbnail.bold', { dim: 50 });
+    now.thumb = applyStyle(now.thumb!, 'builtin:thumbnail.arc', { dim: 50 });
     now.thumb.layers.push(newElement('text', 'user-9', 'Note'));
     now.thumb.fields = {};
     now.youtube!.title = 'x';

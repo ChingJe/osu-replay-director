@@ -73,12 +73,12 @@ const SIZE = { width: 1280, height: 720 };
 afterEach(() => setInstalledPacks([]));
 
 describe('the style of a thumbnail', () => {
-  it('is the built-in Bold by default, drawn as a pack with no files of its own', () => {
-    const request = styleRequest(sceneOf('builtin:thumbnail.bold'), SIZE)!;
-    expect(request.pack.manifest.id).toBe('builtin:thumbnail.bold');
+  it('is the built-in Arc by default, drawn as a pack with no files of its own', () => {
+    const request = styleRequest(sceneOf('builtin:thumbnail.arc'), SIZE)!;
+    expect(request.pack.manifest.id).toBe('builtin:thumbnail.arc');
     expect(request.pack.sha256).toBeNull();
     // Its options are complete: the design's own were empty.
-    expect(request.options).toMatchObject({ dim: 30, titleSize: 104, upper: true });
+    expect(request.options).toMatchObject({ accent: 'accent' });
   });
 
   it('is an installed pack when the design names one, with its hash', () => {
@@ -91,15 +91,15 @@ describe('the style of a thumbnail', () => {
 
   it('is the default when the pack is not installed, and says so', () => {
     const scene = sceneOf('example:thumbnail.line');
-    expect(styleRequest(scene, SIZE)!.pack.manifest.id).toBe('builtin:thumbnail.bold');
+    expect(styleRequest(scene, SIZE)!.pack.manifest.id).toBe('builtin:thumbnail.arc');
     expect(resolvedStyle(scene)).toMatchObject({
-      styleId: 'builtin:thumbnail.bold',
+      styleId: 'builtin:thumbnail.arc',
       warning: { problem: 'unknown', styleId: 'example:thumbnail.line' },
     });
   });
 
   it('draws nothing when it is hidden', () => {
-    const scene = sceneOf('builtin:thumbnail.bold');
+    const scene = sceneOf('builtin:thumbnail.arc');
     expect(
       styleRequest({ ...scene, design: { ...scene.design, styleHidden: true } }, SIZE),
     ).toBeNull();
@@ -108,7 +108,7 @@ describe('the style of a thumbnail', () => {
 
 describe('what the style reads', () => {
   it('is the thumbnail’s values, with no picture where there is none', () => {
-    const request = styleRequest(sceneOf('builtin:thumbnail.bold'), SIZE)!;
+    const request = styleRequest(sceneOf('builtin:thumbnail.arc'), SIZE)!;
     const scope = new FrameScope(new Map());
     request.fill(scope);
     expect(scope.time).toBe(0);
@@ -123,7 +123,7 @@ describe('what the style reads', () => {
     const picture = {} as ImageBitmap;
     const request = styleRequest(
       sceneOf(
-        'builtin:thumbnail.bold',
+        'builtin:thumbnail.arc',
         {},
         { ...NO_PICTURES, avatar: picture, background: picture },
       ),
@@ -165,10 +165,10 @@ describe('what a picture is a function of', () => {
   const key = (scene: ThumbnailScene, size = SIZE) => stillRequestKey(styleRequest(scene, size)!);
 
   it('is the data, the options, the theme, the pictures and the size, and nothing else', () => {
-    const scene = sceneOf('builtin:thumbnail.bold');
-    expect(key(scene)).toBe(key(sceneOf('builtin:thumbnail.bold')));
-    expect(key(sceneOf('builtin:thumbnail.bold', { title: 'Other' }))).not.toBe(key(scene));
-    expect(key({ ...scene, design: { ...scene.design, options: { dim: 50 } } })).not.toBe(
+    const scene = sceneOf('builtin:thumbnail.arc');
+    expect(key(scene)).toBe(key(sceneOf('builtin:thumbnail.arc')));
+    expect(key(sceneOf('builtin:thumbnail.arc', { title: 'Other' }))).not.toBe(key(scene));
+    expect(key({ ...scene, design: { ...scene.design, options: { accent: '#336699' } } })).not.toBe(
       key(scene),
     );
     expect(key({ ...scene, theme: { ...CLASSIC_THEME, accent: '#00ff00' } })).not.toBe(key(scene));
@@ -182,7 +182,7 @@ describe('what a picture is a function of', () => {
   });
 
   it('knows a picture by what it is: the same one is the same, another is not', () => {
-    const scene = sceneOf('builtin:thumbnail.bold');
+    const scene = sceneOf('builtin:thumbnail.arc');
     const a = {} as ImageBitmap;
     const b = {} as ImageBitmap;
     const withBackground = (picture: ImageBitmap) =>

@@ -39,9 +39,9 @@ function edited(edit: (design: ThumbnailDesign & Record<string, unknown>) => voi
 }
 
 describe('a new design', () => {
-  it('is in the Bold style with its options at their defaults, and has no layers', () => {
+  it('is in the Arc style with its options at their defaults, and has no layers', () => {
     const design = newThumbnailDesign();
-    expect(design.styleId).toBe('builtin:thumbnail.bold');
+    expect(design.styleId).toBe('builtin:thumbnail.arc');
     expect(design.options).toEqual(defaultOptions(BUILTIN_STYLES.get(design.styleId)!.options));
     expect(design).toMatchObject({ styleHidden: false, layers: [], fields: {} });
     expect(check(design)).toBeNull();
@@ -103,12 +103,12 @@ describe('resolving the style of a design', () => {
   const registry = BUILTIN_STYLES;
 
   it('completes the options of a style the registry has, dropping what it does not have', () => {
-    const design = { ...newThumbnailDesign(), options: { dim: 55, gone: true, blur: 'x' } };
+    const design = { ...newThumbnailDesign(), options: { accent: '#ff0000', gone: true, blur: 'x' } };
     const { design: resolved, warning } = resolveThumbnailStyle(design, registry);
     expect(warning).toBeNull();
     expect(resolved.options).toEqual({
       ...defaultOptions(registry.get(design.styleId)!.options),
-      dim: 55,
+      accent: '#ff0000',
     });
   });
 
@@ -116,7 +116,7 @@ describe('resolving the style of a design', () => {
     const design = { ...sample(), styleId: 'someone:thumbnail.nice', options: { dim: 55 } };
     const { design: resolved, warning } = resolveThumbnailStyle(design, registry);
     expect(warning).toMatchObject({ problem: 'unknown', styleId: 'someone:thumbnail.nice' });
-    expect(resolved.styleId).toBe('builtin:thumbnail.bold');
+    expect(resolved.styleId).toBe('builtin:thumbnail.arc');
     expect(resolved.options).toEqual(defaultOptions(registry.get(resolved.styleId)!.options));
     expect(resolved.layers).toEqual(design.layers);
     // A style of another type is no thumbnail style either.
@@ -136,7 +136,7 @@ describe('resolving the style of a design', () => {
 
   it('knows a registry with a pack that has the style', () => {
     const pack = {
-      ...registry.get('builtin:thumbnail.bold')!,
+      ...registry.get('builtin:thumbnail.arc')!,
       id: 'someone:thumbnail.nice',
       name: 'Nice',
     };
@@ -177,8 +177,8 @@ describe('checkThumbnailDesign', () => {
       ],
       ['thumb.options must be an object of at most', edited((d) => (d.options = [] as never))],
       [
-        'thumb.options.dim must be a valid number option',
-        edited((d) => (d.options = { dim: 500 })),
+        'thumb.options.accent must be a valid colour option',
+        edited((d) => (d.options = { accent: 'red' })),
       ],
       [
         'thumb.options.blur must be a number, true, false or a text',
@@ -384,14 +384,14 @@ describe('a design kept that does not pass', () => {
         fields: 3,
       })?.design,
     ).toEqual({
-      styleId: 'builtin:thumbnail.bold',
+      styleId: 'builtin:thumbnail.arc',
       options: {},
       styleHidden: false,
       layers: [],
       fields: {},
     });
     expect(keptThumbnailDesign({ styleId: '!', layers: [] })?.design.styleId).toBe(
-      'builtin:thumbnail.bold',
+      'builtin:thumbnail.arc',
     );
     expect(keptThumbnailDesign('nothing')).toBeNull();
     expect(keptThumbnailDesign({ layers: 'no' })).toBeNull();
