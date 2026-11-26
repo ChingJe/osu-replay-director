@@ -14,7 +14,7 @@ import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-pr
 import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
 import { SETS } from '../src/style-pack/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
-import { checkOptionValues } from '../src/styles/option-schema.ts';
+import { checkOptionValues, defaultOptions } from '../src/styles/option-schema.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
@@ -149,6 +149,19 @@ describe('the built-in presets', () => {
         );
       }
       expect(shown.theme, tokens.id).toEqual(tokens.theme);
+      // And the thumbnail of its own look, with the style's options at their defaults.
+      const style = BUILTIN_STYLES.get(`builtin:thumbnail.${tokens.id}`)!;
+      expect(shown.thumb, tokens.id).toEqual({
+        styleId: `builtin:thumbnail.${tokens.id}`,
+        options: defaultOptions(style.options),
+        styleHidden: false,
+        layers: [],
+        fields: {},
+      });
+    }
+    // The other presets have no thumbnail of their own: a project keeps the default one.
+    for (const id of ['builtin:stable-plus', 'builtin:showcase', 'builtin:no-hud']) {
+      expect(applyBuiltinLayoutPreset(preset(id), BUILTIN_STYLES).thumb, id).toBeNull();
     }
 
     // No HUD: the playfield (with the cursor) and the beatmap's countdown, nothing else.

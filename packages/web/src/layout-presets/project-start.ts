@@ -85,6 +85,7 @@ export async function startOf(
           ...defaultLook(inputs.scenes),
           theme: look.theme,
           scenes: look.scenes,
+          ...(look.thumbnail === null ? {} : { thumbnail: look.thumbnail }),
           layoutPresetId: selected.id,
         },
         rules: null,

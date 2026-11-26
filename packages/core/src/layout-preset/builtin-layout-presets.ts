@@ -128,9 +128,20 @@ function kebab(type: string): string {
   return type.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
+/** The thumbnail of a set: its style with the style's defaults (the accent follows the theme), no layers. */
+function setThumbnail(look: LookId): Required<LayoutPresetParts>['thumb'] {
+  return {
+    styleId: `builtin:thumbnail.${look}`,
+    options: { accent: 'accent' },
+    styleHidden: false,
+    layers: [],
+    fields: {},
+  };
+}
+
 /**
- * The layout preset of a set: its twelve packs in their boxes, the cards of its look and the
- * theme the set comes with.
+ * The layout preset of a set: its twelve packs in their boxes, the cards and the thumbnail of its look and
+ * the theme the set comes with.
  */
 function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
   return {
@@ -143,6 +154,7 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
         ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type)),
       ]),
       scenes: cardScenes(tokens.id),
+      thumb: setThumbnail(tokens.id),
       theme: tokens.theme,
     },
   };

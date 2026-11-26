@@ -579,9 +579,13 @@ export function layoutPresetFallbacks(layoutPresetId: string): number {
 }
 
 /** The look the built-in preset `layoutPresetId` gives, or null when unknown. */
-export function layoutPresetLook(
-  layoutPresetId: string,
-): (Pick<StudioProject, 'theme' | 'scenes'> & { tracks: LayoutPresetTracks }) | null {
+export function layoutPresetLook(layoutPresetId: string):
+  | (Pick<StudioProject, 'theme' | 'scenes'> & {
+      tracks: LayoutPresetTracks;
+      /** The preset's own thumbnail design; null when it has none (the default one stays). */
+      thumbnail: StudioProject['thumbnail'] | null;
+    })
+  | null {
   const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
   if (builtin === undefined) return null;
   const applied = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
@@ -591,5 +595,6 @@ export function layoutPresetLook(
     tracks: applied.tracks,
     theme: classic ? null : applied.theme,
     scenes: applied.scenes,
+    thumbnail: applied.thumb,
   };
 }

@@ -2,7 +2,7 @@
 // (the Showcase preset, with an element moved) is saved as a layout preset, which then shows in the
 // Layouts tab; a change shows the "Modified from" line, and saving to the layout preset is one
 // click; saving under a name the user's layout preset has replaces it; applying a layout preset to
-// a project whose HUD clips were trimmed and cut changes their look and not their times; the layout preset is exported as an
+// a project whose HUD clips were trimmed and cut changes their look and not their times; a set's preset gives the thumbnail that set's style; the layout preset is exported as an
 // .ordlayout file (through the save dialog, answered by the test), deleted, and imported again
 // from the file with its preview (the parts it holds, the skin it names missing); applied, the
 // export job the player queues has the layout preset's look. A broken file is refused with nothing
@@ -26,7 +26,7 @@ import { savedClipIdsOfType, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { saveShot } from './shots.ts';
-import { layoutPresetNamed } from './saved.ts';
+import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
@@ -237,6 +237,27 @@ describe('layout presets', () => {
     await page.waitForFunction(() =>
       document.querySelector('[data-studio="status"]')?.textContent?.includes('Channel look'),
     );
+  });
+
+  it('gives the thumbnail the style of a set’s preset, and leaves it alone for the others', async () => {
+    const thumbnailStyle = async (id: string) =>
+      (
+        await savedProjectWhen(
+          page,
+          (project) => (project.thumbnail as { styleId: string }).styleId === id,
+        )
+      ).project.thumbnail as { styleId: string; options: unknown; layers: unknown[] };
+    for (const set of ['arc', 'block', 'hairline', 'arcade']) {
+      await page.click(`[data-layout-preset="builtin:${set}"]`);
+      await page.waitForSelector(`[data-layout-preset="builtin:${set}"][aria-pressed="true"]`);
+      const thumbnail = await thumbnailStyle(`builtin:thumbnail.${set}`);
+      expect(thumbnail.options).toEqual({ accent: 'accent' });
+      expect(thumbnail.layers).toEqual([]);
+    }
+    // Stable+ has none of its own: the thumbnail stays in the style the last preset gave.
+    await page.click('[data-layout-preset="builtin:stable-plus"]');
+    await page.waitForSelector('[data-layout-preset="builtin:stable-plus"][aria-pressed="true"]');
+    await thumbnailStyle('builtin:thumbnail.arcade');
   });
 
   it('apply a layout preset to a project with trimmed and cut HUD clips, keeping their times', async () => {
