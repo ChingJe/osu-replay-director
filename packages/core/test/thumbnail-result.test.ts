@@ -30,6 +30,12 @@ describe('the result of a play', () => {
     expect(resultOf(null, 4)).toEqual({ kind: 'sb', text: '4xSB', sub: null });
   });
 
+  it('is nothing for a failed play that has no miss and no slider break', () => {
+    expect(resultOf(0, 0, true)).toBeNull();
+    expect(resultOf(2, 0, true)?.kind).toBe('miss');
+    expect(resultOf(0, 1, true)?.kind).toBe('sb');
+  });
+
   it('is nothing when the data tells neither', () => {
     expect(resultOf(null, null)).toBeNull();
     expect(resultOf(null, 0)).toBeNull();
@@ -59,10 +65,21 @@ describe('the label of the combo', () => {
     expect(comboLabel(null, '2400', '9288')).toBe('2,400x');
   });
 
-  it('shortens a thousand and more only', () => {
+  it('shortens a thousand and more only, to the nearest tenth of a thousand', () => {
     expect(shortCombo(999)).toBe('999');
     expect(shortCombo(1000)).toBe('1.0K');
+    expect(shortCombo(1250)).toBe('1.3K');
     expect(shortCombo(9288)).toBe('9.3K');
+    expect(shortCombo(9950)).toBe('10.0K');
+    expect(shortCombo(9999)).toBe('10.0K');
+    expect(shortCombo(99_999)).toBe('100.0K');
+  });
+
+  it('reads a typed combo as the number it says: thousands separators and a K', () => {
+    const broken = resultOf(3, 0);
+    expect(comboLabel(broken, '1,000', '2,000')).toBe('1.0K / 2.0K');
+    expect(comboLabel(broken, '1.2K', '9.3k')).toBe('1.2K / 9.3K');
+    expect(comboLabel(resultOf(0, 0), '1.2K', undefined)).toBe('1,200x');
   });
 });
 

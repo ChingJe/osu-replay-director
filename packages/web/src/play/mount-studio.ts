@@ -5,6 +5,7 @@
  */
 
 import { beatmapFacts, sceneFacts } from '@ord/core';
+import { beatmapTempo, lastObjectEnd } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
@@ -93,7 +94,11 @@ function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost
         };
       }
       const player = replay === null ? 'Auto' : (replay.playerName ?? '');
-      const facts = beatmapFacts({ ...metadata, starRating: null }, skin, metadata);
+      const bpm = beatmapTempo(
+        data.parsed.timingPoints,
+        lastObjectEnd(data.beatmap.hitObjects),
+      ).main;
+      const facts = beatmapFacts({ ...metadata, starRating: null, bpm }, skin, metadata);
       const background = data.parsed.events.background;
       return {
         facts: { ...facts, values: { ...facts.values, player } },

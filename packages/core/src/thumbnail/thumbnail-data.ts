@@ -23,6 +23,8 @@ export interface StatusFacts {
   misses: number | null;
   /** Combo breaks that no missed object caused; null where the data does not tell. */
   sliderBreaks: number | null;
+  /** Whether the play failed: it is then never a full combo. */
+  failed?: boolean;
 }
 
 /** A play's data as a source gives it, before the user's own values. */
@@ -51,16 +53,36 @@ function missText(misses: number): string {
   return `${misses} ${misses === 1 ? 'MISS' : 'MISSES'}`;
 }
 
+/** `n SLIDER BREAK` or `n SLIDER BREAKS`. */
+function sliderBreakText(breaks: number): string {
+  return `${breaks} SLIDER BREAK${breaks === 1 ? '' : 'S'}`;
+}
+
+/**
+ * How the play went in words: its misses (`2 MISSES`), else its slider breaks (`1 SLIDER BREAK`),
+ * else `FC`; null where the data does not tell, and for a failed play that has neither (it is
+ * never a full combo).
+ */
+function outcomeText(facts: Readonly<StatusFacts>): string | null {
+  const breaks = facts.sliderBreaks ?? 0;
+  if (facts.misses !== null && facts.misses > 0) return missText(facts.misses);
+  if (breaks > 0) return sliderBreakText(breaks);
+  if (facts.misses === null || facts.failed === true) return null;
+  return 'FC';
+}
+
 /**
  * The facts of a play's status, most notable first: `#1` when it is first on the beatmap's
- * leaderboard, `NEW TOP PLAY` when it is among the player's best scores, then `FC` or the
- * misses (`2 MISSES`); without what the data does not tell.
+ * leaderboard, `NEW TOP PLAY` when it is among the player's best scores, then the outcome:
+ * the misses (`2 MISSES`), else the slider breaks (`1 SLIDER BREAK`), else `FC`; without what the
+ * data does not tell.
  */
 export function statusTokens(facts: Readonly<StatusFacts>): string[] {
   const tokens: string[] = [];
   if (facts.rank === 1) tokens.push('#1');
   if (facts.topPlay === true) tokens.push('NEW TOP PLAY');
-  if (facts.misses !== null) tokens.push(facts.misses === 0 ? 'FC' : missText(facts.misses));
+  const outcome = outcomeText(facts);
+  if (outcome !== null) tokens.push(outcome);
   return tokens;
 }
 
@@ -77,7 +99,7 @@ export function statusKind(text: string): StatusKind | null {
   if (text === '#1') return 'first';
   if (text === 'NEW TOP PLAY') return 'topPlay';
   if (text === 'FC') return 'fc';
-  return /\bMISS(ES)?\b/.test(text) ? 'miss' : null;
+  return /\b(MISS(ES)?|SLIDER BREAKS?)\b/.test(text) ? 'miss' : null;
 }
 
 /** What a badge of `source` says (a custom badge's text is filled in by the caller). */
@@ -138,21 +160,23 @@ export function thumbnailData(
   const status: StatusFacts = {
     rank: manual.has('rank') ? wholeNumber(values.rank ?? '') : facts.status.rank,
     topPlay: facts.status.topPlay,
-    misses: manual.has('misses') ? wholeNumber(values.misses ?? '') : facts.status.misses,
-    sliderBreaks: manual.has('sliderbreaks')
-      ? wholeNumber(values.sliderbreaks ?? '')
-      : facts.status.sliderBreaks,
+    // A typed count that cannot be read is not taken: the source's stays.
+    misses: (manual.has('misses') ? wholeNumber(values.misses ?? '') : null) ?? facts.status.misses,
+    sliderBreaks:
+      (manual.has('sliderbreaks') ? wholeNumber(values.sliderbreaks ?? '') : null) ??
+      facts.status.sliderBreaks,
+    ...(facts.status.failed === undefined ? {} : { failed: facts.status.failed }),
   };
   const tokens = statusTokens(status);
   if (!manual.has('status')) values.status = tokens.at(-1) ?? '';
   const mods = modsOf(values.mods ?? '');
-  const result = resultOf(status.misses, status.sliderBreaks);
+  const result = resultOf(status.misses, status.sliderBreaks, status.failed === true);
   if (!manual.has('caption')) values.caption = defaultCaption(status.rank, mods, result);
   return {
     values,
     mods,
     status: manual.has('status') ? [values.status ?? ''] : tokens,
-    misses: status.misses === null ? '' : status.misses === 0 ? 'FC' : missText(status.misses),
+    misses: outcomeText(status) ?? '',
     result,
     comboLabel: comboLabel(result, values.combo, values.maxcombo),
   };
@@ -246,13 +270,15 @@ export function sceneFacts(
       topPlay: online === null ? null : online.topPlayIndex !== null,
       misses,
       sliderBreaks: play.auto ? 0 : play.sliderBreaks,
+      failed: play.failed !== null,
     },
   };
 }
 
 /** The facts of a beatmap without a play: its own tokens only (`ids` as its `.osu` gives them). */
 export function beatmapFacts(
-  difficulty: Pick<DifficultyInfo, 'artist' | 'title' | 'version' | 'creator' | 'starRating'>,
+  difficulty: Pick<DifficultyInfo, 'artist' | 'title' | 'version' | 'creator' | 'starRating'> &
+    Partial<Pick<DifficultyInfo, 'bpm'>>,
   skin: string,
   ids: Readonly<BeatmapIds> | null,
 ): ThumbnailFacts {
@@ -265,6 +291,8 @@ export function beatmapFacts(
       mapper: difficulty.creator,
       stars: typeof difficulty.starRating === 'number' ? difficulty.starRating.toFixed(2) : '',
       skin,
+      // The main BPM with no mods: there is no play to put a rate on it.
+      bpm: typeof difficulty.bpm === 'number' ? String(Math.round(difficulty.bpm)) : '',
     },
     status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
   };

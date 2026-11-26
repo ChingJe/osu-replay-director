@@ -19,12 +19,13 @@ export interface ThumbnailResult {
 
 /**
  * The result of a play with `misses` missed objects and `sliderBreaks` slider breaks; null when
- * the data tells neither. A miss counts first, and a play that has both says its slider breaks
+ * the data tells neither, and for a failed play that has no miss and no slider break. A miss counts first, and a play that has both says its slider breaks
  * on a second line. Slider breaks are the combo breaks that no missed object caused.
  */
 export function resultOf(
   misses: number | null,
   sliderBreaks: number | null,
+  failed = false,
 ): ThumbnailResult | null {
   const breaks = sliderBreaks ?? 0;
   if (misses === null && breaks === 0) return null;
@@ -32,7 +33,8 @@ export function resultOf(
     return { kind: 'miss', text: `${misses}x`, sub: breaks > 0 ? `${breaks}xSB` : null };
   }
   if (breaks > 0) return { kind: 'sb', text: `${breaks}xSB`, sub: null };
-  return { kind: 'fc', text: 'FC', sub: null };
+  // A failed play is never a full combo: it has no result to write.
+  return failed ? null : { kind: 'fc', text: 'FC', sub: null };
 }
 
 /** A whole number with a comma between the thousands: `9,288`. */
@@ -42,14 +44,19 @@ function withThousands(count: number): string {
 
 /** A combo as the label's two numbers write it: `2.4K` from a thousand on, else as it is. */
 export function shortCombo(count: number): string {
-  return count >= 1000 ? `${(count / 1000).toFixed(1)}K` : String(count);
+  return count >= 1000 ? `${(Math.round(count / 100) / 10).toFixed(1)}K` : String(count);
 }
 
-/** A number written in `value` (`1,234`, `842`); null when there is none. */
+/**
+ * The number written in `value`: `842`, `1,234`, or `1.2K` for 1200 (a K is a thousand); null
+ * when there is none.
+ */
 function countOf(value: string | undefined): number | null {
   if (value === undefined) return null;
-  const match = /\d[\d,]*/.exec(value);
-  return match === null ? null : Number(match[0].replace(/,/g, ''));
+  const match = /(\d[\d,]*(?:\.\d+)?)\s*([kK])?/.exec(value);
+  if (match === null) return null;
+  const number = Number(match[1]!.replace(/,/g, ''));
+  return Math.round(match[2] === undefined ? number : number * 1000);
 }
 
 /**

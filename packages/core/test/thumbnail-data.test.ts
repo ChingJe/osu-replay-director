@@ -158,6 +158,76 @@ describe('the result of the project’s own play', () => {
   });
 });
 
+describe('the status with slider breaks', () => {
+  const status = (misses: number | null, sliderBreaks: number | null, more = {}) => ({
+    rank: null,
+    topPlay: null,
+    misses,
+    sliderBreaks,
+    ...more,
+  });
+
+  it('says the slider breaks, not FC, for a play with no miss', () => {
+    expect(statusTokens(status(0, 1))).toEqual(['1 SLIDER BREAK']);
+    expect(statusTokens(status(0, 2))).toEqual(['2 SLIDER BREAKS']);
+    expect(statusToken(status(0, 2))).toBe('2 SLIDER BREAKS');
+    expect(statusKind('2 SLIDER BREAKS')).toBe('miss');
+    expect(statusKind('1 SLIDER BREAK')).toBe('miss');
+  });
+
+  it('keeps the misses when there are some, and FC when there is nothing', () => {
+    expect(statusTokens(status(3, 2))).toEqual(['3 MISSES']);
+    expect(statusTokens(status(0, 0))).toEqual(['FC']);
+    expect(statusTokens(status(0, null))).toEqual(['FC']);
+  });
+
+  it('reaches the badges and the thumbnail’s data', () => {
+    const facts = { values: {}, status: status(0, 2) };
+    const data = thumbnailData(facts, {});
+    expect(data.status).toEqual(['2 SLIDER BREAKS']);
+    expect(data.misses).toBe('2 SLIDER BREAKS');
+    expect(badgeText('miss', data, '')).toBe('2 SLIDER BREAKS');
+    expect(data.values.status).toBe('2 SLIDER BREAKS');
+  });
+
+  it('is never FC for a failed play without a miss or a slider break', () => {
+    const facts = { values: { grade: 'F', mods: 'HD' }, status: status(0, 0, { failed: true }) };
+    const data = thumbnailData(facts, {});
+    expect(data.result).toBeNull();
+    expect(data.status).toEqual([]);
+    expect(data.values.status).toBe('');
+    expect(data.misses).toBe('');
+    expect(data.values.caption).toBe('{HD}');
+    // With a miss or a slider break it is told as for any play.
+    expect(
+      thumbnailData({ ...facts, status: status(2, 0, { failed: true }) }, {}).result?.kind,
+    ).toBe('miss');
+    expect(
+      thumbnailData({ ...facts, status: status(0, 1, { failed: true }) }, {}).result?.kind,
+    ).toBe('sb');
+  });
+
+  it('takes the failure from the play', () => {
+    const data = sampleSceneData({ online: true, failed: true });
+    const facts = sceneFacts(
+      { ...data, play: { ...data.play, counts: { ...data.play.counts, countMiss: 0 } } },
+      'Clean',
+      NOW,
+      null,
+    );
+    expect(thumbnailData(facts, {}).result).toBeNull();
+  });
+});
+
+describe('the BPM of a beatmap alone', () => {
+  it('is the difficulty’s main BPM, rounded', () => {
+    const difficulty = { artist: 'A', title: 'T', version: 'V', creator: 'C', starRating: null };
+    expect(beatmapFacts({ ...difficulty, bpm: 174.5 }, 'Clean', null).values.bpm).toBe('175');
+    expect(beatmapFacts({ ...difficulty, bpm: null }, 'Clean', null).values.bpm).toBe('');
+    expect(beatmapFacts(difficulty, 'Clean', null).values.bpm).toBe('');
+  });
+});
+
 describe('values typed by the user', () => {
   it('drive the result like the play’s own: typed misses and slider breaks', () => {
     const facts = sceneFacts(sampleSceneData({ online: false, failed: false }), 'Clean', NOW, null);
@@ -177,8 +247,14 @@ describe('values typed by the user', () => {
       text: '1xSB',
       sub: null,
     });
-    // An unreadable typed value is not known: no result at all from it.
-    expect(typed({ misses: { kind: 'manual', value: '' } }).result).toBeNull();
+    // A typed value that cannot be read is not taken: the source's stays.
+    expect(typed({ misses: { kind: 'manual', value: '' } }).result).toEqual({
+      kind: 'fc',
+      text: 'FC',
+      sub: null,
+    });
+    expect(typed({ sliderbreaks: { kind: 'manual', value: 'many' } }).result?.kind).toBe('fc');
+    expect(typed({ misses: { kind: 'manual', value: 'lots' } }).misses).toBe('FC');
   });
 
   it('replace the caption, and its default follows what was typed', () => {
