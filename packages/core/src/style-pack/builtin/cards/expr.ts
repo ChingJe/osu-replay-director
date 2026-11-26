@@ -14,6 +14,24 @@ export function num(value: number): string {
   return rounded < 0 ? `(${text})` : text;
 }
 
+/**
+ * What a digit (or the average character of a figure with its thousands separators) takes of a
+ * line, as a share of the text's size, in the card's number font. Text cannot be measured in an
+ * expression, so a figure's width is estimated from its length.
+ */
+const FIGURE_GLYPH = 0.58;
+
+/**
+ * The size of a figure so that it stays within `width` px: `size` while it fits, smaller for a
+ * longer one (`texts`, the expressions of the texts that share the width, one after the other).
+ * A card's columns have fixed widths, but a long map or an old score gives counts and totals of
+ * more digits than they were drawn for.
+ */
+export function fitSize(size: number, width: number, ...texts: readonly string[]): string {
+  const length = texts.map((text) => `length(${text} ?? '')`).join(' + ');
+  return `min(${num(size)}, ${num(width)} / (${FIGURE_GLYPH} * max(1, ${length})))`;
+}
+
 /** The accent colour of the card (the pack's parameter). */
 export const ACCENT = 'var(--accent)';
 

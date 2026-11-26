@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { ACCENT, inkOn } from './expr.ts';
+import { ACCENT, fitSize, inkOn } from './expr.ts';
 import { cardText, gradeFrame, judgementCells, label, modChips, placed } from './parts/index.ts';
 import type { PartContext } from './parts/index.ts';
 
@@ -62,6 +62,8 @@ export function rightColumn(context: PartContext): StyleNode {
     }),
     visible,
   });
+  // The two halves of the combo line share the column's width.
+  const comboSize = fitSize(40, 370, 'play.maxCombo.text', 'beatmap.maxCombo.text');
   return placed('right', { x: 0, y: 0 }, [
     placed(
       'score-block',
@@ -81,7 +83,8 @@ export function rightColumn(context: PartContext): StyleNode {
           id: 'score',
           text: count('play.score.text', 420),
           y: 40,
-          size: 64,
+          // The column ends at the card's edge; a score of ten digits would run over it.
+          size: fitSize(64, 400, 'play.score.text'),
           weight: 900,
           colour: 'theme.text',
           font: 'numbers',
@@ -105,7 +108,7 @@ export function rightColumn(context: PartContext): StyleNode {
             cardText(context, {
               id: 'combo',
               text: count('play.maxCombo.text', 520),
-              size: 40,
+              size: comboSize,
               weight: 900,
               colour: 'theme.text',
               font: 'numbers',
@@ -113,7 +116,7 @@ export function rightColumn(context: PartContext): StyleNode {
             cardText(context, {
               id: 'combo-full',
               text: '/ {beatmap.maxCombo.text}',
-              size: 40,
+              size: comboSize,
               weight: 900,
               colour: 'theme.muted',
               font: 'numbers',

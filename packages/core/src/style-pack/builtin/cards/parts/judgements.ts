@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { RULE_COLOUR, inkOn, num } from '../expr.ts';
+import { RULE_COLOUR, fitSize, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -42,6 +42,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
     y: number,
     size: number,
     colour: string,
+    room: number,
     align: 'right' | 'left' = 'right',
   ): StyleNode =>
     cardText(context, {
@@ -50,7 +51,8 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       x: typeof x === 'number' ? num(x) : x,
       y,
       align,
-      size,
+      // A play of many judgements has counts of more digits than the cell was drawn for.
+      size: fitSize(size, room, 'item.text'),
       weight: 900,
       colour,
       font: 'numbers',
@@ -92,14 +94,14 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
           fill: KIND_COLOUR,
         },
         name(22, 6, 18, inkOn(KIND_COLOUR)),
-        count(cell - 20, 32, 36, inkOn(KIND_COLOUR)),
+        count(cell - 20, 32, 36, inkOn(KIND_COLOUR), cell - 20 - 6),
       ];
       break;
     case 'tile':
       children = [
         { type: 'rect', id: `${spec.id}-plate`, width: cell, height, fill: 'theme.surfaceSolid' },
         name(12, 6, 18, KIND_COLOUR),
-        count(cell - 12, 32, 36, 'theme.text'),
+        count(cell - 12, 32, 36, 'theme.text', cell - 12 - 6),
       ];
       break;
     case 'rules':
@@ -114,7 +116,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
         },
         // The cells after the first stand 16 px from their line.
         name('index > 0 ? 16 : 0', 0, 17, KIND_COLOUR, 500),
-        count('index > 0 ? 16 : 0', 26, 46, 'theme.text', 'left'),
+        count('index > 0 ? 16 : 0', 26, 46, 'theme.text', cell - 16 - 6, 'left'),
       ];
       break;
     case 'shadowed': {
@@ -139,7 +141,7 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
           fill: KIND_COLOUR,
         },
         name(22, 12, 17, KIND_COLOUR),
-        count(cell - 18, 32, 36, 'theme.text'),
+        count(cell - 18, 32, 36, 'theme.text', cell - 18 - 6),
       ];
       break;
     }
