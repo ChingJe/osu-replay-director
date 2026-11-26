@@ -63,6 +63,22 @@ describeWithFfmpeg('exporting a part of the video', () => {
       await page.locator('[data-segmented="export-range"] [data-value="marks"]').isDisabled(),
     ).toBe(false);
     expect(await page.textContent('[data-export-summary]')).toContain('frames');
+    // The "⋯" of the header holds the job file and nothing else, and there is no choice of
+    // style among the dialog's controls.
+    await page.click('dialog[data-dialog="export"] [data-export-more]');
+    await page.waitForSelector('.menu [role="menuitem"]');
+    expect(
+      await page.$$eval('.menu [role="menuitem"]', (items) =>
+        items.map((item) => [item.getAttribute('data-item'), item.textContent?.trim()]),
+      ),
+    ).toEqual([['save-job-file', 'Save job file…']]);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.menu', { state: 'detached' });
+    expect(
+      await page.$$eval('dialog[data-dialog="export"] [data-select]', (selects) =>
+        selects.map((select) => select.getAttribute('data-select')),
+      ),
+    ).not.toContainEqual(expect.stringMatching(/style/i));
     // The "?" beside Encoder says which is usually the fastest, and nothing is written under it.
     expect(await page.locator('[data-export-encoder-help]').count()).toBe(0);
     // The dialog is centred and settles after it opens (its summary, the notes of its rows), and

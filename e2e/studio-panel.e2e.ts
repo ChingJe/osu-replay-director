@@ -160,6 +160,44 @@ describe('the property panel', () => {
     await shot('panel-clip-drag');
   });
 
+  it('lists the Transform rows in order for an element, with no Size or Anchor for the play, a card or the background', async () => {
+    /** The labels of the Transform rows the inspector shows. */
+    const rowLabels = (): Promise<string[]> =>
+      page.$$eval('[data-studio="inspector"] .studio-row--prop .studio-row__label', (labels) =>
+        labels.map((label) => label.textContent ?? ''),
+      );
+    const timeline = await savedTimeline(page);
+    const element = timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip): clip is ElementClip => clip.kind === 'element')!;
+    await clickClip(page, element.id);
+    await waitForInspector(page);
+    await page.waitForSelector('[data-field="prop-scale"]');
+    expect(await rowLabels()).toEqual([
+      'Position',
+      'Size',
+      'Scale',
+      'Rotation',
+      'Opacity',
+      'Crop',
+      'Anchor',
+    ]);
+    for (const select of [
+      '[data-clip="playfield-1"]',
+      '[data-lane="cards"] [data-kind="scene"]',
+      '[data-clip="background-gameplay"]',
+    ]) {
+      await page.locator(select).first().click();
+      await waitForInspector(page);
+      const labels = await rowLabels();
+      expect(labels, select).not.toContain('Size');
+      expect(labels, select).not.toContain('Anchor');
+    }
+    // The play's clip is selected again, as the tests after this one expect.
+    await page.locator('[data-clip="playfield-1"]').first().click();
+    await waitForInspector(page);
+  });
+
   it('builds the second of two fields edited in one frame on the first', async () => {
     await page.evaluate(() => {
       for (const [name, value] of [

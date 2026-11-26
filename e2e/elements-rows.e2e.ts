@@ -34,6 +34,14 @@ afterAll(async () => {
 });
 
 describe('a row of the Elements tab', () => {
+  it('lists the element types that are not in the video under "Not in the video"', async () => {
+    const library = page.locator('[data-studio="library"]');
+    expect(await library.textContent()).toContain('Not in the video');
+    // The element types without a clip are rows to add; the person's own ones come first.
+    expect(await library.locator('[data-add="pp"]').count()).toBe(1);
+    expect(await library.textContent()).toContain('Your own');
+  });
+
   it('is selected by a click, which adds nothing', async () => {
     const before = await elementIds();
     expect(before).not.toContain('pp');

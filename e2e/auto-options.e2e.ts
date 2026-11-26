@@ -161,6 +161,11 @@ describe("The natural cursor's options", () => {
     expect(await page.textContent('[data-select="natural-preset"] .val')).toBe(
       'Conservative (default)',
     );
+    // The choice of a feel is called "Cursor feel" on the heading and on the control.
+    expect(await page.textContent('.natural-panel h3.section-label')).toBe('Cursor feel');
+    expect(
+      await page.getAttribute('[data-select="natural-preset"] .select__btn', 'aria-label'),
+    ).toBe('Cursor feel');
     await saveShot(page, 'auto-options-panel');
     // The advanced options, folded away at first.
     expect(await page.isVisible('[data-option="leanTime"]')).toBe(false);
