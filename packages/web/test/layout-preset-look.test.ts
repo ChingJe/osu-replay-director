@@ -681,7 +681,7 @@ describe('the parts in words', () => {
       ['Skin & gameplay look', 'Some Skin · cursor 1.2×'],
       ['Auto cursor', 'natural cursor'],
       ['Video export settings', '1920×1080 · 30 fps · built-in H264 · no blur'],
-      ['Thumbnail style', 'Bold · 1 layer shown'],
+      ['Thumbnail style', 'Arc · 1 layer shown'],
       ['YouTube title & description', 'Title and description templates'],
     ]);
     const withTracks = structuredClone(layoutPreset);
