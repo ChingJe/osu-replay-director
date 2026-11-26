@@ -40,6 +40,7 @@ the application's helper tests read, so run it (or `npm run check`) before
 
 ### Replay verification
 
+`node scripts/verify-replays.mjs <replay folder> --songs <Songs folder>`
 measures how well the engine reproduces real replays: it plays every `.osr`
 of the folder on its beatmap (found by MD5 in an osu! stable `Songs` folder)
 and compares the judgement counts, max combo and score with each replay's
@@ -47,6 +48,7 @@ header. Run it with `--help` for the options.
 
 ### Media samples
 
+`node scripts/make-media-samples.mjs` makes small synthetic media files with
 your ffmpeg (a recording in Matroska, a fragmented MP4, an HDR movie with a
 turn tag, ProRes, WebM, sound files, ...) in `media-samples` of the local data
 folder, with ffprobe's answer for each in a `manifest.json`; the tests of the

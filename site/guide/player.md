@@ -65,10 +65,17 @@ once. With the Natural cursor, **Auto options** opens its panel:
 - **Key style** is Hybrid, Single tap or Alternate. The **seed** picks one virtual player: the same
   seed always gives the same play, and **New** tries another.
 - The sliders fine-tune the movement, and **Reset all** goes back to the defaults. Each slider marks
-  where real players are and the default.
+  where real players are and the default. Changing any option makes the preset show as **Custom**,
+  with a reset back to it.
+  - **Main options**: anticipation (how far the cursor heads for an object before it appears), jump
+    arc, departure angle spread, wait activity and slider follow.
+  - **Advanced**: the share of each kind of wait, the motion at rest, jump speeds and scatter,
+    stream jitter and spacing, the lean off a slider and the limits of the anticipation.
 
-The options change how the cursor travels between presses. They never change when it presses, and
-every object stays a 300.
+The options change how the cursor travels between presses. The scatter options also move where it
+presses, always within 0.85 of the circle's radius from its centre. They never change when it
+presses, and every object stays a 300. A change works the play out again at once, off the main
+thread, and the settings are remembered.
 
 ## Next
 
