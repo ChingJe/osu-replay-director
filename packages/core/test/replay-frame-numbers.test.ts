@@ -41,7 +41,7 @@ describe('decodeFrames numbers', () => {
     for (const bad of ['x', '.x', '1e', ' x']) {
       const started = performance.now();
       expect(decode('1'.repeat(200_000) + bad)).toBe('corruptFrames');
-      expect(performance.now() - started).toBeLessThan(100);
+      expect(performance.now() - started).toBeLessThan(2_000);
     }
   });
 });

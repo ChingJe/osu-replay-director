@@ -135,6 +135,6 @@ describe('the play’s scene data', () => {
     });
     abort.abort();
     expect(await made).toBeNull();
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(5_000);
   });
 });

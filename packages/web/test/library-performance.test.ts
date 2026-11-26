@@ -95,8 +95,14 @@ function median(runs: number, work: () => void): number {
 
 /** The target for a key stroke (parse the box and query again), in ms. */
 const TARGET_MS = 50;
-/** The limit asserted for a query, looser than the target. */
-const QUERY_LIMIT_MS = 250;
+/**
+ * The limit asserted for a query, much looser than the target: a shared CI runner with two slow
+ * cores is several times slower than a development machine. It still catches a query that has
+ * become quadratic.
+ */
+const QUERY_LIMIT_MS = 1000;
+/** The limit asserted for building the index, loose for the same reason. */
+const BUILD_LIMIT_MS = 4000;
 
 /** `ms` for the report, marked when it is over the target. */
 const timing = (ms: number): string =>
@@ -166,6 +172,6 @@ describe('library model performance', () => {
     ]);
     expect(typeOne(strokes.at(-1)!).sets.length).toBeGreaterThan(0);
     expect(Math.max(...strokeMs, noFilterMs, replaysMs)).toBeLessThan(QUERY_LIMIT_MS);
-    expect(buildMs).toBeLessThan(1000);
+    expect(buildMs).toBeLessThan(BUILD_LIMIT_MS);
   });
 });

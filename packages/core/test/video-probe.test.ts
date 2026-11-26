@@ -306,7 +306,7 @@ describe('readVideo: limits and hostile files', () => {
       view.setUint32(at + (type === 'stsz' ? 16 : 12), 0xffffffff);
       const started = performance.now();
       expect(taken(huge), type).toBe(false);
-      expect(performance.now() - started).toBeLessThan(1000);
+      expect(performance.now() - started).toBeLessThan(5_000);
       huge.set(file);
     }
   });

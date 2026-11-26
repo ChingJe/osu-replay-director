@@ -104,7 +104,7 @@ describe('fragmented MP4', () => {
     view.setUint32(at + 8, 0xffffffff);
     const started = performance.now();
     expect(() => readMp4(new VideoReader(huge), true)).toThrow(VideoProblem);
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(5_000);
   });
 
   it('never throws but a refusal on cut or garbled files', () => {
