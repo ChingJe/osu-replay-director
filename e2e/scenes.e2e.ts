@@ -100,7 +100,8 @@ describe('scenes', () => {
 
   it('draws a failed play\u2019s strain graph coloured up to the fail point and grey after it', async () => {
     // The Arc results: the graph of the left column (x 80-760, fill from y 440 to 676); the play
-    // failed at 70 % of the map, so the line stands at x 556.
+    // failed at 70 % of the map, so the line stands at x 556. The graph stands where the player's
+    // best scores are not known (the best scores take its place when they are).
     const played: [number, number] = [300, 660];
     const rest: [number, number] = [650, 660];
     const marker: [number, number] = [556, 600];
@@ -109,7 +110,7 @@ describe('scenes', () => {
         picture,
         [played, rest, marker],
       ] as [string, [number, number][]]);
-    const options = { online: true, styleId: 'builtin:results.arc', preset: 'builtin:arc' };
+    const options = { online: false, styleId: 'builtin:results.arc', preset: 'builtin:arc' };
     const failed = await scene(settledShot('results', { ...options, failed: true }));
     const passed = await scene(settledShot('results', { ...options, failed: false }));
     const [left, right, line] = (await sample(failed)) as [number[], number[], number[]];
