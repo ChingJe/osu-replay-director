@@ -112,8 +112,8 @@ npm run typecheck   # type-check all packages
 npm run build       # build the renderer, the main process and the helper
 npm run site:dev    # the user manual site, with hot reload
 npm run site:build  # build the manual site (fails on broken links)
-npm run site:shots  # take the manual's pictures by driving the app on made-up data
-npm run site:publish # build the site; `-- --push` force-pushes it to gh-pages (dry run without)
+npm run site:shots  # take the manual's pictures (not versioned) on made-up data
+npm run site:publish # build the site; `-- --push` force-pushes it to gh-pages (dry run without; refuses while pictures are missing)
 npm run lint        # formatting, lint rules, layering, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
 npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)
@@ -141,13 +141,13 @@ recording and other large files.
 
 `npm run lint` runs these checks; each also has its own script:
 
-| Script                | Tool                                   | Checks                                                                                                                                             |
-| --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                             |
-| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                      |
-| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                               |
-| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source or 1,500 in tests (`file-size.config.json`)                                                                         |
-| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/web/src` and `packages/server/src` is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above |
+| Script                | Tool                                   | Checks                                                                                                                                                                                       |
+| --------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint:format` | [Prettier](https://prettier.io/)       | Formatting (`npm run format` fixes it)                                                                                                                                                       |
+| `npm run lint:code`   | [Biome](https://biomejs.dev/) (linter) | Likely bugs and the dependency direction between packages and between folders (`biome.jsonc`)                                                                                                |
+| `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
+| `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source (`packages/*/src`, `helpers/*/src`, `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests`, `e2e`); exceptions in `file-size.config.json` |
+| `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/web/src` and `packages/server/src` is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above                                           |
 
 `npm run audit:deps` (run by `npm run check`, not by `npm run lint`) asks the
 npm registry for known high or critical vulnerabilities in the dependencies
