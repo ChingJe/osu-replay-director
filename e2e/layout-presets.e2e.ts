@@ -257,7 +257,15 @@ describe('layout presets', () => {
     // Stable+ has none of its own: the thumbnail stays in the style the last preset gave.
     await page.click('[data-layout-preset="builtin:stable-plus"]');
     await page.waitForSelector('[data-layout-preset="builtin:stable-plus"][aria-pressed="true"]');
-    await thumbnailStyle('builtin:thumbnail.arcade');
+    // The saved project follows Stable+ (so the check below can fail), and its thumbnail is the
+    // arcade one still.
+    const afterStablePlus = await savedProjectWhen(
+      page,
+      (saved) => saved.project.layoutPresetId === 'builtin:stable-plus',
+    );
+    expect((afterStablePlus.project.thumbnail as { styleId: string }).styleId).toBe(
+      'builtin:thumbnail.arcade',
+    );
   });
 
   it('apply a layout preset to a project with trimmed and cut HUD clips, keeping their times', async () => {

@@ -35,7 +35,9 @@ import type { LayoutPresetParts } from './layout-preset.ts';
 import { builtinTracks } from './builtin-tracks.ts';
 import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
+import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 
 /** An element of a preset: the id of its track (kebab-case), its type and style, and its box. */
 function element(
@@ -132,7 +134,7 @@ function kebab(type: string): string {
 function setThumbnail(look: LookId): Required<LayoutPresetParts>['thumb'] {
   return {
     styleId: `builtin:thumbnail.${look}`,
-    options: { accent: 'accent' },
+    options: defaultOptions(BUILTIN_STYLES.get(`builtin:thumbnail.${look}`)!.options),
     styleHidden: false,
     layers: [],
     fields: {},

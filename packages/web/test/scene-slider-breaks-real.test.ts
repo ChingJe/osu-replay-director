@@ -1,10 +1,11 @@
 /**
- * The slider breaks the scene data and the thumbnail count, on real replays (local data) of both
- * clients: `sliderBreaksUntilFail` gives the number of slider break markers of the time line, by
- * each client's own rules (stable breaks the combo on a missed tail's tick, repeat or head, lazer's
- * tail keeps it). Only replays whose header says the combo broke are played, since the others
- * have nothing to count. The replays and beatmaps are local data; the suite is skipped without
- * them.
+ * Guards the two call sites of the slider break definition against drift: the scene data and the
+ * thumbnail count `sliderBreaksUntilFail`, while the time line marks breaks through its own scan
+ * of the events (`timelineMarkers`). On real replays (local data) of both clients the two give
+ * the same breaks, at the same moments; which missed part of a slider breaks the combo is the
+ * engine's rule of each client. Only replays whose header says the combo broke are played, since
+ * the others have nothing to count. The replays and beatmaps are local data; the suite is skipped
+ * without them.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
