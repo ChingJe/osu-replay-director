@@ -1,8 +1,7 @@
-// End-to-end check of choosing a layout preset that does not fit the project: its tracks are valid
-// on their own (the library keeps it) but, laid over the project's cards, play and background, they
-// hold more clips than a time line may have. Choosing it says so in plain words and changes
-// nothing: the time line is as it was, no history step was made and the preset is not marked as
-// the one in use.
+// End-to-end check of choosing a layout preset that holds more clips than a time line may have
+// (valid on its own: the library keeps it). The time line is never left over its limit and the
+// person is told how many clips did not fit; the whole choice is one step of the history, so one
+// undo gives the project back as it was.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sampleLayoutPreset } from '../test-support/layout-presets.ts';
@@ -10,6 +9,7 @@ import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProject } from './saved.ts';
+import { savedWhen } from './timeline-parts.ts';
 
 /** The most clips a time line may have; the preset holds this many on its own. */
 const CLIPS_AT_MOST = 2000;
@@ -56,8 +56,8 @@ function crowdedLayoutPreset() {
   return layoutPreset;
 }
 
-describe('a layout preset whose tracks do not fit the project', () => {
-  it('says why when it is chosen, and changes nothing', async () => {
+describe('a layout preset with more clips than a time line may have', () => {
+  it('applies what fits, says what was left out, and is undone in one step', async () => {
     const before = (await savedProject(page)).project.timeline;
     const stored = await invoke(page, 'layoutPresets.save', {
       id: null,
@@ -67,16 +67,19 @@ describe('a layout preset whose tracks do not fit the project', () => {
     const choice = `[data-layout-preset="layoutPreset:${stored.id}"]`;
     await page.waitForSelector(choice);
     await page.click(choice);
-    const notice = page.locator('.toast--error .msg');
-    await notice.first().waitFor();
-    expect(await notice.first().innerText()).toBe(
-      'The layout preset could not be applied: the time line would have too many tracks or clips.',
+    await page.waitForSelector(`${choice}[aria-pressed="true"]`);
+    const toast = page.locator('.toast[data-kind="warning"] .msg');
+    await toast.first().waitFor();
+    expect(await toast.first().innerText()).toMatch(
+      /^Applied Too many clips .*\d+ clips were left out: the time line has no room for them$/,
     );
-    // The time line is the one it was, the choice is not marked, and there is nothing to undo.
-    expect((await savedProject(page)).project.timeline).toEqual(before);
-    expect(await page.getAttribute(choice, 'aria-pressed')).not.toBe('true');
+    const clipCount = (timeline: typeof before): number =>
+      [...timeline.video, ...timeline.audio].reduce((sum, track) => sum + track.clips.length, 0);
+    const applied = (await savedProject(page)).project.timeline;
+    expect(clipCount(applied)).toBeLessThanOrEqual(CLIPS_AT_MOST);
+    // One undo, and the project is as it was.
     await page.keyboard.press('Control+KeyZ');
-    await page.waitForSelector('.toast:has-text("Nothing to undo")');
+    await savedWhen(page, (timeline) => timeline.video.length === before.video.length);
     expect((await savedProject(page)).project.timeline).toEqual(before);
     expect(launched.consoleErrors).toEqual([]);
   });
