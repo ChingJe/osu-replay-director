@@ -66,14 +66,14 @@ describeWithFfmpeg('exporting a part of the video', () => {
     // The "⋯" of the header holds the job file and nothing else, and there is no choice of
     // style among the dialog's controls.
     await page.click('dialog[data-dialog="export"] [data-export-more]');
-    await page.waitForSelector('.menu [role="menuitem"]');
+    await page.waitForSelector('.menu[role="menu"]');
     expect(
-      await page.$$eval('.menu [role="menuitem"]', (items) =>
+      await page.$$eval('.menu[role="menu"] [role="menuitem"]', (items) =>
         items.map((item) => [item.getAttribute('data-item'), item.textContent?.trim()]),
       ),
     ).toEqual([['save-job-file', 'Save job file…']]);
     await page.keyboard.press('Escape');
-    await page.waitForSelector('.menu', { state: 'detached' });
+    await page.waitForSelector('.menu[role="menu"]', { state: 'detached' });
     expect(
       await page.$$eval('dialog[data-dialog="export"] [data-select]', (selects) =>
         selects.map((select) => select.getAttribute('data-select')),
