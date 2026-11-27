@@ -138,6 +138,19 @@ describe('status and setup', () => {
     await expect(client.beatmap(MD5)).rejects.toMatchObject({ code: 'API_NOT_CONFIGURED' });
     expect(website.apiRequests()).toHaveLength(1);
   });
+
+  it('can be disconnected again, and connected again with a new token', async () => {
+    const { client, website, store } = connected();
+    await client.beatmap(MD5);
+    expect(website.tokens).toBe(1);
+    await client.disconnect();
+    expect(await client.disconnect()).toMatchObject({ state: 'notConfigured', clientId: null });
+    expect(store.stored).toBeNull();
+    await client.connect({ clientId: CLIENT_ID, clientSecret: SECRET });
+    // The token of before was dropped: connecting asked for another one.
+    expect(website.tokens).toBe(2);
+    expect(await client.beatmap(MD5)).not.toBeNull();
+  });
 });
 
 describe('tokens', () => {

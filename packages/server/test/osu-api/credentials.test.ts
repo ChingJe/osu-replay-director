@@ -52,6 +52,8 @@ describe('EncryptedFileCredentialStore', () => {
 
     await store.clear();
     expect(await store.load()).toBeNull();
+    // The file itself is gone, and clearing again is harmless.
+    await expect(stat(file)).rejects.toMatchObject({ code: 'ENOENT' });
     await store.clear();
   });
 
