@@ -77,3 +77,90 @@ describe('a measured gain known before a join', () => {
     expect(loudestMs(heard.subarray(480, 960))).toBeLessThan(settled + 1);
   });
 });
+
+/** The 1 ms RMS levels of `samples`, in dB. */
+function millisecondLevels(samples: Float32Array): number[] {
+  const block = PREVIEW_RATE / 1000;
+  const levels: number[] = [];
+  for (let s = 0; s + block <= samples.length; s += block) {
+    let energy = 0;
+    for (let k = 0; k < block; k++) energy += samples[s + k]! ** 2;
+    levels.push(10 * Math.log10(energy / block + 1e-12));
+  }
+  return levels;
+}
+
+/**
+ * The join of a project at gain `to` after one at gain `from` (an 18 dB step known before the
+ * join), and then another edit (a project with the same gain as the second) that arrives `at`
+ * frames into the 480 frames of the crossing, by a splice or a seek. What is heard from before
+ * the join to well after the edit.
+ */
+function editInCrossing(
+  from: number,
+  to: number,
+  mode: 'splice' | 'seek',
+  at: number,
+): { heard: Float32Array; before: Float32Array } {
+  const stream = new PreviewStream();
+  stream.setNormalization(from, true, 1, true);
+  stream.setPlaying(true);
+  const rmsOf = (gain: number): number => 0.1 / gain;
+  const push = (mix: number, video: number, gain: number, how: 'splice' | 'append' | 'seek') =>
+    stream.push({
+      gen: 1,
+      mix,
+      video,
+      left: noise(PREVIEW_RATE, rmsOf(gain), mix * 2),
+      right: noise(PREVIEW_RATE, rmsOf(gain), mix * 2 + 1),
+      mode: how,
+    });
+  push(1, 0, from, 'append');
+  const left = new Float32Array(128);
+  const right = new Float32Array(128);
+  const heard: number[] = [];
+  const read = (frames: number): void => {
+    for (let done = 0; done < frames;) {
+      const count = Math.min(128, frames - done);
+      stream.read(left, right, count);
+      heard.push(...left.subarray(0, count));
+      done += count;
+    }
+  };
+  read(30_000 - 480);
+  stream.setNormalization(to, true, 2, true);
+  push(2, 30_000, to, 'splice');
+  read(480 + at);
+  stream.setNormalization(to, true, 3, true);
+  if (mode === 'splice') push(3, 30_000 + at + 100, to, 'splice');
+  else push(3, 200_000, to, 'seek');
+  read(4000);
+  const all = Float32Array.from(heard);
+  return { heard: all.subarray(30_000 - 480), before: all.subarray(30_000 - 4800, 30_000 - 480) };
+}
+
+describe('an edit that arrives while a crossing is being played', () => {
+  const high = 4;
+  const low = high / 10 ** (18 / 20);
+  for (const [name, from, to] of [
+    ['louder mix', high, low],
+    ['quieter mix', low, high],
+  ] as const) {
+    for (const mode of ['splice', 'seek'] as const) {
+      for (const at of [0, 100, 240, 450]) {
+        it(`keeps both sides at their own gain: ${name}, a ${mode} ${at} frames in`, () => {
+          const { heard, before } = editInCrossing(from, to, mode, at);
+          const levels = millisecondLevels(heard);
+          const settled = Math.max(...millisecondLevels(before));
+          expect(Math.max(...levels)).toBeLessThan(settled + 1);
+          if (mode === 'splice') {
+            // No step in the envelope: neighbouring milliseconds stay within noise of each other.
+            for (let k = 1; k < levels.length; k++) {
+              expect(Math.abs(levels[k]! - levels[k - 1]!), `ms ${k}`).toBeLessThan(5);
+            }
+          }
+        });
+      }
+    }
+  }
+});

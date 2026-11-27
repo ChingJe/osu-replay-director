@@ -118,14 +118,22 @@ interface Fade {
   readonly length: number;
   /** The project whose sound it is. */
   readonly mix: number;
-  /** The gain the old sound is at while they cross; null until the join of `mix` fixes it (the output's gain is used until then). */
+  /**
+   * The gain the old sound is at while they cross, null until the join of `mix` fixes it (the
+   * output's gain is used until then); it goes on to the target the output's gain was ramping to
+   * at the join, at the same step, so that a ramp in progress is not frozen.
+   */
   oldNorm: number | null;
+  oldTarget: number;
+  oldStep: number;
 }
 
 export class PreviewStream {
   private readonly fadeLeft = new Float32Array(SEAM_FRAMES);
   private readonly fadeRight = new Float32Array(SEAM_FRAMES);
   private fade: Fade | null = null;
+  /** The project whose crossing was folded into the ring before its join: its join gives the new gain at once. */
+  private crossedMix: number | null = null;
   private readonly left: Float32Array;
   private readonly right: Float32Array;
   private readonly capacity: number;
@@ -283,23 +291,9 @@ export class PreviewStream {
     crossing = false,
   ): void {
     const audible = this.playing || this.gain > 0;
-    const ceiling = this.levelCeiling(mix, before);
-    let gain: number;
-    let bound = false;
-    if (entry === null) {
-      // No gain was told for this sound: the output stays where it is, or lower for its level.
-      gain = Math.min(this.normTarget, ceiling);
-      if (gain >= this.normTarget) return;
-      bound = true;
-    } else if (entry.measured) {
-      gain = entry.gain;
-    } else {
-      // While nothing is heard the gain is taken as told, but not above the ceiling: an edit made
-      // while paused must not start to play at the gain of the sound it replaced.
-      const others = audible ? Math.min(entry.gain, this.norm, this.normTarget) : entry.gain;
-      gain = Math.min(others, ceiling);
-      bound = ceiling < others;
-    }
+    const choice = this.chooseGain(entry, mix, before);
+    if (choice === null) return;
+    const { gain, bound } = choice;
     // While the new sound crosses with the old one, each has its own gain: the new sound takes its
     // gain at once and the old one keeps the one it had (`read` applies them to the sides).
     // Ramping over the crossing would multiply the new sound by the old gain (or the old sound by
@@ -310,10 +304,34 @@ export class PreviewStream {
       this.normStep = 0;
       return;
     }
-    // A sound much louder than the one it replaces is brought down within the first quarter of
-    // its join, while its own sound is still coming in: over the whole join the product of the
-    // rising sound and the gain on its way down would be a bump of its own.
+    // A sound much louder than the one it replaces that does not cross with it (a seek) is brought
+    // down within the first quarter of its join, while its own sound is still coming in: over the
+    // whole join the product of the rising sound and the gain on its way down would be a bump of
+    // its own. (A crossing, above, gives the new sound its gain at once.)
     this.rampOrSet(gain, bound ? Math.max(1, Math.round(frames / 4)) : frames);
+  }
+
+  /**
+   * The gain `take` gives the sound of `mix` (and whether the ceiling bound it); null when the
+   * output stays where it is. It changes nothing.
+   */
+  private chooseGain(
+    entry: { gain: number; measured: boolean } | null,
+    mix: number,
+    before: number | null,
+  ): { gain: number; bound: boolean } | null {
+    const audible = this.playing || this.gain > 0;
+    const ceiling = this.levelCeiling(mix, before);
+    if (entry === null) {
+      // No gain was told for this sound: the output stays where it is, or lower for its level.
+      const gain = Math.min(this.normTarget, ceiling);
+      return gain >= this.normTarget ? null : { gain, bound: true };
+    }
+    if (entry.measured) return { gain: entry.gain, bound: false };
+    // While nothing is heard the gain is taken as told, but not above the ceiling: an edit made
+    // while paused must not start to play at the gain of the sound it replaced.
+    const others = audible ? Math.min(entry.gain, this.norm, this.normTarget) : entry.gain;
+    return { gain: Math.min(others, ceiling), bound: ceiling < others };
   }
 
   /** The output goes to `gain` over `frames`, or at once while nothing is heard. */
@@ -332,12 +350,19 @@ export class PreviewStream {
     const before = this.heardMix;
     this.heardMix = mix;
     const fade = this.fade;
-    const crossing =
+    const inFade =
       fade !== null &&
       fade.mix === mix &&
       this.readIndex >= fade.start &&
       this.readIndex < fade.start + fade.length;
-    if (crossing) fade.oldNorm = this.norm;
+    if (inFade) {
+      fade.oldNorm = this.norm;
+      fade.oldTarget = this.normTarget;
+      fade.oldStep = this.normStep;
+    }
+    // A crossing already folded into the ring (see `foldFade`) has the gains baked in as well.
+    const crossing = inFade || this.crossedMix === mix;
+    this.crossedMix = null;
     this.take(this.gains.get(mix) ?? null, mix, before, SEAM_FRAMES, crossing);
   }
 
@@ -352,6 +377,11 @@ export class PreviewStream {
   private rampTo(gain: number, frames: number = NORM_RAMP_FRAMES): void {
     this.normTarget = gain;
     this.normStep = (gain - this.norm) / frames;
+  }
+
+  /** Whether the output is in a crossing whose old sound has a gain of its own (the join has begun). */
+  get crossing(): boolean {
+    return this.fade !== null && this.fade.oldNorm !== null;
   }
 
   /** The normalisation gain the output is at now. */
@@ -431,16 +461,31 @@ export class PreviewStream {
     return index % this.capacity;
   }
 
-  /** Adds the new sound of a crossing to the ring (the gains of both sides are one from here on). */
+  /**
+   * Adds the new sound of a crossing to the ring, for what of it is not played yet. Each side is
+   * multiplied by its own gain as it is added (the old side's is the one the join fixed, or the
+   * output's now before the join; the new side's is the one the join gives or is going to give)
+   * and the sum is divided by the new gain, which `read` multiplies by again. So the old part
+   * that is still fading out does not jump to the new gain when a newer edit arrives.
+   */
   private foldFade(): void {
     const fade = this.fade;
     this.fade = null;
     if (fade === null) return;
+    // The gains of the two sides as the join gives them (before the join: as it is going to).
+    const joined = fade.oldNorm !== null;
+    const oldGain = fade.oldNorm ?? this.norm;
+    const newGain = joined
+      ? this.norm
+      : (this.chooseGain(this.gains.get(fade.mix) ?? null, fade.mix, this.heardMix)?.gain ??
+        this.norm);
+    if (!joined) this.crossedMix = fade.mix;
+    const old = newGain > 1e-6 ? oldGain / newGain : 1;
     for (let k = Math.max(0, this.readIndex - fade.start); k < fade.length; k++) {
       if (fade.start + k >= this.writeIndex) break;
       const slot = this.slot(fade.start + k);
-      this.left[slot] = this.left[slot]! + this.fadeLeft[k]!;
-      this.right[slot] = this.right[slot]! + this.fadeRight[k]!;
+      this.left[slot] = this.left[slot]! * old + this.fadeLeft[k]!;
+      this.right[slot] = this.right[slot]! * old + this.fadeRight[k]!;
     }
   }
 
@@ -561,7 +606,14 @@ export class PreviewStream {
         this.fadeLeft[k] = chunk.left[skip + k]! * now;
         this.fadeRight[k] = chunk.right[skip + k]! * now;
       }
-      this.fade = { start: cross.start, length: cross.length, mix: chunk.mix, oldNorm: null };
+      this.fade = {
+        start: cross.start,
+        length: cross.length,
+        mix: chunk.mix,
+        oldNorm: null,
+        oldTarget: 1,
+        oldStep: 0,
+      };
       skip += cross.length;
     }
     const first = cross === null ? this.writeIndex : cross.start;
@@ -639,7 +691,18 @@ export class PreviewStream {
       const fade = this.fade;
       if (fade !== null && at >= fade.start) {
         if (at < fade.start + fade.length) {
-          const old = fade.oldNorm ?? this.norm;
+          let old = this.norm;
+          if (fade.oldNorm !== null) {
+            if (fade.oldNorm !== fade.oldTarget) {
+              fade.oldNorm += fade.oldStep;
+              if (
+                fade.oldStep > 0 ? fade.oldNorm >= fade.oldTarget : fade.oldNorm <= fade.oldTarget
+              ) {
+                fade.oldNorm = fade.oldTarget;
+              }
+            }
+            old = fade.oldNorm;
+          }
           l = l * old + this.fadeLeft[at - fade.start]! * this.norm;
           r = r * old + this.fadeRight[at - fade.start]! * this.norm;
           if (at + 1 === fade.start + fade.length) this.fade = null;
@@ -665,6 +728,7 @@ export class PreviewStream {
     this.writeIndex = 0;
     this.labels = [];
     this.fade = null;
+    this.crossedMix = null;
     this.gain = 0;
     this.starving = false;
     this.finished = false;
