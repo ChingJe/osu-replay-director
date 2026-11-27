@@ -45,6 +45,8 @@ const LEVEL_FRAMES = 9600;
 const LEVEL_MIN_FRAMES = 1920;
 /** The mean square under which a stretch is taken for silence (-80 dBFS): its level says nothing. */
 const LEVEL_FLOOR = 1e-8;
+/** The most a level ratio lowers a gain by, 40 dB: a ratio is an estimate, and a silent preview until a measure is worse. */
+const LEVEL_MAX_RATIO = 100;
 
 /**
  * Where the output limiter starts to turn the sound down while the mix is normalised: -1 dBFS,
@@ -198,11 +200,30 @@ export class PreviewStream {
    */
   private evict(map: Map<number, unknown>, limit: number): void {
     if (map.size <= limit) return;
-    const needed = new Set<number | null>([this.heardMix, ...this.labels.map((l) => l.mix)]);
+    const needed = this.neededMixes();
     for (const key of map.keys()) {
       if (map.size <= limit) return;
       if (!needed.has(key)) map.delete(key);
     }
+  }
+
+  /**
+   * The projects whose entries must stay: the one heard, those written and not played, the
+   * ancestors on the level chains of those, and the project a chain ends at with a measured gain.
+   */
+  private neededMixes(): Set<number | null> {
+    const needed = new Set<number | null>([this.heardMix, ...this.labels.map((l) => l.mix)]);
+    for (const mix of [...needed]) {
+      let at = mix;
+      for (let step = 0; step < LEVELS_KEPT && at !== null; step++) {
+        const link = this.levels.get(at);
+        if (link === undefined) break;
+        at = link.parent;
+        needed.add(at);
+        if (this.gains.get(at)?.measured === true) break;
+      }
+    }
+    return needed;
   }
 
   /**
@@ -221,8 +242,8 @@ export class PreviewStream {
       ratio *= link.ratio;
       at = link.parent;
       const known = this.gains.get(at);
-      if (known?.measured === true) return known.gain / ratio;
-      if (at === before) return this.normTarget / ratio;
+      if (known?.measured === true) return known.gain / Math.min(ratio, LEVEL_MAX_RATIO);
+      if (at === before) return this.normTarget / Math.min(ratio, LEVEL_MAX_RATIO);
     }
     return Number.POSITIVE_INFINITY;
   }
@@ -244,22 +265,27 @@ export class PreviewStream {
     frames: number,
   ): void {
     const audible = this.playing || this.gain > 0;
+    const ceiling = this.levelCeiling(mix, before);
     let gain: number;
+    let bound = false;
     if (entry === null) {
       // No gain was told for this sound: the output stays where it is, or lower for its level.
-      if (!audible) return;
-      gain = Math.min(this.normTarget, this.levelCeiling(mix, before));
+      gain = Math.min(this.normTarget, ceiling);
       if (gain >= this.normTarget) return;
-    } else if (entry.measured || !audible) {
+      bound = true;
+    } else if (entry.measured) {
       gain = entry.gain;
     } else {
-      gain = Math.min(entry.gain, this.norm, this.normTarget, this.levelCeiling(mix, before));
+      // While nothing is heard the gain is taken as told, but not above the ceiling: an edit made
+      // while paused must not start to play at the gain of the sound it replaced.
+      const others = audible ? Math.min(entry.gain, this.norm, this.normTarget) : entry.gain;
+      gain = Math.min(others, ceiling);
+      bound = ceiling < others;
     }
     // A sound much louder than the one it replaces is brought down within the first quarter of
     // its join, while its own sound is still coming in: over the whole join the product of the
     // rising sound and the gain on its way down would be a bump of its own.
-    const lowering = entry?.measured !== true && gain < this.normTarget / 2;
-    this.rampOrSet(gain, lowering ? Math.max(1, Math.round(frames / 4)) : frames);
+    this.rampOrSet(gain, bound ? Math.max(1, Math.round(frames / 4)) : frames);
   }
 
   /** The output goes to `gain` over `frames`, or at once while nothing is heard. */
@@ -401,7 +427,10 @@ export class PreviewStream {
    * Notes how loud the sound of `chunk`'s project is next to the sound it replaces, over the
    * frames from `start` that both hold: the old sound is the raw mix (the gains are applied as it
    * is read), so the ratio of the two is the ratio of the mixes. Nothing is noted when they are of
-   * one project, the stretch is short, or either is silent.
+   * one project, the stretch is short, or either is silent. The ratio is an estimate from at most
+   * 200 ms at the splice, used for the whole mix: an edit that changes only a later part of the
+   * sound gives a ratio near 1 and no ceiling. The measure of the mix corrects it, and the
+   * ceiling only ever lowers a gain.
    */
   private noteLevel(chunk: Chunk, start: number, skip: number, frames: number): void {
     const old = this.labelAt(start);
@@ -415,9 +444,15 @@ export class PreviewStream {
       was += this.left[slot]! ** 2 + this.right[slot]! ** 2;
       now += chunk.left[skip + k]! ** 2 + chunk.right[skip + k]! ** 2;
     }
-    if (was / (2 * count) < LEVEL_FLOOR || now / (2 * count) < LEVEL_FLOOR) return;
+    // Written so that NaN counts as unusable too.
+    if (!(was / (2 * count) >= LEVEL_FLOOR) || !(now / (2 * count) >= LEVEL_FLOOR)) return;
+    const ratio = Math.sqrt(now / was);
+    if (!Number.isFinite(ratio)) return;
     this.levels.delete(chunk.mix);
-    this.levels.set(chunk.mix, { parent: old.mix, ratio: Math.sqrt(now / was) });
+    this.levels.set(chunk.mix, {
+      parent: old.mix,
+      ratio: Math.min(LEVEL_MAX_RATIO, Math.max(1 / LEVEL_MAX_RATIO, ratio)),
+    });
     this.evict(this.levels, LEVELS_KEPT);
   }
 

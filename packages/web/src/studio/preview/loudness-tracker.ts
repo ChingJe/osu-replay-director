@@ -289,12 +289,13 @@ export class LoudnessTracker {
    * It does not change with `analyze`, `stop` or a failure: the project is the same.
    */
   mixOf(project: { timeline: unknown; offline: ReadonlySet<string> }): number {
-    const offline = JSON.stringify([...project.offline]);
+    return this.numberOf(project.timeline, JSON.stringify([...project.offline]));
+  }
+
+  private numberOf(timeline: unknown, offline: string): number {
     const last = this.numbered;
-    if (last !== null && last.timeline === project.timeline && last.offline === offline) {
-      return last.mix;
-    }
-    this.numbered = { timeline: project.timeline, offline, mix: ++this.mixes };
+    if (last !== null && last.timeline === timeline && last.offline === offline) return last.mix;
+    this.numbered = { timeline, offline, mix: ++this.mixes };
     return this.mixes;
   }
 
@@ -303,8 +304,8 @@ export class LoudnessTracker {
    * that is returned is the latest, until another is taken.
    */
   claim(project: { timeline: unknown; offline: ReadonlySet<string> }): Claim | null {
-    const mix = this.mixOf(project);
     const offline = JSON.stringify([...project.offline]);
+    const mix = this.numberOf(project.timeline, offline);
     const last = this.latest;
     if (last !== null && sameProject(last, project)) {
       this.targetChanged();

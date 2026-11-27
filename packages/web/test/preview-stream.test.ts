@@ -525,6 +525,53 @@ describe('PreviewStream', () => {
       expect(tail(play(stream, 6000))).toBeGreaterThan(0.7);
     });
 
+    it('is held at the level of the sound it replaces when it was edited while paused', () => {
+      const stream = quiet();
+      stream.setPlaying(false);
+      play(stream, SEAM_FRAMES * 2);
+      // The edit is of the sound at the playhead, and its gain (the old one) is told while nothing is heard.
+      splice(stream, 2, 0, 0.3);
+      // The output reads on while paused: the sound of the edit is the one at the playhead.
+      play(stream, 100);
+      stream.setNormalization(16, true, 2, false);
+      stream.setPlaying(true);
+      const heard = play(stream, 12_000);
+      expect(level(heard)).toBeLessThan(0.55);
+      expect(tail(heard)).toBeCloseTo(0.32, 1);
+    });
+
+    it('is not made of a level that is not a number, and lowers a gain by 40 dB at most', () => {
+      const stream = quiet();
+      const bad = sine(0, 20_000, 440, 0.3);
+      bad[100] = Number.NaN;
+      const video = (stream.video ?? 0) + 2000;
+      stream.push(chunk(video, bad, 'splice', 2, 2));
+      stream.setNormalization(16, true, 2, false);
+      const heard = play(stream, 12_000);
+      expect(Number.isFinite(tail(heard))).toBe(true);
+      // A near silent old sound under a loud edit: 0.001 to 0.5 is 500 times, the gain is lowered by 100 at most.
+      const faint = new PreviewStream();
+      faint.push(chunk(1000, sine(1000, 40_000, 440, 0.001), 'append', 1));
+      faint.setNormalization(16, true, 1, true);
+      faint.setPlaying(true);
+      play(faint, SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100);
+      splice(faint, 2, 2000, 0.5);
+      faint.setNormalization(16, true, 2, false);
+      // 0.5 × 16 / 100 = 0.08, not the 0.016 of the whole ratio.
+      expect(tail(play(faint, 12_000))).toBeCloseTo(0.08, 1);
+    });
+
+    it('keeps the entries a level chain of a needed project leads to', () => {
+      const stream = quiet();
+      splice(stream, 2, 2000, 0.1);
+      splice(stream, 3, 3500, 0.3);
+      // Until the sound of the project 3 is heard and the project 2's is gone.
+      play(stream, 9000);
+      for (let mix = 10; mix < 60; mix++) stream.setNormalization(1, true, mix, true);
+      const kept = (stream as unknown as { gains: Map<number, unknown> }).gains;
+      expect(kept.has(1)).toBe(true);
+    });
+
     it('keeps the gain of a project whose sound is written, though many others were told since', () => {
       const stream = quiet();
       splice(stream, 2, 2000, 0.02);
