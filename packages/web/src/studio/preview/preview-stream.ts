@@ -108,7 +108,24 @@ function crossing(k: number, length: number, power: boolean): [number, number] {
   return power ? [Math.cos((u * Math.PI) / 2), Math.sin((u * Math.PI) / 2)] : [1 - u, u];
 }
 
+/**
+ * The new sound of a crossing, kept apart from the old sound (which stays in the ring, already
+ * faded out), so that each side is multiplied by its own normalisation gain while they cross.
+ */
+interface Fade {
+  /** The stream index of its first frame, and its length. */
+  readonly start: number;
+  readonly length: number;
+  /** The project whose sound it is. */
+  readonly mix: number;
+  /** The gain the old sound is at while they cross; null until the join of `mix` fixes it (the output's gain is used until then). */
+  oldNorm: number | null;
+}
+
 export class PreviewStream {
+  private readonly fadeLeft = new Float32Array(SEAM_FRAMES);
+  private readonly fadeRight = new Float32Array(SEAM_FRAMES);
+  private fade: Fade | null = null;
   private readonly left: Float32Array;
   private readonly right: Float32Array;
   private readonly capacity: number;
@@ -263,6 +280,7 @@ export class PreviewStream {
     mix: number,
     before: number | null,
     frames: number,
+    crossing = false,
   ): void {
     const audible = this.playing || this.gain > 0;
     const ceiling = this.levelCeiling(mix, before);
@@ -281,6 +299,16 @@ export class PreviewStream {
       const others = audible ? Math.min(entry.gain, this.norm, this.normTarget) : entry.gain;
       gain = Math.min(others, ceiling);
       bound = ceiling < others;
+    }
+    // While the new sound crosses with the old one, each has its own gain: the new sound takes its
+    // gain at once and the old one keeps the one it had (`read` applies them to the sides).
+    // Ramping over the crossing would multiply the new sound by the old gain (or the old sound by
+    // the new one) where both are loud, a bump of several dB.
+    if (crossing && audible) {
+      this.norm = gain;
+      this.normTarget = gain;
+      this.normStep = 0;
+      return;
     }
     // A sound much louder than the one it replaces is brought down within the first quarter of
     // its join, while its own sound is still coming in: over the whole join the product of the
@@ -303,7 +331,14 @@ export class PreviewStream {
   private joinMix(mix: number): void {
     const before = this.heardMix;
     this.heardMix = mix;
-    this.take(this.gains.get(mix) ?? null, mix, before, SEAM_FRAMES);
+    const fade = this.fade;
+    const crossing =
+      fade !== null &&
+      fade.mix === mix &&
+      this.readIndex >= fade.start &&
+      this.readIndex < fade.start + fade.length;
+    if (crossing) fade.oldNorm = this.norm;
+    this.take(this.gains.get(mix) ?? null, mix, before, SEAM_FRAMES, crossing);
   }
 
   /** The first label after `index` whose sound is of another project than `mix`. */
@@ -396,6 +431,19 @@ export class PreviewStream {
     return index % this.capacity;
   }
 
+  /** Adds the new sound of a crossing to the ring (the gains of both sides are one from here on). */
+  private foldFade(): void {
+    const fade = this.fade;
+    this.fade = null;
+    if (fade === null) return;
+    for (let k = Math.max(0, this.readIndex - fade.start); k < fade.length; k++) {
+      if (fade.start + k >= this.writeIndex) break;
+      const slot = this.slot(fade.start + k);
+      this.left[slot] = this.left[slot]! + this.fadeLeft[k]!;
+      this.right[slot] = this.right[slot]! + this.fadeRight[k]!;
+    }
+  }
+
   /** Drops what is written from `index` on (never what was read). */
   private truncate(index: number): void {
     this.writeIndex = Math.max(this.readIndex, Math.min(this.writeIndex, index));
@@ -461,6 +509,7 @@ export class PreviewStream {
     const frames = Math.min(chunk.left.length, chunk.right.length);
     if (frames === 0) return;
     this.finished = false;
+    if (chunk.mode !== 'append') this.foldFade();
     // The chunk's first `skip` frames are not used (the read position is past them already).
     let skip = 0;
     let rampIn = 0;
@@ -507,9 +556,12 @@ export class PreviewStream {
       for (let k = 0; k < cross.length; k++) {
         const [old, now] = crossing(k, cross.length, cross.power);
         const slot = this.slot(cross.start + k);
-        this.left[slot] = this.left[slot]! * old + chunk.left[skip + k]! * now;
-        this.right[slot] = this.right[slot]! * old + chunk.right[skip + k]! * now;
+        this.left[slot] = this.left[slot]! * old;
+        this.right[slot] = this.right[slot]! * old;
+        this.fadeLeft[k] = chunk.left[skip + k]! * now;
+        this.fadeRight[k] = chunk.right[skip + k]! * now;
       }
+      this.fade = { start: cross.start, length: cross.length, mix: chunk.mix, oldNorm: null };
       skip += cross.length;
     }
     const first = cross === null ? this.writeIndex : cross.start;
@@ -580,9 +632,26 @@ export class PreviewStream {
           this.norm = this.normTarget;
         }
       }
-      const slot = this.slot(this.readIndex++);
-      left[i] = limit(this.left[slot]! * this.gain * this.norm, this.normalizing);
-      right[i] = limit(this.right[slot]! * this.gain * this.norm, this.normalizing);
+      const at = this.readIndex++;
+      const slot = this.slot(at);
+      let l = this.left[slot]!;
+      let r = this.right[slot]!;
+      const fade = this.fade;
+      if (fade !== null && at >= fade.start) {
+        if (at < fade.start + fade.length) {
+          const old = fade.oldNorm ?? this.norm;
+          l = l * old + this.fadeLeft[at - fade.start]! * this.norm;
+          r = r * old + this.fadeRight[at - fade.start]! * this.norm;
+          if (at + 1 === fade.start + fade.length) this.fade = null;
+          left[i] = limit(l * this.gain, this.normalizing);
+          right[i] = limit(r * this.gain, this.normalizing);
+          played++;
+          continue;
+        }
+        this.fade = null;
+      }
+      left[i] = limit(l * this.gain * this.norm, this.normalizing);
+      right[i] = limit(r * this.gain * this.norm, this.normalizing);
       played++;
     }
     this.starving = starved;
@@ -595,6 +664,7 @@ export class PreviewStream {
     this.readIndex = 0;
     this.writeIndex = 0;
     this.labels = [];
+    this.fade = null;
     this.gain = 0;
     this.starving = false;
     this.finished = false;
