@@ -43,7 +43,9 @@ async function main() {
   }
   if (verdict === 'offline') {
     if (REQUIRE_AUDIT) {
-      console.error(`${lines.join('\n')}\nThe audit is required and the registry could not be reached.`);
+      console.error(
+        `${lines.join('\n')}\nThe audit is required and the registry could not be reached.`,
+      );
       return 1;
     }
     console.warn(`${lines.join('\n')}\nSkipped the audit: the registry could not be reached.`);
