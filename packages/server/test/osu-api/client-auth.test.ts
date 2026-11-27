@@ -149,7 +149,8 @@ describe('status and setup', () => {
     await client.connect({ clientId: CLIENT_ID, clientSecret: SECRET });
     // Connecting again works: it asks for a token and the next request carries that one.
     expect(website.tokens).toBe(2);
-    expect(await client.beatmap(MD5)).not.toBeNull();
+    // A beatmap not in the cache, so that the website is asked.
+    expect(await client.beatmap(md5(7))).not.toBeNull();
     expect(website.sent.at(-1)?.headers.Authorization).toBe(`Bearer ${TOKEN}-2`);
   });
 });
