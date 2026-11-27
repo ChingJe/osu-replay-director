@@ -88,11 +88,60 @@ export interface TapLevels {
   readonly sampleRate: number;
   /** The audio context's time of the first block, s. */
   readonly startTime: number;
+  /** The context frame of the first block (`startTime` in frames). */
+  readonly startFrame: number;
   /** How many holes the stream had (blocks that did not follow each other). */
   readonly gaps: number;
   readonly rms: readonly number[];
   readonly peak: readonly number[];
+  /** The gain the stream applied, wherever it changed: the context frame of the block and the gain at its end. */
+  readonly gains?: readonly (readonly [number, number])[];
 }
+
+/** A stretch in which the applied gain was on the move. */
+export interface GainRun {
+  /** The context frame of its first block, and the gain it reached by the last. */
+  readonly frame: number;
+  readonly from: number;
+  readonly to: number;
+  /** Frames from the first block to the last. */
+  readonly frames: number;
+}
+
+/**
+ * The runs of changes in a list of `[frame, gain]` entries made where the gain changed (the first entry is the gain to begin with, not a change): blocks of
+ * a ramp follow each other within `MAX_BLOCK_GAP` frames, and a change after a longer stretch of
+ * the same gain starts another run. `from` is the gain before the run's first block.
+ */
+export function gainRuns(gains: readonly (readonly [number, number])[]): GainRun[] {
+  const runs: GainRun[] = [];
+  let open: { frame: number; from: number; last: number; lastFrame: number } | null = null;
+  let before = gains[0]?.[1] ?? 1;
+  const close = (): void => {
+    if (open === null) return;
+    runs.push({
+      frame: open.frame,
+      from: open.from,
+      to: open.last,
+      frames: open.lastFrame - open.frame,
+    });
+    open = null;
+  };
+  for (const [frame, gain] of gains.slice(1)) {
+    if (open !== null && frame - open.lastFrame > MAX_BLOCK_GAP) close();
+    if (open === null) open = { frame, from: before, last: gain, lastFrame: frame };
+    else {
+      open.last = gain;
+      open.lastFrame = frame;
+    }
+    before = gain;
+  }
+  close();
+  return runs;
+}
+
+/** The most frames between two blocks of one ramp (blocks are 128 frames; a hole of a few is tolerated). */
+const MAX_BLOCK_GAP = 512;
 
 const dB = (value: number): string =>
   value > 0 ? `${(20 * Math.log10(value)).toFixed(1)} dBFS` : '-inf dBFS';
@@ -114,6 +163,18 @@ export function summaryText(taps: readonly TapLevels[]): string {
     for (const burst of bursts) {
       lines.push(
         `  at ${(tap.startTime + burst.block / 100).toFixed(2)} s, ${burst.blocks * 10} ms: RMS ${dB(burst.rms)}, median ${dB(burst.median)}, +${burst.excessDb.toFixed(1)} dB`,
+      );
+    }
+    const runs = tap.gains === undefined ? [] : gainRuns(tap.gains);
+    if (tap.gains !== undefined) {
+      lines.push(
+        `  applied gain: ${tap.gains[0] === undefined ? 'none recorded' : `${tap.gains[0][1].toFixed(4)} at the start`}, ${runs.length} change(s)`,
+      );
+    }
+    for (const run of runs) {
+      const change = 20 * Math.log10(run.to / run.from);
+      lines.push(
+        `  at ${(tap.startTime + (run.frame - tap.startFrame) / tap.sampleRate).toFixed(3)} s, ${((run.frames / tap.sampleRate) * 1000).toFixed(0)} ms: gain ${run.from.toFixed(4)} -> ${run.to.toFixed(4)} (${change >= 0 ? '+' : ''}${change.toFixed(1)} dB)`,
       );
     }
     lines.push('');

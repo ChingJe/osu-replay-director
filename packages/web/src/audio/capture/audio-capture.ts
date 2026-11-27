@@ -16,6 +16,21 @@ const KEEP_SECONDS = 30;
 /** How long events are kept, seconds (a little over the samples). */
 const KEEP_EVENTS_SECONDS = 40;
 
+/** The most gain changes a tap keeps (a ramp makes one per block). */
+const MAX_GAINS = 20_000;
+
+/** The entries of `gains` that fall in what the ring kept, led by the one in force at its start. */
+function keptGains(
+  gains: readonly (readonly [number, number])[],
+  startFrame: number,
+): [number, number][] {
+  const inside = gains.filter(([frame]) => frame >= startFrame);
+  const before = gains.filter(([frame]) => frame < startFrame).at(-1);
+  return (before === undefined ? inside : [[startFrame, before[1]], ...inside]).map(
+    ([frame, gain]) => [frame, gain],
+  );
+}
+
 /** Something the page did, with both clocks of every audio context. */
 export interface CaptureEvent {
   readonly source: string;
@@ -36,6 +51,8 @@ interface Tap {
   readonly context: string;
   readonly sampleRate: number;
   readonly ring: CaptureRing;
+  /** The gain the stream applied, wherever it changed: the context frame of a block and the gain at its end. */
+  gains: [number, number][];
 }
 
 class AudioCapture {
@@ -62,12 +79,28 @@ class AudioCapture {
   }
 
   /** Adds a block of the stream `tap` of the context `context`; `frame` is the block's first sample's frame of that context. */
-  push(tap: string, context: string, frame: number, left: Float32Array, right: Float32Array): void {
+  push(
+    tap: string,
+    context: string,
+    frame: number,
+    left: Float32Array,
+    right: Float32Array,
+    gain?: number,
+  ): void {
     let kept = this.taps.get(tap);
     if (kept === undefined) {
       const sampleRate = this.contexts.get(context)?.sampleRate ?? 48_000;
-      kept = { context, sampleRate, ring: new CaptureRing(Math.round(sampleRate * KEEP_SECONDS)) };
+      kept = {
+        context,
+        sampleRate,
+        ring: new CaptureRing(Math.round(sampleRate * KEEP_SECONDS)),
+        gains: [],
+      };
       this.taps.set(tap, kept);
+    }
+    if (gain !== undefined && kept.gains[kept.gains.length - 1]?.[1] !== gain) {
+      kept.gains.push([frame, gain]);
+      if (kept.gains.length > MAX_GAINS) kept.gains = kept.gains.slice(-MAX_GAINS);
     }
     kept.ring.push(frame, left, right);
     if (this.levels.has(tap)) {
@@ -114,6 +147,7 @@ class AudioCapture {
         startFrame: number;
         startTime: number;
         gaps: readonly CaptureGap[];
+        gains?: readonly (readonly [number, number])[];
       }
     > = {};
     for (const [name, tap] of this.taps) {
@@ -129,6 +163,8 @@ class AudioCapture {
         sampleRate: tap.sampleRate,
         startTime,
         gaps: kept.gaps.length,
+        startFrame: kept.startFrame,
+        ...(tap.gains.length === 0 ? {} : { gains: keptGains(tap.gains, kept.startFrame) }),
         ...blockLevels(kept.left, kept.right, tap.sampleRate),
       });
       info[name] = {
@@ -138,6 +174,7 @@ class AudioCapture {
         startFrame: kept.startFrame,
         startTime,
         gaps: kept.gaps,
+        ...(tap.gains.length === 0 ? {} : { gains: keptGains(tap.gains, kept.startFrame) }),
       };
     }
     const clocks: Record<string, { currentTime: number; perf: number }> = {};

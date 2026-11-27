@@ -133,8 +133,8 @@ export class PreviewAudio implements PreviewSound {
     node.port.onmessage = (event: MessageEvent<Tick | Tap>) => {
       if (event.data.type === 'tap') {
         tapRecorder?.take(event.data);
-        const { frame, left, right } = event.data;
-        audioCapture?.push('preview-worklet', 'preview', frame, left, right);
+        const { frame, left, right, norm } = event.data;
+        audioCapture?.push('preview-worklet', 'preview', frame, left, right, norm);
       } else this.tick = event.data;
     };
     this.worker.onmessage = (event: MessageEvent<ToPage>) => {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CaptureRing } from '../src/audio/capture/capture-ring.ts';
-import { blockLevels, findBursts, summaryText } from '../src/audio/capture/capture-summary.ts';
+import {
+  blockLevels,
+  findBursts,
+  gainRuns,
+  summaryText,
+} from '../src/audio/capture/capture-summary.ts';
 import { encodeFloatWav } from '../src/audio/capture/capture-wav.ts';
 
 /** `blocks` blocks of the RMS `level`. */
@@ -64,11 +69,20 @@ describe('summaryText', () => {
     const rms = steady(300, 0.03);
     rms[100] = 0.3;
     const text = summaryText([
-      { name: 'one', sampleRate: 48_000, startTime: 10, gaps: 2, rms, peak: rms },
+      {
+        name: 'one',
+        sampleRate: 48_000,
+        startTime: 10,
+        startFrame: 480_000,
+        gaps: 2,
+        rms,
+        peak: rms,
+      },
       {
         name: 'two',
         sampleRate: 44_100,
         startTime: 0,
+        startFrame: 0,
         gaps: 0,
         rms: steady(100, 0.1),
         peak: steady(100, 0.1),
@@ -79,6 +93,36 @@ describe('summaryText', () => {
     expect(text).toContain('at 11.00 s, 10 ms: RMS -10.5 dBFS, median -30.5 dBFS, +20.0 dB');
     expect(text).toContain('two: 1.00 s at 44100 Hz');
     expect(text).toContain('0 burst(s), 0 gap(s)');
+  });
+});
+
+describe('applied gain', () => {
+  it('joins the blocks of a ramp into one run and separates ramps', () => {
+    const ramp = (frame: number, from: number, to: number): [number, number][] =>
+      Array.from({ length: 4 }, (_, k) => [frame + k * 128, from + ((to - from) * (k + 1)) / 4]);
+    const runs = gainRuns([[0, 2], ...ramp(10_000, 2, 1), ...ramp(90_000, 1, 0.5)]);
+    expect(runs).toHaveLength(2);
+    expect(runs[1]).toMatchObject({ frame: 90_000, from: 1, to: 0.5, frames: 384 });
+  });
+
+  it('lists the gain at the start and each change in the summary', () => {
+    const text = summaryText([
+      {
+        name: 'preview-worklet',
+        sampleRate: 48_000,
+        startTime: 5,
+        startFrame: 240_000,
+        gaps: 0,
+        rms: steady(100, 0.1),
+        peak: steady(100, 0.1),
+        gains: [
+          [240_000, 4],
+          [250_000, 0.5],
+        ],
+      },
+    ]);
+    expect(text).toContain('applied gain: 4.0000 at the start, 1 change(s)');
+    expect(text).toContain('at 5.208 s, 0 ms: gain 4.0000 -> 0.5000 (-18.1 dB)');
   });
 });
 
