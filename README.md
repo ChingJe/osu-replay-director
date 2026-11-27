@@ -125,6 +125,24 @@ npm run check   # every check and test
 osu! data, the environment variables and the layout of the repository. Read
 [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request.
 
+## How this project is made
+
+osu-replay-director is made by one maintainer working with AI coding agents.
+The maintainer decides what to build and how it should look and behave, and
+tries parts of the app by hand. The code itself is written by an agent,
+reviewed by a separate agent, and checked by the automated tests (unit tests
+and end-to-end tests that drive the real app) before it is merged; the
+maintainer does not read every line.
+
+Correctness is checked against independent sources rather than taken on
+trust: judgements are compared with the counts stored in each replay file,
+and pp and star ratings with the official osu-tools.
+
+The app itself has no AI features. The built-in skins and hitsounds are
+drawn and synthesised by code in this repository; fonts and other
+third-party parts are used under their own licenses
+(see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+
 ## License
 
 [MIT](LICENSE). Third-party components are listed in
