@@ -1,6 +1,6 @@
 ## Linked issue
 
-<!-- Required: the issue where the maintainer agreed to this change, e.g. "Closes #123". -->
+<!-- Required: the issue where the maintainer agreed to this change, e.g. "Closes #123". Maintainer changes may write `None (maintainer change)`. -->
 
 ## What and why
 
