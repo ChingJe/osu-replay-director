@@ -302,15 +302,33 @@ const TITLE_LIFT: Readonly<Record<string, number>> = {
   newsreader: 0.17,
 };
 
-/** The title, centred under the rule: two lines at most, smaller when it is still too long. */
+/** The top of the player row (the picture): the title and what is left of it stay above this. */
+const PLAYER_TOP = 396;
+/** The player's picture is this many pixels square. */
+const AVATAR_SIZE = 150;
+/** The room on each side of the country code inside its plate. */
+const COUNTRY_PAD_X = 10;
+/** The room kept between the title's last line and the player row. */
+const TITLE_GAP = 10;
+/** The top of the title's box, before a face's lift. */
+const TITLE_TOP = 306;
+/** The size of the title at its largest, and the height of the box it fills. */
+const TITLE_SIZE = 58;
+
+/**
+ * The title, centred under the rule: it breaks into lines at the box's width and is shrunk until
+ * the lines fit between the rule and the player row (an ellipsis ends it when the least size is
+ * not enough).
+ */
 function title(look: SetLook): StyleNode {
+  const lift = (TITLE_LIFT[look.display] ?? 0) * TITLE_SIZE;
   return setText(look, {
     id: 'title',
     visible: 'token.title != null',
     text: '{token.title}',
     x: 300,
-    y: 306 - (TITLE_LIFT[look.display] ?? 0) * 58,
-    size: 58,
+    y: TITLE_TOP - lift,
+    size: TITLE_SIZE,
     weight: look.weight.title,
     colour: look.ink,
     align: 'center',
@@ -326,6 +344,7 @@ function title(look: SetLook): StyleNode {
       wrap: true,
       lineHeight: 1.1,
       maxWidth: 1840,
+      maxHeight: PLAYER_TOP - TITLE_GAP - (TITLE_TOP - lift),
       shrink: 'both',
       minShrink: 0.35,
     },
@@ -425,8 +444,8 @@ function player(look: SetLook): StyleNode[] {
     avatar({
       visible: 'true',
       x: 544,
-      y: 396,
-      size: 150,
+      y: PLAYER_TOP,
+      size: AVATAR_SIZE,
       radius: face.radius,
       ring: face.ring?.width ?? 0,
       ...(face.ring === null ? {} : { ringColour: face.ring.colour, ringAlign: 'inside' }),
@@ -436,7 +455,7 @@ function player(look: SetLook): StyleNode[] {
         id: 'country',
         visible: 'token.country != null',
         plate: { fill: country.fill, border: null, radius: 4, lean: 0 },
-        padX: 10,
+        padX: COUNTRY_PAD_X,
         height: 34,
         children: [
           setText(look, {
@@ -451,8 +470,11 @@ function player(look: SetLook): StyleNode[] {
           }),
         ],
       }),
-      x: 594,
-      y: 528,
+      // On a plate the code overlaps the picture's foot; a set without one (Hairline) puts it just
+      // under the picture, where it is not drawn on a picture that may be light.
+      ...(country.fill === null
+        ? { x: 544, y: PLAYER_TOP + AVATAR_SIZE + 6 }
+        : { x: 594, y: 528 }),
     },
     ...(name.lean > 0
       ? [

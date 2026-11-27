@@ -40,7 +40,7 @@ group#rank 474,476.6 46x48.3
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
 group#avatar 544,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff
@@ -171,7 +171,7 @@ group#rank 474,476.6 46x48.3
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
 group#avatar 544,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff
@@ -304,7 +304,7 @@ group#rank 474,476.6 46x48.3
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
 group#avatar 544,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff
@@ -437,7 +437,7 @@ group#rank 474,476.6 46x48.3
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
 group#avatar 544,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff
@@ -594,7 +594,7 @@ group#rank 474,476.6 46x48.3
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
 group#avatar 544,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff
@@ -713,7 +713,7 @@ group#rank 474,476.6 46x48.3
 group#avatar 544,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff
@@ -781,7 +781,7 @@ group#rank 474,476.6 46x48.3
 group#avatar 544,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff
@@ -838,7 +838,7 @@ group#rank 474,476.6 46x48.3
   text#rank-text 46,1.15 0x46 "#3" outfit 46 w300 right/middle #7cc4ff
 group#avatar 544,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 584,528 44.64x34
+group#country 534,552 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #f2efe8
 rect#name-bar 718,398 1x72 fill #7cc4ff

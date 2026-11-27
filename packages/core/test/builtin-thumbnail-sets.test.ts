@@ -15,6 +15,7 @@ import {
   THUMBNAIL_HAIRLINE,
 } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
+import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, textOf, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import type { Facts } from './thumbnail-pack-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
@@ -149,6 +150,66 @@ describe('the thumbnail styles of the sets', () => {
       );
     });
   }
+});
+
+describe('the title of the sets', () => {
+  /** The top of the player row, the picture, read from the frame. */
+  const rowTop = (frame: ReturnType<typeof thumbnailFrame>): number => find(frame, 'avatar')!.y;
+  /** Where the last line of the title ends, from the top of the thumbnail. */
+  const titleBottom = (frame: ReturnType<typeof thumbnailFrame>): number => {
+    const title = find(frame, 'title') as TextFrame;
+    const last = title.lines[title.lines.length - 1]!;
+    return title.y + last.y + last.height;
+  };
+  const TWO_LINES =
+    'Angel Of Darkness (Video Mix) (Nightcore Mix) And Then Some More Words To Fill It';
+  const UNBREAKABLE =
+    'An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit Of The Room It Has';
+
+  for (const set of SETS) {
+    it(`${set.id}: a title of two lines ends above the player row, shrunk to fit`, () => {
+      const frame = thumbnailFrame(set, {}, played(0, 0, { ...WEBSITE_VALUES, title: TWO_LINES }));
+      const title = find(frame, 'title') as TextFrame;
+      expect(title.lines.length).toBeGreaterThanOrEqual(2);
+      expect(titleBottom(frame)).toBeLessThanOrEqual(rowTop(frame) - 5);
+      expect(title.text.toLowerCase()).toBe(TWO_LINES.toLowerCase());
+      expect(title.shrink).toBeLessThan(1);
+    });
+
+    it(`${set.id}: a title too long for the least size ends with an ellipsis above the row`, () => {
+      const frame = thumbnailFrame(
+        set,
+        {},
+        played(0, 0, { ...WEBSITE_VALUES, title: UNBREAKABLE.repeat(15) }),
+      );
+      const title = find(frame, 'title') as TextFrame;
+      expect(title.text.endsWith('…')).toBe(true);
+      expect(title.text.length).toBeLessThan(UNBREAKABLE.length * 15);
+      expect(titleBottom(frame)).toBeLessThanOrEqual(rowTop(frame) - 5);
+    });
+
+    it(`${set.id}: a short title is drawn at full size, as before`, () => {
+      const frame = thumbnailFrame(set, {}, played(0, 0));
+      const title = find(frame, 'title') as TextFrame;
+      expect(title.text.toLowerCase()).toBe('velvet horizon');
+      expect(title.shrink).toBe(1);
+      expect(title.lines).toHaveLength(1);
+    });
+  }
+});
+
+describe('the country code of the sets', () => {
+  it('is under the picture in Hairline, which has no plate, and on its foot in the others', () => {
+    for (const set of SETS) {
+      const frame = thumbnailFrame(set, {}, played(0, 0), { avatar: true });
+      const picture = find(frame, 'avatar')!;
+      const country = find(frame, 'country') ?? find(frame, 'country-lean');
+      expect(country).toBeDefined();
+      const top = (country as { y: number }).y;
+      if (set === THUMBNAIL_HAIRLINE) expect(top).toBeGreaterThanOrEqual(picture.y + 150);
+      else expect(top).toBeLessThan(picture.y + 150);
+    }
+  });
 });
 
 describe('what each set writes of how the play went', () => {
