@@ -57,6 +57,7 @@ class PreviewProcessor extends AudioWorkletProcessor {
         left: left.slice(),
         right: rightOut.slice(),
         norm: this.stream.normGain,
+        crossing: this.stream.crossing,
         gen: this.stream.gen,
       };
       this.port.postMessage(tap);

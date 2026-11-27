@@ -95,8 +95,14 @@ export interface TapLevels {
   readonly rms: readonly number[];
   readonly peak: readonly number[];
   /** The gain the stream applied, wherever it changed: the context frame of the block and the gain at its end. */
-  readonly gains?: readonly (readonly [number, number])[];
+  readonly gains?: readonly GainEntry[];
 }
+
+/**
+ * A gain the stream applied: the context frame of a block, the gain at its end and 1 when the
+ * block ended in a crossing (the new sound's gain, with the old sound still fading out at its own).
+ */
+export type GainEntry = readonly [frame: number, gain: number, crossing?: 1];
 
 /** A stretch in which the applied gain was on the move. */
 export interface GainRun {
@@ -106,6 +112,8 @@ export interface GainRun {
   readonly to: number;
   /** Frames from the first block to the last. */
   readonly frames: number;
+  /** Whether it was at a join, where the old sound keeps its own gain while it crosses out. */
+  readonly crossing: boolean;
 }
 
 /**
@@ -113,9 +121,15 @@ export interface GainRun {
  * a ramp follow each other within `MAX_BLOCK_GAP` frames, and a change after a longer stretch of
  * the same gain starts another run. `from` is the gain before the run's first block.
  */
-export function gainRuns(gains: readonly (readonly [number, number])[]): GainRun[] {
+export function gainRuns(gains: readonly GainEntry[]): GainRun[] {
   const runs: GainRun[] = [];
-  let open: { frame: number; from: number; last: number; lastFrame: number } | null = null;
+  let open: {
+    frame: number;
+    from: number;
+    last: number;
+    lastFrame: number;
+    crossing: boolean;
+  } | null = null;
   let before = gains[0]?.[1] ?? 1;
   const close = (): void => {
     if (open === null) return;
@@ -124,15 +138,18 @@ export function gainRuns(gains: readonly (readonly [number, number])[]): GainRun
       from: open.from,
       to: open.last,
       frames: open.lastFrame - open.frame,
+      crossing: open.crossing,
     });
     open = null;
   };
-  for (const [frame, gain] of gains.slice(1)) {
+  for (const [frame, gain, crossing] of gains.slice(1)) {
     if (open !== null && frame - open.lastFrame > MAX_BLOCK_GAP) close();
-    if (open === null) open = { frame, from: before, last: gain, lastFrame: frame };
-    else {
+    if (open === null) {
+      open = { frame, from: before, last: gain, lastFrame: frame, crossing: crossing === 1 };
+    } else {
       open.last = gain;
       open.lastFrame = frame;
+      if (crossing === 1) open.crossing = true;
     }
     before = gain;
   }
@@ -174,7 +191,7 @@ export function summaryText(taps: readonly TapLevels[]): string {
     for (const run of runs) {
       const change = 20 * Math.log10(run.to / run.from);
       lines.push(
-        `  at ${(tap.startTime + (run.frame - tap.startFrame) / tap.sampleRate).toFixed(3)} s, ${((run.frames / tap.sampleRate) * 1000).toFixed(0)} ms: gain ${run.from.toFixed(4)} -> ${run.to.toFixed(4)} (${change >= 0 ? '+' : ''}${change.toFixed(1)} dB)`,
+        `  at ${(tap.startTime + (run.frame - tap.startFrame) / tap.sampleRate).toFixed(3)} s, ${((run.frames / tap.sampleRate) * 1000).toFixed(0)} ms: gain ${run.from.toFixed(4)} -> ${run.to.toFixed(4)} (${change >= 0 ? '+' : ''}${change.toFixed(1)} dB)${run.crossing ? ", at a join: the new sound's gain, the old sound crossed out at its own" : ''}`,
       );
     }
     lines.push('');

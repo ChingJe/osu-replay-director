@@ -9,6 +9,7 @@ import { CaptureRing } from './capture-ring.ts';
 import { LevelRecorder } from './level-recorder.ts';
 import type { CaptureGap } from './capture-ring.ts';
 import { blockLevels, summaryText } from './capture-summary.ts';
+import type { GainEntry } from './capture-summary.ts';
 import { encodeFloatWav } from './capture-wav.ts';
 
 /** How much of each stream is kept, seconds. */
@@ -18,17 +19,14 @@ const KEEP_EVENTS_SECONDS = 40;
 
 /** The most gain changes a tap keeps (a ramp makes one per block). */
 const MAX_GAINS = 20_000;
+/** How many of the oldest are dropped together once there are more than that. */
+const GAINS_CHUNK = 1000;
 
 /** The entries of `gains` that fall in what the ring kept, led by the one in force at its start. */
-function keptGains(
-  gains: readonly (readonly [number, number])[],
-  startFrame: number,
-): [number, number][] {
+function keptGains(gains: readonly GainEntry[], startFrame: number): GainEntry[] {
   const inside = gains.filter(([frame]) => frame >= startFrame);
   const before = gains.filter(([frame]) => frame < startFrame).at(-1);
-  return (before === undefined ? inside : [[startFrame, before[1]], ...inside]).map(
-    ([frame, gain]) => [frame, gain],
-  );
+  return before === undefined ? inside : [[startFrame, before[1]], ...inside];
 }
 
 /** Something the page did, with both clocks of every audio context. */
@@ -52,7 +50,7 @@ interface Tap {
   readonly sampleRate: number;
   readonly ring: CaptureRing;
   /** The gain the stream applied, wherever it changed: the context frame of a block and the gain at its end. */
-  gains: [number, number][];
+  gains: GainEntry[];
 }
 
 class AudioCapture {
@@ -85,7 +83,7 @@ class AudioCapture {
     frame: number,
     left: Float32Array,
     right: Float32Array,
-    gain?: number,
+    gain?: { norm: number; crossing: boolean },
   ): void {
     let kept = this.taps.get(tap);
     if (kept === undefined) {
@@ -98,9 +96,10 @@ class AudioCapture {
       };
       this.taps.set(tap, kept);
     }
-    if (gain !== undefined && kept.gains[kept.gains.length - 1]?.[1] !== gain) {
-      kept.gains.push([frame, gain]);
-      if (kept.gains.length > MAX_GAINS) kept.gains = kept.gains.slice(-MAX_GAINS);
+    if (gain !== undefined && kept.gains[kept.gains.length - 1]?.[1] !== gain.norm) {
+      kept.gains.push(gain.crossing ? [frame, gain.norm, 1] : [frame, gain.norm]);
+      // The oldest are dropped in chunks, not one at a time.
+      if (kept.gains.length >= MAX_GAINS + GAINS_CHUNK) kept.gains.splice(0, GAINS_CHUNK);
     }
     kept.ring.push(frame, left, right);
     if (this.levels.has(tap)) {
@@ -147,7 +146,7 @@ class AudioCapture {
         startFrame: number;
         startTime: number;
         gaps: readonly CaptureGap[];
-        gains?: readonly (readonly [number, number])[];
+        gains?: readonly GainEntry[];
       }
     > = {};
     for (const [name, tap] of this.taps) {

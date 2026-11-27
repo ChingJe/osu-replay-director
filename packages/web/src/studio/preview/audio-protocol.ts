@@ -122,6 +122,8 @@ export interface Tap {
   readonly right: Float32Array;
   /** The normalisation gain at the end of the block. */
   readonly norm: number;
+  /** Whether a crossing of two sounds, each at its own gain, was going on at the end of the block (`norm` is then the new sound's gain). */
+  readonly crossing: boolean;
   /** The mixing of the sound heard at the end of the block. */
   readonly gen: number | null;
 }

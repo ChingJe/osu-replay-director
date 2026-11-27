@@ -126,6 +126,38 @@ describe('applied gain', () => {
   });
 });
 
+describe('a gain change at a join', () => {
+  it('is marked as one in the summary, so that it does not read as a step', () => {
+    const runs = gainRuns([
+      [0, 4],
+      [10_000, 0.5, 1],
+    ]);
+    expect(runs[0]).toMatchObject({ crossing: true });
+    expect(
+      gainRuns([
+        [0, 4],
+        [10_000, 0.5],
+      ])[0],
+    ).toMatchObject({ crossing: false });
+    const text = summaryText([
+      {
+        name: 'preview-worklet',
+        sampleRate: 48_000,
+        startTime: 0,
+        startFrame: 0,
+        gaps: 0,
+        rms: steady(100, 0.1),
+        peak: steady(100, 0.1),
+        gains: [
+          [0, 4],
+          [10_000, 0.5, 1],
+        ],
+      },
+    ]);
+    expect(text).toContain('at a join');
+  });
+});
+
 describe('CaptureRing', () => {
   const block = (first: number, length: number): Float32Array =>
     Float32Array.from({ length }, (_, k) => first + k);
