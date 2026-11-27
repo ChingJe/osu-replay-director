@@ -4,8 +4,8 @@ import {
   PREVIEW_RATE,
   PreviewStream,
   SEAM_FRAMES,
-  limit,
 } from '../src/studio/preview/preview-stream.ts';
+import { limit } from '../src/studio/preview/preview-stream-parts.ts';
 import type { JoinMode } from '../src/studio/preview/preview-stream.ts';
 import { sine as sineWave } from '../../../test-support/pcm.ts';
 
