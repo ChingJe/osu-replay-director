@@ -351,6 +351,11 @@ function title(look: SetLook): StyleNode {
   });
 }
 
+/** The width of the column the big grade has: from its left edge to the widest accuracy (100.00%) at its right. */
+const GRADE_COLUMN = 250;
+/** The width of two letters or more: narrower, so that they keep a gap to the accuracy (a letter has its own room in the column). */
+const GRADE_COLUMN_PAIR = 226;
+
 /** The big grade, on a block of its own in Block. */
 function grade(look: SetLook): StyleNode[] {
   const { block } = look.grade;
@@ -367,6 +372,11 @@ function grade(look: SetLook): StyleNode[] {
         weight: look.weight.big,
         colour: look.grade.colour,
         shadow: look.shadow,
+        // A grade of two letters is shrunk to the column left of the accuracy, never under it.
+        extra: {
+          maxWidth: `match(length(token.grade), 1, ${GRADE_COLUMN}, ${GRADE_COLUMN_PAIR})`,
+          shrink: 'both',
+        },
       }),
     ];
   }
@@ -472,9 +482,7 @@ function player(look: SetLook): StyleNode[] {
       }),
       // On a plate the code overlaps the picture's foot; a set without one (Hairline) puts it just
       // under the picture, where it is not drawn on a picture that may be light.
-      ...(country.fill === null
-        ? { x: 544, y: PLAYER_TOP + AVATAR_SIZE + 6 }
-        : { x: 594, y: 528 }),
+      ...(country.fill === null ? { x: 544, y: PLAYER_TOP + AVATAR_SIZE + 6 } : { x: 594, y: 528 }),
     },
     ...(name.lean > 0
       ? [

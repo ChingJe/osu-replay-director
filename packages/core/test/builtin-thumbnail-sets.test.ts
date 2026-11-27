@@ -198,6 +198,33 @@ describe('the title of the sets', () => {
   }
 });
 
+describe('the big grade of the sets', () => {
+  /** The left and right edge of a text as drawn, from the left of the thumbnail. */
+  const span = (frame: ReturnType<typeof thumbnailFrame>, id: string): [number, number] => {
+    const text = find(frame, id) as TextFrame;
+    const widest = Math.max(
+      ...(text.lines.length === 0 ? [text.textWidth] : text.lines.map((line) => line.width)),
+    );
+    const width = text.lines.length === 0 ? text.textWidth : widest;
+    const left = text.align === 'right' ? text.x + text.width - width : text.x;
+    return [left, left + width];
+  };
+
+  for (const set of [THUMBNAIL_ARC, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
+    it(`${set.id}: no grade runs into the accuracy, and a single letter is drawn as before`, () => {
+      for (const grade of ['SS', 'S', 'A', 'B', 'C', 'D', 'F']) {
+        const frame = thumbnailFrame(set, {}, played(0, 0, { ...WEBSITE_VALUES, grade }));
+        const [, gradeRight] = span(frame, 'grade');
+        const [accuracyLeft] = span(frame, 'acc');
+        expect(gradeRight, grade).toBeLessThanOrEqual(accuracyLeft);
+        const text = find(frame, 'grade') as TextFrame;
+        if (grade.length === 1) expect(text.shrink, grade).toBe(1);
+        else expect(text.shrink, grade).toBeLessThan(1);
+      }
+    });
+  }
+});
+
 describe('the country code of the sets', () => {
   it('is under the picture in Hairline, which has no plate, and on its foot in the others', () => {
     for (const set of SETS) {
