@@ -42,7 +42,9 @@ made.
   `<type>(<scope>): <subject>`, for example `fix(web): keep the volume after a restart`. Types:
   `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `chore`, `style`, `revert`. Scopes:
   `core`, `server`, `desktop`, `web`, `builtin-skin`, `scripts`, `test-support`, `e2e`, `deps`,
-  `repo`. The subject starts in lower case, is an imperative sentence and has no full stop.
+  `repo`. The subject starts in lower case, is an imperative sentence and has no full stop. The
+  title becomes the commit message when the pull request is squash-merged, so a check on the pull
+  request enforces this format.
 - Do not add third-party beatmaps, skins, replays, audio or images to the repository, nor any
   data that points to a specific player (names, score ids). Tests that need real files read them
   from a folder on your computer and skip when it is missing.
