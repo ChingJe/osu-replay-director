@@ -60,13 +60,13 @@ to the Electron that `npm run dev` runs as well as to a downloaded release: eith
 
 `npm run typecheck` runs `tsc` once per package configuration:
 
-| Configuration                                | Checks                                                                                                |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `tsconfig.json` (root)                       | `test-support`, `e2e` and the root configuration files: the one owner of `test-support`               |
-| `packages/*/tsconfig.json`                   | The package's `src` and `test`                                                                        |
-| `packages/core/tsconfig.test.json`           | `core`'s tests, which need Node types that its `src` must not use                                     |
-| `packages/web/tsconfig.vite-config.json`     | `vite.config.ts`, which runs in Node                                                                  |
-| `packages/web/tsconfig.real-data-tests.json` | The `*-real.test.ts` files of `web`, which read local files with Node (excluded from `tsconfig.json`) |
+| Configuration                                | Checks                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `tsconfig.json` (root)                       | `test-support`, `e2e` and the root configuration files: the one owner of `test-support`                                         |
+| `packages/*/tsconfig.json`                   | The `src` and `test` of `server`, `desktop` and `builtin-skin`; `web`'s without its `*-real.test.ts` files; `core`'s `src` only |
+| `packages/core/tsconfig.test.json`           | `core`'s tests, which need Node types that its `src` must not use                                                               |
+| `packages/web/tsconfig.vite-config.json`     | `vite.config.ts`, which runs in Node                                                                                            |
+| `packages/web/tsconfig.real-data-tests.json` | The `*-real.test.ts` files of `web`, which read local files with Node (excluded from `tsconfig.json`)                           |
 
 A helper of `test-support` that a package's test imports is checked there as well, under that
 package's options, but the root configuration is the one that lists the folder.
