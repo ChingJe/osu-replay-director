@@ -164,3 +164,200 @@ describe('an edit that arrives while a crossing is being played', () => {
     }
   }
 });
+
+type Step =
+  | { read: number }
+  | { gain: number; mix: number; measured?: boolean }
+  | { push: 'splice' | 'seek' | 'append'; mix: number; video: number };
+
+/**
+ * Plays a stream through `steps`: a first project (mix 1) at gain `gains[1]`, whose sound is
+ * made so that every project is at -20 dBFS at its own gain in `gains`. Returns what was heard
+ * from 500 frames before frame 30000 on, and the level of the sound before it.
+ */
+function play(
+  gains: Record<number, number>,
+  steps: Step[],
+): { heard: Float32Array; before: Float32Array } {
+  const stream = new PreviewStream();
+  stream.setNormalization(gains[1]!, true, 1, true);
+  stream.setPlaying(true);
+  const heard: number[] = [];
+  const left = new Float32Array(128);
+  const right = new Float32Array(128);
+  const read = (frames: number): void => {
+    for (let done = 0; done < frames;) {
+      const count = Math.min(128, frames - done);
+      stream.read(left, right, count);
+      heard.push(...left.subarray(0, count));
+      done += count;
+    }
+  };
+  const first = 0.1 / gains[1]!;
+  stream.push({
+    gen: 1,
+    mix: 1,
+    video: 0,
+    left: noise(PREVIEW_RATE, first, 1),
+    right: noise(PREVIEW_RATE, first, 2),
+    mode: 'append',
+  });
+  let seed = 10;
+  for (const step of steps) {
+    if ('read' in step) read(step.read);
+    else if ('gain' in step) {
+      stream.setNormalization(step.gain, true, step.mix, step.measured ?? true);
+    } else {
+      const rms = 0.1 / gains[step.mix]!;
+      stream.push({
+        gen: 1,
+        mix: step.mix,
+        video: step.video,
+        left: noise(PREVIEW_RATE, rms, (seed += 2)),
+        right: noise(PREVIEW_RATE, rms, seed + 1),
+        mode: step.push,
+      });
+    }
+  }
+  const all = Float32Array.from(heard);
+  return { heard: all.subarray(29_500), before: all.subarray(25_000, 29_500) };
+}
+
+/** The loudest millisecond and the largest step between neighbouring milliseconds, in dB. */
+function worstOf(heard: Float32Array): { loudest: number; step: number } {
+  const levels = millisecondLevels(heard);
+  let step = 0;
+  for (let k = 1; k < levels.length; k++)
+    step = Math.max(step, Math.abs(levels[k]! - levels[k - 1]!));
+  return { loudest: Math.max(...levels), step };
+}
+
+describe('several edits ahead of the playhead, and gains that move meanwhile', () => {
+  const high = 4;
+  const low = high / 10 ** (18 / 20);
+  const directions = [
+    ['louder mix', high, low],
+    ['quieter mix', low, high],
+  ] as const;
+
+  for (const [name, from, to] of directions) {
+    for (const edits of [2, 3]) {
+      it(`${name}: ${edits} splices before the first join keep every gain`, () => {
+        const gains = { 1: from, 2: to, 3: to, 4: to };
+        const steps: Step[] = [
+          { gain: to, mix: 2 },
+          { gain: to, mix: 3 },
+          { gain: to, mix: 4 },
+        ];
+        steps.push({ read: 29_000 });
+        steps.push({ push: 'splice', mix: 2, video: 30_000 });
+        steps.push({ read: 30 });
+        steps.push({ push: 'splice', mix: 3, video: 30_000 + 150 });
+        if (edits === 3) {
+          steps.push({ read: 30 });
+          steps.push({ push: 'splice', mix: 4, video: 30_000 + 300 });
+        }
+        steps.push({ read: 6000 });
+        const { heard, before } = play(gains, steps);
+        const worst = worstOf(heard);
+        expect(worst.loudest).toBeLessThan(Math.max(...millisecondLevels(before)) + 1);
+        expect(worst.step).toBeLessThan(5);
+      });
+    }
+
+    it(`${name}: a splice of the sound that is heard, with the gain still ramping`, () => {
+      const gains = { 1: to };
+      const { heard } = play(gains, [
+        { read: 29_000 },
+        { gain: from, mix: 1 },
+        { read: 400 },
+        { push: 'splice', mix: 1, video: 30_000 },
+        { read: 200 },
+        { push: 'splice', mix: 1, video: 30_000 + 100 },
+        { read: 6000 },
+      ]);
+      const control = play(gains, [{ read: 29_000 }, { gain: from, mix: 1 }, { read: 6600 }]);
+      const smooth = (samples: Float32Array): number[] => {
+        const out: number[] = [];
+        for (let s = 0; s + 240 <= samples.length; s += 240) {
+          let e = 0;
+          for (let k = 0; k < 240; k++) e += samples[s + k]! ** 2;
+          out.push(10 * Math.log10(e / 240 + 1e-12));
+        }
+        return out;
+      };
+      const a = smooth(heard);
+      const b = smooth(control.heard);
+      for (let k = 0; k < Math.min(a.length, b.length); k++) {
+        // Two noises that cross dip by about 3 dB; a gain applied twice is far more.
+        expect(Math.abs(a[k]! - b[k]!), `window ${k}`).toBeLessThan(4.5);
+      }
+    });
+
+    it(`${name}: a measure that arrives between the fold and the join`, () => {
+      const gains = { 1: from, 2: to, 3: to };
+      const { heard, before } = play(gains, [
+        { gain: from, mix: 2, measured: false },
+        { read: 29_000 },
+        { push: 'splice', mix: 2, video: 30_000 },
+        { read: 30 },
+        { gain: to, mix: 3 },
+        { push: 'splice', mix: 3, video: 30_000 + 150 },
+        { read: 100 },
+        { gain: to, mix: 2 },
+        { read: 6000 },
+      ]);
+      const worst = worstOf(heard);
+      expect(worst.loudest).toBeLessThan(Math.max(...millisecondLevels(before)) + 1);
+    });
+
+    it(`${name}: a ramp in progress at the join and at a fold`, () => {
+      const mid = Math.sqrt(from * to);
+      const gains = { 1: mid, 2: to, 3: to };
+      const { heard, before } = play(gains, [
+        { gain: to, mix: 2 },
+        { gain: to, mix: 3 },
+        { read: 29_600 },
+        // The gain of the sound that is heard is on its way (100 ms) when its sound is crossed out.
+        { gain: mid, mix: 1 },
+        { read: 200 },
+        { push: 'splice', mix: 2, video: 30_000 },
+        { read: 250 },
+        { push: 'splice', mix: 3, video: 30_000 + 300 },
+        { read: 6000 },
+      ]);
+      const worst = worstOf(heard);
+      expect(worst.loudest).toBeLessThan(Math.max(...millisecondLevels(before)) + 1);
+      expect(worst.step).toBeLessThan(5);
+    });
+  }
+});
+
+describe('the crossing flag of a block', () => {
+  it('is set when a crossing was played at any point of the block, not only at its end', () => {
+    const stream = new PreviewStream();
+    stream.setNormalization(1, true, 1, true);
+    stream.setPlaying(true);
+    const sound = (mix: number, mode: 'append' | 'splice', video: number) =>
+      stream.push({
+        gen: 1,
+        mix,
+        video,
+        left: noise(PREVIEW_RATE, 0.1, mix),
+        right: noise(PREVIEW_RATE, 0.1, mix + 9),
+        mode,
+      });
+    sound(1, 'append', 0);
+    stream.setNormalization(0.5, true, 2, true);
+    const left = new Float32Array(2000);
+    const right = new Float32Array(2000);
+    stream.read(left, right, 1000);
+    expect(stream.crossing).toBe(false);
+    sound(2, 'splice', 1200);
+    // The crossing (480 frames) is entirely inside this block.
+    stream.read(left, right, 2000);
+    expect(stream.crossing).toBe(true);
+    stream.read(left, right, 100);
+    expect(stream.crossing).toBe(false);
+  });
+});
