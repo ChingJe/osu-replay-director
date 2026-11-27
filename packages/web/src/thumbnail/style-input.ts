@@ -15,7 +15,7 @@ import { thumbnailStyleTile } from './style-thumb.ts';
 /**
  * What the style rows are made from: the style in use and its option values, the styles on offer
  * and what the user does with them. (The studio adds its own state to make the rows; see
- * `studio/thumbnail-style-rows.ts`.)
+ * `studio/style/thumbnail-style-rows.ts`.)
  */
 export interface ThumbnailStyleInput {
   readonly styleId: string;
