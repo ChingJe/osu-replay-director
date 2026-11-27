@@ -56,7 +56,7 @@ describe('the preview’s loudness normalisation', () => {
     }
 
     const feeder = new MixFeeder(ASSETS);
-    feeder.begin({ gen: 1, mode: 'seek', first: { plan, fromFrame: 0 }, loop: null });
+    feeder.begin({ gen: 1, mix: 1, mode: 'seek', first: { plan, fromFrame: 0 }, loop: null });
     const stream = new PreviewStream();
     stream.setPlaying(true);
     stream.setNormalization(gain);

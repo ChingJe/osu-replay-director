@@ -64,7 +64,7 @@ function peak(): number {
   chunks.length = 0;
   send({
     type: 'begin',
-    start: { gen: 1, mode: 'seek', first: { plan: PLAN, fromFrame: 0 }, loop: null },
+    start: { gen: 1, mix: 1, mode: 'seek', first: { plan: PLAN, fromFrame: 0 }, loop: null },
   });
   const heard = chunks.reduce((most, chunk) => Math.max(most, ...chunk.map(Math.abs)), 0);
   return heard;

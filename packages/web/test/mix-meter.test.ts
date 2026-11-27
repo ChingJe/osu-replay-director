@@ -161,7 +161,13 @@ describe('the feeder’s levels', () => {
   it('come with each chunk, and the chunks are the same sound as without them', () => {
     const run = (metered: boolean) => {
       const feeder = new MixFeeder(ASSETS, metered);
-      feeder.begin({ gen: 1, mode: 'seek', first: { plan: plan(), fromFrame: 0 }, loop: null });
+      feeder.begin({
+        gen: 1,
+        mix: 1,
+        mode: 'seek',
+        first: { plan: plan(), fromFrame: 0 },
+        loop: null,
+      });
       const chunks = [];
       for (let chunk = feeder.next(); chunk !== null; chunk = feeder.next()) chunks.push(chunk);
       return chunks;

@@ -228,15 +228,7 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       return;
     case 'gain':
       normGain = message.gain;
-      stream?.postMessage({
-        type: 'gain',
-        gain: message.gain,
-        gen: message.gen ?? feeder.gen,
-        normalizing: message.normalizing,
-      } satisfies ToStream);
-      return;
-    case 'seal':
-      stream?.postMessage({ type: 'seal', gen: message.gen } satisfies ToStream);
+      stream?.postMessage(message satisfies ToStream);
       return;
     case 'stop':
       ended = true;

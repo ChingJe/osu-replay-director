@@ -27,6 +27,12 @@ export interface FeedPlan {
 export interface FeedStart {
   /** Told back with every chunk, so that the page knows which sound a chunk is of. */
   readonly gen: number;
+  /**
+   * Which project the sound is of (the page names a project by a number that changes with the
+   * project): told back with every chunk, so that a gain measured for a project reaches the
+   * sound of that project and of no other.
+   */
+  readonly mix: number;
   /** How the sound joins what plays: `seek` (the playhead moved) or `splice` (an edit changed the plan). */
   readonly mode: 'seek' | 'splice';
   readonly first: FeedPlan;
@@ -41,6 +47,7 @@ export interface FeedStart {
 /** A chunk of mixed sound and how it joins the stream. */
 export interface FedChunk {
   readonly gen: number;
+  readonly mix: number;
   readonly video: number;
   readonly left: Float32Array;
   readonly right: Float32Array;
@@ -117,7 +124,7 @@ export class MixFeeder {
         return null;
       }
       const [left, right] = renderer.render(frames);
-      return this.chunk(start.gen, at, left, right, renderer.lastLevels);
+      return this.chunk(start, at, left, right, renderer.lastLevels);
     }
     const want = Math.min(frames, lap.limit - at);
     if (want <= 0) {
@@ -134,11 +141,11 @@ export class MixFeeder {
     const right = new Float32Array(want);
     left.set(mixed[0]);
     right.set(mixed[1]);
-    return this.chunk(start.gen, at, left, right, renderer.lastLevels);
+    return this.chunk(start, at, left, right, renderer.lastLevels);
   }
 
   private chunk(
-    gen: number,
+    start: FeedStart,
     video: number,
     left: Float32Array,
     right: Float32Array,
@@ -146,7 +153,7 @@ export class MixFeeder {
   ): FedChunk {
     const mode = this.nextMode;
     this.nextMode = 'append';
-    return { gen, video, left, right, mode, levels };
+    return { gen: start.gen, mix: start.mix, video, left, right, mode, levels };
   }
 
   /**

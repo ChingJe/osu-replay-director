@@ -39,10 +39,12 @@ const ESTIMATE_MARGIN_GAIN = 10 ** (-ESTIMATE_MARGIN_DB / 20);
 /** What the tracker asks of the world. */
 export interface TrackerEffects {
   /**
-   * The sound is multiplied by `gain` from now on; `normalizing`: whether the mix is normalised
-   * at all.
+   * The sound of the project `mix` is multiplied by `gain` (null: all sound, now); `measured`:
+   * whether the gain is of a measure of that project (else it is a guess, or the measure of an
+   * earlier project, and the sound takes it only up to the gain it has); `normalizing`: whether
+   * the mix is normalised at all.
    */
-  setGain(gain: number, normalizing: boolean): void;
+  setGain(gain: number, normalizing: boolean, mix: number | null, measured: boolean): void;
   /** The worker stops measuring. */
   cancelMeasure(): void;
   show(reading: LoudnessReading): void;
@@ -50,6 +52,8 @@ export interface TrackerEffects {
 
 /** A project to measure: what makes it another one than the last that was measured. */
 export interface Claim {
+  /** The number the page names the project by (`FeedStart.mix`): its gain is for its sound. */
+  readonly mix: number;
   readonly timeline: unknown;
   /** The hashes of the files the library lacks (as one text). */
   readonly offline: string;
@@ -113,7 +117,8 @@ export class LoudnessTracker {
   /** The gain the sound was last told. */
   private told = 1;
   private toldNormalizing = true;
-  private resend = false;
+  /** The project the gain was told for and whether it was measured for it. */
+  private toldFor: { mix: number | null; measured: boolean } | null = null;
   private disposed = false;
 
   /**
@@ -179,12 +184,21 @@ export class LoudnessTracker {
     if (this.disposed) return;
     const target = this.target();
     if (target === null) {
-      this.tell(1, false);
+      this.tell(1, false, null, true);
       this.effects.show({ state: 'none' });
       return;
     }
     const gain = this.basisGain(target);
-    if (gain !== null) this.tell(gain, true);
+    // The gain is for the sound of the project claimed last, as measured for it only when the
+    // measure is of that project: the measure of an earlier one is a guess for this one.
+    if (gain !== null) {
+      this.tell(
+        gain,
+        true,
+        this.latest?.mix ?? null,
+        this.measuredFor !== null && this.measuredFor === this.latest,
+      );
+    }
     // A measure of a mix that is the same as one known is no news: the line says Measuring… for
     // a project that has nothing better to say, and for a measure that is under way.
     if (this.underWay() || (this.busy && this.known === null)) {
@@ -209,17 +223,20 @@ export class LoudnessTracker {
     return this.unverified && guessed !== null ? Math.min(known, guessed) : known;
   }
 
-  /** The next gain is told even if it is the one told last: the sound may not hold that one any more. */
-  resendNext(): void {
-    this.resend = true;
-  }
-
-  private tell(gain: number, normalizing: boolean): void {
-    if (!this.resend && gain === this.told && normalizing === this.toldNormalizing) return;
-    this.resend = false;
+  private tell(gain: number, normalizing: boolean, mix: number | null, measured: boolean): void {
+    const same = this.toldFor;
+    if (
+      gain === this.told &&
+      normalizing === this.toldNormalizing &&
+      same?.mix === mix &&
+      same.measured === measured
+    ) {
+      return;
+    }
     this.told = gain;
     this.toldNormalizing = normalizing;
-    this.effects.setGain(gain, normalizing);
+    this.toldFor = { mix, measured };
+    this.effects.setGain(gain, normalizing, mix, measured);
   }
 
   /** The guess made of the song came. */
@@ -264,14 +281,14 @@ export class LoudnessTracker {
    * Takes the project on, unless the loudness was measured for it already (null then). The claim
    * that is returned is the latest, until another is taken.
    */
-  claim(project: { timeline: unknown; offline: ReadonlySet<string> }): Claim | null {
+  claim(project: { timeline: unknown; offline: ReadonlySet<string> }, mix: number): Claim | null {
     const offline = JSON.stringify([...project.offline]);
     const last = this.latest;
     if (last !== null && sameProject(last, project)) {
       this.targetChanged();
       return null;
     }
-    const mine = { timeline: project.timeline, offline };
+    const mine = { mix, timeline: project.timeline, offline };
     this.latest = mine;
     this.busy = true;
     this.gaveUp = false;

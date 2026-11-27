@@ -34,10 +34,14 @@ class PreviewProcessor extends AudioWorkletProcessor {
     if (message.type === 'chunk') {
       this.stream.push(message);
       this.seq = message.seq;
-    } else if (message.type === 'gain')
-      this.stream.setNormalization(message.gain, message.gen, message.normalizing);
-    else if (message.type === 'seal') this.stream.seal(message.gen);
-    else this.stream.finish();
+    } else if (message.type === 'gain') {
+      this.stream.setNormalization(
+        message.gain,
+        message.normalizing,
+        message.mix,
+        message.measured,
+      );
+    } else this.stream.finish();
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {

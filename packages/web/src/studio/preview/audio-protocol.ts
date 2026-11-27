@@ -69,19 +69,7 @@ export type ToWorker =
    * stretch before), and answers `measured`; or `loudness`, when the mix is all measured.
    */
   | { readonly type: 'measureChunk'; readonly id: number; readonly chunk: MeasureChunk }
-  /**
-   * The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for
-   * none. `normalizing`: whether the mix is normalised at all.
-   */
-  | {
-      readonly type: 'gain';
-      readonly gain: number;
-      readonly normalizing: boolean;
-      /** The mixing the gain was measured for; absent: the latest the worker was given. */
-      readonly gen?: number;
-    }
-  /** The mixing `gen` is of a project no gain was measured for: no gain waits for it. */
-  | { readonly type: 'seal'; readonly gen: number }
+  | GainMessage
   | { readonly type: 'stop' };
 
 /** A stretch of the mix to measure, and the sound of the media files that it reads. */
@@ -142,19 +130,23 @@ export interface Tap {
 export type ToStream =
   | ({ readonly type: 'chunk'; readonly seq: number } & Chunk)
   | { readonly type: 'end' }
-  /**
-   * The loudness normalisation's gain: the sound is multiplied by it from now on (ramped), once
-   * the sound of the mixing `gen` (the worker's latest when it took the gain; null: none yet) is
-   * heard, so that a gain that follows an edit meets the edited sound.
-   */
-  | {
-      readonly type: 'gain';
-      readonly gain: number;
-      readonly gen: number | null;
-      readonly normalizing: boolean;
-    }
-  /** The sound of the mixing `gen` is of another project than the gains held for earlier mixings. */
-  | { readonly type: 'seal'; readonly gen: number };
+  | GainMessage;
+
+/**
+ * The loudness normalisation's gain for the sound of the project `mix` (`FeedStart.mix`): the
+ * sound is multiplied by it from the join of that sound on (ramped), and the sound of no other
+ * project is. `measured`: whether it was measured for that project; a gain that was not (a guess,
+ * the measure of an earlier project) is never taken above the gain the output is at. `mix` null: for
+ * all sound, now (the normalisation is off, or there is no project yet). `normalizing`: whether
+ * the mix is normalised at all.
+ */
+export interface GainMessage {
+  readonly type: 'gain';
+  readonly gain: number;
+  readonly mix: number | null;
+  readonly measured: boolean;
+  readonly normalizing: boolean;
+}
 
 /** What the worker tells the page. */
 export type ToPage =

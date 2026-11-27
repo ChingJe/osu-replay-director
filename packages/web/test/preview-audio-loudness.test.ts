@@ -165,8 +165,14 @@ describe('the preview sound’s loudness answers', () => {
   it('tells the worker the normalisation gain, which it passes on to the worklet', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
     const sound = await PreviewAudio.create(1);
-    sound.setNormalization(0.5, true);
-    expect(workers[0]!.sent.at(-1)).toEqual({ type: 'gain', gain: 0.5, normalizing: true });
+    sound.setNormalization(0.5, true, 4, true);
+    expect(workers[0]!.sent.at(-1)).toEqual({
+      type: 'gain',
+      gain: 0.5,
+      normalizing: true,
+      mix: 4,
+      measured: true,
+    });
     sound.dispose();
   });
 

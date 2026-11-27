@@ -254,29 +254,79 @@ describe('when the loudness is measured', () => {
     expect(measured).toHaveLength(1);
   });
 
-  it('tells each gain for the mixing that began with its project, and seals the mixing of an edited project', async () => {
-    reset();
-    const { mix, current, project, heard, gains, gainGens, seals } = setUp({ normalize: -14 });
-    const first = mix.begin(0, 'seek', null);
-    await decoded('song', 'hit');
-    await first;
-    await flush();
-    heard.report(MEASURE);
-    await flush();
-    expect(gainGens.at(-1)).toBe(1);
-    // A fader edit while playing: another time line, mixed again from where it plays (mixing 2).
-    current.project = { ...project, timeline: newTimeline() };
-    decoding.tag = 'b';
-    await mix.begin(500, 'splice', null);
-    await flush();
-    expect(seals).toEqual([1, 2]);
-    // Its gain is for the mixing that began with it (or a later one of the same project), not for whichever the worker was given last.
-    await mix.begin(700, 'splice', null);
-    heard.report({ integratedLufs: -30, samplePeak: 0.1 });
-    await flush();
-    expect(gains.at(-1)).toBeCloseTo(10 ** (16 / 20));
-    // Mixing 3 is of the same project: its sound takes the gain too.
-    expect(gainGens.at(-1)).toBe(3);
+  describe('which sound a gain is for', () => {
+    const edit = (current: { project: MixProject }, project: MixProject): MixProject => {
+      current.project = { ...project, timeline: newTimeline() };
+      decoding.tag = decoding.tag === 'a' ? 'b' : 'a';
+      return current.project;
+    };
+
+    it('names each project by a number: the same for the same time line, another for an edit', async () => {
+      reset();
+      const { mix, begun, current, project } = setUp({ normalize: -14 });
+      const first = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await first;
+      await mix.begin(500, 'seek', null);
+      edit(current, project);
+      await mix.begin(900, 'splice', null);
+      expect(begun.map((start) => start.mix)).toEqual([1, 1, 2]);
+    });
+
+    it('tells a gain not measured for a project as such, whatever was measured for the project before it', async () => {
+      reset();
+      const { mix, begun, current, project, heard, told } = setUp({ normalize: -14 });
+      await measureOnce(mix, MEASURE, heard);
+      expect(told.at(-1)).toMatchObject({ mix: 1, measured: true });
+      const big = told.at(-1)!.gain;
+      // An edit: the project the measure was of is no longer the one being mixed.
+      edit(current, project);
+      await mix.begin(500, 'splice', null);
+      await flush();
+      const since = told.filter((entry) => entry.mix === 2);
+      expect(since.length).toBeGreaterThan(0);
+      for (const entry of since) expect(entry.measured).toBe(false);
+      expect(begun.at(-1)!.mix).toBe(2);
+      // Its own measure, when it comes, is told as measured for it.
+      heard.report({ integratedLufs: -20, samplePeak: 0.5 });
+      await flush();
+      expect(told.at(-1)).toMatchObject({ mix: 2, measured: true });
+      expect(told.at(-1)!.gain).not.toBeCloseTo(big);
+    });
+
+    it('does not tell the answer of the measure before as measured for a project claimed after it', async () => {
+      reset();
+      const { mix, current, project, heard, told } = setUp({ normalize: -14 });
+      const first = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await first;
+      await flush();
+      // The measure of project 1 is still going on when the edit is mixed (its key is not worked out yet).
+      edit(current, project);
+      await mix.begin(500, 'splice', null);
+      heard.report({ integratedLufs: -30, samplePeak: 0.1 });
+      await flush();
+      expect(told.filter((entry) => entry.mix === 2 && entry.measured)).toEqual([]);
+      expect(told.filter((entry) => entry.mix === 1 && entry.measured).length).toBeLessThanOrEqual(
+        1,
+      );
+    });
+
+    it('names the project a measure for the rest of the time line is of, ahead of its mixing', async () => {
+      reset();
+      const { mix, begun, current, project, heard, told } = setUp({ normalize: -14 });
+      await measureOnce(mix, MEASURE, heard);
+      edit(current, project);
+      await mix.refreshLoudness();
+      await flush();
+      expect(told.filter((entry) => entry.mix === 2).every((entry) => !entry.measured)).toBe(true);
+      heard.report({ integratedLufs: -25, samplePeak: 0.2 });
+      await flush();
+      expect(told.at(-1)).toMatchObject({ mix: 2, measured: true });
+      // The mixing that follows is of the same project, so the same number.
+      await mix.begin(700, 'splice', null);
+      expect(begun.at(-1)!.mix).toBe(2);
+    });
   });
 
   it('needs no measure to switch the normalisation off and on again', async () => {

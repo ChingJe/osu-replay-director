@@ -33,12 +33,8 @@ export const SEAM_FRAMES = 480;
  */
 export const NORM_RAMP_FRAMES = 4800;
 
-/**
- * How long a gain that waits for the sound it belongs to is waited for, in frames: a second. The
- * sound normally comes within a few chunks; this only keeps a gain from being held back for ever
- * when the mixing it waits for never plays.
- */
-const NORM_WAIT_FRAMES = PREVIEW_RATE;
+/** How many projects' gains the stream keeps. */
+const GAINS_KEPT = 16;
 
 /**
  * Where the output limiter starts to turn the sound down while the mix is normalised: -1 dBFS,
@@ -75,6 +71,8 @@ export type JoinMode = 'append' | 'seek' | 'splice' | 'loop';
 export interface Chunk {
   /** Which mixing of the sound it is from (told back by `gen`, so the page sees a seek arrive). */
   readonly gen: number;
+  /** Which project it is the sound of (`FeedStart.mix`): the gain measured for a project is for its sound only. */
+  readonly mix: number;
   /** The video frame (at `PREVIEW_RATE`) of its first sample. */
   readonly video: number;
   readonly left: Float32Array;
@@ -89,6 +87,7 @@ interface Label {
   /** The video frame of it. */
   readonly video: number;
   readonly gen: number;
+  readonly mix: number;
 }
 
 /** The gains of a crossing at `k` of `length` frames: the old sound's and the new one's. */
@@ -117,19 +116,10 @@ export class PreviewStream {
   private norm = 1;
   private normTarget = 1;
   private normStep = 0;
-  /**
-   * A gain that waits for the sound of the mixing `gen` (or a later one) to be heard: `left` is
-   * how many more frames of sound are played before it is given up on, and `at` the stream index
-   * where that sound starts, once it is written.
-   */
-  private waiting: {
-    gain: number;
-    gen: number;
-    left: number;
-    at: number | null;
-    /** The first mixing that is of another project than the gain's: heard before the gain's own, the gain is dropped. */
-    drop: number | null;
-  } | null = null;
+  /** The gains told for each project's sound, by `mix`, the latest kept. */
+  private readonly gains = new Map<number, { gain: number; measured: boolean }>();
+  /** The project whose sound is being played (the one whose gain the output is on its way to); null before any. */
+  private heardMix: number | null = null;
   /** Whether the mix is normalised: the limiter's knee depends on it. */
   private normalizing = true;
   /** Frames of the stream's data that were dropped for want of room. */
@@ -147,71 +137,73 @@ export class PreviewStream {
   }
 
   /**
-   * Multiplies the sound by `gain` from now on: the loudness normalisation the export applies to
-   * its mix, known once the whole mix is measured. The output ramps to it, so that it is not
-   * heard; while nothing is heard (paused, and the pause has ramped out) it is taken at once, so
-   * that playing starts at the right level, not at the old one on its way to the new.
+   * Multiplies the sound of the project `mix` by `gain`: the loudness normalisation the export
+   * applies to its mix, known once the whole mix is measured. The sound of another project is not
+   * multiplied by it, whenever that is heard: an edit changes the mix, and a gain measured for one
+   * mix would turn the next one too loud or too quiet. So a gain for a project whose sound is not
+   * being played waits for its join (the gain changes over the join's own crossing,
+   * `SEAM_FRAMES`); while it is, or while nothing is heard (paused and ramped out), the output
+   * ramps to it (at once while nothing is heard, so that playing starts at the right level).
    *
-   * `gen` is the mixing (`Chunk.gen`) the gain was worked out for: a gain that follows an edit is
-   * for the edited sound, which comes a moment after the edit (the mix worker is busy measuring
-   * it), so the gain is held back and changes over the join of that sound (`SEAM_FRAMES`, the
-   * length of the join's own crossing), and does not turn the old sound down or up for the edited
-   * one; paused, the sound that is written but not heard yet is the old one, and plays at the old
-   * gain when play resumes. With none, or once the sound of `gen` or a later one is heard, it ramps
-   * now (at once while nothing is heard).
+   * A gain that was not `measured` for that project (a guess made of the song, the measure of an
+   * earlier project) is taken only up to the gain the output is at while sound is heard: it may be
+   * too high for this mix, and a burst is worse than a mix a little too quiet for a moment.
    *
-   * `normalizing` is whether the mix is normalised at all: it sets where the output limiter starts.
+   * `mix` null: the gain is for all sound, now (the normalisation is off, or no project is known
+   * yet). `normalizing` is whether the mix is normalised at all: it sets where the output limiter
+   * starts.
    */
-  setNormalization(gain: number, gen: number | null = null, normalizing = true): void {
-    this.waiting = null;
+  setNormalization(
+    gain: number,
+    normalizing = true,
+    mix: number | null = null,
+    measured = true,
+  ): void {
     this.normalizing = normalizing;
-    if (gen !== null && !this.reached(gen)) {
-      this.waiting = { gain, gen, left: NORM_WAIT_FRAMES, at: null, drop: null };
+    if (mix === null) {
+      this.gains.clear();
+      this.take({ gain, measured: true }, NORM_RAMP_FRAMES);
       return;
     }
+    this.gains.delete(mix);
+    this.gains.set(mix, { gain, measured });
+    while (this.gains.size > GAINS_KEPT) this.gains.delete(this.gains.keys().next().value!);
+    // The sound of that project is playing, or nothing is: the output goes to it now.
+    const now = this.labelAt(this.readIndex);
+    if (now === null || now.mix === mix) this.take({ gain, measured }, NORM_RAMP_FRAMES);
+  }
+
+  /** The output goes to `entry`'s gain over `frames` (at once while nothing is heard). */
+  private take(entry: { gain: number; measured: boolean }, frames: number): void {
+    const audible = this.playing || this.gain > 0;
+    const gain = entry.measured || !audible ? entry.gain : Math.min(entry.gain, this.normTarget);
     if (!this.playing && this.gain <= 0) {
       this.norm = gain;
       this.normTarget = gain;
       this.normStep = 0;
       return;
     }
-    this.rampTo(gain);
+    this.rampTo(gain, frames);
   }
 
-  /**
-   * The mixing `gen` is of a project that no gain held so far was measured for (an edit changed
-   * the mix). A gain that waits for the sound of an earlier mixing is for the old project: if the
-   * sound of `gen` or a later mixing is heard before that earlier sound is, the gain is not taken
-   * for it (the sound goes on at the gain it has, or a lower one the held gain is), and the gain
-   * measured for that project comes with its own mixing.
-   */
-  seal(gen: number): void {
-    const held = this.waiting;
-    if (held !== null && held.gen < gen) held.drop = Math.min(held.drop ?? gen, gen);
+  /** The sound of the project `mix` starts to play: its gain, if one was told, is the output's. */
+  private joinMix(mix: number): void {
+    this.heardMix = mix;
+    const entry = this.gains.get(mix);
+    if (entry !== undefined) this.take(entry, SEAM_FRAMES);
   }
 
-  /** What a gain that waited for sound that did not come is taken as: never above the gain the output is going to, if it is of another project. */
-  private takenGain(held: { gain: number; drop: number | null }): number {
-    return held.drop === null ? held.gain : Math.min(held.gain, this.normTarget);
+  /** The first label after `index` whose sound is of another project than `mix`. */
+  private nextJoin(index: number, mix: number | null): Label | null {
+    for (const label of this.labels) {
+      if (label.stream > index && label.mix !== mix) return label;
+    }
+    return null;
   }
 
   private rampTo(gain: number, frames: number = NORM_RAMP_FRAMES): void {
     this.normTarget = gain;
     this.normStep = (gain - this.norm) / frames;
-  }
-
-  /** The first written label of the mixing `gen` or a later one, and the stream index its sound starts at. */
-  private startLabel(gen: number): { start: number; gen: number } | null {
-    for (const label of this.labels) {
-      if (label.gen >= gen) return { start: Math.max(label.stream, 0), gen: label.gen };
-    }
-    return null;
-  }
-
-  /** Whether the sound being played is of the mixing `gen` or a later one (or nothing is written to say). */
-  private reached(gen: number): boolean {
-    const label = this.labelAt(this.readIndex);
-    return label === null || label.gen >= gen;
   }
 
   /** The normalisation gain the output is at now. */
@@ -377,9 +369,14 @@ export class PreviewStream {
     const video = chunk.video + (cross === null ? 0 : skip - cross.length);
     // A run that goes on from the one before needs no label of its own.
     const expected = this.videoAt(first);
-    if (cross !== null || expected !== video || this.labelAt(first)?.gen !== chunk.gen) {
+    if (
+      cross !== null ||
+      expected !== video ||
+      this.labelAt(first)?.gen !== chunk.gen ||
+      this.labelAt(first)?.mix !== chunk.mix
+    ) {
       this.labels = this.labels.filter((label) => label.stream < first);
-      this.labels.push({ stream: first, video, gen: chunk.gen });
+      this.labels.push({ stream: first, video, gen: chunk.gen, mix: chunk.mix });
     }
     const room = this.capacity - (this.writeIndex - this.readIndex);
     const count = Math.min(frames - skip, room);
@@ -401,17 +398,9 @@ export class PreviewStream {
    */
   read(left: Float32Array, right: Float32Array, count: number): number {
     const step = 1 / SEAM_FRAMES;
-    const held = this.waiting;
-    if (held !== null) {
-      // Worked out again at every read: a seek can drop the sound it was found in.
-      const found = this.startLabel(held.gen);
-      held.at = found?.start ?? null;
-      if (found !== null && held.drop !== null && found.gen >= held.drop) {
-        // The sound of the edited project comes before the gain's own: the gain is not for it.
-        this.waiting = null;
-        this.rampTo(this.takenGain(held));
-      }
-    }
+    const here = this.labelAt(this.readIndex);
+    if (here !== null && here.mix !== this.heardMix) this.joinMix(here.mix);
+    let join = this.nextJoin(this.readIndex, here?.mix ?? this.heardMix);
     let played = 0;
     let starved = false;
     for (let i = 0; i < count; i++) {
@@ -433,17 +422,10 @@ export class PreviewStream {
         starved = this.playing && !this.finished;
         continue;
       }
-      // Only sound that is played counts against waiting: not a pause, not a starved stream.
-      const waiting = this.waiting;
-      if (waiting !== null && --waiting.left <= 0) {
-        // Given up on: the sound it waits for did not come in time.
-        this.waiting = null;
-        this.rampTo(this.takenGain(waiting));
-      }
-      // The sound the gain waits for starts here: the gain changes over its join.
-      if (waiting?.at != null && this.readIndex >= waiting.at) {
-        this.waiting = null;
-        this.rampTo(waiting.gain, SEAM_FRAMES);
+      // The sound of another project starts here: the gain told for it is the output's from now.
+      if (join !== null && this.readIndex >= join.stream) {
+        this.joinMix(join.mix);
+        join = this.nextJoin(this.readIndex, join.mix);
       }
       if (this.norm !== this.normTarget) {
         this.norm += this.normStep;
@@ -469,9 +451,7 @@ export class PreviewStream {
     this.gain = 0;
     this.starving = false;
     this.finished = false;
-    // A gain that waited for sound that will not come is taken now.
-    const held = this.waiting;
-    this.waiting = null;
-    if (held !== null) this.rampTo(this.takenGain(held));
+    // The sound that comes next joins afresh: the gain told for its project is taken then.
+    this.heardMix = null;
   }
 }

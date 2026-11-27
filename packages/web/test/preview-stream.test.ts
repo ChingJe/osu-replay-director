@@ -13,8 +13,8 @@ import { sine as sineWave } from '../../../test-support/pcm.ts';
 const sine = (from: number, count: number, frequency = 440, amplitude = 0.5): Float32Array =>
   sineWave({ sampleRate: PREVIEW_RATE, frequency, amplitude, from, frames: count });
 
-function chunk(video: number, data: Float32Array, mode: JoinMode, gen = 1) {
-  return { gen, video, left: data, right: data.slice(), mode };
+function chunk(video: number, data: Float32Array, mode: JoinMode, gen = 1, mix = gen) {
+  return { gen, mix, video, left: data, right: data.slice(), mode };
 }
 
 /** Reads `count` frames of the stream's left channel. */
@@ -285,41 +285,9 @@ describe('PreviewStream', () => {
       expect(NORM_RAMP_FRAMES).toBeLessThanOrEqual(PREVIEW_RATE * 0.15);
     });
 
-    it('holds a gain that is for the sound of a later mixing until that sound is heard, then ramps to it', () => {
-      const stream = new PreviewStream();
-      stream.push(chunk(1000, sine(1000, 40_000, 440, 0.2), 'append', 1));
-      stream.setPlaying(true);
-      play(stream, SEAM_FRAMES * 4);
-      stream.setNormalization(2);
-      play(stream, NORM_RAMP_FRAMES + 100);
-      // The edit's sound (a louder one) is written from 2000 frames ahead; its gain is waited for.
-      const at = 1000 + SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100 + 2000;
-      stream.push(chunk(at, sine(at, 20_000, 440, 0.8), 'splice', 2));
-      stream.setNormalization(0.5, 2);
-      const before = play(stream, 1500);
-      // Still the old sound at the old gain: not turned down for a sound that has not come.
-      expect(level(before)).toBeCloseTo(0.4, 1);
-      const through = play(stream, 2000 + SEAM_FRAMES * 3);
-      // The sound is four times louder, the gain a quarter of what it was: at the join the two
-      // change together, so the sound never gets near the 1.6 that the old gain would give it.
-      expect(level(through)).toBeLessThan(0.8);
-      expect(level(through.subarray(through.length - 480))).toBeCloseTo(0.4, 1);
-    });
-
-    it('takes a gain that waits for a sound that never plays after a second', () => {
-      const { stream } = steady(120_000);
-      stream.setNormalization(0.5, 99);
-      expect(level(play(stream, PREVIEW_RATE / 2))).toBeCloseTo(0.5, 1);
-      play(stream, PREVIEW_RATE / 2 + 100);
-      expect(level(play(stream, NORM_RAMP_FRAMES + 2000).subarray(NORM_RAMP_FRAMES))).toBeCloseTo(
-        0.25,
-        2,
-      );
-    });
-
-    it('applies a gain for the mixing already heard at once, as a gain with none does', () => {
+    it('applies a gain for the project already heard at once, as a gain for all sound does', () => {
       const { stream } = steady(40_000);
-      stream.setNormalization(0.5, 1);
+      stream.setNormalization(0.5, true, 1, true);
       const ramp = play(stream, NORM_RAMP_FRAMES + 1000);
       expect(level(ramp.subarray(NORM_RAMP_FRAMES + 500))).toBeCloseTo(0.25, 2);
     });
@@ -333,127 +301,158 @@ describe('PreviewStream', () => {
       const heard = play(stream, SEAM_FRAMES * 3);
       expect(level(heard.subarray(SEAM_FRAMES * 2))).toBeCloseTo(0.25, 2);
     });
-  });
 
-  describe('a gain held for a project that was edited since', () => {
-    const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
-
-    /** Quiet sound of mixing 1 at gain 2 playing, mixing 2 (a louder project) written ahead of it. */
-    function edited(): { stream: PreviewStream; at: number } {
+    it('takes a guess at once while nothing is heard, as high as it is', () => {
       const stream = new PreviewStream();
-      stream.push(chunk(1000, sine(1000, 20_000, 440, 0.2), 'append', 1));
-      stream.setNormalization(2);
+      stream.push(chunk(1000, sine(1000, 20_000, 440, 0.1), 'append'));
+      stream.setNormalization(4, true, 1, false);
       stream.setPlaying(true);
-      play(stream, SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100);
-      return { stream, at: 1000 + SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100 + 2000 };
-    }
-
-    it('is not taken for the sound of the next edit when that is heard before its own', () => {
-      const { stream, at } = edited();
-      // The gain of the edit that mixing 2 is of (a quiet one, so a big gain), held for it.
-      stream.setNormalization(6, 2);
-      // Mixing 3 is of another project again and takes mixing 2's place before it is heard.
-      stream.seal(3);
-      stream.push(chunk(at, sine(at, 30_000, 440, 0.3), 'splice', 3));
-      const heard = play(stream, 8000);
-      // The loud sound stays at the gain it had (2, 0.6): never at the 6 of the project before it.
-      expect(Math.max(...heard.map(Math.abs))).toBeLessThan(0.3 * 2 + 0.01);
-      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.6, 1);
-    });
-
-    it('is taken at the join of its own sound when that comes first', () => {
-      const { stream, at } = edited();
-      stream.setNormalization(0.5, 2);
-      stream.seal(3);
-      stream.push(chunk(at, sine(at, 30_000, 440, 0.8), 'splice', 2));
-      const heard = play(stream, 8000);
-      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.4, 1);
-    });
-
-    it('goes down to a lower gain the held one is when the sound it was held for never comes', () => {
-      const { stream, at } = edited();
-      stream.setNormalization(0.5, 2);
-      stream.seal(3);
-      stream.push(chunk(at, sine(at, 30_000, 440, 0.8), 'splice', 3));
-      const heard = play(stream, 8000);
-      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.4, 1);
+      const heard = play(stream, SEAM_FRAMES * 3);
+      expect(level(heard.subarray(SEAM_FRAMES * 2))).toBeCloseTo(0.4, 2);
     });
   });
 
-  describe('a gain held for the sound of a later mixing', () => {
+  describe('a gain and the sound of another project', () => {
     const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
-    /** A playing stream with a quiet old sound (0.2) at gain 2, `ahead` frames of it written. */
+    const tail = (samples: Float32Array): number => level(samples.subarray(samples.length - 480));
+    /** A playing stream with a quiet sound (0.2) of project 1 at gain 2 (0.4 out), 20,000 frames of it written. */
     function oldSound(ahead = 20_000): PreviewStream {
       const stream = new PreviewStream();
       stream.push(chunk(1000, sine(1000, ahead, 440, 0.2), 'append', 1));
-      stream.setNormalization(2);
+      stream.setNormalization(2, true, 1, true);
       stream.setPlaying(true);
-      play(stream, SEAM_FRAMES * 4);
+      play(stream, SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100);
       return stream;
     }
-    const newSoundAt = (stream: PreviewStream, gen: number, ahead: number, amplitude = 0.8) => {
+    /** The sound of project `mix` (mixing `gen`) written `ahead` frames after the one heard. */
+    const newSoundAt = (
+      stream: PreviewStream,
+      mix: number,
+      ahead: number,
+      amplitude = 0.3,
+      gen = mix,
+    ) => {
       const video = (stream.video ?? 0) + ahead;
-      stream.push(chunk(video, sine(video, 20_000, 440, amplitude), 'splice', gen));
+      stream.push(chunk(video, sine(video, 20_000, 440, amplitude), 'splice', gen, mix));
     };
+
+    it('is held for the join of its own sound, then ramps to it', () => {
+      const stream = oldSound();
+      newSoundAt(stream, 2, 2000, 0.8);
+      stream.setNormalization(0.5, true, 2, true);
+      // Still the old sound at the old gain: not turned down for a sound that has not come.
+      expect(level(play(stream, 1500))).toBeCloseTo(0.4, 1);
+      const through = play(stream, 2000 + SEAM_FRAMES * 3);
+      // The sound is four times louder, the gain a quarter: at the join the two change together,
+      // so the sound never gets near the 1.6 that the old gain would give it.
+      expect(level(through)).toBeLessThan(0.8);
+      expect(tail(through)).toBeCloseTo(0.4, 1);
+    });
+
+    it('is never taken for the sound of another project, though that is heard before its own', () => {
+      const stream = oldSound();
+      // The gain of the project 2 edit (a quiet one, so a big gain), whose sound is never heard:
+      // project 3 takes its place.
+      stream.setNormalization(6, true, 2, true);
+      newSoundAt(stream, 3, 2000);
+      const heard = play(stream, 10_000);
+      // Project 3's sound stays at the gain it has (2: 0.6 out), not at the 6 of project 2.
+      expect(level(heard)).toBeLessThan(0.3 * 2 + 0.01);
+      expect(tail(heard)).toBeCloseTo(0.6, 1);
+    });
+
+    it('takes a gain that was not measured for its project only up to the gain heard', () => {
+      const stream = oldSound();
+      // The measure of the project before, told for project 2 before its own is known: 6.
+      stream.setNormalization(6, true, 2, false);
+      newSoundAt(stream, 2, 2000);
+      expect(tail(play(stream, 10_000))).toBeCloseTo(0.6, 1);
+      // A guess below the gain heard is taken.
+      newSoundAt(stream, 3, 2000);
+      stream.setNormalization(0.5, true, 3, false);
+      expect(tail(play(stream, 10_000))).toBeCloseTo(0.15, 1);
+    });
+
+    it('goes to the measure of the project when it comes, after the cap', () => {
+      const stream = oldSound();
+      stream.setNormalization(6, true, 2, false);
+      newSoundAt(stream, 2, 2000);
+      play(stream, 10_000);
+      stream.setNormalization(3, true, 2, true);
+      expect(tail(play(stream, NORM_RAMP_FRAMES + 1000))).toBeCloseTo(0.9, 1);
+    });
 
     it('holds while paused: a resume plays the old sound at the old gain until the new sound joins', () => {
       const stream = oldSound();
       stream.setPlaying(false);
       play(stream, SEAM_FRAMES * 2);
-      newSoundAt(stream, 2, 3000);
-      stream.setNormalization(0.5, 2);
+      newSoundAt(stream, 2, 3000, 0.8);
+      stream.setNormalization(0.5, true, 2, true);
       stream.setPlaying(true);
       play(stream, SEAM_FRAMES * 2);
       // Old sound, old gain: 0.2 × 2.
       expect(level(play(stream, 1000))).toBeCloseTo(0.4, 1);
-      const through = play(stream, 6000);
-      expect(level(through.subarray(through.length - 480))).toBeCloseTo(0.4, 1);
+      expect(tail(play(stream, 6000))).toBeCloseTo(0.4, 1);
     });
 
     it('takes the later of two edits in a row, and never the first one’s gain', () => {
       const stream = oldSound();
-      newSoundAt(stream, 2, 2000);
-      stream.setNormalization(0.5, 2);
-      newSoundAt(stream, 3, 2500);
-      stream.setNormalization(0.25, 3);
-      const heard = play(stream, 12_000);
+      newSoundAt(stream, 2, 2000, 0.8);
+      stream.setNormalization(0.5, true, 2, true);
+      newSoundAt(stream, 3, 2500, 0.8);
+      stream.setNormalization(0.25, true, 3, true);
       // The sound the first edit made is never heard at the first gain (0.8 × 0.5 = 0.4 or above):
-      // the second edit's gain (0.25) is the one that applies, to a sound of 0.8 × 0.25 = 0.2.
-      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.2, 1);
+      // the second edit's gain (0.25) applies, to a sound of 0.8 × 0.25 = 0.2.
+      expect(tail(play(stream, 12_000))).toBeCloseTo(0.2, 1);
     });
 
-    it('applies at the join of the sound a seek brings, when a seek lands while it is held', () => {
+    it('applies at the join of the sound a seek brings', () => {
       const stream = oldSound();
-      stream.setNormalization(0.5, 2);
-      stream.push(chunk(900_000, sine(900_000, 20_000, 440, 0.8), 'seek', 3));
+      stream.setNormalization(0.5, true, 2, true);
+      stream.push(chunk(900_000, sine(900_000, 20_000, 440, 0.8), 'seek', 3, 2));
       const heard = play(stream, 8000);
-      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.4, 1);
+      expect(tail(heard)).toBeCloseTo(0.4, 1);
       // The seek's sound did not come at the old gain: 0.8 × 2 would be 1.6.
       expect(level(heard.subarray(SEAM_FRAMES * 2, SEAM_FRAMES * 4))).toBeLessThan(0.9);
     });
 
-    it('is taken at once by clear(), for sound that will not come', () => {
+    it('is kept through a pause and a seek, and taken when the sound of its project plays', () => {
       const stream = oldSound();
-      stream.setNormalization(0.5, 2);
-      stream.clear();
-      stream.push(chunk(5000, sine(5000, 20_000, 440, 0.8), 'append', 1));
+      stream.setNormalization(0.5, true, 2, true);
+      stream.setPlaying(false);
+      play(stream, SEAM_FRAMES * 2);
+      stream.push(chunk(900_000, sine(900_000, 20_000, 440, 0.8), 'seek', 3, 2));
       stream.setPlaying(true);
-      const heard = play(stream, NORM_RAMP_FRAMES + SEAM_FRAMES * 4);
-      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.4, 1);
+      expect(tail(play(stream, 8000))).toBeCloseTo(0.4, 1);
     });
 
-    it('does not count a starved stream against the wait, and applies once the sound comes', () => {
+    it('is taken by sound that starts afresh after clear(), when it is of its project', () => {
+      const stream = oldSound();
+      stream.setNormalization(0.5, true, 2, true);
+      stream.clear();
+      stream.push(chunk(5000, sine(5000, 20_000, 440, 0.8), 'append', 4, 2));
+      stream.setPlaying(true);
+      expect(tail(play(stream, NORM_RAMP_FRAMES + SEAM_FRAMES * 4))).toBeCloseTo(0.4, 1);
+    });
+
+    it('is taken when the sound of its project comes after the stream ran dry and ended', () => {
       const stream = oldSound(2000);
       play(stream, 2000);
-      stream.setNormalization(0.5, 2);
-      // Out of sound for much longer than the wait: nothing is played, so nothing is given up.
+      stream.setNormalization(0.5, true, 2, true);
+      stream.finish();
+      // Out of sound for a long time: nothing is played, and nothing is given up.
       for (let i = 0; i < 4; i++) play(stream, PREVIEW_RATE);
-      expect(stream.starved).toBe(true);
       newSoundAt(stream, 2, 0, 0.8);
       const heard = play(stream, 6000);
-      // The sound that comes is heard at the new gain, from its start (past the ramp in).
-      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.4, 1);
+      expect(tail(heard)).toBeCloseTo(0.4, 1);
       expect(level(heard.subarray(SEAM_FRAMES * 3, SEAM_FRAMES * 5))).toBeLessThan(0.9);
+    });
+
+    it('takes a gain for all sound at once, whichever project is heard', () => {
+      const stream = oldSound();
+      newSoundAt(stream, 2, 2000, 0.8);
+      stream.setNormalization(0.5, true, null, true);
+      expect(tail(play(stream, NORM_RAMP_FRAMES + 500))).toBeCloseTo(0.4, 1);
     });
   });
 
@@ -461,7 +460,7 @@ describe('PreviewStream', () => {
     it('leaves the sound a mix that is not normalised has alone up to full scale, as the export writes it', () => {
       const stream = new PreviewStream();
       stream.push(chunk(0, sine(0, 8000, 440, 0.95), 'append'));
-      stream.setNormalization(1, null, false);
+      stream.setNormalization(1, false);
       stream.setPlaying(true);
       play(stream, SEAM_FRAMES * 2);
       const heard = play(stream, 4000);

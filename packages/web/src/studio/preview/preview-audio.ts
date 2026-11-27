@@ -69,9 +69,7 @@ export interface PreviewSound {
   /** Calls `listener` with a guess at the mix's loudness from the song alone, once the song is there. */
   onEstimate(listener: (estimate: LoudnessMeasurement) => void): void;
   /** Multiplies the sound by `gain` (1: not at all) from now on, ramping to it: the loudness normalisation. */
-  setNormalization(gain: number, normalizing: boolean, gen?: number): void;
-  /** The mixing `gen` is of a project the gains held so far were not measured for (see `PreviewStream.seal`). */
-  sealMix(gen: number): void;
+  setNormalization(gain: number, normalizing: boolean, mix: number | null, measured: boolean): void;
   setPlaying(playing: boolean): void;
   /** Forgets the sound held from where the playhead was (it plays on from elsewhere now): it is silent until a mixing arrives. */
   discard(): void;
@@ -235,7 +233,7 @@ export class PreviewAudio implements PreviewSound {
   begin(start: FeedStart): void {
     // An unanswered move adopts whichever mixing begins first, so a seek's mixing must have bumped
     // the generation synchronously before this call (the mix does): no splice can come in between.
-    if (__ORD_TEST_HOOKS__) noteSound(`begin ${start.mode} ${start.gen}`);
+    if (__ORD_TEST_HOOKS__) noteSound(`begin ${start.mode} ${start.gen} mix ${start.mix}`);
     this.gate.began(start.gen, start.mode === 'seek');
     this.toWorker({ type: 'begin', start });
   }
@@ -309,18 +307,15 @@ export class PreviewAudio implements PreviewSound {
     this.failureListener = listener;
   }
 
-  setNormalization(gain: number, normalizing: boolean, gen?: number): void {
-    if (__ORD_TEST_HOOKS__) noteSound(`gain ${gain.toFixed(4)}`);
-    this.toWorker(
-      gen === undefined
-        ? { type: 'gain', gain, normalizing }
-        : { type: 'gain', gain, normalizing, gen },
-    );
-  }
-
-  sealMix(gen: number): void {
-    if (__ORD_TEST_HOOKS__) noteSound(`seal ${gen}`);
-    this.toWorker({ type: 'seal', gen });
+  setNormalization(
+    gain: number,
+    normalizing: boolean,
+    mix: number | null,
+    measured: boolean,
+  ): void {
+    if (__ORD_TEST_HOOKS__)
+      noteSound(`gain ${gain.toFixed(4)} mix ${mix} ${measured ? 'measured' : 'guess'}`);
+    this.toWorker({ type: 'gain', gain, normalizing, mix, measured });
   }
 
   setPlaying(playing: boolean): void {

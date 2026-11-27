@@ -29,20 +29,26 @@ afterAll(() => {
 const EMPTY: MixPlan = { durationMs: 1000, music: [], sounds: [], media: [] };
 
 describe('the mix worker’s gain for the worklet', () => {
-  it('names the mixing it was on when it took the gain: none before the first, the latest after', () => {
-    send({ type: 'gain', gain: 2, normalizing: true });
-    expect(sentToStream.at(-1)).toEqual({ type: 'gain', gain: 2, gen: null, normalizing: true });
+  it('passes the gain on with the project it was measured for, whichever mixing it is on', () => {
+    send({ type: 'gain', gain: 2, normalizing: true, mix: null, measured: true });
+    expect(sentToStream.at(-1)).toEqual({
+      type: 'gain',
+      gain: 2,
+      normalizing: true,
+      mix: null,
+      measured: true,
+    });
     send({
       type: 'begin',
-      start: { gen: 7, mode: 'seek', first: { plan: EMPTY, fromFrame: 0 }, loop: null },
+      start: { gen: 8, mix: 3, mode: 'splice', first: { plan: EMPTY, fromFrame: 0 }, loop: null },
     });
-    send({ type: 'gain', gain: 0.5, normalizing: true });
-    expect(sentToStream.at(-1)).toEqual({ type: 'gain', gain: 0.5, gen: 7, normalizing: true });
-    send({
-      type: 'begin',
-      start: { gen: 8, mode: 'splice', first: { plan: EMPTY, fromFrame: 0 }, loop: null },
+    send({ type: 'gain', gain: 0.5, normalizing: true, mix: 2, measured: false });
+    expect(sentToStream.at(-1)).toEqual({
+      type: 'gain',
+      gain: 0.5,
+      normalizing: true,
+      mix: 2,
+      measured: false,
     });
-    send({ type: 'gain', gain: 1, normalizing: false });
-    expect(sentToStream.at(-1)).toEqual({ type: 'gain', gain: 1, gen: 8, normalizing: false });
   });
 });

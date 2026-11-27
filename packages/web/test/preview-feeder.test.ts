@@ -90,7 +90,13 @@ describe('MixFeeder', () => {
     const whole = plan(5, true);
     const exported = await mix(whole, ASSETS);
     const feeder = new MixFeeder(ASSETS);
-    feeder.begin({ gen: 1, mode: 'seek', first: { plan: whole, fromFrame: 0 }, loop: null });
+    feeder.begin({
+      gen: 1,
+      mix: 1,
+      mode: 'seek',
+      first: { plan: whole, fromFrame: 0 },
+      loop: null,
+    });
     const chunks = drain(feeder);
     const [left, right] = joined(chunks);
     expect(left.length).toBe(exported.channels[0]!.length);
@@ -110,7 +116,7 @@ describe('MixFeeder', () => {
     const exported = await mix(cut, ASSETS);
     const fromFrame = frameOfMs(2000);
     const feeder = new MixFeeder(ASSETS);
-    feeder.begin({ gen: 7, mode: 'seek', first: { plan: cut, fromFrame }, loop: null });
+    feeder.begin({ gen: 7, mix: 7, mode: 'seek', first: { plan: cut, fromFrame }, loop: null });
     const chunks = drain(feeder);
     expect(chunks[0]!.video).toBe(fromFrame);
     expect(chunks.every((chunk) => chunk.gen === 7)).toBe(true);
@@ -133,6 +139,7 @@ describe('MixFeeder', () => {
     const feeder = new MixFeeder(ASSETS);
     feeder.begin({
       gen: 1,
+      mix: 1,
       mode: 'seek',
       first: { plan: cut, fromFrame: frameOfMs(2500) },
       loop: null,
@@ -149,6 +156,7 @@ describe('MixFeeder', () => {
     const feeder = new MixFeeder(ASSETS);
     feeder.begin({
       gen: 1,
+      mix: 1,
       mode: 'seek',
       first: { plan: plan(2, false), fromFrame: 0 },
       loop: null,
@@ -170,6 +178,7 @@ describe('MixFeeder', () => {
     const feeder = new MixFeeder(ASSETS);
     feeder.begin({
       gen: 1,
+      mix: 1,
       mode: 'seek',
       first: { plan: plan(5, true, 1500), fromFrame: frameOfMs(1500) },
       loop: { inFrame, outFrame, plan: { plan: plan(4, true, 1000), fromFrame: inFrame } },
@@ -203,6 +212,7 @@ describe('MixFeeder', () => {
     // Music only, so that a click would be the join's.
     feeder.begin({
       gen: 1,
+      mix: 1,
       mode: 'seek',
       first: { plan: plan(5, true, 1500, false), fromFrame: frameOfMs(1500) },
       loop: { inFrame, outFrame, plan: { plan: plan(4, true, 1000, false), fromFrame: inFrame } },
@@ -236,6 +246,7 @@ describe('MixFeeder', () => {
     const feeder = new MixFeeder(ASSETS);
     feeder.begin({
       gen: 1,
+      mix: 1,
       mode: 'seek',
       first: { plan: plan(10, true), fromFrame: 0 },
       loop: null,

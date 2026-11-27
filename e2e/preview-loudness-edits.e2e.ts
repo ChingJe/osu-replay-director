@@ -19,7 +19,17 @@ describeWithLocalData(
     let real: Real;
     let page: Page;
     let gameId = '';
-    async function settle(): Promise<number> {
+    /** The reading once a measure has finished: after the line has said Measuring… when `edited`, else as it is. */
+    async function settle(edited = false): Promise<number> {
+      if (edited) {
+        await page
+          .waitForFunction(
+            (sel) => (document.querySelector(sel)?.textContent ?? '').startsWith('Measuring'),
+            RESULT,
+            { timeout: 5000 },
+          )
+          .catch(() => undefined);
+      }
       const done = await page.waitForFunction(
         (sel) => {
           const now = document.querySelector(sel)?.textContent ?? '';
@@ -55,8 +65,7 @@ describeWithLocalData(
       const grid: [number, number][] = [];
       for (let db = -4; db >= -16; db -= 1) {
         await setFader(gameId, db);
-        await page.waitForTimeout(500);
-        grid.push([db, await settle()]);
+        grid.push([db, await settle(true)]);
       }
       const expected = (db: number): number => {
         for (let i = 0; i + 1 < grid.length; i++) {
@@ -67,8 +76,9 @@ describeWithLocalData(
         return Number.NaN;
       };
       await setFader(gameId, -8.2);
-      await settle();
+      await settle(true);
       await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
+      await page.evaluate(() => window.__ordTestPreview!.tap.start());
       await page.evaluate(() => window.__ordTestPreview!.play());
       await page.waitForTimeout(1500);
       const heard: { db: number; lufs: number }[] = [];
@@ -80,19 +90,20 @@ describeWithLocalData(
           }),
           [RESULT, `[data-field="mixer-track-${gameId}"]`],
         );
-      const poll = setInterval(() => {
-        void read()
-          .then(({ text: now, db }) => {
-            const found = LUFS.exec(now);
-            if (found === null) return;
-            const lufs = Number(found[1]!.replace('−', '-'));
-            const last = heard.at(-1);
-            if (last === undefined || last.lufs !== lufs) {
-              heard.push({ db: Number(db.replace('−', '-')), lufs });
+      // Read one after the other (a read is not started before the one before is back).
+      let polling = true;
+      const poll = (async () => {
+        while (polling) {
+          const { text: now, db } = await read().catch(() => ({ text: '', db: '' }));
+          const found = LUFS.exec(now);
+          if (found !== null) {
+            const lufs = Number(found[1]!.replace('\u2212', '-'));
+            if (heard.at(-1)?.lufs !== lufs) {
+              heard.push({ db: Number(db.replace('\u2212', '-')), lufs });
             }
-          })
-          .catch(() => {});
-      }, 10);
+          }
+        }
+      })();
       const cap = page.locator(`[data-fader="track-${gameId}"] .mx-fader__cap`);
       const box = (await cap.boundingBox())!;
       const x = box.x + box.width / 2;
@@ -109,8 +120,24 @@ describeWithLocalData(
       }
       await page.mouse.up();
       await page.waitForTimeout(2500);
-      clearInterval(poll);
+      polling = false;
+      await poll;
       await page.evaluate(() => window.__ordTestPreview!.pause());
+      const recording = await page.evaluate(() => window.__ordTestPreview!.tap.stop());
+      // Every gain the sound was told is for a project that is mixed, or the next to be (a measure
+      // that is made ahead of its mixing): a gain is never for a project no sound will be of.
+      const mixed = new Set<number>();
+      let measuredMixes = 0;
+      for (const { label } of recording.events) {
+        const began = /^begin \w+ \d+ mix (\d+)$/.exec(label);
+        if (began !== null) mixed.add(Number(began[1]));
+        const told = /^gain [\d.]+ mix (\d+) (measured|guess)$/.exec(label);
+        if (told !== null) {
+          expect(Number(told[1])).toBeLessThanOrEqual(Math.max(0, ...mixed) + 1);
+          if (told[2] === 'measured') measuredMixes++;
+        }
+      }
+      expect(measuredMixes).toBeGreaterThan(3);
       for (const h of heard) {
         if (!Number.isNaN(expected(h.db)))
           expect(Math.abs(h.lufs - expected(h.db))).toBeLessThan(0.5);

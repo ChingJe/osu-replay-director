@@ -65,7 +65,7 @@ function joined(chunks: readonly FedChunk[]): Float32Array {
 
 function feed(plan: ReturnType<typeof mixPlanOf>, fromFrame: number): Float32Array {
   const feeder = new MixFeeder(ASSETS);
-  feeder.begin({ gen: 1, mode: 'seek', first: { plan, fromFrame }, loop: null });
+  feeder.begin({ gen: 1, mix: 1, mode: 'seek', first: { plan, fromFrame }, loop: null });
   const chunks: FedChunk[] = [];
   for (let chunk = feeder.next(); chunk !== null; chunk = feeder.next()) chunks.push(chunk);
   return joined(chunks);
