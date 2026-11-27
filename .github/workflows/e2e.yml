@@ -15,7 +15,9 @@ jobs:
   e2e:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # A hosted runner has 4 cores and no GPU (the app draws with software WebGL), so a full run
+    # is expected to take two to four hours; GitHub's own limit for a job is 360 minutes.
+    timeout-minutes: 300
     env:
       ORD_E2E_XVFB: '1'
       ORD_MUTE_AUDIO: '1'
