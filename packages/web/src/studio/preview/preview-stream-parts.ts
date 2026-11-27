@@ -80,7 +80,7 @@ export interface Layer {
 }
 
 /**
- * The crossings that are written and not played yet, in order and never overlapping, in a pool
+ * The crossings that are written and not played yet, in a pool
  * made once: nothing is allocated while the stream plays.
  */
 export class CrossingLayers {
@@ -106,17 +106,7 @@ export class CrossingLayers {
     return this.pool[i]!;
   }
 
-  /** The layer that holds the frame `index`, if any. */
-  at(index: number): Layer | null {
-    for (let i = 0; i < this.count; i++) {
-      const layer = this.pool[i]!;
-      if (index < layer.start) return null;
-      if (index < layer.start + layer.length) return layer;
-    }
-    return null;
-  }
-
-  /** A layer after the last one; null when the pool is used up. */
+  /** A layer after the last one; null when the pool is used up. Layers may overlap: a frame is the sum of those that hold it. */
   add(start: number, length: number, mix: number, power: boolean): Layer | null {
     if (this.count >= CrossingLayers.MAX) return null;
     const layer = this.pool[this.count++]!;
@@ -137,14 +127,18 @@ export class CrossingLayers {
 
   /** Forgets the layers that end at or before `index`. */
   dropBefore(index: number): void {
-    while (this.count > 0 && this.pool[0]!.start + this.pool[0]!.length <= index) this.remove(0);
+    for (let i = this.count - 1; i >= 0; i--) {
+      if (this.pool[i]!.start + this.pool[i]!.length <= index) this.remove(i);
+    }
   }
 
   /** Forgets what is at or after `index`. */
   clip(index: number): void {
-    while (this.count > 0 && this.pool[this.count - 1]!.start >= index) this.count--;
-    const last = this.count > 0 ? this.pool[this.count - 1]! : null;
-    if (last !== null && last.start + last.length > index) last.length = index - last.start;
+    for (let i = this.count - 1; i >= 0; i--) {
+      const layer = this.pool[i]!;
+      if (layer.start >= index) this.remove(i);
+      else if (layer.start + layer.length > index) layer.length = index - layer.start;
+    }
   }
 
   clear(): void {
@@ -198,7 +192,7 @@ export class OutgoingGains {
   }
 
   /** The gain of `mix` now; NaN when none is noted. */
-  valueOf(mix: number): number {
+  gainOf(mix: number): number {
     for (let i = 0; i < this.count; i++) if (this.mix[i] === mix) return this.value[i]!;
     return Number.NaN;
   }

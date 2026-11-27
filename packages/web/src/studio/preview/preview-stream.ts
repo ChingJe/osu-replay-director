@@ -178,9 +178,11 @@ export class PreviewStream {
     this.gains.delete(mix);
     this.gains.set(mix, entry);
     this.evict(this.gains, GAINS_KEPT, mix);
-    // The sound of that project is playing, or nothing is: the output goes to it now.
-    const now = this.labelAt(this.readIndex);
-    if (now === null || now.mix === mix) {
+    // The sound of that project is playing, or nothing is: the output goes to it now. (What is
+    // heard decides, not the label at the read position: a label there whose project has not
+    // joined yet would give its gain to the sound that is still going out.)
+    const now = this.heardMix ?? this.labelAt(this.readIndex)?.mix ?? null;
+    if (now === null || now === mix) {
       const chosen = this.chooseGain(entry, mix, this.heardMix);
       if (!Number.isNaN(chosen)) {
         const quarter = Math.max(1, Math.round(NORM_RAMP_FRAMES / 4));
@@ -305,11 +307,11 @@ export class PreviewStream {
    */
   private joinMix(mix: number): void {
     const before = this.heardMix;
+    this.outgoing.remove(mix);
+    this.outgoing.prune(this.hasFramesToPlay);
     if (before !== null && before !== mix) {
       this.outgoing.set(before, this.norm, this.normTarget, this.normStep);
     }
-    this.outgoing.remove(mix);
-    this.outgoing.prune(this.hasFramesToPlay);
     this.heardMix = mix;
     if (before !== null) this.crossedNow = true;
     const gain = this.chooseGain(this.gains.get(mix) ?? null, mix, before);
@@ -339,7 +341,7 @@ export class PreviewStream {
    */
   private mixGain(mix: number | null): number {
     if (mix === null || mix === this.heardMix) return this.norm;
-    const own = this.outgoing.valueOf(mix);
+    const own = this.outgoing.gainOf(mix);
     return Number.isNaN(own) ? 0 : own;
   }
 
@@ -462,40 +464,62 @@ export class PreviewStream {
       const slot = this.slot(index);
       this.left[slot]! *= gain;
       this.right[slot]! *= gain;
-      const layer = this.layers.count > 0 ? this.layers.at(index) : null;
-      if (layer !== null) {
-        layer.left[index - layer.start]! *= gain;
-        layer.right[index - layer.start]! *= gain;
+      for (let i = 0; i < this.layers.count; i++) {
+        const layer = this.layers.get(i);
+        if (index >= layer.start && index < layer.start + layer.length) {
+          layer.left[index - layer.start]! *= gain;
+          layer.right[index - layer.start]! *= gain;
+        }
       }
     }
   }
 
   /**
-   * Takes back the crossing `layers[i]` from frame `from` on: the old sound is whole again there
-   * (the weight the crossing gave it is divided out) and the layer is cut there, or gone when
-   * `from` is its start. A newer edit replaces the sound from its own start on, so what an earlier
-   * edit's crossing still had to do from there on is no longer wanted.
+   * Takes back the crossing `layers[i]`, which has not begun to play: the old sound, and the new
+   * sound of the crossings written before it, are whole again where it weighted them down (the
+   * weight is divided out), and the layer is gone.
    */
-  private takeBack(i: number, from: number): void {
+  private takeBack(i: number): void {
     const layer = this.layers.get(i);
-    const first = Math.max(from, layer.start, this.readIndex);
+    const first = Math.max(layer.start, this.readIndex);
     const end = Math.min(layer.start + layer.length, this.writeIndex);
     for (let index = first; index < end; index++) {
       const weight = weightOut(index - layer.start, layer.span, layer.power);
       const slot = this.slot(index);
       this.left[slot] = this.left[slot]! / weight;
       this.right[slot] = this.right[slot]! / weight;
+      // The crossings written before it, which it weighted down as well, are whole again too.
+      for (let j = 0; j < i; j++) {
+        const other = this.layers.get(j);
+        if (index >= other.start && index < other.start + other.length) {
+          other.left[index - other.start]! /= weight;
+          other.right[index - other.start]! /= weight;
+        }
+      }
     }
-    if (from <= layer.start) this.layers.remove(i);
-    else layer.length = from - layer.start;
+    this.layers.remove(i);
   }
 
-  /** Takes back every crossing from frame `from` on. */
-  private cancelCrossings(from: number): void {
+  /** Takes back the oldest crossing that has not begun to play. */
+  private takeBackOldest(): void {
+    for (let i = 0; i < this.layers.count; i++) {
+      if (this.layers.get(i).start >= this.readIndex) {
+        this.takeBack(i);
+        return;
+      }
+    }
+    // Every layer has begun (none can have, with this many): the one that ends first goes on.
+    this.layers.remove(0);
+  }
+
+  /**
+   * An edit replaces the sound from its own start on, so the crossings that start at or after
+   * that frame (none of them has played: nothing is behind the read position) are taken back.
+   * A crossing that started before it goes on, and the new crossing goes out of what is in it.
+   */
+  private replaceCrossings(from: number): void {
     for (let i = this.layers.count - 1; i >= 0; i--) {
-      const layer = this.layers.get(i);
-      if (layer.start + layer.length <= from) break;
-      this.takeBack(i, from);
+      if (this.layers.get(i).start >= from) this.takeBack(i);
     }
   }
 
@@ -514,17 +538,30 @@ export class PreviewStream {
    * Writes the frames of a crossing. The old sound, in the ring, is weighted down in place; the
    * new sound goes to a layer of its own, weighted up, when it is of another project than the old
    * (so that each is played at its own gain), and straight into the ring when it is the same.
-   * With no room for one more layer, the oldest crossing still to play is taken back: its edit is
-   * skipped, rather than played at a gain that was made up.
+   * A crossing that is still going on (an earlier edit's) is weighted down as well, so the new
+   * crossing goes out of what was playing, each part at its own gain. With no room for one more
+   * layer, the oldest crossing that has not begun is taken back: that edit's sound then cuts in
+   * with no crossing, rather than being played at a gain that was made up.
    */
   private writeCrossing(
     chunk: Chunk,
     cross: { start: number; length: number; power: boolean },
     skip: number,
   ): void {
+    for (let k = 0; k < cross.length; k++) {
+      const out = weightOut(k, cross.length, cross.power);
+      const index = cross.start + k;
+      for (let i = 0; i < this.layers.count; i++) {
+        const other = this.layers.get(i);
+        if (index >= other.start && index < other.start + other.length) {
+          other.left[index - other.start]! *= out;
+          other.right[index - other.start]! *= out;
+        }
+      }
+    }
     let layer: Layer | null = null;
     if (cross.length > 0 && !this.ownedBy(cross.start, cross.start + cross.length, chunk.mix)) {
-      if (this.layers.count >= CrossingLayers.MAX) this.takeBack(0, this.layers.get(0).start);
+      if (this.layers.count >= CrossingLayers.MAX) this.takeBackOldest();
       layer = this.layers.add(cross.start, cross.length, chunk.mix, cross.power);
     }
     for (let k = 0; k < cross.length; k++) {
@@ -610,7 +647,7 @@ export class PreviewStream {
           start = this.readIndex;
         }
         if (skip >= frames) return;
-        this.cancelCrossings(start);
+        this.replaceCrossings(start);
         this.noteLevel(chunk, start, skip, frames);
         const length = Math.min(SEAM_FRAMES, this.writeIndex - start, frames - skip);
         this.truncate(start + length);
@@ -620,7 +657,7 @@ export class PreviewStream {
       case 'loop': {
         const length = Math.min(SEAM_FRAMES, this.buffered, frames);
         const start = this.writeIndex - length;
-        this.cancelCrossings(start);
+        this.replaceCrossings(start);
         cross = { start, length, power: true };
         break;
       }
@@ -713,21 +750,26 @@ export class PreviewStream {
       const slot = this.slot(at);
       while (owner + 1 < this.owners.length && this.owners[owner + 1]!.stream <= at) owner++;
       const gain = this.mixGain(owner >= 0 ? this.owners[owner]!.mix : null);
-      const layer = this.layers.count > 0 ? this.layers.at(at) : null;
       let l: number;
       let r: number;
-      if (layer === null) {
+      if (this.layers.count === 0) {
         l = limit(this.left[slot]! * this.gain * gain, this.normalizing);
         r = limit(this.right[slot]! * this.gain * gain, this.normalizing);
       } else {
-        const into = this.mixGain(layer.mix);
-        const k = at - layer.start;
-        this.crossedNow = true;
-        l = limit((this.left[slot]! * gain + layer.left[k]! * into) * this.gain, this.normalizing);
-        r = limit(
-          (this.right[slot]! * gain + layer.right[k]! * into) * this.gain,
-          this.normalizing,
-        );
+        // The ring's sound and the new sound of every crossing that holds the frame, each at the
+        // gain of its own project.
+        let sumLeft = this.left[slot]! * gain;
+        let sumRight = this.right[slot]! * gain;
+        for (let j = 0; j < this.layers.count; j++) {
+          const layer = this.layers.get(j);
+          if (at < layer.start || at >= layer.start + layer.length) continue;
+          const into = this.mixGain(layer.mix);
+          sumLeft += layer.left[at - layer.start]! * into;
+          sumRight += layer.right[at - layer.start]! * into;
+          this.crossedNow = true;
+        }
+        l = limit(sumLeft * this.gain, this.normalizing);
+        r = limit(sumRight * this.gain, this.normalizing);
       }
       // A sound that is not a number is never played.
       left[i] = Number.isNaN(l) ? 0 : l;
