@@ -1,4 +1,4 @@
-import { groupD8Of } from '../../core/src/media/orientation.ts';
+import { groupD8Of } from '@ord/core';
 import { Texture, groupD8 } from 'pixi.js';
 import { expect, it } from 'vitest';
 
