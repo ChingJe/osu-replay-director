@@ -129,6 +129,27 @@ describeWithLocalData(
       expect(found).toEqual([]);
     }, 600_000);
 
+    it('adds no sound when a fader jumps between far levels during playing', async () => {
+      // An edit lands before the one before it has been heard: the gain of a mix that was never
+      // heard must not be taken for the next one (a jump of 15 dB is a burst of 15 dB).
+      const control = await record(15_000, async () => {});
+      const test = await record(15_000, async () => {
+        await page.waitForTimeout(2500);
+        for (const db of [-14, -9, -25, -3, -14, -25, -3, -9, -25, -3]) {
+          await setFader(db);
+          await page.waitForTimeout(350);
+        }
+        await waitLine((text) => MEASURED.test(text));
+      });
+      const found = addedSound(control, test, ADDED_DB);
+      await note(
+        `jumps: events ${eventTimes(test)
+          .map((e) => `${e.at.toFixed(3)} ${e.label}`)
+          .join(' | ')}`,
+      );
+      expect(found).toEqual([]);
+    }, 600_000);
+
     it('adds no sound when a fader is moved in steps during playing', async () => {
       // The same play with nothing edited is what the sound is compared with.
       const control = await record(15_000, async () => {});
