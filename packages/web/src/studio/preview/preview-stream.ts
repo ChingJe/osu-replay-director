@@ -122,7 +122,14 @@ export class PreviewStream {
    * how many more frames of sound are played before it is given up on, and `at` the stream index
    * where that sound starts, once it is written.
    */
-  private waiting: { gain: number; gen: number; left: number; at: number | null } | null = null;
+  private waiting: {
+    gain: number;
+    gen: number;
+    left: number;
+    at: number | null;
+    /** The first mixing that is of another project than the gain's: heard before the gain's own, the gain is dropped. */
+    drop: number | null;
+  } | null = null;
   /** Whether the mix is normalised: the limiter's knee depends on it. */
   private normalizing = true;
   /** Frames of the stream's data that were dropped for want of room. */
@@ -159,7 +166,7 @@ export class PreviewStream {
     this.waiting = null;
     this.normalizing = normalizing;
     if (gen !== null && !this.reached(gen)) {
-      this.waiting = { gain, gen, left: NORM_WAIT_FRAMES, at: null };
+      this.waiting = { gain, gen, left: NORM_WAIT_FRAMES, at: null, drop: null };
       return;
     }
     if (!this.playing && this.gain <= 0) {
@@ -171,14 +178,33 @@ export class PreviewStream {
     this.rampTo(gain);
   }
 
+  /**
+   * The mixing `gen` is of a project that no gain held so far was measured for (an edit changed
+   * the mix). A gain that waits for the sound of an earlier mixing is for the old project: if the
+   * sound of `gen` or a later mixing is heard before that earlier sound is, the gain is not taken
+   * for it (the sound goes on at the gain it has, or a lower one the held gain is), and the gain
+   * measured for that project comes with its own mixing.
+   */
+  seal(gen: number): void {
+    const held = this.waiting;
+    if (held !== null && held.gen < gen) held.drop = Math.min(held.drop ?? gen, gen);
+  }
+
+  /** What a gain that waited for sound that did not come is taken as: never above the gain the output is going to, if it is of another project. */
+  private takenGain(held: { gain: number; drop: number | null }): number {
+    return held.drop === null ? held.gain : Math.min(held.gain, this.normTarget);
+  }
+
   private rampTo(gain: number, frames: number = NORM_RAMP_FRAMES): void {
     this.normTarget = gain;
     this.normStep = (gain - this.norm) / frames;
   }
 
-  /** The stream index where the sound of the mixing `gen` or a later one starts; null if none is written. */
-  private startOf(gen: number): number | null {
-    for (const label of this.labels) if (label.gen >= gen) return Math.max(label.stream, 0);
+  /** The first written label of the mixing `gen` or a later one, and the stream index its sound starts at. */
+  private startLabel(gen: number): { start: number; gen: number } | null {
+    for (const label of this.labels) {
+      if (label.gen >= gen) return { start: Math.max(label.stream, 0), gen: label.gen };
+    }
     return null;
   }
 
@@ -378,7 +404,13 @@ export class PreviewStream {
     const held = this.waiting;
     if (held !== null) {
       // Worked out again at every read: a seek can drop the sound it was found in.
-      held.at = this.startOf(held.gen);
+      const found = this.startLabel(held.gen);
+      held.at = found?.start ?? null;
+      if (found !== null && held.drop !== null && found.gen >= held.drop) {
+        // The sound of the edited project comes before the gain's own: the gain is not for it.
+        this.waiting = null;
+        this.rampTo(this.takenGain(held));
+      }
     }
     let played = 0;
     let starved = false;
@@ -406,7 +438,7 @@ export class PreviewStream {
       if (waiting !== null && --waiting.left <= 0) {
         // Given up on: the sound it waits for did not come in time.
         this.waiting = null;
-        this.rampTo(waiting.gain);
+        this.rampTo(this.takenGain(waiting));
       }
       // The sound the gain waits for starts here: the gain changes over its join.
       if (waiting?.at != null && this.readIndex >= waiting.at) {
@@ -440,6 +472,6 @@ export class PreviewStream {
     // A gain that waited for sound that will not come is taken now.
     const held = this.waiting;
     this.waiting = null;
-    if (held !== null) this.rampTo(held.gain);
+    if (held !== null) this.rampTo(this.takenGain(held));
   }
 }

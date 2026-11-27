@@ -113,6 +113,7 @@ export class LoudnessTracker {
   /** The gain the sound was last told. */
   private told = 1;
   private toldNormalizing = true;
+  private resend = false;
   private disposed = false;
 
   /**
@@ -208,8 +209,14 @@ export class LoudnessTracker {
     return this.unverified && guessed !== null ? Math.min(known, guessed) : known;
   }
 
+  /** The next gain is told even if it is the one told last: the sound may not hold that one any more. */
+  resendNext(): void {
+    this.resend = true;
+  }
+
   private tell(gain: number, normalizing: boolean): void {
-    if (gain === this.told && normalizing === this.toldNormalizing) return;
+    if (!this.resend && gain === this.told && normalizing === this.toldNormalizing) return;
+    this.resend = false;
     this.told = gain;
     this.toldNormalizing = normalizing;
     this.effects.setGain(gain, normalizing);

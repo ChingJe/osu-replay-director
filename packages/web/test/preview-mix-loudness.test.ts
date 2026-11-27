@@ -254,6 +254,31 @@ describe('when the loudness is measured', () => {
     expect(measured).toHaveLength(1);
   });
 
+  it('tells each gain for the mixing that began with its project, and seals the mixing of an edited project', async () => {
+    reset();
+    const { mix, current, project, heard, gains, gainGens, seals } = setUp({ normalize: -14 });
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    heard.report(MEASURE);
+    await flush();
+    expect(gainGens.at(-1)).toBe(1);
+    // A fader edit while playing: another time line, mixed again from where it plays (mixing 2).
+    current.project = { ...project, timeline: newTimeline() };
+    decoding.tag = 'b';
+    await mix.begin(500, 'splice', null);
+    await flush();
+    expect(seals).toEqual([1, 2]);
+    // Its gain is for the mixing that began with it (or a later one of the same project), not for whichever the worker was given last.
+    await mix.begin(700, 'splice', null);
+    heard.report({ integratedLufs: -30, samplePeak: 0.1 });
+    await flush();
+    expect(gains.at(-1)).toBeCloseTo(10 ** (16 / 20));
+    // Mixing 3 is of the same project: its sound takes the gain too.
+    expect(gainGens.at(-1)).toBe(3);
+  });
+
   it('needs no measure to switch the normalisation off and on again', async () => {
     reset();
     const { mix, measured, current, project, heard, gains, status } = setUp({ normalize: -14 });

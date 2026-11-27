@@ -55,6 +55,9 @@ export function setUp(
   /** What the worker's answer to each stretch waits for, in turn (none: it answers at once). */
   const gates: Promise<boolean | undefined>[] = [];
   const gains: number[] = [];
+  /** The mixing each gain was told for, and the mixings sealed. */
+  const gainGens: (number | undefined)[] = [];
+  const seals: number[] = [];
   /** The id of the measure the sound was last asked for, which its answer carries. */
   const asked = { id: 0 };
   let answer = (_result: LoudnessMeasurement | null, _id: number): void => {};
@@ -82,7 +85,11 @@ export function setUp(
     onFailure: (listener: (error: unknown) => void) => {
       heard.fail = listener;
     },
-    setNormalization: (gain: number) => gains.push(gain),
+    setNormalization: (gain: number, _normalizing?: boolean, gen?: number) => {
+      gains.push(gain);
+      gainGens.push(gen);
+    },
+    sealMix: (gen: number) => seals.push(gen),
     addWindows: (
       key: string,
       info: { frames: number },
@@ -158,6 +165,8 @@ export function setUp(
     status,
     heard,
     gains,
+    gainGens,
+    seals,
   };
 }
 

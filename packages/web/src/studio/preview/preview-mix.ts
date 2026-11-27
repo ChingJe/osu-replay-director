@@ -150,6 +150,12 @@ export class PreviewMix {
   /** Where what the loudness measure found is kept for the mixer to show. */
   private readonly loudness: LoudnessStatus;
   private readonly tracker: LoudnessTracker;
+  /**
+   * The mixing a gain told now is for: the one that began for the project being measured, so that
+   * the gain meets the sound of that project and of no other the worker may have been given since.
+   * Undefined until the first mixing (the worker's latest then).
+   */
+  private gainGen: number | undefined;
   private disposed = false;
   /** Tells the user of a sound of a media file that cannot be played. */
   private readonly onProblem: (message: string) => void;
@@ -180,7 +186,7 @@ export class PreviewMix {
     this.loudness = loudness;
     this.tracker = new LoudnessTracker(
       {
-        setGain: (gain, normalizing) => sound.setNormalization(gain, normalizing),
+        setGain: (gain, normalizing) => sound.setNormalization(gain, normalizing, this.gainGen),
         cancelMeasure: () => {
           this.feeding = null;
           void sound.measure(null, new Map());
@@ -406,6 +412,8 @@ export class PreviewMix {
     }
     const mine = this.tracker.claim(project);
     if (mine === null) return;
+    // Its sound comes with the next mixing: a gain waiting for the sound of an earlier one is not for it.
+    this.sealForNewProject(this.generation + 1);
     try {
       const sounds = this.soundsOf();
       const media = await mixMediaOf({ timeline: project.timeline }, project.offline, this.media);
@@ -416,6 +424,16 @@ export class PreviewMix {
       this.tracker.failed(mine);
       throw error;
     }
+  }
+
+  /**
+   * The project is another than the one the gains told so far were measured for, and its sound
+   * begins with the mixing `gen`: a gain held for earlier sound must not be taken for it, and the
+   * next measure's gain is told even when it equals the last (the held one was let go of).
+   */
+  private sealForNewProject(gen: number): void {
+    this.sound.sealMix(gen);
+    this.tracker.resendNext();
   }
 
   /** The play's sounds, worked out once. */
@@ -505,7 +523,7 @@ export class PreviewMix {
             lap: lap === null ? null : { plan: lap.plan, start: startOf(lap) },
           };
     this.topUpTimer ??= setInterval(() => void this.topUp(), TOP_UP_MS);
-    this.measure(project, sounds, media).catch((error: unknown) => {
+    this.measure(project, sounds, media, gen).catch((error: unknown) => {
       // The sound plays, as loud as the mix is.
       console.error('The preview could not measure the loudness:', error);
       if (error instanceof MediaSoundError) this.tell(error.message);
@@ -528,10 +546,18 @@ export class PreviewMix {
    * of the song; a measure that a newer mixing came before is not applied (the newer one measures
    * again).
    */
-  private async measure(project: MixProject, sounds: PlaySounds, media: MixedMedia): Promise<void> {
+  private async measure(
+    project: MixProject,
+    sounds: PlaySounds,
+    media: MixedMedia,
+    gen: number,
+  ): Promise<void> {
     if (project.normalize === null) return;
+    // The gain of this project is for the mixing that begins with it, and for those after it.
+    this.gainGen = gen;
     const mine = this.tracker.claim(project);
     if (mine === null) return;
+    this.sealForNewProject(gen);
     try {
       await this.measureWhole(mine, project, sounds, media);
     } catch (error) {

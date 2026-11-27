@@ -36,6 +36,7 @@ class PreviewProcessor extends AudioWorkletProcessor {
       this.seq = message.seq;
     } else if (message.type === 'gain')
       this.stream.setNormalization(message.gain, message.gen, message.normalizing);
+    else if (message.type === 'seal') this.stream.seal(message.gen);
     else this.stream.finish();
   }
 

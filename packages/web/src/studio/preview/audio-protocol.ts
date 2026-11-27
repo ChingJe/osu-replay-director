@@ -73,7 +73,15 @@ export type ToWorker =
    * The loudness normalisation's gain: the sound is multiplied by it from now on (ramped); 1 for
    * none. `normalizing`: whether the mix is normalised at all.
    */
-  | { readonly type: 'gain'; readonly gain: number; readonly normalizing: boolean }
+  | {
+      readonly type: 'gain';
+      readonly gain: number;
+      readonly normalizing: boolean;
+      /** The mixing the gain was measured for; absent: the latest the worker was given. */
+      readonly gen?: number;
+    }
+  /** The mixing `gen` is of a project no gain was measured for: no gain waits for it. */
+  | { readonly type: 'seal'; readonly gen: number }
   | { readonly type: 'stop' };
 
 /** A stretch of the mix to measure, and the sound of the media files that it reads. */
@@ -144,7 +152,9 @@ export type ToStream =
       readonly gain: number;
       readonly gen: number | null;
       readonly normalizing: boolean;
-    };
+    }
+  /** The sound of the mixing `gen` is of another project than the gains held for earlier mixings. */
+  | { readonly type: 'seal'; readonly gen: number };
 
 /** What the worker tells the page. */
 export type ToPage =

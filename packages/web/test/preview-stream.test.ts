@@ -335,6 +335,51 @@ describe('PreviewStream', () => {
     });
   });
 
+  describe('a gain held for a project that was edited since', () => {
+    const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
+
+    /** Quiet sound of mixing 1 at gain 2 playing, mixing 2 (a louder project) written ahead of it. */
+    function edited(): { stream: PreviewStream; at: number } {
+      const stream = new PreviewStream();
+      stream.push(chunk(1000, sine(1000, 20_000, 440, 0.2), 'append', 1));
+      stream.setNormalization(2);
+      stream.setPlaying(true);
+      play(stream, SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100);
+      return { stream, at: 1000 + SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100 + 2000 };
+    }
+
+    it('is not taken for the sound of the next edit when that is heard before its own', () => {
+      const { stream, at } = edited();
+      // The gain of the edit that mixing 2 is of (a quiet one, so a big gain), held for it.
+      stream.setNormalization(6, 2);
+      // Mixing 3 is of another project again and takes mixing 2's place before it is heard.
+      stream.seal(3);
+      stream.push(chunk(at, sine(at, 30_000, 440, 0.3), 'splice', 3));
+      const heard = play(stream, 8000);
+      // The loud sound stays at the gain it had (2, 0.6): never at the 6 of the project before it.
+      expect(Math.max(...heard.map(Math.abs))).toBeLessThan(0.3 * 2 + 0.01);
+      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.6, 1);
+    });
+
+    it('is taken at the join of its own sound when that comes first', () => {
+      const { stream, at } = edited();
+      stream.setNormalization(0.5, 2);
+      stream.seal(3);
+      stream.push(chunk(at, sine(at, 30_000, 440, 0.8), 'splice', 2));
+      const heard = play(stream, 8000);
+      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.4, 1);
+    });
+
+    it('goes down to a lower gain the held one is when the sound it was held for never comes', () => {
+      const { stream, at } = edited();
+      stream.setNormalization(0.5, 2);
+      stream.seal(3);
+      stream.push(chunk(at, sine(at, 30_000, 440, 0.8), 'splice', 3));
+      const heard = play(stream, 8000);
+      expect(level(heard.subarray(heard.length - 480))).toBeCloseTo(0.4, 1);
+    });
+  });
+
   describe('a gain held for the sound of a later mixing', () => {
     const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
     /** A playing stream with a quiet old sound (0.2) at gain 2, `ahead` frames of it written. */
