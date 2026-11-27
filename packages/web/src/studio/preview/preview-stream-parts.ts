@@ -1,6 +1,7 @@
 /**
- * Parts of the preview stream that do not touch its ring: the output limiter, the weights of a
- * crossing, the new sound of a crossing kept apart, and the value of a ramp.
+ * Parts of the preview stream that are not its ring: the output limiter, the weights of a
+ * crossing, the crossings that are written and not played yet, and the gains of the sounds on
+ * their way out.
  */
 
 /**
@@ -31,37 +32,16 @@ export function limit(sample: number, normalizing = true): number {
   return sample < 0 ? -bent : bent;
 }
 
-/** The gains of a crossing at `k` of `length` frames: the old sound's and the new one's. */
-export function crossing(k: number, length: number, power: boolean): [number, number] {
+/** The weight of the old sound at frame `k` of a crossing `length` frames long. */
+export function weightOut(k: number, length: number, power: boolean): number {
   const u = (k + 0.5) / length;
-  return power ? [Math.cos((u * Math.PI) / 2), Math.sin((u * Math.PI) / 2)] : [1 - u, u];
+  return power ? Math.cos((u * Math.PI) / 2) : 1 - u;
 }
 
-/**
- * The new sound of a crossing, kept apart from the old sound (which stays in the ring, already
- * faded out), so that each side is multiplied by its own normalisation gain while they cross.
- */
-export interface Fade {
-  /** The stream index of its first frame, and its length. */
-  readonly start: number;
-  readonly length: number;
-  /** The project whose sound it is. */
-  readonly mix: number;
-  /**
-   * The gain the old sound is at while they cross, null until the join of `mix` fixes it (the
-   * output's gain is used until then); it goes on to the target the output's gain was ramping to
-   * at the join, at the same step, so that a ramp in progress is not frozen.
-   */
-  oldNorm: number | null;
-  oldTarget: number;
-  oldStep: number;
-}
-
-/** The value of a ramp from `from` to `target` by `step` a frame, `frames` frames on. */
-export function rampValue(from: number, target: number, step: number, frames: number): number {
-  if (step === 0 || from === target) return from;
-  const value = from + step * frames;
-  return step > 0 ? Math.min(target, value) : Math.max(target, value);
+/** The weight of the new sound at frame `k` of a crossing `length` frames long. */
+export function weightIn(k: number, length: number, power: boolean): number {
+  const u = (k + 0.5) / length;
+  return power ? Math.sin((u * Math.PI) / 2) : u;
 }
 
 /** Where a run of the stream's frames is in the video. */
@@ -72,4 +52,190 @@ export interface Label {
   readonly video: number;
   readonly gen: number;
   readonly mix: number;
+}
+
+/** Where the ring's own sound (the old sound of a crossing included) is of one project's mix. */
+export interface Owner {
+  /** The stream index of the run's first frame. */
+  readonly stream: number;
+  readonly mix: number;
+}
+
+/**
+ * The new sound of a crossing, kept apart from the ring, which holds the old sound already faded
+ * out. The two are of different projects and each has its own gain when they are played, so
+ * neither's gain is written into the sound before the frames play.
+ */
+export interface Layer {
+  /** The stream index of its first frame, and how many of its frames are left (a later edit cuts it short). */
+  start: number;
+  length: number;
+  /** The length of the crossing it was made for: its weights, which are taken back when it is cut, are of this. */
+  span: number;
+  /** The project whose sound it is. */
+  mix: number;
+  power: boolean;
+  readonly left: Float32Array;
+  readonly right: Float32Array;
+}
+
+/**
+ * The crossings that are written and not played yet, in order and never overlapping, in a pool
+ * made once: nothing is allocated while the stream plays.
+ */
+export class CrossingLayers {
+  static readonly MAX = 32;
+  private readonly pool: Layer[] = [];
+  count = 0;
+
+  constructor(frames: number) {
+    for (let i = 0; i < CrossingLayers.MAX; i++) {
+      this.pool.push({
+        start: 0,
+        length: 0,
+        span: 0,
+        mix: 0,
+        power: false,
+        left: new Float32Array(frames),
+        right: new Float32Array(frames),
+      });
+    }
+  }
+
+  get(i: number): Layer {
+    return this.pool[i]!;
+  }
+
+  /** The layer that holds the frame `index`, if any. */
+  at(index: number): Layer | null {
+    for (let i = 0; i < this.count; i++) {
+      const layer = this.pool[i]!;
+      if (index < layer.start) return null;
+      if (index < layer.start + layer.length) return layer;
+    }
+    return null;
+  }
+
+  /** A layer after the last one; null when the pool is used up. */
+  add(start: number, length: number, mix: number, power: boolean): Layer | null {
+    if (this.count >= CrossingLayers.MAX) return null;
+    const layer = this.pool[this.count++]!;
+    layer.start = start;
+    layer.length = length;
+    layer.span = length;
+    layer.mix = mix;
+    layer.power = power;
+    return layer;
+  }
+
+  remove(i: number): void {
+    const gone = this.pool[i]!;
+    for (let j = i; j < this.count - 1; j++) this.pool[j] = this.pool[j + 1]!;
+    this.pool[this.count - 1] = gone;
+    this.count--;
+  }
+
+  /** Forgets the layers that end at or before `index`. */
+  dropBefore(index: number): void {
+    while (this.count > 0 && this.pool[0]!.start + this.pool[0]!.length <= index) this.remove(0);
+  }
+
+  /** Forgets what is at or after `index`. */
+  clip(index: number): void {
+    while (this.count > 0 && this.pool[this.count - 1]!.start >= index) this.count--;
+    const last = this.count > 0 ? this.pool[this.count - 1]! : null;
+    if (last !== null && last.start + last.length > index) last.length = index - last.start;
+  }
+
+  clear(): void {
+    this.count = 0;
+  }
+}
+
+/** How many sounds on their way out keep a gain of their own. */
+const OUTGOING_MAX = 32;
+
+/**
+ * The gain of each sound that is no longer the one heard but has frames still to play (the old
+ * sound of a crossing): the gain it was at when the next one joined, going on to the target it
+ * was ramping to. Kept in arrays made once.
+ */
+export class OutgoingGains {
+  private readonly mix = new Float64Array(OUTGOING_MAX);
+  private readonly value = new Float64Array(OUTGOING_MAX);
+  private readonly target = new Float64Array(OUTGOING_MAX);
+  private readonly step = new Float64Array(OUTGOING_MAX);
+  private count = 0;
+
+  /** Notes the gain of `mix` as it leaves, replacing what was noted of it; the oldest note goes when there are too many. */
+  set(mix: number, value: number, target: number, step: number): void {
+    this.remove(mix);
+    if (this.count === OUTGOING_MAX) this.removeAt(0);
+    const i = this.count++;
+    this.mix[i] = mix;
+    this.value[i] = value;
+    this.target[i] = target;
+    this.step[i] = step;
+  }
+
+  remove(mix: number): void {
+    for (let i = 0; i < this.count; i++) {
+      if (this.mix[i] === mix) {
+        this.removeAt(i);
+        return;
+      }
+    }
+  }
+
+  private removeAt(i: number): void {
+    for (let j = i; j < this.count - 1; j++) {
+      this.mix[j] = this.mix[j + 1]!;
+      this.value[j] = this.value[j + 1]!;
+      this.target[j] = this.target[j + 1]!;
+      this.step[j] = this.step[j + 1]!;
+    }
+    this.count--;
+  }
+
+  /** The gain of `mix` now; NaN when none is noted. */
+  valueOf(mix: number): number {
+    for (let i = 0; i < this.count; i++) if (this.mix[i] === mix) return this.value[i]!;
+    return Number.NaN;
+  }
+
+  /** Forgets the gains of the sounds that `used` says have no frames left to play. */
+  prune(used: (mix: number) => boolean): void {
+    for (let i = this.count - 1; i >= 0; i--) if (!used(this.mix[i]!)) this.removeAt(i);
+  }
+
+  /** Moves every gain on by a frame. */
+  advance(): void {
+    for (let i = 0; i < this.count; i++) {
+      const target = this.target[i]!;
+      if (this.value[i] === target) continue;
+      const next = this.value[i]! * this.step[i]!;
+      this.value[i] = this.step[i]! > 1 ? Math.min(target, next) : Math.max(target, next);
+    }
+  }
+
+  /** Sends every gain to `target` over `frames`. */
+  retarget(target: number, frames: number): void {
+    for (let i = 0; i < this.count; i++) {
+      this.target[i] = target;
+      this.step[i] = (target / this.value[i]!) ** (1 / frames);
+    }
+  }
+
+  clear(): void {
+    this.count = 0;
+  }
+}
+
+/** Drops the entries of `list` before the last one that begins at or before `index` (that one covers it), in place. */
+export function dropOlder<T extends { readonly stream: number }>(list: T[], index: number): void {
+  let keep = 0;
+  for (let i = 0; i < list.length; i++) if (list[i]!.stream <= index) keep = i;
+  if (keep === 0) return;
+  for (let i = keep; i < list.length; i++) list[i - keep] = list[i]!;
+  list.length -= keep;
 }
