@@ -29,6 +29,11 @@ cover what you changed, for example `npm run test:e2e -- e2e/settings.e2e.ts`.
 - Tests that need real beatmaps, skins or replays skip themselves when those files are not on your
   computer.
 
+## Versions and releases
+
+[docs/releasing.md](docs/releasing.md) describes what the version numbers mean and how a release is
+made.
+
 ## Rules for the code
 
 - Code, comments, documentation and commit messages are in English. A comment should make sense

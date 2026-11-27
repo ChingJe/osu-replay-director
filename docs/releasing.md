@@ -1,0 +1,62 @@
+# Versions and releases
+
+## Version numbers
+
+A version is `major.minor.patch`, for example `0.2.1`. The tag of a release is `v` and the
+version (`v0.2.1`), and it must match the version in `packages/desktop/package.json`: the release
+workflow refuses a tag that does not.
+
+There are no pre-releases (`-rc`, `-beta`). A release is first built as a draft and checked by
+hand before it is published, so a separate pre-release stage would add nothing. (The application's
+update check ignores pre-releases and the release workflow marks a tag with a hyphen as one; both
+stay as safeguards.)
+
+### Before 1.0 (0.x)
+
+The major number stays 0.
+
+- **Patch** (`0.1.0` to `0.1.1`): bug fixes only. No features, no format changes. Safe to update.
+- **Minor** (`0.1.x` to `0.2.0`): features, or any incompatible change. The release notes say
+  which.
+
+### What counts as incompatible
+
+1. **File formats**: projects, layout presets, style packs and settings. A new version cannot read
+   old files, or an old version cannot read the files the new one saves.
+2. **The style pack schema**, which third-party style packs depend on.
+3. **The same input giving a different video**: changes to the judgement rules, fixes to the pp
+   calculation, or an official osu! pp rework.
+
+Any of these is at least a minor version bump, and the release notes say "re-exported videos may
+differ" where the third applies.
+
+### 1.0.0
+
+Version 1.0.0 is released when the file formats and the style pack schema are stable. From then
+on 1.x versions read the files of older 1.x versions, and an incompatible change means 2.0.
+
+### File format versions
+
+Projects, layout presets and style packs each carry a format version of their own. These numbers
+are separate from the application's version. When one of them goes up, the application's version
+goes up by at least a minor version.
+
+## How a release is made
+
+1. Bump the version in the package files (`package.json` and `packages/*/package.json`) and merge
+   the change.
+2. Push the tag (`git tag v0.2.0 && git push origin v0.2.0`).
+3. The `release` workflow (`.github/workflows/release.yml`) then:
+   - checks that the tag matches the application's version and that the tag has no published
+     release yet, and audits the dependencies (a registry that cannot be reached fails the
+     audit);
+   - on a Windows runner and a Linux runner, builds the package with `npm run dist`
+     (`scripts/dist.mjs`: a `.zip` for Windows x64, a `.tar.gz` for Linux x64, and a
+     `SHA256SUMS` file for each), then starts the package once with `scripts/smoke-package.mjs`,
+     which imports a made-up beatmap, plays it, opens the studio and exports a short video;
+   - creates a draft release with generated notes and uploads the packages to it. It never
+     touches a release that is already published.
+4. A maintainer checks the draft (and the packages by hand), edits the notes, and publishes it.
+
+To rehearse this in a private copy of the repository, set the repository variable
+`RELEASE_IN_PRIVATE` to `true` there. The public repository never sets it.

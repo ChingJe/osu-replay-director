@@ -55,6 +55,10 @@ folder, with ffprobe's answer for each in a `manifest.json`; the tests of the
 media readers compare what they find with it. `--long` also makes a two-hour
 recording and other large files.
 
+## Versions and releases
+
+What the version numbers mean and how a release is made: [releasing.md](releasing.md).
+
 ## Code checks
 
 `npm run lint` runs these checks; each also has its own script:
