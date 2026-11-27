@@ -28,7 +28,7 @@ import type {
 import type { ExportQueue, LibraryService, LayoutPresetService } from '@ord/server';
 import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
-import { readQueueableJob } from './validate-export.ts';
+import { readQueueableJob } from '../validate/validate-export.ts';
 import type { CliOverrides } from './cli.ts';
 
 export interface CliExportContext {

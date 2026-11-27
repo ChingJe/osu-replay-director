@@ -7,19 +7,19 @@
 import { isIpcChannel } from '@ord/core';
 import type { IpcChannel, IpcError, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
-import { APP_VALIDATORS } from './validate-app.ts';
-import { ASSET_VALIDATORS } from './validate-assets.ts';
-import { EXPORT_VALIDATORS } from './validate-export.ts';
-import { LAYOUT_PRESET_VALIDATORS } from './validate-layout-presets.ts';
-import { STYLE_PACK_VALIDATORS } from './validate-style-packs.ts';
-import { LIBRARY_VALIDATORS } from './validate-library.ts';
-import { MEDIA_VALIDATORS } from './validate-media.ts';
-import { OSU_API_VALIDATORS } from './validate-osu-api.ts';
-import { PERFORMANCE_VALIDATORS } from './validate-performance.ts';
-import { PROJECT_VALIDATORS } from './validate-projects.ts';
-import { SETTINGS_VALIDATORS } from './validate-settings.ts';
-import { THUMBNAIL_VALIDATORS } from './validate-thumbnail.ts';
-import { UPDATE_VALIDATORS } from './validate-updates.ts';
+import { APP_VALIDATORS } from '../validate/validate-app.ts';
+import { ASSET_VALIDATORS } from '../validate/validate-assets.ts';
+import { EXPORT_VALIDATORS } from '../validate/validate-export.ts';
+import { LAYOUT_PRESET_VALIDATORS } from '../validate/validate-layout-presets.ts';
+import { STYLE_PACK_VALIDATORS } from '../validate/validate-style-packs.ts';
+import { LIBRARY_VALIDATORS } from '../validate/validate-library.ts';
+import { MEDIA_VALIDATORS } from '../validate/validate-media.ts';
+import { OSU_API_VALIDATORS } from '../validate/validate-osu-api.ts';
+import { PERFORMANCE_VALIDATORS } from '../validate/validate-performance.ts';
+import { PROJECT_VALIDATORS } from '../validate/validate-projects.ts';
+import { SETTINGS_VALIDATORS } from '../validate/validate-settings.ts';
+import { THUMBNAIL_VALIDATORS } from '../validate/validate-thumbnail.ts';
+import { UPDATE_VALIDATORS } from '../validate/validate-updates.ts';
 
 export type IpcHandlers = {
   [C in IpcChannel]: (request: IpcRequest<C>) => Promise<IpcResponse<C>>;

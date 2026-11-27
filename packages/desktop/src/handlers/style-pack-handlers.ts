@@ -6,10 +6,10 @@
 import { STYLE_PACK_FILE_EXTENSION } from '@ord/core';
 import type { StylePackChannels } from '@ord/core';
 import type { StylePackService } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
-import type { DialogPurpose } from './dialog-folders.ts';
-import { createOfferedPaths } from './offered-paths.ts';
+import type { DialogPurpose } from '../files/dialog-folders.ts';
+import { createOfferedPaths } from '../validate/offered-paths.ts';
 
 export interface StylePackHandlerContext {
   stylePacks: StylePackService;

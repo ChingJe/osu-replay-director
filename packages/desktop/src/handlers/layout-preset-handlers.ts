@@ -9,12 +9,12 @@ import path from 'node:path';
 import { LAYOUT_PRESET_FILE_EXTENSION } from '@ord/core';
 import type { LayoutPresetChannels } from '@ord/core';
 import type { LayoutPresetService, TrashItem } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
-import type { DialogPurpose } from './dialog-folders.ts';
-import { createOfferedPaths } from './offered-paths.ts';
-import { offeredFileName, withExtension } from './save-files.ts';
-import type { SaveDialogOptions } from './save-files.ts';
+import type { DialogPurpose } from '../files/dialog-folders.ts';
+import { createOfferedPaths } from '../validate/offered-paths.ts';
+import { offeredFileName, withExtension } from '../files/save-files.ts';
+import type { SaveDialogOptions } from '../files/save-files.ts';
 
 export interface LayoutPresetHandlerContext {
   layoutPresets: LayoutPresetService;

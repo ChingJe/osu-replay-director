@@ -32,34 +32,38 @@ import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
 import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
 import type { IpcMainInvokeEvent } from 'electron';
-import { APP_USER_MODEL_ID, windowKeyAction } from './app-menu.ts';
-import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app-paths.ts';
-import { devToolsEnabled, stopWarningScript } from './devtools.ts';
-import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
-import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
-import { CliExport, interruptListener } from './cli-export.ts';
-import { isTestHooksBuild } from './build-flags.ts';
-import { createAppLog, logPageCrashes, logUncaught } from './app-log.ts';
-import { createDispatcher } from './dispatcher.ts';
-import { createCloseGuard } from './close-guard.ts';
-import { beforeQuit, watchPage } from './quit-flow.ts';
-import { createHandlers } from './handlers.ts';
-import { keychainEncryption } from './keychain.ts';
-import { handleOrdRequest } from './protocol.ts';
-import { updateFeedFor } from './update-feed.ts';
-import { createRenderWindow, pageReplayJob } from './render-window.ts';
-import { RenderWindowKeeper } from './render-window-keeper.ts';
-import { DIALOG_FOLDERS_FILE, createDialogFolders, rememberingDialogs } from './dialog-folders.ts';
-import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './output-folders.ts';
+import { APP_USER_MODEL_ID, windowKeyAction } from './app/app-menu.ts';
+import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/app-paths.ts';
+import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
+import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app/app-url.ts';
+import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli/cli.ts';
+import { CliExport, interruptListener } from './cli/cli-export.ts';
+import { isTestHooksBuild } from './app/build-flags.ts';
+import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
+import { createDispatcher } from './ipc/dispatcher.ts';
+import { createCloseGuard } from './windows/close-guard.ts';
+import { beforeQuit, watchPage } from './windows/quit-flow.ts';
+import { createHandlers } from './handlers/handlers.ts';
+import { keychainEncryption } from './app/keychain.ts';
+import { handleOrdRequest } from './app/protocol.ts';
+import { updateFeedFor } from './app/update-feed.ts';
+import { createRenderWindow, pageReplayJob } from './windows/render-window.ts';
+import { RenderWindowKeeper } from './windows/render-window-keeper.ts';
+import {
+  DIALOG_FOLDERS_FILE,
+  createDialogFolders,
+  rememberingDialogs,
+} from './files/dialog-folders.ts';
+import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './files/output-folders.ts';
 import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
-import { acceptFramePorts } from './frame-channel.ts';
+import { acceptFramePorts } from './ipc/frame-channel.ts';
 import {
   backgroundSwitches,
   backgroundWindowOptions,
   backgroundWindowsRequested,
   emulateFullScreen,
   showWhenReady,
-} from './background-windows.ts';
+} from './windows/background-windows.ts';
 import {
   channelAllowed,
   dropAllowed,
@@ -67,7 +71,7 @@ import {
   permissionAllowed,
   secureWebPreferences,
   senderWindow,
-} from './window-access.ts';
+} from './windows/window-access.ts';
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
 const here = path.dirname(fileURLToPath(import.meta.url));

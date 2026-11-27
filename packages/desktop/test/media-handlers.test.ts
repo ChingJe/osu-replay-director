@@ -2,9 +2,9 @@ import type { MediaInspection } from '@ord/core';
 import type { ImportJobs, MediaService, PeaksStore } from '@ord/server';
 import { OrdError } from '@ord/server';
 import { describe, expect, it, vi } from 'vitest';
-import { isValidRequest } from '../src/dispatcher.ts';
-import { createMediaHandlers, mediaDialogOptions } from '../src/media-handlers.ts';
-import { createOfferedPaths } from '../src/offered-paths.ts';
+import { isValidRequest } from '../src/ipc/dispatcher.ts';
+import { createMediaHandlers, mediaDialogOptions } from '../src/handlers/media-handlers.ts';
+import { createOfferedPaths } from '../src/validate/offered-paths.ts';
 
 const PREFS = {
   linkMode: { above: 1024 ** 3 },

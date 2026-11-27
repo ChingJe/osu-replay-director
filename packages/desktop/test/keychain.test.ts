@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { keychainEncryption } from '../src/keychain.ts';
-import type { SafeStorageLike } from '../src/keychain.ts';
+import { keychainEncryption } from '../src/app/keychain.ts';
+import type { SafeStorageLike } from '../src/app/keychain.ts';
 
 function fakeStorage(available: boolean, backend?: string): SafeStorageLike {
   const storage: SafeStorageLike = {

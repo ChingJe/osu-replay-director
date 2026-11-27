@@ -10,8 +10,8 @@ import {
   RENDER_WINDOW_RESTART_MS,
   RenderWindowKeeper,
   queueHasWork,
-} from '../src/render-window-keeper.ts';
-import type { RenderWindowLike } from '../src/render-window-keeper.ts';
+} from '../src/windows/render-window-keeper.ts';
+import type { RenderWindowLike } from '../src/windows/render-window-keeper.ts';
 
 class FakeWindow implements RenderWindowLike {
   destroyed = false;

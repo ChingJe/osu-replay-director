@@ -4,9 +4,9 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { latestVersion } from '@ord/core';
 import { ProjectService } from '@ord/server';
-import { createDispatcher } from '../src/dispatcher.ts';
-import type { IpcHandlers } from '../src/dispatcher.ts';
-import { createProjectHandlers } from '../src/project-handlers.ts';
+import { createDispatcher } from '../src/ipc/dispatcher.ts';
+import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
+import { createProjectHandlers } from '../src/handlers/project-handlers.ts';
 
 let root: string;
 

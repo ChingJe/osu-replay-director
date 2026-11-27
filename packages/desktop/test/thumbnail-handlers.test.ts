@@ -4,8 +4,8 @@ import path from 'node:path';
 import { crc32 } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { solidPng } from '../../../test-support/images.ts';
-import { isValidRequest } from '../src/dispatcher.ts';
-import { checkThumbnailPng, createThumbnailHandlers } from '../src/thumbnail-handlers.ts';
+import { isValidRequest } from '../src/ipc/dispatcher.ts';
+import { checkThumbnailPng, createThumbnailHandlers } from '../src/handlers/thumbnail-handlers.ts';
 
 let root: string;
 

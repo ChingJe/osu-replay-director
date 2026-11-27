@@ -1,6 +1,9 @@
 import type { StylePackService } from '@ord/server';
 import { describe, expect, it, vi } from 'vitest';
-import { STYLE_PACK_OPEN_DIALOG, createStylePackHandlers } from '../src/style-pack-handlers.ts';
+import {
+  STYLE_PACK_OPEN_DIALOG,
+  createStylePackHandlers,
+} from '../src/handlers/style-pack-handlers.ts';
 
 describe('style pack handlers', () => {
   it('pick a file in a dialog that remembers its own folder, naming it by a token', async () => {

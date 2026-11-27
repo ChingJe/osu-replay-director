@@ -2,7 +2,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { saveCapture } from '../src/capture-files.ts';
+import { saveCapture } from '../src/files/capture-files.ts';
 
 let root = '';
 beforeEach(async () => {

@@ -33,12 +33,16 @@ import type {
   OsuApiService,
   TrashItem,
 } from '@ord/server';
-import type { CloseAnswer } from './close-guard.ts';
-import type { DialogPurpose } from './dialog-folders.ts';
-import type { IpcHandlers } from './dispatcher.ts';
-import { saveCapture } from './capture-files.ts';
-import { NETWORK_SHARE_MESSAGE, createOfferedPaths, isLocalPath } from './offered-paths.ts';
-import type { OfferedPaths } from './offered-paths.ts';
+import type { CloseAnswer } from '../windows/close-guard.ts';
+import type { DialogPurpose } from '../files/dialog-folders.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
+import { saveCapture } from '../files/capture-files.ts';
+import {
+  NETWORK_SHARE_MESSAGE,
+  createOfferedPaths,
+  isLocalPath,
+} from '../validate/offered-paths.ts';
+import type { OfferedPaths } from '../validate/offered-paths.ts';
 import { createExportHandlers } from './export-handlers.ts';
 import type { ExportHandlerContext } from './export-handlers.ts';
 import { createAssetHandlers } from './asset-handlers.ts';

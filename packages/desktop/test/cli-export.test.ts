@@ -11,15 +11,15 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { ExportQueue, NotInLibraryError, OrdError } from '@ord/server';
-import { CLI_EXIT_CODES } from '../src/cli.ts';
-import type { CliOverrides } from '../src/cli.ts';
+import { CLI_EXIT_CODES } from '../src/cli/cli.ts';
+import type { CliOverrides } from '../src/cli/cli.ts';
 import {
   CANCEL_GRACE_MS,
   CliExport,
   applyOverrides,
   interruptListener,
   progressLine,
-} from '../src/cli-export.ts';
+} from '../src/cli/cli-export.ts';
 import { SAMPLE_BEATMAP, sampleExportJob } from '../../../test-support/export-job.ts';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { sleep } from '../../../test-support/timing.ts';

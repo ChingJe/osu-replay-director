@@ -4,9 +4,9 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_SETTINGS_BYTES } from '@ord/core';
 import { SettingsStore } from '@ord/server';
-import { createDispatcher } from '../src/dispatcher.ts';
-import type { IpcHandlers } from '../src/dispatcher.ts';
-import { SETTINGS_OPEN_DIALOG, createSettingsHandlers } from '../src/settings-handlers.ts';
+import { createDispatcher } from '../src/ipc/dispatcher.ts';
+import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
+import { SETTINGS_OPEN_DIALOG, createSettingsHandlers } from '../src/handlers/settings-handlers.ts';
 
 let root: string;
 

@@ -12,8 +12,8 @@ import {
   permissionAllowed,
   secureWebPreferences,
   senderWindow,
-} from '../src/window-access.ts';
-import { isAppUrl as isProductionUrl } from '../src/app-url.ts';
+} from '../src/windows/window-access.ts';
+import { isAppUrl as isProductionUrl } from '../src/app/app-url.ts';
 
 const APP_URL = 'app://osu-replay-director/index.html';
 const isAppUrl = (url: string) => url.startsWith('app://osu-replay-director/');

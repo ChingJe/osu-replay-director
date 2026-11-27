@@ -14,9 +14,9 @@ import type {
   UpdateService,
   StorageService,
 } from '@ord/server';
-import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
-import { createHandlers } from '../src/handlers.ts';
-import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
+import { createDispatcher, isValidRequest } from '../src/ipc/dispatcher.ts';
+import { createHandlers } from '../src/handlers/handlers.ts';
+import type { HandlerContext, PerformanceRequests } from '../src/handlers/handlers.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 
 const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/me/Videos';

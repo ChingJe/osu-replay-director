@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { windowKeyAction } from '../src/app-menu.ts';
-import type { KeyInput } from '../src/app-menu.ts';
+import { windowKeyAction } from '../src/app/app-menu.ts';
+import type { KeyInput } from '../src/app/app-menu.ts';
 
 function press(key: string, modifiers: Partial<KeyInput> = {}): KeyInput {
   return {

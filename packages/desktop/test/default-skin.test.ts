@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { SKINS_DIR } from '@ord/builtin-skin/location';
 import { DEFAULT_SKIN_ID, builtinSkinId } from '@ord/core';
 import { describe, expect, it } from 'vitest';
-import { resolveAppPaths } from '../src/app-paths.ts';
+import { resolveAppPaths } from '../src/app/app-paths.ts';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { builtinSkins } = resolveAppPaths({ isPackaged: false, resourcesPath: '', repoRoot });

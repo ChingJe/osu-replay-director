@@ -2,8 +2,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DialogFolders, DialogPurpose } from '../src/dialog-folders.ts';
-import { createDialogFolders, rememberingDialogs } from '../src/dialog-folders.ts';
+import type { DialogFolders, DialogPurpose } from '../src/files/dialog-folders.ts';
+import { createDialogFolders, rememberingDialogs } from '../src/files/dialog-folders.ts';
 
 let root: string;
 let file: string;

@@ -5,7 +5,7 @@ import {
   STOP_WARNING,
   devToolsEnabled,
   stopWarningScript,
-} from '../src/devtools.ts';
+} from '../src/app/devtools.ts';
 
 describe('devToolsEnabled', () => {
   it('is off in a normal run, however the application was started otherwise', () => {

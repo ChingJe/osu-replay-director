@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCloseGuard } from '../src/close-guard.ts';
-import { beforeQuit, watchPage } from '../src/quit-flow.ts';
+import { createCloseGuard } from '../src/windows/close-guard.ts';
+import { beforeQuit, watchPage } from '../src/windows/quit-flow.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -5,10 +5,10 @@
  */
 import type { ExportQueue, StorageService } from '@ord/server';
 import { OrdError } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
-import { isLocalPath } from './offered-paths.ts';
-import type { OutputFolders } from './output-folders.ts';
-import { readQueueableJob } from './validate-export.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
+import { isLocalPath } from '../validate/offered-paths.ts';
+import type { OutputFolders } from '../files/output-folders.ts';
+import { readQueueableJob } from '../validate/validate-export.ts';
 
 /** A job the dispatcher accepted. */
 function queueableJob(value: unknown) {

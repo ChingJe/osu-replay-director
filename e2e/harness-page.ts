@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { ElectronApplication, Page } from 'playwright';
 import { build } from 'vite';
-import { backgroundSwitches } from '../packages/desktop/src/background-windows.ts';
+import { backgroundSwitches } from '../packages/desktop/src/windows/background-windows.ts';
 import {
   assertSafeDisplay,
   displaySwitches,

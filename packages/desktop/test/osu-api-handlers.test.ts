@@ -9,8 +9,8 @@ import type { LibraryService, OsuApiService } from '@ord/server';
 import { makeZip } from '../../../test-support/archives.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import { sampleOsuFile } from '../../../test-support/osu-file.ts';
-import { createDispatcher } from '../src/dispatcher.ts';
-import { createOsuApiHandlers, downloadedReplayName } from '../src/osu-api-handlers.ts';
+import { createDispatcher } from '../src/ipc/dispatcher.ts';
+import { createOsuApiHandlers, downloadedReplayName } from '../src/handlers/osu-api-handlers.ts';
 
 const OSU = sampleOsuFile({ version: 'Fixture Insane' });
 const MD5 = createHash('md5').update(OSU).digest('hex');

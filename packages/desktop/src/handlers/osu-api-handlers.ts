@@ -6,7 +6,7 @@
 import { parseScoreLink } from '@ord/core';
 import type { OsuApiChannels, OsuScore } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { HandlerContext } from './handlers.ts';
 
 /** The name a downloaded replay is listed under, as if it had been a file. */

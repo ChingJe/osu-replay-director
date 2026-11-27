@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from '../src/app-url.ts';
+import {
+  appPages,
+  isAppUrl,
+  isExternalLinkAllowed,
+  parseDevServerUrl,
+} from '../src/app/app-url.ts';
 
 describe('appPages', () => {
   it('serves both pages from the app in production', () => {

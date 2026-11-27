@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { DifficultyPerformance, LibraryLocation, ScoreSnapshot } from '@ord/core';
 import { OrdError } from '@ord/server';
-import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
-import type { IpcHandlers } from '../src/dispatcher.ts';
+import { createDispatcher, isValidRequest } from '../src/ipc/dispatcher.ts';
+import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
 
 const location: LibraryLocation = {
   path: '/data',

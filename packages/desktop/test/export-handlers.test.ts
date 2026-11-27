@@ -15,10 +15,10 @@ import type {
   UpdateService,
   StorageService,
 } from '@ord/server';
-import { createDispatcher } from '../src/dispatcher.ts';
-import { createHandlers } from '../src/handlers.ts';
-import { createOutputFolders } from '../src/output-folders.ts';
-import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
+import { createDispatcher } from '../src/ipc/dispatcher.ts';
+import { createHandlers } from '../src/handlers/handlers.ts';
+import { createOutputFolders } from '../src/files/output-folders.ts';
+import type { HandlerContext, PerformanceRequests } from '../src/handlers/handlers.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 
 const VALUES = {

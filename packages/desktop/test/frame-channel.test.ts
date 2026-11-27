@@ -5,8 +5,8 @@ import {
   attachFrameChannel,
   MAX_PENDING_BYTES,
   MAX_PENDING_MESSAGES,
-} from '../src/frame-channel.ts';
-import type { FramePort } from '../src/frame-channel.ts';
+} from '../src/ipc/frame-channel.ts';
+import type { FramePort } from '../src/ipc/frame-channel.ts';
 
 /** A port that the test feeds messages and reads answers from. */
 function fakePort() {

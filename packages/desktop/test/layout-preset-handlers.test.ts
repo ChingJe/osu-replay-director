@@ -5,14 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LayoutPresetService, StylePackService } from '@ord/server';
 import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
-import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
+import { createDispatcher, isValidRequest } from '../src/ipc/dispatcher.ts';
 import {
   LAYOUT_PRESET_OPEN_DIALOG,
   createLayoutPresetHandlers,
   layoutPresetFileName,
-} from '../src/layout-preset-handlers.ts';
-import type { LayoutPresetHandlerContext } from '../src/layout-preset-handlers.ts';
-import type { IpcHandlers } from '../src/dispatcher.ts';
+} from '../src/handlers/layout-preset-handlers.ts';
+import type { LayoutPresetHandlerContext } from '../src/handlers/layout-preset-handlers.ts';
+import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
 
 let root: string;
 

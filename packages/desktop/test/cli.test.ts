@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CLI_USAGE, applicationArguments, parseCliArgs } from '../src/cli.ts';
+import { CLI_USAGE, applicationArguments, parseCliArgs } from '../src/cli/cli.ts';
 
 const cwd = path.resolve('/work');
 const parse = (...argv: string[]) => parseCliArgs(argv, cwd);

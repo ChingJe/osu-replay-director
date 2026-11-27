@@ -5,9 +5,9 @@
  */
 import type { AssetChannels, AssetType, AssetUsage } from '@ord/core';
 import type { AssetLibrary, TrashItem } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
-import type { DialogPurpose } from './dialog-folders.ts';
+import type { DialogPurpose } from '../files/dialog-folders.ts';
 
 export interface AssetHandlerContext {
   assets: AssetLibrary;

@@ -4,7 +4,7 @@
 //
 // Targets: Windows x64 as a zip of the unpacked application (no installer: nothing is written
 // outside its folder), Linux x64 as a tar.gz. The application's own folders are
-// found by the packaged app in `resources/` (packages/desktop/src/app-paths.ts).
+// found by the packaged app in `resources/` (packages/desktop/src/app/app-paths.ts).
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { root as repositoryRoot } from './lib.mjs';

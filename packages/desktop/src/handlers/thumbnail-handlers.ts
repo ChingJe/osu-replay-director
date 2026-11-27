@@ -14,10 +14,10 @@ import {
 } from '@ord/core';
 import type { ThumbnailChannels } from '@ord/core';
 import { OrdError } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
-import { offeredFileName, withExtension } from './save-files.ts';
-import type { SaveDialogOptions } from './save-files.ts';
-import type { DialogPurpose } from './dialog-folders.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
+import { offeredFileName, withExtension } from '../files/save-files.ts';
+import type { SaveDialogOptions } from '../files/save-files.ts';
+import type { DialogPurpose } from '../files/dialog-folders.ts';
 
 export interface ThumbnailHandlerContext {
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */

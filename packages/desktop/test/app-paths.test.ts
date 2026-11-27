@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { developmentOverrides, isPackagedBuild, resolveAppPaths } from '../src/app-paths.ts';
+import { developmentOverrides, isPackagedBuild, resolveAppPaths } from '../src/app/app-paths.ts';
 
 describe('isPackagedBuild', () => {
   it('is packaged only when Electron says so and the app is not an argument', () => {

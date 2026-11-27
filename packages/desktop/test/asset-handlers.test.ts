@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetLibrary } from '@ord/server';
 import { solidPng } from '../../../test-support/images.ts';
 import { makeWebm } from '../../../test-support/videos.ts';
-import { assetDialogOptions, createAssetHandlers } from '../src/asset-handlers.ts';
-import { isValidRequest } from '../src/dispatcher.ts';
+import { assetDialogOptions, createAssetHandlers } from '../src/handlers/asset-handlers.ts';
+import { isValidRequest } from '../src/ipc/dispatcher.ts';
 
 let root: string;
 

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { OrdRoots } from '@ord/server';
-import { handleOrdRequest } from '../src/protocol.ts';
+import { handleOrdRequest } from '../src/app/protocol.ts';
 
 let base: string;
 let roots: OrdRoots;

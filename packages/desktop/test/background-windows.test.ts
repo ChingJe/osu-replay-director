@@ -7,7 +7,7 @@ import {
   backgroundWindowsRequested,
   emulateFullScreen,
   positionOutside,
-} from '../src/background-windows.ts';
+} from '../src/windows/background-windows.ts';
 
 describe('backgroundWindowsRequested', () => {
   it('needs the variable', () => {

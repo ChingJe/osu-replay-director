@@ -16,7 +16,7 @@ const common = {
   platform: 'node',
   target: 'node22',
   // Everything else is bundled; the folders the main process reads at run
-  // time are located by src/app-paths.ts, not relative to bundled modules.
+  // time are located by src/app/app-paths.ts, not relative to bundled modules.
   external: ['electron'],
   sourcemap: true,
   logLevel: 'warning',

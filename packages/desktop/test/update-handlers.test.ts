@@ -4,10 +4,10 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { UpdateStatus } from '@ord/core';
 import type { UpdateService } from '@ord/server';
-import { createDispatcher } from '../src/dispatcher.ts';
-import type { IpcHandlers } from '../src/dispatcher.ts';
-import { fileUpdateFeed, updateFeedFor } from '../src/update-feed.ts';
-import { createUpdateHandlers } from '../src/update-handlers.ts';
+import { createDispatcher } from '../src/ipc/dispatcher.ts';
+import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
+import { fileUpdateFeed, updateFeedFor } from '../src/app/update-feed.ts';
+import { createUpdateHandlers } from '../src/handlers/update-handlers.ts';
 
 let root: string;
 beforeEach(async () => {

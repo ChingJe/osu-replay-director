@@ -1,7 +1,7 @@
 /** The `updates.*` channels: the update check answers them. */
 import type { UpdateChannels } from '@ord/core';
 import type { UpdateService } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
 
 export interface UpdateHandlerContext {
   updates: UpdateService;

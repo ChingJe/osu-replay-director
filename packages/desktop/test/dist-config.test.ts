@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { helperExecutableName } from '@ord/server';
 import { describe, expect, it } from 'vitest';
-import { resolveAppPaths } from '../src/app-paths.ts';
+import { resolveAppPaths } from '../src/app/app-paths.ts';
 
 interface Resource {
   from: string;

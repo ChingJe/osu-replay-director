@@ -5,11 +5,11 @@
 import path from 'node:path';
 import type { SettingsChannels } from '@ord/core';
 import type { SettingsStore } from '@ord/server';
-import type { IpcHandlers } from './dispatcher.ts';
+import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
-import type { DialogPurpose } from './dialog-folders.ts';
-import { withExtension } from './save-files.ts';
-import type { SaveDialogOptions } from './save-files.ts';
+import type { DialogPurpose } from '../files/dialog-folders.ts';
+import { withExtension } from '../files/save-files.ts';
+import type { SaveDialogOptions } from '../files/save-files.ts';
 
 /** The extension of a settings file the user takes along. */
 export const SETTINGS_FILE_EXTENSION = '.ordsettings';

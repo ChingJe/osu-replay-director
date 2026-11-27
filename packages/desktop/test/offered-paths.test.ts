@@ -5,7 +5,7 @@ import {
   createOfferedPaths,
   isLocalPath,
   isOfferToken,
-} from '../src/offered-paths.ts';
+} from '../src/validate/offered-paths.ts';
 
 const absolute = process.platform === 'win32' ? 'C:\\Users\\me\\a.osz' : '/home/me/a.osz';
 

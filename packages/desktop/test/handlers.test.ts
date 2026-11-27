@@ -28,15 +28,15 @@ import type {
   StorageService,
 } from '@ord/server';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
-import { createDispatcher } from '../src/dispatcher.ts';
+import { createDispatcher } from '../src/ipc/dispatcher.ts';
 import {
   IMPORT_DIALOG_OPTIONS,
   REFUSED_WHILE_MOVING,
   changedKinds,
   createHandlers,
   executableDialogOptions,
-} from '../src/handlers.ts';
-import type { HandlerContext } from '../src/handlers.ts';
+} from '../src/handlers/handlers.ts';
+import type { HandlerContext } from '../src/handlers/handlers.ts';
 
 type ImportedType = Extract<ImportResult, { ok: true }>['type'];
 const ok = (type: ImportedType, id: string): ImportResult => ({
