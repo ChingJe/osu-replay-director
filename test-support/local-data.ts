@@ -13,6 +13,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, inject, it } from 'vitest';
+import { osuPathEntry } from './osu-paths.ts';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -123,13 +124,6 @@ function manifestReplay(folder: string, key: string): LocalFile {
   };
 }
 
-/** `value[key]` when `value` is an object (JSON may hold anything); otherwise undefined. */
-function field(value: unknown, key: string): unknown {
-  return typeof value === 'object' && value !== null
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
-
 /**
  * An osu! installation named in `osu-paths.json` (`<key>` on Linux, `windows.<key>`
  * on Windows). Missing when the file, the entry or the folder is. The folder is the user's
@@ -149,9 +143,8 @@ function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
       optional: false,
     };
   }
-  const entries = process.platform === 'win32' ? field(parsed, 'windows') : parsed;
-  const entry = field(entries, key);
-  const folder = typeof entry === 'string' && existsSync(entry) ? entry : null;
+  const entry = osuPathEntry(parsed, key);
+  const folder = entry !== undefined && existsSync(entry) ? entry : null;
   return { path: folder, description, optional: false };
 }
 
