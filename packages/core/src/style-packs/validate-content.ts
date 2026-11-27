@@ -87,7 +87,7 @@ export function checkText(
     if (!wraps || node.shrink === undefined || node.shrink === 'x') {
       context.report(
         `${path}.maxHeight`,
-        'can only be used with wrap and shrink both: it is the height the lines of a wrapped text are shrunk to',
+        'cannot be used unless the text wraps and shrink is both (or a parameter that can be): it is the height the lines of a wrapped text are shrunk to',
       );
     }
   }

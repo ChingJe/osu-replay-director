@@ -182,7 +182,7 @@ describe('the checks of shrink and minShrink', () => {
     const text = { type: 'text', text: 'a', wrap: true, width: 10, maxHeight: 5 };
     expect(problems([{ ...text, shrink: 'both' }])).toEqual([]);
     const refusal =
-      'root[0].maxHeight: can only be used with wrap and shrink both: it is the height the lines of a wrapped text are shrunk to';
+      'root[0].maxHeight: cannot be used unless the text wraps and shrink is both (or a parameter that can be): it is the height the lines of a wrapped text are shrunk to';
     expect(problems([text])).toEqual([refusal]);
     expect(problems([{ ...text, shrink: 'x' }])).toEqual([refusal]);
     expect(problems([{ type: 'text', text: 'a', maxHeight: 5, shrink: 'both' }])).toEqual([
@@ -210,6 +210,15 @@ describe('the checks of shrink and minShrink', () => {
     const plain = only(frameOf(manifest, { params: { how: 'x' } }), 'text');
     expect(plain.shrink).toBe(1);
     expect(plain.shrinkBoth).toBeUndefined();
+
+    // A maxHeight is accepted with a shrink that is a parameter, and works when it is both.
+    const { maxWidth: _width, ...heightText } = { ...text, maxHeight: 12 };
+    const tall = packWith({
+      params,
+      root: [{ ...heightText, shrink: 'var(--how)' }],
+    });
+    expect(only(frameOf(tall, { params: { how: 'both' } }), 'text').shrink).toBeLessThan(1);
+    expect(only(frameOf(tall, { params: { how: 'x' } }), 'text').shrink).toBe(1);
   });
 
   it('has shrink and minShrink on a text only', () => {
