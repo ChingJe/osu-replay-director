@@ -13,10 +13,17 @@ osu!lazer reader, the [.NET SDK](https://dotnet.microsoft.com/download) 10 or la
 [docs/development.md](docs/development.md)).
 
 ```sh
-npm ci            # install the dependencies
-npm run dev       # run the app with hot reload
-npm run check     # typecheck, lint, site build, helper tests and unit tests
+npm ci                # install the dependencies
+npm run test:helper   # build the .NET helper; run it before `npm test` on a fresh checkout
+npm run dev           # run the app with hot reload
+npm run check         # typecheck, lint, site build, helper tests and unit tests
 ```
+
+Without the .NET SDK the helper is not built and the suites that need it skip; suites that need
+real beatmaps or replays skip as well when those files are not on your computer. That is normal
+(see [docs/development.md](docs/development.md#first-steps-on-a-fresh-checkout)). `npm run dev`
+and the first `npm run test:e2e` download Electron, so they need a network connection once; on
+Linux they may also need the `chrome-sandbox` setup described there.
 
 `npm run check` must pass before you open a pull request.
 

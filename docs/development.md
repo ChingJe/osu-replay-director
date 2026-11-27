@@ -34,9 +34,42 @@ npm run audit:deps  # fail on known high or critical vulnerabilities in the depe
 npm run check       # typecheck, lint, site build, helper tests, all Vitest tests
 ```
 
-`npm run test:helper` also saves the small synthetic lazer databases that
-the application's helper tests read, so run it (or `npm run check`) before
-`npm test` on a fresh checkout.
+### First steps on a fresh checkout
+
+1. `npm ci`.
+2. `npm run test:helper`, before `npm test`. It builds the .NET helper and saves the small
+   synthetic lazer databases that the helper tests read. Without the .NET SDK it is skipped with a
+   warning, and so are the suites that need the helper (see below).
+3. `npm test` (or `npm run check`, which does all of it).
+
+Suites that skip are not failures. A real-data suite skips when the files it reads are not on
+your computer (see [Tests that need real data](#tests-that-need-real-data)), and a suite that
+needs the helper skips when it is not built. Skips are normal for a contributor without a private
+collection of beatmaps and replays; the `ORD_REQUIRE_*` variables turn them into failures.
+
+Electron is downloaded the first time it is needed: by `npm run dev`, `npm start` or the first
+`npm run test:e2e` (`npm ci` alone does not fetch it), so those need a network connection once.
+
+On Linux, some distributions (recent Ubuntu, for example) do not let ordinary programs create user
+namespaces, and Electron then stops at start with a message about `chrome-sandbox`. That applies
+to the Electron that `npm run dev` runs as well as to a downloaded release: either set up
+`node_modules/electron/dist/chrome-sandbox` as the README describes for a release, or pass
+`--no-sandbox` for development only (`npm run dev -- --no-sandbox`).
+
+### Type checking
+
+`npm run typecheck` runs `tsc` once per package configuration:
+
+| Configuration                                | Checks                                                                                                |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `tsconfig.json` (root)                       | `test-support`, `e2e` and the root configuration files: the one owner of `test-support`               |
+| `packages/*/tsconfig.json`                   | The package's `src` and `test`                                                                        |
+| `packages/core/tsconfig.test.json`           | `core`'s tests, which need Node types that its `src` must not use                                     |
+| `packages/web/tsconfig.vite-config.json`     | `vite.config.ts`, which runs in Node                                                                  |
+| `packages/web/tsconfig.real-data-tests.json` | The `*-real.test.ts` files of `web`, which read local files with Node (excluded from `tsconfig.json`) |
+
+A helper of `test-support` that a package's test imports is checked there as well, under that
+package's options, but the root configuration is the one that lists the folder.
 
 ### Replay verification
 
@@ -96,7 +129,7 @@ The layering of the packages and of the folders inside them, which `npm run lint
 | `test-support`          | Helpers shared by the tests                                                                                                                                                              |
 | `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                           |
 | `site`                  | The user manual: Markdown pages and a VitePress setup                                                                                                                                    |
-| `docs`                  | Architecture notes and the style pack catalogue and schema                                                                                                                               |
+| `docs`                  | Development notes, architecture, releasing, and the style pack catalogue and schema                                                                                                      |
 | `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                               |
 
 ## Data folder
@@ -299,72 +332,82 @@ to package a folder that has one, unless `--allow-test-hooks` is given for a pac
 
 ## Environment variables
 
-None of these are needed for normal use.
+None of these are needed for normal use. The first table lists the ones a contributor may want:
+where the app keeps its files, where the tests find real data and tools, and how the end-to-end
+tests are run on a machine without a spare display or GPU.
 
-| Variable                       | Used by                                               | Effect                                                                                                                                                                            |
-| ------------------------------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORD_DATA_DIR`                 | the app                                               | Folder of the library (imported items, projects, media, layout presets) instead of the platform default                                                                           |
-| `ORD_USER_DATA_DIR`            | the app                                               | Electron's own settings folder instead of the platform default (not in a packaged app)                                                                                            |
-| `ORD_CACHE_DIR`                | the app                                               | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default                                                        |
-| `ORD_STABLE_PATH`              | the app                                               | osu! stable folder to read, instead of the settings and detection (for tests)                                                                                                     |
-| `ORD_LAZER_PATH`               | the app                                               | osu!lazer data folder to read, instead of the settings and detection (for tests)                                                                                                  |
-| `ORD_HELPER_PATH`              | the app                                               | Another helper executable (only when run from the repository, never in a packaged app)                                                                                            |
-| `ORD_VIDEO_DIR`                | the app                                               | Default folder of exported videos instead of `<Videos>/osu-replay-director` (not in a packaged app; for tests)                                                                    |
-| `ORD_TEST_TRASH_DIR`           | the app                                               | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)                                                                              |
-| `ORD_TEST_EXPORT_WORKER`       | the app                                               | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                                                                                            |
-| `ORD_EXPORT_PROFILE`           | the app                                               | `1` is the measuring mode of exports: each export writes how long every step of every frame took to the app's log folder                                                          |
-| `ORD_TEST_BACKGROUND_WINDOWS`  | the app                                               | `1` keeps the app's windows off the screens and without the focus, so that tests do not disturb the person at the machine (not in a packaged app)                                 |
-| `ORD_TEST_UPDATE_RESPONSE`     | the app                                               | A file holding the answer of the releases page, for the update check to read instead of asking GitHub (not in a packaged app; for tests)                                          |
-| `ORD_MUTE_AUDIO`               | the app                                               | `1` mutes all sound (the end-to-end tests set it)                                                                                                                                 |
-| `ORD_DEV_SERVER_URL`           | the app                                               | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine; not in a packaged app)                                             |
-| `ORD_WEB_PORT`                 | `npm run dev`                                         | Port of the Vite dev server (default 5173)                                                                                                                                        |
-| `ORD_TEST_HOOKS`               | `npm run build`                                       | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)                                                                      |
-| `ORD_DESKTOP_OUT_DIR`          | `npm run build` (desktop)                             | Folder the main process is built into instead of `packages/desktop/dist` (for tests)                                                                                              |
-| `ORD_DESKTOP_DIST`             | `npm run dist`                                        | Main process build to check and package instead of `packages/desktop/dist` (for tests)                                                                                            |
-| `ORD_E2E_XVFB`                 | `npm run test:e2e`                                    | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                                                                       |
-| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e`                                    | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it                                                                    |
-| `ORD_E2E_GPU`                  | `npm run test:e2e`                                    | `1` (WSL only) draws the tests' WebGL on the Windows GPU through Mesa's d3d12 driver instead of SwiftShader; falls back, with a message, when `/dev/dxg` or the driver is missing |
-| `ORD_E2E_GPU_ADAPTER`          | `npm run test:e2e`                                    | Part of the name of the GPU `ORD_E2E_GPU` uses (default `NVIDIA`)                                                                                                                 |
-| `ORD_POP_LATENCY`              | the loudness pop e2e test                             | The output latency, in seconds, the test fakes for the audio context (default 0)                                                                                                  |
-| `ORD_E2E_ALLOW_FOCUS`          | `npm run test:e2e`                                    | `1` (Windows only) lets the pointer-lock check focus the test window, which brings it in front of whoever is at the machine                                                       |
-| `ORD_E2E_NO_ZSCALE`            | `npm run test:e2e`                                    | `1` runs the HDR conversion test on an ffmpeg without tone mapping, as on a computer whose ffmpeg lacks `zscale`                                                                  |
-| `ORD_FRAME_BASELINE`           | `npm run test:e2e`                                    | `record` or `compare`: draws frames of default projects and stores or checks their hashes (`default-frames.e2e.ts`; without it that suite is skipped)                             |
-| `ORD_FRAME_CASES`              | `npm run test:e2e`                                    | Comma-separated ids of the frame baseline cases to run (default: all)                                                                                                             |
-| `ORD_FRAME_OVERWRITE`          | `npm run test:e2e`                                    | `1` lets `record` replace a case that already has a baseline                                                                                                                      |
-| `ORD_FRAME_ALLOW`              | `npm run test:e2e`                                    | `baseline` lets frames inside the spans recorded with the baseline differ                                                                                                         |
-| `ORD_FRAME_ALLOW_FILE`         | `npm run test:e2e`                                    | A JSON file of more spans whose frames may differ                                                                                                                                 |
-| `ORD_FRAME_SHORTER`            | `npm run test:e2e`                                    | `<case>:<frames>` pairs, comma-separated: a video may have this many frames fewer than its baseline                                                                               |
-| `ORD_FRAME_MIXPLAN`            | `npm run test:e2e`                                    | `strict` also compares the song and the fades of the mix plan                                                                                                                     |
-| `ORD_FRAME_PICTURES`           | `npm run test:e2e`                                    | Frame numbers, comma-separated, whose pictures are kept when their stretch differs                                                                                                |
-| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e`                                    | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                                                                                          |
-| `ORD_LOCAL_DATA`               | `npm test`                                            | Folder with the real-world test data (default: `local` next to the repository folder)                                                                                             |
-| `ORD_REQUIRE_LOCAL_DATA`       | `npm test`                                            | `1` makes a missing real-data file a failure instead of a skip                                                                                                                    |
-| `ORD_REQUIRE_HELPER`           | `npm test`                                            | `1` makes a missing helper build a failure instead of a skip                                                                                                                      |
-| `ORD_ALLOW_MISSING_HELPER`     | `npm test`                                            | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`                                                                               |
-| `ORD_FFMPEG_PATH`              | `npm test`                                            | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                                                                                               |
-| `ORD_FFPROBE_PATH`             | `npm test`                                            | The `ffprobe` those tests run (default: the one on `PATH`)                                                                                                                        |
-| `ORD_REQUIRE_FFMPEG`           | `npm test`, `node scripts/smoke-package.mjs`          | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip (also in the packaged-app smoke test)                                                                           |
-| `ORD_THUMB_EVIDENCE`           | `npm run test:e2e` (`e2e/thumbnail-sets-real.e2e.ts`) | A folder to keep the 1280 × 720 PNGs of the four set thumbnails in (four results each, on a real replay); without it they are only checked                                        |
-| `ORD_MODEL_SCHEDULES`          | `npm test`                                            | How many random schedules the model test of the local sources runs (default 300)                                                                                                  |
-| `ORD_MODEL_FIRST_SEED`         | `npm test`                                            | The seed of that test's first schedule (default 1), to rerun a failing one                                                                                                        |
-| `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`                                            | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                                                                                |
-| `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`                                            | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder)                                                                   |
-| `ORD_AUTO_REAL_STRIDE`         | `npm test`                                            | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)                                                                          |
-| `ORD_PROPERTY_SEEDS`           | `npm test`                                            | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                                            |
-| `ORD_CONVERT_LOG`              | `npm test`                                            | A file the real-data conversion test appends its timings to (default: none)                                                                                                       |
-| `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps`                                  | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                                  |
-| `ORD_REQUIRE_AUDIT`            | `npm run audit:deps`                                  | `1` makes a registry that cannot be reached fail the audit instead of passing with a warning (the release and weekly workflows set it)                                            |
-| `ORD_REAL_TRASH`               | `npm run test:e2e`                                    | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                                  |
-| `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`                                    | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs`                |
-| `ORD_MEDIA_REPORT`             | `npm run test:e2e`                                    | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                                |
-| `ORD_ELEMENT_SHOTS_DIR`        | `npm run test:e2e`                                    | Folder the element clip test also saves its pictures to (default: not saved)                                                                                                      |
-| `ORD_CARD_SHOTS_DIR`           | `npm run test:e2e`                                    | Folder the card pictures test writes to; the test runs only when it is set                                                                                                        |
-| `ORD_TRANSFORM_SHOTS_DIR`      | `npm run test:e2e`                                    | Folder the transform test also saves its pictures to (default: not saved)                                                                                                         |
-| `ORD_PIE_LABEL`                | `npm run test:e2e`                                    | Name of the progress pie picture the HUD test keeps (default `after`), to compare two builds                                                                                      |
-| `ORD_SITE_SHOTS`               | `npm run site:shots`                                  | Set by that script: makes `site-screenshots.e2e.ts` take the pictures of the manual site                                                                                          |
-| `ORD_SMOKE_ARGS`               | `node scripts/smoke-package.mjs`                      | Space-separated command-line switches for the packaged app, e.g. `--no-sandbox` on a hosted CI runner                                                                             |
-| `ORD_SMOKE_TIMEOUT_MS`         | `node scripts/smoke-package.mjs`                      | Milliseconds the whole smoke run may take before it stops the app and fails (default 900000, 15 minutes)                                                                          |
-| `VITEST_MAX_WORKERS`           | `npm test`                                            | Most test files run at once (default 4; the suites are CPU-heavy)                                                                                                                 |
+| Variable                   | Used by                                      | Effect                                                                                                                                                                            |
+| -------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORD_DATA_DIR`             | the app                                      | Folder of the library (imported items, projects, media, layout presets) instead of the platform default                                                                           |
+| `ORD_USER_DATA_DIR`        | the app                                      | Electron's own settings folder instead of the platform default (not in a packaged app)                                                                                            |
+| `ORD_CACHE_DIR`            | the app                                      | Cache folder (what can be rebuilt: the local installations, osu! API answers, computed pp) instead of the platform default                                                        |
+| `ORD_STABLE_PATH`          | the app                                      | osu! stable folder to read, instead of the settings and detection (for tests)                                                                                                     |
+| `ORD_LAZER_PATH`           | the app                                      | osu!lazer data folder to read, instead of the settings and detection (for tests)                                                                                                  |
+| `ORD_HELPER_PATH`          | the app                                      | Another helper executable (only when run from the repository, never in a packaged app)                                                                                            |
+| `ORD_EXPORT_PROFILE`       | the app                                      | `1` is the measuring mode of exports: each export writes how long every step of every frame took to the app's log folder                                                          |
+| `ORD_MUTE_AUDIO`           | the app                                      | `1` mutes all sound (the end-to-end tests set it)                                                                                                                                 |
+| `ORD_DEV_SERVER_URL`       | the app                                      | Loads the page from this local Vite dev server (`npm run dev` sets it; must be `http://` on the local machine; not in a packaged app)                                             |
+| `ORD_WEB_PORT`             | `npm run dev`                                | Port of the Vite dev server (default 5173)                                                                                                                                        |
+| `ORD_E2E_XVFB`             | `npm run test:e2e`                           | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                                                                       |
+| `ORD_E2E_GPU`              | `npm run test:e2e`                           | `1` (WSL only) draws the tests' WebGL on the Windows GPU through Mesa's d3d12 driver instead of SwiftShader; falls back, with a message, when `/dev/dxg` or the driver is missing |
+| `ORD_E2E_GPU_ADAPTER`      | `npm run test:e2e`                           | Part of the name of the GPU `ORD_E2E_GPU` uses (default `NVIDIA`)                                                                                                                 |
+| `ORD_LOCAL_DATA`           | `npm test`                                   | Folder with the real-world test data (default: `local` next to the repository folder)                                                                                             |
+| `ORD_REQUIRE_LOCAL_DATA`   | `npm test`                                   | `1` makes a missing real-data file a failure instead of a skip                                                                                                                    |
+| `ORD_REQUIRE_HELPER`       | `npm test`                                   | `1` makes a missing helper build a failure instead of a skip                                                                                                                      |
+| `ORD_ALLOW_MISSING_HELPER` | `npm test`                                   | `1` lets the real-data suites that need the helper skip without it under `ORD_REQUIRE_LOCAL_DATA=1`                                                                               |
+| `ORD_FFMPEG_PATH`          | `npm test`                                   | The `ffmpeg` the tests that encode or check videos run (default: the one on `PATH`)                                                                                               |
+| `ORD_FFPROBE_PATH`         | `npm test`                                   | The `ffprobe` those tests run (default: the one on `PATH`)                                                                                                                        |
+| `ORD_REQUIRE_FFMPEG`       | `npm test`, `node scripts/smoke-package.mjs` | `1` makes a missing ffmpeg or ffprobe a failure instead of a skip (also in the packaged-app smoke test)                                                                           |
+| `VITEST_MAX_WORKERS`       | `npm test`                                   | Most test files run at once (default 4; the suites are CPU-heavy)                                                                                                                 |
+
+### Per-test knobs
+
+The rest switch one test or tool on, or tune it: baselines to record, folders to keep pictures in,
+test doubles the end-to-end tests stand in for the real thing, search sizes.
+
+| Variable                       | Used by                                               | Effect                                                                                                                                                             |
+| ------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ORD_VIDEO_DIR`                | the app                                               | Default folder of exported videos instead of `<Videos>/osu-replay-director` (not in a packaged app; for tests)                                                     |
+| `ORD_TEST_TRASH_DIR`           | the app                                               | Deleted items move to this folder instead of the system's trash (never in a packaged app; for tests)                                                               |
+| `ORD_TEST_EXPORT_WORKER`       | the app                                               | `1` lets the end-to-end tests stand in for the render window (never in a packaged app)                                                                             |
+| `ORD_TEST_BACKGROUND_WINDOWS`  | the app                                               | `1` keeps the app's windows off the screens and without the focus, so that tests do not disturb the person at the machine (not in a packaged app)                  |
+| `ORD_TEST_UPDATE_RESPONSE`     | the app                                               | A file holding the answer of the releases page, for the update check to read instead of asking GitHub (not in a packaged app; for tests)                           |
+| `ORD_TEST_HOOKS`               | `npm run build`                                       | `1` builds the renderer with the read-only state hook the end-to-end tests read (`npm run test:e2e` sets it)                                                       |
+| `ORD_DESKTOP_OUT_DIR`          | `npm run build` (desktop)                             | Folder the main process is built into instead of `packages/desktop/dist` (for tests)                                                                               |
+| `ORD_DESKTOP_DIST`             | `npm run dist`                                        | Main process build to check and package instead of `packages/desktop/dist` (for tests)                                                                             |
+| `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e`                                    | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it                                                     |
+| `ORD_POP_LATENCY`              | the loudness pop e2e test                             | The output latency, in seconds, the test fakes for the audio context (default 0)                                                                                   |
+| `ORD_E2E_ALLOW_FOCUS`          | `npm run test:e2e`                                    | `1` (Windows only) lets the pointer-lock check focus the test window, which brings it in front of whoever is at the machine                                        |
+| `ORD_E2E_NO_ZSCALE`            | `npm run test:e2e`                                    | `1` runs the HDR conversion test on an ffmpeg without tone mapping, as on a computer whose ffmpeg lacks `zscale`                                                   |
+| `ORD_FRAME_BASELINE`           | `npm run test:e2e`                                    | `record` or `compare`: draws frames of default projects and stores or checks their hashes (`default-frames.e2e.ts`; without it that suite is skipped)              |
+| `ORD_FRAME_CASES`              | `npm run test:e2e`                                    | Comma-separated ids of the frame baseline cases to run (default: all)                                                                                              |
+| `ORD_FRAME_OVERWRITE`          | `npm run test:e2e`                                    | `1` lets `record` replace a case that already has a baseline                                                                                                       |
+| `ORD_FRAME_ALLOW`              | `npm run test:e2e`                                    | `baseline` lets frames inside the spans recorded with the baseline differ                                                                                          |
+| `ORD_FRAME_ALLOW_FILE`         | `npm run test:e2e`                                    | A JSON file of more spans whose frames may differ                                                                                                                  |
+| `ORD_FRAME_SHORTER`            | `npm run test:e2e`                                    | `<case>:<frames>` pairs, comma-separated: a video may have this many frames fewer than its baseline                                                                |
+| `ORD_FRAME_MIXPLAN`            | `npm run test:e2e`                                    | `strict` also compares the song and the fades of the mix plan                                                                                                      |
+| `ORD_FRAME_PICTURES`           | `npm run test:e2e`                                    | Frame numbers, comma-separated, whose pictures are kept when their stretch differs                                                                                 |
+| `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e`                                    | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                                                                           |
+| `ORD_THUMB_EVIDENCE`           | `npm run test:e2e` (`e2e/thumbnail-sets-real.e2e.ts`) | A folder to keep the 1280 × 720 PNGs of the four set thumbnails in (four results each, on a real replay); without it they are only checked                         |
+| `ORD_MODEL_SCHEDULES`          | `npm test`                                            | How many random schedules the model test of the local sources runs (default 300)                                                                                   |
+| `ORD_MODEL_FIRST_SEED`         | `npm test`                                            | The seed of that test's first schedule (default 1), to rerun a failing one                                                                                         |
+| `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`                                            | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                                                                 |
+| `ORD_UPDATE_JUDGEMENT_DIGESTS` | `npm test`                                            | `1` rewrites the stored digests of the engine's events on the local replay sets (kept in the local data folder)                                                    |
+| `ORD_AUTO_REAL_STRIDE`         | `npm test`                                            | Auto's real-beatmap check plays every this many beatmaps of the records (default 25; `1` plays them all)                                                           |
+| `ORD_PROPERTY_SEEDS`           | `npm test`                                            | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                             |
+| `ORD_CONVERT_LOG`              | `npm test`                                            | A file the real-data conversion test appends its timings to (default: none)                                                                                        |
+| `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps`                                  | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                   |
+| `ORD_REQUIRE_AUDIT`            | `npm run audit:deps`                                  | `1` makes a registry that cannot be reached fail the audit instead of passing with a warning (the release and weekly workflows set it)                             |
+| `ORD_REAL_TRASH`               | `npm run test:e2e`                                    | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                   |
+| `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`                                    | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs` |
+| `ORD_MEDIA_REPORT`             | `npm run test:e2e`                                    | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                 |
+| `ORD_ELEMENT_SHOTS_DIR`        | `npm run test:e2e`                                    | Folder the element clip test also saves its pictures to (default: not saved)                                                                                       |
+| `ORD_CARD_SHOTS_DIR`           | `npm run test:e2e`                                    | Folder the card pictures test writes to; the test runs only when it is set                                                                                         |
+| `ORD_TRANSFORM_SHOTS_DIR`      | `npm run test:e2e`                                    | Folder the transform test also saves its pictures to (default: not saved)                                                                                          |
+| `ORD_PIE_LABEL`                | `npm run test:e2e`                                    | Name of the progress pie picture the HUD test keeps (default `after`), to compare two builds                                                                       |
+| `ORD_SITE_SHOTS`               | `npm run site:shots`                                  | Set by that script: makes `site-screenshots.e2e.ts` take the pictures of the manual site                                                                           |
+| `ORD_SMOKE_ARGS`               | `node scripts/smoke-package.mjs`                      | Space-separated command-line switches for the packaged app, e.g. `--no-sandbox` on a hosted CI runner                                                              |
+| `ORD_SMOKE_TIMEOUT_MS`         | `node scripts/smoke-package.mjs`                      | Milliseconds the whole smoke run may take before it stops the app and fails (default 900000, 15 minutes)                                                           |
 
 The end-to-end tests also read a few variables that the scripts set for
 themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
