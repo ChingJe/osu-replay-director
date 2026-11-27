@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { validateStylePack } from '../src/style-pack/validate.ts';
-import { PackPlayData } from '../src/style-pack/run/play-data.ts';
-import type { ListHistory } from '../src/style-pack/run/play-data.ts';
-import type { GroupFrame } from '../src/style-pack/run/frame-types.ts';
-import type { Item } from '../src/style-pack/run/values.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
+import { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import type { ListHistory } from '../src/style-packs/run/play-data.ts';
+import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
+import type { Item } from '../src/style-packs/run/values.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 

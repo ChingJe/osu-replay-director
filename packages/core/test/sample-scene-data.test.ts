@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sceneValues } from '../src/style-pack/run/scene-values.ts';
-import type { Item } from '../src/style-pack/run/values.ts';
+import { sceneValues } from '../src/style-packs/run/scene-values.ts';
+import type { Item } from '../src/style-packs/run/values.ts';
 import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
 
 describe('SAMPLE_SCENE_DATA', () => {

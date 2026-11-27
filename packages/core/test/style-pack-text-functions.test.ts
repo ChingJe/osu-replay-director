@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import {
   clipText,
   hashOf,
   joinTexts,
   sliceText,
   upper,
-} from '../src/style-pack/run/text-functions.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/text-functions.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { frameOf, packWith, textOf } from './style-pack-run-fixtures.ts';
 

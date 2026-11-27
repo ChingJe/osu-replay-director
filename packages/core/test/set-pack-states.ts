@@ -6,15 +6,15 @@
  * (names, ranks and numbers belong to no one). Every set of `SETS` is checked in the same states:
  * a set added there needs nothing more here.
  */
-import { HEALTH_AVATAR } from '../src/style-pack/builtin/health-avatar.ts';
-import { SETS, setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import type { SetTokens } from '../src/style-pack/builtin/sets/token-types.ts';
-import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
-import { PackPlayData } from '../src/style-pack/run/play-data.ts';
-import type { PackEvent, ValueTrack } from '../src/style-pack/run/play-data.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Item, Value } from '../src/style-pack/run/values.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { HEALTH_AVATAR } from '../src/style-packs/builtin/health-avatar.ts';
+import { SETS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Item, Value } from '../src/style-packs/run/values.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';

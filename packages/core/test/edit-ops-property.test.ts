@@ -6,7 +6,7 @@
 // an edit does not name, link with or push stay put; no edit throws.
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from '../src/edit/clips.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';

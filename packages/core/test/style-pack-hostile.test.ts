@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FONT_FILE, IMAGE_FILE, styleArchiveProblem } from '../src/style-pack/archive.ts';
-import { ExpressionError, parseExpression, parseTemplate } from '../src/style-pack/expression.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+import { FONT_FILE, IMAGE_FILE, styleArchiveProblem } from '../src/style-packs/archive.ts';
+import { ExpressionError, parseExpression, parseTemplate } from '../src/style-packs/expression.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;

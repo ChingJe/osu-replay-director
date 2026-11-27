@@ -18,8 +18,8 @@ import {
 import { scenePictureUrls, topPlayHasCover, topPlayRank } from '../src/scenes/scene-pictures.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { sceneText } from '../src/scenes/scene-data.ts';
-import { sceneValues } from '../src/style-pack/run/scene-values.ts';
-import type { Item, Value } from '../src/style-pack/run/values.ts';
+import { sceneValues } from '../src/style-packs/run/scene-values.ts';
+import type { Item, Value } from '../src/style-packs/run/values.ts';
 
 /** The sample play, changed by `edit` (on a copy). */
 function sample(edit: (data: SceneData) => void = () => {}): SceneData {

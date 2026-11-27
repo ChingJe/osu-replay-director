@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frameOf, packWith, playData, textOf } from './style-pack-run-fixtures.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 
 const text = (
   expression: string,

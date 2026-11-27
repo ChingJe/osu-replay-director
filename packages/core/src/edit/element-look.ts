@@ -6,7 +6,7 @@
 
 import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetRef } from '../asset-refs.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { defaultOptions } from '../styles/option-schema.ts';

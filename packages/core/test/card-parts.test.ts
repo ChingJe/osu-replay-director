@@ -4,7 +4,7 @@
  * the sample play.
  */
 import { describe, expect, it } from 'vitest';
-import { cardPack } from '../src/style-pack/builtin/cards/card-pack.ts';
+import { cardPack } from '../src/style-packs/builtin/cards/card-pack.ts';
 import {
   attributeBar,
   avatar,
@@ -19,16 +19,16 @@ import {
   playCountChart,
   strainChart,
   topPlayRow,
-} from '../src/style-pack/builtin/cards/parts/index.ts';
-import type { PartContext } from '../src/style-pack/builtin/cards/parts/index.ts';
-import { strut } from '../src/style-pack/builtin/cards/parts/common.ts';
-import { areaSeries, revealed } from '../src/style-pack/builtin/cards/parts/curve.ts';
-import { modColour } from '../src/style-pack/builtin/cards/parts/mods.ts';
-import { ACCENT_PARAM } from '../src/style-pack/builtin/shared.ts';
-import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-pack/builtin/cards/tokens.ts';
-import type { CardTokens } from '../src/style-pack/builtin/cards/tokens.ts';
-import type { StyleNode } from '../src/style-pack/types.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+} from '../src/style-packs/builtin/cards/parts/index.ts';
+import type { PartContext } from '../src/style-packs/builtin/cards/parts/index.ts';
+import { strut } from '../src/style-packs/builtin/cards/parts/common.ts';
+import { areaSeries, revealed } from '../src/style-packs/builtin/cards/parts/curve.ts';
+import { modColour } from '../src/style-packs/builtin/cards/parts/mods.ts';
+import { ACCENT_PARAM } from '../src/style-packs/builtin/shared.ts';
+import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
+import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
+import type { StyleNode } from '../src/style-packs/types.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { ONLINE, byId, cardFrame } from './card-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
 

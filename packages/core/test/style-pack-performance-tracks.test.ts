@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { PlayPerformance } from '../src/api-performance.ts';
-import { PackPlayData } from '../src/style-pack/run/play-data.ts';
-import { performanceTrackSources } from '../src/style-pack/run/performance-tracks.ts';
+import { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import { performanceTrackSources } from '../src/style-packs/run/performance-tracks.ts';
 import { widgetFrameAt } from '../src/widgets/widget-data.ts';
 import type { LiveValues, WidgetSources } from '../src/widgets/widget-data.ts';
 

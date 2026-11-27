@@ -13,7 +13,7 @@
  */
 
 import type { EmptyRequest } from './api.ts';
-import type { LayoutPreset, LayoutPresetPart } from './layout-preset/layout-preset.ts';
+import type { LayoutPreset, LayoutPresetPart } from './layout-presets/layout-preset.ts';
 
 /** A layout preset's id in the library: lower-case letters, digits and dashes. */
 export const LAYOUT_PRESET_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;

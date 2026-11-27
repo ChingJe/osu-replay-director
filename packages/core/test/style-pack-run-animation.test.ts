@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compilePack } from '../src/style-pack/run/program.ts';
+import { compilePack } from '../src/style-packs/run/program.ts';
 import {
   cubicBezier,
   inBack,
@@ -7,11 +7,11 @@ import {
   namedEasing,
   outBack,
   steps,
-} from '../src/style-pack/run/easing.ts';
-import { PackBeatmap } from '../src/style-pack/run/beatmap-facts.ts';
+} from '../src/style-packs/run/easing.ts';
+import { PackBeatmap } from '../src/style-packs/run/beatmap-facts.ts';
 import { makeMap } from './game-helpers.ts';
-import { buildPackPlayData, transitionLag } from '../src/style-pack/run/play-data.ts';
-import type { ValueTrack } from '../src/style-pack/run/play-data.ts';
+import { buildPackPlayData, transitionLag } from '../src/style-packs/run/play-data.ts';
+import type { ValueTrack } from '../src/style-packs/run/play-data.ts';
 import { frameOf, only, packWith, playData } from './style-pack-run-fixtures.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
 import type { KeyRecord } from '../src/hud/key-record.ts';

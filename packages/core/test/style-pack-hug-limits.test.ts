@@ -4,9 +4,9 @@
  * a row of badges of different widths need.
  */
 import { describe, expect, it } from 'vitest';
-import { huggedBox } from '../src/style-pack/run/frame-fit.ts';
-import type { GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+import { huggedBox } from '../src/style-packs/run/frame-fit.ts';
+import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

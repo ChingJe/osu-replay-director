@@ -9,7 +9,7 @@ import type { EditTimeline, VideoClip, Vec2 } from '../src/edit/edit-timeline.ts
 import { clipLayers, framePlanAt } from '../src/edit/frame-plan.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { facts, fail, gameplay, scene, timeline, videoTrack } from './edit-fixtures.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 
 /** A playfield whose centre (960, 558) is not the frame's (960, 540). */
 const PLAYFIELD: LayoutRect = { x: 384, y: 126, width: 1152, height: 864 };

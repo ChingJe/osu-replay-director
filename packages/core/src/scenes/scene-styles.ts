@@ -7,7 +7,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue, OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';

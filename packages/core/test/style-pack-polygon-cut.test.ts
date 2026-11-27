@@ -4,7 +4,7 @@
  * under a curve up to where the play is.
  */
 import { describe, expect, it } from 'vitest';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 

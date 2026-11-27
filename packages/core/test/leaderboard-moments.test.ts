@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OsuScore } from '../src/api-osu.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import { leaderboardMoments } from '../src/widgets/leaderboard-moments.ts';
 import type { WidgetSources } from '../src/widgets/widget-data.ts';
 import { widgetFrameAt } from '../src/widgets/widget-data.ts';

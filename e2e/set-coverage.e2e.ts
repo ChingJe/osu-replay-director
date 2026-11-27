@@ -13,7 +13,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../packages/core/src/index.ts';
-import { SETS } from '../packages/core/src/style-pack/builtin/sets/index.ts';
+import { SETS } from '../packages/core/src/style-packs/builtin/sets/index.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { screenshotDir } from './launch.ts';

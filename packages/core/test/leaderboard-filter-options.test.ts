@@ -4,13 +4,13 @@
  * declares one of them itself refused.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import {
   LEADERBOARD_FILTER_OPTIONS,
   isLeaderboardFilterKey,
-} from '../src/style-pack/leaderboard-filter-options.ts';
+} from '../src/style-packs/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions, schemaProblem } from '../src/styles/option-schema.ts';
 import { modsFilterFromOptions } from '../src/widgets/leaderboard-filter.ts';
 import { minimalPack } from './style-pack-fixtures.ts';

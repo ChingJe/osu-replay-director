@@ -6,8 +6,8 @@
  * groups, and the links between two saved clips. The structure tracks (see `structure-tracks.ts`)
  * are saved as places only. The result is the data of `LayoutPresetTracks`: clip times as anchors.
  *
- * This is in `edit/` and not in `layout-preset/` because the time line's own code uses it and
- * `layout-preset/` builds on `edit/`, never the other way round.
+ * This is in `edit/` and not in `layout-presets/` because the time line's own code uses it and
+ * `layout-presets/` builds on `edit/`, never the other way round.
  */
 
 import { copyData } from '../field-checks.ts';

@@ -3,11 +3,11 @@ import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
 import type { AssetScenes } from '../src/edit/remove-asset.ts';
-import { choiceWithoutAsset } from '../src/style-pack/style-assets.ts';
+import { choiceWithoutAsset } from '../src/style-packs/style-assets.ts';
 import { audioTrack, element, media, scene, timeline, videoTrack } from './edit-fixtures.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 

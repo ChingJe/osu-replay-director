@@ -10,9 +10,9 @@
 import type { InstalledStylePack } from '../api-style-packs.ts';
 import { fail, isPlainObject, list } from '../field-checks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
-import { packStyleDefinition } from '../style-pack/pack-style.ts';
-import { validateStylePack, formatStylePackError } from '../style-pack/validate.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { packStyleDefinition } from '../style-packs/pack-style.ts';
+import { validateStylePack, formatStylePackError } from '../style-packs/validate.ts';
 import { registryWithPacks } from '../styles/registry.ts';
 
 /** Most packs one job can carry. */

@@ -10,8 +10,8 @@ import type {
   FrameShadow,
   FrameStroke,
   Paint,
-} from '../src/style-pack/run/frame-types.ts';
-import type { Colour } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import type { Colour } from '../src/style-packs/run/values.ts';
 
 function num(value: number): string {
   return String(Math.round(value * 100) / 100);

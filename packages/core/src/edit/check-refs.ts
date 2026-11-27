@@ -5,7 +5,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import { assetReferences } from '../style-pack/style-assets.ts';
+import { assetReferences } from '../style-packs/style-assets.ts';
 import { boolean, fail, list, object } from '../field-checks.ts';
 import { checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';

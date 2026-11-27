@@ -2,7 +2,7 @@
 // last state, a sound is silent), a clip can always be dragged back to the length it started with,
 // and a time line that has such a clip is still valid.
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';

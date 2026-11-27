@@ -5,13 +5,13 @@
  */
 import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import { CARD_LOOKS } from '../src/style-pack/builtin/cards/tokens.ts';
-import type { CardTokens } from '../src/style-pack/builtin/cards/tokens.ts';
-import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
-import { sceneValues } from '../src/style-pack/run/scene-values.ts';
-import { themeColour, themeValues } from '../src/style-pack/run/theme-values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
+import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import { sceneValues } from '../src/style-packs/run/scene-values.ts';
+import { themeColour, themeValues } from '../src/style-packs/run/theme-values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 

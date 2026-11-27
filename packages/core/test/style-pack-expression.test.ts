@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ExpressionError, parseExpression, parseTemplate } from '../src/style-pack/expression.ts';
-import type { Expr } from '../src/style-pack/expression.ts';
+import { ExpressionError, parseExpression, parseTemplate } from '../src/style-packs/expression.ts';
+import type { Expr } from '../src/style-packs/expression.ts';
 
 /** The tree as a compact string, to see how it grouped. */
 function show(expr: Expr): string {

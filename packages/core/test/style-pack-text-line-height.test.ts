@@ -1,8 +1,8 @@
 /** The line height of a text that wraps: sizes of the font from one line to the next. */
 import { describe, expect, it } from 'vitest';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
-import type { TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { nodeBox } from '../src/style-pack/run/frame-fit.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { nodeBox } from '../src/style-packs/run/frame-fit.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

@@ -13,7 +13,7 @@ import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
 import type { FailureStyle } from '../packages/core/src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
-import { BUILTIN_STYLES } from '../packages/core/src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../packages/core/src/style-packs/builtin-styles.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { applyEdit } from '../packages/core/src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
@@ -21,7 +21,7 @@ import { playEnd } from '../packages/core/src/edit/play-facts.ts';
 import type { EditTimeline, PlayfieldClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import type { SceneKind } from '../packages/core/src/scene-kinds.ts';
-import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import type { LayoutPresetTracks } from '../packages/core/src/edit/preset-tracks.ts';
 
 /** A kept part of the play, in beatmap time. */

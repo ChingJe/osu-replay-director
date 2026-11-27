@@ -1,5 +1,5 @@
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -8,7 +8,7 @@ import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
+import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
 import { anchorsOf, resolveAnchors, timelineStructure } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks, TimelineStructure } from '../src/edit/preset-tracks.ts';
 import { facts, transform } from './edit-fixtures.ts';

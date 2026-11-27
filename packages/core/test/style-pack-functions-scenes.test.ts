@@ -3,15 +3,15 @@
  * whose list is worked out in the outer item: what they give, and what the checker asks of them.
  */
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
-import { countUpText } from '../src/style-pack/run/text-functions.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Item, Value } from '../src/style-pack/run/values.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { countUpText } from '../src/style-packs/run/text-functions.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Item, Value } from '../src/style-packs/run/values.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { FrameInput } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { frameOf, packWith, textOf } from './style-pack-run-fixtures.ts';
-import type { GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 
 /** What the checker says of a text `{expr}` in a pack (none when it is sound). */
 function problem(expr: string): string | null {

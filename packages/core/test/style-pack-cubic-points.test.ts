@@ -1,6 +1,6 @@
 /** The curve helper of the built-in packs: a cubic Bézier sampled into points. */
 import { describe, expect, it } from 'vitest';
-import { cubicPoints } from '../src/style-pack/builtin/shared.ts';
+import { cubicPoints } from '../src/style-packs/builtin/shared.ts';
 
 describe('cubicPoints', () => {
   it('starts and ends on the end points, with one more point than segments', () => {

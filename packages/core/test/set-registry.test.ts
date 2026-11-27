@@ -5,11 +5,11 @@
  */
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
-import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
-import type { SetTokens } from '../src/style-pack/builtin/sets/token-types.ts';
-import { SET_BOXES } from '../src/style-pack/builtin/sets/geometry.ts';
-import { SETS, SET_MANIFESTS, setManifests } from '../src/style-pack/builtin/sets/index.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
+import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
+import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import { SETS, SET_MANIFESTS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import { CHECKED_SETS, checkedPacks } from './set-pack-states.ts';
 
 describe('the sets of styles', () => {

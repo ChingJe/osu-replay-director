@@ -15,7 +15,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { StyleNeed } from './styles/registry.ts';
-import type { StylePackManifest } from './style-pack/types.ts';
+import type { StylePackManifest } from './style-packs/types.ts';
 
 /** An installed style pack. */
 export interface InstalledStylePack {

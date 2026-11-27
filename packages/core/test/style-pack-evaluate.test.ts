@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isEnabled } from '../src/style-pack/evaluate.ts';
+import { isEnabled } from '../src/style-packs/evaluate.ts';
 
 describe('enabledIf', () => {
   it('follows boolean parameters', () => {

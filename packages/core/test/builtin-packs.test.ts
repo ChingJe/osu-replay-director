@@ -6,21 +6,21 @@
  */
 import { describe, expect, it } from 'vitest';
 import { formatStars } from '../src/grades.ts';
-import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
-import { CARD_MANIFESTS } from '../src/style-pack/builtin/cards/index.ts';
-import { SET_MANIFESTS } from '../src/style-pack/builtin/sets/index.ts';
-import { THUMBNAIL_MANIFESTS } from '../src/style-pack/builtin/thumbnails/index.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import { THUMBNAIL_MANIFESTS } from '../src/style-packs/builtin/thumbnails/index.ts';
 import type {
   FrameNode,
   GroupFrame,
   RectFrame,
   TextFrame,
-} from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { LEADERBOARD_FILTER_OPTIONS } from '../src/style-pack/leaderboard-filter-options.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { LEADERBOARD_FILTER_OPTIONS } from '../src/style-packs/leaderboard-filter-options.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { CLASSIC, DIRECTOR, byId } from './builtin-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';

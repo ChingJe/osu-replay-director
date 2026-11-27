@@ -14,9 +14,9 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
   DEFAULT_PRESET_TRACKS,
-} from '../src/layout-preset/builtin-layout-presets.ts';
-import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+} from '../src/layout-presets/builtin-layout-presets.ts';
+import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';

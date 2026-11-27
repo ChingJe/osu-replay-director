@@ -24,11 +24,11 @@
  */
 
 import type { LayoutRect } from '../styles/reference-frame.ts';
-import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-pack/builtin/sets/geometry.ts';
-import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
-import type { LookId } from '../style-pack/builtin/cards/tokens.ts';
-import { SETS } from '../style-pack/builtin/sets/index.ts';
-import type { SetTokens } from '../style-pack/builtin/sets/token-types.ts';
+import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
+import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
+import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
+import { SETS } from '../style-packs/builtin/sets/index.ts';
+import type { SetTokens } from '../style-packs/builtin/sets/token-types.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 import type { LayoutPresetParts } from './layout-preset.ts';
@@ -37,7 +37,7 @@ import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 
 /** An element of a preset: the id of its track (kebab-case), its type and style, and its box. */
 function element(

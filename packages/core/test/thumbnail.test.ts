@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   checkThumbnailDesign,
   keptThumbnailDesign,

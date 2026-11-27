@@ -1,4 +1,4 @@
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, ElementClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';

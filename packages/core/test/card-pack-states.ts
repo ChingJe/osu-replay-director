@@ -8,7 +8,7 @@
  */
 import type { OsuUser } from '../src/api-osu.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { AUTO, OFFLINE, ONLINE, withoutOnline } from './card-fixtures.ts';
 
 export interface CardState {

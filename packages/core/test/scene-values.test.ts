@@ -6,15 +6,15 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_FIELDS, sceneText } from '../src/scenes/scene-data.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import {
   SCENE_FIELD_TYPES,
   SCENE_GENERAL_VALUES,
   SCENE_TEXT_INFO,
   SCENE_VALUE_INFO,
-} from '../src/style-pack/scene-names.ts';
-import { sceneValues } from '../src/style-pack/run/scene-values.ts';
-import type { Item, Value } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/scene-names.ts';
+import { sceneValues } from '../src/style-packs/run/scene-values.ts';
+import type { Item, Value } from '../src/style-packs/run/values.ts';
 import { sampleScore, sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const VARIANTS = [

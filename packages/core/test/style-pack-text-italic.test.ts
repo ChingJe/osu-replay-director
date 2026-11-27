@@ -4,11 +4,11 @@
  * asked), so the frames of packs that never write it are what they were.
  */
 import { describe, expect, it } from 'vitest';
-import type { TextMeasurer, TextRun } from '../src/style-pack/run/text-measure.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import type { TextMeasurer, TextRun } from '../src/style-packs/run/text-measure.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { MEASURER, frameOf, only, packWith } from './style-pack-run-fixtures.ts';
-import type { FrameNode, GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 
 const text = (properties: Record<string, unknown> = {}) => ({
   type: 'text',

@@ -3,15 +3,15 @@
  * what the inspector's Length row, the card clip's mark on the time line and the background clip
  * under a new card say: the pack's own, built in or installed.
  *
- * One of four scene timing modules: `style-pack/scene-timing.ts` resolves a pack's timing and
+ * One of four scene timing modules: `style-packs/scene-timing.ts` resolves a pack's timing and
  * clock; this one finds it by style id; in `web`, `scenes/drawn-timing.ts` applies it to the style
  * drawn now and `scenes/scene-timing.ts` is the card's entrance and exit motion.
  */
 
 import type { InstalledStylePack } from '../api-style-packs.ts';
-import { BUILTIN_PACKS } from '../style-pack/builtin/index.ts';
-import { sceneTimingOf } from '../style-pack/scene-timing.ts';
-import type { ResolvedSceneTiming } from '../style-pack/scene-timing.ts';
+import { BUILTIN_PACKS } from '../style-packs/builtin/index.ts';
+import { sceneTimingOf } from '../style-packs/scene-timing.ts';
+import type { ResolvedSceneTiming } from '../style-packs/scene-timing.ts';
 
 /**
  * The timing of the scene style `styleId`: that of the pack in `packs` with the id, or of the

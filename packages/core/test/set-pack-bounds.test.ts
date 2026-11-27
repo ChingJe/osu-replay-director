@@ -10,7 +10,7 @@ import type {
   GroupFrame,
   PolygonFrame,
   RectFrame,
-} from '../src/style-pack/run/frame-types.ts';
+} from '../src/style-packs/run/frame-types.ts';
 import { shapeBounds, strays } from './set-pack-bounds.ts';
 
 const BASE: Omit<FrameBase, 'x' | 'y' | 'width' | 'height'> = {

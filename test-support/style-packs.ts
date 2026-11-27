@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { HEALTH_AVATAR } from '../packages/core/src/style-pack/builtin/health-avatar.ts';
+import { HEALTH_AVATAR } from '../packages/core/src/style-packs/builtin/health-avatar.ts';
 import { makeZip } from './archives.ts';
 import type { ZipEntry } from './archives.ts';
 import { solidPng } from './images.ts';

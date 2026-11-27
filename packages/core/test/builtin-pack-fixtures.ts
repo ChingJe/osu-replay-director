@@ -1,5 +1,5 @@
-import { themeValues as themeValuesOf } from '../src/style-pack/run/theme-values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
+import { themeValues as themeValuesOf } from '../src/style-packs/run/theme-values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 

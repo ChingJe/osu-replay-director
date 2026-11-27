@@ -12,7 +12,7 @@ import {
   builtinSceneChoices,
   classicThemeWithAccent,
 } from '../packages/core/src/index.ts';
-import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';

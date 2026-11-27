@@ -6,8 +6,8 @@
  * ticks of the hit error bar.
  */
 import { describe, expect, it } from 'vitest';
-import { ARCADE_TOKENS } from '../src/style-pack/builtin/sets/arcade.ts';
-import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
+import { ARCADE_TOKENS } from '../src/style-packs/builtin/sets/arcade.ts';
+import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import type {
   EllipseFrame,
   FrameNode,
@@ -15,8 +15,8 @@ import type {
   PolygonFrame,
   RectFrame,
   TextFrame,
-} from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { find, setDrawing, state, text } from './set-pack-draw.ts';
 import { frameIn } from './set-pack-states.ts';
 

@@ -5,10 +5,10 @@
  * flashes on a combo break.
  */
 import { describe, expect, it } from 'vitest';
-import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import { BLOCK_TOKENS } from '../src/style-pack/builtin/sets/block.ts';
-import type { GroupFrame, RectFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import { BLOCK_TOKENS } from '../src/style-packs/builtin/sets/block.ts';
+import type { GroupFrame, RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { find, setDrawing, state, text } from './set-pack-draw.ts';
 import { frameIn } from './set-pack-states.ts';
 

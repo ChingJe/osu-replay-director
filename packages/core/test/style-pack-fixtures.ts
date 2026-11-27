@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { HEALTH_AVATAR } from '../src/style-pack/builtin/health-avatar.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { HEALTH_AVATAR } from '../src/style-packs/builtin/health-avatar.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 
 /**
  * The three example packs of the format, by name: `health-avatar` is the application's own

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
-import { SETS } from '../src/style-pack/builtin/sets/index.ts';
+import { SETS } from '../src/style-packs/builtin/sets/index.ts';
 import {
   CLASSIC_THEME,
   DIRECTOR_THEME,

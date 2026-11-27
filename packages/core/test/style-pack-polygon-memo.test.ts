@@ -4,12 +4,12 @@
  * card); one whose points read anything of the frame is worked out in every frame.
  */
 import { describe, expect, it } from 'vitest';
-import { FrameScope } from '../src/style-pack/run/frame-scope.ts';
-import { evaluateFrame } from '../src/style-pack/run/frame.ts';
-import type { PolygonFrame } from '../src/style-pack/run/frame-types.ts';
-import { compilePack } from '../src/style-pack/run/program.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
+import { evaluateFrame } from '../src/style-packs/run/frame.ts';
+import type { PolygonFrame } from '../src/style-packs/run/frame-types.ts';
+import { compilePack } from '../src/style-packs/run/program.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { MEASURER, only, packWith } from './style-pack-run-fixtures.ts';
 
 const STRAINS = [

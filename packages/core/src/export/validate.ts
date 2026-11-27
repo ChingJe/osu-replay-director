@@ -20,7 +20,7 @@ import { styledClipsOf } from '../edit/card-look.ts';
 import { MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
-import { assetReferences } from '../style-pack/style-assets.ts';
+import { assetReferences } from '../style-packs/style-assets.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import {
   MAX_TEMPLATE_LENGTH,

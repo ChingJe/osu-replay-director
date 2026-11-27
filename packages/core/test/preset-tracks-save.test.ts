@@ -1,11 +1,11 @@
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { timelineAssets } from '../src/edit/media-assets.ts';
-import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
+import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { audioTrack, CLIP_FILE, facts, media } from './edit-fixtures.ts';
 import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';

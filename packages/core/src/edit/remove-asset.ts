@@ -11,9 +11,9 @@
 import { copyData } from '../field-checks.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
-import { choiceWithoutAsset, jobAssetHashes } from '../style-pack/style-assets.ts';
-import type { SceneChoiceOptions } from '../style-pack/style-assets.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { choiceWithoutAsset, jobAssetHashes } from '../style-packs/style-assets.ts';
+import type { SceneChoiceOptions } from '../style-packs/style-assets.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { clipEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';

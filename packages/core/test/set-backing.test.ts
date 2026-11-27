@@ -4,10 +4,10 @@
  * themselves are checked in their own tests.
  */
 import { describe, expect, it } from 'vitest';
-import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
-import type { SetTokens } from '../src/style-pack/builtin/sets/token-types.ts';
-import type { RectFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
+import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
+import type { RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
 
 const RULED: SetTokens = {

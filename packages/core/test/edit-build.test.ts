@@ -9,7 +9,7 @@ import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 import { PROJECT_TRACKS } from './project-fixtures.ts';

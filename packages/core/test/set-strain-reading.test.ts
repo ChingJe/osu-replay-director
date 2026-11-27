@@ -4,18 +4,18 @@
  * `reading` option, and `showReading` takes it away again.
  */
 import { describe, expect, it } from 'vitest';
-import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
-import { ARCADE_TOKENS } from '../src/style-pack/builtin/sets/arcade.ts';
-import { BLOCK_TOKENS } from '../src/style-pack/builtin/sets/block.ts';
-import { HAIRLINE_TOKENS } from '../src/style-pack/builtin/sets/hairline.ts';
+import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
+import { ARCADE_TOKENS } from '../src/style-packs/builtin/sets/arcade.ts';
+import { BLOCK_TOKENS } from '../src/style-packs/builtin/sets/block.ts';
+import { HAIRLINE_TOKENS } from '../src/style-packs/builtin/sets/hairline.ts';
 import type {
   GroupFrame,
   PolygonFrame,
   RectFrame,
   TextFrame,
-} from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Item } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Item } from '../src/style-packs/run/values.ts';
 import { find, setDrawing, state, text } from './set-pack-draw.ts';
 
 /** Four sections; the play is at 0.4, between the second and the third. */

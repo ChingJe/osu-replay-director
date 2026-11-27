@@ -34,9 +34,9 @@ import {
   pattern,
   text,
 } from '../field-checks.ts';
-import { assetReferences } from '../style-pack/style-assets.ts';
+import { assetReferences } from '../style-packs/style-assets.ts';
 import { checkStoredScenes } from '../scenes/check-scene-choices.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { checkKnownOptionValues } from '../styles/option-schema.ts';
 import { STYLE_ID } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';

@@ -14,7 +14,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { describeWithHelper } from '../test-support/helper.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { SETS } from '../packages/core/src/style-pack/builtin/sets/index.ts';
+import { SETS } from '../packages/core/src/style-packs/builtin/sets/index.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';

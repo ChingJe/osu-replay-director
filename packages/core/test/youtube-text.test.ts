@@ -2,9 +2,9 @@ import { TRACKS_CONTEXT } from './tracks-context.ts';
 import { describe, expect, it } from 'vitest';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { Invalid } from '../src/field-checks.ts';
-import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
-import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
-import { LAYOUT_PRESET_LIMITS } from '../src/layout-preset/layout-preset.ts';
+import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
+import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
+import { LAYOUT_PRESET_LIMITS } from '../src/layout-presets/layout-preset.ts';
 import type { TextValues } from '../src/text-template.ts';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,

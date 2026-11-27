@@ -7,8 +7,8 @@ import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import { builtinTracks } from '../src/layout-preset/builtin-tracks.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { builtinTracks } from '../src/layout-presets/builtin-tracks.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { CLIP_FILE, FACTS } from './edit-fixtures.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 

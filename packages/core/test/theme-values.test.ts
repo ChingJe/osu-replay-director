@@ -1,8 +1,8 @@
 /** The theme's names as a style pack reads them, and the two tones the cards mix from its text colours. */
 import { describe, expect, it } from 'vitest';
-import { THEME_INFO } from '../src/style-pack/catalogue.ts';
-import { themeTones, themeValues } from '../src/style-pack/run/theme-values.ts';
-import { colourOfNumber, mixRgb } from '../src/style-pack/run/values.ts';
+import { THEME_INFO } from '../src/style-packs/catalogue.ts';
+import { themeTones, themeValues } from '../src/style-packs/run/theme-values.ts';
+import { colourOfNumber, mixRgb } from '../src/style-packs/run/values.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 
 describe('colours as 0xrrggbb numbers', () => {

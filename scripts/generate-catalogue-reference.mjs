@@ -1,5 +1,5 @@
 // Writes docs/reference/style-pack-catalogue.md, the list of everything a style pack may read or
-// call, from the tables the program checks packs against (packages/core/src/style-pack/catalogue.ts,
+// call, from the tables the program checks packs against (packages/core/src/style-packs/catalogue.ts,
 // catalogue-functions.ts and limits.ts), so the reference cannot drift from the code:
 //
 //   node scripts/generate-catalogue-reference.mjs           # rewrite the file
@@ -20,13 +20,13 @@ const REFERENCE =
     : path.join(root, 'docs', 'reference', 'style-pack-catalogue.md');
 
 const catalogue = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-pack/catalogue.ts')).href
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue.ts')).href
 );
 const functions = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-pack/catalogue-functions.ts')).href
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-functions.ts')).href
 );
 const { STYLE_PACK_LIMIT_INFO } = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-pack/limits.ts')).href
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/limits.ts')).href
 );
 const {
   SCENE_FIELD_TYPES,
@@ -36,11 +36,11 @@ const {
   SCENE_VALUE_INFO,
   sceneName,
 } = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-names.ts')).href
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/scene-names.ts')).href
 );
 
 const { THUMBNAIL_GENERAL_VALUES, THUMBNAIL_VALUE_INFO } = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-pack/thumbnail-names.ts')).href
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/thumbnail-names.ts')).href
 );
 
 /** A markdown table; cells are written between backticks when `code` says so. */
@@ -302,7 +302,7 @@ function catalogueReference() {
     '',
     'Everything a style pack may read or call, with the limits it has to stay within. This file is',
     'generated from the tables the program checks packs against (`catalogue.ts`,',
-    '`catalogue-functions.ts` and `limits.ts` in `packages/core/src/style-pack`); do not edit it.',
+    '`catalogue-functions.ts` and `limits.ts` in `packages/core/src/style-packs`); do not edit it.',
     'After a change to those tables, run `npm run generate:catalogue`.',
     '',
     'Types are `number`, `boolean`, `text`, `colour`, `gradient`, `image`, `list`, `font` and',

@@ -3,7 +3,7 @@
  * turning and scaling (about its origin) and its parents' do to its box, and the stroke of a line
  * that runs half a stroke outside it. Text is left out: its width is the font's.
  */
-import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 
 export interface Bounds {
   readonly id: string | null;

@@ -7,7 +7,7 @@
 
 import { MAX_BADGE_LIST } from '../api-osu.ts';
 import type { OsuScore, OsuUser } from '../api-osu.ts';
-import { STYLE_PACK_LIMITS } from '../style-pack/limits.ts';
+import { STYLE_PACK_LIMITS } from '../style-packs/limits.ts';
 import { TOP_PLAYS_PICTURE_ROWS, topPlayWindow } from './scene-charts.ts';
 
 /** What the pictures a scene shows are worked out from. */

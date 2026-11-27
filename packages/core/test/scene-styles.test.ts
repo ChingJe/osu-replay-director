@@ -3,15 +3,15 @@ import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import type { SceneKind } from '../src/scene-kinds.ts';
 import type { SceneChoice } from '../src/scenes/scene-styles.ts';
 import type { StyleRegistry } from '../src/styles/registry.ts';
-import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import {
   builtinSceneChoice,
   builtinSceneChoices,
   resolveSceneLooks,
 } from '../src/scenes/scene-styles.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { createStyleRegistry, registryWithPacks } from '../src/styles/registry.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 

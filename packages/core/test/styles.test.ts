@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { ELEMENT_TYPES, ELEMENT_TYPE_INFO, isElementType } from '../src/styles/element-types.ts';
 import {
   acceptsValue,

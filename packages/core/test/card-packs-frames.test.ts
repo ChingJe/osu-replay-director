@@ -5,7 +5,7 @@
  * with the fixtures' fixed-width font) and does not depend on the platform or the graphics card.
  */
 import { describe, it } from 'vitest';
-import { CARD_MANIFESTS } from '../src/style-pack/builtin/cards/index.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { cardFrame } from './card-fixtures.ts';
 import { CHECKED_LOOKS } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';

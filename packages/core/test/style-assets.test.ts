@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, jobAssetHashes, jobAssetTypes } from '@ord/core';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
-import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
-import { layoutAssetHashes } from '../src/style-pack/style-assets.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
+import { layoutAssetHashes } from '../src/style-packs/style-assets.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 
 const PICTURE = 'a'.repeat(64);

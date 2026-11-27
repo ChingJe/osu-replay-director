@@ -3,12 +3,12 @@
  * items for a pack that draws a bar for each: a bin is one item with the largest of its numbers.
  */
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
-import { binItems } from '../src/style-pack/run/list-functions.ts';
-import type { Item } from '../src/style-pack/run/values.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { binItems } from '../src/style-packs/run/list-functions.ts';
+import type { Item } from '../src/style-packs/run/values.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
-import type { FrameNode, RectFrame } from '../src/style-pack/run/frame-types.ts';
+import type { FrameNode, RectFrame } from '../src/style-packs/run/frame-types.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 
 const numbers = (length: number): Item[] =>

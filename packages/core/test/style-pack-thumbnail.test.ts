@@ -9,10 +9,14 @@ import type { TextValues } from '../src/text-template.ts';
 import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import type { StatusFacts, ThumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import { defaultStyleId } from '../src/styles/registry.ts';
-import { THUMBNAIL_VALUE_INFO, THUMBNAIL_VALUES } from '../src/style-pack/thumbnail-names.ts';
-import { thumbnailValues } from '../src/style-pack/run/thumbnail-values.ts';
-import { PACK_TYPES, formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
+import { THUMBNAIL_VALUE_INFO, THUMBNAIL_VALUES } from '../src/style-packs/thumbnail-names.ts';
+import { thumbnailValues } from '../src/style-packs/run/thumbnail-values.ts';
+import {
+  PACK_TYPES,
+  formatStylePackError,
+  validateStylePack,
+} from '../src/style-packs/validate.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

@@ -5,16 +5,16 @@
  * error bar with a tick for each window, and the rows of text of the leaderboard.
  */
 import { describe, expect, it } from 'vitest';
-import { HAIRLINE_TOKENS } from '../src/style-pack/builtin/sets/hairline.ts';
-import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
+import { HAIRLINE_TOKENS } from '../src/style-packs/builtin/sets/hairline.ts';
+import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import type {
   FrameNode,
   GroupFrame,
   RectFrame,
   TextFrame,
-} from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex, mixColours } from '../src/style-pack/run/values.ts';
-import type { Colour } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex, mixColours } from '../src/style-packs/run/values.ts';
+import type { Colour } from '../src/style-packs/run/values.ts';
 import { HAIRLINE_THEME } from '../src/theme/theme.ts';
 import { find, setDrawing, state, text } from './set-pack-draw.ts';
 import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';

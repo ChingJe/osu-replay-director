@@ -6,7 +6,7 @@ import type { EditTimeline, Keyframe, Vec2 } from '../src/edit/edit-timeline.ts'
 import { EDIT_LIMITS, MAX_KEYS_PER_PROPERTY, MAX_VOLUME_POINTS } from '../src/edit/limits.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   audioTrack,
   element,

@@ -5,9 +5,9 @@
  * check that a text is held to its limit (and where the limit lies), not how wide a font is.
  */
 import { describe, expect, it } from 'vitest';
-import type { GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { CHECKED_SETS } from './set-pack-states.ts';
 
 describe('the keys', () => {

@@ -9,11 +9,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
-import type { BuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
-import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
-import { SET_BOXES } from '../src/style-pack/builtin/sets/geometry.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
-import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-pack/types.ts';
+import type { BuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-packs/types.ts';
 import { strays } from './set-pack-bounds.ts';
 import { CHECKED_SETS, PACK_STATES, appliesTo, checkedPacks, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';

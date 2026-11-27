@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   acceptsValue,
   defaultOptions,
@@ -7,10 +7,10 @@ import {
   schemaProblem,
 } from '../src/styles/option-schema.ts';
 import { registryWithPacks, resolveStyle } from '../src/styles/registry.ts';
-import { packStyleDefinition, paramSpec } from '../src/style-pack/pack-style.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import { packStyleDefinition, paramSpec } from '../src/style-packs/pack-style.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { examplePack, minimalPack } from './style-pack-fixtures.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 
 const HASH = 'a'.repeat(64);
 

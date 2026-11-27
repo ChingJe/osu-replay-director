@@ -3,12 +3,12 @@
  * colour option as the renderer gives it), the facts of a play, the frame a style resolves to for
  * them and the pictures they say there are, and the lookup of a node or its text in a frame.
  */
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import type { FrameNode, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { thumbnailValues } from '../src/style-pack/run/thumbnail-values.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { thumbnailValues } from '../src/style-packs/run/thumbnail-values.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ThumbnailDesign } from '../src/thumbnail/design.ts';
 import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';

@@ -19,7 +19,7 @@ import {
   thisPlayRow,
   topPlaysNow,
 } from '../src/scenes/scene-charts.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 describe('the strain curve', () => {

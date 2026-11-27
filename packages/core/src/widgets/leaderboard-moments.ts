@@ -8,7 +8,7 @@
 
 import type { PlayRecord } from '../hud/play-record.ts';
 import type { ValueEntry } from '../hud/value-record.ts';
-import { STYLE_PACK_LIMITS } from '../style-pack/limits.ts';
+import { STYLE_PACK_LIMITS } from '../style-packs/limits.ts';
 import { livePlace, livePlaceKnown } from './leaderboard.ts';
 import { lastAtOrBefore } from './timed.ts';
 import { ppAt } from './widget-data.ts';

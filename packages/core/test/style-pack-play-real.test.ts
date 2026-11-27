@@ -14,7 +14,7 @@ import { TimingPointEffects } from '../src/beatmap/types.ts';
 import type { Beatmap } from '../src/beatmap/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { parseOsr } from '../src/replay/osr.ts';
-import { PackBeatmap } from '../src/style-pack/run/beatmap-facts.ts';
+import { PackBeatmap } from '../src/style-packs/run/beatmap-facts.ts';
 
 const TIMEOUT = 600_000;
 

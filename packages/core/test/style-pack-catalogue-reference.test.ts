@@ -13,16 +13,16 @@ import {
   OWN_VALUES,
   THEME_INFO,
   VALUES,
-} from '../src/style-pack/catalogue.ts';
-import { FUNCTIONS } from '../src/style-pack/catalogue-functions.ts';
-import { STYLE_PACK_LIMIT_INFO, STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
+} from '../src/style-packs/catalogue.ts';
+import { FUNCTIONS } from '../src/style-packs/catalogue-functions.ts';
+import { STYLE_PACK_LIMIT_INFO, STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import {
   SCENE_FIELD_NOTES,
   SCENE_FIELD_TYPES,
   SCENE_TEXT_INFO,
   SCENE_VALUE_INFO,
-} from '../src/style-pack/scene-names.ts';
-import { THUMBNAIL_VALUE_INFO } from '../src/style-pack/thumbnail-names.ts';
+} from '../src/style-packs/scene-names.ts';
+import { THUMBNAIL_VALUE_INFO } from '../src/style-packs/thumbnail-names.ts';
 
 const REFERENCE = fileURLToPath(
   new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),

@@ -18,10 +18,10 @@ import type { ProjectMeta } from '../api-projects.ts';
 import { MAX_PROJECT_BYTES } from '../api-projects.ts';
 import { checkProjectMeta } from './meta.ts';
 import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
-import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from '../layout-preset/archive.ts';
-import type { ArchiveEntry } from '../layout-preset/archive.ts';
-import { LAYOUT_PRESET_LIMITS } from '../layout-preset/layout-preset.ts';
-import type { LayoutPresetAsset } from '../layout-preset/layout-preset.ts';
+import { MAX_COMPRESSION_RATIO, assetEntryName, shownName } from '../layout-presets/archive.ts';
+import type { ArchiveEntry } from '../layout-presets/archive.ts';
+import { LAYOUT_PRESET_LIMITS } from '../layout-presets/layout-preset.ts';
+import type { LayoutPresetAsset } from '../layout-presets/layout-preset.ts';
 import {
   boolean,
   fail,

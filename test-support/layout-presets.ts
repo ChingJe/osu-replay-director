@@ -18,7 +18,7 @@ import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
-} from '../packages/core/src/layout-preset/layout-preset.ts';
+} from '../packages/core/src/layout-presets/layout-preset.ts';
 import { newElement, newThumbnailDesign } from '../packages/core/src/thumbnail/edit.ts';
 
 /** A complete layout preset of every part (no files), in the Showcase preset's look. */

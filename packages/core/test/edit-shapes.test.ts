@@ -1,8 +1,8 @@
 // The shapes the later steps of the edit time line are written against: the frame plan, the audio
 // schedule, the edits and the new export job.
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { audioSchedule } from '../src/edit/audio-schedule.ts';
 import type { AudioSchedule } from '../src/edit/audio-schedule.ts';

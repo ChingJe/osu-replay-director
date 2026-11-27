@@ -12,11 +12,11 @@ import type {
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
 } from '../src/edit/preset-tracks.ts';
-import { builtinTracks } from '../src/layout-preset/builtin-tracks.ts';
+import { builtinTracks } from '../src/layout-presets/builtin-tracks.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
   DEFAULT_PRESET_TRACKS,
-} from '../src/layout-preset/builtin-layout-presets.ts';
+} from '../src/layout-presets/builtin-layout-presets.ts';
 import { audioTrack, CLIP_FILE, element, facts, media } from './edit-fixtures.ts';
 import { BARE_TRACKS, PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 

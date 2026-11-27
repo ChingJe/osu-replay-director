@@ -8,9 +8,9 @@ import {
   enterEnd,
   sceneClock,
   sceneTimingOf,
-} from '../src/style-pack/scene-timing.ts';
-import type { SceneTiming } from '../src/style-pack/types.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+} from '../src/style-packs/scene-timing.ts';
+import type { SceneTiming } from '../src/style-packs/types.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;

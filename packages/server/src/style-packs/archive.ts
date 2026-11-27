@@ -1,5 +1,5 @@
 /**
- * Reading a `.ordstyle` file (a zip archive of a style pack, see core's `style-pack/archive.ts`).
+ * Reading a `.ordstyle` file (a zip archive of a style pack, see core's `style-packs/archive.ts`).
  * A file to read comes from anyone, so it is read strictly: the directory is checked before
  * anything is unpacked (only the names a pack may have, plain files, no name twice, sizes and
  * compression ratios within the limits), every entry is unpacked counting the bytes it

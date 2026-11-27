@@ -7,14 +7,14 @@
  * draws shows up as a change to its file, to be read and then accepted (`vitest -u`).
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   THUMBNAIL_ARC,
   THUMBNAIL_ARCADE,
   THUMBNAIL_BLOCK,
   THUMBNAIL_HAIRLINE,
-} from '../src/style-pack/builtin/thumbnails/thumbnail-sets.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+} from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { find, textOf, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import type { Facts } from './thumbnail-pack-fixtures.ts';
 import { outline } from './set-pack-outline.ts';

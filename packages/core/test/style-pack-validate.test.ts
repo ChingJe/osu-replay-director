@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
-import type { ValidateOptions } from '../src/style-pack/validate.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import type { ValidateOptions } from '../src/style-packs/validate.ts';
 import { EXAMPLE_PACKS, examplePack, minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;

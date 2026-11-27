@@ -19,7 +19,7 @@ import type {
   LayoutPresetVideoTrack,
 } from '../edit/preset-tracks.ts';
 import { STRUCTURE_IDS } from '../edit/structure-tracks.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';

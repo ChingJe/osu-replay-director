@@ -8,22 +8,22 @@ import {
   archiveAssetsProblem,
   archiveProblem,
   stylePackEntryName,
-} from '../src/layout-preset/archive.ts';
-import type { ArchiveEntry } from '../src/layout-preset/archive.ts';
-import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
-import { LAYOUT_PRESET_LIMITS } from '../src/layout-preset/layout-preset.ts';
-import type { LayoutPreset } from '../src/layout-preset/layout-preset.ts';
+} from '../src/layout-presets/archive.ts';
+import type { ArchiveEntry } from '../src/layout-presets/archive.ts';
+import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
+import { LAYOUT_PRESET_LIMITS } from '../src/layout-presets/layout-preset.ts';
+import type { LayoutPreset } from '../src/layout-presets/layout-preset.ts';
 import {
   layoutPresetWithParts,
   packStyleIds,
   partsAssetHashes,
-} from '../src/layout-preset/layout-preset-parts.ts';
-import { assetReferences } from '../src/style-pack/style-assets.ts';
+} from '../src/layout-presets/layout-preset-parts.ts';
+import { assetReferences } from '../src/style-packs/style-assets.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
-import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

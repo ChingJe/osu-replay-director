@@ -5,12 +5,12 @@
  * ink, because the sets themselves are checked in their own tests.
  */
 import { describe, expect, it } from 'vitest';
-import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
-import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import type { SetTokens } from '../src/style-pack/builtin/sets/token-types.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
-import type { PolygonFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
+import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
+import type { PolygonFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
 
 const INKED: SetTokens = { ...ARC_TOKENS, ink: { muted: 0.6 } };

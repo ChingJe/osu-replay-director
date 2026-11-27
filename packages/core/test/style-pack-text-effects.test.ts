@@ -4,8 +4,8 @@
  * a gradient colour is spread over the lines of the text as drawn.
  */
 import { describe, expect, it } from 'vitest';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
-import type { TextFrame } from '../src/style-pack/run/frame-types.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

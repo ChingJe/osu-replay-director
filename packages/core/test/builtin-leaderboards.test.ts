@@ -6,15 +6,15 @@
  * taller and the cards step in from it.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type {
   FrameNode,
   GroupFrame,
   RectFrame,
   TextFrame,
-} from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Item, Value } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Item, Value } from '../src/style-packs/run/values.ts';
 import { CLASSIC, DIRECTOR, byId } from './builtin-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 

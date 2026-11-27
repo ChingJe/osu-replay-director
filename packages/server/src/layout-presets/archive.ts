@@ -1,6 +1,6 @@
 /**
  * Reading and writing `.ordlayout` files (zip archives of `layout-preset.json` and the files a layout preset
- * packs, see core's `layout-preset/archive.ts`).
+ * packs, see core's `layout-presets/archive.ts`).
  *
  * A file to read comes from anyone, so it is read strictly: the directory is checked before
  * anything is unpacked (only `layout-preset.json` and `assets/<sha256>.<ext>`, plain files, no name

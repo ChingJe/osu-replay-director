@@ -207,7 +207,7 @@ export { keyBpmAt } from './widgets/key-bpm.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
-export { isLeaderboardFilterKey } from './style-pack/leaderboard-filter-options.ts';
+export { isLeaderboardFilterKey } from './style-packs/leaderboard-filter-options.ts';
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export {
@@ -224,7 +224,7 @@ export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/eleme
 export type { StyledType } from './styles/element-types.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
-export { BUILTIN_STYLES } from './style-pack/builtin-styles.ts';
+export { BUILTIN_STYLES } from './style-packs/builtin-styles.ts';
 export {
   STYLE_ID,
   createStyleRegistry,
@@ -239,16 +239,16 @@ export {
   fontBytesMatch,
   styleArchiveProblem,
   styleEntryKind,
-} from './style-pack/archive.ts';
-export { isEnabled } from './style-pack/evaluate.ts';
-export { PackBeatmap } from './style-pack/run/beatmap-facts.ts';
-export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-pack/run/play-data.ts';
-export type { ListHistory, ListHistorySource } from './style-pack/run/play-data.ts';
-export { performanceTrackSources } from './style-pack/run/performance-tracks.ts';
-export { FrameScope } from './style-pack/run/frame-scope.ts';
-export { evaluateFrame } from './style-pack/run/frame.ts';
-export { ALIGN_SHARE, lineShift } from './style-pack/run/text-lines.ts';
-export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/text-measure.ts';
+} from './style-packs/archive.ts';
+export { isEnabled } from './style-packs/evaluate.ts';
+export { PackBeatmap } from './style-packs/run/beatmap-facts.ts';
+export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-packs/run/play-data.ts';
+export type { ListHistory, ListHistorySource } from './style-packs/run/play-data.ts';
+export { performanceTrackSources } from './style-packs/run/performance-tracks.ts';
+export { FrameScope } from './style-packs/run/frame-scope.ts';
+export { evaluateFrame } from './style-packs/run/frame.ts';
+export { ALIGN_SHARE, lineShift } from './style-packs/run/text-lines.ts';
+export type { TextMeasurer, TextMetrics, TextRun } from './style-packs/run/text-measure.ts';
 export type {
   FrameNode,
   FrameShadow,
@@ -261,17 +261,17 @@ export type {
   EllipseFrame,
   TextFrame,
   TextPlate,
-} from './style-pack/run/frame-types.ts';
-export { compilePack } from './style-pack/run/program.ts';
-export type { PackProgram } from './style-pack/run/program.ts';
-export { scenePlayData } from './style-pack/run/scene-play.ts';
-export { sceneValues } from './style-pack/run/scene-values.ts';
-export { thumbnailValues } from './style-pack/run/thumbnail-values.ts';
-export { radialLayout, stopPositions } from './style-pack/run/gradient-geometry.ts';
-export { sceneClock, sceneTimingOf } from './style-pack/scene-timing.ts';
-export type { ResolvedSceneTiming, SceneClock } from './style-pack/scene-timing.ts';
-export { themeColour, themeValues } from './style-pack/run/theme-values.ts';
-export { colourNumber, colourOfHex } from './style-pack/run/values.ts';
+} from './style-packs/run/frame-types.ts';
+export { compilePack } from './style-packs/run/program.ts';
+export type { PackProgram } from './style-packs/run/program.ts';
+export { scenePlayData } from './style-packs/run/scene-play.ts';
+export { sceneValues } from './style-packs/run/scene-values.ts';
+export { thumbnailValues } from './style-packs/run/thumbnail-values.ts';
+export { radialLayout, stopPositions } from './style-packs/run/gradient-geometry.ts';
+export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';
+export type { ResolvedSceneTiming, SceneClock } from './style-packs/scene-timing.ts';
+export { themeColour, themeValues } from './style-packs/run/theme-values.ts';
+export { colourNumber, colourOfHex } from './style-packs/run/values.ts';
 export type {
   Colour,
   Gradient,
@@ -279,14 +279,14 @@ export type {
   Item,
   RadialGradient,
   Value,
-} from './style-pack/run/values.ts';
-export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
-export { packStyleDefinition } from './style-pack/pack-style.ts';
-export { BUILTIN_PACKS } from './style-pack/builtin/index.ts';
-export type { StylePackError } from './style-pack/pack-context.ts';
-export type { SceneTiming, StylePackManifest } from './style-pack/types.ts';
-export { formatStylePackError, validateStylePack } from './style-pack/validate.ts';
-export type { ValidatedStylePack } from './style-pack/validate.ts';
+} from './style-packs/run/values.ts';
+export { STYLE_PACK_LIMITS } from './style-packs/limits.ts';
+export { packStyleDefinition } from './style-packs/pack-style.ts';
+export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
+export type { StylePackError } from './style-packs/pack-context.ts';
+export type { SceneTiming, StylePackManifest } from './style-packs/types.ts';
+export { formatStylePackError, validateStylePack } from './style-packs/validate.ts';
+export type { ValidatedStylePack } from './style-packs/validate.ts';
 export type {
   InstalledStylePack,
   StylePackChannels,
@@ -301,27 +301,27 @@ export {
   checkComponentTheme,
   classicThemeWithAccent,
 } from './theme/theme.ts';
-export { applyBuiltinLayoutPreset } from './layout-preset/builtin-layout-preset.ts';
+export { applyBuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
   DEFAULT_PRESET_TRACKS,
-} from './layout-preset/builtin-layout-presets.ts';
+} from './layout-presets/builtin-layout-presets.ts';
 export {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
-} from './layout-preset/layout-preset.ts';
+} from './layout-presets/layout-preset.ts';
 export type {
   LayoutPreset,
   LayoutPresetAsset,
   LayoutPresetPart,
   LayoutPresetParts,
   LayoutPresetStylePack,
-} from './layout-preset/layout-preset.ts';
-export { checkLayoutPreset } from './layout-preset/check-layout-preset.ts';
-export { packingBlock, packingBlockText, planPacking } from './layout-preset/packing.ts';
-export { readLayoutPresetJson } from './layout-preset/read-layout-preset.ts';
+} from './layout-presets/layout-preset.ts';
+export { checkLayoutPreset } from './layout-presets/check-layout-preset.ts';
+export { packingBlock, packingBlockText, planPacking } from './layout-presets/packing.ts';
+export { readLayoutPresetJson } from './layout-presets/read-layout-preset.ts';
 export {
   LAYOUT_PRESET_FILE_EXTENSION,
   LAYOUT_PRESET_JSON_NAME,
@@ -332,22 +332,22 @@ export {
   assetEntryName,
   shownName,
   stylePackEntryName,
-} from './layout-preset/archive.ts';
-export type { ArchiveEntry } from './layout-preset/archive.ts';
+} from './layout-presets/archive.ts';
+export type { ArchiveEntry } from './layout-presets/archive.ts';
 export {
   applyLayoutPresetToJob,
   packStyleIds,
   partsAssetHashes,
   layoutPresetWithParts,
   skinByName,
-} from './layout-preset/layout-preset-parts.ts';
+} from './layout-presets/layout-preset-parts.ts';
 export { savedElementClips } from './edit/preset-tracks.ts';
-export { layoutPresetChanges } from './layout-preset/layout-preset-changes.ts';
-export { sameData } from './layout-preset/same-data.ts';
-export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.ts';
+export { layoutPresetChanges } from './layout-presets/layout-preset-changes.ts';
+export { sameData } from './layout-presets/same-data.ts';
+export type { LayoutPresetChange } from './layout-presets/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
-export { jobAssetHashes, jobAssetTypes } from './style-pack/style-assets.ts';
-export type { AssetUsers } from './style-pack/style-assets.ts';
+export { jobAssetHashes, jobAssetTypes } from './style-packs/style-assets.ts';
+export type { AssetUsers } from './style-packs/style-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export {
   ASSET_KEY,

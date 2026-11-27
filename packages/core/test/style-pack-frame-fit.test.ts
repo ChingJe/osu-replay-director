@@ -10,9 +10,9 @@ import {
   huggedBox,
   moved,
   nodeBox,
-} from '../src/style-pack/run/frame-fit.ts';
-import type { GroupFrame, RectFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+} from '../src/style-packs/run/frame-fit.ts';
+import type { GroupFrame, RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

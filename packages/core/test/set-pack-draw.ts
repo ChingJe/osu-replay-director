@@ -2,10 +2,10 @@
  * Helpers for the tests of what one set's packs draw: the pack of a type, the standard states
  * with settings put over them, and finding a node of a frame by its id.
  */
-import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import type { SetTokens } from '../src/style-pack/builtin/sets/token-types.ts';
-import type { FrameNode, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
+import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { PACK_STATES, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 

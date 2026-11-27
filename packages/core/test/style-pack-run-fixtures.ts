@@ -1,15 +1,15 @@
 import { expect } from 'vitest';
-import { FrameScope } from '../src/style-pack/run/frame-scope.ts';
-import { evaluateFrame } from '../src/style-pack/run/frame.ts';
-import type { TextMeasurer } from '../src/style-pack/run/text-measure.ts';
-import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
-import { PackPlayData } from '../src/style-pack/run/play-data.ts';
-import type { PackEvent, ValueTrack } from '../src/style-pack/run/play-data.ts';
-import { compilePack } from '../src/style-pack/run/program.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
+import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
+import { evaluateFrame } from '../src/style-packs/run/frame.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
+import { compilePack } from '../src/style-packs/run/program.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 /**

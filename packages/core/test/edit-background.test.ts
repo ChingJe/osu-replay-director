@@ -1,6 +1,6 @@
 // The background clip: the beatmap's picture under each scene of a new time line, its checks, its
 // layer in the frame plan, how the edits treat it, and how it follows the scenes when they move.
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { applyTimelineRules } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
@@ -17,7 +17,7 @@ import { applyLayoutPresetScenes } from '../src/edit/preset-scenes-apply.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import {
   background,
   FACTS,

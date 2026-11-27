@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { validateStylePack } from '../src/style-pack/validate.ts';
-import { indexOfItem, sliceList, takeItems } from '../src/style-pack/run/list-functions.ts';
-import type { Item, Value } from '../src/style-pack/run/values.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
+import { indexOfItem, sliceList, takeItems } from '../src/style-packs/run/list-functions.ts';
+import type { Item, Value } from '../src/style-packs/run/values.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { frameOf, only, packWith, textOf } from './style-pack-run-fixtures.ts';
 

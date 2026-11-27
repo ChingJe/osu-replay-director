@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { comboBreaksOf } from '../src/game/combo-breaks.ts';
 import type { GameEvent } from '../src/game/types.ts';
-import { PackBeatmap } from '../src/style-pack/run/beatmap-facts.ts';
-import { buildPackPlayData } from '../src/style-pack/run/play-data.ts';
+import { PackBeatmap } from '../src/style-packs/run/beatmap-facts.ts';
+import { buildPackPlayData } from '../src/style-packs/run/play-data.ts';
 import type { KeyRecord } from '../src/hud/key-record.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
 import type { AppliedMod } from '../src/mods.ts';

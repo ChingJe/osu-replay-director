@@ -7,7 +7,7 @@
  */
 
 import { resizedInPlace } from '../../styles/reference-frame.ts';
-import { isLeaderboardFilterKey } from '../../style-pack/leaderboard-filter-options.ts';
+import { isLeaderboardFilterKey } from '../../style-packs/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import { linkedSoundsOf } from '../element-look.ts';

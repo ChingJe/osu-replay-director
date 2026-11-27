@@ -9,7 +9,7 @@ import { clipEnd } from '../src/edit/clips.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 import { FRAME, input } from './edit-plan-fixtures.ts';
 

@@ -1,7 +1,7 @@
 /** Where the stroke of a rectangle, ellipse or image is drawn: inside the box, on its edge or outside. */
 import { describe, expect, it } from 'vitest';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
-import type { EllipseFrame, ImageFrame, RectFrame } from '../src/style-pack/run/frame-types.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import type { EllipseFrame, ImageFrame, RectFrame } from '../src/style-packs/run/frame-types.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

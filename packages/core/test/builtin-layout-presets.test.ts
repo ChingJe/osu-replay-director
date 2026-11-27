@@ -9,20 +9,20 @@ import { firstProblem } from '../src/field-checks.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
   DEFAULT_PRESET_TRACKS,
-} from '../src/layout-preset/builtin-layout-presets.ts';
-import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
-import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
-import { SETS } from '../src/style-pack/builtin/sets/index.ts';
+} from '../src/layout-presets/builtin-layout-presets.ts';
+import { applyBuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
+import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
+import { SETS } from '../src/style-packs/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkOptionValues, defaultOptions } from '../src/styles/option-schema.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { cardClipsOf, cardLooksOf } from '../src/edit/card-look.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
+import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { facts } from './edit-fixtures.ts';
 import { projectOf } from './project-fixtures.ts';
 

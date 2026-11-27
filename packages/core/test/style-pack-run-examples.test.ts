@@ -4,14 +4,14 @@ import type {
   ImageFrame,
   RectFrame,
   TextFrame,
-} from '../src/style-pack/run/frame-types.ts';
-import { PackPlayData } from '../src/style-pack/run/play-data.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
 import { examplePack } from './style-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
-import { validateStylePack } from '../src/style-pack/validate.ts';
-import type { PackEvent } from '../src/style-pack/run/play-data.ts';
+import { validateStylePack } from '../src/style-packs/validate.ts';
+import type { PackEvent } from '../src/style-packs/run/play-data.ts';
 
 const colour = (hex: string): Value => colourOfHex(hex);
 const THEME: Record<string, Value> = {

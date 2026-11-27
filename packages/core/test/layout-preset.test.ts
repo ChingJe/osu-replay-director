@@ -8,28 +8,28 @@ import {
   archiveProblem,
   assetEntryHash,
   assetEntryName,
-} from '../src/layout-preset/archive.ts';
-import type { ArchiveEntry } from '../src/layout-preset/archive.ts';
-import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
-import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
+} from '../src/layout-presets/archive.ts';
+import type { ArchiveEntry } from '../src/layout-presets/archive.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
 import {
   partsAssetHashes,
   layoutPresetWithParts,
-} from '../src/layout-preset/layout-preset-parts.ts';
-import { readLayoutPresetJson } from '../src/layout-preset/read-layout-preset.ts';
-import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
+} from '../src/layout-presets/layout-preset-parts.ts';
+import { readLayoutPresetJson } from '../src/layout-presets/read-layout-preset.ts';
+import { applyBuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
-} from '../src/layout-preset/layout-preset.ts';
-import type { LayoutPreset, LayoutPresetPart } from '../src/layout-preset/layout-preset.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+} from '../src/layout-presets/layout-preset.ts';
+import type { LayoutPreset, LayoutPresetPart } from '../src/layout-presets/layout-preset.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
 import { newElement, newThumbnailDesign } from '../src/thumbnail/edit.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
-import { packingBlock, packingBlockText, planPacking } from '../src/layout-preset/packing.ts';
+import { packingBlock, packingBlockText, planPacking } from '../src/layout-presets/packing.ts';
 import { transform } from './edit-fixtures.ts';
 
 const HASH_A = 'a'.repeat(64);

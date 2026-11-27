@@ -5,16 +5,16 @@
  * they shrink, the keys' speed in two units, the counters' animations).
  */
 import { describe, expect, it } from 'vitest';
-import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
+import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
+import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
 import type {
   GroupFrame,
   PolygonFrame,
   RectFrame,
   TextFrame,
-} from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
+} from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
 import { find, setDrawing, state, text } from './set-pack-draw.ts';
 import { frameIn } from './set-pack-states.ts';

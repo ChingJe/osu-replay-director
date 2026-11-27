@@ -5,7 +5,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import { defaultStyleId, resolveStyle } from '../styles/registry.ts';

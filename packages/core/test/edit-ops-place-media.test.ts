@@ -1,6 +1,6 @@
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';

@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
-import { PACK_TYPES, validateStylePack } from '../src/style-pack/validate.ts';
-import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { PACK_TYPES, validateStylePack } from '../src/style-packs/validate.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { EXAMPLE_PACKS, examplePack, minimalPack } from './style-pack-fixtures.ts';
 
 const SCHEMA = JSON.parse(

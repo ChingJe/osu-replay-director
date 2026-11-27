@@ -10,14 +10,14 @@ import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support
 import { assetTypeOfBytes } from '../src/asset-magic.ts';
 import { cardClipsOf } from '../src/edit/card-look.ts';
 import { checkExportJob } from '../src/export/validate.ts';
-import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
-import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
+import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
+import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import {
   applyLayoutPresetToJob,
   layoutPresetWithParts,
   skinByName,
-} from '../src/layout-preset/layout-preset-parts.ts';
-import { LAYOUT_PRESET_PARTS } from '../src/layout-preset/layout-preset.ts';
+} from '../src/layout-presets/layout-preset-parts.ts';
+import { LAYOUT_PRESET_PARTS } from '../src/layout-presets/layout-preset.ts';
 import { applyStyle, newElement } from '../src/thumbnail/edit.ts';
 
 describe('layoutPresetWithParts', () => {

@@ -5,12 +5,12 @@
  * where the mods change them.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
-import { CARD_MANIFESTS } from '../src/style-pack/builtin/cards/index.ts';
-import { contentBox } from '../src/style-pack/run/frame-fit.ts';
-import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
-import type { StyleNode, StylePackManifest } from '../src/style-pack/types.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { contentBox } from '../src/style-packs/run/frame-fit.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   AUTO,
   CHECKED_LOOKS,

@@ -3,9 +3,9 @@
  * image: how each is written and checked, what the frame says of it, and the limits.
  */
 import { describe, expect, it } from 'vitest';
-import { radialLayout, stopPositions } from '../src/style-pack/run/gradient-geometry.ts';
-import type { GradientStop, RadialGradient } from '../src/style-pack/run/values.ts';
-import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+import { radialLayout, stopPositions } from '../src/style-packs/run/gradient-geometry.ts';
+import type { GradientStop, RadialGradient } from '../src/style-packs/run/values.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

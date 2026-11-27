@@ -3,7 +3,7 @@
  * time so that a scene looks the same however it is played, sought or exported.
  *
  * One of four scene timing modules: this one is the motion itself. In `core`,
- * `style-pack/scene-timing.ts` resolves a pack's timing and clock and `scenes/scene-style-timing.ts`
+ * `style-packs/scene-timing.ts` resolves a pack's timing and clock and `scenes/scene-style-timing.ts`
  * looks it up by style id; `drawn-timing.ts` here applies it to the style drawn now.
  */
 

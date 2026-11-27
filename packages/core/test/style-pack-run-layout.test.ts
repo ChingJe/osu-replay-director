@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 
 describe('the layout of a pack frame', () => {
