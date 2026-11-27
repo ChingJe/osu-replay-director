@@ -9,6 +9,13 @@ desktop distribution, and a graphics driver with WebGL 2. The package includes w
 the .NET runtime of its helper among it. FFmpeg is optional: install it yourself to export with a
 hardware encoder.
 
+Download the package only from the releases page: a copy shared anywhere else may have been
+changed, and Windows cannot tell, because the app is not code-signed. Each release lists the
+SHA-256 checksum of every file (`SHA256SUMS-win.txt`, `SHA256SUMS-linux.txt`); compare it with
+`Get-FileHash <file>` in PowerShell or `sha256sum <file>` on Linux. The app never asks you for
+passwords, keys or payments; only the optional online features use credentials, those of your own
+osu! API application ([how they are kept](#how-the-credentials-are-kept)).
+
 **Windows** (`osu-replay-director-<version>-win-x64.zip`): right-click the zip and choose
 **Extract All…** (any folder you can write to will do), then run `osu-replay-director.exe` from the
 extracted folder.

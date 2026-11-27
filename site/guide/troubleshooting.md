@@ -9,7 +9,7 @@ problem.
 ## The app does not start
 
 - **Windows says it protected your PC.** The app is not code-signed, so SmartScreen may stop it the
-  first time. Choose **More info**, then **Run anyway**.
+  first time. Choose **More info**, then **Run anyway**. Do this only for a file you downloaded from the releases page.
 - **Linux stops with a message that `chrome-sandbox` must be owned by root and have mode 4755.**
   Some distributions (recent Ubuntu, for example) do not let ordinary programs create user
   namespaces, so the app's sandbox needs its helper program set up once. In the extracted folder,

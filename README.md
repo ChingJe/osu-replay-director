@@ -81,6 +81,17 @@ extract it anywhere you can write to, and run the app from that folder. Nothing 
 system-wide. You need a graphics driver with WebGL 2. FFmpeg is optional; install it yourself to
 export with a hardware encoder. macOS is not supported.
 
+Download it only from that page. The app is not code-signed, so Windows cannot tell a genuine copy
+from a modified one, and a copy shared anywhere else (a mirror, a chat message, a video
+description) may have been changed. Each release lists the SHA-256 checksum of every file in
+`SHA256SUMS-win.txt` and `SHA256SUMS-linux.txt`; compare it with `Get-FileHash <file>` in
+PowerShell or `sha256sum <file>` on Linux.
+
+The app never asks you for anything sensitive (no passwords, no keys or tokens of other services,
+no payments). The only credentials it can use are the client id and secret of your own osu! API
+application, and only the optional online features need them
+([how they are kept](https://chingje.github.io/osu-replay-director/guide/getting-started#how-the-credentials-are-kept)).
+
 To update, replace the folder with the new one. Your library, settings and cache live elsewhere
 ([where](https://chingje.github.io/osu-replay-director/guide/privacy#what-is-stored-and-where)), so nothing is lost.
 
@@ -88,7 +99,7 @@ To update, replace the folder with the new one. Your library, settings and cache
 <summary><b>Windows says it protected your PC</b></summary>
 
 The app is not code-signed, so SmartScreen may stop it the first time. Choose **More info**, then
-**Run anyway**.
+**Run anyway**. Do this only for a file you downloaded from the releases page.
 
 </details>
 
