@@ -227,16 +227,36 @@ describe('the big grade of the sets', () => {
   for (const set of [THUMBNAIL_ARC, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
     it(`${set.id}: no grade runs into the accuracy, and a single letter is drawn as before`, () => {
       for (const grade of ['SS', 'S', 'A', 'B', 'C', 'D', 'F']) {
-        const frame = thumbnailFrame(set, {}, played(0, 0, { ...WEBSITE_VALUES, grade }));
-        const [, gradeRight] = span(frame, 'grade');
-        const [accuracyLeft] = span(frame, 'acc');
-        expect(gradeRight, grade).toBeLessThanOrEqual(accuracyLeft);
-        const text = find(frame, 'grade') as TextFrame;
-        if (grade.length === 1) expect(text.shrink, grade).toBe(1);
-        else expect(text.shrink, grade).toBeLessThan(1);
+        // 100.00 is the widest accuracy there is.
+        for (const acc of ['98.71', '100.00']) {
+          const frame = thumbnailFrame(set, {}, played(0, 0, { ...WEBSITE_VALUES, grade, acc }));
+          const [, gradeRight] = span(frame, 'grade');
+          const [accuracyLeft] = span(frame, 'acc');
+          expect(gradeRight, `${grade} at ${acc}`).toBeLessThanOrEqual(accuracyLeft);
+          const text = find(frame, 'grade') as TextFrame;
+          if (grade.length === 1) expect(text.shrink, grade).toBe(1);
+          else expect(text.shrink, grade).toBeLessThan(1);
+        }
       }
     });
   }
+
+  it('Block: every grade stays inside its plate', () => {
+    for (const grade of ['SS', 'S', 'A', 'B', 'C', 'D', 'F']) {
+      const frame = thumbnailFrame(
+        THUMBNAIL_BLOCK,
+        {},
+        played(0, 0, { ...WEBSITE_VALUES, grade, acc: '100.00' }),
+      );
+      const plate = find(frame, 'grade-plate')!;
+      const text = find(frame, 'grade') as TextFrame;
+      const left = text.x - text.textWidth / 2;
+      expect(left, grade).toBeGreaterThanOrEqual(plate.x);
+      expect(left + text.textWidth, grade).toBeLessThanOrEqual(plate.x + plate.width);
+      const [accuracyLeft] = span(frame, 'acc');
+      expect(plate.x + plate.width, grade).toBeLessThanOrEqual(accuracyLeft);
+    }
+  });
 });
 
 describe('the country code of the sets', () => {

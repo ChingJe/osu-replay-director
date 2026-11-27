@@ -407,6 +407,8 @@ function grade(look: SetLook): StyleNode[] {
       weight: look.weight.big,
       colour: look.grade.colour,
       align: 'center',
+      // Two letters are shrunk to fit the block (with a margin), not drawn over its edges.
+      extra: { maxWidth: block.width - 24, shrink: 'both' },
     }),
   ];
 }
