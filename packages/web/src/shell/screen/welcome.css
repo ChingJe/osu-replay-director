@@ -11,7 +11,7 @@
   width: 64px;
   height: 64px;
   margin: 0 auto var(--space-3);
-  background: url('./app-mark.svg') center / contain no-repeat;
+  background: url('../app-mark.svg') center / contain no-repeat;
 }
 
 .onboarding h2 {
