@@ -3,9 +3,11 @@
 // that tests can check it without building anything.
 //
 // Targets: Windows x64 as a zip of the unpacked application (no installer: nothing is written
-// outside its folder), Linux x64 as a tar.gz. The application's own folders are
+// outside its folder), Linux x64 as a tar.gz. Both archives hold one top-level folder named like
+// the archive without its extension, so that extracting one never spreads files over the
+// folder it is extracted into. The application's own folders are
 // found by the packaged app in `resources/` (packages/desktop/src/app/app-paths.ts).
-import { rm } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { root as repositoryRoot } from './lib.mjs';
 
@@ -40,6 +42,32 @@ export function hostPlatform(nodePlatform = process.platform, arch = process.arc
 // biome-ignore lint/suspicious/noTemplateCurlyInString: `${ext}` is electron-builder's own macro
 export function artifactName(platform, version, ext = '${ext}') {
   return `${PRODUCT_NAME}-${version}-${platform}-x64.${ext}`;
+}
+
+/**
+ * Moves everything in `appOutDir` into a folder of its own, `folder`, inside it. The tar.gz
+ * target of electron-builder puts the application in a folder named like the archive by itself;
+ * its zip target puts the files of the folder it is given at the archive's root, so the Windows
+ * build gives it a folder with that one folder in it.
+ */
+export async function nestInFolder(appOutDir, folder) {
+  const entries = await readdir(appOutDir);
+  const inner = path.join(appOutDir, folder);
+  await mkdir(inner);
+  for (const name of entries) await rename(path.join(appOutDir, name), path.join(inner, name));
+}
+
+/**
+ * electron-builder's artifactBuildStarted hook: just before the Windows zip is made, puts the
+ * unpacked application in a folder named like the zip. It cannot be done in `afterPack`, since
+ * electron-builder looks for the application archive in the unpacked folder after that hook.
+ * The unpacked folder is the one beside the archive, and `--dir` builds (which make no archive)
+ * stay flat.
+ */
+export async function beforeArchive(context) {
+  if (!context.file.endsWith('.zip')) return;
+  const folder = path.basename(context.file, '.zip');
+  await nestInFolder(path.join(path.dirname(context.file), 'win-unpacked'), folder);
 }
 
 /**
@@ -137,6 +165,7 @@ export function distConfig({
       { from: layout.notices, to: 'THIRD_PARTY_NOTICES.md' },
     ],
     afterPack,
+    artifactBuildStarted: beforeArchive,
     win: {
       target: [{ target: 'zip', arch: ['x64'] }],
       icon: path.join(layout.assets, 'icon.ico'),

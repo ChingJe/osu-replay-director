@@ -1,6 +1,7 @@
 // Builds the release packages of this machine's platform into out/release:
 //   Windows x64: osu-replay-director-<version>-win-x64.zip (the unpacked application)
 //   Linux x64:   osu-replay-director-<version>-linux-x64.tar.gz
+// Each archive holds one folder named like it without the extension.
 // and a SHA256SUMS-<platform>.txt beside them.
 //
 // Usage: node scripts/dist.mjs [--dir] [--skip-build]

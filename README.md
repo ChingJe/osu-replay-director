@@ -77,8 +77,8 @@ but its results may differ from the game).
 | Run    | `osu-replay-director.exe`                   | `./osu-replay-director`                          |
 
 Get the file from the [releases page](https://github.com/ChingJe/osu-replay-director/releases),
-extract it anywhere you can write to, and run the app from that folder. Nothing is installed
-system-wide. You need a graphics driver with WebGL 2. FFmpeg is optional; install it yourself to
+extract it anywhere you can write to, and run the app from the folder it holds
+(`osu-replay-director-<version>-<platform>-x64`). Nothing is installed system-wide. You need a graphics driver with WebGL 2. FFmpeg is optional; install it yourself to
 export with a hardware encoder. macOS is not supported.
 
 Download it only from that page. The app is not code-signed, so Windows cannot tell a genuine copy
@@ -92,7 +92,7 @@ no payments). The only credentials it can use are the client id and secret of yo
 application, and only the optional online features need them
 ([how they are kept](https://chingje.github.io/osu-replay-director/guide/getting-started#how-the-credentials-are-kept)).
 
-To update, replace the folder with the new one. Your library, settings and cache live elsewhere
+To update, extract the new package and delete the old folder. Your library, settings and cache live elsewhere
 ([where](https://chingje.github.io/osu-replay-director/guide/privacy#what-is-stored-and-where)), so nothing is lost.
 
 <details>

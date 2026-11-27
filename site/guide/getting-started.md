@@ -17,15 +17,15 @@ passwords, keys or payments; only the optional online features use credentials, 
 osu! API application ([how they are kept](#how-the-credentials-are-kept)).
 
 **Windows** (`osu-replay-director-<version>-win-x64.zip`): right-click the zip and choose
-**Extract All…** (any folder you can write to will do), then run `osu-replay-director.exe` from the
-extracted folder.
+**Extract All…** (any folder you can write to will do). The zip holds one folder,
+`osu-replay-director-<version>-win-x64`; run `osu-replay-director.exe` inside it.
 
 **Linux** (`osu-replay-director-<version>-linux-x64.tar.gz`): extract it anywhere you can write to
-(`tar -xzf osu-replay-director-*-linux-x64.tar.gz`), then run `./osu-replay-director` inside the
-extracted folder. If the app stops with a message about `chrome-sandbox`, see
+(`tar -xzf osu-replay-director-*-linux-x64.tar.gz`). The archive holds one folder,
+`osu-replay-director-<version>-linux-x64`; run `./osu-replay-director` inside it. If the app stops with a message about `chrome-sandbox`, see
 [Troubleshooting](/guide/troubleshooting#the-app-does-not-start).
 
-To update, download the new package and replace the folder. Your library, settings and cache are
+To update, download the new package and extract it; the new folder replaces the old one (delete the old folder once the new version runs). Your library, settings and cache are
 kept elsewhere ([where](/guide/privacy#what-is-stored-and-where)), so replacing or deleting the
 folder loses nothing. The app also tells you when a newer version is out (see
 [GitHub: the update check](/guide/privacy#github-the-update-check)).

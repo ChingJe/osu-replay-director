@@ -106,7 +106,7 @@ jobs:
         run: |
           mkdir smoke
           7z x -y out/release/*-win-x64.zip -osmoke > /dev/null
-          node scripts/smoke-package.mjs smoke --version "${{ needs.verify.outputs.version }}"
+          node scripts/smoke-package.mjs "smoke/osu-replay-director-${{ needs.verify.outputs.version }}-win-x64" --version "${{ needs.verify.outputs.version }}"
       - name: Start the Linux package once and check it
         if: matrix.name == 'linux'
         env:

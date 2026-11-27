@@ -3,7 +3,16 @@
  * against where the packaged application looks for its files (`app-paths.ts`) and the targets
  * that are meant to be built.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { helperExecutableName } from '@ord/server';
@@ -33,6 +42,7 @@ const config = (await import(
   hostPlatform(platform: string, arch: string): string | null;
   stagedPackageJson(desktop: Record<string, unknown>): Record<string, unknown>;
   artifactName(platform: string, version: string, ext?: string): string;
+  nestInFolder(appOutDir: string, folder: string): Promise<void>;
   distConfig(options: Record<string, unknown>): Config;
 };
 
@@ -86,6 +96,26 @@ describe('the release targets', () => {
       `osu-replay-director-${desktopPackage.version}-win-x64.\${ext}`,
     );
     expect(build('linux').linux.artifactName).toContain('-linux-x64.');
+  });
+});
+
+describe('the folder inside an archive', () => {
+  it('is made by moving everything of the unpacked application into one folder', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'ord-nest-'));
+    try {
+      mkdirSync(path.join(dir, 'resources'));
+      writeFileSync(path.join(dir, 'resources', 'app.asar'), 'x');
+      writeFileSync(path.join(dir, 'osu-replay-director.exe'), 'x');
+      await config.nestInFolder(dir, 'inner');
+      expect(readdirSync(dir)).toEqual(['inner']);
+      expect(readdirSync(path.join(dir, 'inner')).sort()).toEqual([
+        'osu-replay-director.exe',
+        'resources',
+      ]);
+      expect(existsSync(path.join(dir, 'inner', 'resources', 'app.asar'))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
