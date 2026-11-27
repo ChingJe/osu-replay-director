@@ -115,7 +115,8 @@ describe('a gain that is not what it was when the sound was written', () => {
       bench.read(12_000);
       const levels = bench.levels(7_500, 5_500);
       expect(Math.max(...levels)).toBeLessThan(SETTLED + 1);
-      expect(Math.min(...levels)).toBeGreaterThan(SETTLED - 4);
+      // Three sounds cross at once here, so the dip is deeper than two sounds' 3 dB.
+      expect(Math.min(...levels)).toBeGreaterThan(SETTLED - 7);
       expect(steps(levels)).toBeLessThan(4);
     });
 
@@ -227,6 +228,23 @@ describe('a gain that is not what it was when the sound was written', () => {
     bench.read(25_000);
     const levels = bench.levels(8_000 + 16 * 800 + 480, 900);
     expect(Math.max(...levels)).toBeLessThan(SETTLED + 1);
+  });
+
+  it('takes a guess above the truth only up to the gain the output is at, with no level to go by', () => {
+    // A short edit (under 40 ms) has no level noted next to the sound it replaces. Its guess is
+    // 20 times its true gain and 2.5 times the gain heard, so it is held to the gain heard: the
+    // sound is 18 dB too loud until the measure comes, and no more than that.
+    const bench = new Bench({ 1: high, 2: low });
+    bench.tell(1);
+    bench.stream.setPlaying(true);
+    bench.push(1, 0, 'append');
+    bench.read(5000);
+    bench.tell(2, false, high * 2.5);
+    bench.push(2, 10_000, 'splice', 1_500);
+    bench.read(8000);
+    const levels = bench.levels(10_480, 900);
+    expect(Math.max(...levels)).toBeLessThan(SETTLED + 18 + 1);
+    expect(Math.max(...levels)).toBeGreaterThan(SETTLED + 18 - 1);
   });
 
   it('ignores a gain that is not a positive number', () => {
