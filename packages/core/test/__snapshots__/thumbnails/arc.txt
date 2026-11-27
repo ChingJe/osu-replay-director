@@ -35,7 +35,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83
@@ -109,7 +109,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#avatar 544,396 150x150
@@ -175,7 +175,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83
@@ -250,7 +250,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#avatar 544,396 150x150
@@ -317,7 +317,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83
@@ -393,7 +393,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#avatar 544,396 150x150
@@ -459,7 +459,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83
@@ -534,7 +534,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#avatar 544,396 150x150
@@ -585,7 +585,7 @@ group#diff-row 0,240 1280x52
     rect#diff-rule 23,0 0x52 fill none
     text#diff-text 23,7.44 0x32 "Crimson Insane" nunito 32 w600 left/middle #e6e9ee
 group#bpm-row 0,240 1238x52
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 group#avatar 544,396 150x150
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
@@ -628,7 +628,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "F" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83
@@ -702,7 +702,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#avatar 544,396 150x150
@@ -755,7 +755,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83
@@ -828,7 +828,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83
@@ -891,7 +891,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
     rect#bpm-rule 23,0 0x52 fill none
     text#bpm-text 23,7.44 0x32 "270bpm" nunito 32 w600 left/middle #e6e9ee
-text#title 300,297.88 920x0 "An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+text#title 300,297.88 680x0 "An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit" nunito 58 w800 center/top #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 text#grade 60,273.6 0x330 "S" nunito 330 w300 left/middle #d8dde4 shadow 0,2 blur 12 #000000@0.6
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w400 right/middle #c9ccd1 shadow 0,2 blur 12 #000000@0.6
 group#rank 472,474.07 48x50.83

@@ -310,6 +310,12 @@ const AVATAR_SIZE = 150;
 const COUNTRY_PAD_X = 10;
 /** The room kept between the title's last line and the player row. */
 const TITLE_GAP = 10;
+/**
+ * The title's box is centred on the thumbnail (x 640, like the tag on the rule and the caption)
+ * and as wide as it can be without entering the column of the big grade on the left.
+ */
+const TITLE_LEFT = 300;
+const TITLE_WIDTH = 680;
 /** The top of the title's box, before a face's lift. */
 const TITLE_TOP = 306;
 /** The size of the title at its largest, and the height of the box it fills. */
@@ -326,7 +332,7 @@ function title(look: SetLook): StyleNode {
     id: 'title',
     visible: 'token.title != null',
     text: '{token.title}',
-    x: 300,
+    x: TITLE_LEFT,
     y: TITLE_TOP - lift,
     size: TITLE_SIZE,
     weight: look.weight.title,
@@ -340,10 +346,10 @@ function title(look: SetLook): StyleNode {
     line: null,
     extra: {
       valign: 'top',
-      width: 920,
+      width: TITLE_WIDTH,
       wrap: true,
       lineHeight: 1.1,
-      maxWidth: 1840,
+      maxWidth: TITLE_WIDTH * 2,
       maxHeight: PLAYER_TOP - TITLE_GAP - (TITLE_TOP - lift),
       shrink: 'both',
       minShrink: 0.35,

@@ -37,7 +37,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -116,7 +116,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -186,7 +186,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -266,7 +266,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -337,7 +337,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -418,7 +418,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -488,7 +488,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -568,7 +568,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -621,7 +621,7 @@ group#diff-row 0,240 1280x52
     rect#diff-rule 20,0 0x52 fill none
     text#diff-text 20,9.62 0x32 "CRIMSON INSANE" saira-semi-condensed 32 w600 left/middle #f4f4f0
 group#bpm-row 0,240 1238x52
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 group#avatar 544,396 150x150
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
@@ -666,7 +666,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "F" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -745,7 +745,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -802,7 +802,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -880,7 +880,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "VELVET HORIZON" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -948,7 +948,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 920x0 "AN EXTRAORDINARILY LONG TITLE THAT GOES ON AND ON AND ON PAST EVERY REASONABLE LIMIT" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "AN EXTRAORDINARILY LONG TITLE THAT GOES ON AND ON AND ON PAST EVERY REASONABLE LIMIT" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0

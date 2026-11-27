@@ -32,7 +32,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3
@@ -101,7 +101,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#avatar 544,396 150x150
@@ -163,7 +163,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3
@@ -233,7 +233,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#avatar 544,396 150x150
@@ -296,7 +296,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3
@@ -367,7 +367,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#avatar 544,396 150x150
@@ -429,7 +429,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3
@@ -499,7 +499,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#avatar 544,396 150x150
@@ -546,7 +546,7 @@ group#diff-row 0,240 1280x52
     rect#diff-rule 21,0 0x52 fill none
     text#diff-text 21,10 0x32 "CRIMSON INSANE" outfit 32 w400 left/middle #f2efe8
 group#bpm-row 0,240 1238x52
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 group#avatar 544,396 150x150
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
@@ -586,7 +586,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "F" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3
@@ -655,7 +655,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#avatar 544,396 150x150
@@ -704,7 +704,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3
@@ -772,7 +772,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "Velvet Horizon" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3
@@ -830,7 +830,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#bpm-rule 21,0 0x52 fill none
     text#bpm-text 21,10 0x32 "270BPM" outfit 32 w400 left/middle #f2efe8
-text#title 300,296.14 920x0 "An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit" newsreader 58 w400 italic center/top #f2efe8
+text#title 300,296.14 680x0 "An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit" newsreader 58 w400 italic center/top #f2efe8
 text#grade 60,300 0x330 "S" outfit 330 w200 left/middle #f2efe8
 text#acc 520,409.3 0x52 "98.71%" outfit 52 w300 right/middle #f2efe8
 group#rank 474,476.6 46x48.3

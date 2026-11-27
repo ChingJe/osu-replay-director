@@ -188,6 +188,20 @@ describe('the title of the sets', () => {
       expect(titleBottom(frame)).toBeLessThanOrEqual(rowTop(frame) - 5);
     });
 
+    it(`${set.id}: the title is centred on the thumbnail, whatever it is`, () => {
+      const WORD = 'Supercalifragilisticexpialidocious'.repeat(3);
+      for (const text of ['Velvet Horizon', TWO_LINES, WORD]) {
+        const frame = thumbnailFrame(set, {}, played(0, 0, { ...WEBSITE_VALUES, title: text }));
+        const title = find(frame, 'title') as TextFrame;
+        expect(title.x + title.width / 2, text).toBeCloseTo(640, 0);
+        for (const line of title.lines) {
+          expect(title.x + line.x + line.width / 2, text).toBeCloseTo(640, 0);
+        }
+        expect(titleBottom(frame), text).toBeLessThanOrEqual(rowTop(frame) - 5);
+        expect(title.x + title.width).toBeLessThanOrEqual(1280);
+      }
+    });
+
     it(`${set.id}: a short title is drawn at full size, as before`, () => {
       const frame = thumbnailFrame(set, {}, played(0, 0));
       const title = find(frame, 'title') as TextFrame;
