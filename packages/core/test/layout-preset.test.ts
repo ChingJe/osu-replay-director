@@ -307,7 +307,7 @@ describe('checkLayoutPreset', () => {
       ],
       [
         'parts.skin must be an object with the fields',
-        edited((p) => Object.assign(p.parts.skin!, { path: '/home/someone/skins' })),
+        edited((p) => Object.assign(p.parts.skin!, { path: '/home/me/skins' })),
       ],
       [
         'parts.tracks.video[',

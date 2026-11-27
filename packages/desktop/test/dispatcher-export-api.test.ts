@@ -19,7 +19,7 @@ import { createHandlers } from '../src/handlers.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 
-const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/someone/Videos';
+const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/me/Videos';
 const bytes = new ArrayBuffer(16);
 const progress = { phase: 'video', frame: 10, frames: 100, renderFps: 42.5, etaSeconds: 3 };
 const format = { width: 1920, height: 1080, fps: 60, pixelFormat: 'rgba' };

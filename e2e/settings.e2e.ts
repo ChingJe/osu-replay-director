@@ -112,7 +112,7 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
         case 'dialog.pickExecutable':
           return { ok: true, value: 'e'.repeat(32) };
         case 'dialog.pickOutputFolder':
-          return { ok: true, value: '/home/someone/Videos/replays' };
+          return { ok: true, value: '/home/me/Videos/replays' };
         case 'export.checkOutputFolder':
           return { ok: true, value: state.folderChosen };
         default:
@@ -481,7 +481,7 @@ describe('the settings screen', () => {
     await page.waitForFunction(
       () =>
         document.querySelector('[data-setting="output-folder"] [data-field="path"]')
-          ?.textContent === '/home/someone/Videos/replays',
+          ?.textContent === '/home/me/Videos/replays',
     );
     // A folder export.enqueue would not take (on a network share, kept by an earlier version)
     // is flagged until it is chosen again.
@@ -516,7 +516,7 @@ describe('the settings screen', () => {
     expect(prefs.video.motionBlur).toMatchObject({ enabled: true, frames: 4 });
     expect(prefs.timeline.mix.master.normalize).toBe(false);
     expect(prefs.output).toEqual({
-      folder: '/home/someone/Videos/replays',
+      folder: '/home/me/Videos/replays',
       fileNameTemplate: '{title}: {bogus} {mods}',
     });
     // The loudness row says it is for new projects (a project keeps its own, in its master bus).
@@ -912,7 +912,7 @@ describe('the settings screen', () => {
 
   it('keeps every change after a restart', async () => {
     expect(((await stored()).export as { output: unknown }).output).toEqual({
-      folder: '/home/someone/Videos/replays',
+      folder: '/home/me/Videos/replays',
       fileNameTemplate: '{title}: {bogus} {mods}',
     });
     launched = await launched.restart();

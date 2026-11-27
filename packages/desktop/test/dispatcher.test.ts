@@ -252,7 +252,7 @@ describe('dispatcher', () => {
           throw new OrdError('NOT_FOUND', 'Skin not found.');
         },
         'library.listSkins': async () => {
-          throw new Error('EACCES: permission denied, scandir /home/someone/skins');
+          throw new Error('EACCES: permission denied, scandir /home/me/skins');
         },
       }),
       (error) => logged.push(error),
