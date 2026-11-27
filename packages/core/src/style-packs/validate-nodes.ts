@@ -98,6 +98,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'tabular',
     'shadow',
     'maxWidth',
+    'maxHeight',
     'shrink',
     'minShrink',
     'lineHeight',

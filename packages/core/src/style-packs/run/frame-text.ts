@@ -27,12 +27,17 @@ import {
 import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
 import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
-import { lineUnion, wrappedLines } from './text-lines.ts';
+import { lineBlock, lineUnion, wrappedLines } from './text-lines.ts';
 import type { Colour, Gradient } from './values.ts';
 
 const ALIGNS: readonly string[] = ['left', 'center', 'right'];
 const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
 const SHRINKS: readonly string[] = ['x', 'both'];
+
+/** The least a text shrinks to for its `maxHeight` when `minShrink` is lower: below it a text is unreadable. */
+const MIN_HEIGHT_SHRINK = 0.05;
+/** Halvings of the range of shrinks that are tried to find the one that fits a `maxHeight`. */
+const HEIGHT_STEPS = 14;
 
 /** What `maxWidth` does to a text `width` wide: the share it is shrunk to (1: not shrunk). */
 function shrinkFor(width: number, maxWidth: number | null, minShrink: number): number {
@@ -112,13 +117,52 @@ export function textNode(
   const both = keyword<string>(values.get('shrink'), SHRINKS, 'x') === 'both';
   // A text that wraps breaks at its width; only one that shrinks in both directions has a maxWidth.
   const limit = typeof maxWidth === 'number' && maxWidth > 0 && (both || !wrap) ? maxWidth : null;
+  const maxHeight = values.get('maxHeight');
+  const heightLimit =
+    typeof maxHeight === 'number' && maxHeight > 0 && wrap && both ? maxHeight : null;
   let metrics: TextMetrics;
   let shrink: number;
-  if (wrap && both && limit !== null) {
+  if (wrap && both && (limit !== null || heightLimit !== null)) {
     // The width of the text on one line decides how much it shrinks; it then breaks at the width
     // it has room for once shrunk, so that the lines fill the box as they will be drawn.
-    shrink = shrinkFor(measurer.measure(line).width, limit, minShrink);
-    metrics = measurer.measure({ ...line, wrapWidth: Math.max(1, base.width / shrink) });
+    shrink = limit === null ? 1 : shrinkFor(measurer.measure(line).width, limit, minShrink);
+    const broken = (by: number): TextMetrics =>
+      measurer.measure({ ...line, wrapWidth: Math.max(1, base.width / by) });
+    metrics = broken(shrink);
+    if (heightLimit !== null && lineBlock(shrunk(metrics, shrink)) > heightLimit) {
+      const fits = (by: number): boolean => lineBlock(shrunk(broken(by), by)) <= heightLimit;
+      const floor = Math.max(minShrink, MIN_HEIGHT_SHRINK);
+      if (shrink > floor && fits(floor)) {
+        // The largest shrink at which the lines are no taller than the limit.
+        let low = floor;
+        let high = shrink;
+        for (let step = 0; step < HEIGHT_STEPS; step++) {
+          const middle = (low + high) / 2;
+          if (fits(middle)) low = middle;
+          else high = middle;
+        }
+        shrink = low;
+      } else {
+        // Not even the least shrink makes it fit: the text ends with an ellipsis where it does.
+        shrink = Math.min(shrink, floor);
+        const letters = [...text];
+        const cut = (count: number): string => `${letters.slice(0, count).join('').trimEnd()}…`;
+        const fitsCut = (count: number): boolean => {
+          line.text = cut(count);
+          return fits(shrink);
+        };
+        let low = 0;
+        let high = letters.length;
+        while (low < high) {
+          const middle = Math.ceil((low + high) / 2);
+          if (fitsCut(middle)) low = middle;
+          else high = middle - 1;
+        }
+        text = cut(low);
+        line.text = text;
+      }
+      metrics = broken(shrink);
+    }
   } else {
     metrics = measurer.measure(wrap ? { ...line, wrapWidth: Math.max(1, base.width) } : line);
     shrink = shrinkFor(metrics.width, limit, minShrink);

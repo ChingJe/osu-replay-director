@@ -170,6 +170,7 @@ describe('the JSON Schema of style.json', () => {
         { type: 'text', text: 'a', maxWidth: 50, shrink: 'both', minShrink: 0.35 },
         { type: 'text', text: 'a', wrap: true, width: 80, maxWidth: 50, shrink: 'var(--how)' },
         { type: 'text', text: 'a', maxWidth: 50, minShrink: 'box.width / 1000' },
+        { type: 'text', text: 'a', wrap: true, width: 80, maxHeight: 50, shrink: 'both' },
         { type: 'text', text: 'a', wrap: true, width: 30, lineHeight: 1.25 },
         { type: 'rect', stroke: { width: 2, colour: '#fff', align: 'outside' } },
         { type: 'ellipse', stroke: { width: 2, colour: '#fff', align: 'center' } },

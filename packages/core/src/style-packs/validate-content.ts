@@ -82,6 +82,15 @@ export function checkText(
   }
   if (Object.hasOwn(node, 'maxWidth'))
     checkValue(context, `${path}.maxWidth`, node.maxWidth, 'number', scope);
+  if (Object.hasOwn(node, 'maxHeight')) {
+    checkValue(context, `${path}.maxHeight`, node.maxHeight, 'number', scope);
+    if (!wraps || node.shrink === undefined || node.shrink === 'x') {
+      context.report(
+        `${path}.maxHeight`,
+        'can only be used with wrap and shrink both: it is the height the lines of a wrapped text are shrunk to',
+      );
+    }
+  }
   if (Object.hasOwn(node, 'shrink')) checkKeyword(context, `${path}.shrink`, 'shrink', node.shrink);
   if (Object.hasOwn(node, 'minShrink')) {
     checkValue(context, `${path}.minShrink`, node.minShrink, 'number', scope);

@@ -137,6 +137,7 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
     weight: 'number',
     italic: 'boolean',
     maxWidth: 'number',
+    maxHeight: 'number',
     minWidth: 'number',
     fitWidth: 'number',
     letterSpacing: 'spacing',

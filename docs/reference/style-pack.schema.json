@@ -1202,6 +1202,10 @@
           "$ref": "#/$defs/num",
           "description": "Shrink the text when it is wider than this many pixels. By default only its width is squeezed (shrink x); with shrink both it is made smaller in both directions."
         },
+        "maxHeight": {
+          "$ref": "#/$defs/num",
+          "description": "For a text that wraps and shrinks in both directions (shrink both): the most pixels tall its lines may be. The text is made smaller, as one scale and never below minShrink (and never below 0.05), until its lines, broken at the node's width divided by the shrink, are no taller than this; when even the least size is too tall, the text is cut and ends with an ellipsis (…) where it fits. It combines with maxWidth (the smaller shrink wins). Above 0; not allowed on a text that does not wrap or shrinks in width only."
+        },
         "shrink": {
           "description": "How a text shrinks to its maxWidth: x squeezes the width only (the default); both makes the text smaller in both directions, as one scale. With wrap and shrink both, the text is shrunk by the width it would have on one line and then breaks at the node's width divided by that shrink, so a wrapping text can have a maxWidth.",
           "anyOf": [{ "enum": ["x", "both"] }, { "$ref": "#/$defs/enum-param" }]
@@ -1239,7 +1243,7 @@
           }
         },
         "minShrink": {
-          "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth.",
+          "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth or maxHeight.",
           "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/expr" }]
         },
         "bleed": {

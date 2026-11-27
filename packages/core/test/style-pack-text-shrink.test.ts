@@ -104,6 +104,35 @@ describe('a text that wraps and is shrunk', () => {
     expect(text.lines[0]!.width).toBe(10);
   });
 
+  /** The bottom of the last line, from the top of the box. */
+  const bottom = (text: TextFrame): number => {
+    const last = text.lines[text.lines.length - 1]!;
+    return last.y + last.height;
+  };
+
+  it('is shrunk until its lines are no taller than maxHeight', () => {
+    // Unshrunk it is two lines of 10 px: 20 px tall.
+    expect(bottom(wrapped({}))).toBeCloseTo(20, 9);
+    const text = wrapped({ maxHeight: 12 });
+    expect(text.shrink).toBeLessThan(1);
+    expect(text.shrink).toBeGreaterThan(0.5);
+    expect(bottom(text)).toBeLessThanOrEqual(12 + 1e-9);
+    expect(bottom(text)).toBeGreaterThan(12 - 1);
+    expect(text.text).toBe('abcd efgh');
+    // A text that fits is left alone, and the width limit still applies together with it.
+    expect(wrapped({ maxHeight: 30 }).shrink).toBe(1);
+    expect(wrapped({ maxHeight: 30, maxWidth: 30 }).shrink).toBeCloseTo(2 / 3, 9);
+  });
+
+  it('ends with an ellipsis when minShrink is not enough for maxHeight', () => {
+    const text = wrapped({ maxHeight: 12, minShrink: 0.9 });
+    expect(text.shrink).toBe(0.9);
+    expect(text.text).toBe('abc…');
+    expect(bottom(text)).toBeLessThanOrEqual(12);
+    // Not even the ellipsis fits: it is all there is.
+    expect(wrapped({ maxHeight: 5, minShrink: 0.9 }).text).toBe('…');
+  });
+
   it('is a text of one line when wrap is off', () => {
     const text = wrapped({ wrap: false, maxWidth: 30 });
     expect(text.lines).toEqual([]);
@@ -146,6 +175,18 @@ describe('the checks of shrink and minShrink', () => {
     ]);
     expect(problems([wrap])).toEqual([
       'root[0].maxWidth: cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
+    ]);
+  });
+
+  it('has a maxHeight only on a text that wraps and shrinks in both directions', () => {
+    const text = { type: 'text', text: 'a', wrap: true, width: 10, maxHeight: 5 };
+    expect(problems([{ ...text, shrink: 'both' }])).toEqual([]);
+    const refusal =
+      'root[0].maxHeight: can only be used with wrap and shrink both: it is the height the lines of a wrapped text are shrunk to';
+    expect(problems([text])).toEqual([refusal]);
+    expect(problems([{ ...text, shrink: 'x' }])).toEqual([refusal]);
+    expect(problems([{ type: 'text', text: 'a', maxHeight: 5, shrink: 'both' }])).toEqual([
+      refusal,
     ]);
   });
 
