@@ -80,7 +80,7 @@ function setUp(
 
 /** Claims a project, gets its key, hands its plan over: the measure is under way as `id`. */
 function measure(t: ReturnType<typeof setUp>, key: string, id: number, edit = project()) {
-  const claim = t.tracker.claim(edit, 1)!;
+  const claim = t.tracker.claim(edit)!;
   expect(t.tracker.keyed(claim, key)).toBe('send');
   expect(t.tracker.wanted(key)).toBe(true);
   t.tracker.sent(key, id);
@@ -122,10 +122,10 @@ describe('a measure of the whole mix', () => {
   it('reads Failed when the work for the claim failed, and measures the same project again the next time', () => {
     const t = setUp();
     const edit = project();
-    const claim = t.tracker.claim(edit, 1)!;
+    const claim = t.tracker.claim(edit)!;
     t.tracker.failed(claim);
     expect(t.last()).toEqual({ state: 'failed' });
-    expect(t.tracker.claim(edit, 1)).not.toBeNull();
+    expect(t.tracker.claim(edit)).not.toBeNull();
   });
 });
 
@@ -133,23 +133,23 @@ describe('a project that is claimed again', () => {
   it('is nothing the second time, while it is the same project', () => {
     const t = setUp();
     const edit = project();
-    expect(t.tracker.claim(edit, 1)).not.toBeNull();
-    expect(t.tracker.claim(edit, 1)).toBeNull();
+    expect(t.tracker.claim(edit)).not.toBeNull();
+    expect(t.tracker.claim(edit)).toBeNull();
     // The files the library lacks are part of it.
-    expect(t.tracker.claim({ ...edit, offline: new Set(['a']) }, 1)).not.toBeNull();
+    expect(t.tracker.claim({ ...edit, offline: new Set(['a']) })).not.toBeNull();
   });
 
   it('lets the measure under way go on when an edit leaves the sound alone, whichever of the two claims sends it', () => {
     const t = setUp();
-    const first = t.tracker.claim(project(), 1)!;
+    const first = t.tracker.claim(project())!;
     expect(t.tracker.keyed(first, 'K')).toBe('send');
     // The edit comes while the first one gets its plan ready.
-    const second = t.tracker.claim(project(), 1)!;
+    const second = t.tracker.claim(project())!;
     expect(t.tracker.keyed(second, 'K')).toBe('going');
     // The first finds its mix still wanted, and sends it: the measure is not lost.
     expect(t.tracker.wanted('K')).toBe(true);
     t.tracker.sent('K', 1);
-    expect(t.tracker.keyed(t.tracker.claim(project(), 1)!, 'K')).toBe('going');
+    expect(t.tracker.keyed(t.tracker.claim(project())!, 'K')).toBe('going');
     t.tracker.answer(M20, 1);
     expect(t.last()).toMatchObject({ state: 'measured', lufs: -20 });
   });
@@ -158,9 +158,9 @@ describe('a project that is claimed again', () => {
     const t = setUp();
     measure(t, 'K0', 1);
     // An edit changes the sound: K1 is being got ready when it is undone, and K0 is the mix again.
-    const edit = t.tracker.claim(project(), 1)!;
+    const edit = t.tracker.claim(project())!;
     expect(t.tracker.keyed(edit, 'K1')).toBe('send');
-    const undo = t.tracker.claim(project(), 1)!;
+    const undo = t.tracker.claim(project())!;
     expect(t.tracker.keyed(undo, 'K0')).toBe('going');
     // K1 is no longer wanted: its plan is not sent, so K0's measure is not replaced in the worker.
     expect(t.tracker.wanted('K1')).toBe(false);
@@ -171,26 +171,26 @@ describe('a project that is claimed again', () => {
 
   it('lets go of the mix a claim was getting ready when its work fails after another claim took over', () => {
     const t = setUp();
-    const first = t.tracker.claim(project(), 1)!;
+    const first = t.tracker.claim(project())!;
     expect(t.tracker.keyed(first, 'K')).toBe('send');
-    const second = t.tracker.claim(project(), 1)!;
+    const second = t.tracker.claim(project())!;
     expect(t.tracker.keyed(second, 'K')).toBe('going');
     // The first one's files could not be decoded: nobody will send K.
     t.tracker.failed(first);
     expect(t.tracker.wanted('K')).toBe(false);
     expect(t.last()).toEqual({ state: 'failed' });
     // And the project is measured again by the next claim, not stuck.
-    expect(t.tracker.claim(project(), 1)).not.toBeNull();
+    expect(t.tracker.claim(project())).not.toBeNull();
   });
 
   it('can be measured again at once by Analyze now, though a measure that was never sent was waited for', () => {
     const t = setUp();
-    const first = t.tracker.claim(project(), 1)!;
+    const first = t.tracker.claim(project())!;
     expect(t.tracker.keyed(first, 'K')).toBe('send');
     t.tracker.sent('K', 1);
     t.tracker.answer(M20, 1);
     t.tracker.analyze();
-    const again = t.tracker.claim(project(), 1)!;
+    const again = t.tracker.claim(project())!;
     // The cache has the mix, but the user asked for a new measure.
     expect(t.tracker.keyed(again, 'K')).toBe('send');
   });
@@ -198,11 +198,11 @@ describe('a project that is claimed again', () => {
   it('takes a measure of another mix in the place of the one under way, which goes on until the plan is sent', () => {
     const t = setUp();
     measure(t, 'K0', 1);
-    const claim = t.tracker.claim(project(), 1)!;
+    const claim = t.tracker.claim(project())!;
     expect(t.tracker.keyed(claim, 'K1')).toBe('send');
     expect(t.cancelled()).toBe(0);
     // A claim that came after it gets its way; the older one is no longer wanted.
-    const newer = t.tracker.claim(project(), 1)!;
+    const newer = t.tracker.claim(project())!;
     expect(t.tracker.isLatest(claim)).toBe(false);
     expect(t.tracker.keyed(claim, 'K1')).toBeNull();
     expect(t.tracker.keyed(newer, 'K2')).toBe('send');
@@ -216,7 +216,7 @@ describe('an answer', () => {
     const t = setUp();
     measure(t, 'K0', 1);
     // The sound changes: the mix K1 is being got ready when the answer for K0 comes.
-    const claim = t.tracker.claim(project(), 1)!;
+    const claim = t.tracker.claim(project())!;
     expect(t.tracker.keyed(claim, 'K1')).toBe('send');
     t.tracker.answer(M30, 1);
     // K0 is cached, for the day it is the mix again; nothing is kept for the project file, and the
@@ -264,7 +264,7 @@ describe('the measures kept', () => {
     t.tracker.answer(M30, 2);
     expect(t.tracker.gain).toBeCloseTo(gainFor(M30, -14));
     // Back to the first mix: its measure, with nothing measured.
-    const claim = t.tracker.claim(project(), 1)!;
+    const claim = t.tracker.claim(project())!;
     expect(t.tracker.keyed(claim, 'A')).toBe('known');
     expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14));
     expect(t.last()).toMatchObject({ state: 'measured', lufs: -20 });
@@ -278,8 +278,8 @@ describe('the measures kept', () => {
       measure(t, `K${i}`, i + 1);
       t.tracker.answer(M20, i + 1);
     }
-    expect(t.tracker.keyed(t.tracker.claim(project(), 1)!, 'K0')).toBe('send');
-    expect(t.tracker.keyed(t.tracker.claim(project(), 1)!, 'K1')).toBe('known');
+    expect(t.tracker.keyed(t.tracker.claim(project())!, 'K0')).toBe('send');
+    expect(t.tracker.keyed(t.tracker.claim(project())!, 'K1')).toBe('known');
   });
 
   it('are used for the project file’s measure at once, until the mix’s own is known', () => {
@@ -322,7 +322,7 @@ describe('the measures kept', () => {
   it('are the whole gain once the key of the mix says the file’s measure is of it', () => {
     const t = setUp({ provisional: M20 });
     t.cache.set('K', M20);
-    expect(t.tracker.keyed(t.tracker.claim(project(), 1)!, 'K')).toBe('known');
+    expect(t.tracker.keyed(t.tracker.claim(project())!, 'K')).toBe('known');
     expect(t.tracker.gain).toBeCloseTo(gainFor(M20, -14));
   });
 
@@ -415,10 +415,10 @@ describe('the gain', () => {
     failed.tracker.answer(null, 1);
     expect(failed.tracker.gainKnown).toBe(true);
     // A new project is waited for again.
-    failed.tracker.claim(project(), 1);
+    failed.tracker.claim(project());
     expect(failed.tracker.gainKnown).toBe(false);
     const broken = setUp();
-    broken.tracker.failed(broken.tracker.claim(project(), 1)!);
+    broken.tracker.failed(broken.tracker.claim(project())!);
     expect(broken.tracker.gainKnown).toBe(true);
     // Switched on from off, with nothing to take it from, it is waited for.
     off.state.target = -14;
@@ -431,7 +431,7 @@ describe('the gain', () => {
     const t = setUp({ provisional: M20, now: () => ({ ...edit, media }) });
     // Nothing is claimed yet: the file's measure is of the mix as it was.
     expect(t.tracker.gainKnown).toBe(false);
-    const claim = t.tracker.claim(edit, 1)!;
+    const claim = t.tracker.claim(edit)!;
     t.tracker.estimate({ integratedLufs: -18, samplePeak: 0.1 });
     expect(t.tracker.gainKnown).toBe(false);
     expect(t.tracker.keyed(claim, 'K')).toBe('send');
@@ -443,7 +443,7 @@ describe('the gain', () => {
     // answers at once for a mix measured before); the claim has the same rule.
     edit = { ...edit, timeline: {} };
     expect(t.tracker.gainKnown).toBe(false);
-    const again = t.tracker.claim(edit, 1)!;
+    const again = t.tracker.claim(edit)!;
     expect(t.tracker.keyed(again, 'K2')).toBe('send');
     expect(t.tracker.gainKnown).toBe(false);
     t.tracker.sent('K2', 2);
@@ -452,7 +452,7 @@ describe('the gain', () => {
     // Back to a mix measured before: known at once from the cache.
     edit = { ...edit, timeline: {} };
     t.cache.set('K3', M30);
-    expect(t.tracker.keyed(t.tracker.claim(edit, 1)!, 'K3')).toBe('known');
+    expect(t.tracker.keyed(t.tracker.claim(edit)!, 'K3')).toBe('known');
     expect(t.tracker.gainKnown).toBe(true);
     // Without sounds of media files the guess and the file stand for the mix again.
     edit = { ...edit, timeline: {} };
@@ -463,12 +463,12 @@ describe('the gain', () => {
   it('is known for good once the mix worker is lost, whatever project comes after', () => {
     const t = setUp({ now: () => ({ ...project(), media: true }) });
     expect(t.tracker.gainKnown).toBe(false);
-    t.tracker.claim(project(), 1);
+    t.tracker.claim(project());
     t.tracker.workerLost();
     expect(t.tracker.gainKnown).toBe(true);
     expect(t.last()).toEqual({ state: 'failed' });
     // A project claimed later is not waited for either: there is nobody to measure it.
-    t.tracker.claim(project(), 1);
+    t.tracker.claim(project());
     expect(t.tracker.gainKnown).toBe(true);
   });
 
@@ -507,14 +507,14 @@ describe('the gain', () => {
   it('gives up a measure under way when the normalisation is switched off, and measures again when it is on', () => {
     const t = setUp();
     const edit = project();
-    const claim = t.tracker.claim(edit, 1)!;
+    const claim = t.tracker.claim(edit)!;
     expect(t.tracker.keyed(claim, 'K')).toBe('send');
     t.tracker.sent('K', 1);
     t.state.target = null;
     t.tracker.stop();
     expect(t.cancelled()).toBe(1);
     t.state.target = -14;
-    expect(t.tracker.claim(edit, 1)).not.toBeNull();
+    expect(t.tracker.claim(edit)).not.toBeNull();
     // What the worker made before it heard is of no use to the project that was given up.
     t.tracker.answer(M20, 1);
     expect(t.cache.count).toBe(0);
@@ -528,7 +528,7 @@ describe('the gain told for the sound of a project', () => {
     t.tracker.answer(M20, 1);
     expect(t.told.at(-1)).toEqual({ mix: 1, measured: true });
     // The next edit: its sound has the measure of the one before as its guess.
-    const next = t.tracker.claim(project(), 2)!;
+    const next = t.tracker.claim(project())!;
     expect(t.told.at(-1)).toEqual({ mix: 2, measured: false });
     // The gain is told again for the new project though it is the same number.
     expect(t.gains.at(-1)).toBeCloseTo(gainFor(M20, -14));
@@ -543,7 +543,7 @@ describe('the gain told for the sound of a project', () => {
     const t = setUp();
     measure(t, 'K0', 1);
     // Claimed, its key not worked out yet: the measure under way answers.
-    const next = t.tracker.claim(project(), 2)!;
+    const next = t.tracker.claim(project())!;
     t.tracker.answer(M20, 1);
     expect(t.told.filter((entry) => entry.mix === 2 && entry.measured)).toEqual([]);
     expect(t.tracker.keyed(next, 'K1')).toBe('send');
@@ -553,14 +553,40 @@ describe('the gain told for the sound of a project', () => {
   it('is measured for a project whose measure the cache has', () => {
     const t = setUp();
     t.cache.set('K', M20);
-    const claim = t.tracker.claim(project(), 3)!;
+    const claim = t.tracker.claim(project())!;
     expect(t.tracker.keyed(claim, 'K')).toBe('known');
-    expect(t.told.at(-1)).toEqual({ mix: 3, measured: true });
+    expect(t.told.at(-1)).toEqual({ mix: 1, measured: true });
   });
 
   it('is for all sound while the normalisation is off', () => {
     const t = setUp({ target: null });
     t.tracker.targetChanged();
     expect(t.told.at(-1)).toEqual({ mix: null, measured: true });
+  });
+
+  it('is still for the project numbered last when its claim was dropped, never for all sound', () => {
+    const t = setUp();
+    measure(t, 'K0', 1);
+    t.tracker.answer(M30, 1);
+    expect(t.gains.at(-1)).toBeGreaterThan(5);
+    // The next edit's measure fails: nothing is claimed, and the target is moved.
+    t.tracker.failed(t.tracker.claim(project())!);
+    t.state.target = -23;
+    t.tracker.targetChanged();
+    expect(t.told.at(-1)).toEqual({ mix: 2, measured: false });
+    // The same after "Analyze now".
+    t.tracker.analyze();
+    t.state.target = -16;
+    t.tracker.targetChanged();
+    expect(t.told.at(-1)).toEqual({ mix: 2, measured: false });
+  });
+
+  it('numbers a project once, whoever asks first', () => {
+    const t = setUp();
+    const edit = project();
+    const mix = t.tracker.mixOf(edit);
+    expect(t.tracker.mixOf(edit)).toBe(mix);
+    expect(t.tracker.claim(edit)!.mix).toBe(mix);
+    expect(t.tracker.mixOf(project())).toBe(mix + 1);
   });
 });

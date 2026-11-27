@@ -117,6 +117,9 @@ export class LoudnessTracker {
   /** The gain the sound was last told. */
   private told = 1;
   private toldNormalizing = true;
+  /** The project numbered last (`mixOf`), and how many were numbered. */
+  private numbered: { timeline: unknown; offline: string; mix: number } | null = null;
+  private mixes = 0;
   /** The project the gain was told for and whether it was measured for it. */
   private toldFor: { mix: number | null; measured: boolean } | null = null;
   private disposed = false;
@@ -189,14 +192,16 @@ export class LoudnessTracker {
       return;
     }
     const gain = this.basisGain(target);
-    // The gain is for the sound of the project claimed last, as measured for it only when the
-    // measure is of that project: the measure of an earlier one is a guess for this one.
+    // The gain is for the sound of the project numbered last (a claim that was dropped, by
+    // `analyze`, `stop` or a failure, leaves it so), as measured for it only when the measure is
+    // of that project: the measure of an earlier one is a guess for this one. For all sound
+    // (null) only before any project is known, when no sound can be heard yet.
     if (gain !== null) {
       this.tell(
         gain,
         true,
-        this.latest?.mix ?? null,
-        this.measuredFor !== null && this.measuredFor === this.latest,
+        this.numbered?.mix ?? null,
+        this.measuredFor?.mix === this.numbered?.mix && this.measuredFor !== null,
       );
     }
     // A measure of a mix that is the same as one known is no news: the line says Measuring… for
@@ -278,10 +283,27 @@ export class LoudnessTracker {
   }
 
   /**
+   * The number the project is named by: the same while its time line and the files the library
+   * lacks are the same, another when either changes. The sound mixed for a project carries it
+   * (`FeedStart.mix`), and so does a gain told for it, so that a gain meets the sound it is for.
+   * It does not change with `analyze`, `stop` or a failure: the project is the same.
+   */
+  mixOf(project: { timeline: unknown; offline: ReadonlySet<string> }): number {
+    const offline = JSON.stringify([...project.offline]);
+    const last = this.numbered;
+    if (last !== null && last.timeline === project.timeline && last.offline === offline) {
+      return last.mix;
+    }
+    this.numbered = { timeline: project.timeline, offline, mix: ++this.mixes };
+    return this.mixes;
+  }
+
+  /**
    * Takes the project on, unless the loudness was measured for it already (null then). The claim
    * that is returned is the latest, until another is taken.
    */
-  claim(project: { timeline: unknown; offline: ReadonlySet<string> }, mix: number): Claim | null {
+  claim(project: { timeline: unknown; offline: ReadonlySet<string> }): Claim | null {
+    const mix = this.mixOf(project);
     const offline = JSON.stringify([...project.offline]);
     const last = this.latest;
     if (last !== null && sameProject(last, project)) {

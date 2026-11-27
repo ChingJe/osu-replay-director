@@ -35,6 +35,16 @@ export const NORM_RAMP_FRAMES = 4800;
 
 /** How many projects' gains the stream keeps. */
 const GAINS_KEPT = 16;
+/** How many projects' levels relative to the one before are kept. */
+const LEVELS_KEPT = 64;
+/**
+ * The frames of an edit's sound and of the sound it replaces that are compared for their level
+ * (at most 200 ms), and the fewest that are (40 ms): a shorter stretch says too little.
+ */
+const LEVEL_FRAMES = 9600;
+const LEVEL_MIN_FRAMES = 1920;
+/** The mean square under which a stretch is taken for silence (-80 dBFS): its level says nothing. */
+const LEVEL_FLOOR = 1e-8;
 
 /**
  * Where the output limiter starts to turn the sound down while the mix is normalised: -1 dBFS,
@@ -120,6 +130,12 @@ export class PreviewStream {
   private readonly gains = new Map<number, { gain: number; measured: boolean }>();
   /** The project whose sound is being played (the one whose gain the output is on its way to); null before any. */
   private heardMix: number | null = null;
+  /**
+   * How loud the sound of a project is next to the sound it replaced when it was spliced in (the
+   * ratio of their RMS over the frames both hold), by project. Chained, they say how loud a mix
+   * is next to one whose gain is known, before its own is.
+   */
+  private readonly levels = new Map<number, { parent: number; ratio: number }>();
   /** Whether the mix is normalised: the limiter's knee depends on it. */
   private normalizing = true;
   /** Frames of the stream's data that were dropped for want of room. */
@@ -162,21 +178,92 @@ export class PreviewStream {
     this.normalizing = normalizing;
     if (mix === null) {
       this.gains.clear();
-      this.take({ gain, measured: true }, NORM_RAMP_FRAMES);
+      this.levels.clear();
+      this.rampOrSet(gain);
       return;
     }
     this.gains.delete(mix);
     this.gains.set(mix, { gain, measured });
-    while (this.gains.size > GAINS_KEPT) this.gains.delete(this.gains.keys().next().value!);
+    this.evict(this.gains, GAINS_KEPT);
     // The sound of that project is playing, or nothing is: the output goes to it now.
     const now = this.labelAt(this.readIndex);
-    if (now === null || now.mix === mix) this.take({ gain, measured }, NORM_RAMP_FRAMES);
+    if (now === null || now.mix === mix) {
+      this.take({ gain, measured }, mix, this.heardMix, NORM_RAMP_FRAMES);
+    }
   }
 
-  /** The output goes to `entry`'s gain over `frames` (at once while nothing is heard). */
-  private take(entry: { gain: number; measured: boolean }, frames: number): void {
+  /**
+   * Drops the oldest entries of `map` beyond `limit`, but not those of a project whose sound is
+   * written and not played yet or is being played: its join must find its entry.
+   */
+  private evict(map: Map<number, unknown>, limit: number): void {
+    if (map.size <= limit) return;
+    const needed = new Set<number | null>([this.heardMix, ...this.labels.map((l) => l.mix)]);
+    for (const key of map.keys()) {
+      if (map.size <= limit) return;
+      if (!needed.has(key)) map.delete(key);
+    }
+  }
+
+  /**
+   * The gain the sound of `mix` can be at, judged by how loud it is next to a sound whose gain is
+   * known: the chain of level ratios (`levels`) up to a project with a measured gain, or to the
+   * one heard before (`before`, at the gain the output is going to). Infinity when the chain
+   * leads to neither. It is a ceiling: a ratio that is too low lowers the gain too little, one that
+   * is too high lowers it more, and the sound is never made louder by it.
+   */
+  private levelCeiling(mix: number, before: number | null): number {
+    let ratio = 1;
+    let at = mix;
+    for (let step = 0; step < LEVELS_KEPT; step++) {
+      const link = this.levels.get(at);
+      if (link === undefined) return Number.POSITIVE_INFINITY;
+      ratio *= link.ratio;
+      at = link.parent;
+      const known = this.gains.get(at);
+      if (known?.measured === true) return known.gain / ratio;
+      if (at === before) return this.normTarget / ratio;
+    }
+    return Number.POSITIVE_INFINITY;
+  }
+
+  /**
+   * The output goes to `entry`'s gain for the sound of `mix` over `frames` (at once while nothing
+   * is heard). A gain that was not measured for its project, while sound is heard, is taken only
+   * if it is no higher than the gain the output is at and is going to (during a ramp up the
+   * second is the higher, and the first is what is heard), and no higher than the ceiling the
+   * level of the sound next to the one it replaces sets: an edit that makes the sound 20 dB louder
+   * must not be heard at the gain of the quieter sound until its own measure comes. It never
+   * raises the level, so a measure that then fails leaves the sound quieter than it should be
+   * until the next gain is told.
+   */
+  private take(
+    entry: { gain: number; measured: boolean } | null,
+    mix: number,
+    before: number | null,
+    frames: number,
+  ): void {
     const audible = this.playing || this.gain > 0;
-    const gain = entry.measured || !audible ? entry.gain : Math.min(entry.gain, this.normTarget);
+    let gain: number;
+    if (entry === null) {
+      // No gain was told for this sound: the output stays where it is, or lower for its level.
+      if (!audible) return;
+      gain = Math.min(this.normTarget, this.levelCeiling(mix, before));
+      if (gain >= this.normTarget) return;
+    } else if (entry.measured || !audible) {
+      gain = entry.gain;
+    } else {
+      gain = Math.min(entry.gain, this.norm, this.normTarget, this.levelCeiling(mix, before));
+    }
+    // A sound much louder than the one it replaces is brought down within the first quarter of
+    // its join, while its own sound is still coming in: over the whole join the product of the
+    // rising sound and the gain on its way down would be a bump of its own.
+    const lowering = entry?.measured !== true && gain < this.normTarget / 2;
+    this.rampOrSet(gain, lowering ? Math.max(1, Math.round(frames / 4)) : frames);
+  }
+
+  /** The output goes to `gain` over `frames`, or at once while nothing is heard. */
+  private rampOrSet(gain: number, frames: number = NORM_RAMP_FRAMES): void {
     if (!this.playing && this.gain <= 0) {
       this.norm = gain;
       this.normTarget = gain;
@@ -188,9 +275,9 @@ export class PreviewStream {
 
   /** The sound of the project `mix` starts to play: its gain, if one was told, is the output's. */
   private joinMix(mix: number): void {
+    const before = this.heardMix;
     this.heardMix = mix;
-    const entry = this.gains.get(mix);
-    if (entry !== undefined) this.take(entry, SEAM_FRAMES);
+    this.take(this.gains.get(mix) ?? null, mix, before, SEAM_FRAMES);
   }
 
   /** The first label after `index` whose sound is of another project than `mix`. */
@@ -310,6 +397,30 @@ export class PreviewStream {
     }
   }
 
+  /**
+   * Notes how loud the sound of `chunk`'s project is next to the sound it replaces, over the
+   * frames from `start` that both hold: the old sound is the raw mix (the gains are applied as it
+   * is read), so the ratio of the two is the ratio of the mixes. Nothing is noted when they are of
+   * one project, the stretch is short, or either is silent.
+   */
+  private noteLevel(chunk: Chunk, start: number, skip: number, frames: number): void {
+    const old = this.labelAt(start);
+    if (old === null || old.mix === chunk.mix) return;
+    const count = Math.min(this.writeIndex - start, frames - skip, LEVEL_FRAMES);
+    if (count < LEVEL_MIN_FRAMES) return;
+    let was = 0;
+    let now = 0;
+    for (let k = 0; k < count; k++) {
+      const slot = this.slot(start + k);
+      was += this.left[slot]! ** 2 + this.right[slot]! ** 2;
+      now += chunk.left[skip + k]! ** 2 + chunk.right[skip + k]! ** 2;
+    }
+    if (was / (2 * count) < LEVEL_FLOOR || now / (2 * count) < LEVEL_FLOOR) return;
+    this.levels.delete(chunk.mix);
+    this.levels.set(chunk.mix, { parent: old.mix, ratio: Math.sqrt(now / was) });
+    this.evict(this.levels, LEVELS_KEPT);
+  }
+
   /** Hands the stream a chunk of sound, joined as its `mode` says. */
   push(chunk: Chunk): void {
     const frames = Math.min(chunk.left.length, chunk.right.length);
@@ -344,6 +455,7 @@ export class PreviewStream {
           start = this.readIndex;
         }
         if (skip >= frames) return;
+        this.noteLevel(chunk, start, skip, frames);
         const length = Math.min(SEAM_FRAMES, this.writeIndex - start, frames - skip);
         this.truncate(start + length);
         cross = { start, length, power: false };

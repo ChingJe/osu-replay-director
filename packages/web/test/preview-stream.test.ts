@@ -356,9 +356,10 @@ describe('PreviewStream', () => {
       stream.setNormalization(6, true, 2, true);
       newSoundAt(stream, 3, 2000);
       const heard = play(stream, 10_000);
-      // Project 3's sound stays at the gain it has (2: 0.6 out), not at the 6 of project 2.
+      // Project 3's sound is 1.5 times the old one: it stays at the gain of the old sound over
+      // that (2 / 1.5, 0.4 out), not at the 6 of project 2.
       expect(level(heard)).toBeLessThan(0.3 * 2 + 0.01);
-      expect(tail(heard)).toBeCloseTo(0.6, 1);
+      expect(tail(heard)).toBeCloseTo(0.4, 1);
     });
 
     it('takes a gain that was not measured for its project only up to the gain heard', () => {
@@ -366,7 +367,7 @@ describe('PreviewStream', () => {
       // The measure of the project before, told for project 2 before its own is known: 6.
       stream.setNormalization(6, true, 2, false);
       newSoundAt(stream, 2, 2000);
-      expect(tail(play(stream, 10_000))).toBeCloseTo(0.6, 1);
+      expect(tail(play(stream, 10_000))).toBeCloseTo(0.4, 1);
       // A guess below the gain heard is taken.
       newSoundAt(stream, 3, 2000);
       stream.setNormalization(0.5, true, 3, false);
@@ -453,6 +454,83 @@ describe('PreviewStream', () => {
       newSoundAt(stream, 2, 2000, 0.8);
       stream.setNormalization(0.5, true, null, true);
       expect(tail(play(stream, NORM_RAMP_FRAMES + 500))).toBeCloseTo(0.4, 1);
+    });
+  });
+
+  describe('the sound of an edit that is much louder than the one it replaces', () => {
+    const level = (samples: Float32Array): number => Math.max(...samples.map(Math.abs));
+    const tail = (samples: Float32Array): number => level(samples.subarray(samples.length - 480));
+    /** A playing stream with a quiet sound (0.02) of project 1 at the measured gain 16 (0.32 out). */
+    function quiet(ahead = 40_000): PreviewStream {
+      const stream = new PreviewStream();
+      stream.push(chunk(1000, sine(1000, ahead, 440, 0.02), 'append', 1));
+      stream.setNormalization(16, true, 1, true);
+      stream.setPlaying(true);
+      play(stream, SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100);
+      return stream;
+    }
+    const splice = (stream: PreviewStream, mix: number, ahead: number, amplitude: number) => {
+      const video = (stream.video ?? 0) + ahead;
+      stream.push(chunk(video, sine(video, 20_000, 440, amplitude), 'splice', mix, mix));
+    };
+
+    it('is heard at about the level of the sound it replaces, until its own gain comes', () => {
+      const stream = quiet();
+      // A fader moved up by 23 dB: the sound is 15 times the old one, and has the old gain as its guess.
+      splice(stream, 2, 2000, 0.3);
+      stream.setNormalization(16, true, 2, false);
+      const heard = play(stream, 12_000);
+      // 0.3 × 16 / 15 = 0.32: not the 4.8 (limited to just under 1) the old gain would give it.
+      expect(level(heard)).toBeLessThan(0.5);
+      expect(tail(heard)).toBeCloseTo(0.32, 1);
+      // Its own measure, when it comes, takes over.
+      stream.setNormalization(1, true, 2, true);
+      expect(tail(play(stream, NORM_RAMP_FRAMES + 500))).toBeCloseTo(0.3, 1);
+    });
+
+    it('is heard so too when no gain was told for it at all', () => {
+      const stream = quiet();
+      splice(stream, 2, 2000, 0.3);
+      expect(tail(play(stream, 12_000))).toBeCloseTo(0.32, 1);
+    });
+
+    it('chains the levels of two edits that are written before either is heard', () => {
+      const stream = quiet();
+      splice(stream, 2, 2000, 0.1);
+      splice(stream, 3, 3500, 0.3);
+      stream.setNormalization(16, true, 2, false);
+      stream.setNormalization(16, true, 3, false);
+      const heard = play(stream, 14_000);
+      // 0.1 / 0.02 = 5 and 0.3 / 0.1 = 3: the last is 15 times the first.
+      expect(level(heard)).toBeLessThan(0.55);
+      expect(tail(heard)).toBeCloseTo(0.32, 1);
+    });
+
+    it('falls back to the gain heard when the old sound is silent', () => {
+      const stream = new PreviewStream();
+      stream.push(chunk(1000, sine(1000, 40_000, 440, 1e-5), 'append', 1));
+      stream.setNormalization(16, true, 1, true);
+      stream.setPlaying(true);
+      play(stream, SEAM_FRAMES * 4 + NORM_RAMP_FRAMES + 100);
+      splice(stream, 2, 2000, 0.05);
+      stream.setNormalization(16, true, 2, false);
+      // No level to go by: the rule of the gain heard stays (0.05 × 16 = 0.8).
+      expect(tail(play(stream, 12_000))).toBeGreaterThan(0.7);
+    });
+
+    it('falls back to the gain heard when little of the old sound is written ahead', () => {
+      const stream = quiet(8300);
+      splice(stream, 2, 200, 0.05);
+      stream.setNormalization(16, true, 2, false);
+      expect(tail(play(stream, 6000))).toBeGreaterThan(0.7);
+    });
+
+    it('keeps the gain of a project whose sound is written, though many others were told since', () => {
+      const stream = quiet();
+      splice(stream, 2, 2000, 0.02);
+      stream.setNormalization(8, true, 2, true);
+      for (let mix = 10; mix < 40; mix++) stream.setNormalization(1, true, mix, true);
+      expect(tail(play(stream, 12_000))).toBeCloseTo(0.16, 1);
     });
   });
 
