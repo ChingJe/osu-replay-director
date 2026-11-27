@@ -15,7 +15,7 @@ replays, beatmaps, skins and the videos you make are never uploaded.
 | What can be made again: the index of your osu! installations, osu! API answers and profile pictures, computed pp and star ratings, unfinished exports | The **cache folder**                                                           |
 | The settings of this computer                                                                                                                         | The application's own settings folder                                          |
 | Exported videos and thumbnails                                                                                                                        | The folder you chose (by default, `osu-replay-director` in your Videos folder) |
-| The osu! API client secret                                                                                                                            | Your system's keychain                                                         |
+| The osu! API client id and, encrypted by your system's keychain, its secret                                                                           | The application's own settings folder                                          |
 
 **Settings → General** shows the library and cache folders and opens them. On Windows the library is
 under `%LOCALAPPDATA%\osu-replay-director\library` and the cache under

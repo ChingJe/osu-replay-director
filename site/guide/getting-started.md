@@ -94,3 +94,24 @@ The app sends at most 30 requests a minute and keeps the answers, so the website
 twice. [Privacy](/guide/privacy) lists what the app stores and the connections it can make.
 
 <Shot name="getting-started-api" caption="Settings, osu! API, before and after connecting" />
+
+### How the credentials are kept
+
+The client id and the encrypted secret are in `osu-api-credentials.json` in the application's
+settings folder. The client id is stored in clear. The secret is encrypted by the system: with
+Windows data protection (DPAPI), tied to your Windows account, or with GNOME Keyring or KWallet on
+Linux. Without one of these, nothing is stored and the API cannot be set up.
+
+The access token that the website gives in return (valid for about a day) is kept in memory only,
+never on disk. The secret is sent only to osu.ppy.sh, to get that token.
+
+### If the secret leaks
+
+Treat the secret like a password: anyone who has it can use the osu! API in your name, and if they
+misuse it, your osu! account can be restricted. It cannot be used to log in to your account or
+change your password, but requests made with it count as yours.
+
+If it may have leaked, reset the application's Client Secret on the osu! website (**Account
+settings → OAuth**), then choose **Remove** in **Settings → osu! API** and connect again with the
+new secret. **Remove** deletes `osu-api-credentials.json` and forgets the token; the online
+features stop until you connect again.
