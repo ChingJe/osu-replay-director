@@ -162,7 +162,7 @@ describe('the title of the sets', () => {
     return title.y + last.y + last.height;
   };
   const TWO_LINES =
-    'Angel Of Darkness (Video Mix) (Nightcore Mix) And Then Some More Words To Fill It';
+    'Harbour Of Lanterns (Radio Edit) (Extended Mix) And Then Some More Words To Fill It';
   const UNBREAKABLE =
     'An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit Of The Room It Has';
 
