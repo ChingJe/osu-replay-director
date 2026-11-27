@@ -286,7 +286,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     label: 'Connect to the osu! API',
     description:
       'Uses your own OAuth application; the secret is kept in the system’s keychain. Everything but the online features works without it.',
-    keywords: 'oauth client id secret callback token keychain rate limit connect disconnect',
+    keywords: 'oauth client id secret callback token keychain rate limit connect remove disconnect',
     help: 'settings-api',
     wide: true,
   },

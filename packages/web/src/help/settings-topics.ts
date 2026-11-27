@@ -120,13 +120,22 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['oauth', 'client id', 'secret', 'callback', 'token', 'keychain', 'online', 'leaderboard'],
   ),
   topic(
+    'settings-api-secret',
+    'Keeping the client secret safe',
+    [
+      'Treat the secret like a password: anyone who has it can use the osu! API in your name, and if they misuse it, your osu! account can be restricted.',
+      'The app keeps it on this computer only, encrypted by the system, and sends it only to osu.ppy.sh to get a token. If it leaks, reset the Client Secret on the osu! website, then Remove it here and connect again.',
+    ],
+    ['secret', 'leak', 'password', 'encrypted', 'keychain', 'reset', 'remove', 'safe'],
+  ),
+  topic(
     'settings-api-status',
     'osu! API status and limits',
     [
       'Once connected, the settings show the client id, where the secret is kept and how many requests were sent in the last minute. The app sends at most 30 requests a minute and caches answers, well within what osu! allows.',
-      '“Test again” asks osu! for a fresh token with the stored credentials. “Disconnect” forgets the client id and the secret; cached answers and downloaded replays stay.',
+      '“Test again” asks osu! for a fresh token with the stored credentials. “Remove” deletes the client id and the secret from this computer; cached answers and downloaded replays stay.',
     ],
-    ['rate limit', 'requests', 'test', 'disconnect', 'connected', 'refused', 'unreachable'],
+    ['rate limit', 'requests', 'test', 'remove', 'connected', 'refused', 'unreachable'],
   ),
   topic(
     'settings-theme',

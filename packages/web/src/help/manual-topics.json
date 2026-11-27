@@ -39,6 +39,7 @@
     "natural-cursor": "guide/player#skin-and-cursor",
     "volume-display": "guide/player#volume",
     "settings-api": "guide/getting-started#the-osu-api-optional",
+    "settings-api-secret": "guide/getting-started#how-the-credentials-are-kept",
     "settings-api-status": "guide/getting-started#the-osu-api-optional",
     "settings-disk-usage": "guide/privacy#what-is-stored-and-where",
     "settings-general": "guide/settings#general",

@@ -807,6 +807,17 @@ describe('the settings screen', () => {
     expect(await page.getAttribute('#api-secret', 'type')).toBe('password');
     await page.click('[data-action="api-show-secret"]');
     expect(await page.getAttribute('#api-secret', 'type')).toBe('text');
+    // The risk note under the Secret field names the keychain and has a "?" to the manual.
+    expect(await page.textContent('[data-api="wizard"] [data-note="info"]')).toContain(
+      'Treat the secret like a password.',
+    );
+    expect(await page.textContent('[data-api="wizard"] [data-note="info"]')).toContain(
+      'encrypted with the test keychain.',
+    );
+    expect(
+      await page.$('[data-api="wizard"] [data-note="info"] [data-help="settings-api-secret"]'),
+    ).not.toBeNull();
+    await shot('settings-api-wizard-secret.png');
     await page.click('[data-action="api-next"]');
     await page.waitForSelector('[data-api="wizard"][data-step="3"]');
 
@@ -834,9 +845,20 @@ describe('the settings screen', () => {
     expect(await page.textContent('[data-api="connected"]')).toContain('the test keychain');
     await shot('settings-api-connected.png');
 
-    await page.click('[data-action="api-disconnect"]');
-    await page.click('dialog[data-dialog="api-disconnect"] [data-action="confirm"]');
+    await page.click('[data-action="api-remove"]');
+    await page.waitForSelector('dialog[data-dialog="api-remove"]');
+    expect(await page.textContent('dialog[data-dialog="api-remove"]')).toContain(
+      'Remove the osu! API client from this computer? The online features stop until you connect again. To revoke the secret itself, delete or reset the application on the osu! website.',
+    );
+    await saveShot(page, 'settings-api-remove-confirm.png');
+    // Cancelling keeps the connection.
+    await page.click('dialog[data-dialog="api-remove"] [data-action="cancel"]');
+    await page.waitForSelector('[data-api="connected"]');
+    await page.click('[data-action="api-remove"]');
+    await page.click('dialog[data-dialog="api-remove"] [data-action="confirm"]');
     await page.waitForSelector('[data-api="wizard"][data-step="1"]');
+    expect(await page.$('[data-api="connected"]')).toBeNull();
+    await shot('settings-api-removed.png');
   });
 
   it('shows the osu! folders, the library and privacy', async () => {

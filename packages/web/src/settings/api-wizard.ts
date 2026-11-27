@@ -1,13 +1,14 @@
 /**
  * The osu! API category: the three-step wizard (create an OAuth application on the website,
  * paste its client id and secret, test), and once credentials are stored their state: the client
- * id, where the secret is kept, the requests of the last minute, Test again and Disconnect.
+ * id, where the secret is kept, the requests of the last minute, Test again and Remove.
  * Credentials are stored only by a test that works (`osuApi.connect`).
  */
 
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
+import { helpButton } from '../help/help-button.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
@@ -20,6 +21,11 @@ const OAUTH_PAGE = 'https://osu.ppy.sh/home/account/edit#oauth';
 const CALLBACK_URL = 'http://localhost';
 
 const STEPS = ['Create an OAuth application', 'Paste the client id and secret', 'Test'] as const;
+
+/** A keychain's name as a sentence takes it: "Windows data protection (DPAPI)" reads "Windows data protection". */
+function keychainPhrase(keychain: string): string {
+  return keychain.replace(/ \(DPAPI\)$/, '');
+}
 
 /** Whether the wizard's fields can be tested. */
 function credentialsComplete(wizard: WizardState): boolean {
@@ -82,10 +88,10 @@ function connectedView(ctx: SettingsContext): HTMLElement {
       .catch((error: unknown) => ctx.report(error))
       .finally(() => ctx.refreshRow('api'));
   });
-  const disconnect = actionButton(
-    'Disconnect…',
-    'api-disconnect',
-    () => void confirmDisconnect(ctx),
+  const remove = actionButton(
+    'Remove…',
+    'api-remove',
+    () => void confirmRemove(ctx),
     'btn--danger-text',
   );
   const children: HTMLElement[] = [
@@ -101,7 +107,7 @@ function connectedView(ctx: SettingsContext): HTMLElement {
       ]),
       el('span', { class: 'setting-card__spacer' }),
       test,
-      disconnect,
+      remove,
     ]),
   ];
   if (status.state === 'invalidCredentials' || status.state === 'unreachable') {
@@ -138,7 +144,7 @@ function connectedView(ctx: SettingsContext): HTMLElement {
     note('info', [
       icon('lock'),
       el('span', {
-        text: `The client secret is kept in ${status.keychain}, never in a settings file.`,
+        text: `The client secret is stored encrypted with ${keychainPhrase(status.keychain)}, never in clear text.`,
       }),
     ]),
     note('info', [
@@ -158,16 +164,16 @@ function connectedView(ctx: SettingsContext): HTMLElement {
   return el('div', { class: 'setting-card', attrs: { 'data-api': 'connected' } }, children);
 }
 
-async function confirmDisconnect(ctx: SettingsContext): Promise<void> {
+async function confirmRemove(ctx: SettingsContext): Promise<void> {
   const confirmed = await confirmDialog({
-    title: 'Disconnect the osu! API?',
-    name: 'api-disconnect',
+    title: 'Remove the osu! API client?',
+    name: 'api-remove',
     body: [
       el('p', {
-        text: 'The client id and secret are forgotten. Cached answers and downloaded replays stay.',
+        text: 'Remove the osu! API client from this computer? The online features stop until you connect again. To revoke the secret itself, delete or reset the application on the osu! website.',
       }),
     ],
-    confirmLabel: 'Disconnect',
+    confirmLabel: 'Remove',
     compact: true,
   });
   if (!confirmed) return;
@@ -357,8 +363,9 @@ function stepTwo(ctx: SettingsContext, body: HTMLElement, foot: HTMLElement): vo
     note('info', [
       icon('lock'),
       el('span', {
-        text: 'The secret is saved in the system’s keychain once the test works. It is only ever sent to osu! itself.',
+        text: `Treat the secret like a password. Anyone who has it can use the osu! API in your name, and if they misuse it, your osu! account can be restricted. osu-replay-director stores it on this computer only, encrypted with ${keychainPhrase(ctx.data.api?.keychain ?? '')}.`,
       }),
+      helpButton('settings-api-secret'),
     ]),
   );
   foot.append(
