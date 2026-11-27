@@ -1,4 +1,5 @@
 {
+  // The renderer's source and tests, for the browser (DOM types, no Node).
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
@@ -7,6 +8,6 @@
     "types": ["vite/client"]
   },
   "include": ["src", "test"],
-  // Tests of real local data read files with Node: tsconfig.real.json checks them.
+  // Tests of real local data read files with Node: tsconfig.real-data-tests.json checks them.
   "exclude": ["test/**/*-real.test.ts"]
 }

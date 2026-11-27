@@ -1,3 +1,5 @@
+// Owns the type checking of `test-support`, the end-to-end tests and the root configuration files.
+// The packages' own configurations check only the helpers their tests import.
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
