@@ -205,3 +205,54 @@ describe('randomized edits placed on purpose', () => {
     }
   });
 });
+
+describe('a project whose mix id comes back', () => {
+  /** A is 0.1, B splices in at 5000 (a layer), then A again over B's crossing, as a short splice in the ring. */
+  function again(at: number, frames: number, finish: 'truncate' | 'overflow'): number {
+    const stream = new PreviewStream();
+    const projects = finish === 'overflow' ? 2 : 3;
+    for (let mix = 1; mix <= projects; mix++) stream.setNormalization(1, true, mix, true);
+    stream.setPlaying(true);
+    stream.push(dc(1, 0, 48_000, 0.1, 'append'));
+    const out: number[] = [];
+    read(stream, 1000, out);
+    stream.push(dc(2, 5000, finish === 'overflow' ? 1000 : 20_000, 0.1, 'splice'));
+    stream.push(dc(1, 5000 + at, frames, 0.1, 'splice'));
+    if (finish === 'truncate') {
+      stream.push(dc(3, 4900, 20_000, 0.1, 'splice'));
+    } else {
+      stream.push(dc(1, 5000 + at + frames, 40_000, 0.1, 'append'));
+      // Enough edits after it to use up the pool of crossings, so that B's is taken back.
+      for (let e = 0; e < 32; e++) {
+        stream.setNormalization(1, true, e + 3, true);
+        stream.push(dc(e + 3, 7000 + e * 500, 40_000, 0.1, 'splice'));
+      }
+    }
+    read(stream, 6000, out);
+    return Math.max(...out.map(Math.abs));
+  }
+
+  /** Places of A's short splice inside B's crossing: fixed ones that overshoot without the fix, then seeded ones. */
+  const places: Array<[number, number]> = [
+    [100, 50],
+    [300, 100],
+    [470, 10],
+  ];
+  let state = 12_345;
+  const next = (low: number, high: number): number => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    return low + (state % (high - low + 1));
+  };
+  for (let i = 0; i < 40; i++) {
+    const at = next(0, 470);
+    places.push([at, next(5, Math.min(120, 480 - at))]);
+  }
+
+  for (const finish of ['truncate', 'overflow'] as const) {
+    it(`never plays louder than it is made for when the earlier crossing is taken back (${finish})`, () => {
+      for (const [at, frames] of places) {
+        expect(again(at, frames, finish), `at ${at}, ${frames} frames`).toBeLessThanOrEqual(0.1001);
+      }
+    });
+  }
+});

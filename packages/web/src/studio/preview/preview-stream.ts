@@ -534,10 +534,22 @@ export class PreviewStream {
     return true;
   }
 
+  /** Whether a pending crossing holds any frame of `[start, end)`. */
+  private layerOverlaps(start: number, end: number): boolean {
+    for (let i = 0; i < this.layers.count; i++) {
+      const layer = this.layers.get(i);
+      if (layer.start < end && start < layer.start + layer.length) return true;
+    }
+    return false;
+  }
+
   /**
    * Writes the frames of a crossing. The old sound, in the ring, is weighted down in place; the
    * new sound goes to a layer of its own, weighted up, when it is of another project than the old
-   * (so that each is played at its own gain), and straight into the ring when it is the same.
+   * (so that each is played at its own gain), and straight into the ring when it is the same and no
+   * pending crossing holds those frames. Taking back an earlier crossing divides its weight out
+   * of the ring and the layers before it, so everything it divides must have been multiplied by it:
+   * sound that goes straight into the ring over a pending crossing would come back too loud.
    * A crossing that is still going on (an earlier edit's) is weighted down as well, so the new
    * crossing goes out of what was playing, each part at its own gain. With no room for one more
    * layer, the oldest crossing that has not begun is taken back: that edit's sound then cuts in
@@ -560,7 +572,11 @@ export class PreviewStream {
       }
     }
     let layer: Layer | null = null;
-    if (cross.length > 0 && !this.ownedBy(cross.start, cross.start + cross.length, chunk.mix)) {
+    const end = cross.start + cross.length;
+    if (
+      cross.length > 0 &&
+      (!this.ownedBy(cross.start, end, chunk.mix) || this.layerOverlaps(cross.start, end))
+    ) {
       if (this.layers.count >= CrossingLayers.MAX) this.takeBackOldest();
       layer = this.layers.add(cross.start, cross.length, chunk.mix, cross.power);
     }
