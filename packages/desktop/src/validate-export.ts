@@ -17,6 +17,7 @@ import type { ExportChannels, ExportJob } from '@ord/core';
 import {
   MAX_TITLE_LENGTH,
   hasExactKeys,
+  idRequest,
   isBytes,
   isCount,
   isEmptyRequest,
@@ -46,10 +47,6 @@ function isJobId(value: unknown): value is string {
   return (
     typeof value === 'string' && value.length <= MAX_JOB_ID_LENGTH && /^[A-Za-z0-9_-]+$/.test(value)
   );
-}
-
-function isIdRequest(value: unknown): boolean {
-  return hasExactKeys(value, ['id']) && isJobId(value.id);
 }
 
 /**
@@ -167,7 +164,7 @@ export const EXPORT_VALIDATORS: {
   'dialog.pickOutputFolder': isTitleRequest,
   'export.checkOutputFolder': (value) => hasExactKeys(value, ['folder']) && isPath(value.folder),
   'export.queue': isEmptyRequest,
-  'export.cancel': isIdRequest,
+  'export.cancel': idRequest(isJobId),
   'export.remove': (value) =>
     hasExactKeys(value, ['ids']) &&
     Array.isArray(value.ids) &&
@@ -178,7 +175,7 @@ export const EXPORT_VALIDATORS: {
     hasExactKeys(value, ['id', 'index']) && isJobId(value.id) && isIntegerIn(value.index, 0, 1e6),
   'export.setPaused': (value) =>
     hasExactKeys(value, ['paused']) && typeof value.paused === 'boolean',
-  'export.showFile': isIdRequest,
+  'export.showFile': idRequest(isJobId),
   'ffmpeg.status': isEmptyRequest,
   'ffmpeg.configure': (value) =>
     hasExactKeys(value, ['token']) && (value.token === null || isOfferToken(value.token)),

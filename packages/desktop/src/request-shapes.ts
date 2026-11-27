@@ -39,6 +39,11 @@ export function isEmptyRequest(value: unknown): boolean {
   return hasExactKeys(value, []);
 }
 
+/** A validator for `{ id }` whose id passes `isId`. */
+export function idRequest(isId: (id: unknown) => boolean): (value: unknown) => boolean {
+  return (value) => hasExactKeys(value, ['id']) && isId(value.id);
+}
+
 export function isPath(value: unknown): value is string {
   return (
     typeof value === 'string' &&

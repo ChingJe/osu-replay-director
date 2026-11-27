@@ -3,20 +3,14 @@
  * `library.*`, `sources.*`, `shell.*` and import-related `dialog.*` channels of
  * `IpcContract`).
  */
-import {
-  OPENABLE_FOLDERS,
-  isLocalSource,
-  isMd5Hex,
-  isPlainObject,
-  parseLibraryId,
-} from '@ord/core';
+import { OPENABLE_FOLDERS, isLocalSource, isMd5Hex, isPlainObject } from '@ord/core';
 import type { IpcChannel } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
 import {
-  MAX_ID_LENGTH,
   MAX_PATH_LENGTH,
   MAX_TITLE_LENGTH,
   hasExactKeys,
+  idRequest,
   isEmptyRequest,
   isLibraryId,
 } from './request-shapes.ts';
@@ -29,14 +23,7 @@ const MAX_DELETE_ITEMS = 1000;
 const LIBRARY_KINDS: readonly string[] = ['songs', 'skins', 'replays'];
 
 /** `{ id }` with a library id (`<source>:<id>`, a known source). */
-function isIdRequest(value: unknown): boolean {
-  return (
-    hasExactKeys(value, ['id']) &&
-    typeof value.id === 'string' &&
-    value.id.length <= MAX_ID_LENGTH &&
-    parseLibraryId(value.id) !== null
-  );
-}
+const isIdRequest = idRequest(isLibraryId);
 
 /** `{}` or `{ beatmapMd5 }` with an MD5 in lower-case hex. */
 function isListReplaysRequest(value: unknown): boolean {

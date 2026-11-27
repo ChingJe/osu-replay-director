@@ -15,14 +15,10 @@ import {
 } from '@ord/core';
 import type { LayoutPresetChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
-import { hasExactKeys, isEmptyRequest, isSha256, isText } from './request-shapes.ts';
+import { hasExactKeys, idRequest, isEmptyRequest, isSha256, isText } from './request-shapes.ts';
 
 function isLayoutPresetId(value: unknown): value is string {
   return typeof value === 'string' && LAYOUT_PRESET_ID.test(value);
-}
-
-function isIdRequest(value: unknown): boolean {
-  return hasExactKeys(value, ['id']) && isLayoutPresetId(value.id);
 }
 
 /** A layout preset's name: 1–80 characters, not only spaces. */
@@ -68,15 +64,15 @@ export const LAYOUT_PRESET_VALIDATORS: {
   readonly [C in keyof LayoutPresetChannels]: (request: unknown) => boolean;
 } = {
   'layoutPresets.list': isEmptyRequest,
-  'layoutPresets.get': isIdRequest,
+  'layoutPresets.get': idRequest(isLayoutPresetId),
   'layoutPresets.save': (value) =>
     hasExactKeys(value, ['id', 'layoutPreset']) &&
     (value.id === null || isLayoutPresetId(value.id)) &&
     checkLayoutPreset(value.layoutPreset) === null,
   'layoutPresets.rename': (value) =>
     hasExactKeys(value, ['id', 'name']) && isLayoutPresetId(value.id) && isName(value.name),
-  'layoutPresets.duplicate': isIdRequest,
-  'layoutPresets.delete': isIdRequest,
+  'layoutPresets.duplicate': idRequest(isLayoutPresetId),
+  'layoutPresets.delete': idRequest(isLayoutPresetId),
   'layoutPresets.exportFile': (value) =>
     hasExactKeys(value, ['id', 'parts', 'author']) &&
     isLayoutPresetId(value.id) &&
