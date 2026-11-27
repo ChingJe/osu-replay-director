@@ -27,6 +27,11 @@ function keychainPhrase(keychain: string): string {
   return keychain.replace(/ \(DPAPI\)$/, '');
 }
 
+/** " with Windows data protection" for the end of a sentence; empty when no keychain is named. */
+function keychainSuffix(keychain: string | undefined): string {
+  return keychain === undefined || keychain === '' ? '' : ` with ${keychainPhrase(keychain)}`;
+}
+
 /** Whether the wizard's fields can be tested. */
 function credentialsComplete(wizard: WizardState): boolean {
   return (
@@ -363,7 +368,7 @@ function stepTwo(ctx: SettingsContext, body: HTMLElement, foot: HTMLElement): vo
     note('info', [
       icon('lock'),
       el('span', {
-        text: `Treat the secret like a password. Anyone who has it can use the osu! API in your name, and if they misuse it, your osu! account can be restricted. osu-replay-director stores it on this computer only, encrypted with ${keychainPhrase(ctx.data.api?.keychain ?? '')}.`,
+        text: `Treat the secret like a password. Anyone who has it can use the osu! API in your name, and if they misuse it, your osu! account can be restricted. osu-replay-director stores it on this computer only, encrypted by the system${keychainSuffix(ctx.data.api?.keychain)}.`,
       }),
       helpButton('settings-api-secret'),
     ]),

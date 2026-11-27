@@ -147,9 +147,10 @@ describe('status and setup', () => {
     expect(await client.disconnect()).toMatchObject({ state: 'notConfigured', clientId: null });
     expect(store.stored).toBeNull();
     await client.connect({ clientId: CLIENT_ID, clientSecret: SECRET });
-    // The token of before was dropped: connecting asked for another one.
+    // Connecting again works: it asks for a token and the next request carries that one.
     expect(website.tokens).toBe(2);
     expect(await client.beatmap(MD5)).not.toBeNull();
+    expect(website.sent.at(-1)?.headers.Authorization).toBe(`Bearer ${TOKEN}-2`);
   });
 });
 
