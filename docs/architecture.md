@@ -75,19 +75,29 @@ import no folder. `app-services.ts` and `index.ts` bring them together.
 application logic: the services (library, helper, pp, osu! API, export queue) are built by the
 server's `createAppServices`, and `main.ts` wires them to Electron.
 
+Inside `desktop` the folders are layered the same way (`packages/desktop/folder-tiers.json`),
+lowest first: `app/` (the log file, the menu, the paths and URLs of the application, the
+developer tools, the keychain, the `ord://` protocol and the update feed), `files/` (the folders
+and files the user picks or the application writes), `validate/` (the shapes of the IPC requests)
+and `windows/` (what each window may call, the render window and its keeper, and closing and
+quitting); then `ipc/` (the dispatcher and the frame channel); then `handlers/` (what each channel
+does) and `cli/` (the command line). The modules at the top of `packages/desktop/src` (`bridge.ts`,
+`shared.ts`) import no folder; `main.ts` and `preload.ts` bring them together.
+
 - The main process (`main.ts`) creates the windows, registers the `ord://` protocol
-  (`protocol.ts`) and answers the renderer's `window.ord.invoke` calls. `preload.ts` runs in the
-  sandboxed preload context and exposes `window.ord`.
-- A call goes through `dispatcher.ts`, which refuses a channel that is not in the contract
+  (`app/protocol.ts`) and answers the renderer's `window.ord.invoke` calls. `preload.ts` runs in
+  the sandboxed preload context and exposes `window.ord`.
+- A call goes through `ipc/dispatcher.ts`, which refuses a channel that is not in the contract
   (`core/src/api*.ts`) and any request that does not have exactly the expected shape. The shapes
-  are the `validate-*.ts` files, one per group of channels, built from the small checks in
-  `request-shapes.ts`. Only then does `handlers.ts` (with the `*-handlers.ts` files for the larger
-  groups) run, with everything it needs from Electron or the library passed in through a context,
-  so that it can be tested without either.
+  are the `validate/validate-*.ts` files, one per group of channels, built from the small checks in
+  `validate/request-shapes.ts`. Only then does `handlers/handlers.ts` (with the other files of
+  `handlers/` for the larger groups) run, with everything it needs from Electron or the library
+  passed in through a context, so that it can be tested without either.
 - There are two kinds of window. The main window loads the interface (`index.html`). The render
-  window (`render-window.ts`) is hidden, loads the export page without any interface and renders
-  exports; the command line (`cli.ts`) uses it to export with no window shown. `window-access.ts`
-  says which channels each window may call, so the hidden one can call only what exports need.
+  window (`windows/render-window.ts`) is hidden, loads the export page without any interface and
+  renders exports; the command line (`cli/cli.ts`) uses it to export with no window shown.
+  `windows/window-access.ts` says which channels each window may call, so the hidden one can call
+  only what exports need.
 
 ## Inside `web`
 

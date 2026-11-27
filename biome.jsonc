@@ -1321,6 +1321,121 @@
         },
       },
     },
+    // desktop's folders, lowest tier first (packages/desktop/folder-tiers.json): a folder may not import the folders of the tiers above it.
+    {
+      "includes": [
+        "packages/desktop/src/app/**",
+        "packages/desktop/src/files/**",
+        "packages/desktop/src/validate/**",
+        "packages/desktop/src/windows/**",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "pixi.js",
+                    ],
+                    "message": "desktop may only import @ord/core, @ord/server and @ord/builtin-skin (by package name); it talks to web through IPC.",
+                  },
+                  {
+                    "group": ["**/ipc/**", "**/handlers/**", "**/cli/**"],
+                    "message": "Code in app, files, validate, windows may not import ipc, handlers, cli: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    {
+      "includes": ["packages/desktop/src/ipc/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "pixi.js",
+                    ],
+                    "message": "desktop may only import @ord/core, @ord/server and @ord/builtin-skin (by package name); it talks to web through IPC.",
+                  },
+                  {
+                    "group": ["**/handlers/**", "**/cli/**"],
+                    "message": "Code in ipc may not import handlers, cli: those are built on it (the layering is described at the top of this file).",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // The modules at the top of src (bridge, shared) are used by the preload script and the main process, so they import no folder; only main.ts and preload.ts bring the folders together.
+    {
+      "includes": [
+        "packages/desktop/src/*.ts",
+        "!packages/desktop/src/main.ts",
+        "!packages/desktop/src/preload.ts",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "pixi.js",
+                    ],
+                    "message": "desktop may only import @ord/core, @ord/server and @ord/builtin-skin (by package name); it talks to web through IPC.",
+                  },
+                  {
+                    "group": [
+                      "**/app/**",
+                      "**/files/**",
+                      "**/validate/**",
+                      "**/windows/**",
+                      "**/ipc/**",
+                      "**/handlers/**",
+                      "**/cli/**",
+                    ],
+                    "message": "The modules at the top of src are shared by every folder, so they may not import one.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
     {
       "includes": ["packages/web/**"],
       "linter": {

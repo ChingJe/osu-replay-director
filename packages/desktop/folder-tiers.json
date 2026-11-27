@@ -1,0 +1,18 @@
+{
+  "comment": "The layering of the folders in packages/desktop/src, lowest tier first. A folder may import only the folders of the tiers before it (types included). This file is the one list of the folders: biome.jsonc (a noRestrictedImports override per tier) and docs/architecture.md are checked against it by scripts/check-folder-layers.mjs, which also fails for a folder that is not listed here. The entries bring the folders together and the other modules at the top of src import no folder.",
+  "tiers": [
+    {
+      "name": "building blocks",
+      "folders": ["app", "files", "validate", "windows"]
+    },
+    {
+      "name": "ipc",
+      "folders": ["ipc"]
+    },
+    {
+      "name": "handlers and command line",
+      "folders": ["handlers", "cli"]
+    }
+  ],
+  "entries": ["main.ts", "preload.ts"]
+}

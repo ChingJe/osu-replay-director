@@ -1,4 +1,4 @@
-// Fails when the layering of the folders in a package's src (packages/web and packages/server) is
+// Fails when the layering of the folders in a package's src (packages/web, packages/server and packages/desktop) is
 // not the one in the package's folder-tiers.json, which lists every folder once, lowest tier first:
 //  - a folder of src that the table does not list (or a listed folder that is gone);
 //  - a tier's noRestrictedImports override in biome.jsonc that does not ban exactly the folders
@@ -13,7 +13,10 @@ import path from 'node:path';
 import { root } from './lib.mjs';
 
 /** The packages whose folders are layered. */
-const PACKAGES = ['web', 'server'];
+const PACKAGES = ['web', 'server', 'desktop'];
+
+/** The entry that tells an override's group of banned packages from its group of banned folders. */
+const PACKAGE_MARKER = { web: 'electron', server: 'electron', desktop: '@ord/web' };
 
 /** What each override of a package bans besides folders: the packages (and modules) it may not import. */
 const PACKAGE_BANS = {
@@ -46,6 +49,15 @@ const PACKAGE_BANS = {
     '**/builtin-skin/src/**',
     '**/builtin-skin/test/**',
     'electron',
+    'pixi.js',
+  ],
+  desktop: [
+    '@ord/web',
+    '@ord/web/**',
+    '**/web/src/**',
+    '**/web/test/**',
+    '**/builtin-skin/src/**',
+    '**/builtin-skin/test/**',
     'pixi.js',
   ],
 };
@@ -134,7 +146,7 @@ async function checkPackage(name) {
     const folders = [];
     const packages = [];
     for (const { group } of patterns) {
-      if (group.includes('electron')) packages.push(...group);
+      if (group.includes(PACKAGE_MARKER[name])) packages.push(...group);
       else folders.push(...group);
     }
     return { folders, packages };
