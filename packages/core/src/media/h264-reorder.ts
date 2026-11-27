@@ -33,13 +33,9 @@ export interface DeclaredReorder {
 
 /**
  * The most frames that come before a frame in decode order and after it in presentation order,
- * of any frame of `track` (what `max_num_reorder_frames` means), at most 16.
+ * of any frame (what `max_num_reorder_frames` means), at most 16, from the samples in
+ * presentation order (`VideoTrack.order`).
  */
-export function reorderDepth(track: Readonly<VideoTrack>): number {
-  return reorderDepthOf(track.order);
-}
-
-/** {@link reorderDepth} from the samples in presentation order (`VideoTrack.order`). */
 export function reorderDepthOf(order: Uint32Array): number {
   const count = order.length;
   const presentation = new Uint32Array(count);
@@ -59,7 +55,7 @@ export function reorderDepthOf(order: Uint32Array): number {
 
 /**
  * The reordering of an H.264 stream declared for a track, from its `avcC`
- * record and the depth `reorderDepth` found (a media index keeps both); null when there is
+ * record and the depth `reorderDepthOf` found (a media index keeps both); null when there is
  * nothing to declare.
  */
 export function declareReorderFor(description: Uint8Array, depth: number): DeclaredReorder | null {

@@ -9,14 +9,14 @@ import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { PPS, buildAvcC, buildSps } from '../../../test-support/h264-sps.ts';
 import type { SpsOptions } from '../../../test-support/h264-sps.ts';
 import { traceHeaders } from '../../../test-support/h264-trace.ts';
-import { declareReorderFor, reorderDepth } from '../src/media/h264-reorder.ts';
+import { declareReorderFor, reorderDepthOf } from '../src/media/h264-reorder.ts';
 import type { DeclaredReorder } from '../src/media/h264-reorder.ts';
 import type { VideoTrack } from '../src/media/video-info.ts';
 
 /** `track`'s configuration with its reordering declared, or null when there is nothing to declare. */
 function declareReorder(track: Readonly<VideoTrack>): DeclaredReorder | null {
   if (track.info.codec !== 'h264' || track.description === null) return null;
-  return declareReorderFor(track.description, reorderDepth(track));
+  return declareReorderFor(track.description, reorderDepthOf(track.order));
 }
 
 /** I P B B pictures in groups of four, shown in the order 0 2 3 1 (decode) → 0 1 2 3 (shown). */

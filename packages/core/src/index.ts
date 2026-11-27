@@ -468,6 +468,7 @@ export {
 export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';
 export { checkStoredScenes } from './scenes/check-scene-choices.ts';
 export {
+  /** @internal Used by other packages' tests only. */
   builtinSceneChoices,
   builtinSceneLooks,
   resolveSceneChoice,
