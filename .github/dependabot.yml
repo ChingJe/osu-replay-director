@@ -8,6 +8,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # The squash commit takes the title of the pull request, which must be a Conventional Commit.
+    commit-message:
+      prefix: 'build(deps)'
+      prefix-development: 'build(deps)'
     groups:
       electron:
         patterns: ['electron']
@@ -17,6 +21,8 @@ updates:
     directory: /helpers/ord-helper
     schedule:
       interval: monthly
+    commit-message:
+      prefix: 'build(deps)'
     groups:
       nuget-dependencies:
         patterns: ['*']
@@ -24,6 +30,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: 'build(deps)'
     groups:
       actions:
         patterns: ['*']

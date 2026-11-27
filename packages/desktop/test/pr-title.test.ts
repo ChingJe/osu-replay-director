@@ -10,6 +10,8 @@ describe('pull request title check', () => {
     for (const title of [
       'feat(web): add a thing',
       'fix: keep the volume',
+      'fix: x',
+      'Revert "feat(web): add a thing"',
       'chore(core,server)!: drop the old format',
       'docs(repo): explain `npm run check`',
     ]) {

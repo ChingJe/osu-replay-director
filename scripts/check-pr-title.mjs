@@ -33,11 +33,13 @@ export const MAX_LENGTH = 72;
 
 const scope = SCOPES.join('|');
 const PATTERN = new RegExp(
-  `^(${TYPES.join('|')})(\\((${scope})(,(${scope}))*\\))?!?: [a-z0-9\`].*[^.]$`,
+  `^(${TYPES.join('|')})(\\((${scope})(,(${scope}))*\\))?!?: [a-z0-9\`](.*[^.])?$`,
 );
 
 /** Returns null when the title is valid, otherwise a message that says what is wrong. */
 export function checkPrTitle(title) {
+  // GitHub's own title for a revert pull request.
+  if (/^Revert ".+"$/.test(title)) return null;
   if (!PATTERN.test(title)) {
     return [
       'The pull request title must follow Conventional Commits: <type>(<scope>): <subject>',
