@@ -1,7 +1,9 @@
 # Builds the release packages when a version tag is pushed and attaches them to a draft release.
 # Nothing is published here: the draft is checked and published by hand. The builds only read the
 # repository; the last job, which has no code of the project's to run, is the only one that can
-# write to the release. Runs only in the public repository.
+# write to the release. Runs only in the public repository, except that a repository variable
+# RELEASE_IN_PRIVATE=true allows it in a private one: that is for rehearsing a release in a
+# throwaway private copy, and the public repository never sets it.
 name: release
 
 on:
@@ -13,7 +15,7 @@ permissions:
 
 jobs:
   verify:
-    if: github.event.repository.private == false
+    if: github.event.repository.private == false || vars.RELEASE_IN_PRIVATE == 'true'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -48,8 +50,10 @@ jobs:
             exit 1
           fi
 
+  # The smoke test needs neither a GPU nor a sound device: the app falls back to software WebGL
+  # by itself, and the test runs it with ORD_MUTE_AUDIO=1 (a fake audio output).
   build:
-    if: github.event.repository.private == false
+    if: github.event.repository.private == false || vars.RELEASE_IN_PRIVATE == 'true'
     needs: verify
     name: package (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
@@ -82,9 +86,12 @@ jobs:
         shell: bash
         run: |
           if [ "${{ matrix.name }}" = linux ]; then
+            # The distribution's version, not pinned for the same reason as below.
             sudo apt-get install -y ffmpeg
           else
             # The runner image's package manager; the version is whatever Chocolatey serves.
+            # The version is not pinned on purpose: ffmpeg is only used by the smoke test, and
+            # testing the latest is closer to what users have.
             choco install ffmpeg --no-progress -y
           fi
           ffmpeg -version | head -1
@@ -117,7 +124,7 @@ jobs:
           if-no-files-found: error
 
   draft:
-    if: github.event.repository.private == false
+    if: github.event.repository.private == false || vars.RELEASE_IN_PRIVATE == 'true'
     needs: [verify, build]
     runs-on: ubuntu-latest
     permissions:
