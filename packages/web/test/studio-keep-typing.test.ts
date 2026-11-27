@@ -5,7 +5,7 @@
  * a field typed in keeps its text and its caret.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keepTyping } from '../src/studio/keep-typing.ts';
+import { keepTyping } from '../src/studio/panel/keep-typing.ts';
 
 class FakeInput {
   type = 'number';

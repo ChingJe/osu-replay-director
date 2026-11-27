@@ -18,13 +18,13 @@ import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
-import { beatmapVideoFile } from '../studio/beatmap-video-import.ts';
-import { PlayScenesCache, loadPlayScenes } from '../studio/play-scenes.ts';
+import { beatmapVideoFile } from '../studio/media/beatmap-video-import.ts';
+import { PlayScenesCache, loadPlayScenes } from '../studio/preview/play-scenes.ts';
 import { exposeScenesHook } from './test-hook.ts';
 import { Studio } from '../studio/studio.ts';
-import type { StudioConfig } from '../studio/studio-config.ts';
+import type { StudioConfig } from '../studio/control/config.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import type { ThumbnailHost } from '../studio/studio-workspaces.ts';
+import type { ThumbnailHost } from '../studio/workspace/workspaces.ts';
 
 /** What the studio is made on: the player screen's parts and the loaded playback. */
 export interface StudioHost {

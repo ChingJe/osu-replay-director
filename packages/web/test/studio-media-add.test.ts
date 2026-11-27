@@ -110,7 +110,7 @@ vi.mock('../src/ui/toast.ts', () => ({
   },
 }));
 
-const { addAndReport } = await import('../src/studio/library-add.ts');
+const { addAndReport } = await import('../src/studio/library/library-add.ts');
 
 function project(media: AssetRef[] = []): StudioProject {
   return {

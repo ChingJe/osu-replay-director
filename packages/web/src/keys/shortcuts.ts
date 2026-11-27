@@ -451,7 +451,7 @@ export function rowLabels(row: ShortcutRow<unknown>): string[] {
 }
 
 /**
- * What a key does in the studio (`studioKey` in `studio/studio-actions.ts` reads the keys). E works in the player at
+ * What a key does in the studio (`studioKey` in `studio/control/actions.ts` reads the keys). E works in the player at
  * any time; the others while the studio is open.
  */
 export type StudioAction =

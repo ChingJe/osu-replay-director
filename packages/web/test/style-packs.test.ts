@@ -27,7 +27,7 @@ import {
   setInstalledPacks,
 } from '../src/render/pack/installed-packs.ts';
 import { optionGroups } from '../src/studio/panel/style-section.ts';
-import { packUse, removalWarning } from '../src/studio/style-packs.ts';
+import { packUse, removalWarning } from '../src/studio/style/style-packs.ts';
 import { rowEnabled } from '../src/ui/options-form.ts';
 import { editContext, newTimeline } from './project-fixtures.ts';
 

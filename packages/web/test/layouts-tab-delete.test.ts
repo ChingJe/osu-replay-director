@@ -9,7 +9,7 @@ import type { StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { LayoutsTab } from '../src/studio/layouts-tab.ts';
+import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 const asks = vi.hoisted(() => ({

@@ -1,7 +1,7 @@
 /**
  * The studio: the player's second state (E, or the "Edit video" button), one screen with the
  * player. Around the picture, which becomes the monitor (the video itself, drawn from its frame
- * plan and played with its mix by the preview: see `studio-preview.ts`), it puts the library
+ * plan and played with its mix by the preview: see `control/preview-control.ts`), it puts the library
  * (layouts, elements, layers) at the left, the inspector at the right and the timeline below; the
  * player's controls stay under the monitor and play the video in video time.
  * It edits the project (`StudioState`): the layout, live on the monitor and in the panels, and
@@ -9,47 +9,47 @@
  * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
  */
 
-import { resumeWhenReady } from './studio-resume.ts';
+import { resumeWhenReady } from './control/resume.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
-import type { StudioLayout } from './studio-layout.ts';
-import type { StudioToolbarParts } from './studio-tools.ts';
-import type { StudioPreview } from './studio-preview.ts';
+import type { StudioLayout } from './workspace/panel-layout.ts';
+import type { StudioToolbarParts } from './transport/tools.ts';
+import type { StudioPreview } from './control/preview-control.ts';
 import { refreshAssets } from '../assets/asset-catalogue.ts';
-import type { IoControls } from './io-controls.ts';
+import type { IoControls } from './transport/io-controls.ts';
 import { setStudioOpen } from '../audio/volume-sync.ts';
-import { type ListenControl, listenGain } from './listen-control.ts';
+import { type ListenControl, listenGain } from './transport/listen-control.ts';
 import type { SaveStatusChip } from './versions/save-status.ts';
 import { askRename, askSaveAs } from './versions/version-actions.ts';
 import type { VersionMenu } from './versions/version-menu.ts';
-import type { Inspector } from './inspector.ts';
-import type { StudioPlayhead } from './studio-playhead.ts';
-import { runStudioAction } from './studio-actions.ts';
-import type { PlanSource } from './plan-source.ts';
-import { addAndReport } from './library-add.ts';
+import type { Inspector } from './panel/inspector.ts';
+import type { StudioPlayhead } from './control/playhead.ts';
+import { runStudioAction } from './control/actions.ts';
+import type { PlanSource } from './preview/plan-source.ts';
+import { addAndReport } from './library/library-add.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
-import type { LibraryItem } from './library-add.ts';
+import type { LibraryItem } from './library/library-add.ts';
 import type { ItemContext } from './drop/item-drop.ts';
 import type { DropWhere } from './drop/file-drops.ts';
 import { handleDroppedFiles } from './drop/dropped-files.ts';
 import { closeLibraryCard } from './drop/library-card.ts';
 import type { PendingPlacements } from './drop/pending-placements.ts';
-import type { LibraryPanel } from './library-panel.ts';
+import type { LibraryPanel } from './library/library-panel.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import type { Monitor } from './monitor/monitor.ts';
 import type { MonitorHeader } from './monitor/monitor-header.ts';
 import type { MonitorZoom } from './monitor/monitor-zoom.ts';
 import type { MonitorNudge } from './monitor/monitor-nudge.ts';
-import type { StudioKeys } from './studio-keys.ts';
+import type { StudioKeys } from './control/keys.ts';
 import type { StudioChange, StudioState } from '../project/studio-state.ts';
-import type { StudioWorkspaces } from './studio-workspaces.ts';
+import type { StudioWorkspaces } from './workspace/workspaces.ts';
 import { buildStudio } from './build-studio.ts';
 import { sameVideo } from '../playback/video-look.ts';
 import type { ProjectVideo, VideoTiming } from '../playback/video-look.ts';
-import type { StudioConfig } from './studio-config.ts';
+import type { StudioConfig } from './control/config.ts';
 import type { Mixer } from './mixer/mixer-panel.ts';
 import type { StudioTimeline } from './timeline/timeline.ts';
 import { sceneName } from './timeline/labels.ts';

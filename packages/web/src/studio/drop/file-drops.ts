@@ -15,7 +15,7 @@ import type { LayoutRect } from '@ord/core';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
 import { plural } from '../../text-format.ts';
-import type { LibraryItem } from '../library-add.ts';
+import type { LibraryItem } from '../library/library-add.ts';
 import type { DropSite } from '../timeline/drop-site.ts';
 import { droppedBox, LANDSCAPE } from './drop-box.ts';
 import { carriesFiles, draggedKinds, onlySounds } from './drop-kinds.ts';

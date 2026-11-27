@@ -41,7 +41,7 @@ vi.mock('../src/assets/media-shape.ts', () => ({
       : { width: 800, height: 600, durationMs: null, soundTracks: 0 },
 }));
 
-const { placeFiles } = await import('../src/studio/place-file.ts');
+const { placeFiles } = await import('../src/studio/library/place-file.ts');
 const { placeholderBlocks } = await import('../src/studio/drop/drop-placeholders.ts');
 const { PendingPlacements, pendingBlockViews, progressText } =
   await import('../src/studio/drop/pending-placements.ts');

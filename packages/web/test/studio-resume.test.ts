@@ -1,6 +1,6 @@
 /** The studio puts the playhead back where it was, unless the user moved it first. */
 import { describe, expect, it } from 'vitest';
-import { resumeWhenReady } from '../src/studio/studio-resume.ts';
+import { resumeWhenReady } from '../src/studio/control/resume.ts';
 
 function setUp() {
   const calls: string[] = [];

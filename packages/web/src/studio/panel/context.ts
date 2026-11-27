@@ -9,7 +9,7 @@ import type { PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import type { StyleFolds } from '../style-fold.ts';
+import type { StyleFolds } from '../style/style-fold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 
 export interface PanelContext {

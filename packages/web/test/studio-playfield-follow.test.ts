@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { LayoutRect } from '@ord/core';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { clipLooks, projectVideoLook } from '../src/playback/video-look.ts';
-import { PlanSource } from '../src/studio/plan-source.ts';
+import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 

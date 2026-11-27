@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { matchTimelineKey, setTimelineKeymap, shortcutKeyRefusal } from '../src/keys/shortcuts.ts';
-import { runStudioAction } from '../src/studio/studio-actions.ts';
+import { runStudioAction } from '../src/studio/control/actions.ts';
 import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { editContext, newState, newTimeline, FACTS } from './project-fixtures.ts';
 import { applyEdit } from '@ord/core/edit';

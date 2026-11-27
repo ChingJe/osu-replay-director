@@ -4,7 +4,7 @@
    what is selected (theme C adds frame corners). */
 
 .playback[data-studio] {
-  /* The panels' sizes are the defaults until the user drags a border (studio-layout.ts). */
+  /* The panels' sizes are the defaults until the user drags a border (workspace/panel-layout.ts). */
   grid-template-columns: var(--studio-lib-w, 248px) minmax(0, 1fr) var(--studio-insp-w, 300px);
   grid-template-rows: auto auto minmax(0, 1fr) auto var(--studio-tl-h, minmax(180px, 34%));
   grid-template-areas:

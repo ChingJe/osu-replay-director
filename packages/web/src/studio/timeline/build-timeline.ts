@@ -19,7 +19,7 @@ import { ScrollerWidth } from './scroller-width.ts';
 import { AudioController } from './audio-controller.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import { clipFile } from '../media/media-status.ts';
-import { prepareOffer } from '../video-sound.ts';
+import { prepareOffer } from '../media/video-sound.ts';
 import { attachTransitionDrop } from './transition-drop.ts';
 import { KeyController } from './key-controller.ts';
 import { Renaming } from './renaming.ts';

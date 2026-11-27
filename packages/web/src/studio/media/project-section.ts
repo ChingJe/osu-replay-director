@@ -21,10 +21,10 @@ import { el } from '../../dom.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
-import type { BeatmapVideoFile } from '../beatmap-video-import.ts';
-import type { BinState } from '../bin.ts';
-import { bin } from '../bin.ts';
-import type { LibraryItem } from '../library-add.ts';
+import type { BeatmapVideoFile } from './beatmap-video-import.ts';
+import type { BinState } from '../library/bin.ts';
+import { bin } from '../library/bin.ts';
+import type { LibraryItem } from '../library/library-add.ts';
 
 /** The tag in the thumbnail of each item. */
 const TAGS: Readonly<Record<ProjectMedia, string>> = {

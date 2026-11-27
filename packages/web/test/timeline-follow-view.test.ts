@@ -4,7 +4,7 @@
  * lane is a jump that resumes it, and the moves of a drag after it never scroll.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StudioPlayhead } from '../src/studio/studio-playhead.ts';
+import { StudioPlayhead } from '../src/studio/control/playhead.ts';
 import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { PlayheadView } from '../src/studio/timeline/playhead-view.ts';
 import type { Reveal } from '../src/studio/timeline/follow.ts';

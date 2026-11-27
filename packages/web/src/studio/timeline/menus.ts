@@ -6,7 +6,7 @@
 import { clickedClips, clipPlaces, isWholeLink, linkOf } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { addVideoSound, soundOffer } from '../video-sound.ts';
+import { addVideoSound, soundOffer } from '../media/video-sound.ts';
 import { openSpeedDialog, speedBlock } from './speed-dialog.ts';
 import {
   deleteSelection,

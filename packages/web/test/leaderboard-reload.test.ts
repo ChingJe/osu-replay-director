@@ -15,7 +15,7 @@ import {
   leaderboardQueryKey,
 } from '../src/playback/leaderboard-reload.ts';
 import { readLeaderboardQuery } from '../src/playback/widget-sources.ts';
-import { LeaderboardFollow } from '../src/studio/leaderboard-follow.ts';
+import { LeaderboardFollow } from '../src/studio/control/leaderboard-follow.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const global = (order: 'score' | 'pp' = 'score'): LeaderboardQuery => ({

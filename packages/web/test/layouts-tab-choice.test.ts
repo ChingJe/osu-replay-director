@@ -9,7 +9,7 @@ import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../src/prefs/prefs-store.ts';
-import { LayoutsTab } from '../src/studio/layouts-tab.ts';
+import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 // The dialog that asks which tracks to save needs a page: the whole of the look is chosen here.

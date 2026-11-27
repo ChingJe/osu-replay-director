@@ -11,7 +11,7 @@ import { leaderboardDataFollows } from '../../playback/widget-sources.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import type { StyleFolds } from '../style-fold.ts';
+import type { StyleFolds } from '../style/style-fold.ts';
 import { commonLook } from './common-look.ts';
 import { lookEdits } from './look-edits.ts';
 import { leaderboardDataRows } from './leaderboard-data.ts';

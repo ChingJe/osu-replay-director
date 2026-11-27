@@ -10,8 +10,8 @@ import type { PlayData } from '../playback/load.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { ToastKind } from '../messages.ts';
-import { addBeatmapVideo, describeAdded } from '../studio/beatmap-video.ts';
-import { beatmapVideoFile } from '../studio/beatmap-video-import.ts';
+import { addBeatmapVideo, describeAdded } from '../studio/media/beatmap-video.ts';
+import { beatmapVideoFile } from '../studio/media/beatmap-video-import.ts';
 import { projectMediaParams } from '../studio/media/project-media-params.ts';
 
 export interface NewProjectVideo {

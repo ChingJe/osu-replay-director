@@ -5,13 +5,13 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { SceneData } from '@ord/core';
-import type { PlayScenes } from '../src/studio/play-scenes.ts';
+import type { PlayScenes } from '../src/studio/preview/play-scenes.ts';
 
 vi.mock('../src/ipc.ts', () => ({ call: vi.fn() }));
 vi.mock('../src/scenes/build-scene-data.ts', () => ({ buildSceneData: vi.fn() }));
 vi.mock('../src/scenes/scene-sources.ts', () => ({ loadSceneOnline: vi.fn() }));
 
-const { PlayScenesCache, loadPlayScenes } = await import('../src/studio/play-scenes.ts');
+const { PlayScenesCache, loadPlayScenes } = await import('../src/studio/preview/play-scenes.ts');
 
 /** A promise settled from outside. */
 function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {

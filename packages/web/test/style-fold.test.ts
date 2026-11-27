@@ -5,7 +5,7 @@ import {
   packsOpenByDefault,
   pickerView,
   styleFoldKey,
-} from '../src/studio/style-fold.ts';
+} from '../src/studio/style/style-fold.ts';
 
 const builtin = ['skin', 'plain'];
 const packs = ['a', 'b', 'c', 'd'];

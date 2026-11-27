@@ -18,7 +18,8 @@ vi.mock('../src/assets/media-shape.ts', () => ({
 }));
 
 const { rememberAsset } = await import('../src/assets/asset-catalogue.ts');
-const { addVideoSound, prepareOffer, soundOffer } = await import('../src/studio/video-sound.ts');
+const { addVideoSound, prepareOffer, soundOffer } =
+  await import('../src/studio/media/video-sound.ts');
 
 const VIDEO = 'a'.repeat(64);
 

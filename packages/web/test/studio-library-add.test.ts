@@ -27,7 +27,8 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
   mediaLengths: () => new Map(),
 }));
 
-const { addAndReport, isBeingAdded, planElement } = await import('../src/studio/library-add.ts');
+const { addAndReport, isBeingAdded, planElement } =
+  await import('../src/studio/library/library-add.ts');
 
 function project(): StudioProject {
   return {

@@ -21,7 +21,7 @@ import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
-import { toastIfCutShort } from '../cut-short.ts';
+import { toastIfCutShort } from './cut-short.ts';
 import { clipName } from './labels.ts';
 
 /** `1:05.250`: a length as the dialog's field shows it. */

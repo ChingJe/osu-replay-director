@@ -1,6 +1,6 @@
 /** The range a loop plays: the In and Out marks, held within the time line. */
 import { describe, expect, it } from 'vitest';
-import { loopWithin } from '../src/studio/studio-preview.ts';
+import { loopWithin } from '../src/studio/control/preview-control.ts';
 
 describe('the range of a loop', () => {
   it('is the whole time line without marks and the marks within it', () => {

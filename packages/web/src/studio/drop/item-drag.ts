@@ -6,8 +6,8 @@
  * kept with it.
  */
 
-import type { LibraryItem } from '../library-add.ts';
-import type { LookedFiles } from '../place-file.ts';
+import type { LibraryItem } from '../library/library-add.ts';
+import type { LookedFiles } from '../library/place-file.ts';
 
 /**
  * The start of the type the data of an item's drag carries, so that a drag of an item is told from

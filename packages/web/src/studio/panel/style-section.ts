@@ -27,9 +27,9 @@ import { showToast } from '../../ui/toast.ts';
 import { optionRows } from '../../ui/options-form.ts';
 import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
-import type { StyleFolds } from '../style-fold.ts';
-import { importStylePack, removeStylePack } from '../style-packs.ts';
+import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style/style-fold.ts';
+import type { StyleFolds } from '../style/style-fold.ts';
+import { importStylePack, removeStylePack } from '../style/style-packs.ts';
 import { actions, button, problem, section, withFocusTip, withTip } from './parts.ts';
 
 /** What a style section is made from and what it tells the caller. */

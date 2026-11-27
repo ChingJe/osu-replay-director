@@ -11,8 +11,8 @@ import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const NOTE = 'That track is locked; the clip was added over the play';
 
-vi.mock('../src/studio/library-add.ts', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../src/studio/library-add.ts')>();
+vi.mock('../src/studio/library/library-add.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../src/studio/library/library-add.ts')>();
   return {
     ...original,
     planElement: (...args: Parameters<typeof original.planElement>) => {

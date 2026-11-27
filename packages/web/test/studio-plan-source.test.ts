@@ -1,7 +1,7 @@
 /** The frame plan of the studio is made once for the same project and time, and a failure is said once. */
 import type { LayoutRect } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PlanSource } from '../src/studio/plan-source.ts';
+import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 

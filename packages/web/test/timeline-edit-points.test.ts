@@ -7,7 +7,7 @@ import { clipEnd, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { matchTimelineKey, setTimelineKeymap } from '../src/keys/shortcuts.ts';
 import { KEYMAP_PRESETS } from '../src/keys/timeline-keys.ts';
-import { runStudioAction } from '../src/studio/studio-actions.ts';
+import { runStudioAction } from '../src/studio/control/actions.ts';
 import {
   editPoints,
   neighbourEditPoint,

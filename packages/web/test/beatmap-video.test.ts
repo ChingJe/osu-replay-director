@@ -10,7 +10,7 @@ import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@or
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import type { PlaceOptions } from '../src/studio/beatmap-video.ts';
+import type { PlaceOptions } from '../src/studio/media/beatmap-video.ts';
 import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 const VIDEO = 'd'.repeat(64);
@@ -56,8 +56,8 @@ vi.mock('../src/assets/media-shape.ts', () => ({
   },
 }));
 
-const { beatmapVideoFile } = await import('../src/studio/beatmap-video-import.ts');
-const { addBeatmapVideo, placeBeatmapVideo } = await import('../src/studio/beatmap-video.ts');
+const { beatmapVideoFile } = await import('../src/studio/media/beatmap-video-import.ts');
+const { addBeatmapVideo, placeBeatmapVideo } = await import('../src/studio/media/beatmap-video.ts');
 const { addBeatmapVideoToNewProject } = await import('../src/play/new-project-video.ts');
 
 const PARAMS = {

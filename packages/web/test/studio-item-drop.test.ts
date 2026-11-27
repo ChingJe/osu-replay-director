@@ -38,7 +38,7 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
     ),
   mediaLengths: () => new Map([[SOUND, 2000]]),
 }));
-vi.mock('../src/studio/place-notice.ts', () => ({ showPlacedNotice: () => {} }));
+vi.mock('../src/studio/library/place-notice.ts', () => ({ showPlacedNotice: () => {} }));
 vi.mock('../src/assets/audio-files.ts', () => ({ audioProblem: async () => null }));
 vi.mock('../src/assets/media-shape.ts', () => ({
   mediaShape: async (sha256: string) =>
@@ -47,11 +47,11 @@ vi.mock('../src/assets/media-shape.ts', () => ({
       : { width: 800, height: 600, durationMs: null, soundTracks: 0 },
 }));
 
-const { addAndReport } = await import('../src/studio/library-add.ts');
-const { lookAtFiles } = await import('../src/studio/place-file.ts');
+const { addAndReport } = await import('../src/studio/library/library-add.ts');
+const { lookAtFiles } = await import('../src/studio/library/place-file.ts');
 const { previewItemOnMonitor, previewItemOnTimeline } =
   await import('../src/studio/drop/item-drop.ts');
-type LibraryItem = import('../src/studio/library-add.ts').LibraryItem;
+type LibraryItem = import('../src/studio/library/library-add.ts').LibraryItem;
 
 function project(): StudioProject {
   return {

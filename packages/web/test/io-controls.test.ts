@@ -1,6 +1,6 @@
 /** The In and Out readout under the monitor: the marks, their length, and "whole video" without marks. */
 import { describe, expect, it } from 'vitest';
-import { markReadout } from '../src/studio/io-controls.ts';
+import { markReadout } from '../src/studio/transport/io-controls.ts';
 
 describe('markReadout', () => {
   it('shows dashes and the whole video when nothing is marked', () => {

@@ -25,7 +25,7 @@ import type { HudState } from '../../render/types.ts';
 import { projectTheme } from '../../playback/video-look.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { ToastKind } from '../../messages.ts';
-import type { PlayScenes } from '../play-scenes.ts';
+import type { PlayScenes } from './play-scenes.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { MeterReading } from './level-bank.ts';
 import type { LoudnessStatus } from './loudness-status.ts';

@@ -27,7 +27,7 @@ import {
   replaceSoundFile,
   replacementTypes,
 } from '../../assets/replace-file.ts';
-import { cardClipKind, sceneRows } from '../scene-inspector.ts';
+import { cardClipKind, sceneRows } from './scene-inspector.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/studio-layout-prefs.ts';
-import { PANEL_MIN, borderLimits, shareOfSize, sizeOfShare } from '../src/studio/layout-limits.ts';
+import {
+  PANEL_MIN,
+  borderLimits,
+  shareOfSize,
+  sizeOfShare,
+} from '../src/studio/workspace/panel-layout-limits.ts';
 import { hideUntilFits } from '../src/studio/timeline/toolbar-fit.ts';
 
 const FULL = { width: 1920, height: 1080 };

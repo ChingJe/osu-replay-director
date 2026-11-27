@@ -15,7 +15,7 @@ import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { styleRows } from './element-rows.ts';
 import { transformHeading } from './transform-rows.ts';
-import { cardStyleRows } from '../scene-inspector.ts';
+import { cardStyleRows } from './scene-inspector.ts';
 import { actions, button, head, infoRow, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */

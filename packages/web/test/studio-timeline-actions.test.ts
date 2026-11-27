@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { framePlanAt, linkOf } from '@ord/core/edit';
-import { frameCard, frameName, playTimeOf } from '../src/studio/frame-name.ts';
+import { frameCard, frameName, playTimeOf } from '../src/studio/monitor/frame-name.ts';
 import {
   deleteSelection,
   groupSelection,

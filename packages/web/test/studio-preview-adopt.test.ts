@@ -1,8 +1,8 @@
 /** The studio's preview, when it is made: it takes the player's commands and hands the playhead the player's time. */
 import { describe, expect, it, vi } from 'vitest';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
-import { StudioPreview } from '../src/studio/studio-preview.ts';
-import type { PreviewOwner } from '../src/studio/studio-preview.ts';
+import { StudioPreview } from '../src/studio/control/preview-control.ts';
+import type { PreviewOwner } from '../src/studio/control/preview-control.ts';
 
 const made: { config: PreviewHostConfig; ready: boolean }[] = [];
 

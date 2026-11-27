@@ -12,7 +12,7 @@ import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
-import { toastCutShort, toastIfCutShort } from '../cut-short.ts';
+import { toastCutShort, toastIfCutShort } from '../timeline/cut-short.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';

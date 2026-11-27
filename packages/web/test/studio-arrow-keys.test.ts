@@ -5,8 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setTimelineKeymap } from '../src/keys/shortcuts.ts';
-import { StudioKeys } from '../src/studio/studio-keys.ts';
-import type { StudioKeysHost } from '../src/studio/studio-keys.ts';
+import { StudioKeys } from '../src/studio/control/keys.ts';
+import type { StudioKeysHost } from '../src/studio/control/keys.ts';
 
 beforeEach(() => {
   vi.stubGlobal('document', { querySelector: () => null, activeElement: null });

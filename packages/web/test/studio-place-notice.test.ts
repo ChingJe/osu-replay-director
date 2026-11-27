@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlaceNotes } from '@ord/core/edit';
-import { placedMessage } from '../src/studio/place-notice.ts';
+import { placedMessage } from '../src/studio/library/place-notice.ts';
 
 const PLAIN: PlaceNotes = {
   where: ['V5 (new track)'],
