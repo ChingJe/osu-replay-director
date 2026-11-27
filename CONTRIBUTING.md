@@ -54,5 +54,10 @@ made.
 
 Pull requests are squash-merged, so the title and description become the commit message.
 
+AI-assisted contributions are welcome. Whatever tools you use, you are
+responsible for what you submit: make sure it does what the pull request
+says, that `npm run check` passes, and that you can answer questions
+about the change.
+
 By contributing you agree that your contribution is released under the [MIT License](LICENSE) of
 the project.
