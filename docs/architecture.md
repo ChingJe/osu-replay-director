@@ -6,6 +6,9 @@ rules, so a change that breaks one fails; the checks are listed in the
 
 ## Packages
 
+"ord" stands for osu-replay-director: it is the prefix of the `@ord/*` packages, the `ord://`
+address scheme, `.ordproject` files, `OrdError` and the `ORD_*` environment variables.
+
 Packages may depend on each other only in this direction:
 
 - `server` uses `core`.
@@ -63,6 +66,26 @@ composes the model, the importer and the installations; and on top the services 
 The modules at the top of `packages/server/src` (`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...)
 import no folder. `app-services.ts` and `index.ts` bring them together.
 
+## Inside `desktop`
+
+`desktop` is the Electron shell, and the only package that imports `electron`. It holds no
+application logic: the services (library, helper, pp, osu! API, export queue) are built by the
+server's `createAppServices`, and `main.ts` wires them to Electron.
+
+- The main process (`main.ts`) creates the windows, registers the `ord://` protocol
+  (`protocol.ts`) and answers the renderer's `window.ord.invoke` calls. `preload.ts` runs in the
+  sandboxed preload context and exposes `window.ord`.
+- A call goes through `dispatcher.ts`, which refuses a channel that is not in the contract
+  (`core/src/api*.ts`) and any request that does not have exactly the expected shape. The shapes
+  are the `validate-*.ts` files, one per group of channels, built from the small checks in
+  `request-shapes.ts`. Only then does `handlers.ts` (with the `*-handlers.ts` files for the larger
+  groups) run, with everything it needs from Electron or the library passed in through a context,
+  so that it can be tested without either.
+- There are two kinds of window. The main window loads the interface (`index.html`). The render
+  window (`render-window.ts`) is hidden, loads the export page without any interface and renders
+  exports; the command line (`cli.ts`) uses it to export with no window shown. `window-access.ts`
+  says which channels each window may call, so the hidden one can call only what exports need.
+
 ## Inside `web`
 
 Inside `web` the folders are layered too, lowest first, and a folder may import only the ones before
@@ -84,6 +107,28 @@ build checks the rest: it fails when the export page bundles any module of the i
 `layout-presets-ui/` or `help/`), however indirectly. Type-only imports, which leave nothing in the
 build, are fine there.
 
+## Support folders
+
+These hold no product code, and no package imports them.
+
+- `test-support/` holds what the tests of more than one package share: builders of beatmap, replay
+  and archive files, fake services, readers of the local real-data folder and the setup of Vitest
+  and of the end-to-end runs. It may import any package. A helper that only one package's tests
+  use belongs in that package's `test/` folder instead. Its type checking belongs to the root
+  `tsconfig.json` (see [development.md](development.md#type-checking)).
+- `e2e/` holds the Playwright tests that drive the built Electron app, and the helpers only they
+  use. A test goes through the app's windows and `window.ord`, not through the packages' internals,
+  except to build input data or to read an expected value.
+- `scripts/` holds development and release tooling. Scripts are Node (`.mjs`), not shell, and build
+  paths with `path`, so that they run on Windows and Linux. They may import a package's source for
+  a constant or a helper, but nothing in `packages/` imports a script.
+
+Tests may import a package's source files by relative path (for example `web`'s tests use some
+`core` internals that its entry does not export, to build fixtures). A package's entry point
+exports what the other packages' production code uses; an export that only other packages' tests
+use is tagged `@internal`, which knip's production check accepts. Production code never imports
+from `test-support`, `e2e` or `scripts`.
+
 ## Lint configuration
 
 `biome.jsonc` explains these layers in its comments. An override's `noRestrictedImports` replaces
@@ -91,5 +136,4 @@ the options of any earlier override that matches the same file instead of adding
 of these folder rules repeats the list of packages its package must not import.
 
 A file that has to stay over the size limit for now is listed in `file-size.config.json` with the
-reason. An export of a package's entry point that only other packages' tests use is tagged
-`@internal`, which knip's production check accepts.
+reason.
