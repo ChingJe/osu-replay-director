@@ -21,7 +21,7 @@ import { formRow } from '../ui/options-form.ts';
 import { choice, hint, number, section, toggle } from './property-controls.ts';
 import { badgeColours } from './render-shapes.ts';
 import { fillText } from './render.ts';
-import { colourOf } from './paint.ts';
+import { hexColourOf } from './paint.ts';
 
 import { FONTS, colourRow, editor, fillRows, numberSlider } from './property-editor.ts';
 import type { Editor, ElementAction, PropertiesConfig } from './property-editor.ts';
@@ -31,8 +31,8 @@ import { textSections } from './properties-text.ts';
 function statusSample(element: BadgeElement, text: string, accent: string): HTMLElement {
   const [from, , ink] = badgeColours({ ...element, byStatus: true }, text);
   const sample = el('span', { class: 'thumb-status-sample', text: text === '' ? '—' : text });
-  sample.style.background = colourOf(from!, accent);
-  sample.style.color = colourOf(ink!, accent);
+  sample.style.background = hexColourOf(from!, accent);
+  sample.style.color = hexColourOf(ink!, accent);
   return sample;
 }
 

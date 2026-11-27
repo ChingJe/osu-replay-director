@@ -12,6 +12,7 @@
 import { ENDS, EVENTS } from '../catalogue.ts';
 import { EASING_CALLS, EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
 import type { Expr } from '../expression.ts';
+import { finite } from '../finite-number.ts';
 import { BACK_CURVES, cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { fixed, pad, thousands } from './format.ts';
@@ -86,10 +87,6 @@ const TEXT_FUNCTIONS: Readonly<Record<string, (args: readonly Value[]) => Value>
     thousands: (a: readonly Value[]) => thousands(a[0] as number, a[1] as string | undefined),
   }),
 );
-
-function finite(value: number): number | null {
-  return Number.isFinite(value) ? value : null;
-}
 
 /** An evaluator that always gives `value`. */
 function constant(value: Value): Evaluator {

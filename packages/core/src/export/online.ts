@@ -130,7 +130,7 @@ function checkSummary(fields: Record<string, unknown>, path: string): number {
 }
 
 /** A picture's address of the website's image hosts; the caller says which kind it is. */
-function pictureUrl(
+function requirePictureUrl(
   value: unknown,
   path: string,
   kind: 'cover' | 'badge' | 'beatmapCover',
@@ -204,7 +204,7 @@ function checkScore(value: unknown, path: string): number {
     text(beatmap.title, `${path}.beatmap.title`, MAX_TEXT, 0);
     text(beatmap.version, `${path}.beatmap.version`, MAX_TEXT, 0);
     nullable(beatmap.coverUrl, (url) =>
-      pictureUrl(url, `${path}.beatmap.coverUrl`, 'beatmapCover'),
+      requirePictureUrl(url, `${path}.beatmap.coverUrl`, 'beatmapCover'),
     );
   }
   checkMods(fields.mods, `${path}.mods`);
@@ -256,10 +256,10 @@ function checkUser(value: unknown, path: string): number {
   ).entries()) {
     const at = `${path}.badgeList[${index}]`;
     const entry = object(badge, at, ['imageUrl', 'description']);
-    pictureUrl(entry.imageUrl, `${at}.imageUrl`, 'badge');
+    requirePictureUrl(entry.imageUrl, `${at}.imageUrl`, 'badge');
     text(entry.description, `${at}.description`, MAX_TEXT, 0);
   }
-  nullable(fields.coverUrl, (url) => pictureUrl(url, `${path}.coverUrl`, 'cover'));
+  nullable(fields.coverUrl, (url) => requirePictureUrl(url, `${path}.coverUrl`, 'cover'));
   nullable(fields.countryName, (name) => text(name, `${path}.countryName`, MAX_NAME, 0));
   const months = list(fields.monthlyPlayCounts, `${path}.monthlyPlayCounts`, 1200);
   for (const [index, month] of months.entries()) {

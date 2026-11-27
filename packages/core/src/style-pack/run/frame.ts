@@ -30,7 +30,7 @@ import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';
 import {
-  colourOf,
+  colourOrNull,
   hasNull,
   keyword,
   number,
@@ -256,7 +256,7 @@ class FrameBuilder {
           type: 'image',
           src,
           fit: keyword<ImageFit>(values.get('fit'), FITS, 'fill'),
-          tint: colourOf(values.get('tint')),
+          tint: colourOrNull(values.get('tint')),
           radius: radiiOf(values.get('radius'), width, height),
           stroke: strokeOf(values.get('stroke')),
         };

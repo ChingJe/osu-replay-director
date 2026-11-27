@@ -9,7 +9,7 @@ import type { TextStyleFontWeight } from 'pixi.js';
 import { sceneText } from '@ord/core';
 import type { ComponentTheme, SceneData } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
-import { colourOf, widgetColours } from '../render/hud/widget.ts';
+import { pixiColourOf, widgetColours } from '../render/hud/widget.ts';
 
 /** What the stamp takes from a component theme. */
 export interface StampPalette {
@@ -31,7 +31,7 @@ function fontList(id: ComponentTheme['fonts']['body']): string[] {
 export function stampPalette(theme: Readonly<ComponentTheme>): StampPalette {
   return {
     failed: widgetColours(theme).judgement.miss,
-    text: colourOf(theme.colours.text),
+    text: pixiColourOf(theme.colours.text),
     fonts: { display: fontList(theme.fonts.display), body: fontList(theme.fonts.body) },
     textShadow: theme.text.shadow,
   };

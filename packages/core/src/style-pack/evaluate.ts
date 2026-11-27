@@ -7,6 +7,7 @@
 
 import { ExpressionError, parseExpression } from './expression.ts';
 import type { Expr } from './expression.ts';
+import { finite } from './finite-number.ts';
 
 export type ParamValue = number | string | boolean | null;
 
@@ -71,10 +72,6 @@ function binary(
     default:
       return left >= right;
   }
-}
-
-function finite(value: number): number | null {
-  return Number.isFinite(value) ? value : null;
 }
 
 const MATH: Readonly<Record<string, (...numbers: number[]) => number>> = Object.freeze(

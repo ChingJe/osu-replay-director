@@ -6,7 +6,7 @@
 
 import type { TextElement, ThumbnailTextStyle } from '@ord/core';
 import { thumbnailFont } from './fonts.ts';
-import { colourOf, fillPaint, rgba } from './paint.ts';
+import { hexColourOf, fillPaint, rgba } from './paint.ts';
 import type { Box, Canvas2D } from './paint.ts';
 
 /** Lines are this many times the font's size apart. */
@@ -154,7 +154,7 @@ export function drawText(
     each(fill);
   }
   if (style.glow > 0) {
-    context.shadowColor = colourOf(style.glowColour, accent);
+    context.shadowColor = hexColourOf(style.glowColour, accent);
     context.shadowBlur = style.glow * scale;
     context.shadowOffsetX = 0;
     context.shadowOffsetY = 0;
@@ -164,7 +164,7 @@ export function drawText(
   }
   context.shadowColor = 'transparent';
   if (style.outline > 0) {
-    context.strokeStyle = colourOf(style.outlineColour, accent);
+    context.strokeStyle = hexColourOf(style.outlineColour, accent);
     context.lineWidth = style.outline * 2;
     each((line, x, y) => context.strokeText(line, x, y));
   }

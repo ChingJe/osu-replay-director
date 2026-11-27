@@ -39,7 +39,7 @@ export function keyword<T extends string>(raw: Raw, allowed: readonly string[], 
   return typeof raw === 'string' && allowed.includes(raw) ? (raw as T) : fallback;
 }
 
-export function colourOf(raw: Raw): Colour | null {
+export function colourOrNull(raw: Raw): Colour | null {
   return isColour(raw) ? raw : null;
 }
 
@@ -63,7 +63,7 @@ const STROKE_ALIGNS: readonly string[] = ['inside', 'center', 'outside', 'inward
 export function strokeOf(raw: Raw): FrameStroke | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const { width, colour, align } = raw as Record<string, Raw>;
-  const paint = colourOf(colour);
+  const paint = colourOrNull(colour);
   const w = number(width, 0);
   if (paint === null || w <= 0) return null;
   const stroke: Mutable<FrameStroke> = { width: w, colour: paint };
@@ -91,7 +91,7 @@ export function lineStrokeOf(raw: Raw): LineStroke | null {
 export function shadowOf(raw: Raw): FrameShadow | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const { x, y, blur, colour } = raw as Record<string, Raw>;
-  const paint = colourOf(colour);
+  const paint = colourOrNull(colour);
   return paint === null
     ? null
     : {
@@ -106,7 +106,7 @@ export function shadowOf(raw: Raw): FrameShadow | null {
 export function outlineOf(raw: Raw): FrameOutline | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const { width, colour } = raw as Record<string, Raw>;
-  const paint = colourOf(colour);
+  const paint = colourOrNull(colour);
   const w = Math.min(STYLE_PACK_LIMITS.outlineWidth, number(width, 0));
   return paint === null || !(w > 0) ? null : { width: w, colour: paint };
 }
@@ -118,7 +118,7 @@ export function outlineOf(raw: Raw): FrameOutline | null {
 export function glowOf(raw: Raw): FrameGlow | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const { blur, colour, strength } = raw as Record<string, Raw>;
-  const paint = colourOf(colour);
+  const paint = colourOrNull(colour);
   const b = Math.min(STYLE_PACK_LIMITS.glowBlur, number(blur, 0));
   if (paint === null || !(b > 0)) return null;
   const layers = Math.round(number(strength, GLOW_STRENGTHS.default));

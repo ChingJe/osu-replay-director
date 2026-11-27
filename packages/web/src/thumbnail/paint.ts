@@ -14,13 +14,13 @@ export interface Box {
 }
 
 /** `colour` as `#rrggbb`: the accent for `accent`. */
-export function colourOf(colour: ThumbnailColour, accent: string): string {
+export function hexColourOf(colour: ThumbnailColour, accent: string): string {
   return colour === 'accent' ? accent : colour;
 }
 
 /** `#rrggbb` (or the accent) at `alpha`, as a CSS colour. */
 export function rgba(colour: ThumbnailColour, accent: string, alpha: number): string {
-  const value = Number.parseInt(colourOf(colour, accent).slice(1), 16);
+  const value = Number.parseInt(hexColourOf(colour, accent).slice(1), 16);
   return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${alpha})`;
 }
 
@@ -36,7 +36,7 @@ export function fillPaint(
   accent: string,
   start = 0,
 ): string | CanvasGradient {
-  if (fill.kind === 'solid') return colourOf(fill.colour, accent);
+  if (fill.kind === 'solid') return hexColourOf(fill.colour, accent);
   const { x, y, w, h } = box;
   const gradient =
     fill.direction === 'h'
@@ -44,8 +44,8 @@ export function fillPaint(
       : fill.direction === 'd'
         ? context.createLinearGradient(x, y, x + w, y + h)
         : context.createLinearGradient(0, y, 0, y + h);
-  gradient.addColorStop(start, colourOf(fill.from, accent));
-  gradient.addColorStop(1, colourOf(fill.to, accent));
+  gradient.addColorStop(start, hexColourOf(fill.from, accent));
+  gradient.addColorStop(1, hexColourOf(fill.to, accent));
   return gradient;
 }
 

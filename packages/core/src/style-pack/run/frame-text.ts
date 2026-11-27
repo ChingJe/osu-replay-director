@@ -16,7 +16,7 @@ import type {
 import type { CompiledNode, Raw } from './program.ts';
 import { plateOf } from './frame-plate.ts';
 import {
-  colourOf,
+  colourOrNull,
   glowOf,
   keyword,
   number,
@@ -145,7 +145,7 @@ export function textNode(
     ascent: drawn.ascent,
     descent: drawn.descent,
     shrink,
-    tint: colourOf(values.get('tint')),
+    tint: colourOrNull(values.get('tint')),
   };
   if (inherited.italic) frame.italic = true;
   if (both && shrink !== 1) frame.shrinkBoth = true;

@@ -29,7 +29,7 @@ export function hex(value: string, alpha = 1): Colour {
   return { r: n(0), g: n(2), b: n(4), a: a * alpha };
 }
 
-export function withAlpha(colour: Colour, alpha: number): Colour {
+export function fadeColour(colour: Colour, alpha: number): Colour {
   return { ...colour, a: colour.a * alpha };
 }
 

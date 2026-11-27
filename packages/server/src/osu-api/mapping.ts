@@ -115,7 +115,7 @@ function cut(value: string, max: number): string {
  * A picture's address when it is of `kind` on the website's image hosts; null for none or an
  * address elsewhere (never fetched).
  */
-function pictureUrl(value: unknown, kind: WebsitePictureKind): string | null {
+function pictureUrlOrNull(value: unknown, kind: WebsitePictureKind): string | null {
   return typeof value === 'string' && websitePictureKind(value) === kind ? value : null;
 }
 
@@ -125,7 +125,7 @@ function pictureUrl(value: unknown, kind: WebsitePictureKind): string | null {
  */
 function avatarUrl(value: unknown): string | null {
   if (typeof value === 'string' && GUEST_AVATAR.test(value)) return null;
-  return pictureUrl(value, 'avatar');
+  return pictureUrlOrNull(value, 'avatar');
 }
 
 /**
@@ -133,7 +133,7 @@ function avatarUrl(value: unknown): string | null {
  * null when the answer names none.
  */
 function coverUrl(value: unknown): string | null {
-  return isRecord(value) ? pictureUrl(value.url, 'cover') : null;
+  return isRecord(value) ? pictureUrlOrNull(value.url, 'cover') : null;
 }
 
 /** The first {@link MAX_BADGE_LIST} badges of a profile, those whose picture is a website's. */
@@ -144,7 +144,7 @@ function mapBadges(value: unknown): OsuBadge[] {
     if (!isRecord(item)) continue;
     // The 2x picture (172 × 80) when the website has it, else the standard one.
     const imageUrl =
-      pictureUrl(item['image@2x_url'], 'badge') ?? pictureUrl(item.image_url, 'badge');
+      pictureUrlOrNull(item['image@2x_url'], 'badge') ?? pictureUrlOrNull(item.image_url, 'badge');
     if (imageUrl === null) continue;
     badges.push({
       imageUrl,
@@ -163,7 +163,7 @@ function mapScoreBeatmap(beatmap: unknown, set: unknown): OsuScoreBeatmap | unde
   return {
     title: cut(set.title, MAX_KEPT_TEXT),
     version: cut(beatmap.version, MAX_KEPT_TEXT),
-    coverUrl: pictureUrl(covers.card, 'beatmapCover'),
+    coverUrl: pictureUrlOrNull(covers.card, 'beatmapCover'),
   };
 }
 

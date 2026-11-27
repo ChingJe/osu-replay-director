@@ -14,7 +14,7 @@ import type {
   ThumbnailColour,
 } from '@ord/core';
 import { thumbnailFont } from './fonts.ts';
-import { colourOf, fillPaint, roundedBox } from './paint.ts';
+import { hexColourOf, fillPaint, roundedBox } from './paint.ts';
 import type { Box, Canvas2D } from './paint.ts';
 
 /** A decoded picture to draw. */
@@ -34,7 +34,7 @@ export function drawRect(context: Canvas2D, element: Readonly<RectElement>, acce
   roundedBox(context, element, element.radius);
   context.fill();
   if (element.outline > 0) {
-    context.strokeStyle = colourOf(element.outlineColour, accent);
+    context.strokeStyle = hexColourOf(element.outlineColour, accent);
     context.lineWidth = element.outline;
     context.stroke();
   }
@@ -81,7 +81,7 @@ export function drawBadge(
   scale: number,
   withText: boolean,
 ): void {
-  const [from, to, ink] = badgeColours(element, text).map((colour) => colourOf(colour, accent));
+  const [from, to, ink] = badgeColours(element, text).map((colour) => hexColourOf(colour, accent));
   const gradient = context.createLinearGradient(box.x, box.y, box.x + box.w, box.y + box.h);
   gradient.addColorStop(0, from!);
   gradient.addColorStop(1, to!);
@@ -253,7 +253,7 @@ export function drawImage(
   context.restore();
   if (element.border > 0) {
     framePath(context, element);
-    context.strokeStyle = colourOf(element.borderColour, accent);
+    context.strokeStyle = hexColourOf(element.borderColour, accent);
     context.lineWidth = element.border;
     context.stroke();
   }

@@ -32,7 +32,7 @@ export interface WidgetColours {
 }
 
 /** `#rrggbb` as a Pixi colour number. */
-export function colourOf(hex: string): number {
+export function pixiColourOf(hex: string): number {
   return Number.parseInt(hex.slice(1), 16);
 }
 
@@ -40,12 +40,12 @@ export function colourOf(hex: string): number {
 export function widgetColours(theme: Readonly<ComponentTheme>): WidgetColours {
   const { judgement } = theme.colours;
   return {
-    accent: colourOf(theme.accent),
+    accent: pixiColourOf(theme.accent),
     judgement: {
-      300: colourOf(judgement.great),
-      100: colourOf(judgement.ok),
-      50: colourOf(judgement.meh),
-      miss: colourOf(judgement.miss),
+      300: pixiColourOf(judgement.great),
+      100: pixiColourOf(judgement.ok),
+      50: pixiColourOf(judgement.meh),
+      miss: pixiColourOf(judgement.miss),
     },
   };
 }
