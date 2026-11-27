@@ -508,7 +508,8 @@ export class PreviewStream {
         return;
       }
     }
-    // Every layer has begun (none can have, with this many): the one that ends first goes on.
+    // All have begun: only 32 splices each clamped to one frame past the read position get here.
+    // The oldest is dropped without dividing its weight out, so the sound can only get quieter.
     this.layers.remove(0);
   }
 
@@ -523,8 +524,9 @@ export class PreviewStream {
     }
   }
 
-  /** Whether the ring's sound in `[start, end)` is all of the project `mix`. */
+  /** Whether the ring's sound in `[start, end)` is all of the project `mix`, with no pending crossing on it. */
   private ownedBy(start: number, end: number, mix: number): boolean {
+    if (this.layers.overlaps(start, end)) return false;
     let i = this.owners.length - 1;
     while (i >= 0 && this.owners[i]!.stream > start) i--;
     if (i < 0 || this.owners[i]!.mix !== mix) return false;
@@ -534,26 +536,14 @@ export class PreviewStream {
     return true;
   }
 
-  /** Whether a pending crossing holds any frame of `[start, end)`. */
-  private layerOverlaps(start: number, end: number): boolean {
-    for (let i = 0; i < this.layers.count; i++) {
-      const layer = this.layers.get(i);
-      if (layer.start < end && start < layer.start + layer.length) return true;
-    }
-    return false;
-  }
-
   /**
    * Writes the frames of a crossing. The old sound, in the ring, is weighted down in place; the
    * new sound goes to a layer of its own, weighted up, when it is of another project than the old
-   * (so that each is played at its own gain), and straight into the ring when it is the same and no
-   * pending crossing holds those frames. Taking back an earlier crossing divides its weight out
-   * of the ring and the layers before it, so everything it divides must have been multiplied by it:
-   * sound that goes straight into the ring over a pending crossing would come back too loud.
-   * A crossing that is still going on (an earlier edit's) is weighted down as well, so the new
-   * crossing goes out of what was playing, each part at its own gain. With no room for one more
-   * layer, the oldest crossing that has not begun is taken back: that edit's sound then cuts in
-   * with no crossing, rather than being played at a gain that was made up.
+   * (each is played at its own gain) or a pending crossing holds those frames (taking that back
+   * divides its weight out of the ring), and straight into the ring otherwise. A crossing that is
+   * still going on is weighted down as well. With no room for one more layer, the oldest crossing
+   * that has not begun is taken back: that edit's sound then cuts in with no crossing, rather than
+   * being played at a gain that was made up.
    */
   private writeCrossing(
     chunk: Chunk,
@@ -572,11 +562,7 @@ export class PreviewStream {
       }
     }
     let layer: Layer | null = null;
-    const end = cross.start + cross.length;
-    if (
-      cross.length > 0 &&
-      (!this.ownedBy(cross.start, end, chunk.mix) || this.layerOverlaps(cross.start, end))
-    ) {
+    if (cross.length > 0 && !this.ownedBy(cross.start, cross.start + cross.length, chunk.mix)) {
       if (this.layers.count >= CrossingLayers.MAX) this.takeBackOldest();
       layer = this.layers.add(cross.start, cross.length, chunk.mix, cross.power);
     }

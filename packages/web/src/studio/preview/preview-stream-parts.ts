@@ -118,6 +118,15 @@ export class CrossingLayers {
     return layer;
   }
 
+  /** Whether any layer holds a frame of `[start, end)`. */
+  overlaps(start: number, end: number): boolean {
+    for (let i = 0; i < this.count; i++) {
+      const layer = this.pool[i]!;
+      if (layer.start < end && start < layer.start + layer.length) return true;
+    }
+    return false;
+  }
+
   remove(i: number): void {
     const gone = this.pool[i]!;
     for (let j = i; j < this.count - 1; j++) this.pool[j] = this.pool[j + 1]!;
