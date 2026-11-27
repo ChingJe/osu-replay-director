@@ -209,11 +209,12 @@ function play(
       stream.setNormalization(step.gain, true, step.mix, step.measured ?? true);
     } else {
       const rms = 0.1 / gains[step.mix]!;
+      seed += 2;
       stream.push({
         gen: 1,
         mix: step.mix,
         video: step.video,
-        left: noise(PREVIEW_RATE, rms, (seed += 2)),
+        left: noise(PREVIEW_RATE, rms, seed),
         right: noise(PREVIEW_RATE, rms, seed + 1),
         mode: step.push,
       });
