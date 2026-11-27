@@ -14,11 +14,11 @@ describe('leaderboardDataFollows', () => {
     const first = elementClipsOf(timeline).find((clip) => clip.type === 'leaderboard')!;
     const second: ElementClip = {
       ...structuredClone(first),
-      id: 'lb-2',
+      id: 'board-2',
       start: first.start + 5000,
     };
     timeline.video.push({
-      id: 'lb-2',
+      id: 'board-2',
       name: '',
       group: null,
       locked: false,
@@ -28,10 +28,10 @@ describe('leaderboardDataFollows', () => {
       transitions: [],
     } as unknown as (typeof timeline.video)[number]);
     expect(leaderboardDataFollows(timeline, first.id)).toBe(true);
-    expect(leaderboardDataFollows(timeline, 'lb-2')).toBe(false);
+    expect(leaderboardDataFollows(timeline, 'board-2')).toBe(false);
     // With the first one turned off, the second is the one.
     (first as { disabled: boolean }).disabled = true;
-    expect(leaderboardDataFollows(timeline, 'lb-2')).toBe(true);
+    expect(leaderboardDataFollows(timeline, 'board-2')).toBe(true);
     expect(leaderboardDataFollows(timeline, first.id)).toBe(false);
   });
 });
