@@ -16,7 +16,6 @@
  */
 
 import { avcLengthSize } from './h264.ts';
-import type { VideoTrack } from './video-info.ts';
 
 /** NAL unit type of a sequence parameter set. */
 const SPS_NAL = 7;
