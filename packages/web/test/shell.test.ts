@@ -11,7 +11,7 @@ import { DEFAULT_PERFORMANCE_PREFS } from '../src/prefs/performance-prefs.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/prefs/appearance-prefs.ts';
-import { formatLength, pickSkin } from '../src/shell/library-model.ts';
+import { formatLength, pickSkin } from '../src/shell/screen/library-model.ts';
 import { baseName, describeError, importSummary } from '../src/messages.ts';
 
 function _difficulty(overrides: Partial<DifficultyInfo>): DifficultyInfo {

@@ -2,7 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectMeta, ProjectSummary } from '@ord/core';
 import type { IndexedDifficulty, IndexedReplay, IndexedSet } from '../src/library/library-index.ts';
-import { groupProjects, matchingProjects, playOfProject } from '../src/shell/projects-model.ts';
+import {
+  groupProjects,
+  matchingProjects,
+  playOfProject,
+} from '../src/shell/projects/projects-model.ts';
 import { projectPlay } from '../src/project/project.ts';
 
 const HASH = 'ab'.repeat(16);

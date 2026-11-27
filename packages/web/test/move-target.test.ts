@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { goesInside } from '../src/shell/move-target.ts';
+import { goesInside } from '../src/shell/screen/move-target.ts';
 
 describe('where the move dialog says the library goes', () => {
   it('tells the new folder inside the picked one, however the picked path is written', () => {

@@ -8,7 +8,7 @@ import {
   moddedSettings,
   toggleAutoMod,
   withAutoSpeed,
-} from '../src/shell/difficulty-stats.ts';
+} from '../src/shell/detail/difficulty-stats.ts';
 
 /** 4 circles and a slider; 120 BPM until 10 s, then 200 BPM for 2 s. */
 const BEATMAP = parseBeatmap(

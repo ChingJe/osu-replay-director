@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectSummary } from '@ord/core';
 import type { IndexedDifficulty, IndexedReplay, IndexedSet } from '../src/library/library-index.ts';
-import { previewDifficulty, previewOf } from '../src/shell/preview-target.ts';
-import type { Selected } from '../src/shell/preview-target.ts';
+import { previewDifficulty, previewOf } from '../src/shell/detail/preview-target.ts';
+import type { Selected } from '../src/shell/detail/preview-target.ts';
 import { projectPlay } from '../src/project/project.ts';
 
 const HASH = 'ab'.repeat(16);

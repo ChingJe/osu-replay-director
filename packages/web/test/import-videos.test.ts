@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ImportVideoOffer } from '@ord/core';
-import { chooseImportVideos } from '../src/shell/import-videos.ts';
-import type { ImportVideosIo } from '../src/shell/import-videos.ts';
-import { importVideosText, importVideosTitle } from '../src/shell/import-videos-dialog.ts';
+import { chooseImportVideos } from '../src/shell/import/import-videos.ts';
+import type { ImportVideosIo } from '../src/shell/import/import-videos.ts';
+import { importVideosText, importVideosTitle } from '../src/shell/import/import-videos-dialog.ts';
 
 const OFFER: ImportVideoOffer = { token: 'a', name: 'Artist - Song', bytes: 40 * 1024 * 1024 };
 

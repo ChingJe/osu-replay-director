@@ -9,8 +9,8 @@ import {
   SETTLE_MS,
   levelAt,
   phaseAt,
-} from '../src/shell/preview-audio.ts';
-import type { PreviewAudio, PreviewStatus } from '../src/shell/preview-audio.ts';
+} from '../src/shell/detail/preview-audio.ts';
+import type { PreviewAudio, PreviewStatus } from '../src/shell/detail/preview-audio.ts';
 
 describe('the curve of a round', () => {
   it('fades in, holds, fades out and rests', () => {

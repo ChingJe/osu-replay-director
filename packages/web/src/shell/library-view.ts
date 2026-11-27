@@ -14,8 +14,8 @@
  * with ways to start replaces the lists.
  */
 
-import { LibraryScreen } from './library-screen.ts';
-import type { LibraryViewOptions, MountedLibrary } from './library-types.ts';
+import { LibraryScreen } from './screen/library-screen.ts';
+import type { LibraryViewOptions, MountedLibrary } from './screen/library-types.ts';
 
 /** Mounts the library screen into `root`. */
 export function mountLibrary(root: HTMLElement, options: LibraryViewOptions): MountedLibrary {

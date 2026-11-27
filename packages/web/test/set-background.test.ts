@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { beatmapSetFileUrl } from '../src/library/files.ts';
 import type { IndexedDifficulty, IndexedSet } from '../src/library/library-index.ts';
-import { difficultyBackgroundUrl } from '../src/shell/set-list.ts';
+import { difficultyBackgroundUrl } from '../src/shell/lists/set-list.ts';
 
 /** A set's difficulties with only the backgrounds these tests read. */
 function setWith(backgrounds: (string | null)[]): IndexedSet {

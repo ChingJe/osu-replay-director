@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryItemKey } from '@ord/core';
 import type { IndexedReplay } from '../src/library/library-index.ts';
-import { ItemActions } from '../src/shell/item-actions.ts';
+import { ItemActions } from '../src/shell/screen/item-actions.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();

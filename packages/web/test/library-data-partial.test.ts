@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BeatmapSetInfo, ReplayInfo } from '@ord/core';
-import { LibraryData } from '../src/shell/library-data.ts';
-import type { LibraryDataHost } from '../src/shell/library-data.ts';
+import { LibraryData } from '../src/shell/screen/library-data.ts';
+import type { LibraryDataHost } from '../src/shell/screen/library-data.ts';
 import { DEFAULT_LIBRARY_PREFS } from '../src/prefs/library-prefs.ts';
-import { initialState } from '../src/shell/library-state.ts';
-import type { ScreenState } from '../src/shell/library-state.ts';
+import { initialState } from '../src/shell/screen/library-state.ts';
+import type { ScreenState } from '../src/shell/screen/library-state.ts';
 import { beatmapSet, md5, replay } from './library-fixtures.ts';
 
 const lists: { sets: BeatmapSetInfo[]; replays: ReplayInfo[] } = { sets: [], replays: [] };

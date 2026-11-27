@@ -27,7 +27,7 @@ import {
   withSearch,
   withoutCondition,
   withoutFilters,
-} from '../src/shell/library-state.ts';
+} from '../src/shell/screen/library-state.ts';
 import { beatmapSet, md5, replay } from './library-fixtures.ts';
 
 const NOW = Date.UTC(2026, 9, 22);

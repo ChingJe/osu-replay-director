@@ -7,7 +7,7 @@
 import { LEADERBOARD_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuLeaderboard } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isApiUsable } from '../src/shell/api-access.ts';
+import { isApiUsable } from '../src/shell/online/api-access.ts';
 import {
   LeaderboardLoads,
   RATE_LIMITED_KEEP_MS,
@@ -16,10 +16,10 @@ import {
   peekLeaderboard,
   statusText,
   websiteUrl,
-} from '../src/shell/leaderboard-tab.ts';
-import type { LeaderboardState } from '../src/shell/leaderboard-tab.ts';
+} from '../src/shell/detail/leaderboard-tab.ts';
+import type { LeaderboardState } from '../src/shell/detail/leaderboard-tab.ts';
 import { IpcCallError } from '../src/ipc.ts';
-import { PendingReveal, REVEAL_WAIT_MS } from '../src/shell/library-online.ts';
+import { PendingReveal, REVEAL_WAIT_MS } from '../src/shell/online/library-online.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 
