@@ -17,7 +17,7 @@ export interface SafeStorageLike {
 }
 
 /**
- * `safeStorage` as an `Encryption`, named for the settings: "Windows Credential Manager" (DPAPI),
+ * `safeStorage` as an `Encryption`, named for the settings: "Windows data protection (DPAPI)",
  * "GNOME Keyring" or "KWallet"; unavailable when encryption is not available
  * or the Linux backend is `basic_text` or `unknown`. Call after the app is ready.
  */
@@ -50,7 +50,7 @@ const NO_KEYCHAIN = 'No keychain';
 
 /** The keychain's name for the settings; null when what `safeStorage` uses is not one. */
 function keychainNameOf(platform: NodeJS.Platform, backend: string | null): string | null {
-  if (platform === 'win32') return 'Windows Credential Manager';
+  if (platform === 'win32') return 'Windows data protection (DPAPI)';
   if (platform !== 'linux') return 'System keychain';
   if (backend === 'gnome_libsecret') return 'GNOME Keyring';
   if (backend !== null && /^kwallet[0-9]*$/.test(backend)) return 'KWallet';

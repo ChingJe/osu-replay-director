@@ -16,7 +16,7 @@ describe('keychainEncryption', () => {
   it('names the keychain of each system', () => {
     expect(keychainEncryption(fakeStorage(true), 'win32')).toMatchObject({
       available: true,
-      keychainName: 'Windows Credential Manager',
+      keychainName: 'Windows data protection (DPAPI)',
     });
     const linux = (backend: string) => keychainEncryption(fakeStorage(true, backend), 'linux');
     expect(linux('gnome_libsecret')).toMatchObject({

@@ -115,7 +115,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'The osu! API is optional. It lets the app show online leaderboards, open score links, download replays and show the pictures of players and beatmaps. Everything else works without it.',
       'It uses an OAuth application you create yourself on the osu! website (Account settings → OAuth → New OAuth Application): its client id and secret are yours, and so is its rate limit. The Application Callback URL can stay empty; if the website asks for one, enter http://localhost.',
-      'The secret is tested before anything is saved, then kept in the system’s keychain (Windows Credential Manager or the Linux secret store), never in a plain file.',
+      'The secret is tested before anything is saved, then kept in the system’s keychain (Windows data protection or the Linux secret store, GNOME Keyring or KWallet), never in a plain file.',
     ],
     ['oauth', 'client id', 'secret', 'callback', 'token', 'keychain', 'online', 'leaderboard'],
   ),
