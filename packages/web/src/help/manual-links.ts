@@ -1,10 +1,10 @@
 /**
- * Where the online manual explains each help topic. `site/help-links.json` names, for a topic, the
+ * Where the online manual explains each help topic. `manual-topics.json` names, for a topic, the
  * page and heading of the manual site that covers it; a topic it does not list goes to the page of
  * its chapter. The addresses are https links, which the desktop shell opens in the browser.
  */
 
-import helpLinks from '../../../../site/help-links.json' with { type: 'json' };
+import helpLinks from './manual-topics.json' with { type: 'json' };
 import type { HelpScreen } from '../keys/shortcuts.ts';
 
 /**

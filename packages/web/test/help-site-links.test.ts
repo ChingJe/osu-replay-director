@@ -1,5 +1,5 @@
 /**
- * The user manual site (`site/`) and the in-app manual refer to each other by topic: `site/help-links.json`
+ * The user manual site (`site/`) and the in-app manual refer to each other by topic: `src/help/manual-topics.json`
  * says which page, and which heading of it, explains each help topic. These tests check that every
  * topic of the in-app manual has somewhere to go and that every place named exists.
  */
@@ -12,14 +12,17 @@ import { manualPage } from '../src/help/manual-links.ts';
 import { HELP_TOPICS } from '../src/help/topics.ts';
 import { SETTING_ROWS } from '../src/settings/setting-rows.ts';
 
-const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../site');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SITE = path.resolve(HERE, '../../../site');
 
 interface HelpLinks {
   readonly chapters: Readonly<Record<string, string>>;
   readonly topics: Readonly<Record<string, string>>;
 }
 
-const links = JSON.parse(readFileSync(path.join(SITE, 'help-links.json'), 'utf8')) as HelpLinks;
+const links = JSON.parse(
+  readFileSync(path.join(HERE, '../src/help/manual-topics.json'), 'utf8'),
+) as HelpLinks;
 
 /** The heading anchor VitePress makes for `heading` (its markdown plugin's slug rules). */
 function slug(heading: string): string {
