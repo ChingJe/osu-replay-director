@@ -30,8 +30,8 @@ npm run site:shots  # take the manual's pictures (not versioned) on made-up data
 npm run site:publish # build the site; `-- --push` force-pushes it to gh-pages (dry run without; refuses while pictures are missing)
 npm run lint        # formatting, lint rules, layering, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
-npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)
-npm run check       # typecheck, lint, site build, audit, helper tests, all Vitest tests
+npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry; not part of check)
+npm run check       # typecheck, lint, site build, helper tests, all Vitest tests
 ```
 
 `npm run test:helper` also saves the small synthetic lazer databases that
@@ -67,9 +67,14 @@ recording and other large files.
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source (`packages/*/src`, `helpers/*/src`, `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests`, `e2e`); exceptions in `file-size.config.json` |
 | `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/web/src` and `packages/server/src` is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above                                           |
 
-`npm run audit:deps` (run by `npm run check`, not by `npm run lint`) asks the
+`npm run audit:deps` (not part of `npm run check` or `npm run lint`) asks the
 npm registry for known high or critical vulnerabilities in the dependencies
-(`scripts/audit.mjs`); without a connection it warns and passes.
+(`scripts/audit.mjs`); without a connection it warns and passes, unless
+`ORD_REQUIRE_AUDIT=1` is set. It is left out of the check because a
+vulnerability published upstream would make every pull request fail for
+reasons that have nothing to do with it. It runs where it matters instead: at
+the start of every release build and once a week (`.github/workflows/audit.yml`),
+both with `ORD_REQUIRE_AUDIT=1`; Dependabot proposes the updates.
 
 The layering of the packages and of the folders inside them, which `npm run lint` enforces, is described in
 [architecture.md](architecture.md).
@@ -344,6 +349,7 @@ None of these are needed for normal use.
 | `ORD_PROPERTY_SEEDS`           | `npm test`                                            | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                                            |
 | `ORD_CONVERT_LOG`              | `npm test`                                            | A file the real-data conversion test appends its timings to (default: none)                                                                                                       |
 | `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps`                                  | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                                  |
+| `ORD_REQUIRE_AUDIT`            | `npm run audit:deps`                                  | `1` makes a registry that cannot be reached fail the audit instead of passing with a warning (the release and weekly workflows set it)                                            |
 | `ORD_REAL_TRASH`               | `npm run test:e2e`                                    | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                                  |
 | `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`                                    | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs`                |
 | `ORD_MEDIA_REPORT`             | `npm run test:e2e`                                    | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                                |

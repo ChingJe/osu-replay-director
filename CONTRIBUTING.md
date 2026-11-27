@@ -15,7 +15,7 @@ osu!lazer reader, the [.NET SDK](https://dotnet.microsoft.com/download) 10 or la
 ```sh
 npm ci            # install the dependencies
 npm run dev       # run the app with hot reload
-npm run check     # typecheck, lint, audit, helper tests and unit tests
+npm run check     # typecheck, lint, site build, helper tests and unit tests
 ```
 
 `npm run check` must pass before you open a pull request.

@@ -1,6 +1,7 @@
 // Fails when the installed dependencies have a known vulnerability of high or critical severity
 // (`npm audit --audit-level=high`). Without a connection to the registry, which an audit needs,
-// it warns and passes, so that checking offline still works.
+// it warns and passes, so that checking offline still works; with ORD_REQUIRE_AUDIT=1 it fails
+// instead (for the release and the scheduled audit, where a skipped audit must not pass).
 //
 // Usage: node scripts/audit.mjs
 import { readFileSync } from 'node:fs';
@@ -12,6 +13,9 @@ const EXCEPTIONS = new URL('./audit-exceptions.json', import.meta.url);
 
 /** The longest the audit may take before the registry counts as out of reach, ms (tests shorten it). */
 const TIMEOUT_MS = Number(process.env.ORD_AUDIT_TIMEOUT_MS) || 60_000;
+
+/** `1` makes an unreachable registry a failure instead of a warning. */
+const REQUIRE_AUDIT = process.env.ORD_REQUIRE_AUDIT === '1';
 
 async function main() {
   // The exit status says nothing the report does not.
@@ -38,6 +42,10 @@ async function main() {
     return 0;
   }
   if (verdict === 'offline') {
+    if (REQUIRE_AUDIT) {
+      console.error(`${lines.join('\n')}\nThe audit is required and the registry could not be reached.`);
+      return 1;
+    }
     console.warn(`${lines.join('\n')}\nSkipped the audit: the registry could not be reached.`);
     return 0;
   }

@@ -1,7 +1,7 @@
 /**
- * The dependency audit of `npm run check` (`scripts/audit.mjs`): what it makes of the report of
+ * The dependency audit (`scripts/audit.mjs`, `npm run audit:deps`): what it makes of the report of
  * `npm audit --json`. A high or critical vulnerability fails, a registry that cannot be reached
- * only warns, and anything else npm says fails.
+ * only warns (unless the audit is required), and anything else npm says fails.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -244,6 +244,18 @@ describe('scripts/audit.mjs', () => {
     expect(slow.status).toBe(0);
     expect(slow.stderr).toContain('no answer');
     expect(slow.stderr).toContain('Skipped the audit');
+  });
+
+  it('fails when the registry is out of reach and the audit is required', () => {
+    const fake = path.join(scratch, 'slow-required-npm.js');
+    writeFileSync(fake, 'setTimeout(() => {}, 30000);');
+    const slow = spawnSync(process.execPath, [script], {
+      encoding: 'utf8',
+      env: { ...withNpmExecpath(fake), ORD_AUDIT_TIMEOUT_MS: '300', ORD_REQUIRE_AUDIT: '1' },
+    });
+    expect(slow.status).toBe(1);
+    expect(slow.stderr).toContain('required');
+    expect(slow.stderr).not.toContain('Skipped');
   });
 
   it('asks npm for the audit with one retry', () => {

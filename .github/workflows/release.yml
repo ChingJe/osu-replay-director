@@ -28,6 +28,16 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      # Before anything is built: a release is never made with a known high or critical
+      # vulnerability, and an audit that could not reach the registry does not count as passed.
+      # `npm audit` reads the lockfile, so nothing needs installing.
+      - name: Audit the dependencies
+        env:
+          ORD_REQUIRE_AUDIT: '1'
+        run: npm run audit:deps
       - name: The tag must not have a published release already
         env:
           GH_TOKEN: ${{ github.token }}

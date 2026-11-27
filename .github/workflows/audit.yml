@@ -1,0 +1,27 @@
+# The dependency audit, once a week and on request: it fails on a known high or critical
+# vulnerability in the dependencies. It is not part of the check that every pull request runs, so
+# that a vulnerability published upstream does not fail unrelated pull requests. The registry
+# must answer here: a skipped audit is a failure, not a pass.
+name: audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ORD_REQUIRE_AUDIT: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm run audit:deps
