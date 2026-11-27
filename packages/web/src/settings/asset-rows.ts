@@ -7,8 +7,8 @@
 import { knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { formatBytes } from '../text-format.ts';
-import { libraryFiles, libraryTotals } from '../studio/media-library/library-model.ts';
-import { openMediaLibrary } from '../studio/media-library/library-window.ts';
+import { libraryFiles, libraryTotals } from '../studio/media-library/model.ts';
+import { openMediaLibrary } from '../studio/media-library/media-library-window.ts';
 import { actionButton } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 

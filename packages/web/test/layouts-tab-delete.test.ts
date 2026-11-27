@@ -21,7 +21,7 @@ vi.mock('../src/layout-presets-ui/layout-preset-dialogs.ts', async (original) =>
   ...(await original<object>()),
   confirmLayoutPresetDelete: asks.deleteLayout,
 }));
-vi.mock('../src/studio/media-library/library-confirm.ts', () => ({
+vi.mock('../src/studio/media-library/confirm.ts', () => ({
   confirmUnused: asks.unused,
 }));
 

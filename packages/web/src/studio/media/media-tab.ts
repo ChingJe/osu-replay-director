@@ -32,7 +32,7 @@ import { putInProject } from './media-list.ts';
 import { isBeingAdded } from '../library/library-add.ts';
 import type { LibraryItem } from '../library/library-add.ts';
 import { deleteFromLibrary } from './media-delete.ts';
-import { openMediaLibrary } from '../media-library/library-window.ts';
+import { openMediaLibrary } from '../media-library/media-library-window.ts';
 import type { RemovalProject } from './library-removal.ts';
 import { removeFromProject } from './media-remove.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';

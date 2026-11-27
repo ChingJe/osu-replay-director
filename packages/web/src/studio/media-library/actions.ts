@@ -16,8 +16,8 @@ import { askRemoval } from '../media/library-removal.ts';
 import type { RemovalProject } from '../media/library-removal.ts';
 import { copyIntoLibrary, forgetLinks, showFile } from '../media/media-links.ts';
 import type { RemovalFile } from '../media/removal-model.ts';
-import { skippedNote } from './library-model.ts';
-import type { LibraryAction, LibraryFile } from './library-model.ts';
+import { skippedNote } from './model.ts';
+import type { LibraryAction, LibraryFile } from './model.ts';
 
 /** What the actions need of the window. */
 export interface ActionHost {

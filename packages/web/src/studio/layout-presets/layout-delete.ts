@@ -12,7 +12,7 @@ import { describeError } from '../../messages.ts';
 import { newlyUnused, removeUnusedAssets, unusedAssets } from '../../project/asset-keep.ts';
 import type { UnusedAsset } from '../../project/asset-keep.ts';
 import type { ToastKind } from '../../messages.ts';
-import { confirmUnused } from '../media-library/library-confirm.ts';
+import { confirmUnused } from '../media-library/confirm.ts';
 
 /** Deletes `stored` after asking; `fail` is told when the delete itself failed. */
 export async function deleteLayoutPreset(

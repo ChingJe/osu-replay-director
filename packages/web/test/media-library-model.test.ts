@@ -11,14 +11,9 @@ import {
   unusedSummary,
   usedByText,
   visibleFiles,
-} from '../src/studio/media-library/library-model.ts';
-import type { ActionContext, LibraryFile } from '../src/studio/media-library/library-model.ts';
-import {
-  lengthText,
-  sizeCell,
-  splitName,
-  usedByCell,
-} from '../src/studio/media-library/library-cells.ts';
+} from '../src/studio/media-library/model.ts';
+import type { ActionContext, LibraryFile } from '../src/studio/media-library/model.ts';
+import { lengthText, sizeCell, splitName, usedByCell } from '../src/studio/media-library/cells.ts';
 import type { KeepJudgement } from '../src/project/asset-keep.ts';
 
 const HASH = (n: number): string => String(n).repeat(64).slice(0, 64);

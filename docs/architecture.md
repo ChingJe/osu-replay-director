@@ -116,9 +116,8 @@ Inside the two biggest screens the files are grouped by area, and the style shee
 code they style (`main.ts` imports them in a fixed order, because the order of the style sheets
 changes the look). `studio/` has `control/` (what the studio does with the keys, the playhead and
 the preview), `transport/` (the controls under the monitor), `workspace/` (the sizes of the panels
-and the two workspaces), `layout-presets/` (the Layouts tab), `library/` (the library panel's
-tabs), `style/` (the style picker and installing packs), and the folders of the parts it
-shows (`monitor/`, `timeline/`, `panel/`, `mixer/`, `preview/`, `media/`, `media-library/`,
+and the two workspaces), `layout-presets/` (the Layouts tab), `library/` (the library panel beside the monitor, with its tabs), `media-library/` (the separate Media library window), `style/` (the style picker and installing packs), and the folders of the parts it
+shows (`monitor/`, `timeline/`, `panel/`, `mixer/`, `preview/`, `media/`,
 `drop/`, `versions/`). `shell/` has `screen/` (the library screen's state, keys, top bar and
 filters), `lists/` (the beatmap and replay lists), `detail/` (the detail panel and its tabs),
 `projects/` (the Projects tab and the dialogs about saving and exporting), `online/` (what needs

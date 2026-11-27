@@ -3,7 +3,7 @@ import {
   afterHeaderBox,
   rangeBetween,
   selectionOfShown,
-} from '../src/studio/media-library/library-model.ts';
+} from '../src/studio/media-library/model.ts';
 
 const rows = (...keys: string[]) => keys.map((key) => ({ key }));
 

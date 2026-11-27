@@ -9,7 +9,7 @@ import { formatBytes, plural } from '../../text-format.ts';
 import type { UnusedAsset } from '../../project/asset-keep.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { icon } from '../../ui/icons.ts';
-import { unusedSummary } from './library-model.ts';
+import { unusedSummary } from './model.ts';
 
 /** Asks whether to remove the unused `files`, each listed with what it frees. */
 export function confirmUnused(files: readonly UnusedAsset[]): Promise<boolean> {

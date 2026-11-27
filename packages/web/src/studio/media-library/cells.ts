@@ -6,8 +6,8 @@
 
 import { formatBytes, plural } from '../../text-format.ts';
 import { formatLength } from '../../ui/time-format.ts';
-import { usedByText, usedByTip } from './library-model.ts';
-import type { LibraryFile } from './library-model.ts';
+import { usedByText, usedByTip } from './model.ts';
+import type { LibraryFile } from './model.ts';
 
 /** How long a file plays: `46:12`, `3.5 s`; a dash for a picture. */
 export function lengthText(file: LibraryFile): string {

@@ -3,7 +3,7 @@
  * project's clips go only for the files that really went.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LibraryFile } from '../src/studio/media-library/library-model.ts';
+import type { LibraryFile } from '../src/studio/media-library/model.ts';
 
 const state = {
   trashed: [] as string[],
@@ -41,7 +41,7 @@ vi.mock('../src/studio/media/media-links.ts', () => ({
 }));
 vi.mock('../src/assets/asset-catalogue.ts', () => ({ knownAssets: () => new Map() }));
 
-const { runLibraryAction } = await import('../src/studio/media-library/library-actions.ts');
+const { runLibraryAction } = await import('../src/studio/media-library/actions.ts');
 
 const file = (key: string): LibraryFile =>
   ({ key, name: `${key}.png`, storage: 'copied', copied: true, onDisk: 10 }) as LibraryFile;

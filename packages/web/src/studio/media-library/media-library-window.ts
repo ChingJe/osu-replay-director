@@ -1,7 +1,7 @@
 /**
  * The media library window: every file of the library (linked and copied) as a row with its
  * kind, length, size, how the library holds it, who uses it and when it was last used, to sort,
- * filter, select (click, Ctrl, Shift) and act on (see `library-actions.ts`). It is opened
+ * filter, select (click, Ctrl, Shift) and act on (see `actions.ts`). It is opened
  * from the studio's Media tab, with the project the files can be added to, and from the
  * settings, with none. Who uses a file is read from the projects' and layout presets' files
  * (`assets.usage`) when the window opens and again whenever they change.
@@ -32,10 +32,10 @@ import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
-import { runLibraryAction } from './library-actions.ts';
-import { usedByCell } from './library-cells.ts';
-import { confirmUnused } from './library-confirm.ts';
-import { copyText, fileRow, headRow, selectedSize } from './library-rows.ts';
+import { runLibraryAction } from './actions.ts';
+import { usedByCell } from './cells.ts';
+import { confirmUnused } from './confirm.ts';
+import { copyText, fileRow, headRow, selectedSize } from './rows.ts';
 import {
   ACTION_RULES,
   actionState,
@@ -48,14 +48,14 @@ import {
   rangeBetween,
   selectionOfShown,
   visibleFiles,
-} from './library-model.ts';
+} from './model.ts';
 import type {
   ActionContext,
   LibraryAction,
   LibraryFile,
   LibraryFilter,
   LibrarySortKey,
-} from './library-model.ts';
+} from './model.ts';
 
 export interface LibraryWindowOptions {
   /** The project files can be added to and removed from; null from the settings, where there is none. */

@@ -1,7 +1,7 @@
 /**
  * The rows of the media library window: the header (a tri-state box that selects all, the sortable
  * column titles) and one row for each file (a box, a thumbnail, the cells). Drawn from the model
- * (`library-model.ts`, `library-cells.ts`); the window owns the selection and the events.
+ * (`model.ts`, `cells.ts`); the window owns the selection and the events.
  */
 
 import { el } from '../../dom.ts';
@@ -9,8 +9,8 @@ import { formatBytes } from '../../text-format.ts';
 import { assetThumbnail } from '../../ui/asset-chooser.ts';
 import { icon } from '../../ui/icons.ts';
 import type { ImportJob } from '../media/import/import-jobs.ts';
-import { lengthText, sizeCell, splitName, usedByCell } from './library-cells.ts';
-import type { LibraryFile, LibrarySortKey } from './library-model.ts';
+import { lengthText, sizeCell, splitName, usedByCell } from './cells.ts';
+import type { LibraryFile, LibrarySortKey } from './model.ts';
 
 const COLUMNS: readonly { key: LibrarySortKey | null; label: string; right?: boolean }[] = [
   { key: null, label: '' },

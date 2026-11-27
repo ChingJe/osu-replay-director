@@ -32,7 +32,7 @@ import './studio/library/library-panel.css';
 import './studio/panel/inspector.css';
 import './studio/media/media.css';
 import './studio/media/import/import-panel.css';
-import './studio/media-library/library.css';
+import './studio/media-library/media-library.css';
 import './studio/panel/panel.css';
 import './studio/monitor/monitor.css';
 import './studio/drop/drop.css';
