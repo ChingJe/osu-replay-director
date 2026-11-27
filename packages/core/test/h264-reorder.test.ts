@@ -9,8 +9,15 @@ import { describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { PPS, buildAvcC, buildSps } from '../../../test-support/h264-sps.ts';
 import type { SpsOptions } from '../../../test-support/h264-sps.ts';
 import { traceHeaders } from '../../../test-support/h264-trace.ts';
-import { declareReorder } from '../src/media/h264-reorder.ts';
+import { declareReorderFor, reorderDepth } from '../src/media/h264-reorder.ts';
+import type { DeclaredReorder } from '../src/media/h264-reorder.ts';
 import type { VideoTrack } from '../src/media/video-info.ts';
+
+/** `track`'s configuration with its reordering declared, or null when there is nothing to declare. */
+function declareReorder(track: Readonly<VideoTrack>): DeclaredReorder | null {
+  if (track.info.codec !== 'h264' || track.description === null) return null;
+  return declareReorderFor(track.description, reorderDepth(track));
+}
 
 /** I P B B pictures in groups of four, shown in the order 0 2 3 1 (decode) → 0 1 2 3 (shown). */
 const IPBB = [0, 3, 2, 1, 4, 7, 6, 5];
@@ -99,11 +106,6 @@ describe('declareReorder without ffmpeg', () => {
     expect(declareReorder(trackOf(buildAvcC([own]), IPBB))).toBeNull();
     expect(declareReorder(trackOf(buildAvcC([buildSps().subarray(0, 6)]), IPBB))).toBeNull();
     expect(declareReorder(trackOf(Uint8Array.of(1, 100, 0, 42), IPBB))).toBeNull();
-  });
-
-  it('answers the same for the same track', () => {
-    const track = trackOf(buildAvcC([buildSps()]), IPBB);
-    expect(declareReorder(track)).toBe(declareReorder(track));
   });
 
   it('keeps the rest of the record, and patches the SPS of a sample that has one', () => {

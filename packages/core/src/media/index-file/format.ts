@@ -63,7 +63,7 @@ export interface VideoIndexTrack {
   codecString: string;
   /** The codec's configuration record (`avcC`, `av1C`) in base64; null for none. */
   description: string | null;
-  /** How many frames an H.264 decoder must hold back (`declareReorder`), 0 for none. */
+  /** How many frames an H.264 decoder must hold back (`declareReorderFor`), 0 for none. */
   reorderDepth: number;
   /** The size as coded, and the size shown once the file's turn is applied. */
   codedWidth: number;

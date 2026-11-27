@@ -19,7 +19,7 @@
  * a time, so the frame given is the same however fast the computer is.
  *
  * An H.264 stream that does not say how many frames its decoder holds back is told (core's
- * `declareReorder`): the software decoder otherwise drops the first B-frame after the key frame
+ * `declareReorderFor`): the software decoder otherwise drops the first B-frame after the key frame
  * it starts at, and that frame never comes out.
  *
  * A call can be given a signal: when it aborts the call throws the signal's reason as soon as the

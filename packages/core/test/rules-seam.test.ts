@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { generateAutoInputs } from '../src/auto/auto.ts';
-import { beatmapEndTime, playFrames, playInputs } from '../src/game/playback.ts';
+import { beatmapEndTime, playFrames } from '../src/game/playback.ts';
+import { playInputs } from './play-inputs.ts';
 import type { Game } from '../src/game/game.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
 import { createRules } from '../src/rules/create.ts';

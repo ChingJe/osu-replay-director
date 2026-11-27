@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateAutoInputs } from '../src/auto/auto.ts';
 import type { Game } from '../src/game/game.ts';
-import { playInputs } from '../src/game/playback.ts';
+import { playInputs } from './play-inputs.ts';
 import { createGame } from '../src/game/game.ts';
 import type { GameEvent, SpinnerState } from '../src/game/types.ts';
 import { createRules } from '../src/rules/create.ts';

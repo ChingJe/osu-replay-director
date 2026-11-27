@@ -3,7 +3,7 @@ import { AUTO_CURSOR_DEFAULTS, normalizeAutoCursor } from '../src/auto/auto-curs
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
 import { generateAutoInputs } from '../src/auto/auto.ts';
 import { AUTO_SPINNER_FRAME_INTERVAL } from '../src/auto/frame-fixups.ts';
-import { playInputs } from '../src/game/playback.ts';
+import { playInputs } from './play-inputs.ts';
 import { createGame } from '../src/game/game.ts';
 import { makeMap } from './game-helpers.ts';
 import {

@@ -9,16 +9,11 @@ import {
   framePlanAt,
   timelineEnd,
 } from '@ord/core/edit';
-import type {
-  BuildInput,
-  EditCheckContext,
-  EditContext,
-  EditTimeline,
-  PlayFacts,
-  TimelineEdit,
-  Vec2,
-} from '@ord/core/edit';
+import type { EditContext, EditTimeline, PlayFacts, TimelineEdit, Vec2 } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
+
+type BuildInput = Parameters<typeof buildEditTimeline>[0];
+type EditCheckContext = Parameters<typeof editTimelineProblem>[1];
 
 describe('@ord/core/edit', () => {
   it('builds a time line that passes its own check', () => {

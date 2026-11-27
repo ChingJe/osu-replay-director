@@ -9,7 +9,7 @@ import {
 import type { NaturalTuning } from '../src/auto/natural/tuning.ts';
 import { LONGEST_REPORT_PERIOD } from '../src/auto/natural/style.ts';
 import type { AutoCursorOptions } from '../src/auto/auto-cursor.ts';
-import { playInputs } from '../src/game/playback.ts';
+import { playInputs } from './play-inputs.ts';
 import { createGame } from '../src/game/game.ts';
 import type { CursorMoveInput, GameEvent, GameInput } from '../src/game/types.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';

@@ -6,7 +6,7 @@ import { naturalStyle } from '../src/auto/natural/style.ts';
 import type { Context, NaturalObject, NaturalRun, Vec } from '../src/auto/natural/types.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { createGame } from '../src/game/game.ts';
-import { playInputs } from '../src/game/playback.ts';
+import { playInputs } from './play-inputs.ts';
 import type { CursorMoveInput } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { createRules } from '../src/rules/create.ts';

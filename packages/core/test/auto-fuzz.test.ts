@@ -6,7 +6,7 @@ import { NATURAL_TUNING_RANGES } from '../src/auto/natural/tuning.ts';
 import type { NaturalTuning } from '../src/auto/natural/tuning.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { createGame } from '../src/game/game.ts';
-import { playInputs } from '../src/game/playback.ts';
+import { playInputs } from './play-inputs.ts';
 import type { GameInput } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { HitObject, ProcessedBeatmap } from '../src/objects/types.ts';

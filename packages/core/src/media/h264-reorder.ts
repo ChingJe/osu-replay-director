@@ -31,8 +31,6 @@ export interface DeclaredReorder {
   sample(data: Uint8Array): Uint8Array;
 }
 
-const declared = new WeakMap<VideoTrack, DeclaredReorder | null>();
-
 /**
  * The most frames that come before a frame in decode order and after it in presentation order,
  * of any frame of `track` (what `max_num_reorder_frames` means), at most 16.
@@ -60,26 +58,7 @@ export function reorderDepthOf(order: Uint32Array): number {
 }
 
 /**
- * `track`'s configuration with its reordering declared, or null when there is nothing to declare:
- * not H.264, no B-frames, an SPS that already says (it is trusted), or one that cannot be read.
- * The same answer for the same track.
- * @internal Read only by the tests: the reference the media index is compared with.
- */
-export function declareReorder(track: Readonly<VideoTrack>): DeclaredReorder | null {
-  const known = declared.get(track);
-  if (known !== undefined) return known;
-  const made = make(track);
-  declared.set(track, made);
-  return made;
-}
-
-function make(track: Readonly<VideoTrack>): DeclaredReorder | null {
-  if (track.info.codec !== 'h264' || track.description === null) return null;
-  return declareReorderFor(track.description, reorderDepth(track));
-}
-
-/**
- * The reordering of an H.264 stream declared as {@link declareReorder} does, from its `avcC`
+ * The reordering of an H.264 stream declared for a track, from its `avcC`
  * record and the depth `reorderDepth` found (a media index keeps both); null when there is
  * nothing to declare.
  */

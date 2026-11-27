@@ -36,11 +36,7 @@ export {
   newCardLooksOf,
   styledClipsOf,
 } from './card-look.ts';
-/** @internal Not used by the application yet (only a test imports it). */
-export type { BuildInput } from './build-timeline.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
-/** @internal Not used by the application yet (only a test imports it). */
-export type { EditCheckContext } from './check-refs.ts';
 export { DEFAULT_MIX_RULES, DEFAULT_TIMELINE_RULES } from './rules.ts';
 export {
   BACKGROUND_LIMITS,

@@ -1,6 +1,6 @@
 /** How videos were read before the media index, for the tests of the decoder's feeding: the table of a whole video in memory. */
 
-import { decodeStarts } from '../../core/src/media/h264.ts';
+import { decodeStartsFrom } from '../../core/src/media/h264.ts';
 import type { VideoTrack } from '../../core/src/media/video-info.ts';
 import type { FrameSource } from '../src/render/media/track-decoder.ts';
 
@@ -10,7 +10,7 @@ import type { FrameSource } from '../src/render/media/track-decoder.ts';
  *
  */
 export function wholeFileSource(track: VideoTrack, bytes: Uint8Array): FrameSource {
-  const starts = decodeStarts(track, bytes);
+  const starts = decodeStartsFrom(track, (at, count) => bytes.subarray(at, at + count));
   const presentationOf = new Uint32Array(track.order.length);
   track.order.forEach((sample, index) => {
     presentationOf[sample] = index;

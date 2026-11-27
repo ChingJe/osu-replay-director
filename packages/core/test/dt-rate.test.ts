@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { generateAutoInputs } from '../src/auto/auto.ts';
-import { playInputs } from '../src/game/playback.ts';
+import { playInputs } from './play-inputs.ts';
 import { createGame } from '../src/game/game.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';

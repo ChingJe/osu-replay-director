@@ -27,7 +27,6 @@ const FRAME_HEADER_BYTES = 16;
  * The video track of the Matroska or WebM file of `reader` (see the module's notes). `extended`
  * also reads what the application's video elements do not take yet: H.264, laced sound blocks
  * and a file cut short.
- * @internal Read only by the tests: the reference the media index is compared with.
  */
 export function readMatroska(reader: VideoReader, extended = false): DemuxedVideo {
   const file = openMatroska(reader, extended);

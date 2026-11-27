@@ -6,9 +6,8 @@
 import type { ProcessedBeatmap, Slider } from '../objects/types.ts';
 import { createRules } from '../rules/create.ts';
 import type { RuleSet } from '../rules/types.ts';
-import { framesFromInputs } from './frames.ts';
 import type { Game } from './game.ts';
-import type { GameEvent, GameFrame, GameInput } from './types.ts';
+import type { GameEvent, GameFrame } from './types.ts';
 
 /**
  * The last scoring point of `slider`: the later of its tail judgement and
@@ -74,18 +73,4 @@ export function playFrames(
   for (const event of game.advance(endTime)) events.push(event);
   afterStep?.();
   return events;
-}
-
-/**
- * `playFrames` with the frames of `inputs` (see `framesFromInputs`).
- *
- * @internal Only tests call it so far: the application turns inputs into
- * frames once and plays those.
- */
-export function playInputs(
-  game: Game,
-  inputs: readonly GameInput[],
-  endTime: number = beatmapEndTime(game.beatmap, game.rules),
-): GameEvent[] {
-  return playFrames(game, framesFromInputs(inputs, game.keys), endTime);
 }
