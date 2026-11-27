@@ -34,7 +34,10 @@ describe('pull request title check', () => {
 
   it('reads the title from the environment, and a hostile title is only data', () => {
     const run = (title: string) =>
-      spawnSync(process.execPath, [script], { env: { ...process.env, PR_TITLE: title }, encoding: 'utf8' });
+      spawnSync(process.execPath, [script], {
+        env: { ...process.env, PR_TITLE: title },
+        encoding: 'utf8',
+      });
     expect(run('fix(web): keep the volume').status).toBe(0);
     const bad = run('fix: $(touch /tmp/pr-title-injected) `id`');
     expect(bad.status).toBe(1);

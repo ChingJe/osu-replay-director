@@ -5,7 +5,18 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const TYPES = ['feat', 'fix', 'refactor', 'perf', 'test', 'docs', 'build', 'chore', 'style', 'revert'];
+export const TYPES = [
+  'feat',
+  'fix',
+  'refactor',
+  'perf',
+  'test',
+  'docs',
+  'build',
+  'chore',
+  'style',
+  'revert',
+];
 export const SCOPES = [
   'core',
   'server',
@@ -35,7 +46,8 @@ export function checkPrTitle(title) {
       '  "!" before the colon marks a breaking change; the subject starts in lower case and has no final period',
     ].join('\n');
   }
-  if ([...title].length > MAX_LENGTH) return `The pull request title is longer than ${MAX_LENGTH} characters.`;
+  if ([...title].length > MAX_LENGTH)
+    return `The pull request title is longer than ${MAX_LENGTH} characters.`;
   return null;
 }
 
