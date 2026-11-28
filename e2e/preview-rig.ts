@@ -106,20 +106,69 @@ export async function waitForPreview(
 }
 
 /** Waits until the preview shows the exact frame `frame` (after a seek to it). */
-export function waitForFrame(page: Page, frame: number): Promise<unknown> {
-  return page.waitForFunction((index) => {
-    const status = window.__ordTestPreview!.status();
-    return status.exact && status.frame === index;
-  }, frame);
+export async function waitForFrame(page: Page, frame: number, timeout = 60_000): Promise<void> {
+  await waitForPreview(page, (now) => isExactFrame(now, frame), timeout);
 }
 
-/** Waits until the preview has played `ms` more of the video (on the video's own clock, not the wall clock's). */
-export async function playedFor(page: Page, ms: number): Promise<void> {
-  const from = await page.evaluate(() => window.__ordTestPreview!.status().time);
-  await page.waitForFunction(
-    (until) => window.__ordTestPreview!.status().time >= until,
-    from + ms,
-    { timeout: 60_000 },
+const isExactFrame = (now: PreviewStatus, frame: number): boolean =>
+  now.exact && now.frame === frame;
+
+/**
+ * Waits until the preview has played `ms` more of the video (on the video's own clock, not the
+ * wall clock's). It is the proof that time really played: a test that then asserts silence, or
+ * the lack of anything, means something only after this. It fails at once when the play stops
+ * for good before that, and when the preview's test hook is not mounted.
+ */
+export async function playedFor(page: Page, ms: number, timeout = 60_000): Promise<void> {
+  const mounted = await page.evaluate(() => window.__ordTestPreview !== undefined);
+  if (!mounted)
+    throw new Error('playedFor: the preview test hook (__ordTestPreview) is not mounted');
+  const from = (await previewStatus(page)).time;
+  const wanted = from + ms;
+  let stoppedSince: number | null = null;
+  let last: PreviewStatus | null = null;
+  try {
+    await until(
+      () => previewStatus(page),
+      (now) => {
+        last = now;
+        if (now.time >= wanted) return true;
+        stoppedSince = now.playing ? null : (stoppedSince ?? Date.now());
+        if (stoppedSince !== null && Date.now() - stoppedSince > 3000)
+          throw new Error(
+            `playedFor: the play stopped at ${now.time} ms, wanted ${wanted} ms (from ${from} ms + ${ms} ms)`,
+          );
+        return false;
+      },
+      { timeoutMs: timeout, intervalMs: 50 },
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Never matched')) {
+      const now = last as PreviewStatus | null;
+      throw new Error(
+        `playedFor: the preview is stuck at ${now?.time} ms, wanted ${wanted} ms (from ${from} ms + ${ms} ms), playing=${now?.playing}`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+}
+
+/**
+ * Waits until the sound that was already queued when the preview was paused has been heard, so
+ * that a recording of its output holds all of it: the output has been silent for a few blocks,
+ * or its worklet no longer runs (the block counter stands still).
+ */
+export async function previewDrained(page: Page, timeout = 10_000): Promise<void> {
+  let before = -1;
+  await until(
+    () => page.evaluate(() => window.__ordTestPreview!.tap.state()),
+    (now) => {
+      const standing = now.frame === before;
+      before = now.frame;
+      return now.quietBlocks >= 5 || standing;
+    },
+    { timeoutMs: timeout, intervalMs: 100 },
   );
 }
 
@@ -144,7 +193,7 @@ export async function previewHash(page: Page, ms: number, timeout = 60_000): Pro
   const index = Math.round(ms / FRAME_MS);
   const asked = Date.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
-  const state = await waitForPreview(page, (now) => now.exact && now.frame === index, timeout);
+  const state = await waitForPreview(page, (now) => isExactFrame(now, index), timeout);
   exactAfterMs.push(Date.now() - asked);
   return state.hash!;
 }

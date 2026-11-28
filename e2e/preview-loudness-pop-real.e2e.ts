@@ -10,8 +10,8 @@ import type { Recording } from './tap-analysis.ts';
 import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';
 import { savedTimeline } from './timeline-parts.ts';
-import { letTimePass, playFor, spacedBy } from './timing.ts';
-import { waitForFrame } from './preview-rig.ts';
+import { spacedBy } from './timing.ts';
+import { playedFor, previewDrained, previewStatus, waitForFrame } from './preview-rig.ts';
 
 /**
  * How far above the same play without the edit the sound may be at any 30 ms, dB. A pop heard in
@@ -67,12 +67,18 @@ describeWithLocalData(
       await waitForFrame(page, 0);
       await page.evaluate(() => window.__ordTestPreview!.tap.start());
       await page.evaluate(() => window.__ordTestPreview!.play());
-      const end = Date.now() + ms;
       await during();
-      // The play is recorded for `ms` of real time, whatever `during` took.
-      await playFor(Math.max(0, end - Date.now()));
+      // The play is recorded up to video time `ms`, whatever `during` took.
+      await until(
+        () => previewStatus(page),
+        (now) => now.time >= ms,
+        {
+          timeoutMs: 120_000,
+          intervalMs: 50,
+        },
+      );
       await page.evaluate(() => window.__ordTestPreview!.pause());
-      await letTimePass(300);
+      await previewDrained(page);
       return page.evaluate(() => window.__ordTestPreview!.tap.stop());
     }
 
@@ -100,7 +106,7 @@ describeWithLocalData(
       });
       const control = await record(14_000, async () => {});
       const test = await record(14_000, async () => {
-        await playFor(2500);
+        await playedFor(page, 2500);
         await dragSlowly(40, 150);
         await waitLine((text) => MEASURED.test(text));
       });
@@ -133,12 +139,12 @@ describeWithLocalData(
       // The same play with nothing edited is what the sound is compared with.
       const control = await record(15_000, async () => {});
       const test = await record(15_000, async () => {
-        await playFor(2500);
+        await playedFor(page, 2500);
         for (const db of [-1, -2, -3, -4, -5]) {
           await setFader(db);
           await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
           await waitLine((text) => MEASURED.test(text));
-          await playFor(1500);
+          await playedFor(page, 1500);
         }
       });
       const found = addedSound(control, test, ADDED_DB);

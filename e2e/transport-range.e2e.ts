@@ -292,6 +292,11 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     // A card selected on the way: what was the playhead's place before it must not come back.
     await pressMiddle(page.locator('[data-lane="cards"] [data-kind="scene"]').first());
     const placed = await clickRuler(200_000);
+    // The click lands first; then it must stay where it was put.
+    await until(read, (now) => Math.abs(now.transport - placed) < 30, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
     await quietFor(400);
     expect(Math.abs((await read()).transport - placed), 'the click stays').toBeLessThan(30);
     await page.evaluate(() => window.__ordTestPreview!.play());

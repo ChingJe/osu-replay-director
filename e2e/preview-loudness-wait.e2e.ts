@@ -7,10 +7,10 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
-import { waitForPreview } from './preview-rig.ts';
+import { playedFor, waitForPreview } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
 import { screenshotDir, until } from './launch.ts';
-import { playFor, quietFor } from './timing.ts';
+import { quietFor } from './timing.ts';
 
 const HINT = '[data-studio="loudness-wait"]';
 
@@ -127,7 +127,7 @@ describe('the sound of the preview and its loudness gain', () => {
       }
       await waitForPreview(page, (now) => now.audio.ms !== null && now.audio.ms > 6000, 60_000);
       // The sound keeps playing a moment longer, so that the samples show it going on.
-      await playFor(300);
+      await playedFor(page, 300);
       const samples = await stopSampling();
       const started = samples.findIndex((sample) => sample.soundMs !== null);
       expect(started).toBeGreaterThan(0);

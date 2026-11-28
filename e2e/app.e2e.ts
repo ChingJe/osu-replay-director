@@ -25,15 +25,15 @@ let dataDir: string;
  * every failed load as a console error, and those are expected then.
  */
 let expectingFailedLoads = false;
-/** How many console messages of failed loads were taken as expected. */
-let expectedFailures = 0;
+/** The URLs of the failed loads taken as expected (as the browser reports them). */
+const failedUrls = new Set<string>();
 
 function isExpectedFailure(message: ConsoleMessage): boolean {
   const expected =
     expectingFailedLoads &&
     message.text().startsWith('Failed to load resource') &&
     /^ord:\/\/(imported|stable)\//.test(message.location().url);
-  if (expected) expectedFailures++;
+  if (expected) failedUrls.add(message.location().url);
   return expected;
 }
 
@@ -147,7 +147,7 @@ describe('desktop app', () => {
       `ord://stable/songs/${encodeURIComponent(SET_ID)}/audio.mp3`,
     ];
     expectingFailedLoads = true;
-    expectedFailures = 0;
+    failedUrls.clear();
     const statuses = await page.evaluate(async (list) => {
       const out: Array<{ status: number; body: string }> = [];
       for (const url of list) {
@@ -157,10 +157,16 @@ describe('desktop app', () => {
       return out;
     }, urls);
     // Wait for the console messages of the failed loads to arrive before ending the window.
+    const wanted = urls.map((url) => new URL(url).href);
     await until(
-      async () => expectedFailures,
-      (count) => count >= statuses.length,
-    );
+      async () => wanted.filter((url) => !failedUrls.has(url)),
+      (missing) => missing.length === 0,
+    ).catch((error: unknown) => {
+      throw new Error(
+        `No console message arrived for: ${wanted.filter((url) => !failedUrls.has(url)).join(', ')}`,
+        { cause: error },
+      );
+    });
     expectingFailedLoads = false;
     for (const { status, body } of statuses) {
       expect([403, 404]).toContain(status);

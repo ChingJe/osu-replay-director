@@ -11,9 +11,10 @@ const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(
 /**
  * A stretch of real time in which something must NOT happen (a request that must not go out, a
  * state that must not change, a dialog that must not open). Assert afterwards that nothing did:
- * a longer time only makes the check stricter, never the test flakier.
+ * a longer time only makes the check stricter, never the test flakier. It is the same helper as
+ * the unit tests' (`test-support/timing.ts`), with the same meaning.
  */
-export const quietFor = wait;
+export { quietFor } from '../test-support/timing.ts';
 
 /**
  * Real time of media playing: the sound's clock, the frames and the audio output run with the

@@ -9,8 +9,8 @@ import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
-import { letTimePass, playFor } from './timing.ts';
-import { playedFor } from './preview-rig.ts';
+import { quietFor } from './timing.ts';
+import { playedFor, previewDrained, waitForPreview } from './preview-rig.ts';
 
 const LAST_MS = 60_000;
 const RESULT = '[data-mixer="loudness-result"]';
@@ -34,6 +34,20 @@ async function waitLine(test: (text: string) => boolean, timeout = 120_000): Pro
   await until(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
     throw new Error(`The Loudness line never said the wanted thing; it says "${await lineText()}"`);
   });
+}
+
+/** Waits until the player (the screen under the studio) has played `ms` more of the beatmap. */
+async function playerPlayedFor(ms: number): Promise<void> {
+  const time = (): Promise<number> =>
+    page.evaluate(() => window.__ordTest!.playback()?.time ?? Number.NaN);
+  const wanted = (await time()) + ms;
+  await until(time, (now) => now >= wanted, { timeoutMs: 60_000, intervalMs: 50 });
+}
+
+/** Presses Play with the key and waits until the preview in the studio is playing. */
+async function playWithKey(): Promise<void> {
+  await page.keyboard.press('Space');
+  await waitForPreview(page, (now) => now.playing);
 }
 
 async function setFader(db: number): Promise<void> {
@@ -96,7 +110,7 @@ describe('the player under the open studio', () => {
         await playedFor(page, 800);
       }
       await page.evaluate(() => window.__ordTestPreview!.pause());
-      await letTimePass(300);
+      await previewDrained(page);
     });
     expect(out.loudest).toBeLessThan(1e-4);
   }, 300_000);
@@ -109,7 +123,7 @@ describe('the player under the open studio', () => {
       await waitLine((text) => MEASURED.test(text));
       await playedFor(page, 1500);
       await page.evaluate(() => window.__ordTestPreview!.pause());
-      await letTimePass(300);
+      await previewDrained(page);
     });
     expect(out.loudest).toBeLessThan(1e-4);
   }, 300_000);
@@ -119,14 +133,16 @@ describe('the player under the open studio', () => {
     await page.keyboard.press('KeyE');
     await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
     await page.keyboard.press('Space');
-    await playFor(1500);
+    // The player really plays before the studio opens over it.
+    await playerPlayedFor(1500);
     const out = await playerOutput(async () => {
       await page.keyboard.press('KeyE');
       await page.waitForSelector('.playback[data-studio]');
-      await playFor(1500);
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await playedFor(page, 1500);
       await setFader(-6);
       await waitLine((text) => MEASURED.test(text));
-      await playFor(800);
+      await playedFor(page, 800);
     });
     expect(out.loudest).toBeLessThan(1e-4);
   }, 300_000);
@@ -137,12 +153,16 @@ describe('the player under the open studio', () => {
       await playedFor(page, 800);
       for (let k = 0; k < 2; k++) {
         await page.keyboard.press('KeyE');
-        await playFor(600);
+        await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
+        // Nothing may sound from the player with the studio closed over a preview that played.
+        await quietFor(600);
         await page.keyboard.press('KeyE');
         await page.waitForSelector('.playback[data-studio]');
+        await page.evaluate(() => window.__ordTestPreview!.play());
+        await playedFor(page, 600);
         await setFader(-7 - k);
         await waitLine((text) => MEASURED.test(text));
-        await playFor(600);
+        await playedFor(page, 600);
       }
       await page.evaluate(() => window.__ordTestPreview!.pause());
     });
@@ -151,8 +171,8 @@ describe('the player under the open studio', () => {
 
   it('plays nothing while other edits are saved and Play is pressed with the key', async () => {
     const out = await playerOutput(async () => {
-      await page.keyboard.press('Space');
-      await playFor(1000);
+      await playWithKey();
+      await playedFor(page, 1000);
       for (const [k, db] of [-3, 0, -2].entries()) {
         const clip = (await savedTimeline(page)).audio
           .find((t) => t.id === gameId)!
@@ -164,12 +184,12 @@ describe('the player under the open studio', () => {
           alone: true,
         } as never);
         expect(refused).toBeNull();
-        await playFor(1200);
+        await playedFor(page, 1200);
         await setFader(db - 1);
         await waitLine((text) => MEASURED.test(text));
       }
       await page.keyboard.press('Space');
-      await letTimePass(300);
+      await previewDrained(page);
     });
     expect(out.loudest).toBeLessThan(1e-4);
   }, 300_000);
@@ -179,7 +199,10 @@ describe('the player under the open studio', () => {
       await page.evaluate(() => window.__ordTestPreview!.play());
       await playedFor(page, 800);
       await page.evaluate(() => window.__ordTestPreview!.loseContext());
-      await playFor(3000);
+      // The preview is made again and plays on: the silence below is of a player beside a
+      // preview that really sounds.
+      await waitForPreview(page, (now) => now.ready && now.playing);
+      await playedFor(page, 3000);
     });
     expect(out.loudest).toBeLessThan(1e-4);
   }, 300_000);

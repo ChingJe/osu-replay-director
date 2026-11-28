@@ -56,6 +56,7 @@ export function exposePreviewHook(
     tap: {
       start: () => recorder.start(),
       note: (label) => recorder.note(label),
+      state: () => recorder.state(),
       stop: () => {
         const recording = recorder.stop();
         // Per 10 ms: the RMS and the peak of both channels together.

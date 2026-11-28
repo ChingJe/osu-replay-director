@@ -19,7 +19,6 @@ import type { LaunchedApp } from './launch.ts';
 import { FRAME_MS, onFrameGrid, snapshot, waitForPreview } from './preview-rig.ts';
 import { DEFAULT_MAP_MS, launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
-import { letTimePass } from './timing.ts';
 
 /** The time of the long map's last circle, ms. */
 const LONG_MS = 22 * 60_000;
@@ -97,15 +96,19 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
       () => undefined,
       () => {},
     );
-    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    // Nothing is still on its way: no card waits for its data, and play does not wait for the
+    // loudness, so the run-up below is measured on a preview that has finished its set-up.
+    await waitForPreview(
+      page,
+      (now) => now.ready && now.exact && !now.waiting && !now.loudnessWait,
+      120_000,
+    );
     const timeline = (await savedProject(page)).project.timeline;
     const cards = timeline.video.find((track) => track.id === 'cards')!;
     const cut = cards.clips.find(
       (clip) => clip.kind === 'scene' && clip.scene === 'results',
     )!.start;
     const from = onFrameGrid(cut - LEAD_MS);
-    // Longer than the time before the data is asked for and the views are made.
-    await letTimePass(8000);
     const index = Math.round(from / FRAME_MS);
     await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
     await waitForPreview(page, (now) => now.exact && now.frame === index);

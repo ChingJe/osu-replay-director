@@ -1,5 +1,7 @@
 // Starts the built desktop app for an end-to-end test, with its own
 // temporary data folders, and collects the page's console errors.
+// This file is exempt from the wait lint (`npm run lint:waits`): its `until` is the polling loop
+// that the other tests wait with, so it needs a timer of its own.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import os from 'node:os';

@@ -8,9 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { wavFile } from '../test-support/wav.ts';
 import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { playedFor } from './preview-rig.ts';
+import { playedFor, previewDrained } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { letTimePass } from './timing.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { bumps, eventTimes } from './tap-analysis.ts';
 import type { Recording } from './tap-analysis.ts';
@@ -131,7 +130,7 @@ describe('the sound that is output when a loudness measure finishes', () => {
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
     // The sound that was already queued is still heard for a moment, and the tap records it.
-    await letTimePass(300);
+    await previewDrained(page);
     const worst = await report('fader steps', await stopTap(), POP_DB);
     expect(worst).toBeLessThan(POP_DB);
   }, 300_000);
@@ -145,7 +144,7 @@ describe('the sound that is output when a loudness measure finishes', () => {
     await playedFor(page, 1500);
     await page.evaluate(() => window.__ordTestPreview!.pause());
     // The sound that was already queued is still heard for a moment, and the tap records it.
-    await letTimePass(300);
+    await previewDrained(page);
     const worst = await report('play during a measure', await stopTap(), POP_DB);
     expect(worst).toBeLessThan(POP_DB);
   }, 300_000);

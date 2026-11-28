@@ -1,5 +1,7 @@
 // Waiting for the page to settle before measuring or photographing it, instead of sleeping for
 // a guessed time: a slow machine needs longer, a fast one should not wait at all.
+// This file is exempt from the wait lint (`npm run lint:waits`): the deadline of its wait is a timer
+// that no condition of the page can replace.
 import type { Locator, Page } from 'playwright';
 
 /**

@@ -8,8 +8,8 @@ import { screenshotDir, until } from './launch.ts';
 import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';
 import { savedTimeline } from './timeline-parts.ts';
-import { letTimePass, playFor, spacedBy } from './timing.ts';
-import { waitForFrame } from './preview-rig.ts';
+import { spacedBy } from './timing.ts';
+import { playedFor, previewDrained, waitForFrame } from './preview-rig.ts';
 
 const RESULT = '[data-mixer="loudness-result"]';
 const MEASURED = /^Measured /;
@@ -75,17 +75,17 @@ describeWithLocalData(
       await waitForFrame(page, 0);
       await page.evaluate(() => window.__ordTestMasterTap!.start());
       await page.evaluate(() => window.__ordTestPreview!.play());
-      await playFor(2500);
+      await playedFor(page, 2500);
       await dragSlowly(40, 150);
       await waitLine((text) => MEASURED.test(text));
       for (const db of [-1, -2, -3]) {
         await setFader(db);
         await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
         await waitLine((text) => MEASURED.test(text));
-        await playFor(1200);
+        await playedFor(page, 1200);
       }
       await page.evaluate(() => window.__ordTestPreview!.pause());
-      await letTimePass(300);
+      await previewDrained(page);
       const got = await page.evaluate(() => window.__ordTestMasterTap!.stop());
       const loudest = Math.max(0, ...got.peak.slice(5));
       await note(
