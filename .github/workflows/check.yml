@@ -12,9 +12,14 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request supersedes the older run. Every push to main
+# gets its own group (keyed by commit), because GitHub also replaces an older
+# pending run in a shared group even when cancel-in-progress is false; with a
+# shared group, a middle merge commit among several quick merges would get no
+# result. Pull request refs (refs/pull/N/merge) are unique per pull request.
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
