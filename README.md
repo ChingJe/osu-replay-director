@@ -33,40 +33,33 @@ is uploaded.
 
 ## What it does
 
-<table>
-  <tr>
-    <td width="50%"><img src="https://chingje.github.io/osu-replay-director/screenshots/library-overview.png" alt="The library"></td>
-    <td>
-      <b>Reads what you already have.</b> Beatmaps, skins and replays come straight from your
-      stable and lazer folders, read-only. You can also import <code>.osz</code>, <code>.osk</code>
-      and <code>.osr</code> files, or fetch a replay with your own osu! API client.
-    </td>
-  </tr>
-  <tr>
-    <td><img src="https://chingje.github.io/osu-replay-director/screenshots/player-overview.png" alt="The player"></td>
-    <td>
-      <b>Plays it the way the game did.</b> Each replay is judged by the rules of the client that
-      recorded it. Star ratings and pp come from osu!'s own calculators.
-    </td>
-  </tr>
-  <tr>
-    <td><img src="https://chingje.github.io/osu-replay-director/screenshots/studio-timeline.png" alt="The time line"></td>
-    <td>
-      <b>Edits like a video editor.</b> Tracks, clips, cuts, transitions, keyframes and sound on one
-      time line. Save a look as a layout preset and apply it to the next video.
-    </td>
-  </tr>
-  <tr>
-    <td><img src="https://chingje.github.io/osu-replay-director/screenshots/export-dialog.png" alt="The export dialog"></td>
-    <td>
-      <b>Exports MP4.</b> Use the built-in encoder, or FFmpeg for hardware encoders. Exports also run
-      from the command line (<code>osu-replay-director --export</code>).
-    </td>
-  </tr>
-</table>
+### Reads what you already have
 
-Not supported yet: beatmap storyboards, and the judgement of a few lazer fun mods (the replay plays,
-but its results may differ from the game).
+Beatmaps, skins and replays come straight from your stable and lazer folders, read-only. You can also import `.osz`, `.osk` and `.osr` files, or fetch a replay with your own osu! API client.
+
+![The library](https://chingje.github.io/osu-replay-director/screenshots/library-overview.png)
+
+### Plays it the way the game did
+
+Each replay is judged by the rules of the client that recorded it. Star ratings and pp come from osu!'s own calculators.
+
+![The player](https://chingje.github.io/osu-replay-director/screenshots/player-overview.png)
+
+### Edits like a video editor
+
+Tracks, clips, cuts, transitions, keyframes and sound on one time line. Save a look as a layout preset and apply it to the next video.
+
+![The time line](https://chingje.github.io/osu-replay-director/screenshots/studio-timeline.png)
+
+### Exports MP4
+
+Use the built-in encoder, or FFmpeg for hardware encoders. Exports also run from the command line (`osu-replay-director --export`).
+
+<img src="https://chingje.github.io/osu-replay-director/screenshots/export-dialog.png" alt="The export dialog" width="60%">
+
+### Not supported yet
+
+Beatmap storyboards, and the judgement of a few lazer fun mods (the replay plays, but its results may differ from the game).
 
 ## Download
 
