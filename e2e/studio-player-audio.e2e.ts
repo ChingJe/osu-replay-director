@@ -199,9 +199,10 @@ describe('the player under the open studio', () => {
       await page.evaluate(() => window.__ordTestPreview!.play());
       await playedFor(page, 800);
       await page.evaluate(() => window.__ordTestPreview!.loseContext());
-      // The preview is made again and plays on: the silence below is of a player beside a
-      // preview that really sounds.
-      await waitForPreview(page, (now) => now.ready && now.playing);
+      // The preview is made again (it stands paused when it is): it plays again, so that the
+      // silence below is of a player beside a preview that really sounds.
+      await waitForPreview(page, (now) => now.ready && !now.playing);
+      await page.evaluate(() => window.__ordTestPreview!.play());
       await playedFor(page, 3000);
     });
     expect(out.loudest).toBeLessThan(1e-4);

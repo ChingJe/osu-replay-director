@@ -97,7 +97,9 @@ export async function waitForPreview(
       const status = await page.evaluate(() => window.__ordTestPreview?.status() ?? null);
       // The pixels are read once the status is there; if the preview moved on in between, the
       // state read is one that fails `done` and the wait goes on.
-      return status !== null && done(status) ? await snapshot(page) : status;
+      if (status === null || !done(status)) return status;
+      // The hook may be taken down and made again (a lost context) between the two reads.
+      return (await page.evaluate(() => window.__ordTestPreview?.snapshot() ?? null)) ?? status;
     },
     (now) => isFull(now) && done(now),
     timeout,
