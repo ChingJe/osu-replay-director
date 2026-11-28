@@ -47,7 +47,8 @@ function decompressText(compressed: Uint8Array, what: string): string {
   try {
     // The decoder refuses a declared size over the limit before it allocates anything, and
     // stops at the limit for data of unknown size. An end marker before the declared size is
-    // accepted as the end of the data, as some writers produce it.
+    // accepted as the end of the data, as some writers produce it. A declared size above the
+    // limit is not rejected before decoding any more: the output bound is what keeps it safe.
     bytes = decompress(compressed, {
       maxOutputLength: MAX_DECOMPRESSED_SIZE,
       tolerateEarlyEndMarker: true,
