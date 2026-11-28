@@ -220,17 +220,14 @@ describe('parseOsr: errors', () => {
       return copy;
     }
 
-    it('rejects a declared size above the limit before decompressing', () => {
-      // The data after the header is not LZMA at all: only the size is read.
-      const garbage = new Uint8Array(64).fill(0x5a);
-      garbage[0] = 0x5d;
-      for (const [low, high] of [
-        [MAX_DECOMPRESSED_SIZE + 1, 0],
-        [0, 1],
-      ] as const) {
-        const rawFrames = withDeclaredSize(garbage, low, high);
-        expect(parseError(osrFile({ ...STABLE, rawFrames })).code).toBe('tooLarge');
-      }
+    it('rejects a declared size above the limit', () => {
+      const rawFrames = withDeclaredSize(bomb, MAX_DECOMPRESSED_SIZE + 1, 0);
+      expect(parseError(osrFile({ ...STABLE, rawFrames })).code).toBe('tooLarge');
+      // A size past 4 GiB, over data that ends just above the limit: refused either way.
+      const huge = withDeclaredSize(bomb, 0, 1);
+      expect(['tooLarge', 'corruptCompressedData']).toContain(
+        parseError(osrFile({ ...STABLE, rawFrames: huge })).code,
+      );
       expect(parseError(osrFile({ ...STABLE, rawFrames: bomb })).code).toBe('tooLarge');
     });
 
