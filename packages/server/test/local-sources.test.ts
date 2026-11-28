@@ -175,6 +175,16 @@ async function readsAsked(count: number): Promise<void> {
   await until(async () => (await helperReads()) >= count);
 }
 
+/**
+ * Waits until the helper has recorded one `$/cancel`, then checks that it is exactly one. The
+ * client writes the cancel to the helper's pipe and carries on, and the fake helper records it
+ * from its own process, so the record can come a moment after the scan is reported as ended.
+ */
+async function cancelRecorded(): Promise<void> {
+  await until(async () => (await helperReads('$/cancel')) >= 1);
+  expect(await helperReads('$/cancel')).toBe(1);
+}
+
 async function library(sources: LocalSources): Promise<LibraryService> {
   return openLibrary({
     paths: dataPaths(path.join(root, 'library')),
@@ -412,9 +422,7 @@ describe('LocalSources', () => {
     await sources.start();
     await readsAsked(1);
     await sources.close();
-    // The fake helper records the request from its own process, which may be a moment after close.
-    await until(async () => (await helperReads('$/cancel')) >= 1);
-    expect(await helperReads('$/cancel')).toBe(1);
+    await cancelRecorded();
   });
 
   it('cancels a running check when a rescan is asked for', async () => {
@@ -423,7 +431,7 @@ describe('LocalSources', () => {
     await readsAsked(1);
     await sources.rescan(['lazer']);
     await settled(sources);
-    expect(await helperReads('$/cancel')).toBe(1);
+    await cancelRecorded();
     expect(await helperReads()).toBe(2);
   });
 
@@ -436,7 +444,7 @@ describe('LocalSources', () => {
     await readsAsked(1);
     await sources.configure({ source: 'lazer', mode: 'off' });
     const [, lazerStatus] = await settled(sources);
-    expect(await helperReads('$/cancel')).toBe(1);
+    await cancelRecorded();
     expect(lazerStatus).toMatchObject({ state: 'off', path: null, counts: { beatmapSets: 0 } });
     expect(sources.listBeatmapSets('lazer')).toEqual([]);
   });
@@ -461,8 +469,7 @@ describe('LocalSources', () => {
     await readsAsked(1);
     const configured = sources.configure({ source: 'lazer', mode: 'manual', path: other });
     // The read of the old folder is cancelled while the new folder is still being looked for.
-    await until(async () => (await helperReads('$/cancel')) === 1);
-    expect(await helperReads('$/cancel')).toBe(1);
+    await cancelRecorded();
     expect(sources.listBeatmapSets('lazer')).toEqual([]);
     releaseOther();
     await configured;
