@@ -12,7 +12,7 @@ import { wholeFileSource } from './whole-file-source.ts';
 import { TrackDecoder } from '../src/render/media/track-decoder.ts';
 import type { CodecFactory, DecodedFrame } from '../src/render/media/track-decoder.ts';
 import { videoDecoderConfig, videoReorder } from '../src/render/media/video-clip.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 const SPS = buildSps();
 const IDR = Uint8Array.of(0x65, 1, 2, 3);
@@ -126,7 +126,7 @@ describe('TrackDecoder feeding', () => {
         // Out a moment later, as a decoder's frames are: the decoder is waiting for one by then.
         setTimeout(() => output(frame), 0);
       },
-      flush: () => sleep(5),
+      flush: () => nextTurn(),
       reset: () => undefined,
       close: () => undefined,
     });
@@ -160,7 +160,7 @@ describe('TrackDecoder feeding', () => {
         fed.push(chunk.data.slice());
         setTimeout(() => output({ timestamp: chunk.timestamp, close: () => undefined }), 0);
       },
-      flush: () => sleep(5),
+      flush: () => nextTurn(),
       reset: () => undefined,
       close: () => undefined,
     });

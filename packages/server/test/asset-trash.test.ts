@@ -6,7 +6,8 @@ import { TINY_PNG, TINY_PNG_SHA256 } from '../../../test-support/layout-presets.
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { OrdError } from '../src/errors.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
+import { gate } from '../../../test-support/gate.ts';
 
 let root: string;
 let folder: string;
@@ -120,14 +121,18 @@ describe('AssetLibrary.trash', () => {
     const assets = library();
     const sha256 = await addPicture(assets);
     const order: string[] = [];
+    const added = gate();
     const slow = assets.exclusive(async () => {
-      await sleep(30);
+      await added.wait;
       order.push('addition');
     });
     const trashing = assets.trash(sha256, async (item) => {
       order.push('trash');
       await trash(item);
     });
+    // The trashing is asked for while the addition still runs.
+    await nextTurn();
+    added.release();
     await Promise.all([slow, trashing]);
     expect(order).toEqual(['addition', 'trash']);
   });

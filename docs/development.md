@@ -103,6 +103,7 @@ What the version numbers mean and how a release is made: [releasing.md](releasin
 | `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source (`packages/*/src`, `helpers/*/src`, `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests`, `e2e`); exceptions in `file-size.config.json` |
 | `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/web/src` and `packages/server/src` is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above                                           |
+| `npm run lint:waits`  | `scripts/check-test-waits.mjs`         | A unit test that imports or calls `sleep`, or builds a promise around `setTimeout` (see below)                                                                                               |
 
 `npm run audit:deps` (not part of `npm run check` or `npm run lint`) asks the
 npm registry for known high or critical vulnerabilities in the dependencies
@@ -112,6 +113,20 @@ vulnerability published upstream would make every pull request fail for
 reasons that have nothing to do with it. It runs where it matters instead: at
 the start of every release build and once a week (`.github/workflows/audit.yml`),
 both with `ORD_REQUIRE_AUDIT=1`; Dependabot proposes the updates.
+
+### Waiting in unit tests
+
+A fixed sleep in a test is a guess that a slow machine can prove wrong, so unit tests (`packages/*/test`
+and `test-support`) do not use one; `npm run lint:waits` fails when they do. `test-support/timing.ts`
+has the waits to use instead:
+
+- `until(() => condition, { what })` waits for the thing itself (a request recorded, a state
+  reached) and names what it waited for if it never happens. When nothing can be observed, give
+  the fake a seam (a counter, a callback) rather than a longer sleep.
+- `nextTurn()` lets the event loop turn once, for code whose asynchronous steps are all
+  microtasks. `untilTurns` does the same until a condition holds, for tests with faked timers.
+- `quietFor(ms)` is for a time in which nothing may happen (a request that must not go out); the
+  test checks afterwards that it did not.
 
 ### Repeated tests
 

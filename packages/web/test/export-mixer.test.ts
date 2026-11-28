@@ -5,6 +5,7 @@ import { MixRenderer } from '../src/export/audio/mix-render.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
 import { BlockMixer, mix, mixBlocks } from '../src/export/audio/mixer.ts';
 import type { MixAssets } from '../src/export/audio/mixer.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 const OUT = 48_000;
 
@@ -375,7 +376,7 @@ describe('mixBlocks', () => {
     const order: string[] = [];
     await mixBlocks(plan({ durationMs: 2500 }), ASSETS, async (_block, at) => {
       order.push(`start ${at}`);
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await nextTurn();
       order.push(`end ${at}`);
     });
     expect(order).toEqual([

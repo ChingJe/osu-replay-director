@@ -10,8 +10,8 @@ const frames = vi.hoisted(() => ({
   closed: [] as string[],
   fails: new Set<string>(),
   stalls: new Set<string>(),
-  /** Videos whose opening takes this long, ms. */
-  slowOpen: new Map<string, number>(),
+  /** Videos whose opening lasts until the test releases it. */
+  slowOpen: new Map<string, PromiseLike<void>>(),
 }));
 
 vi.mock('../src/render/media/video-clip.ts', () => ({ BROWSER_VIDEO_BACKEND: {} }));
@@ -21,7 +21,7 @@ vi.mock('../src/render/media/source-frames.ts', () => ({
   SourceFrames: {
     open: async (key: string) => {
       const wait = frames.slowOpen.get(key);
-      if (wait !== undefined) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (wait !== undefined) await wait;
       return {
         durationMs: 1000,
         keyFrameAt: (_ms: number, _height: number, request: { signal?: AbortSignal }) => {
@@ -84,12 +84,14 @@ describe('video thumbnails', () => {
   });
 
   it('close a video that was still opening when the time ran out', async () => {
-    frames.slowOpen.set('slow', 15_000);
+    let opened = (): void => {};
+    frames.slowOpen.set('slow', new Promise<void>((resolve) => (opened = resolve)));
     const slow = videoThumbnail('slow') as unknown as FakeCanvas;
     await vi.advanceTimersByTimeAsync(11_000);
     expect(slow.dataset.thumb).toBe('failed');
     expect(frames.closed).toEqual([]);
-    await vi.advanceTimersByTimeAsync(5000);
+    opened();
+    await vi.advanceTimersByTimeAsync(0);
     expect(frames.closed).toEqual(['slow']);
     expect(frames.log).toEqual([]);
   });

@@ -58,5 +58,5 @@ export type FetchBytes = (url: string) => Promise<ArrayBuffer>;
 /** Clamps a volume to 0..1; NaN becomes 0. */
 export function clampVolume(volume: number): number {
   if (!(volume > 0)) return 0;
-  return volume > 1 ? 1 : volume;
+  return Math.min(1, volume);
 }

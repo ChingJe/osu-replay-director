@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { NameSubmit } from '../src/ui/name-submit.ts';
 import type { NameSubmitOptions } from '../src/ui/name-submit.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 function submitter(over: Partial<NameSubmitOptions> = {}) {
   const sent: string[] = [];
@@ -24,7 +24,7 @@ function submitter(over: Partial<NameSubmitOptions> = {}) {
   return { subject, sent, done, late, gates, changes: () => changes };
 }
 
-const flush = () => sleep(0);
+const flush = () => nextTurn();
 
 describe('a dialog that asks for a name', () => {
   it('sends a name once however often it is asked, and trimmed', async () => {

@@ -14,6 +14,7 @@ import type { CodecMaker } from '../src/render/media/sound-windows.ts';
 import { mediaMemory } from '../src/render/media/media-memory.ts';
 import { windowCache } from '../src/render/media/window-cache.ts';
 import { openWritten } from './media-memory.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 const PACKET = 1024;
 const RATE = 48_000;
@@ -268,7 +269,7 @@ describe('PCM samples', () => {
 
 describe('sound windows kept in the media memory', () => {
   /** The windows a track holds are counted once decoded; let the count settle. */
-  const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const settled = nextTurn;
 
   it('count in the shared cache while the track is open, and are let go of when it closes', async () => {
     const opened = await file({ packets: PER_WINDOW * 3 });

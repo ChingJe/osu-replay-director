@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isAtomicTemporaryOf, writeFileAtomic } from '../src/fs/atomic-write.ts';
 import { listTree, makeTempRoot, removeTempRoot } from './helpers.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { quietFor } from '../../../test-support/timing.ts';
 
 /**
  * Renames fail with `code` this many times before they go through; `lastFrom` is the last source.
@@ -36,7 +36,9 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     }
     blocked.inFlight.add(target);
     try {
-      await sleep(5);
+      // The rename stays open for a while: no other rename onto this target may start meanwhile,
+      // and one that is not kept apart by the queue reaches its rename within this time.
+      await quietFor(5);
       return await original.rename(...args);
     } finally {
       blocked.inFlight.delete(target);

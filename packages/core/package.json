@@ -11,6 +11,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
-    "lzma1": "0.4.0"
+    "lzma1": "0.8.0"
   }
 }

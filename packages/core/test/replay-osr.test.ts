@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LAZER_VERSION, STABLE_VERSION, osrFile } from '../../../test-support/osr.ts';
 import type { OsrOptions } from '../../../test-support/osr.ts';
 import { Compress, compress } from 'lzma1';
@@ -6,6 +6,26 @@ import { MAX_FRAMES } from '../src/replay/frames.ts';
 import { MAX_DECOMPRESSED_SIZE, parseOsr } from '../src/replay/osr.ts';
 import { ReplayParseError } from '../src/replay/reader.ts';
 import type { LazerScoreInfo, ReplayFrame } from '../src/replay/types.ts';
+
+// Records whether each call of the decoder returned data or threw, so a test can tell the
+// decoder's own output bound from the check after decoding.
+const decodeOutcomes = vi.hoisted(() => [] as ('returned' | 'threw')[]);
+vi.mock('lzma1', async (importOriginal) => {
+  const original = await importOriginal<typeof import('lzma1')>();
+  return {
+    ...original,
+    decompress: ((...args: Parameters<typeof original.decompress>) => {
+      try {
+        const result = original.decompress(...args);
+        decodeOutcomes.push('returned');
+        return result;
+      } catch (error) {
+        decodeOutcomes.push('threw');
+        throw error;
+      }
+    }) as typeof original.decompress,
+  };
+});
 
 const FRAMES: readonly ReplayFrame[] = [
   { time: -500, x: 100.5, y: 200.25, buttons: 0 },
@@ -220,17 +240,14 @@ describe('parseOsr: errors', () => {
       return copy;
     }
 
-    it('rejects a declared size above the limit before decompressing', () => {
-      // The data after the header is not LZMA at all: only the size is read.
-      const garbage = new Uint8Array(64).fill(0x5a);
-      garbage[0] = 0x5d;
-      for (const [low, high] of [
-        [MAX_DECOMPRESSED_SIZE + 1, 0],
-        [0, 1],
-      ] as const) {
-        const rawFrames = withDeclaredSize(garbage, low, high);
-        expect(parseError(osrFile({ ...STABLE, rawFrames })).code).toBe('tooLarge');
-      }
+    it('rejects a declared size above the limit', () => {
+      const rawFrames = withDeclaredSize(bomb, MAX_DECOMPRESSED_SIZE + 1, 0);
+      expect(parseError(osrFile({ ...STABLE, rawFrames })).code).toBe('tooLarge');
+      // A size past 4 GiB, over data that ends just above the limit: refused either way.
+      const huge = withDeclaredSize(bomb, 0, 1);
+      expect(['tooLarge', 'corruptCompressedData']).toContain(
+        parseError(osrFile({ ...STABLE, rawFrames: huge })).code,
+      );
       expect(parseError(osrFile({ ...STABLE, rawFrames: bomb })).code).toBe('tooLarge');
     });
 
@@ -256,7 +273,18 @@ describe('parseOsr: errors', () => {
 
     it('stops decompressing data of unknown size at the limit', async () => {
       const rawFrames = await compressUnknownSize(bombText);
+      decodeOutcomes.length = 0;
       expect(parseError(osrFile({ ...STABLE, rawFrames })).code).toBe('tooLarge');
+      // The decoder itself refused to go on: it did not decode everything and leave the
+      // length check after it to reject the result.
+      expect(decodeOutcomes).toEqual(['threw']);
+    });
+
+    it('stops decompressing data with a declared size above the limit', () => {
+      decodeOutcomes.length = 0;
+      const rawFrames = withDeclaredSize(bomb, MAX_DECOMPRESSED_SIZE + 1, 0);
+      expect(parseError(osrFile({ ...STABLE, rawFrames })).code).toBe('tooLarge');
+      expect(decodeOutcomes).toEqual(['threw']);
     });
 
     it('rejects data of unknown size that fills the limit, however few frames it holds', async () => {

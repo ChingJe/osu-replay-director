@@ -2,6 +2,7 @@ import type { MediaInspection } from '@ord/core';
 import type { ImportJobs, MediaService, PeaksStore } from '@ord/server';
 import { OrdError } from '@ord/server';
 import { describe, expect, it, vi } from 'vitest';
+import { nextTurn } from '../../../test-support/timing.ts';
 import { isValidRequest } from '../src/ipc/dispatcher.ts';
 import { createMediaHandlers, mediaDialogOptions } from '../src/handlers/media-handlers.ts';
 import { createOfferedPaths } from '../src/validate/offered-paths.ts';
@@ -181,7 +182,7 @@ describe('media handlers', () => {
       running++;
       most = Math.max(most, running);
       // The first file is the slowest, so that an answer in the order finished would differ.
-      await new Promise((resolve) => setTimeout(resolve, file.endsWith('f0.dat') ? 30 : 5));
+      for (let turn = file.endsWith('f0.dat') ? 8 : 1; turn > 0; turn--) await nextTurn();
       running--;
       return inspection(token, file);
     });

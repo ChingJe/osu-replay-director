@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
+import { settlesWithin } from './timing.ts';
 import type { ElectronApplication } from 'playwright';
 import {
   AUDIO_SWITCHES,
@@ -48,13 +49,7 @@ interface Probe {
 /** Closes the app, and kills it when it does not close in time (a hung GPU process). */
 async function closeOrKill(app: ElectronApplication): Promise<void> {
   const proc = app.process();
-  const closed = await Promise.race([
-    app.close().then(
-      () => true,
-      () => true,
-    ),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 10_000).unref()),
-  ]);
+  const closed = await settlesWithin(app.close(), 10_000);
   if (closed) return;
   // The app's own children (the GPU process among them) are in its group when it leads one.
   try {
@@ -84,8 +79,20 @@ async function probe(): Promise<Probe | null> {
     });
     try {
       const result = app.evaluate(() => (globalThis as { ordProbe?: unknown }).ordProbe);
-      const limit = new Promise<null>((resolve) => setTimeout(() => resolve(null), 30_000).unref());
-      return await Promise.race([result as Promise<Probe>, limit]);
+      let reading: Probe | null = null;
+      let failure: unknown;
+      const answered = (result as Promise<Probe>).then(
+        (value) => {
+          reading = value;
+        },
+        (error: unknown) => {
+          failure = error;
+        },
+      );
+      // A hung page gives no reading within the limit.
+      await settlesWithin(answered, 30_000);
+      if (failure !== undefined) throw failure;
+      return reading;
     } finally {
       await closeOrKill(app);
     }

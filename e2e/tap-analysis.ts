@@ -71,7 +71,7 @@ function median(values: number[]): number {
 /** The first block that is louder than silence, which two recordings of the same play are lined up by. */
 function firstSound(rec: Recording): number {
   const at = rec.rms.findIndex((rms) => db(rms) > -50);
-  return at < 0 ? 0 : at;
+  return Math.max(0, at);
 }
 
 /**

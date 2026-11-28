@@ -6,7 +6,7 @@
  * <contact@ppy.sh>) and the osu! wiki's description of the format.
  */
 
-import { decompress } from 'lzma1';
+import { OutputLimitError, decompress } from 'lzma1';
 import { normalizeMods } from '../mods.ts';
 import { decodeFrames } from './frames.ts';
 import { LegacyMod, modsFromLegacyBits } from './legacy-mods.ts';
@@ -34,13 +34,6 @@ const MODE_OSU = 0;
  */
 export const MAX_DECOMPRESSED_SIZE = 32 * 1024 * 1024;
 
-/** Bytes of an LZMA-alone header: properties (1), dictionary size (4), size (8). */
-const LZMA_HEADER_SIZE = 13;
-/** Where the header's uncompressed size (uint64, all bits set: unknown) starts. */
-const LZMA_SIZE_OFFSET = 5;
-/** Properties bytes are `(pb * 5 + lp) * 9 + lc` with pb, lp <= 4 and lc <= 8. */
-const LZMA_MAX_PROPERTIES = (4 * 5 + 4) * 9 + 8;
-
 function tooLarge(what: string): ReplayParseError {
   return new ReplayParseError(
     'tooLarge',
@@ -48,46 +41,20 @@ function tooLarge(what: string): ReplayParseError {
   );
 }
 
-/**
- * The data with its header's uncompressed size checked against
- * `MAX_DECOMPRESSED_SIZE`, and whether that size was unknown. The decoder
- * stops at a declared size, so a declared size within the limit bounds the
- * output. A stream of unknown size (ended by an end marker) gets a copy whose
- * header declares one byte more than the limit: the decoder then stops there
- * at the latest, and an end marker before the declared size is accepted as
- * the end of the data.
- */
-function withBoundedSize(data: Uint8Array, what: string): { data: Uint8Array; bounded: boolean } {
-  // Data that is not LZMA at all is left for the decoder to reject as corrupt.
-  if (data.length < LZMA_HEADER_SIZE || data[0]! > LZMA_MAX_PROPERTIES) {
-    return { data, bounded: false };
-  }
-  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
-  const low = view.getUint32(LZMA_SIZE_OFFSET, true);
-  const high = view.getUint32(LZMA_SIZE_OFFSET + 4, true);
-  if (low === 0xffff_ffff && high === 0xffff_ffff) {
-    const copy = data.slice();
-    const copyView = new DataView(copy.buffer);
-    copyView.setUint32(LZMA_SIZE_OFFSET, MAX_DECOMPRESSED_SIZE + 1, true);
-    copyView.setUint32(LZMA_SIZE_OFFSET + 4, 0, true);
-    return { data: copy, bounded: true };
-  }
-  if (high !== 0 || low > MAX_DECOMPRESSED_SIZE) throw tooLarge(what);
-  return { data, bounded: false };
-}
-
 /** The text of an LZMA-compressed field (LZMA-alone: properties, size, data). */
 function decompressText(compressed: Uint8Array, what: string): string {
-  const { data, bounded } = withBoundedSize(compressed, what);
   let bytes: Uint8Array;
   try {
-    bytes = decompress(data);
+    // The decoder refuses a declared size over the limit before it allocates anything, and
+    // stops at the limit for data of unknown size. An end marker before the declared size is
+    // accepted as the end of the data, as some writers produce it. A declared size above the
+    // limit is not rejected before decoding any more: the output bound is what keeps it safe.
+    bytes = decompress(compressed, {
+      maxOutputLength: MAX_DECOMPRESSED_SIZE,
+      tolerateEarlyEndMarker: true,
+    });
   } catch (error) {
-    // With the size bounded, a match that runs past it means more data than
-    // the limit (the decoder reports it as exceeding the declared size).
-    if (bounded && error instanceof Error && /declared size/.test(error.message)) {
-      throw tooLarge(what);
-    }
+    if (error instanceof OutputLimitError) throw tooLarge(what);
     throw new ReplayParseError('corruptCompressedData', `The ${what} cannot be decompressed.`, {
       cause: error,
     });
