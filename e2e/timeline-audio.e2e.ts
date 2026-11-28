@@ -8,7 +8,7 @@ import type { AssetInfo } from '@ord/core';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
@@ -73,6 +73,43 @@ async function stripSettled(page: Page): Promise<void> {
   );
 }
 
+/** The page's record of its last press. */
+interface PressClock {
+  lastPressAt?: number;
+}
+
+/** Longer than the timeline's window for a double press (450 ms) with some margin, ms. */
+const DOUBLE_PRESS_WINDOW_MS = 500;
+
+/**
+ * Records the time of every press in the page (see `pressesApart`). A second press at nearly
+ * the same place within the window is a double press: on a fade handle it removes the fade
+ * instead of starting a drag.
+ */
+function trackPresses(page: Page): Promise<void> {
+  return page.evaluate(() => {
+    window.addEventListener(
+      'pointerdown',
+      (event) => ((window as unknown as PressClock).lastPressAt = event.timeStamp),
+      {
+        capture: true,
+      },
+    );
+  });
+}
+
+/** Waits until the last press in the page is older than the window for a double press. */
+async function pressesApart(page: Page): Promise<void> {
+  await until(
+    () =>
+      page.evaluate(
+        () =>
+          performance.now() - Number((window as unknown as PressClock).lastPressAt ?? -Infinity),
+      ),
+    (age) => age > DOUBLE_PRESS_WINDOW_MS,
+  );
+}
+
 /** A mono 16-bit WAV of a tone that swells and fades twice a second, `seconds` long at 8 kHz. */
 function swellingWav(seconds: number): Buffer {
   const rate = 8000;
@@ -106,6 +143,7 @@ beforeAll(async () => {
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1600, height: 1500 });
   await page.click('[data-studio="fit"]');
+  await trackPresses(page);
 }, 120_000);
 
 afterAll(async () => {
@@ -200,6 +238,8 @@ describe('the fades', () => {
     const before = audioClip(await savedTimeline(page), GAME_AUDIO);
     expect(before.fadeInMs).toBe(0);
     await stripSettled(page);
+    // The drag of the test before pressed on this very handle.
+    await pressesApart(page);
     const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
     const box = await stillBox(handle);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
