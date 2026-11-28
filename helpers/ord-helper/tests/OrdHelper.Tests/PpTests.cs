@@ -74,7 +74,7 @@ public sealed class PpTests : IDisposable
     public void ReportsTheCalculatorVersion()
     {
         var version = Result("pp.info", new { }).GetProperty("calculatorVersion").GetString();
-        Assert.Equal("2026.916.0", version);
+        Assert.Equal("2026.1124.0", version);
         var methods = Result("helper.hello", new { protocol = 1 }).GetProperty("methods").EnumerateArray().Select(e => e.GetString());
         Assert.Equal(
             ["$/cancel", "helper.configure", "helper.hello", "helper.shutdown", "lazer.readIndex",
@@ -95,7 +95,7 @@ public sealed class PpTests : IDisposable
                 new { path, mods = new object[] { new { acronym = "HR" }, new { acronym = "DT", settings = new { speed_change = 1.2 } } } },
             },
         });
-        Assert.Equal("2026.916.0", result.GetProperty("calculatorVersion").GetString());
+        Assert.Equal("2026.1124.0", result.GetProperty("calculatorVersion").GetString());
         var items = result.GetProperty("results").EnumerateArray().ToArray();
         Assert.Equal(3, items.Length);
         Assert.All(items, item => Assert.True(item.GetProperty("ok").GetBoolean()));

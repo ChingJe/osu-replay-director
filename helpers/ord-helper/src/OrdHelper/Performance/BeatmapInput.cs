@@ -8,6 +8,7 @@ using osu.Game.Online.API;
 using osu.Game.Rulesets;
 using osu.Game.Rulesets.Mods;
 using osu.Game.Rulesets.Osu;
+using osu.Game.Scoring;
 using OrdHelper.Protocol;
 
 namespace OrdHelper.Performance;
@@ -30,7 +31,7 @@ internal static class BeatmapInput
     }
 
     /// <summary>
-    /// The version of osu!'s packages that compute star ratings and pp (for example 2026.916.0):
+    /// The version of osu!'s packages that compute star ratings and pp (for example 2026.1124.0):
     /// a different version may compute different values.
     /// </summary>
     public static string CalculatorVersion { get; } = PackageVersion(typeof(OsuRuleset).Assembly);
