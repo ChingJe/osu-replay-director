@@ -13,15 +13,19 @@ replays, beatmaps, skins and the videos you make are never uploaded.
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | Imported beatmaps, skins and replays, projects, media you added, layout presets, the settings that follow the library                                 | The **library folder**                                                         |
 | What can be made again: the index of your osu! installations, osu! API answers and profile pictures, computed pp and star ratings, unfinished exports | The **cache folder**                                                           |
-| The settings of this computer                                                                                                                         | The application's own settings folder                                          |
+| The settings of this computer, and the application's log                                                                                              | The **settings folder**                                                        |
 | Exported videos and thumbnails                                                                                                                        | The folder you chose (by default, `osu-replay-director` in your Videos folder) |
-| The osu! API client id and, encrypted by your system's keychain, its secret                                                                           | The application's own settings folder                                          |
+| The osu! API client id and, encrypted by your system's keychain, its secret                                                                           | The **settings folder**                                                        |
 
 **Settings → General** shows the library and cache folders and opens them. On Windows the library is
 under `%LOCALAPPDATA%\osu-replay-director\library` and the cache under
 `%LOCALAPPDATA%\osu-replay-director\cache`. On Linux they are under `$XDG_DATA_HOME` and
 `$XDG_CACHE_HOME` (by default `~/.local/share/osu-replay-director/library` and
 `~/.cache/osu-replay-director`).
+
+The settings folder is `%APPDATA%\osu-replay-director` on Windows and `$XDG_CONFIG_HOME/osu-replay-director`
+on Linux (by default `~/.config/osu-replay-director`). It also holds the application's log (its
+`logs` subfolder) and the files the app's window engine keeps, such as its caches.
 
 The cache can be deleted at any time. **Settings → Library** has two rows for this:
 
@@ -34,6 +38,35 @@ The cache can be deleted at any time. **Settings → Library** has two rows for 
   copying and checking every file before the old ones are removed; if anything fails, the files stay
   where they were. **Open folder** shows it in your file manager, and **Reset to default** moves it
   back.
+
+### Removing the app and its data
+
+The app has no uninstaller. To remove it completely:
+
+1. Delete the folder you extracted the app to.
+2. Delete the library folder, if you moved it (**Settings → Library** shows where it is; do this
+   before step 3, which forgets the place). The default one is deleted with the folder in step 3.
+3. Delete the app's data folders:
+
+|                   | Windows                              | Linux                                                                   |
+| ----------------- | ------------------------------------ | ----------------------------------------------------------------------- |
+| Settings folder   | `%APPDATA%\osu-replay-director`      | `~/.config/osu-replay-director`                                         |
+| Library and cache | `%LOCALAPPDATA%\osu-replay-director` | `~/.local/share/osu-replay-director` and `~/.cache/osu-replay-director` |
+
+On Linux, use `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME` and `$XDG_CACHE_HOME` instead of the `~/…`
+parts if you set them. The library holds your imported files, projects and layout presets, so
+this cannot be undone.
+
+The folder of exported videos is yours to keep or delete (it is `osu-replay-director` in your Videos
+folder unless you chose another). Your osu! folders are never written to, so nothing there needs
+cleaning.
+
+To start again from a clean state but keep the app, delete only the three data folders (and the
+moved library, as in step 2). The next start has no settings and an empty library: if the app
+finds an osu! installation it lists it at once, otherwise it shows the welcome cards
+([First start](/guide/getting-started#first-start)). The osu! API is not set up any more, so you
+enter the client id and secret again, and the update check and other settings are back to their
+defaults.
 
 ### Your osu! folders
 

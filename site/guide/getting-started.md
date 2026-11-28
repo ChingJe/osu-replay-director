@@ -27,7 +27,8 @@ osu! API application ([how they are kept](#how-the-credentials-are-kept)).
 
 To update, download the new package and extract it; the new folder replaces the old one (delete the old folder once the new version runs). Your library, settings and cache are
 kept elsewhere ([where](/guide/privacy#what-is-stored-and-where)), so replacing or deleting the
-folder loses nothing. The app also tells you when a newer version is out (see
+folder loses nothing. To remove the app and its data, or to start again from a clean state, see
+[Removing the app and its data](/guide/privacy#removing-the-app-and-its-data). The app also tells you when a newer version is out (see
 [GitHub: the update check](/guide/privacy#github-the-update-check)).
 
 You do not need osu! installed to use the app: you can import files instead (see
