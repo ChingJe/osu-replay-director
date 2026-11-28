@@ -23,7 +23,7 @@
     <PackageVersion Include="OpenTabletDriver.Native" Version="0.6.7" />
     <PackageVersion Include="OpenTabletDriver.Plugin" Version="0.6.7" />
     <PackageVersion Include="FFmpeg.AutoGen" Version="4.3.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.1" />
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
   <!-- Known advisories in dependencies that ppy.osu.Game brings in for its online features and
        image decoding. The helper only decodes .osu files and runs the calculators, which never
