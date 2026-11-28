@@ -1,0 +1,121 @@
+// Fails when a unit test (packages/*/test, test-support) waits by a fixed time of its own:
+// it imports or calls `sleep`, builds a promise around `setTimeout`, or uses the promise form
+// of `node:timers`. A fixed time is a guess that a busy machine can prove wrong. A test waits
+// for the thing itself with `until`, lets the event loop turn with `nextTurn`, and keeps
+// `quietFor` for a stretch in which nothing may happen; all three live in test-support/timing.ts,
+// the one file that may use timers. End-to-end tests (e2e/) are not checked.
+//
+// A line that must wait by the clock (a script that runs inside a page and measures the page's
+// own clock, say) says why in a comment with `allow-timer` on the line or the one before it.
+import { readFileSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { root } from './lib.mjs';
+
+const ADVICE =
+  'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts).';
+
+/** Where `timing.ts` lives: the only file allowed to use timers. */
+const TIMING = 'test-support/timing.ts';
+
+/** Position of the `)` that closes the `(` at `open`, or the end of `text`. Strings are not parsed. */
+function closing(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')' && --depth === 0) return i;
+  }
+  return text.length;
+}
+
+/**
+ * The fixed waits in a test file's text, as `{ line, problem }`.
+ * @param {string} text
+ * @returns {{ line: number, problem: string }[]}
+ */
+export function findFixedWaits(text) {
+  const lines = text.split('\n');
+  const lineOf = (index) => text.slice(0, index).split('\n').length;
+  const allowed = (line) =>
+    /allow-timer/.test(lines[line - 1] ?? '') || /allow-timer/.test(lines[line - 2] ?? '');
+  const found = [];
+  const add = (index, problem) => {
+    const line = lineOf(index);
+    if (!allowed(line)) found.push({ line, problem });
+  };
+
+  // `sleep(...)` called by its bare name (a method such as `clock.sleep(...)` is not this).
+  for (const match of text.matchAll(/(?<![.\w$])sleep\s*\(/g)) {
+    add(match.index, 'calls `sleep`.');
+  }
+  // `sleep` imported by name.
+  for (const match of text.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g)) {
+    if (/(?<![\w$])sleep(?![\w$])/.test(match[1])) add(match.index, 'imports `sleep`.');
+  }
+  // The promise form of the timers.
+  for (const match of text.matchAll(/from\s*['"](?:node:)?timers\/promises['"]/g)) {
+    add(match.index, 'imports the promise form of the timers.');
+  }
+  // A promise that a timer resolves. A timer that only rejects (a deadline on something that
+  // should end by itself) is not a wait.
+  for (const match of text.matchAll(/new\s+Promise\b[^(]*\(/g)) {
+    const open = match.index + match[0].length - 1;
+    const body = text.slice(open, closing(text, open));
+    const resolver = /^\(\s*(?:async\s*)?\(?\s*([A-Za-z_$][\w$]*)/.exec(body)?.[1];
+    if (resolver === undefined) continue;
+    for (const timer of body.matchAll(/(?<![.\w$])setTimeout\s*\(/g)) {
+      const start = timer.index + timer[0].length - 1;
+      const call = body.slice(start, closing(body, start));
+      if (new RegExp(`(?<![\\w$])${resolver}(?![\\w$])`).test(call)) {
+        add(open + timer.index, 'builds a promise that a `setTimeout` resolves.');
+      }
+    }
+  }
+  return found.sort((a, b) => a.line - b.line);
+}
+
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'artifacts']);
+
+/** The unit-test files under `dir` (relative to the repo root), as relative POSIX paths. */
+async function filesUnder(dir, wanted) {
+  const found = [];
+  const entries = await readdir(path.join(root, dir), { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    const relative = path.posix.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!SKIPPED_FOLDERS.has(entry.name)) found.push(...(await filesUnder(relative, wanted)));
+    } else if (/\.(ts|tsx|mts)$/.test(entry.name) && wanted(relative)) {
+      found.push(relative);
+    }
+  }
+  return found;
+}
+
+async function main() {
+  const packages = (await readdir(path.join(root, 'packages'), { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const files = [
+    ...(
+      await Promise.all(packages.map((name) => filesUnder(`packages/${name}/test`, () => true)))
+    ).flat(),
+    ...(await filesUnder('test-support', (file) => file !== TIMING)),
+  ];
+  const problems = [];
+  for (const file of files) {
+    const text = readFileSync(path.join(root, file), 'utf8');
+    for (const { line, problem } of findFixedWaits(text)) {
+      problems.push(`${file}:${line}: the test ${problem}`);
+    }
+  }
+  if (problems.length > 0) {
+    console.error(`${problems.join('\n')}\n${ADVICE}`);
+    process.exit(1);
+  }
+  console.log(`No fixed waits in ${files.length} unit-test files.`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}
