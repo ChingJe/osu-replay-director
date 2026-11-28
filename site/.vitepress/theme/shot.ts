@@ -12,7 +12,6 @@ declare const __SCREENSHOTS__: readonly string[];
  * empty box (`npm run site:shots:missing` lists the pictures still to make).
  */
 export const Shot = defineComponent({
-  name: 'Shot',
   props: {
     name: { type: String, required: true },
     caption: { type: String, required: true },
