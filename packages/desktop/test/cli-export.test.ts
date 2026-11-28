@@ -22,7 +22,7 @@ import {
 } from '../src/cli/cli-export.ts';
 import { SAMPLE_BEATMAP, sampleExportJob } from '../../../test-support/export-job.ts';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { until } from '../../../test-support/timing.ts';
 
 const VALUES = {
   player: 'somebody',
@@ -117,7 +117,10 @@ async function harness(
         try {
           report(work.id);
           if (render === 'hang') {
-            while (!report(work.id).cancelled) await sleep(5);
+            await until(() => report(work.id).cancelled, {
+              intervalMs: 5,
+              what: 'the cancel to reach the renderer',
+            });
             throw new Error('Cancelled.');
           }
           if (render === 'fail') throw new Error('The renderer crashed.');
@@ -342,7 +345,10 @@ describe('CliExport', () => {
     render = 'hang';
     const { run } = await harness([path.join(root, 'play.osr'), path.join(root, 'play.osr')]);
     const done = run.run();
-    while (!err.some((line) => line.includes('video,'))) await sleep(5);
+    await until(() => err.some((line) => line.includes('video,')), {
+      intervalMs: 5,
+      what: 'the first progress line',
+    });
     await run.cancel();
     expect(await done).toBe(CLI_EXIT_CODES.cancelled);
     expect(await readdir(path.join(root, 'videos'))).toEqual([]);

@@ -1,7 +1,7 @@
 import type { ExportJob } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
 import { writeAudio } from './audio-blocks.ts';
 import {
   DEFAULT_FRAMES_IN_FLIGHT,
@@ -30,7 +30,12 @@ const canvas = { ...SIZE } as HTMLCanvasElement;
 const silence = { sampleRate: 48_000, channels: [new Float32Array(48), new Float32Array(48)] };
 
 /** What the fake GPU did: the frames started and finished, and the most reads on their way. */
-function fakeSource(readAhead: number, readDelayMs = 0) {
+/** Lets `count` turns of the event loop pass: how long a fake read or send "takes". */
+async function turns(count: number): Promise<void> {
+  for (let turn = 0; turn < count; turn++) await nextTurn();
+}
+
+function fakeSource(readAhead: number, readTurns = 0) {
   const state = { started: 0, finished: 0, maxPending: 0, order: [] as string[] };
   const queue: number[] = [];
   const source: FrameSource = {
@@ -42,7 +47,7 @@ function fakeSource(readAhead: number, readDelayMs = 0) {
       state.maxPending = Math.max(state.maxPending, queue.length);
     },
     async finish(into) {
-      if (readDelayMs > 0) await sleep(readDelayMs);
+      await turns(readTurns);
       const frame = queue.shift();
       if (frame === undefined) throw new Error('nothing was started');
       // The frame's own bytes: if a buffer were reused too early, a later frame would show.
@@ -54,8 +59,8 @@ function fakeSource(readAhead: number, readDelayMs = 0) {
   return { source, state };
 }
 
-/** A sink whose sends take `delayMs` and which checks each frame's bytes when its send ends. */
-function fakeSink(delayMs: (index: number) => number) {
+/** A sink whose sends take `delayTurns` turns and which checks each frame's bytes when its send ends. */
+function fakeSink(delayTurns: (index: number) => number) {
   const log = {
     arrived: [] as number[],
     answered: 0,
@@ -82,7 +87,7 @@ function fakeSink(delayMs: (index: number) => number) {
       log.inFlight++;
       log.maxInFlight = Math.max(log.maxInFlight, log.inFlight);
       if (hold) await new Promise<void>((resolve) => release.push(resolve));
-      else await sleep(delayMs(index));
+      else await turns(delayTurns(index));
       // Still the frame it was when it was sent, all of it.
       if (bytes.length !== FRAME_BYTES || bytes.some((value) => value !== first)) {
         log.corrupted.push(index);
@@ -136,7 +141,9 @@ describe.each([1, 2, 5, 12])('the ffmpeg encoder with %i frames allowed in fligh
         added = index + 1;
       }
     })();
-    await sleep(30);
+    await until(() => log.inFlight === limit, { what: 'the sends to reach the limit' });
+    // The drawing must stay held back from here on.
+    await quietFor(30);
     expect(log.inFlight).toBe(limit);
     expect(added).toBeLessThanOrEqual(limit + 2);
     releaseAll();
@@ -222,7 +229,10 @@ describe('the ffmpeg encoder’s frame pipeline', () => {
         added = index + 1;
       }
     })();
-    await sleep(30);
+    await until(() => log.inFlight === DEFAULT_FRAMES_IN_FLIGHT, {
+      what: 'the sends to reach the default limit',
+    });
+    await quietFor(30);
     // 3 sent and unanswered, and the next frame's read is done and waits for a place.
     expect(log.inFlight).toBe(DEFAULT_FRAMES_IN_FLIGHT);
     expect(added).toBeLessThanOrEqual(DEFAULT_FRAMES_IN_FLIGHT + 2);

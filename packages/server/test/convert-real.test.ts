@@ -14,6 +14,7 @@ import path from 'node:path';
 import { inspectMedia, judgeMedia, NO_FFMPEG_MEDIA } from '@ord/core';
 import type { ImportDone, MediaFacts } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { until } from '../../../test-support/timing.ts';
 import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../../../test-support/local-data.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
@@ -216,12 +217,11 @@ describeWithFfmpeg('converting files with ffmpeg', () => {
       const { jobs } = await setup();
       const id = jobs.start({ file: path.join(SAMPLES, 'long-90min.wav'), ...CHOICES });
       // Wait for the conversion to have started writing its temporary file.
-      const deadline = Date.now() + 20_000;
-      while (Date.now() < deadline) {
-        const names = await readdir(folder).catch(() => []);
-        if (names.some((name) => name.startsWith('.ord-import-'))) break;
-        await new Promise((resolve) => setTimeout(resolve, 20));
-      }
+      await until(
+        async () =>
+          (await readdir(folder).catch(() => [])).some((name) => name.startsWith('.ord-import-')),
+        { timeoutMs: 20_000, intervalMs: 20, what: 'the conversion to write its temporary file' },
+      );
       jobs.cancel(id);
       await jobs.idle();
       expect(done.at(-1)).toMatchObject({ asset: null, error: { code: 'CANCELLED' } });

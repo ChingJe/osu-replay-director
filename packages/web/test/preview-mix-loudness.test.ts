@@ -21,7 +21,7 @@ import {
   pcm,
   reset,
   setUp,
-  until,
+  untilMicrotasks,
 } from './preview-mix-support.ts';
 
 vi.mock(
@@ -176,7 +176,7 @@ describe('when the loudness is measured', () => {
     // The whole mix has a sample no mixing has handed over: its measure waits for it to be decoded.
     decoding.plans.whole = ['hit', 'late'];
     const first = mix.refreshLoudness();
-    await until(() => decoding.waiting.has('late'));
+    await untilMicrotasks(() => decoding.waiting.has('late'));
     // An edit of the picture: another time line, the same sound; its refresh finds the same key.
     current.project = { ...project, timeline: newTimeline() };
     const second = mix.refreshLoudness();
@@ -215,7 +215,7 @@ describe('when the loudness is measured', () => {
     decoding.plans.whole = ['hit', 'late'];
     current.project = { ...project, timeline: newTimeline() };
     const second = mix.refreshLoudness();
-    await until(() => decoding.waiting.has('late'));
+    await untilMicrotasks(() => decoding.waiting.has('late'));
     // The answer for the first mix arrives now.
     heard.report({ integratedLufs: -30, samplePeak: 0.1 }, firstAsked);
     expect(kept).toEqual([]);
@@ -350,7 +350,7 @@ describe('when the loudness is measured', () => {
     const { mix, current, project, heard, gains, status } = setUp({ normalize: -14 });
     const refreshed = mix.refreshLoudness();
     // The mix is being measured once it asks for its files.
-    await until(() => decoding.waiting.size > 0);
+    await untilMicrotasks(() => decoding.waiting.size > 0);
     // The worker has the song and tells what it sounds like on its own.
     heard.estimate({ integratedLufs: -18, samplePeak: 0.1 });
     // Below the gain the song gives, by the margin the guess is not trusted beyond.
@@ -465,7 +465,7 @@ describe('when play can start: the gain is known', () => {
     const { mix, heard } = setUp({ normalize: -14 });
     expect(mix.gainKnown).toBe(false);
     const refreshed = mix.refreshLoudness();
-    await until(() => decoding.waiting.size > 0);
+    await untilMicrotasks(() => decoding.waiting.size > 0);
     expect(mix.gainKnown).toBe(false);
     heard.estimate(GUESS);
     expect(mix.gainKnown).toBe(true);
@@ -493,7 +493,7 @@ describe('when play can start: the gain is known', () => {
     const { mix, heard, current } = setUp({ normalize: -14 });
     withMediaClip(current);
     const refreshed = mix.refreshLoudness();
-    await until(() => decoding.waiting.size > 0);
+    await untilMicrotasks(() => decoding.waiting.size > 0);
     heard.estimate(GUESS);
     expect(mix.gainKnown).toBe(false);
     await decoded('song', 'hit');
@@ -513,7 +513,7 @@ describe('when play can start: the gain is known', () => {
       const { mix, heard, current } = setUp({ normalize: -14 });
       withMediaClip(current, how);
       const refreshed = mix.refreshLoudness();
-      await until(() => decoding.waiting.size > 0);
+      await untilMicrotasks(() => decoding.waiting.size > 0);
       heard.estimate(GUESS);
       expect(mix.gainKnown).toBe(true);
       await decoded('song', 'hit');
@@ -677,7 +677,7 @@ describe('the loudness reading', () => {
     // Still decoding the song and the samples of the whole mix.
     const second = setUp({ normalize: -14 });
     const analysis = second.mix.analyze();
-    await until(() => decoding.waiting.size > 0);
+    await untilMicrotasks(() => decoding.waiting.size > 0);
     second.mix.dispose();
     decoding.waiting.get('song')!(pcm());
     decoding.waiting.get('hit')!(pcm());

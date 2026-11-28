@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { nextTurn } from '../../../test-support/timing.ts';
 import type { IpcResult } from '@ord/core';
 import {
   acceptFramePorts,
@@ -93,7 +94,7 @@ describe('the render window frame channel', () => {
     receive('text');
     receive({ id: 'a' });
     receive({ seq: 3, id: 'a', data: new ArrayBuffer(1) });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     expect(sent).toEqual([
       {
         seq: 3,
@@ -137,7 +138,7 @@ describe('the render window frame channel', () => {
     attachFrameChannel(port, async () => ok);
     failPosts();
     receive({ seq: 0, id: 'a', data: new ArrayBuffer(1) });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();
   });
@@ -197,7 +198,7 @@ describe('the render window frame channel', () => {
       { seq: MAX_PENDING_MESSAGES, result: expect.objectContaining({ ok: false }) },
     ]);
     release[0]?.();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     receive({ seq: 100, id: 'a', data: new ArrayBuffer(1) });
     expect(calls).toBe(MAX_PENDING_MESSAGES + 1);
   });

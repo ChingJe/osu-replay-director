@@ -21,7 +21,7 @@ import {
   FakeVideoEncoder,
   fakeWebCodecs,
 } from './fake-webcodecs.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -228,7 +228,8 @@ describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
     const fourth = encoder.addFrame(canvas(), 3).then(() => {
       done = true;
     });
-    await sleep(20);
+    // The fourth frame must stay held while the encoder keeps 4.
+    await quietFor(20);
     expect(done).toBe(false);
     expect(videoEncoder.encodeQueueSize).toBe(4);
     videoEncoder.hold = false;
@@ -311,7 +312,8 @@ describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
     expect(FakeAudioEncoder.instances[0]?.state).toBe('closed');
     await expect(encoder.addFrame(canvas(), 1)).rejects.toMatchObject({ code: 'CANCELLED' });
     await expect(encoder.finish()).rejects.toMatchObject({ code: 'CANCELLED' });
-    await sleep(10);
+    // Nothing may be written after the cancel.
+    await quietFor(10);
     expect(calls).toEqual([]);
   });
 });
@@ -397,7 +399,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
     const next = encoder.addFrame(canvas(), 3).then(() => {
       fourth = true;
     });
-    await sleep(10);
+    await until(() => read === 4, { what: 'frame 3 to be read' });
     // Frame 3 is read at once but waits for one of the three to be taken.
     expect([read, fourth, writes.length]).toEqual([4, false, 3]);
     releases[0]?.();
@@ -407,7 +409,8 @@ describe('the ffmpeg encoder (raw frames)', () => {
     const finish = encoder.finish().then(() => {
       finished = true;
     });
-    await sleep(10);
+    // The export must not finish while sends are unanswered.
+    await quietFor(10);
     expect(finished).toBe(false);
     for (const release of releases) release();
     await finish;
@@ -542,7 +545,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
     }));
     await writeAudio(encoder, silence(0.1));
     const adding = encoder.addFrame(canvas(), 0);
-    await sleep(5);
+    await until(() => signalSeen !== undefined, { what: 'the read-back to start' });
     encoder.cancel();
     await expect(adding).rejects.toMatchObject({ code: 'CANCELLED' });
     expect(signalSeen?.aborted).toBe(true);
@@ -636,7 +639,7 @@ describe('the ffmpeg encoder (raw frames)', () => {
     await writeAudio(encoder, silence(0.1));
     await encoder.addFrame(canvas(), 0);
     const finishing = encoder.finish();
-    await sleep(5);
+    await until(() => seen !== undefined, { what: 'the final look to start' });
     encoder.cancel();
     await expect(finishing).rejects.toMatchObject({ code: 'CANCELLED' });
     expect(seen?.aborted).toBe(true);

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { IpcResult, OrdBridge } from '@ord/core';
 import { WindowFullScreen } from '../src/window-full-screen.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 type Bridge = Pick<OrdBridge, 'invoke' | 'on'>;
 
@@ -34,7 +34,7 @@ function fakeBridge() {
   };
 }
 
-const settle = () => sleep(0);
+const settle = () => nextTurn();
 
 describe('the window full screen', () => {
   it('starts from the answer, then follows the events', async () => {
