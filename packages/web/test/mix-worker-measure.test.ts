@@ -11,6 +11,7 @@ import type { MixPlan } from '../src/export/audio/mix-types.ts';
 import { mix } from '../src/export/audio/mixer.ts';
 import { SparsePcm, WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
 import type { MeasureChunk, ToPage, ToWorker } from '../src/studio/preview/audio-protocol.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 
 const RATE = 48_000;
 const KEY = 'ord://asset/video';
@@ -106,17 +107,16 @@ async function posting<T extends ToPage['type']>(
   type: T,
   id: number,
 ): Promise<Extract<ToPage, { type: T }>> {
-  for (let turn = 0; turn < 20_000; turn++) {
-    const found = posted.find(
-      (message) => message.type === type && 'id' in message && message.id === id,
-    );
-    if (found !== undefined) {
-      posted.splice(posted.indexOf(found), 1);
-      return found as Extract<ToPage, { type: T }>;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1));
-  }
-  throw new Error(`no ${type} for measure ${id}`);
+  const find = () =>
+    posted.find((message) => message.type === type && 'id' in message && message.id === id);
+  await until(() => find() !== undefined, {
+    intervalMs: 1,
+    timeoutMs: 20_000,
+    what: `a ${type} message for measure ${id}`,
+  });
+  const found = find()!;
+  posted.splice(posted.indexOf(found), 1);
+  return found as Extract<ToPage, { type: T }>;
 }
 
 /**
@@ -196,7 +196,8 @@ describe('the worker measuring the loudness a stretch at a time', () => {
     // The older one's next stretch is not mixed, and nothing of it is told.
     posted.length = 0;
     send({ type: 'measureChunk', id: 60, chunk: chunkOf(plan, sound, 10_000, 20_000, false) });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Nothing of the replaced measure may be said.
+    await quietFor(50);
     expect(posted.filter((message) => 'id' in message && message.id === 60)).toEqual([]);
   });
 
@@ -208,7 +209,8 @@ describe('the worker measuring the loudness a stretch at a time', () => {
     send({ type: 'measure', id: 71, plan: null, sources: [] });
     posted.length = 0;
     send({ type: 'measureChunk', id: 70, chunk: chunkOf(plan, sound, 10_000, 40_500, true) });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Nothing of the given-up measure may be said.
+    await quietFor(50);
     expect(posted.filter((message) => 'id' in message && message.id === 70)).toEqual([]);
   });
 

@@ -1,17 +1,19 @@
 /** A fake WebCodecs decoder for the tests of the decoding of frames: it holds frames back as a decoder of B-frames does, and refuses a delta frame that does not follow its key frame. */
 import type { CodecFactory, DecodedFrame } from '../src/render/media/track-decoder.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { until } from '../../../test-support/timing.ts';
 
 /** Frames come out `delay` decodes late; `fed` lists the sample each chunk was made from (its sixth byte). */
 export function fakeCodec(delay = 2) {
   const fed: number[] = [];
   let open = 0;
   let failAt: number | null = null;
+  const idles: (() => boolean)[] = [];
   const factory: CodecFactory = ({ output, error, dequeue }) => {
     let queue: { type: string; timestamp: number }[] = [];
     let held: number[] = [];
     let needKey = true;
     let busy = false;
+    idles.push(() => queue.length === 0 && !busy);
     const emit = (all: boolean) => {
       held.sort((a, b) => a - b);
       while (held.length > (all ? 0 : delay)) {
@@ -61,7 +63,10 @@ export function fakeCodec(delay = 2) {
         work();
       },
       flush: async () => {
-        while (queue.length > 0 || busy) await sleep(1);
+        await until(() => queue.length === 0 && !busy, {
+          intervalMs: 1,
+          what: 'the fake decoder to finish its queue',
+        });
         emit(true);
         needKey = true;
       },
@@ -82,5 +87,7 @@ export function fakeCodec(delay = 2) {
     failOn(index: number) {
       failAt = index;
     },
+    /** Whether no decoder made so far has a chunk queued or being worked on. */
+    idle: () => idles.every((isIdle) => isIdle()),
   };
 }

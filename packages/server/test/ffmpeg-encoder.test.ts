@@ -7,7 +7,7 @@ import { rawFrameBytes } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FfmpegEncoder } from '../src/ffmpeg/encoder.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
 
 const FRAME: RawFrameFormat = { width: 64, height: 36, fps: 30, pixelFormat: 'rgba' };
 const FRAME_BYTES = rawFrameBytes(FRAME);
@@ -171,7 +171,7 @@ describe('FfmpegEncoder', () => {
     };
     const written = await writeFrames(20);
     // A WeakRef keeps its target until the current job ends.
-    await sleep(0);
+    await nextTurn();
     collectGarbage();
     expect(written.flatMap((ref, k) => (ref.deref() === undefined ? [] : [k]))).toEqual([]);
     await encoder.finish();
@@ -193,7 +193,8 @@ describe('FfmpegEncoder', () => {
       settled = true;
     });
     write.catch(() => {});
-    await sleep(300);
+    // The write must stay held for as long as ffmpeg takes no bytes.
+    await quietFor(300);
     expect(settled).toBe(false);
     await encoder.cancel();
     await expect(write).rejects.toMatchObject({ code: 'CANCELLED' });
@@ -244,14 +245,16 @@ describe('FfmpegEncoder', () => {
     await encoder.write(new Uint8Array(FRAME_BYTES));
     // The fake ffmpeg crashes after the first frame; how soon a write notices depends on how fast
     // its process starts, so keep writing until one is refused (or give up after a deadline).
-    const deadline = performance.now() + 30_000;
     let error: unknown;
-    while (error === undefined && performance.now() < deadline) {
-      await encoder.write(new Uint8Array(FRAME_BYTES)).catch((caught: unknown) => {
-        error = caught;
-      });
-      if (error === undefined) await sleep(50);
-    }
+    await until(
+      async () => {
+        await encoder.write(new Uint8Array(FRAME_BYTES)).catch((caught: unknown) => {
+          error = caught;
+        });
+        return error !== undefined;
+      },
+      { timeoutMs: 30_000, intervalMs: 50, what: 'a write to be refused after ffmpeg crashed' },
+    );
     expect(error).toMatchObject({ code: 'ENCODER_UNAVAILABLE' });
   });
 

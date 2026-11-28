@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { DifficultyLoader } from '../src/library/difficulty-loader.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 const SET_ID = 'imported:1';
 const FILE = 'Artist - Title (Mapper) [Normal].osu';
@@ -36,7 +36,7 @@ describe('the detail panel’s difficulty loader', () => {
     );
     const loader = new DifficultyLoader();
     const stopped = loader.load(SET_ID, FILE);
-    await sleep(0);
+    await nextTurn();
     loader.stop();
     await expect(stopped).rejects.toThrow('aborted');
     answer = true;

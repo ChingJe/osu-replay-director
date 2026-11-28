@@ -7,7 +7,7 @@
 import { Sprite, Texture } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
-import { sleep, until } from '../../../test-support/timing.ts';
+import { until } from '../../../test-support/timing.ts';
 import { needs } from './media-needs.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
@@ -169,7 +169,7 @@ function countingBackend() {
       return texture;
     },
   };
-  return { backend, count };
+  return { backend, count, codec };
 }
 
 const A = 'a'.repeat(64);
@@ -269,7 +269,7 @@ describe('videos and their decoders', () => {
   });
 
   it('close the decoder idle longest when another video opens one over the share', async () => {
-    const { backend, count } = countingBackend();
+    const { backend, count, codec } = countingBackend();
     const one = 16 * 8 * DECODER_BYTES_PER_PIXEL;
     // Room for one decoder; a decoder is idle at once for this pool.
     const media = new AssetMedia(NO_PICTURES, 1e6, backend, new DecoderPool(() => one, 0));
@@ -278,10 +278,12 @@ describe('videos and their decoders', () => {
     await media.prepare(needs(A, [0]));
     expect(media.openDecoders).toBe(1);
     // A's prefetch ends (a decoder that is decoding is not closed), then B opens its decoder.
-    await sleep(40);
+    await until(() => codec.idle(), { what: "A's prefetch to end" });
     const b = media.useVideo(B, false);
     await expect
-      .poll(() => (b.textureAt(0, false) === null ? '' : label(b.textureAt(0, false))))
+      .poll(() => (b.textureAt(0, false) === null ? '' : label(b.textureAt(0, false))), {
+        timeout: 10_000,
+      })
       .toBe('frame 0');
     // A's decoder made room for B's; A still shows its frame and opens a new decoder for another.
     expect(media.openDecoders).toBe(1);

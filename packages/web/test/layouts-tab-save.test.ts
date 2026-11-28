@@ -12,6 +12,7 @@ import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
+import { quietFor } from '../../../test-support/timing.ts';
 
 const asks = vi.hoisted(() => ({
   apply: vi.fn<(stored: StoredLayoutPreset, run: (parts: string[]) => void) => void>(),
@@ -204,7 +205,8 @@ describe('applying a layout preset to a project', () => {
     asks.apply.mockImplementation((_entry, run) => run(['tracks']));
     tab.applyDialog(b);
     await vi.waitFor(() => expect(state.project.timeline).not.toBe(undefined));
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The applied preset must not go on to replace the project's own preset id.
+    await quietFor(20);
     expect(state.project.layoutPresetId).toBe('layoutPreset:1');
   });
 });

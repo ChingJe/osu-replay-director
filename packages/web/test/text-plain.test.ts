@@ -20,7 +20,7 @@ import { PackElement } from '../src/render/pack/pack-element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { liveTemplates, paramValues } from '../src/render/pack/pack-params.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -86,7 +86,7 @@ async function made(
   part.resize(box.width, box.height);
   part.layout(FRAME);
   // The pack's resources are ready after a tick.
-  await sleep(0);
+  await nextTurn();
   part.update(state, 0);
   return part;
 }
@@ -341,7 +341,7 @@ async function packElementOf(root: Json[], state: HudState = STATE): Promise<Pac
   });
   element.layout(FRAME);
   expect(element.lineBoxes()).toEqual([]);
-  await sleep(0);
+  await nextTurn();
   element.update(state, 0);
   return element;
 }

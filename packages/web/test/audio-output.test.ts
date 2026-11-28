@@ -12,14 +12,14 @@ import type { ControlledRenderer } from '../src/play/playback-controller.ts';
 import type { ControlledSession } from '../src/playback/transport.ts';
 import type { SessionStatus } from '../src/playback/session.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 /** Compile-time check: the real Web Audio context satisfies the structural type. */
 export const acceptsRealContext = (context: AudioContext): ControllableContextLike => context;
 
 /** Lets the context carry out the requests sent so far. */
 function settle(): Promise<void> {
-  return sleep(0);
+  return nextTurn();
 }
 
 function watch(output: AudioOutput) {

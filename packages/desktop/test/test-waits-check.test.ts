@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { findFixedWaits } from '../../../scripts/check-test-waits.mjs';
+
+const lines = (text: string) => findFixedWaits(text).map((found) => found.line);
+
+describe('the check for fixed waits in unit tests', () => {
+  it('finds a call of sleep and its import', () => {
+    const text = [
+      "import { sleep, until } from '../../../test-support/timing.ts';",
+      'it("x", async () => {',
+      '  await sleep(50);',
+      '});',
+    ].join('\n');
+    expect(lines(text)).toEqual([1, 3]);
+  });
+
+  it('finds a promise that a timer resolves, however it is written', () => {
+    expect(lines('await new Promise((resolve) => setTimeout(resolve, 5));')).toEqual([1]);
+    expect(lines('await new Promise<void>((done) => { setTimeout(() => done(), 5); });')).toEqual([
+      1,
+    ]);
+    expect(lines('await new Promise((r) => setTimeout(r, 5));')).toEqual([1]);
+  });
+
+  it('finds a promise written with a function or with type arguments', () => {
+    expect(lines('await new Promise(function (resolve) { setTimeout(resolve, 5); });')).toEqual([
+      1,
+    ]);
+    expect(lines('await new Promise<void>((resolve) => setTimeout(resolve, 5));')).toEqual([1]);
+    expect(
+      lines('await new Promise<() => void>((resolve) => setTimeout(() => resolve(() => {}), 5));'),
+    ).toEqual([1]);
+  });
+
+  it('finds the promise form of the timers imported late or required', () => {
+    expect(lines("const { setTimeout: pause } = await import('node:timers/promises');")).toEqual([
+      1,
+    ]);
+    expect(lines("const timers = require('timers/promises');")).toEqual([1]);
+    expect(lines("// import('node:timers/promises') in a comment")).toEqual([]);
+  });
+
+  it('finds the promise form of the timers', () => {
+    expect(lines("import { setTimeout as pause } from 'node:timers/promises';")).toEqual([1]);
+  });
+
+  it('leaves alone what is not a fixed wait', () => {
+    const text = [
+      "import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';",
+      'const wait = clock.sleep(5);',
+      'const options = { sleep: clock.sleep };',
+      // A timer that only rejects is a deadline.
+      'new Promise((resolve, reject) => { setTimeout(() => reject(new Error("late")), 5); });',
+      'setTimeout(() => controller.abort(), 200);',
+      'await new Promise((resolve) => resolver.push(resolve));',
+    ].join('\n');
+    expect(findFixedWaits(text)).toEqual([]);
+  });
+
+  it('does not read comments or the contents of strings', () => {
+    const text = [
+      '// await sleep(5) would be a fixed wait',
+      "const script = 'await new Promise((resolve) => setTimeout(resolve, 5))';",
+      'const page = `await new Promise((resolve) => setTimeout(resolve, 5))`;',
+    ].join('\n');
+    expect(findFixedWaits(text)).toEqual([]);
+  });
+});

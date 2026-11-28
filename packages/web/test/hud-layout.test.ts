@@ -19,6 +19,7 @@ import type { Placement } from '@ord/core/edit';
 import { hudLookOf, keyOf, partOf, soloLookOf, withChanges } from './hud-look.ts';
 import type { ClipChange } from './hud-look.ts';
 import { editContext, newTimeline } from './project-fixtures.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 const TEXTURES = {
   image: () => null,
@@ -183,7 +184,7 @@ describe('the HUD from element clips', () => {
     expect(holder.alpha).toBe(0.5);
     // Its texts are drawn for the size they are shown at.
     // A pack draws once its resources (none, for this one) have settled.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     hud.update(STATE, 0);
     expect(texts(holder)[0]!.resolution).toBeCloseTo(1.5, 9);
     // The other looks are as their clips have them.
