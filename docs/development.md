@@ -113,6 +113,19 @@ reasons that have nothing to do with it. It runs where it matters instead: at
 the start of every release build and once a week (`.github/workflows/audit.yml`),
 both with `ORD_REQUIRE_AUDIT=1`; Dependabot proposes the updates.
 
+### Repeated tests
+
+Two more checks run only on GitHub, because they repeat tests for a long time:
+
+- Every pull request runs the unit-test files it adds or changes up to 20 times on Linux and
+  Windows (the jobs `repeat-changed-tests (ubuntu-latest)` and `repeat-changed-tests (windows-latest)` of
+  `.github/workflows/check.yml`), and fails at the first run that fails. The run is cut short, and
+  passes, after 15 minutes. To try the same on your branch:
+  `node scripts/repeat-changed-tests.mjs --runs 20` (`--base <ref>` picks the branch to compare with,
+  `origin/main` by default; `--budget-minutes` changes the time limit).
+- Once a week, and on request, `.github/workflows/repeat-tests.yml` runs the whole unit-test suite five times
+  on both systems. It opens no issue; look at the list of its runs.
+
 The layering of the packages and of the folders inside them, which `npm run lint` enforces, is described in
 [architecture.md](architecture.md).
 
