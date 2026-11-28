@@ -43,7 +43,7 @@ describe('the check for fixed waits in unit tests', () => {
     const text = [
       '// await sleep(5) would be a fixed wait',
       "const script = 'await new Promise((resolve) => setTimeout(resolve, 5))';",
-      'const page = `await new Promise((resolve) => setTimeout(resolve, ${ms}))`;',
+      'const page = `await new Promise((resolve) => setTimeout(resolve, 5))`;',
     ].join('\n');
     expect(findFixedWaits(text)).toEqual([]);
   });
