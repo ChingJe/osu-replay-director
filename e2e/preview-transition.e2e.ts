@@ -19,6 +19,7 @@ import type { LaunchedApp } from './launch.ts';
 import { FRAME_MS, onFrameGrid, snapshot, waitForPreview } from './preview-rig.ts';
 import { DEFAULT_MAP_MS, launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
+import { letTimePass } from './timing.ts';
 
 /** The time of the long map's last circle, ms. */
 const LONG_MS = 22 * 60_000;
@@ -104,7 +105,7 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
     )!.start;
     const from = onFrameGrid(cut - LEAD_MS);
     // Longer than the time before the data is asked for and the views are made.
-    await page.waitForTimeout(8000);
+    await letTimePass(8000);
     const index = Math.round(from / FRAME_MS);
     await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
     await waitForPreview(page, (now) => now.exact && now.frame === index);

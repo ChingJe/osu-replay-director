@@ -31,8 +31,9 @@ import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { addMediaElement, savedElementClip } from './studio-elements.ts';
 
-/** The time the page is given to notice a file that is gone, after its window gets the focus. */
-const FOCUS_REFRESH_MS = 2000;
+/** Waits until the open studio no longer lists the library file `sha`, as after its window got the focus. */
+const waitForFileGone = (sha: string): Promise<unknown> =>
+  page.waitForFunction((key) => !window.__ordTestPreview!.hasAsset(key), sha);
 
 let launched: LaunchedApp;
 let page: Page;
@@ -258,7 +259,7 @@ describeWithFfmpeg('the preview of a video element', () => {
     // The file is taken out of the library, as when the folder is cleaned outside the application.
     await rm(path.join(launched.dataDir, 'assets', `${videoHash}.mp4`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await page.waitForTimeout(FOCUS_REFRESH_MS);
+    await waitForFileGone(videoHash);
     await openStudioWith(
       page,
       false,
@@ -293,8 +294,8 @@ describeWithFfmpeg('the preview of a video element', () => {
     // The file is taken out of the library, as when the folder is cleaned outside the application.
     await rm(path.join(launched.dataDir, 'assets', `${added.sha}.png`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    // The page looks at its files again when the window is focused; nothing shows when it has.
-    await page.waitForTimeout(FOCUS_REFRESH_MS);
+    // The page looks at its files again when the window is focused; it has when it no longer lists it.
+    await waitForFileGone(added.sha);
     await openStudioWith(
       page,
       false,

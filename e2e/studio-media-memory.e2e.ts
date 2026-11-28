@@ -16,6 +16,7 @@ import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-ri
 import { addMediaElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
+import { playFor as playForReal, quietFor } from './timing.ts';
 
 const MB = 1024 * 1024;
 /** The bytes of a decoded 1080p frame as the cache counts it (1920 × 1088 pixels, 4 bytes each). */
@@ -41,7 +42,8 @@ async function playFor(from: number, ms: number): Promise<void> {
   await waitForPreview(page, (now) => now.exact && !now.playing);
   await page.keyboard.press('Space');
   await waitForPreview(page, (now) => now.playing);
-  await new Promise((resolve) => setTimeout(resolve, ms));
+  // The video plays in real time: the memory it takes is what is measured.
+  await playForReal(ms);
   await page.keyboard.press('Space');
   await waitForPlayback(page, (state) => !state.playing);
 }
@@ -151,7 +153,8 @@ describeWithFfmpeg('the studio memory limit', () => {
     // At least the frame on show is kept, and the picture does not change while nothing moves.
     expect(shown.frames).toBeGreaterThanOrEqual(FRAME_BYTES);
     expect(shown.frames).toBeLessThanOrEqual(128 * MB + 2 * FRAME_BYTES);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    // A quiet time: the picture must not change while nothing moves.
+    await quietFor(600);
     const state = await waitForPreview(
       page,
       (now) => now.exact && now.frame === Math.round(at / FRAME_MS),

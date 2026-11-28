@@ -225,6 +225,8 @@ declare global {
       /** The boxes the frame on show draws its elements in, by element id (reference pixels). */
       rects(): Record<string, { x: number; y: number; width: number; height: number }>;
       seekFrame(index: number): void;
+      /** Whether the page's list of the library's files has the file `sha256` (as last read). */
+      hasAsset(sha256: string): boolean;
       /** Makes every frame take `ms` more to draw, as a slow computer would. */
       slowDraw(ms: number): void;
       /** Makes each frame an exact draw goes through take `ms` more, as a long project on a slow computer does. */

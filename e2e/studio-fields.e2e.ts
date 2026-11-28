@@ -168,8 +168,8 @@ describe('a field edited right after the selection changed', () => {
     try {
       // The text clip was added last, and its panel is what the page shows while the play is clicked.
       await page.locator('[data-clip="playfield-1"]').first().click();
-      // The delay must be in effect: a moment after the click the panel is still the old one.
-      await page.waitForTimeout(100);
+      // The delay must be in effect: after the click the panel is still the old one, and says so.
+      await page.waitForSelector('[data-studio="inspector"][data-stale]');
       expect(await page.locator('[data-studio="inspector"][data-stale]').count()).toBe(1);
       await waitForInspector(page, ['playfield-1']);
       await setInspectorField(page, 'prop-scale', 150);

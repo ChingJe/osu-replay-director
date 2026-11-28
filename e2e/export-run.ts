@@ -10,7 +10,7 @@ import { expect } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
-import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
+import { answerImportDialog, invoke, screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /**
@@ -192,18 +192,25 @@ export async function exportEnd(
   id: string,
   timeoutMs = 600_000,
 ): Promise<ExportQueueItem> {
-  const until = Date.now() + timeoutMs;
-  for (;;) {
-    const state = await invoke(page, 'export.queue', {});
-    const item = state.items.find((candidate) => candidate.id === id);
-    if (!item) throw new Error('The job left the queue');
-    if (item.state === 'done' || item.state === 'failed' || item.state === 'cancelled') {
-      if (item.state === 'done') await keepFingerprint(page, item);
-      return item;
+  let last = 'queued';
+  const item = await until(
+    async () => {
+      const state = await invoke(page, 'export.queue', {});
+      const found = state.items.find((candidate) => candidate.id === id);
+      if (!found) throw new Error('The job left the queue');
+      last = found.state;
+      return found;
+    },
+    (found) => found.state === 'done' || found.state === 'failed' || found.state === 'cancelled',
+    { timeoutMs, intervalMs: 500 },
+  ).catch((error: unknown) => {
+    if (error instanceof Error && error.message.startsWith('Never matched')) {
+      throw new Error(`The export did not end in time (${last})`, { cause: error });
     }
-    if (Date.now() > until) throw new Error(`The export did not end in time (${item.state})`);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
+    throw error;
+  });
+  if (item.state === 'done') await keepFingerprint(page, item);
+  return item;
 }
 
 export interface ProbedVideo {

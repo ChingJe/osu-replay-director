@@ -8,6 +8,7 @@ import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';
 import { random } from '../test-support/random.ts';
 import { savedTimeline } from './timeline-parts.ts';
+import { playFor, spacedBy } from './timing.ts';
 
 const RESULT = '[data-mixer="loudness-result"]';
 const LUFS = /^Measured ([-\u2212]?[\d.]+) LUFS/;
@@ -80,7 +81,7 @@ describeWithLocalData(
       await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
       await page.evaluate(() => window.__ordTestPreview!.tap.start());
       await page.evaluate(() => window.__ordTestPreview!.play());
-      await page.waitForTimeout(1500);
+      await playFor(1500);
       const heard: { db: number; lufs: number }[] = [];
       const read = (): Promise<{ text: string; db: string }> =>
         page.evaluate(
@@ -116,10 +117,10 @@ describeWithLocalData(
       for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 8, 7, 6, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
         at = k;
         await page.mouse.move(x, y + at);
-        await page.waitForTimeout(150 + Math.round(wait() * 1250));
+        await spacedBy(150 + Math.round(wait() * 1250));
       }
       await page.mouse.up();
-      await page.waitForTimeout(2500);
+      await playFor(2500);
       polling = false;
       await poll;
       await page.evaluate(() => window.__ordTestPreview!.pause());

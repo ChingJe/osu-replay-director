@@ -27,6 +27,7 @@ import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { sampleEvery } from './timing.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -62,7 +63,7 @@ async function peakDuring<T>(
   const sampler = (async () => {
     while (running) {
       peak = Math.max(peak, await memoryKb(type));
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await sampleEvery(200);
     }
   })();
   try {

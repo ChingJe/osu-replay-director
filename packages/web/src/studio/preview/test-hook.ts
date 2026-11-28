@@ -7,6 +7,7 @@
  * `vite.config.ts`); in other builds the code below is removed as dead code.
  */
 
+import { hasAsset } from '../../assets/asset-catalogue.ts';
 import { hashCanvas, litShare } from '../../export/test-hook.ts';
 import { blockLevels } from '../../audio/capture/capture-summary.ts';
 import { tapRecorder } from '../../audio/capture/tap-recorder.ts';
@@ -45,6 +46,7 @@ export function exposePreviewHook(
     png: () => (host.canvas === null ? null : host.canvas.toDataURL('image/png')),
     rects: () => Object.fromEntries(host.resolvedRects),
     seekFrame: (index) => seek(index * frameMs()),
+    hasAsset: (sha256) => hasAsset(sha256),
     slowDraw: (ms) => host.slowDraw(ms),
     slowWarmUp: (ms) => host.slowWarmUp(ms),
     slowMix: (ms) => host.slowMix(ms),

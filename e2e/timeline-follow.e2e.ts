@@ -10,6 +10,7 @@ import { stillBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -141,10 +142,10 @@ describe('the playhead on the timeline', () => {
     await page.mouse.wheel(40, 0);
     await expect.poll(scrollLeft).toBeGreaterThan(0);
     // Nothing may move the lanes now, however long the playhead runs: a quiet time is the test.
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     const held = await scrollLeft();
     await page.waitForFunction((to) => window.__ordTestPreview!.snapshot().time > to, past);
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     await pause();
     expect(await scrollLeft()).toBe(held);
     expect(await playheadBox()).toBeNull();

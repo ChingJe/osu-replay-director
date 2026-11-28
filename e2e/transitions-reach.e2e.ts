@@ -11,6 +11,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { settledBox, stillBox } from './layout.ts';
+import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -59,7 +60,7 @@ async function pressBlock(block: Locator): Promise<boolean> {
   });
   if (x === null) return false;
   // Not a double press with the one before, whose block may be a few pixels away.
-  await page.waitForTimeout(500);
+  await spacedBy(500);
   await page.mouse.click(x, box.y + box.height / 2);
   return true;
 }

@@ -21,6 +21,7 @@ import {
 import type { Snapshot } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { saveShot } from './shots.ts';
+import { letTimePass, sampleEvery } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -120,7 +121,7 @@ describe('the studio’s preview', () => {
     await page.evaluate(() => window.__ordTestPreview!.play());
     await waitForPreview(page, (now) => now.playing && now.audio.ms !== null);
     const before = await timed();
-    await page.waitForTimeout(CLOCK_WATCH_MS);
+    await letTimePass(CLOCK_WATCH_MS);
     const quick = await timed();
     // The clock ran with real time, however many frames could be drawn.
     expectRealTime(before, quick);
@@ -128,7 +129,7 @@ describe('the studio’s preview', () => {
     // A computer that takes 150 ms for a frame: the clock still runs in real time, frames are skipped.
     await page.evaluate(() => window.__ordTestPreview!.slowDraw(150));
     const slowFrom = await timed();
-    await page.waitForTimeout(CLOCK_WATCH_MS);
+    await letTimePass(CLOCK_WATCH_MS);
     const slow = await timed();
     expectRealTime(slowFrom, slow);
     expect(slow.state.dropped).toBeGreaterThan(0);
@@ -140,7 +141,7 @@ describe('the studio’s preview', () => {
         shown.lit,
         `the share of the picture that is lit (${JSON.stringify(shown)})`,
       ).toBeGreaterThan(0);
-      await page.waitForTimeout(SAMPLE_MS);
+      await sampleEvery(SAMPLE_MS);
     }
     await page.waitForSelector('[data-studio="dropped"]:not([hidden])');
     expect(await page.textContent('[data-studio="dropped"]')).toMatch(/Skipping \d+ frames\/s/);
@@ -168,7 +169,7 @@ describe('the studio’s preview', () => {
     const until = Date.now() + 7000;
     while (Date.now() < until) {
       seen.push(await snapshot(page));
-      await page.waitForTimeout(LOOP_SAMPLE_MS);
+      await sampleEvery(LOOP_SAMPLE_MS);
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
     const turns = seen.filter((now, i) => i > 0 && now.time < seen[i - 1]!.time - 500).length;

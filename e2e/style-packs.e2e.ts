@@ -31,6 +31,7 @@ import { selectClipAndShow } from './timeline-parts.ts';
 import { savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -62,7 +63,7 @@ describe('style packs', () => {
     const before = await savedElementClips(page);
     await answerImportDialog(launched.app, []);
     await page.click('[data-studio="import-style-pack"]');
-    await page.waitForTimeout(500);
+    await quietFor(500);
     expect(await page.locator('dialog[open]').count()).toBe(0);
     expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
     expect(await savedElementClips(page)).toEqual(before);

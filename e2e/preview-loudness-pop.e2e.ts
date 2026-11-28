@@ -6,9 +6,11 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { wavFile } from '../test-support/wav.ts';
-import { screenshotDir } from './launch.ts';
+import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { playedFor } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { letTimePass } from './timing.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { bumps, eventTimes } from './tap-analysis.ts';
 import type { Recording } from './tap-analysis.ts';
@@ -40,12 +42,9 @@ const lineText = (): Promise<string> =>
   page.evaluate((selector) => document.querySelector(selector)?.textContent ?? '', RESULT);
 
 async function waitLine(test: (text: string) => boolean, timeout = 120_000): Promise<void> {
-  const until = Date.now() + timeout;
-  while (Date.now() < until) {
-    if (test(await lineText())) return;
-    await page.waitForTimeout(20);
-  }
-  throw new Error(`The Loudness line never said the wanted thing; it says "${await lineText()}"`);
+  await until(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
+    throw new Error(`The Loudness line never said the wanted thing; it says "${await lineText()}"`);
+  });
 }
 
 /** Sets the fader's number box of the game sound's track, as a drag's last step would. */
@@ -119,29 +118,20 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** Waits until the preview has played `ms` more of the video. */
-async function playedFor(ms: number): Promise<void> {
-  const from = await page.evaluate(() => window.__ordTestPreview!.status().time);
-  await page.waitForFunction(
-    (until) => window.__ordTestPreview!.status().time >= until,
-    from + ms,
-    { timeout: 60_000 },
-  );
-}
-
 describe('the sound that is output when a loudness measure finishes', () => {
   it('has no block louder than the steady sound around it while a fader is moved in steps', async () => {
     await startTap();
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await playedFor(1500);
+    await playedFor(page, 1500);
     for (const db of [-1, -2, -3, -4]) {
       await setFader(db);
       await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
       await waitLine((text) => MEASURED.test(text));
-      await playedFor(1200);
+      await playedFor(page, 1200);
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
-    await page.waitForTimeout(300);
+    // The sound that was already queued is still heard for a moment, and the tap records it.
+    await letTimePass(300);
     const worst = await report('fader steps', await stopTap(), POP_DB);
     expect(worst).toBeLessThan(POP_DB);
   }, 300_000);
@@ -152,9 +142,10 @@ describe('the sound that is output when a loudness measure finishes', () => {
     await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
     await page.evaluate(() => window.__ordTestPreview!.play());
     await waitLine((text) => MEASURED.test(text));
-    await playedFor(1500);
+    await playedFor(page, 1500);
     await page.evaluate(() => window.__ordTestPreview!.pause());
-    await page.waitForTimeout(300);
+    // The sound that was already queued is still heard for a moment, and the tap records it.
+    await letTimePass(300);
     const worst = await report('play during a measure', await stopTap(), POP_DB);
     expect(worst).toBeLessThan(POP_DB);
   }, 300_000);

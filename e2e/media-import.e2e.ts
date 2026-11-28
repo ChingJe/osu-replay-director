@@ -11,7 +11,7 @@ import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { answerImportDialog, invoke, launchApp, sleep, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { canToneMap, withFfmpegFound, withoutZscale } from './ffmpeg-tools.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
@@ -19,6 +19,7 @@ import { savedProject } from './saved.ts';
 import { ffmpeg } from './test-videos.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { waitForStableLayout } from './layout.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -26,7 +27,7 @@ let page: Page;
 const sample = (name: string): string => path.join(LOCAL_DIR, 'media-samples', name);
 /** A screenshot once the dialog has finished appearing. */
 async function shot(name: string): Promise<unknown> {
-  await sleep(500);
+  await waitForStableLayout(page, ['body']);
   return saveShot(page, `media-import-${name}`);
 }
 

@@ -14,6 +14,7 @@ import { openAutoStudio } from './studio-elements.ts';
 import { savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { quietFor, spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -181,7 +182,7 @@ describe('Esc in the studio', () => {
     await inspectorShows('project');
     // Nothing left to drop: Esc does nothing at all.
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(await fullScreen()).toBe(true);
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
     await launched.app.evaluate(({ BrowserWindow }) => {
@@ -201,7 +202,7 @@ describe('a gap', () => {
     await gap.click();
     await inspectorShows('project');
     // Not a third press of the same place in a row: the pause is the point.
-    await page.waitForTimeout(CLICK_GAP_MS);
+    await spacedBy(CLICK_GAP_MS);
     await gap.dblclick();
     await inspectorShows('empty space');
     // A click elsewhere on empty space goes back to the Project.

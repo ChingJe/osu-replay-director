@@ -10,7 +10,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { answerImportDialog, invoke, launchApp, sleep, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   PANEL,
@@ -21,6 +21,8 @@ import {
 } from './media-panel.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { waitForStableLayout } from './layout.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -33,7 +35,7 @@ const NAME = 'recording.mp4';
 const row = (): string => `[data-media="${key}"]`;
 /** A screenshot once what was just drawn has settled. */
 async function shot(name: string): Promise<unknown> {
-  await sleep(300);
+  await waitForStableLayout(page, ['body']);
   return saveShot(page, `media-links-${name}`);
 }
 
@@ -156,7 +158,8 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     expect(await page.locator(`${row()} [data-mark="linked"]`).count()).toBe(0);
     await rm(moved);
     await lookAgain();
-    await sleep(500);
+    // A quiet time: the copy needs no original, so the row must stay as it is.
+    await quietFor(500);
     expect((await invoke(page, 'media.status', { keys: [key] }))[0]).toMatchObject({ state: 'ok' });
     expect(await page.locator(`${row()}[data-state="ok"]`).count()).toBe(1);
   });

@@ -13,6 +13,7 @@ import { openAutoStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -148,7 +149,7 @@ describe('the timeline', () => {
     }
     await shot('timeline-linked-selected');
     // Dragged, it carries its partner (not a double press with the click before).
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 40, at.y, { steps: 6 });
@@ -158,7 +159,7 @@ describe('the timeline', () => {
     expect((await clip('playfield-1')).start - picture.start).toBeCloseTo(together, 6);
     await page.keyboard.press('Control+KeyZ');
     // With Alt a drag moves the sound alone (not a double press with the drag before).
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await page.keyboard.down('Alt');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();

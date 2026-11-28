@@ -20,9 +20,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const desktopDir = path.join(root, 'packages', 'desktop');
 export const screenshotDir = path.join(root, 'test-results', 'e2e');
 
-/** Waits `ms` milliseconds in the test process (not in the page). */
-export const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+/** The pause between two looks of `until` (the one place of this file that waits by time). */
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** How a polling helper waits: the app on a busy machine may need much longer than on a quiet one. */
 export interface UntilOptions {

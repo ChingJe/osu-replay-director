@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleOsuFile } from '../test-support/osu-file.ts';
 import { wavFile } from '../test-support/wav.ts';
-import { answerImportDialog, importFiles, launchApp } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 
@@ -25,13 +25,16 @@ let dataDir: string;
  * every failed load as a console error, and those are expected then.
  */
 let expectingFailedLoads = false;
+/** How many console messages of failed loads were taken as expected. */
+let expectedFailures = 0;
 
 function isExpectedFailure(message: ConsoleMessage): boolean {
-  return (
+  const expected =
     expectingFailedLoads &&
     message.text().startsWith('Failed to load resource') &&
-    /^ord:\/\/(imported|stable)\//.test(message.location().url)
-  );
+    /^ord:\/\/(imported|stable)\//.test(message.location().url);
+  if (expected) expectedFailures++;
+  return expected;
 }
 
 /** The skins the library lists (the skin menu itself is in the player's top bar). */
@@ -144,6 +147,7 @@ describe('desktop app', () => {
       `ord://stable/songs/${encodeURIComponent(SET_ID)}/audio.mp3`,
     ];
     expectingFailedLoads = true;
+    expectedFailures = 0;
     const statuses = await page.evaluate(async (list) => {
       const out: Array<{ status: number; body: string }> = [];
       for (const url of list) {
@@ -152,8 +156,11 @@ describe('desktop app', () => {
       }
       return out;
     }, urls);
-    // Let the console messages of the failed loads arrive before ending the window.
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    // Wait for the console messages of the failed loads to arrive before ending the window.
+    await until(
+      async () => expectedFailures,
+      (count) => count >= statuses.length,
+    );
     expectingFailedLoads = false;
     for (const { status, body } of statuses) {
       expect([403, 404]).toContain(status);

@@ -21,6 +21,7 @@ import {
   syntheticReplayFrames,
 } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 /**
  * A selection "rests" after this long (a second); the tests watch a little longer to see that
@@ -517,7 +518,7 @@ describe('the osu! API in the library', () => {
     await saveShot(page, 'online-leaderboard-idle.png');
     await shotAtSizes('online-leaderboard-idle');
     // Resting on the difficulty sends nothing.
-    await page.waitForTimeout(REST_MS);
+    await quietFor(REST_MS);
     expect((await readFake()).websiteRequests).toBe(0);
     await page.click('#online-leaderboard [data-action="leaderboard-load"]');
     await page.waitForSelector('#online-leaderboard[data-state="loading"]');
@@ -595,7 +596,7 @@ describe('the osu! API in the library', () => {
     await openOnlineTab();
     await page.waitForSelector('#online-leaderboard[data-state="ready"]');
     expect(await page.locator('#online-leaderboard [data-score]').count()).toBe(3);
-    await page.waitForTimeout(REST_MS);
+    await quietFor(REST_MS);
     expect((await readFake()).websiteRequests).toBe(before);
   });
 
@@ -644,7 +645,7 @@ describe('the osu! API in the library', () => {
     const before = (await readFake()).websiteRequests;
     await selectDifficulty(MD5.local);
     await page.click('[data-subtab="local"]');
-    await page.waitForTimeout(REST_MS);
+    await quietFor(REST_MS);
     expect((await readFake()).websiteRequests).toBe(before);
     // Back on the online tab, it rests there and is asked for.
     await page.click('[data-subtab="online"]');

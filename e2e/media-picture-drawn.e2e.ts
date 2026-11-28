@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
-import { invoke, launchApp, sleep, until } from './launch.ts';
+import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
@@ -47,17 +47,19 @@ async function colourOfElement(clipId: string, ms: number): Promise<number[]> {
 
 /** Waits (a picture is read and decoded after it is put on the timeline) until the centre of the element is `red`. */
 async function expectRed(elementId: string, ms: number): Promise<void> {
+  const isRed = (colour: number[]): boolean =>
+    colour[0]! > 150 && colour[1]! < 100 && colour[2]! < 100;
   let colour: number[] = [];
-  for (let attempt = 0; attempt < 20; attempt++) {
+  try {
+    colour = await until(() => colourOfElement(elementId, ms), isRed, {
+      timeoutMs: 10_000,
+      intervalMs: 500,
+    });
+  } catch {
+    await saveShot(page, `media-picture-drawn-missing-${ms}`);
     colour = await colourOfElement(elementId, ms);
-    if (colour[0]! > 150 && colour[1]! < 100 && colour[2]! < 100) {
-      console.info(`picture drawn at ${ms} ms after ${attempt} retries`);
-      return;
-    }
-    await sleep(500);
   }
-  await saveShot(page, `media-picture-drawn-missing-${ms}`);
-  expect(colour, `the picture at ${ms} ms`).toEqual([200, 60, 60]);
+  expect(isRed(colour), `the picture at ${ms} ms: ${JSON.stringify(colour)}`).toBe(true);
 }
 
 /** The (last) clip of the saved project that shows the file `name` of the library (once it is placed). */
@@ -92,7 +94,6 @@ it('draws a picture added from the Media tab, over a card and over the play', as
   for (const ms of [3000, 12_000]) {
     await playheadAt(ms);
     await putRowOnTimeline(page, 'added.png');
-    await sleep(500);
     await expectRed(await elementShowing('added.png'), ms + 500);
     await saveShot(page, `media-picture-drawn-added-${ms}`);
     await page.keyboard.press('Control+z');
@@ -108,12 +109,17 @@ it('draws a picture dropped on the monitor, over a card and over the play', asyn
   const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   for (const ms of [3000, 12_000]) {
     await playheadAt(ms);
+    const clipsBefore = (await savedElementClips(page)).length;
     await pickUpFiles(page, [file]);
     await dragOver(page, point);
     await letGo(page, point);
     await expectRed(await elementShowing('dropped.png'), ms + 500);
     await saveShot(page, `media-picture-drawn-dropped-${ms}`);
     await page.keyboard.press('Control+z');
-    await sleep(500);
+    // The drop is undone: the next one starts from the clips there were before it.
+    await until(
+      async () => (await savedElementClips(page)).length,
+      (count) => count === clipsBefore,
+    );
   }
 }, 180_000);

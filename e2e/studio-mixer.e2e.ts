@@ -22,6 +22,7 @@ import { openAutoStudio } from './studio-elements.ts';
 import { markAt, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
 import { stillBox } from './layout.ts';
+import { quietFor } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 500;
@@ -222,7 +223,7 @@ describe('the keys on the Mixer tab', () => {
     const count = (t: EditTimeline): number =>
       [...t.video, ...t.audio].reduce((sum, entry) => sum + entry.clips.length, 0);
     await page.keyboard.press('Delete');
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(count(await savedTimeline(page))).toBe(count(before));
     expect(await page.textContent('[data-studio="status-line"]')).toContain('Timeline tab');
     // Back on the Timeline tab the same key works.

@@ -4,12 +4,14 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { screenshotDir } from './launch.ts';
+import { screenshotDir, until } from './launch.ts';
 import { addedSound, eventTimes } from './tap-analysis.ts';
 import type { Recording } from './tap-analysis.ts';
 import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';
 import { savedTimeline } from './timeline-parts.ts';
+import { letTimePass, playFor, spacedBy } from './timing.ts';
+import { waitForFrame } from './preview-rig.ts';
 
 /**
  * How far above the same play without the edit the sound may be at any 30 ms, dB. A pop heard in
@@ -37,12 +39,9 @@ describeWithLocalData(
     const lineText = (): Promise<string> =>
       page.evaluate((selector) => document.querySelector(selector)?.textContent ?? '', RESULT);
     async function waitLine(test: (text: string) => boolean, timeout = 180_000): Promise<void> {
-      const until = Date.now() + timeout;
-      while (Date.now() < until) {
-        if (test(await lineText())) return;
-        await page.waitForTimeout(20);
-      }
-      throw new Error(`The Loudness line says "${await lineText()}"`);
+      await until(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
+        throw new Error(`The Loudness line says "${await lineText()}"`);
+      });
     }
     async function setFader(db: number): Promise<void> {
       await page.fill(`[data-field="mixer-track-${gameId}"]`, String(db));
@@ -65,14 +64,15 @@ describeWithLocalData(
     /** Plays from the start for `ms`, doing `during` meanwhile, and gives what was output. */
     async function record(ms: number, during: () => Promise<void>): Promise<Recording> {
       await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
-      await page.waitForTimeout(500);
+      await waitForFrame(page, 0);
       await page.evaluate(() => window.__ordTestPreview!.tap.start());
       await page.evaluate(() => window.__ordTestPreview!.play());
-      const until = Date.now() + ms;
+      const end = Date.now() + ms;
       await during();
-      await page.waitForTimeout(Math.max(0, until - Date.now()));
+      // The play is recorded for `ms` of real time, whatever `during` took.
+      await playFor(Math.max(0, end - Date.now()));
       await page.evaluate(() => window.__ordTestPreview!.pause());
-      await page.waitForTimeout(300);
+      await letTimePass(300);
       return page.evaluate(() => window.__ordTestPreview!.tap.stop());
     }
 
@@ -86,7 +86,7 @@ describeWithLocalData(
       await page.mouse.down();
       for (let k = 1; k <= pixels; k++) {
         await page.mouse.move(x, y + k);
-        await page.waitForTimeout(everyMs);
+        await spacedBy(everyMs);
       }
       await page.mouse.up();
     }
@@ -100,7 +100,7 @@ describeWithLocalData(
       });
       const control = await record(14_000, async () => {});
       const test = await record(14_000, async () => {
-        await page.waitForTimeout(2500);
+        await playFor(2500);
         await dragSlowly(40, 150);
         await waitLine((text) => MEASURED.test(text));
       });
@@ -133,12 +133,12 @@ describeWithLocalData(
       // The same play with nothing edited is what the sound is compared with.
       const control = await record(15_000, async () => {});
       const test = await record(15_000, async () => {
-        await page.waitForTimeout(2500);
+        await playFor(2500);
         for (const db of [-1, -2, -3, -4, -5]) {
           await setFader(db);
           await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
           await waitLine((text) => MEASURED.test(text));
-          await page.waitForTimeout(1500);
+          await playFor(1500);
         }
       });
       const found = addedSound(control, test, ADDED_DB);

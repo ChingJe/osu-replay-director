@@ -35,7 +35,7 @@ import {
   videoFile,
   watchRenderWindow,
 } from './export-run.ts';
-import { answerImportDialog, invoke, invokeResult, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, invokeResult, launchApp, until } from './launch.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
@@ -44,6 +44,7 @@ import type { ProgramSettings } from '../test-support/program-settings.ts';
 import { savedProject } from './saved.ts';
 import { rulerBox } from './timeline-parts.ts';
 import { settledBox } from './layout.ts';
+import { sampleEvery } from './timing.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 /** The same map with the highest HP drain, which a replay that never clicks fails. */
@@ -210,7 +211,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     let peak = baseline;
     while (!ended) {
       peak = Math.max(peak, await megabytes());
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await sampleEvery(200);
     }
     const item = await ending;
     expect(item.error).toBeNull();
@@ -451,12 +452,11 @@ describeWithFfmpeg('Exporting real videos', () => {
         copy.video.motionBlur = { enabled: true, frames: 16, shutter: 1 };
       }),
     });
-    let renderPage: Page | undefined;
-    for (let i = 0; i < 300 && !renderPage; i++) {
-      renderPage = launched.app.windows().find((window) => window.url().includes('/export.html'));
-      if (!renderPage) await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    if (!renderPage) throw new Error('No render window opened');
+    const renderPage = await until(
+      async () => launched.app.windows().find((window) => window.url().includes('/export.html')),
+      (window) => window !== undefined,
+      { timeoutMs: 30_000, intervalMs: 100 },
+    ).then((window) => window!);
     // The render window may read what its jobs need, and nothing else.
     expect(await invokeResult(renderPage, 'library.delete', { items: [] })).toEqual(untrusted);
     expect(await invokeResult(renderPage, 'library.listBeatmapSets', {})).toMatchObject({
@@ -477,16 +477,16 @@ describeWithFfmpeg('Exporting real videos', () => {
     const stateOf = async () =>
       (await invoke(page, 'export.queue', {})).items.find((item) => item.id === queued.id);
     // Cancelled while it draws its frames.
-    for (let i = 0; i < 600; i++) {
-      const item = await stateOf();
-      if (item?.state === 'running' && item.progress?.phase === 'video') break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    await until(stateOf, (item) => item?.state === 'running' && item.progress?.phase === 'video', {
+      timeoutMs: 60_000,
+      intervalMs: 100,
+    }).catch(() => undefined);
     expect((await stateOf())?.progress?.phase).toBe('video');
     await invoke(page, 'export.cancel', { id: queued.id });
-    for (let i = 0; i < 300 && (await stateOf())?.state !== 'cancelled'; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    await until(stateOf, (item) => item?.state === 'cancelled', {
+      timeoutMs: 30_000,
+      intervalMs: 100,
+    }).catch(() => undefined);
     expect((await stateOf())?.state).toBe('cancelled');
     expect((await readdir(videos)).filter((name) => name.startsWith('cancelled'))).toEqual([]);
     // The render window takes the next job as before.

@@ -19,6 +19,7 @@ import {
   syntheticOsuFile,
 } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 500;
@@ -202,7 +203,7 @@ describe("the player's top bar and window", () => {
     await settles({ window: true, button: 'true' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(await windowFullScreen()).toBe(true);
     // Only F11 (or the button) leaves it.
     await f11();

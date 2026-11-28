@@ -346,11 +346,10 @@ describe('the property panel', () => {
         return sign === '-' ? -ms : ms;
       });
     const replayInIs = async (ms: number): Promise<void> => {
-      for (let n = 0; n < 50; n++) {
-        const shown = await replayInShown();
-        if (shown !== null && Math.abs(shown - ms) <= 10) return;
-        await page.waitForTimeout(100);
-      }
+      await until(replayInShown, (shown) => shown !== null && Math.abs(shown - ms) <= 10, {
+        timeoutMs: 5000,
+        intervalMs: 100,
+      }).catch(() => undefined);
       expect(await replayInShown()).toBeCloseTo(ms, -1);
     };
     await replayInIs(whole!.replay!.inPoint);

@@ -159,7 +159,7 @@ describe('the waveforms during a drag', () => {
       }
       // The strip is drawn again after the undo: the next test finds its handle where it was.
       await page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`).waitFor();
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await stillBox(page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`));
     }
   });
 });

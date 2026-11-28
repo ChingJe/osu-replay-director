@@ -25,6 +25,7 @@ import type { PlaybackSnapshot } from './player.ts';
 import { saveShot } from './shots.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
 import { layoutPresetNamed } from './saved.ts';
+import { quietFor } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 300;
@@ -75,7 +76,7 @@ async function fieldValue(selector: string): Promise<string> {
 
 /** The playback once it has had time to react to a key (a quiet time: it must not change). */
 async function afterQuietTime(): Promise<PlaybackSnapshot> {
-  await page.waitForTimeout(QUIET_MS);
+  await quietFor(QUIET_MS);
   return (await playbackSnapshot(page))!;
 }
 

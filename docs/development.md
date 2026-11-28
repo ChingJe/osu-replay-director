@@ -103,7 +103,7 @@ What the version numbers mean and how a release is made: [releasing.md](releasin
 | `npm run lint:unused` | [knip](https://knip.dev/)              | Unused files, exports and dependencies (`knip.json`)                                                                                                                                         |
 | `npm run lint:size`   | `scripts/check-file-size.mjs`          | Files over 800 lines in source (`packages/*/src`, `helpers/*/src`, `helpers/*/tools`) or 1,500 in tests (`packages/*/test`, `helpers/*/tests`, `e2e`); exceptions in `file-size.config.json` |
 | `npm run lint:layers` | `scripts/check-folder-layers.mjs`      | Every folder of `packages/web/src` and `packages/server/src` is in a tier (`folder-tiers.json`), and `biome.jsonc` bans imports of the tiers above                                           |
-| `npm run lint:waits`  | `scripts/check-test-waits.mjs`         | A unit test that imports or calls `sleep`, or builds a promise around `setTimeout` (see below)                                                                                               |
+| `npm run lint:waits`  | `scripts/check-test-waits.mjs`         | A test (unit or `e2e/`) that imports or calls `sleep` or `waitForTimeout`, or builds a promise around `setTimeout` (see below)                                                               |
 
 `npm run audit:deps` (not part of `npm run check` or `npm run lint`) asks the
 npm registry for known high or critical vulnerabilities in the dependencies
@@ -127,6 +127,13 @@ has the waits to use instead:
   microtasks. `untilTurns` does the same until a condition holds, for tests with faked timers.
 - `quietFor(ms)` is for a time in which nothing may happen (a request that must not go out); the
   test checks afterwards that it did not.
+
+End-to-end tests (`e2e/`) follow the same rule. They wait with Playwright's own waiting
+(`expect.poll`, `page.waitForFunction`, `locator.waitFor`), with `until` from `e2e/launch.ts` for what is
+not on the page, or with `waitForStableLayout` before a screenshot. Real time passes only where the time
+is the point of the test, through the named helpers of `e2e/timing.ts`: `quietFor` (nothing may happen),
+`playFor` (media plays in real time), `letTimePass` (a clock is compared with the wall clock),
+`spacedBy` (the spacing of inputs matters) and `sampleEvery` (the cadence of a sampler).
 
 ### Repeated tests
 

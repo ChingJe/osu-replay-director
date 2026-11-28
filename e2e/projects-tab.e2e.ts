@@ -9,12 +9,13 @@ import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp, sleep } from './launch.ts';
+import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { savedProject } from './saved.ts';
 import { addElement, openAutoStudio } from './studio-elements.ts';
 import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
+import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -117,9 +118,9 @@ beforeAll(async () => {
     project: stored.project,
     create: true,
   });
-  await sleep(DISTINCT_TIME_MS);
+  await spacedBy(DISTINCT_TIME_MS);
   await invoke(page, 'projects.duplicate', { id: neon, name: 'Neon cut 2' });
-  await sleep(DISTINCT_TIME_MS);
+  await spacedBy(DISTINCT_TIME_MS);
   await invoke(page, 'projects.duplicate', { id: savedFirst, name: 'Highlights' });
   await page.click('button:has-text("Library")');
   await page.waitForSelector('.library-top');

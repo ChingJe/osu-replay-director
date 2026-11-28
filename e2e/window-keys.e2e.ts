@@ -6,6 +6,7 @@ import type { Page } from 'playwright';
 import { afterEach, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { quietFor, spacedBy } from './timing.ts';
 
 let launched: LaunchedApp | null = null;
 
@@ -45,7 +46,7 @@ const QUIET_MS = 2000;
 async function pressAll(page: Page, chords: string[]): Promise<void> {
   for (const chord of chords) {
     await page.keyboard.press(chord);
-    await page.waitForTimeout(KEY_GAP_MS);
+    await spacedBy(KEY_GAP_MS);
   }
 }
 
@@ -69,7 +70,7 @@ async function nativeKey(
     },
     { code: keyCode, mods: modifiers },
   );
-  await app.page.waitForTimeout(KEY_GAP_MS);
+  await spacedBy(KEY_GAP_MS);
 }
 
 describe('the window’s keys in a normal run', () => {
@@ -102,7 +103,7 @@ describe('the window’s keys in a normal run', () => {
     // F12 opens the developer tools of a development run; this is not one.
     await nativeKey(launched, 'F12');
     // Opening the tools takes a moment when they do open.
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect((await windowState(launched)).devTools).toBe(false);
     for (const [key, mods] of [
       ['I', ['control', 'shift']],
@@ -117,7 +118,7 @@ describe('the window’s keys in a normal run', () => {
     ] as const) {
       await nativeKey(launched, key, [...mods]);
     }
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(
       true,
     );
@@ -139,7 +140,7 @@ describe('the developer tools', () => {
     const logged: string[] = [];
     page.on('console', (message) => logged.push(message.text()));
     await nativeKey(launched, 'I', ['control', 'shift']);
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect((await windowState(launched)).devTools).toBe(false);
     await nativeKey(launched, 'F12');
     await expect

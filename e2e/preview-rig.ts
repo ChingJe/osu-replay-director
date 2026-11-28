@@ -17,7 +17,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
-import { invoke, screenshotDir, sleep } from './launch.ts';
+import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
@@ -58,17 +58,24 @@ async function pollPreview<T>(
   found: (value: T) => boolean,
   timeout: number,
 ): Promise<T> {
-  const deadline = Date.now() + timeout;
   let last: T | null = null;
-  for (;;) {
-    last = (await read()) ?? last;
-    if (last !== null && found(last)) return last;
-    if (Date.now() > deadline) {
+  try {
+    return await until(
+      async () => {
+        last = (await read()) ?? last;
+        return last;
+      },
+      (value): value is T => value !== null && found(value),
+      { timeoutMs: timeout, intervalMs: 100 },
+    ).then((value) => value!);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Never matched')) {
       throw new Error(
         `The preview never got there within ${timeout} ms: ${JSON.stringify(last, (key, value) => (key === 'hash' ? undefined : (value as unknown)))}`,
+        { cause: error },
       );
     }
-    await sleep(100);
+    throw error;
   }
 }
 
@@ -96,6 +103,24 @@ export async function waitForPreview(
     timeout,
   );
   return state as Snapshot;
+}
+
+/** Waits until the preview shows the exact frame `frame` (after a seek to it). */
+export function waitForFrame(page: Page, frame: number): Promise<unknown> {
+  return page.waitForFunction((index) => {
+    const status = window.__ordTestPreview!.status();
+    return status.exact && status.frame === index;
+  }, frame);
+}
+
+/** Waits until the preview has played `ms` more of the video (on the video's own clock, not the wall clock's). */
+export async function playedFor(page: Page, ms: number): Promise<void> {
+  const from = await page.evaluate(() => window.__ordTestPreview!.status().time);
+  await page.waitForFunction(
+    (until) => window.__ordTestPreview!.status().time >= until,
+    from + ms,
+    { timeout: 60_000 },
+  );
 }
 
 /** Like `waitForPreview`, for a condition that reads the canvas's pixels (it reads them on every poll). */

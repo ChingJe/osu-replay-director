@@ -15,6 +15,7 @@ import { waitForStableLayout } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import { effectivePrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 const SET_COUNT = 4;
 /** The default volumes (50 % master, 80 % music) as a gain. */
@@ -207,7 +208,7 @@ describe('the song preview', () => {
     // Selecting plays nothing while it is off.
     const count = (await audios()).length;
     await selectSet(2);
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect((await audios()).length).toBe(count);
     expect(
       ((await effectivePrefs(page)).songSelect as { musicPreview: boolean }).musicPreview,
@@ -216,7 +217,7 @@ describe('the song preview', () => {
     await page.reload();
     await page.waitForSelector(`#beatmap-sets[data-count="${SET_COUNT}"]`);
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(await phase()).toBeNull();
     // On with the switch itself: the selected beatmap plays.
     await page.click(SWITCH);
@@ -258,7 +259,7 @@ describe('the song preview', () => {
     // The other replay of the same beatmap: the song goes on, no new stream.
     const before = (await audios()).length;
     await ofFirst.nth(1).click();
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect((await audios()).length).toBe(before);
     expect(decodeURIComponent((await sounding())!.src)).toContain(firstId.replace(/^[a-z]+:/, ''));
     // A replay of another beatmap: its song plays, the first is let go.
@@ -282,7 +283,7 @@ describe('the song preview', () => {
     const landed = await page.getAttribute('#beatmap-sets [aria-selected="true"]', 'data-set-id');
     expect(landed).not.toBe(selected);
     await waitFor((shot) => shot.audios.length > before);
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     const all = await audios();
     expect(all).toHaveLength(before + 1);
     expect(decodeURIComponent(all.at(-1)!.src)).toContain(landed!.replace(/^[a-z]+:/, ''));
@@ -295,7 +296,7 @@ describe('the song preview', () => {
     await page.keyboard.up('F3');
     await page.waitForSelector(`${SWITCH}[aria-checked="false"]`);
     // The auto-repeats must not have turned it on again.
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
     await page.keyboard.press('F3');
     await page.waitForSelector(`${SWITCH}[aria-checked="true"]`);

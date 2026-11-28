@@ -16,7 +16,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { makeFakeLibrary } from './fake-library.ts';
-import { answerImportDialog, importFiles, launchApp, sleep } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
@@ -208,7 +208,6 @@ async function save(
 async function settle(selectors: readonly string[]): Promise<void> {
   await page.mouse.move(WINDOW.width - 2, WINDOW.height - 2);
   await waitForStableLayout(page, selectors);
-  await sleep(300);
 }
 
 /**
@@ -441,7 +440,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
         return button !== null;
       });
       if (!pressed) break;
-      await sleep(300);
+      await waitForStableLayout(page, ['[data-studio="timeline"]']);
     }
     await settle(['[data-studio="timeline"]']);
     await save('studio-timeline', { target: page.locator('[data-studio="timeline"]'), margin: 0 });
@@ -598,7 +597,9 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.evaluate(() => {
       document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = 0;
     });
-    await sleep(300);
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
     const from = (await row.boundingBox())!;
     const lane = (await page.locator('.tl-lane[data-lane="cards"]').boundingBox())!;
     const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
@@ -703,7 +704,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
         return button !== null;
       });
       if (!pressed) break;
-      await sleep(300);
+      await waitForStableLayout(page, ['[data-studio="timeline"]']);
     }
     // Lower tracks, so that the video's sound tracks fit under it.
     await page.click('button[aria-label="More tools"]');

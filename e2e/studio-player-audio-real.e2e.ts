@@ -4,10 +4,12 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { screenshotDir } from './launch.ts';
+import { screenshotDir, until } from './launch.ts';
 import { firstStableReplay, openReal } from './real-studio.ts';
 import type { Real } from './real-studio.ts';
 import { savedTimeline } from './timeline-parts.ts';
+import { letTimePass, playFor, spacedBy } from './timing.ts';
+import { waitForFrame } from './preview-rig.ts';
 
 const RESULT = '[data-mixer="loudness-result"]';
 const MEASURED = /^Measured /;
@@ -29,12 +31,9 @@ describeWithLocalData(
     const lineText = (): Promise<string> =>
       page.evaluate((selector) => document.querySelector(selector)?.textContent ?? '', RESULT);
     async function waitLine(test: (text: string) => boolean, timeout = 180_000): Promise<void> {
-      const until = Date.now() + timeout;
-      while (Date.now() < until) {
-        if (test(await lineText())) return;
-        await page.waitForTimeout(20);
-      }
-      throw new Error(`The Loudness line says "${await lineText()}"`);
+      await until(lineText, test, { timeoutMs: timeout, intervalMs: 20 }).catch(async () => {
+        throw new Error(`The Loudness line says "${await lineText()}"`);
+      });
     }
     async function setFader(db: number): Promise<void> {
       await page.fill(`[data-field="mixer-track-${gameId}"]`, String(db));
@@ -49,7 +48,7 @@ describeWithLocalData(
       await page.mouse.down();
       for (let k = 1; k <= pixels; k++) {
         await page.mouse.move(x, y + k);
-        await page.waitForTimeout(everyMs);
+        await spacedBy(everyMs);
       }
       await page.mouse.up();
     }
@@ -73,20 +72,20 @@ describeWithLocalData(
 
     it('plays nothing while a fader is dragged and moved in steps during the preview', async () => {
       await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
-      await page.waitForTimeout(500);
+      await waitForFrame(page, 0);
       await page.evaluate(() => window.__ordTestMasterTap!.start());
       await page.evaluate(() => window.__ordTestPreview!.play());
-      await page.waitForTimeout(2500);
+      await playFor(2500);
       await dragSlowly(40, 150);
       await waitLine((text) => MEASURED.test(text));
       for (const db of [-1, -2, -3]) {
         await setFader(db);
         await waitLine((text) => text.startsWith('Measuring'), 20_000).catch(() => {});
         await waitLine((text) => MEASURED.test(text));
-        await page.waitForTimeout(1200);
+        await playFor(1200);
       }
       await page.evaluate(() => window.__ordTestPreview!.pause());
-      await page.waitForTimeout(300);
+      await letTimePass(300);
       const got = await page.evaluate(() => window.__ordTestMasterTap!.stop());
       const loudest = Math.max(0, ...got.peak.slice(5));
       await note(
