@@ -12,6 +12,10 @@ updates:
     commit-message:
       prefix: 'build(deps)'
       prefix-development: 'build(deps)'
+    # The types follow the Node major that the project runs on (engines and Electron's Node).
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       electron:
         patterns: ['electron']
@@ -23,6 +27,18 @@ updates:
       interval: monthly
     commit-message:
       prefix: 'build(deps)'
+    # Realm and the packages the helper excludes from its build (see Directory.Packages.props)
+    # must stay at the versions that the osu! packages depend on. They are updated together with
+    # ppy.osu.Game.Rulesets.Osu by hand, which stays open to updates so that a pull request
+    # still shows when osu! has moved.
+    ignore:
+      - dependency-name: 'Realm'
+      - dependency-name: 'ppy.osu.Game.Resources'
+      - dependency-name: 'ppy.osu.Framework.NativeLibs'
+      - dependency-name: 'SixLabors.ImageSharp'
+      - dependency-name: 'TagLibSharp'
+      - dependency-name: 'OpenTabletDriver*'
+      - dependency-name: 'FFmpeg.AutoGen'
     groups:
       nuget-dependencies:
         patterns: ['*']

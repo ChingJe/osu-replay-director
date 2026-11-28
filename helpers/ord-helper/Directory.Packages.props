@@ -7,14 +7,15 @@
   <ItemGroup>
     <PackageVersion Include="Realm" Version="20.1.0" />
     <!-- osu!'s own difficulty and performance calculators (MIT). -->
-    <PackageVersion Include="ppy.osu.Game.Rulesets.Osu" Version="2026.916.0" />
+    <PackageVersion Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1124.0" />
     <!-- Dependencies of ppy.osu.Game that the calculators never use and whose licences do not
          fit this project (official assets under CC BY-NC, BASS and FFmpeg binaries, LGPL and
          split-licence libraries). They are referenced with ExcludeAssets="all" in
          OrdHelper.csproj, so that none of their files is referenced or shipped. Their versions
-         are the ones the osu! packages above depend on; update them together. -->
-    <PackageVersion Include="ppy.osu.Game.Resources" Version="2026.909.0" />
-    <PackageVersion Include="ppy.osu.Framework.NativeLibs" Version="2025.806.0-nativelibs" />
+         are the ones the osu! packages above depend on; update them together (Dependabot is told to
+         skip them in .github/dependabot.yml). -->
+    <PackageVersion Include="ppy.osu.Game.Resources" Version="2026.1112.1" />
+    <PackageVersion Include="ppy.osu.Framework.NativeLibs" Version="2026.1113.0-nativelibs" />
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.11" />
     <PackageVersion Include="TagLibSharp" Version="2.3.0" />
     <PackageVersion Include="OpenTabletDriver" Version="0.6.7" />
@@ -26,14 +27,10 @@
   </ItemGroup>
   <!-- Known advisories in dependencies that ppy.osu.Game brings in for its online features and
        image decoding. The helper only decodes .osu files and runs the calculators, which never
-       reach the affected code (AutoMapper's mapping, MessagePack and SignalR deserialisation of
-       network data); ImageSharp is not even shipped (see OrdHelper.csproj). Review them whenever
-       the osu! packages are updated. -->
+       reach the affected code (AutoMapper's mapping); ImageSharp is not even shipped (see
+       OrdHelper.csproj). Review them whenever the osu! packages are updated. -->
   <ItemGroup>
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-rvv3-g6hj-g44x" />
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-qhrr-8q5h-9q3h" />
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-334f-vvp4-7g6p" />
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-86xp-94pg-8r6r" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" />
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
