@@ -41,6 +41,38 @@ function audioClip(timeline: EditTimeline, id: string): AudioClip {
   throw new Error(`No audio clip ${id}`);
 }
 
+/**
+ * Waits until the game sound's strip is drawn and is not being drawn again: its waveform canvas
+ * is ready and the canvas and the fade handle are the same nodes over several frames. The strip
+ * is replaced by a new one after an edit or an undo, and a handle taken before that is gone
+ * under the pointer; a box that is still for two frames does not tell that the swap is over.
+ */
+async function stripSettled(page: Page): Promise<void> {
+  const clip = `[data-clip="${GAME_AUDIO}"]`;
+  await page.waitForFunction(
+    async ({ canvasSel, handleSel }) => {
+      const nodes = (): Element[] | null => {
+        const canvas = document.querySelector(canvasSel);
+        const handle = document.querySelector(handleSel);
+        return canvas === null || handle === null ? null : [canvas, handle];
+      };
+      const first = nodes();
+      if (first === null) return false;
+      for (let i = 0; i < 4; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const next = nodes();
+        if (next === null || next[0] !== first[0] || next[1] !== first[1]) return false;
+      }
+      return true;
+    },
+    {
+      canvasSel: `${clip} canvas.tl-wave[data-wave="ready"]`,
+      handleSel: `${clip} .tl-fade--in`,
+    },
+    { timeout: 20_000, polling: 100 },
+  );
+}
+
 /** A mono 16-bit WAV of a tone that swells and fades twice a second, `seconds` long at 8 kHz. */
 function swellingWav(seconds: number): Buffer {
   const rate = 8000;
@@ -158,8 +190,7 @@ describe('the waveforms during a drag', () => {
         await savedWhen(page, (t) => audioClip(t, GAME_AUDIO).fadeInMs === 0);
       }
       // The strip is drawn again after the undo: the next test finds its handle where it was.
-      await page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`).waitFor();
-      await stillBox(page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`));
+      await stripSettled(page);
     }
   });
 });
@@ -168,6 +199,7 @@ describe('the fades', () => {
   it('are set by dragging the handles on the frame grid, within the clip, as one step', async () => {
     const before = audioClip(await savedTimeline(page), GAME_AUDIO);
     expect(before.fadeInMs).toBe(0);
+    await stripSettled(page);
     const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
     const box = await stillBox(handle);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
