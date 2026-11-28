@@ -38,9 +38,10 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  # The unit-test files this pull request adds or changes, run again up to 20 times (at most 15
-  # minutes): a test that passes by luck of timing fails here, not on a later unrelated pull
-  # request. Without a changed test file it passes at once.
+  # The unit-test files this pull request adds or changes, run again up to 20 times: a test that
+  # passes by luck of timing fails here, not on a later unrelated pull request. A run that would
+  # not fit in 15 minutes (judged by the longest run so far) is not started, and the job passes
+  # with a warning; the first run always happens. Without a changed test file it passes at once.
   repeat-changed-tests:
     if: github.event.repository.private == false && github.event_name == 'pull_request'
     name: repeat-changed-tests (${{ matrix.os }})

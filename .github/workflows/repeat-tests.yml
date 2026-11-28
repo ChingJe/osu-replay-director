@@ -36,6 +36,6 @@ jobs:
           global-json-file: helpers/ord-helper/global.json
       - run: npm ci
       - run: npm run test:helper
-      # A run the budget cannot fit ends the script with a pass; five runs of the suite take
+      # A run the budget cannot fit is not started and ends the script with a pass and a warning; five runs of the suite take
       # about half an hour here, far inside it.
       - run: node scripts/repeat-changed-tests.mjs --all --runs 5 --budget-minutes 90
