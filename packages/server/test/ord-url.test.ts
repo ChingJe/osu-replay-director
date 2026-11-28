@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -28,7 +28,7 @@ async function tryLink(
 }
 
 beforeAll(async () => {
-  base = await mkdtemp(path.join(os.tmpdir(), 'ord-url-test-'));
+  base = await realpath(await mkdtemp(path.join(os.tmpdir(), 'ord-url-test-')));
   const library = path.join(base, 'library');
   const set = path.join(library, 'songs', '123 Artist - Title');
   await mkdir(path.join(set, 'SB', 'Sub'), { recursive: true });
@@ -521,5 +521,25 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
         }
       }
     }
+  });
+});
+
+describe('resolveOrdUrl with a root that is not in canonical form', () => {
+  // A folder reached through a link or a Windows 8.3 short name differs from
+  // its real path; files must still resolve, and links must still not escape.
+  it('serves files below a root given through a link, and still refuses escapes', async () => {
+    const link = path.join(base, 'root-link');
+    if (!(await tryLink(path.join(base, 'library'), link, 'junction'))) return;
+    const viaLink = { ...roots, songs: path.join(link, 'songs') };
+    const ok = await resolveOrdUrl(
+      'ord://imported/songs/123%20Artist%20-%20Title/Audio.MP3',
+      viaLink,
+    );
+    expectFile(ok, 'library', 'songs', '123 Artist - Title', 'Audio.MP3');
+    const escaped = await resolveOrdUrl(
+      'ord://imported/songs/123%20Artist%20-%20Title/..%2f..%2f..%2fx',
+      viaLink,
+    );
+    expect(escaped.ok).toBe(false);
   });
 });

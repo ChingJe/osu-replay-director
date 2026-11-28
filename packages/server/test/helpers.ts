@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { ImportResult, LocalSourceStatus } from '@ord/core';
@@ -19,9 +19,13 @@ export async function settled(sources: LocalSources): Promise<LocalSourceStatus[
   return sources.statuses();
 }
 
-/** Creates a fresh temporary directory that holds one test's files. */
-export function makeTempRoot(): Promise<string> {
-  return mkdtemp(path.join(os.tmpdir(), 'ord-server-test-'));
+/**
+ * Creates a fresh temporary directory that holds one test's files. The path is
+ * canonical (symlinks and Windows 8.3 short names resolved) because the code
+ * under test reports canonical paths, and tests compare them with this root.
+ */
+export async function makeTempRoot(): Promise<string> {
+  return realpath(await mkdtemp(path.join(os.tmpdir(), 'ord-server-test-')));
 }
 
 export function removeTempRoot(root: string): Promise<void> {
