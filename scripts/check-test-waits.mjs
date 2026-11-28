@@ -3,7 +3,7 @@
 // of `node:timers`. A fixed time is a guess that a busy machine can prove wrong. A test waits
 // for the thing itself with `until`, lets the event loop turn with `nextTurn`, and keeps
 // `quietFor` for a stretch in which nothing may happen; all three live in test-support/timing.ts,
-// the one file that may use timers. End-to-end tests (e2e/) are not checked. Comments and the
+// the one file that may use timers (the files are .ts, .tsx, .mts, .js, .mjs and .cjs). End-to-end tests (e2e/) are not checked. Comments and the
 // contents of string literals are not read, so a script that runs inside a page (as text) and a
 // test of this check are not mistaken for waits.
 import { readFileSync } from 'node:fs';
@@ -26,6 +26,25 @@ function closing(text, open) {
     else if (text[i] === ')' && --depth === 0) return i;
   }
   return text.length;
+}
+
+/** Position of the `(` of `new Promise<...>(`, after the type arguments when there are any; -1 if none. */
+function openOfConstructor(text, from) {
+  let i = from;
+  while (/\s/.test(text[i] ?? '')) i++;
+  if (text[i] === '<') {
+    let depth = 0;
+    for (; i < text.length; i++) {
+      if (text[i] === '<') depth++;
+      // The `>` of an arrow type is not a closing bracket.
+      else if (text[i] === '>' && text[i - 1] !== '=' && --depth === 0) {
+        i++;
+        break;
+      }
+    }
+    while (/\s/.test(text[i] ?? '')) i++;
+  }
+  return text[i] === '(' ? i : -1;
 }
 
 /** `text` with the contents of comments and string literals blanked (line breaks kept). */
@@ -91,12 +110,24 @@ export function findFixedWaits(text) {
   )) {
     add(match.index, 'imports the promise form of the timers.');
   }
+  // The promise form of the timers, imported late or required.
+  for (const match of text.matchAll(
+    /\b(?:import|require)\s*\(\s*['"](?:node:)?timers\/promises['"]\s*\)/g,
+  )) {
+    // Not inside a comment or a string: the same place of the blanked text still has the call.
+    if (/^(?:import|require)\s*\(/.test(code.slice(match.index))) {
+      add(match.index, 'imports the promise form of the timers.');
+    }
+  }
   // A promise that a timer resolves. A timer that only rejects (a deadline on something that
   // should end by itself) is not a wait.
-  for (const match of code.matchAll(/new\s+Promise\b[^(]*\(/g)) {
-    const open = match.index + match[0].length - 1;
+  for (const match of code.matchAll(/new\s+Promise\b/g)) {
+    const open = openOfConstructor(code, match.index + match[0].length);
+    if (open === -1) continue;
     const body = code.slice(open, closing(code, open));
-    const resolver = /^\(\s*(?:async\s*)?\(?\s*([A-Za-z_$][\w$]*)/.exec(body)?.[1];
+    const resolver = /^\(\s*(?:async\s*)?(?:function\b[^(]*)?\(?\s*([A-Za-z_$][\w$]*)/.exec(
+      body,
+    )?.[1];
     if (resolver === undefined) continue;
     for (const timer of body.matchAll(/(?<![.\w$])setTimeout\s*\(/g)) {
       const start = timer.index + timer[0].length - 1;
@@ -109,7 +140,9 @@ export function findFixedWaits(text) {
   return found.sort((a, b) => a.line - b.line);
 }
 
-const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'artifacts']);
+// `fixtures` hold programs the tests start (a worker that is slow to start on purpose, say): what
+// they wait for is not a test's wait.
+const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'artifacts', 'fixtures']);
 
 /** The unit-test files under `dir` (relative to the repo root), as relative POSIX paths. */
 async function filesUnder(dir, wanted) {
@@ -119,7 +152,7 @@ async function filesUnder(dir, wanted) {
     const relative = path.posix.join(dir, entry.name);
     if (entry.isDirectory()) {
       if (!SKIPPED_FOLDERS.has(entry.name)) found.push(...(await filesUnder(relative, wanted)));
-    } else if (/\.(ts|tsx|mts)$/.test(entry.name) && wanted(relative)) {
+    } else if (/\.(ts|tsx|mts|js|mjs|cjs)$/.test(entry.name) && wanted(relative)) {
       found.push(relative);
     }
   }

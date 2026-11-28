@@ -8,9 +8,9 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 /**
  * Waits `ms` milliseconds of real time during which something must NOT happen (a request that
- * must not go out, a state that must not change), or a pause that is itself the varied input of
- * a randomised test. The test checks afterwards that nothing happened; a longer time only makes
- * the check stricter, never the test flakier.
+ * must not go out, a state that must not change). Use it only for such a check, and assert
+ * afterwards that nothing happened: a longer time only makes the check stricter, never the test
+ * flakier. Never use it to wait for something that must happen: wait for that with `until`.
  */
 export const quietFor = sleep;
 
@@ -71,8 +71,7 @@ export async function until(
  */
 export async function untilTurns(
   condition: () => boolean,
-  turns = 10_000,
-  what?: string,
+  { turns = 10_000, what }: { turns?: number; what?: string } = {},
 ): Promise<void> {
   // Not typed as Node's, so that the web package (which has the DOM's types) can use this too.
   const { setImmediate } = globalThis as unknown as { setImmediate(callback: () => void): void };
