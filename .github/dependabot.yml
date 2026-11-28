@@ -12,6 +12,10 @@ updates:
     commit-message:
       prefix: 'build(deps)'
       prefix-development: 'build(deps)'
+    # The types follow the Node major that the project runs on (engines and Electron's Node).
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       electron:
         patterns: ['electron']
