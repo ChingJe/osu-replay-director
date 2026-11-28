@@ -57,8 +57,9 @@ Use the built-in encoder, or FFmpeg for hardware encoders. Exports also run from
 
 <img src="https://chingje.github.io/osu-replay-director/screenshots/export-dialog.png" alt="The export dialog" width="60%">
 
-Not supported yet: beatmap storyboards, and the judgement of a few lazer fun mods (the replay plays,
-but its results may differ from the game).
+### Not supported yet
+
+Beatmap storyboards, and the judgement of a few lazer fun mods (the replay plays, but its results may differ from the game).
 
 ## Download
 
