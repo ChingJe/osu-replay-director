@@ -37,3 +37,35 @@ jobs:
           global-json-file: helpers/ord-helper/global.json
       - run: npm ci
       - run: npm run check
+
+  # The unit-test files this pull request adds or changes, run again up to 20 times: a test that
+  # passes by luck of timing fails here, not on a later unrelated pull request. A run that would
+  # not fit in 15 minutes (judged by the longest run so far) is not started, and the job passes
+  # with a warning; the first run always happens. Without a changed test file it passes at once.
+  repeat-changed-tests:
+    if: github.event.repository.private == false && github.event_name == 'pull_request'
+    name: repeat-changed-tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      REPEAT_BASE_REF: origin/${{ github.base_ref }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      # The whole history, for the merge base with the base branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: helpers/ord-helper/global.json
+      - run: npm ci
+      - run: npm run test:helper
+      - run: node scripts/repeat-changed-tests.mjs

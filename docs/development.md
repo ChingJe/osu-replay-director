@@ -128,6 +128,20 @@ has the waits to use instead:
 - `quietFor(ms)` is for a time in which nothing may happen (a request that must not go out); the
   test checks afterwards that it did not.
 
+### Repeated tests
+
+Two more checks run only on GitHub, because they repeat tests for a long time:
+
+- Every pull request runs the unit-test files it adds or changes up to 20 times on Linux and
+  Windows (the jobs `repeat-changed-tests (ubuntu-latest)` and `repeat-changed-tests (windows-latest)` of
+  `.github/workflows/check.yml`), and fails at the first run that fails. A run that would not fit the
+  15-minute budget (judged by the longest run so far) is not started; the job then passes with a
+  warning on the run summary, and the first run always happens. To try the same on your branch:
+  `node scripts/repeat-changed-tests.mjs --runs 20` (`--base <ref>` picks the branch to compare with,
+  `origin/main` by default; `--budget-minutes` changes the time limit).
+- Once a week, and on request, `.github/workflows/repeat-tests.yml` runs the whole unit-test suite five times
+  on both systems. It opens no issue; look at the list of its runs.
+
 The layering of the packages and of the folders inside them, which `npm run lint` enforces, is described in
 [architecture.md](architecture.md).
 
