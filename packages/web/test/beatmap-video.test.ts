@@ -12,6 +12,7 @@ import type { Prefs } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import type { PlaceOptions } from '../src/studio/media/beatmap-video.ts';
 import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
+import { quietFor } from '../../../test-support/timing.ts';
 
 const VIDEO = 'd'.repeat(64);
 const ASSET: AssetInfo = {
@@ -201,7 +202,7 @@ describe('putting the video on the time line while things happen', () => {
     state.preview({ timeline: named });
     expect(state.dragging).toBe(true);
     const waiting = placing(state);
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await quietFor(250);
     // Still waiting: nothing was committed over the user's drag.
     expect(state.dragging).toBe(true);
     expect(state.undoLabel).toBeNull();

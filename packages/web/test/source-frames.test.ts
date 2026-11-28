@@ -9,7 +9,7 @@ import type { Mp4Sample } from '../../../test-support/videos.ts';
 import { SourceFrameCancelled, SourceFrames } from '../src/render/media/source-frames.ts';
 import type { MakeBitmap } from '../src/render/media/source-frames.ts';
 import type { VideoBackend } from '../src/render/media/video-clip.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn, until, untilTurns } from '../../../test-support/timing.ts';
 import { fakeCodec } from './fake-video-codec.ts';
 import { openMemoryFile } from './media-memory.ts';
 
@@ -41,7 +41,8 @@ async function open(
   options: {
     budget?: number;
     unsupported?: string | null;
-    bitmapDelay?: number;
+    /** Making a bitmap takes a turn of the event loop, so that others can run meanwhile. */
+    slowBitmap?: boolean;
     onBitmap?: () => void;
   } = {},
 ) {
@@ -57,7 +58,7 @@ async function open(
   };
   const makeBitmap: MakeBitmap = async (frame, resize) => {
     options.onBitmap?.();
-    if (options.bitmapDelay !== undefined) await sleep(options.bitmapDelay);
+    if (options.slowBitmap) await nextTurn();
     const bitmap: FakeBitmap = {
       label: frame.timestamp,
       width: 16,
@@ -158,7 +159,7 @@ describe('SourceFrames', () => {
     const { frames, codec } = await open();
     // Frame 11 is fed after seven others and held back by the decoder for a few turns.
     const first = frames.exactAt(11 * 40 + 20);
-    await sleep(1);
+    await untilTurns(() => codec.fed.length > 0, 10_000, 'the decoder to be fed');
     expect(codec.fed.length).toBeGreaterThan(0);
     const second = frames.exactAt(0);
     await expect(first).rejects.toBeInstanceOf(SourceFrameCancelled);
@@ -213,7 +214,7 @@ describe('SourceFrames', () => {
   it('closes a bitmap that was made for a decode that then threw', async () => {
     let replace: (() => void) | null = null;
     const { frames, made } = await open({
-      bitmapDelay: 30,
+      slowBitmap: true,
       onBitmap: () => {
         // The frame has just come out of the decoder: the request is replaced while it is made
         // into a bitmap, so the decode ends by throwing after the bitmap was started.
@@ -229,7 +230,7 @@ describe('SourceFrames', () => {
     const first = frames.exactAt(3 * 40 + 1);
     await expect(first).rejects.toBeInstanceOf(SourceFrameCancelled);
     await second;
-    await sleep(60);
+    await until(() => made[0]?.bitmap.closed === true, { what: 'the unused bitmap to be closed' });
     expect(made[0]!.bitmap.closed).toBe(true);
     frames.close();
   });

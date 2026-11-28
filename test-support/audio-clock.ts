@@ -52,9 +52,11 @@ export function audioClockScript(): string {
     // Reading starts once the clock has begun, so the start-up of the device is not counted.
     const deadline = performance.now() + 3000;
     while (context.state === 'running' && context.currentTime === 0 && performance.now() < deadline)
+      // allow-timer: the page's own clock is what is measured
       await new Promise((resolve) => setTimeout(resolve, 20));
     const audio0 = context.currentTime;
     const wall0 = performance.now();
+    // allow-timer: the clock runs for a set time and is compared with the wall clock
     await new Promise((resolve) => setTimeout(resolve, ${AUDIO_PROBE_MS}));
     const rate = (context.currentTime - audio0) / ((performance.now() - wall0) / 1000);
     const state = context.state;

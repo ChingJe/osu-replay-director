@@ -6,7 +6,7 @@
 import type { MediaStatus } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { solidPng } from '../../../test-support/images.ts';
-import { until } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 import { refreshAssets, refreshLinkStatus } from '../src/assets/asset-catalogue.ts';
 import { videoThumbnail } from '../src/assets/video-files.ts';
 import { mediaShape } from '../src/assets/media-shape.ts';
@@ -146,7 +146,8 @@ describe('the waveforms kept by a linked key', () => {
     expect(store.get(src, early)).toBeNull();
     assetContentChanged('link-late');
     peak.value = 0.7;
-    await sleepTurns();
+    // The store's own timers must not report the discarded waveform.
+    await quietFor(20);
     expect(early).not.toHaveBeenCalled();
     const ready = vi.fn();
     expect(store.get(src, ready)).toBeNull();
@@ -156,11 +157,6 @@ describe('the waveforms kept by a linked key', () => {
     store.dispose();
   });
 });
-
-/** Lets the work started before settle (the store's timers run on the next turns). */
-async function sleepTurns(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 20));
-}
 
 describe('what tells the caches', () => {
   const state: { statuses: MediaStatus[] } = { statuses: [] };

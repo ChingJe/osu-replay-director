@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 import { LoudnessStatus } from '../src/studio/preview/loudness-status.ts';
+import { quietFor } from '../../../test-support/timing.ts';
 
 const sound = vi.hoisted(() => ({
   /** Settles the sound the host asks for: a rejection is a computer with no audio output. */
@@ -134,7 +135,8 @@ describe('a preview host that has no sound', () => {
     host.dispose();
     loudness.set({ state: 'measuring', progress: null });
     sound.gate.reject(new Error('no audio output'));
-    await new Promise((done) => setTimeout(done, 20));
+    // The rejection of the disposed host's reading must not touch the new host's loudness.
+    await quietFor(20);
     expect(loudness.reading).toEqual({ state: 'measuring', progress: null });
   });
 });

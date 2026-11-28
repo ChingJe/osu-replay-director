@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logToApp, logUncaughtErrors } from '../src/page-log.ts';
+import { quietFor } from '../../../test-support/timing.ts';
 
 type Listener = (event: never) => void;
 
@@ -51,7 +52,7 @@ describe('the page log', () => {
     });
     expect(() => logToApp('error', 'failing bridge')).not.toThrow();
     // No unhandled rejection comes of it.
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await quietFor(10);
   });
 
   it('logs exceptions and rejections nothing handled', async () => {

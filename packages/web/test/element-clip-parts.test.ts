@@ -19,6 +19,7 @@ import type { Container } from 'pixi.js';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { keyOf } from './hud-look.ts';
 import { newTimeline, withElement } from './project-fixtures.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 fakeTextMeasuring();
 
@@ -131,7 +132,7 @@ describe('two clips of one look in the export', () => {
     layers.layout(FULL_HD);
     expect(layers.has(key)).toBe(true);
     // A pack's element draws once its resources (none, for this one) have settled.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     const first = layers.show(
       key,
       { x: 100, y: 100, width: 200, height: 80 },

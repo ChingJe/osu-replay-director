@@ -7,7 +7,7 @@
 import { Sprite, Texture } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
-import { sleep, until } from '../../../test-support/timing.ts';
+import { until } from '../../../test-support/timing.ts';
 import { needs } from './media-needs.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
@@ -277,11 +277,13 @@ describe('videos and their decoders', () => {
     await a.loaded;
     await media.prepare(needs(A, [0]));
     expect(media.openDecoders).toBe(1);
-    // A's prefetch ends (a decoder that is decoding is not closed), then B opens its decoder.
-    await sleep(40);
+    // B asks for its decoder while A's prefetch may still run (a decoder that is decoding is not
+    // closed): it gets one as soon as A's has ended.
     const b = media.useVideo(B, false);
     await expect
-      .poll(() => (b.textureAt(0, false) === null ? '' : label(b.textureAt(0, false))))
+      .poll(() => (b.textureAt(0, false) === null ? '' : label(b.textureAt(0, false))), {
+        timeout: 10_000,
+      })
       .toBe('frame 0');
     // A's decoder made room for B's; A still shows its frame and opens a new decoder for another.
     expect(media.openDecoders).toBe(1);

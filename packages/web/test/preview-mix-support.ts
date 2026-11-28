@@ -200,8 +200,8 @@ export async function flush(): Promise<void> {
   for (let turn = 0; turn < 200; turn++) await Promise.resolve();
 }
 
-/** Waits, in microtasks, until `done` holds: what the mix does is asynchronous but not timed. */
-export async function until(done: () => boolean): Promise<void> {
+/** Waits, in microtasks (so also with faked timers), until `done` holds: what the mix does is asynchronous but not timed. */
+export async function untilMicrotasks(done: () => boolean): Promise<void> {
   for (let turn = 0; turn < 2000 && !done(); turn++) await Promise.resolve();
   expect(done()).toBe(true);
 }
@@ -211,7 +211,7 @@ export async function until(done: () => boolean): Promise<void> {
  * moment of its own), and gives it them decoded.
  */
 export async function decoded(...urls: string[]): Promise<void> {
-  await until(() => urls.every((url) => decoding.waiting.has(url)));
+  await untilMicrotasks(() => urls.every((url) => decoding.waiting.has(url)));
   for (const url of urls) {
     decoding.waiting.get(url)!(pcm());
     decoding.waiting.delete(url);

@@ -16,7 +16,7 @@ import {
   pcm,
   reset,
   setUp,
-  until,
+  untilMicrotasks,
 } from './preview-mix-support.ts';
 
 vi.mock(
@@ -77,7 +77,7 @@ describe('what the preview mix hands the sound', () => {
     await first;
     await flush();
     // The measure of the whole mix waits for 'late'; a mixing that needs it too starts meanwhile.
-    await until(() => decoding.asked.includes('late'));
+    await untilMicrotasks(() => decoding.asked.includes('late'));
     decoding.plans.range = ['hit', 'late'];
     const second = mix.begin(200, 'seek', null);
     await flush();
@@ -330,7 +330,7 @@ describe('the windows of media sounds while the sound plays', () => {
       const begun = mix.begin(0, 'seek', null);
       await decoded('song', 'hit');
       await begun;
-      await until(() => chunks.length > 0);
+      await untilMicrotasks(() => chunks.length > 0);
       // The measure reads with its own request, which lets nothing go (the stretch does).
       expect(decoding.readyCalls.filter((call) => call.trim === false)).toHaveLength(1);
       decoding.readyCalls.length = 0;
@@ -389,7 +389,7 @@ describe('the measure of a mix that reads many windows', () => {
     // those of the next stretch, which it read while the worker mixes this one.
     expect(decoding.sparse.sound!.held()).toEqual([6, 7, 8, 9, 10, 11]);
     gate.resolve();
-    await until(() => chunks.length === 4);
+    await untilMicrotasks(() => chunks.length === 4);
     expect(chunks.map((entry) => windowsOf(entry.chunk))).toEqual([
       [0, 1, 2, 3, 4, 5],
       [6, 7, 8, 9, 10, 11],
@@ -424,7 +424,7 @@ describe('the measure of a mix that reads many windows', () => {
     await flush();
     expect(decoding.readyCalls).toHaveLength(2);
     gate.resolve();
-    await until(() => chunks.length === 4);
+    await untilMicrotasks(() => chunks.length === 4);
   });
 
   it('begins the measure at the video time the worker says, and measures no windows before it', async () => {
@@ -455,7 +455,7 @@ describe('the measure of a mix that reads many windows', () => {
       gate.promise.then(() => undefined),
     );
     await measureOnce(mix);
-    await until(() => chunks.length === 2);
+    await untilMicrotasks(() => chunks.length === 2);
     const second = windowsOf(chunks[1]!.chunk);
     // The page holds just what the stretch under way reads.
     expect(decoding.sparse.sound!.held().sort((a, b) => a - b)).toEqual(
@@ -508,7 +508,7 @@ describe('the measure of a mix that reads many windows', () => {
     const set = await started(600);
     await flush();
     for (let turn = 0; turn < 200 && set.chunks.length < 100; turn++) await flush();
-    await until(() => set.chunks.length === 100);
+    await untilMicrotasks(() => set.chunks.length === 100);
     expect(
       Math.max(...set.chunks.map((entry) => windowsOf(entry.chunk).length)),
     ).toBeLessThanOrEqual(6);
@@ -524,11 +524,11 @@ describe('the measure of a mix that reads many windows', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       await measureOnce(mix);
-      await until(() => chunks.length === 1);
+      await untilMicrotasks(() => chunks.length === 1);
       // The next stretch cannot be read.
       decoding.readFails = 'A window could not be read.';
       gate.resolve();
-      await until(() => status.reading.state === 'failed');
+      await untilMicrotasks(() => status.reading.state === 'failed');
       // The worker is told to give the measure up, and the page asks again the next time.
       expect(measured.at(-1)).toBeNull();
       decoding.readFails = null;

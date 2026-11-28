@@ -3,6 +3,7 @@ import { shownWindows } from '../src/studio/timeline/wave/container-peaks.ts';
 import { WaveformStore } from '../src/studio/timeline/wave/wave-store.ts';
 import type { WaveSource } from '../src/studio/timeline/wave/wave-store.ts';
 import { WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 const RATE = 48_000;
 /** The length of a window, ms. */
@@ -54,7 +55,7 @@ describe('the waveform store with peaks made another way', () => {
     };
     let ready = 0;
     expect(store.get(source, () => ready++)).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     expect(ready).toBe(1);
     const answer = store.get(source, () => ready++);
     expect(answer).toMatchObject({ binMs: 10.7 });
@@ -67,7 +68,7 @@ describe('the waveform store with peaks made another way', () => {
       loadPeaks: async () => null,
     };
     store.get(failing, () => ready++);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTurn();
     expect(store.get(failing, () => ready++)).toBe('failed');
   });
 });

@@ -23,7 +23,7 @@ import { videoReorder } from '../src/render/media/video-clip.ts';
 import type { VideoBackend } from '../src/render/media/video-clip.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
 import { needs } from './media-needs.ts';
 import { fakeCodec } from './fake-video-codec.ts';
 import { openMemoryFile } from './media-memory.ts';
@@ -102,7 +102,8 @@ describe('TrackDecoder', () => {
           dequeue();
         }, 0);
       },
-      flush: () => sleep(5),
+      // The frames come out on timers queued earlier, so one turn later they are all out.
+      flush: () => nextTurn(),
       reset: () => {},
       close: () => {},
     });
@@ -264,8 +265,8 @@ describe('videos in the asset media', () => {
       await media.prepare(needs(HASH, [time]));
       const asked = [...codec.fed];
       expect(label(video.textureAt(time, false))).toBe(`frame ${Math.floor(time / 40)}`);
-      // A prefetch would be started in the background: give it time to feed the decoder.
-      await sleep(60);
+      // A prefetch would be started in the background: it must not feed the decoder.
+      await quietFor(60);
       expect(codec.fed).toEqual(asked);
     }
     media.releaseVideo(video, false);
@@ -364,15 +365,21 @@ describe('videos in the asset media', () => {
   });
 
   it('decodes the frame the player asks for itself, not in steps, when exact decodes keep moving the decoder', async () => {
-    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
+    const { backend, codec } = fakeBackend();
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, backend);
     const video = media.useVideo(HASH, false);
     await video.loaded;
     // The player asks for frame 9, and an exact draw (another renderer's, say) takes the decoder
     // back to frame 0 before the answer is drawn, again and again: the frame must still come.
     await media.prepare(needs(HASH, [0]));
     for (let round = 0; round < 3; round++) {
-      video.textureAt(9 * 40 + 5, false);
-      await sleep(50);
+      const fedBefore = codec.fed.length;
+      // The player asks again and again, as it does on every frame it draws.
+      await until(
+        () =>
+          label(video.textureAt(9 * 40 + 5, false)) === 'frame 9' || codec.fed.length > fedBefore,
+        { intervalMs: 1, what: "the player's decode to make progress" },
+      );
       await media.prepare(needs(HASH, [0]));
     }
     expect(label(video.textureAt(9 * 40 + 5, false))).toBe('frame 9');
