@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { until } from '../../../test-support/timing.ts';
+import { nextTurn, until } from '../../../test-support/timing.ts';
 import type { FetchLike } from '../src/net/http.ts';
 import { SettingsStore } from '../src/settings/store.ts';
 import {
@@ -267,6 +267,9 @@ describe('the update check', () => {
     const updates = service(fetch);
     const both = Promise.all([updates.check(false), updates.check(true)]);
     await until(() => calls.length === 1, { what: 'the shared request to go out' });
+    // Both calls read the same stored state, so the second is past the point where it would start
+    // a request of its own once the turn ends; the answer comes only after that.
+    await nextTurn();
     answer(new Response(JSON.stringify({ tag_name: 'v0.2.0' }), { status: 200 }));
     const [a, b] = await both;
     expect(calls).toHaveLength(1);

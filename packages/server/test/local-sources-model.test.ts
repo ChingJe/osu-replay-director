@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { LocalSourceStatus } from '@ord/core';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { quietFor, settlesWithin } from '../../../test-support/timing.ts';
+import { nextTurn, settlesWithin } from '../../../test-support/timing.ts';
 import { sampleOsuFile } from '../../../test-support/osu-file.ts';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import type { DetectHost } from '../src/installs/detect.ts';
@@ -523,14 +523,13 @@ async function runSchedule(seed: number): Promise<string> {
     } else {
       log.push('nothing');
     }
-    // A short pause: a few turns of the event loop, or up to 15 ms.
+    // A short pause: a few turns of the event loop, or up to 15.
     if (next() < 0.9) {
       for (let i = Math.floor(next() * 4); i >= 0; i--) {
         await new Promise((resolve) => setImmediate(resolve));
       }
     } else {
-      // The pause itself is what the run varies, so nothing is waited for.
-      await quietFor(Math.floor(next() * 16));
+      for (let turns = Math.floor(next() * 16); turns > 0; turns--) await nextTurn();
     }
     expectSound();
   }

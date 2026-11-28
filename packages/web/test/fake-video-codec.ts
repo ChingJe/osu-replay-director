@@ -7,11 +7,13 @@ export function fakeCodec(delay = 2) {
   const fed: number[] = [];
   let open = 0;
   let failAt: number | null = null;
+  const idles: (() => boolean)[] = [];
   const factory: CodecFactory = ({ output, error, dequeue }) => {
     let queue: { type: string; timestamp: number }[] = [];
     let held: number[] = [];
     let needKey = true;
     let busy = false;
+    idles.push(() => queue.length === 0 && !busy);
     const emit = (all: boolean) => {
       held.sort((a, b) => a - b);
       while (held.length > (all ? 0 : delay)) {
@@ -85,5 +87,7 @@ export function fakeCodec(delay = 2) {
     failOn(index: number) {
       failAt = index;
     },
+    /** Whether no decoder made so far has a chunk queued or being worked on. */
+    idle: () => idles.every((isIdle) => isIdle()),
   };
 }

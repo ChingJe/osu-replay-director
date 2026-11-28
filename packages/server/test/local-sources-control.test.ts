@@ -27,6 +27,7 @@ import {
   removeTempRoot,
   settled,
 } from './helpers.ts';
+import { gate } from '../../../test-support/gate.ts';
 import { nextTurn, quietFor, settlesWithin, until } from '../../../test-support/timing.ts';
 
 // The order of the control operations (start, configure, rescan, check)
@@ -68,26 +69,6 @@ function makeSources(
   });
   opened.push(sources);
   return sources;
-}
-
-/**
- * Something to wait for that stays pending until `release` is called. `arrivals` counts how
- * many times it was waited on, so that a test can wait for code to reach it.
- */
-function gate(): { wait: PromiseLike<void>; release: () => void; arrivals: () => number } {
-  let release = (): void => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let arrivals = 0;
-  const wait: PromiseLike<void> = {
-    // biome-ignore lint/suspicious/noThenProperty: a thenable is the point: its being awaited is counted.
-    then(onFulfilled, onRejected) {
-      arrivals++;
-      return released.then(onFulfilled, onRejected);
-    },
-  };
-  return { wait, release, arrivals: () => arrivals };
 }
 
 async function writeSettings(settings: unknown): Promise<void> {
@@ -380,12 +361,18 @@ describe('LocalSources with operations at the same time', () => {
     const base = nodeDetectHost();
     const plan: (PromiseLike<void> | null)[] = [];
     let progress = 0;
+    let entered = 0;
+    let ended = 0;
     const sources = makeSources(
       {
         async kind(target) {
           const kind = await base.kind(target);
           // Each detection looks for osu!.db once, and waits on the next planned gate.
-          if (target === path.join(chosen.root, 'osu!.db')) await plan.shift();
+          if (target === path.join(chosen.root, 'osu!.db')) {
+            entered++;
+            await plan.shift();
+            ended++;
+          }
           return kind;
         },
       },
@@ -412,8 +399,8 @@ describe('LocalSources with operations at the same time', () => {
     // The older detection ends last: it is dropped, and the checks were answered.
     first.release();
     expect(await settlesWithin(Promise.all(checks), 1000)).toBe(true);
-    // Give the dropped detection time to end: `idle` does not wait for it.
-    await quietFor(50);
+    // `idle` does not wait for the dropped detection: wait for it to end.
+    await until(() => ended === entered, { what: 'the dropped detection to end' });
     expect((await settled(sources))[0]).toMatchObject({ path: chosen.root, state: 'ready' });
   });
 
@@ -1015,7 +1002,8 @@ describe('LocalSources on a disk that hangs or fails', () => {
   it('installs nothing a detection finds after closing', async () => {
     const chosen = await makeFakeStableInstall(path.join(root, 'chosen'));
     const disk = scriptedDisk();
-    const sources = makeSources(disk.host);
+    const warnings: string[] = [];
+    const sources = makeSources(disk.host, { warn: (message) => warnings.push(message) });
     await sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
     await settled(sources);
     const hung = gate();
@@ -1025,8 +1013,13 @@ describe('LocalSources on a disk that hangs or fails', () => {
     await sources.close();
     await check;
     hung.release();
-    // Give the detection time to end and fail.
-    await quietFor(50);
+    // The detection ends and fails after closing; its failure is only logged.
+    await until(
+      () => warnings.includes('Finding osu! stable failed (a newer search replaced it).'),
+      {
+        what: 'the detection to end and fail',
+      },
+    );
     expect(sources.statuses()[0]).toMatchObject({ path: chosen.root, state: 'ready' });
     expect(sources.statuses()[0]?.problem).toBeUndefined();
   });
@@ -1060,7 +1053,8 @@ describe('LocalSources on a disk that hangs or fails', () => {
     hung.release();
     await first;
     // The released check must not start a detection of its own.
-    await quietFor(50);
+    await sources.idle();
+    await nextTurn();
     await settled(sources);
     expect(looks).toBe(looksAfterRescan);
   });

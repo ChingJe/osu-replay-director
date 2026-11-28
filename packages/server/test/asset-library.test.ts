@@ -18,6 +18,7 @@ import { LayoutPresetStore } from '../src/layout-presets/store.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
+import { gate } from '../../../test-support/gate.ts';
 
 let root: string;
 let folder: string;
@@ -66,14 +67,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await removeTempRoot(root);
 });
-
-function gate(): { wait: Promise<void>; release: () => void } {
-  let release = (): void => {};
-  const wait = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { wait, release };
-}
 
 describe('checkImage', () => {
   it('inflates a PNG and takes it when its rows are all there', async () => {

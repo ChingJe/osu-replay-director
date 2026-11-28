@@ -22,6 +22,24 @@ describe('the check for fixed waits in unit tests', () => {
     expect(lines('await new Promise((r) => setTimeout(r, 5));')).toEqual([1]);
   });
 
+  it('finds a promise written with a function or with type arguments', () => {
+    expect(lines('await new Promise(function (resolve) { setTimeout(resolve, 5); });')).toEqual([
+      1,
+    ]);
+    expect(lines('await new Promise<void>((resolve) => setTimeout(resolve, 5));')).toEqual([1]);
+    expect(
+      lines('await new Promise<() => void>((resolve) => setTimeout(() => resolve(() => {}), 5));'),
+    ).toEqual([1]);
+  });
+
+  it('finds the promise form of the timers imported late or required', () => {
+    expect(lines("const { setTimeout: pause } = await import('node:timers/promises');")).toEqual([
+      1,
+    ]);
+    expect(lines("const timers = require('timers/promises');")).toEqual([1]);
+    expect(lines("// import('node:timers/promises') in a comment")).toEqual([]);
+  });
+
   it('finds the promise form of the timers', () => {
     expect(lines("import { setTimeout as pause } from 'node:timers/promises';")).toEqual([1]);
   });

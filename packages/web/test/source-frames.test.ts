@@ -159,7 +159,7 @@ describe('SourceFrames', () => {
     const { frames, codec } = await open();
     // Frame 11 is fed after seven others and held back by the decoder for a few turns.
     const first = frames.exactAt(11 * 40 + 20);
-    await untilTurns(() => codec.fed.length > 0, 10_000, 'the decoder to be fed');
+    await untilTurns(() => codec.fed.length > 0, { what: 'the decoder to be fed' });
     expect(codec.fed.length).toBeGreaterThan(0);
     const second = frames.exactAt(0);
     await expect(first).rejects.toBeInstanceOf(SourceFrameCancelled);

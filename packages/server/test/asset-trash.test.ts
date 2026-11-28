@@ -7,6 +7,7 @@ import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { OrdError } from '../src/errors.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
+import { gate } from '../../../test-support/gate.ts';
 
 let root: string;
 let folder: string;
@@ -44,14 +45,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await removeTempRoot(root);
 });
-
-function gate(): { wait: Promise<void>; release: () => void } {
-  let release = (): void => {};
-  const wait = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { wait, release };
-}
 
 describe('AssetLibrary.trash', () => {
   it('moves the file to the trash, and the library no longer lists it', async () => {

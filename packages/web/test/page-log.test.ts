@@ -50,9 +50,16 @@ describe('the page log', () => {
         },
       },
     });
-    expect(() => logToApp('error', 'failing bridge')).not.toThrow();
-    // No unhandled rejection comes of it.
-    await quietFor(10);
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      expect(() => logToApp('error', 'failing bridge')).not.toThrow();
+      // No unhandled rejection comes of it.
+      await quietFor(10);
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
   });
 
   it('logs exceptions and rejections nothing handled', async () => {

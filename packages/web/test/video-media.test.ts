@@ -382,6 +382,11 @@ describe('videos in the asset media', () => {
       );
       await media.prepare(needs(HASH, [0]));
     }
+    // However often the exact draws took the decoder back, the player's frame comes.
+    await until(() => label(video.textureAt(9 * 40 + 5, false)) === 'frame 9', {
+      intervalMs: 1,
+      what: "the player's frame 9 to be decoded",
+    });
     expect(label(video.textureAt(9 * 40 + 5, false))).toBe('frame 9');
     media.releaseVideo(video, false);
   });

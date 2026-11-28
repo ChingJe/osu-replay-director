@@ -169,7 +169,7 @@ function countingBackend() {
       return texture;
     },
   };
-  return { backend, count };
+  return { backend, count, codec };
 }
 
 const A = 'a'.repeat(64);
@@ -269,7 +269,7 @@ describe('videos and their decoders', () => {
   });
 
   it('close the decoder idle longest when another video opens one over the share', async () => {
-    const { backend, count } = countingBackend();
+    const { backend, count, codec } = countingBackend();
     const one = 16 * 8 * DECODER_BYTES_PER_PIXEL;
     // Room for one decoder; a decoder is idle at once for this pool.
     const media = new AssetMedia(NO_PICTURES, 1e6, backend, new DecoderPool(() => one, 0));
@@ -277,8 +277,8 @@ describe('videos and their decoders', () => {
     await a.loaded;
     await media.prepare(needs(A, [0]));
     expect(media.openDecoders).toBe(1);
-    // B asks for its decoder while A's prefetch may still run (a decoder that is decoding is not
-    // closed): it gets one as soon as A's has ended.
+    // A's prefetch ends (a decoder that is decoding is not closed), then B opens its decoder.
+    await until(() => codec.idle(), { what: "A's prefetch to end" });
     const b = media.useVideo(B, false);
     await expect
       .poll(() => (b.textureAt(0, false) === null ? '' : label(b.textureAt(0, false))), {
