@@ -858,7 +858,7 @@ function scriptedDisk(): {
       async kind(target) {
         if (path.basename(target) === 'osu!.db') {
           const step = plans.get(path.dirname(target))?.shift();
-          if (step?.wait) await step.wait;
+          await step?.wait;
           if (step?.fail) throw new Error('EIO');
         }
         return base.kind(target);
