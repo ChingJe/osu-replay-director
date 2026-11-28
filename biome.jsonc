@@ -109,6 +109,20 @@
   // override that matches the same file instead of adding to them, so each
   // folder rule repeats the list of packages its package must not import.
   "overrides": [
+    // e2e: Playwright's `innerText()` returns the rendered text (CSS `display`, `text-transform`,
+    // collapsed whitespace, line breaks between blocks), which is what the checks compare with
+    // what a user reads. `textContent()` would return raw text nodes and can be null. The rule
+    // warns about the layout cost of `innerText` in page scripts, which does not matter here.
+    {
+      "includes": ["e2e/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "useDomNodeTextContent": "off",
+          },
+        },
+      },
+    },
     // core: no other workspace package, no Electron, no PixiJS.
     {
       "includes": ["packages/core/**"],
