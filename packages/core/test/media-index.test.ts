@@ -119,7 +119,7 @@ describe('the pages of a media index', () => {
       const start = (n: number) => Math.floor(n / 5000) * 5000;
       expect(entry.startBefore).toBe(start(entry.first));
       const after = start(entry.first + entry.count - 1) + 5000;
-      expect(entry.startAfter).toBe(after >= 12_000 ? 12_000 : after);
+      expect(entry.startAfter).toBe(Math.min(12_000, after));
     }
   });
 
