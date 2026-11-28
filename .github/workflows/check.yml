@@ -12,9 +12,13 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request supersedes the older run. Pushes to main are
+# never cancelled: when two pull requests merge a few seconds apart, each merge
+# commit must keep its own finished result. The ref is unique per pull request
+# (refs/pull/N/merge) and per branch, so the two events never share a group.
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
