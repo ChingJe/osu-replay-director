@@ -2,34 +2,47 @@
 
 ## Install
 
-Windows and Linux are supported (macOS is not). Packages are on the
-[releases page](https://github.com/ChingJe/osu-replay-director/releases). They are not code-signed,
-and nothing is installed system-wide. You need a 64-bit Windows 10 or 11, or a recent 64-bit Linux
-desktop distribution, and a graphics driver with WebGL 2. The package includes what the app needs,
-the .NET runtime of its helper among it. FFmpeg is optional: install it yourself to export with a
-hardware encoder.
+The app runs on 64-bit Windows 10 or 11 and on 64-bit Linux. It is not installed: it runs from the
+folder you extract.
 
-Download the package only from the releases page: a copy shared anywhere else may have been
-changed, and Windows cannot tell, because the app is not code-signed. Each release lists the
-SHA-256 checksum of every file (`SHA256SUMS-win.txt`, `SHA256SUMS-linux.txt`); compare it with
-`Get-FileHash <file>` in PowerShell or `sha256sum <file>` on Linux. The app never asks you for
-passwords, keys or payments; only the optional online features use credentials, those of your own
-osu! API application ([how they are kept](#how-the-credentials-are-kept)).
+### Windows
 
-**Windows** (`osu-replay-director-<version>-win-x64.zip`): right-click the zip and choose
-**Extract All…** (any folder you can write to will do). The zip holds one folder,
-`osu-replay-director-<version>-win-x64`; run `osu-replay-director.exe` inside it.
+1. Download `osu-replay-director-<version>-win-x64.zip` from the
+   [releases page](https://github.com/ChingJe/osu-replay-director/releases).
+2. Right-click the zip and choose **Extract All…**.
+3. Open the extracted folder and run **osu-replay-director.exe**.
 
-**Linux** (`osu-replay-director-<version>-linux-x64.tar.gz`): extract it anywhere you can write to
-(`tar -xzf osu-replay-director-*-linux-x64.tar.gz`). The archive holds one folder,
-`osu-replay-director-<version>-linux-x64`; run `./osu-replay-director` inside it. If the app stops with a message about `chrome-sandbox`, see
+If Windows says it protected your PC, choose **More info**, then **Run anyway** (the app is not
+code-signed; see [Is it safe?](#is-it-safe)).
+
+### Linux
+
+1. Download `osu-replay-director-<version>-linux-x64.tar.gz` from the
+   [releases page](https://github.com/ChingJe/osu-replay-director/releases).
+2. Extract it: `tar -xzf osu-replay-director-*-linux-x64.tar.gz`
+3. Run `./osu-replay-director` in the extracted folder.
+
+If it stops with a message about `chrome-sandbox`, see
 [Troubleshooting](/guide/troubleshooting#the-app-does-not-start).
 
-To update, download the new package and extract it; the new folder replaces the old one (delete the old folder once the new version runs). Your library, settings and cache are
-kept elsewhere ([where](/guide/privacy#what-is-stored-and-where)), so replacing or deleting the
-folder loses nothing. To remove the app and its data, or to start again from a clean state, see
-[Removing the app and its data](/guide/privacy#removing-the-app-and-its-data). The app also tells you when a newer version is out (see
-[GitHub: the update check](/guide/privacy#github-the-update-check)).
+### Update or remove
+
+To update, extract the new version and delete the old folder. Your library and settings are kept
+elsewhere ([where](/guide/privacy#what-is-stored-and-where)), so nothing is lost. The app tells you
+when a new version is out (see [GitHub: the update check](/guide/privacy#github-the-update-check)).
+To remove the app and everything it saved, see
+[Removing the app and its data](/guide/privacy#removing-the-app-and-its-data).
+
+### Is it safe?
+
+- Download it only from the releases page. A copy from anywhere else may have been changed.
+- The app never asks for passwords, keys or payments. Only the optional online features use your own
+  osu! API credentials ([how they are kept](#how-the-credentials-are-kept)).
+- To check a download, compare its SHA-256 checksum with the release's `SHA256SUMS-win.txt` or
+  `SHA256SUMS-linux.txt` (`Get-FileHash <file>` in PowerShell, `sha256sum <file>` on Linux).
+
+You need a graphics driver with WebGL 2. FFmpeg is optional, for exporting with a hardware encoder
+(see [Export](/guide/export#ffmpeg-optional)).
 
 You do not need osu! installed to use the app: you can import files instead (see
 [Bring in beatmaps, skins and replays](#bring-in-beatmaps-skins-and-replays)).
