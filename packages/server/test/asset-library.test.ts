@@ -17,7 +17,7 @@ import { checkImage } from '../src/assets/image-check.ts';
 import { LayoutPresetStore } from '../src/layout-presets/store.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { nextTurn } from '../../../test-support/timing.ts';
 
 let root: string;
 let folder: string;
@@ -66,6 +66,14 @@ beforeEach(async () => {
 afterEach(async () => {
   await removeTempRoot(root);
 });
+
+function gate(): { wait: Promise<void>; release: () => void } {
+  let release = (): void => {};
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { wait, release };
+}
 
 describe('checkImage', () => {
   it('inflates a PNG and takes it when its rows are all there', async () => {
@@ -525,8 +533,9 @@ describe('the asset library', () => {
     );
     const order: string[] = [];
     // An import: the file is in the folder, the layout preset referring to it written a moment later.
+    const imported = gate();
     const importing = assets.exclusive(async () => {
-      await sleep(30);
+      await imported.wait;
       inUse = [sha256];
       order.push('import');
     });
@@ -534,6 +543,9 @@ describe('the asset library', () => {
       order.push('removal');
       return removed;
     });
+    // The removal is asked for while the import still runs.
+    await nextTurn();
+    imported.release();
     await importing;
     expect(await removing).toBe(0);
     expect(order).toEqual(['import', 'removal']);

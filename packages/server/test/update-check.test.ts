@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { until } from '../../../test-support/timing.ts';
 import type { FetchLike } from '../src/net/http.ts';
 import { SettingsStore } from '../src/settings/store.ts';
 import {
@@ -265,7 +266,7 @@ describe('the update check', () => {
     const { fetch, calls } = scriptedFetch([() => new Promise<Response>((r) => (answer = r))]);
     const updates = service(fetch);
     const both = Promise.all([updates.check(false), updates.check(true)]);
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await until(() => calls.length === 1, { what: 'the shared request to go out' });
     answer(new Response(JSON.stringify({ tag_name: 'v0.2.0' }), { status: 200 }));
     const [a, b] = await both;
     expect(calls).toHaveLength(1);

@@ -13,7 +13,7 @@ import {
   testEncoders,
 } from '../src/ffmpeg/detect.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { until } from '../../../test-support/timing.ts';
 
 const VERSION_OUTPUT = [
   'ffmpeg version 7.1 Copyright (c) 2000-2024 the FFmpeg developers',
@@ -506,7 +506,11 @@ describe('runProgram', () => {
           return false;
         }
       };
-      for (let k = 0; k < 50 && alive(); k++) await sleep(50);
+      await until(() => !alive(), {
+        timeoutMs: 5_000,
+        intervalMs: 50,
+        what: 'the program to be killed',
+      });
       expect(alive()).toBe(false);
     } finally {
       await removeTempRoot(root);

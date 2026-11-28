@@ -10,7 +10,7 @@ import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { FakeClock, flush } from './fake-clock.ts';
 import { FakeWebsite } from './fake-website.ts';
 import type { Answer } from './fake-website.ts';
-import { sleep, until } from '../../../../test-support/timing.ts';
+import { nextTurn, quietFor, until } from '../../../../test-support/timing.ts';
 
 const PICTURE = solidPng(4, 4, [200, 40, 40, 255]);
 const SHA256 = createHash('sha256').update(PICTURE).digest('hex');
@@ -265,7 +265,7 @@ describe('PictureStore', () => {
     const second = pictures.download(addresses.slice(0, 3));
     // Each time as many as may are under way (or all were asked for), they are let finish.
     for (let turn = 0; turn < 5000; turn++) {
-      await sleep(1);
+      await nextTurn();
       const all = pictureRequests().length === addresses.length;
       if (all && running === 0) break;
       if (running === 4 || all) for (const release of releases.splice(0)) release();
@@ -292,7 +292,7 @@ describe('PictureStore', () => {
           running--;
         });
       const all = Array.from({ length: 6 }, work);
-      await sleep(0);
+      await nextTurn();
       expect(running).toBe(4);
       const [first, second] = gates.splice(0, 2);
       first!();
@@ -300,7 +300,7 @@ describe('PictureStore', () => {
       for (let hop = 0; hop < hops; hop++) await Promise.resolve();
       all.push(work());
       for (let turn = 0; turn < 50 && running + gates.length > 0; turn++) {
-        await sleep(0);
+        await nextTurn();
         for (const release of gates.splice(0)) release();
       }
       await Promise.all(all);
@@ -344,7 +344,8 @@ describe('PictureStore', () => {
     expect(pictureRequests().length).toBeLessThanOrEqual(60);
     expect(pictureRequests().length).toBeGreaterThan(0);
     await clock.advance(30_000);
-    await sleep(50);
+    // The pictures waiting for the minute must not go out early.
+    await quietFor(50);
     expect(done).toBe(false);
     await clock.advance(31_000);
     const hashes = await all;

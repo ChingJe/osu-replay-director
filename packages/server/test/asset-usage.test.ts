@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -13,7 +13,6 @@ import type { AssetUsageSources } from '../src/assets/asset-usage.ts';
 import { LayoutPresetService } from '../src/layout-presets/service.ts';
 import { ProjectService } from '../src/projects/service.ts';
 import { makeTempRoot, removeTempRoot, testStylePacks } from './helpers.ts';
-import { sleep } from '../../../test-support/timing.ts';
 
 let root: string;
 let jobs: string[][];
@@ -84,7 +83,12 @@ describe('assetUsage', () => {
   it('names the projects whose files hold the hash, the most recently changed first', async () => {
     const { projects, read } = await sources();
     await projects.save('aaaaaaaaaaaa', { ...META, name: 'Old' }, { media: [HASH] }, true);
-    await sleep(20);
+    // File times are too coarse to tell two quick saves apart, so the first one is made older.
+    const saved = (await readdir(root, { recursive: true })).find((name) =>
+      name.endsWith('aaaaaaaaaaaa.json'),
+    );
+    const past = new Date(Date.now() - 60_000);
+    await utimes(path.join(root, saved ?? 'missing'), past, past);
     await projects.save('bbbbbbbbbbbb', { ...META, name: 'New' }, { layout: { file: HASH } }, true);
     await projects.save('cccccccccccc', { ...META, name: 'Without' }, { layout: {} }, true);
     const [usage] = await assetUsage(read, [HASH]);

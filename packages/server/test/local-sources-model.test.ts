@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { LocalSourceStatus } from '@ord/core';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { quietFor, settlesWithin } from '../../../test-support/timing.ts';
 import { sampleOsuFile } from '../../../test-support/osu-file.ts';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import type { DetectHost } from '../src/installs/detect.ts';
@@ -204,16 +205,8 @@ class FakeDisk {
   }
 }
 
-async function settle(promises: Promise<unknown>[], ms: number): Promise<boolean> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), ms);
-  });
-  const all = Promise.allSettled(promises).then(() => true);
-  const result = await Promise.race([all, timeout]);
-  clearTimeout(timer);
-  return result;
-}
+const settle = (promises: Promise<unknown>[], ms: number): Promise<boolean> =>
+  settlesWithin(Promise.allSettled(promises), ms);
 
 /** When each folder was hidden or shown, on the model's clock. */
 class Visibility {
@@ -536,7 +529,8 @@ async function runSchedule(seed: number): Promise<string> {
         await new Promise((resolve) => setImmediate(resolve));
       }
     } else {
-      await new Promise((resolve) => setTimeout(resolve, Math.floor(next() * 16)));
+      // The pause itself is what the run varies, so nothing is waited for.
+      await quietFor(Math.floor(next() * 16));
     }
     expectSound();
   }

@@ -27,7 +27,7 @@ import {
   removeTempRoot,
   settled,
 } from './helpers.ts';
-import { sleep, until } from '../../../test-support/timing.ts';
+import { nextTurn, quietFor, settlesWithin, until } from '../../../test-support/timing.ts';
 
 // The order of the control operations (start, configure, rescan, check)
 // when they overlap. Only stable is used; lazer has no helper here.
@@ -70,28 +70,24 @@ function makeSources(
   return sources;
 }
 
-/** Whether `promise` settles within `ms` milliseconds. */
-async function settlesWithin(promise: Promise<unknown>, ms: number): Promise<boolean> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), ms);
-  });
-  const settled = promise.then(
-    () => true,
-    () => true,
-  );
-  const result = await Promise.race([settled, timeout]);
-  clearTimeout(timer);
-  return result;
-}
-
-/** A promise that stays pending until `release` is called. */
-function gate(): { wait: Promise<void>; release: () => void } {
+/**
+ * Something to wait for that stays pending until `release` is called. `arrivals` counts how
+ * many times it was waited on, so that a test can wait for code to reach it.
+ */
+function gate(): { wait: PromiseLike<void>; release: () => void; arrivals: () => number } {
   let release = (): void => {};
-  const wait = new Promise<void>((resolve) => {
+  const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  return { wait, release };
+  let arrivals = 0;
+  const wait: PromiseLike<void> = {
+    // biome-ignore lint/suspicious/noThenProperty: a thenable is the point: its being awaited is counted.
+    then(onFulfilled, onRejected) {
+      arrivals++;
+      return released.then(onFulfilled, onRejected);
+    },
+  };
+  return { wait, release, arrivals: () => arrivals };
 }
 
 async function writeSettings(settings: unknown): Promise<void> {
@@ -199,10 +195,11 @@ describe('LocalSources before and during the start', () => {
     await until(() => sources.statuses()[0]?.path === auto.root);
     expect(sources.statuses()[0]?.path).toBe(auto.root);
     const configured = sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
-    await sleep(100);
+    await until(() => chosenFound.arrivals() >= 1, { what: 'the new folder to be looked for' });
     lazerFound.release();
     await started;
-    await sleep(300);
+    // The finished start must not go on to scan the old folder.
+    await quietFor(300);
     // The automatic folder was found before the new setting: it is not scanned
     // (its cache is not written, nothing is listed).
     await expect(
@@ -274,7 +271,8 @@ describe('LocalSources with operations at the same time', () => {
     await rename(chosen.root, path.join(root, 'moved'));
     const looksBefore = looks;
     const later = [sources.check(), sources.check(), sources.check()];
-    await sleep(100);
+    // The later checks must not start a detection of their own.
+    await quietFor(100);
     // The later checks wait for the hung detection instead of starting their own.
     expect(waiting).toBe(1);
     expect(looksBefore).toBeGreaterThan(0);
@@ -380,7 +378,7 @@ describe('LocalSources with operations at the same time', () => {
   it('reads everything again for a rescan while older detections hang', async () => {
     const chosen = await makeFakeStableInstall(path.join(root, 'chosen'));
     const base = nodeDetectHost();
-    const plan: (Promise<void> | null)[] = [];
+    const plan: (PromiseLike<void> | null)[] = [];
     let progress = 0;
     const sources = makeSources(
       {
@@ -402,7 +400,7 @@ describe('LocalSources with operations at the same time', () => {
     const checks = [sources.check()];
     await until(() => plan.length === 2);
     checks.push(sources.check());
-    await sleep(30);
+    await nextTurn();
     progress = 0;
     // The rescan starts its own detection, which hangs for a while too.
     const rescan = sources.rescan(['stable']);
@@ -415,14 +413,14 @@ describe('LocalSources with operations at the same time', () => {
     first.release();
     expect(await settlesWithin(Promise.all(checks), 1000)).toBe(true);
     // Give the dropped detection time to end: `idle` does not wait for it.
-    await sleep(50);
+    await quietFor(50);
     expect((await settled(sources))[0]).toMatchObject({ path: chosen.root, state: 'ready' });
   });
 
   it('answers a check asked during a rescan without waiting for an older hung detection', async () => {
     const chosen = await makeFakeStableInstall(path.join(root, 'chosen'));
     const base = nodeDetectHost();
-    const plan: (Promise<void> | null)[] = [];
+    const plan: (PromiseLike<void> | null)[] = [];
     const sources = makeSources({
       async kind(target) {
         const kind = await base.kind(target);
@@ -439,12 +437,12 @@ describe('LocalSources with operations at the same time', () => {
     const older = [sources.check()];
     await until(() => plan.length === 1);
     older.push(sources.check());
-    await sleep(30);
+    await nextTurn();
     const rescan = sources.rescan(['stable']);
     await until(() => plan.length === 0);
     // Asked while the rescan's detection runs: it waits for that one, not the hung one.
     const check = sources.check();
-    await sleep(30);
+    await nextTurn();
     rescanned.release();
     expect(await settlesWithin(rescan, 1500)).toBe(true);
     expect(await settlesWithin(check, 2000)).toBe(true);
@@ -455,7 +453,7 @@ describe('LocalSources with operations at the same time', () => {
   it('drops the result of a detection that started before one already installed', async () => {
     const chosen = await makeFakeStableInstall(path.join(root, 'chosen'));
     const base = nodeDetectHost();
-    const plan: (Promise<void> | null)[] = [];
+    const plan: (PromiseLike<void> | null)[] = [];
     const sources = makeSources({
       async kind(target) {
         const kind = await base.kind(target);
@@ -497,13 +495,14 @@ describe('LocalSources with operations at the same time', () => {
     await settled(sources);
     hangOld = true;
     const check = sources.check();
-    await sleep(30);
+    await nextTurn();
     const configured = sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
-    await sleep(50);
+    await until(() => chosenFound.arrivals() >= 1, { what: 'the new folder to be looked for' });
     // The old setting's detection ends first, while the new folder is still being found.
     oldFound.release();
     await check;
-    await sleep(100);
+    // The state must stay "scanning" for the new folder.
+    await quietFor(100);
     expect(sources.statuses()[0]).toMatchObject({ mode: 'manual', state: 'scanning' });
     chosenFound.release();
     await configured;
@@ -551,7 +550,7 @@ describe('LocalSources with operations at the same time', () => {
         if (slow && checks.length < limit && target.startsWith(chosen.root + path.sep)) {
           checks.push(sources.check());
           // Timers run after the new check has asked for its detection.
-          await sleep(10);
+          await nextTurn();
         }
         return base.kind(target);
       },
@@ -599,10 +598,11 @@ describe('LocalSources when closing, and with listeners that fail', () => {
     const auto = await autoStable();
     const base = nodeDetectHost();
     let slow = false;
+    const slowDisk = gate();
     const sources = makeSources({
       async kind(target) {
         if (slow && target.startsWith(auto.root)) {
-          await sleep(200);
+          await slowDisk.wait;
         }
         return base.kind(target);
       },
@@ -614,7 +614,10 @@ describe('LocalSources when closing, and with listeners that fail', () => {
     void sources.check().then(() => {
       checked = true;
     });
-    await sources.close();
+    await until(() => slowDisk.arrivals() >= 1, { what: "the check's detection to hang" });
+    const closing = sources.close();
+    slowDisk.release();
+    await closing;
     expect(checked).toBe(true);
     await expect(sources.configure({ source: 'stable', mode: 'off' })).rejects.toMatchObject({
       code: 'SOURCE_UNAVAILABLE',
@@ -678,15 +681,16 @@ describe('LocalSources when closing, and with listeners that fail', () => {
     hang = true;
     // One check hangs; another waits for the next detection.
     const checks = [sources.check()];
-    await sleep(30);
+    await nextTurn();
     checks.push(sources.check());
-    await sleep(30);
+    await nextTurn();
     const closing = sources.close();
     const looksAtClose = looks;
     hung.release();
     await closing;
     await Promise.all(checks);
-    await sleep(100);
+    // Closing must not start another detection.
+    await quietFor(100);
     expect(looks).toBe(looksAtClose);
   });
 
@@ -849,10 +853,10 @@ describe('LocalSources serving files', () => {
  */
 function scriptedDisk(): {
   host: Partial<DetectHost>;
-  plan: (folder: string, ...steps: ({ wait?: Promise<void>; fail?: boolean } | null)[]) => void;
+  plan: (folder: string, ...steps: ({ wait?: PromiseLike<void>; fail?: boolean } | null)[]) => void;
 } {
   const base = nodeDetectHost();
-  const plans = new Map<string, ({ wait?: Promise<void>; fail?: boolean } | null)[]>();
+  const plans = new Map<string, ({ wait?: PromiseLike<void>; fail?: boolean } | null)[]>();
   return {
     host: {
       async kind(target) {
@@ -884,7 +888,7 @@ describe('LocalSources on a disk that hangs or fails', () => {
     const chosenFound = gate();
     disk.plan(chosen.root, { wait: chosenFound.wait });
     const configured = sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
-    await sleep(100);
+    await until(() => chosenFound.arrivals() >= 1, { what: 'the new folder to be looked for' });
     expect(sources.statuses()[0]).toMatchObject({
       mode: 'manual',
       path: null,
@@ -908,7 +912,7 @@ describe('LocalSources on a disk that hangs or fails', () => {
     const chosenFound = gate();
     disk.plan(chosen.root, { wait: chosenFound.wait }, { fail: true });
     const configured = sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
-    await sleep(50);
+    await until(() => chosenFound.arrivals() >= 1, { what: 'the new folder to be looked for' });
     await sources.rescan(['stable']);
     expect(sources.statuses()[0]).toMatchObject({ path: null, state: 'error' });
     expect(sources.listBeatmapSets('stable')).toEqual([]);
@@ -967,13 +971,16 @@ describe('LocalSources on a disk that hangs or fails', () => {
     const hung = gate();
     disk.plan(chosen.root, { wait: hung.wait, fail: true });
     const check = sources.check();
-    await sleep(30);
+    await until(() => hung.arrivals() >= 1, { what: "the check's detection to hang" });
     await sources.rescan(['stable']);
     await settled(sources);
     hung.release();
     await check;
     // Give the dropped detection time to end: `idle` does not wait for it.
-    await sleep(50);
+    await until(
+      () => warnings.includes('Finding osu! stable failed (a newer search replaced it).'),
+      { what: 'the dropped detection to fail' },
+    );
     expect((await settled(sources))[0]).toMatchObject({ state: 'ready' });
     expect(sources.statuses()[0]?.problem).toBeUndefined();
     // Dropped, but still logged, as dropped.
@@ -991,11 +998,11 @@ describe('LocalSources on a disk that hangs or fails', () => {
     // The check's detection hangs, and so does the rescan's.
     disk.plan(chosen.root, { wait: hung.wait }, { wait: hung.wait });
     const requests = [sources.check()];
-    await sleep(20);
+    await until(() => hung.arrivals() >= 1, { what: "the check's detection to hang" });
     requests.push(sources.rescan(['stable']));
-    await sleep(20);
+    await until(() => hung.arrivals() >= 2, { what: "the rescan's detection to hang" });
     requests.push(sources.check());
-    await sleep(20);
+    await nextTurn();
     expect(await settlesWithin(sources.close(), 1000)).toBe(true);
     expect(await settlesWithin(Promise.all(requests), 1000)).toBe(true);
     // Closing ended every operation: there is nothing left to wait for.
@@ -1014,12 +1021,12 @@ describe('LocalSources on a disk that hangs or fails', () => {
     const hung = gate();
     disk.plan(chosen.root, { wait: hung.wait, fail: true });
     const check = sources.check();
-    await sleep(30);
+    await until(() => hung.arrivals() >= 1, { what: "the check's detection to hang" });
     await sources.close();
     await check;
     hung.release();
     // Give the detection time to end and fail.
-    await sleep(50);
+    await quietFor(50);
     expect(sources.statuses()[0]).toMatchObject({ path: chosen.root, state: 'ready' });
     expect(sources.statuses()[0]?.problem).toBeUndefined();
   });
@@ -1043,16 +1050,17 @@ describe('LocalSources on a disk that hangs or fails', () => {
     await settled(sources);
     expect(looks).toBe(1);
     const first = sources.check();
-    await sleep(30);
+    await until(() => looks === 2, { what: "the first check's detection to hang" });
     // Waits for the next detection, which the rescan starts.
     const second = sources.check();
-    await sleep(30);
+    await nextTurn();
     await sources.rescan(['stable']);
     expect(await settlesWithin(second, 1000)).toBe(true);
     const looksAfterRescan = looks;
     hung.release();
     await first;
-    await sleep(50);
+    // The released check must not start a detection of its own.
+    await quietFor(50);
     await settled(sources);
     expect(looks).toBe(looksAfterRescan);
   });
@@ -1068,7 +1076,9 @@ describe('LocalSources on a disk that hangs or fails', () => {
     disk.plan(first.root, { wait: hung.wait });
     disk.plan(second.root, { wait: hung.wait });
     const replaced = sources.configure({ source: 'stable', mode: 'manual', path: first.root });
-    await sleep(30);
+    await until(() => hung.arrivals() >= 1, {
+      what: "the first configuration's detection to hang",
+    });
     const latest = sources.configure({ source: 'stable', mode: 'manual', path: second.root });
     // The first is answered by the second taking over, not by its detection.
     expect(await settlesWithin(replaced, 1000)).toBe(true);
@@ -1089,11 +1099,11 @@ describe('LocalSources on a disk that hangs or fails', () => {
     disk.plan(old.root, { wait: oldHung.wait });
     disk.plan(chosen.root, { wait: chosenHung.wait });
     const checks = [sources.check()];
-    await sleep(20);
+    await until(() => oldHung.arrivals() >= 1, { what: "the old folder's detection to hang" });
     checks.push(sources.check());
-    await sleep(20);
+    await nextTurn();
     const configured = sources.configure({ source: 'stable', mode: 'manual', path: chosen.root });
-    await sleep(20);
+    await until(() => chosenHung.arrivals() >= 1, { what: "the new folder's detection to hang" });
     oldHung.release();
     // Asked under the old setting: answered by the new setting instead.
     expect(await settlesWithin(Promise.all(checks), 1500)).toBe(true);

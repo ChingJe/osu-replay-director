@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { quietFor } from '../../../test-support/timing.ts';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { temporaryName } from '../src/media/index-temporary.ts';
@@ -135,7 +136,8 @@ describe('media indexer', () => {
     await writeFile(file, makeMp4({ samples: samples(20_000), width: 64, height: 36 }));
     files.set(KEY, file);
     await expect(slow.ensure(KEY)).rejects.toMatchObject({ code: 'INTERNAL' });
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    // A late temporary file from the timed-out worker must not appear.
+    await quietFor(300);
     expect(
       (await readdir(path.join(root, 'slow-index'))).filter((name) => name.endsWith('.tmp')),
     ).toEqual([]);
