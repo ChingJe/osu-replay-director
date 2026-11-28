@@ -1,7 +1,7 @@
 /**
  * The boxes of the sets of styles: where each element of a set's layout preset lies in the
- * 1920 by 1080 frame (inside it, and clear of the playfield, which sits at x 384–1536 and
- * y 126–990 where the layout does not move it), and that every shape a pack draws stays inside
+ * 1920 by 1080 frame (inside it, at its pack's proportions, and clear of the playfield, which sits
+ * at x 384–1536 and y 126–990 where the layout does not move it), and that every shape a pack draws stays inside
  * the pack's own box. The second is checked in every state, with every parameter at its extremes
  * and over the whole run of each animation at its peak and in between, so that, with the first,
  * a set's graphics cover none of the playfield. Text is checked in the pixels of the picture
@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { BuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import { SET_BOXES, SET_LAYOUT_RECTS } from '../src/style-packs/builtin/sets/geometry.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-packs/types.ts';
 import { strays } from './set-pack-bounds.ts';
@@ -37,7 +37,7 @@ function presetElements(preset: Readonly<BuiltinLayoutPreset>) {
 }
 
 describe('the layout presets of the sets', () => {
-  it('give each element the box its pack is drawn in, at its natural size', () => {
+  it('give each element its pack’s box, the side blocks scaled to the frame’s edges', () => {
     const boxes = Object.fromEntries(
       Object.entries(SET_BOXES).map(([type, box]) => [type, [box.x, box.y, box.width, box.height]]),
     );
@@ -56,6 +56,20 @@ describe('the layout presets of the sets', () => {
       hitError: [816, 1000, 288, 56],
       pp: [1120, 1000, 240, 56],
     });
+    // The side blocks at 7/8, the column flush left and the keys 20 px from the right edge.
+    const scaled = { strainGraph: 0.875, leaderboard: 0.875, keys: 0.875 } as const;
+    expect(
+      Object.fromEntries(
+        Object.keys(scaled).map((type) => {
+          const { x, y, width, height } = SET_LAYOUT_RECTS[type as keyof typeof scaled];
+          return [type, [x, y, width, height]];
+        }),
+      ),
+    ).toEqual({
+      strainGraph: [0, 200, 301, 141.75],
+      leaderboard: [0, 347, 304.5, 350],
+      keys: [1620, 403, 280, 91],
+    });
     const packs = new Map(checkedPacks().map((entry) => [entry.manifest.id, entry.manifest]));
     for (const id of PRESET_IDS) {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
@@ -64,11 +78,13 @@ describe('the layout presets of the sets', () => {
         if (GAME_ELEMENTS.has(element.id)) continue;
         const pack = packs.get(`builtin:${element.type}.${set}`)!;
         expect(element.styleId, element.id).toBe(pack.id);
+        const scale = scaled[element.type as keyof typeof scaled] ?? 1;
+        const layout = SET_LAYOUT_RECTS[element.type as keyof typeof SET_LAYOUT_RECTS];
         expect(element.rect, element.id).toEqual({
-          x: pack.place.x,
-          y: pack.place.y,
-          width: pack.box.width,
-          height: pack.box.height,
+          x: scale === 1 ? pack.place.x : layout.x,
+          y: scale === 1 ? pack.place.y : layout.y,
+          width: pack.box.width * scale,
+          height: pack.box.height * scale,
         });
       }
     }

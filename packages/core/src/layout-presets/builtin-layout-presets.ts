@@ -24,7 +24,7 @@
  */
 
 import type { LayoutRect } from '../styles/reference-frame.ts';
-import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
+import { SET_ELEMENT_TYPES, SET_LAYOUT_RECTS } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
@@ -107,21 +107,25 @@ const SHOWCASE: BuiltinLayoutPreset = {
     tracks: builtinTracks([
       ...GAME_PROMPTS,
       element('map-info', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
-      element('strain-graph', 'strainGraph', 'area', box(14, 180, 320, 200)),
-      element('leaderboard', 'leaderboard', 'avatar', box(6, 396, 340, 440)),
+      // The side blocks are smaller than their styles' natural boxes (320 by 200, 340 by 440 and
+      // 360 by 96) and at the frame's edges, clear of the circles on the playfield's edge (at
+      // CS 4 they reach x 302 and 1618), and centred on one line, y 448: the left column at 7/8,
+      // the keys, whose lanes are drawn the whole width, at 4/5.
+      element('strain-graph', 'strainGraph', 'area', box(0, 161, 280, 175)),
+      element('leaderboard', 'leaderboard', 'avatar', box(0, 350, 297.5, 385)),
       element('combo', 'combo', 'box', box(580, 996, 220, 64)),
       element('hit-error', 'hitError', 'ur', box(820, 972, 280, 92)),
       element('pp', 'pp', 'box', box(1120, 996, 220, 64)),
-      element('keys', 'keys', 'trail', box(1540, 400, 360, 96)),
+      element('keys', 'keys', 'trail', box(1612, 410, 288, 76.8)),
     ]),
     scenes: cardScenes('arc'),
     theme: DIRECTOR_THEME,
   },
 };
 
-/** An element of a set, in the box every set draws it in (so at its natural size). */
+/** An element of a set, where every set's layout preset puts it (`SET_LAYOUT_RECTS`). */
 function setElement(tokens: SetTokens, type: SetElementType): BuiltinTrackEntry {
-  const { x, y, width, height } = SET_BOXES[type];
+  const { x, y, width, height } = SET_LAYOUT_RECTS[type];
   return element(kebab(type), type, tokens.id, box(x, y, width, height));
 }
 
