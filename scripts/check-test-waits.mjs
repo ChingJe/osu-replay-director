@@ -3,10 +3,9 @@
 // of `node:timers`. A fixed time is a guess that a busy machine can prove wrong. A test waits
 // for the thing itself with `until`, lets the event loop turn with `nextTurn`, and keeps
 // `quietFor` for a stretch in which nothing may happen; all three live in test-support/timing.ts,
-// the one file that may use timers. End-to-end tests (e2e/) are not checked.
-//
-// A line that must wait by the clock (a script that runs inside a page and measures the page's
-// own clock, say) says why in a comment with `allow-timer` on the line or the one before it.
+// the one file that may use timers. End-to-end tests (e2e/) are not checked. Comments and the
+// contents of string literals are not read, so a script that runs inside a page (as text) and a
+// test of this check are not mistaken for waits.
 import { readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -29,39 +28,74 @@ function closing(text, open) {
   return text.length;
 }
 
+/** `text` with the contents of comments and string literals blanked (line breaks kept). */
+function blanked(text) {
+  let out = '';
+  for (let i = 0; i < text.length;) {
+    const here = text[i];
+    const pair = text.slice(i, i + 2);
+    let end = -1;
+    if (pair === '//') {
+      end = text.indexOf('\n', i);
+      end = end === -1 ? text.length : end;
+    } else if (pair === '/*') {
+      end = text.indexOf('*/', i + 2);
+      end = end === -1 ? text.length : end + 2;
+    } else if (here === "'" || here === '"' || here === '`') {
+      // Plain strings end at the line's end, so a stray quote costs one line at most.
+      let j = i + 1;
+      while (j < text.length && text[j] !== here && (here === '`' || text[j] !== '\n')) {
+        j += text[j] === '\\' ? 2 : 1;
+      }
+      end = Math.min(j + 1, text.length);
+      out +=
+        here +
+        text.slice(i + 1, end - 1).replace(/[^\n]/g, ' ') +
+        (text[end - 1] === here ? here : '');
+      i = end;
+      continue;
+    }
+    if (end === -1) {
+      out += here;
+      i++;
+    } else {
+      out += text.slice(i, end).replace(/[^\n]/g, ' ');
+      i = end;
+    }
+  }
+  return out;
+}
+
 /**
  * The fixed waits in a test file's text, as `{ line, problem }`.
  * @param {string} text
  * @returns {{ line: number, problem: string }[]}
  */
 export function findFixedWaits(text) {
-  const lines = text.split('\n');
+  const code = blanked(text);
   const lineOf = (index) => text.slice(0, index).split('\n').length;
-  const allowed = (line) =>
-    /allow-timer/.test(lines[line - 1] ?? '') || /allow-timer/.test(lines[line - 2] ?? '');
   const found = [];
-  const add = (index, problem) => {
-    const line = lineOf(index);
-    if (!allowed(line)) found.push({ line, problem });
-  };
+  const add = (index, problem) => found.push({ line: lineOf(index), problem });
 
   // `sleep(...)` called by its bare name (a method such as `clock.sleep(...)` is not this).
-  for (const match of text.matchAll(/(?<![.\w$])sleep\s*\(/g)) {
+  for (const match of code.matchAll(/(?<![.\w$])sleep\s*\(/g)) {
     add(match.index, 'calls `sleep`.');
   }
   // `sleep` imported by name.
-  for (const match of text.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"][^'"]+['"]/g)) {
+  for (const match of code.matchAll(/^\s*import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]/gm)) {
     if (/(?<![\w$])sleep(?![\w$])/.test(match[1])) add(match.index, 'imports `sleep`.');
   }
   // The promise form of the timers.
-  for (const match of text.matchAll(/from\s*['"](?:node:)?timers\/promises['"]/g)) {
+  for (const match of text.matchAll(
+    /^\s*import\b[^;]*?from\s*['"](?:node:)?timers\/promises['"]/gm,
+  )) {
     add(match.index, 'imports the promise form of the timers.');
   }
   // A promise that a timer resolves. A timer that only rejects (a deadline on something that
   // should end by itself) is not a wait.
-  for (const match of text.matchAll(/new\s+Promise\b[^(]*\(/g)) {
+  for (const match of code.matchAll(/new\s+Promise\b[^(]*\(/g)) {
     const open = match.index + match[0].length - 1;
-    const body = text.slice(open, closing(text, open));
+    const body = code.slice(open, closing(code, open));
     const resolver = /^\(\s*(?:async\s*)?\(?\s*([A-Za-z_$][\w$]*)/.exec(body)?.[1];
     if (resolver === undefined) continue;
     for (const timer of body.matchAll(/(?<![.\w$])setTimeout\s*\(/g)) {
