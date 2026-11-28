@@ -27,6 +27,10 @@ Linux they may also need the `chrome-sandbox` setup described there.
 
 `npm run check` must pass before you open a pull request.
 
+A pull request also runs the unit tests it adds or changes up to 20 times in CI, so a test must not
+depend on timing: wait for the thing itself with `until`, or use `quietFor` for a time in which
+nothing may happen (see [docs/development.md](docs/development.md#repeated-tests)).
+
 The end-to-end tests drive the real app (`npm run test:e2e`). They take long, so run the ones that
 cover what you changed, for example `npm run test:e2e -- e2e/settings.e2e.ts`.
 
