@@ -57,11 +57,11 @@ describe('the layout presets of the sets', () => {
       pp: [1120, 1000, 240, 56],
     });
     // The side blocks at 7/8, the column flush left and the keys 20 px from the right edge.
-    const scaled = { strainGraph: 0.875, leaderboard: 0.875, keys: 0.875 } as const;
+    const sides = ['strainGraph', 'leaderboard', 'keys'] as const;
     expect(
       Object.fromEntries(
-        Object.keys(scaled).map((type) => {
-          const { x, y, width, height } = SET_LAYOUT_RECTS[type as keyof typeof scaled];
+        sides.map((type) => {
+          const { x, y, width, height } = SET_LAYOUT_RECTS[type];
           return [type, [x, y, width, height]];
         }),
       ),
@@ -78,11 +78,12 @@ describe('the layout presets of the sets', () => {
         if (GAME_ELEMENTS.has(element.id)) continue;
         const pack = packs.get(`builtin:${element.type}.${set}`)!;
         expect(element.styleId, element.id).toBe(pack.id);
-        const scale = scaled[element.type as keyof typeof scaled] ?? 1;
-        const layout = SET_LAYOUT_RECTS[element.type as keyof typeof SET_LAYOUT_RECTS];
+        const side = (sides as readonly string[]).includes(element.type);
+        const scale = side ? 0.875 : 1;
+        const place = side ? SET_LAYOUT_RECTS[element.type as (typeof sides)[number]] : pack.place;
         expect(element.rect, element.id).toEqual({
-          x: scale === 1 ? pack.place.x : layout.x,
-          y: scale === 1 ? pack.place.y : layout.y,
+          x: place.x,
+          y: place.y,
           width: pack.box.width * scale,
           height: pack.box.height * scale,
         });

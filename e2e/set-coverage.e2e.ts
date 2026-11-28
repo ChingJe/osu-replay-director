@@ -63,7 +63,8 @@ const REGIONS: readonly {
     y: PLAYFIELD.y,
     width: PLAYFIELD.x,
     height: PLAYFIELD.height,
-    least: 30_000,
+    // The strain graph and the leaderboard are drawn at 7/8 of their boxes (49/64 of the area).
+    least: 22_000,
   },
   {
     name: 'right',

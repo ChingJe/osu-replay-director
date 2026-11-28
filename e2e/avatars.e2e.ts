@@ -7,6 +7,7 @@
 // `test-results/e2e`. Every name and picture is made up.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { BUILTIN_LAYOUT_PRESETS, savedElementClips } from '@ord/core';
 import type { ExportQueueItem } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -54,7 +55,9 @@ const RIVAL_IDS = LEADERBOARD.map((_, index) => index + 1);
 const ADDRESSES = [...RIVAL_IDS, PLAYER_ID].map(avatarAddress);
 
 /** The Showcase leaderboard's box in the 1920x1080 frame. */
-const BOARD = { x: 6, y: 396, width: 340, height: 440 };
+const BOARD = savedElementClips(
+  BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!.parts.tracks,
+).find((clip) => clip.type === 'leaderboard')!.transform.rect!;
 
 /**
  * How many pixels of `picture` (a PNG) have each of `colours` (within a few levels), decoded in

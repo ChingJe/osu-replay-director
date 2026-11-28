@@ -202,7 +202,9 @@ describe('the overlay styles', () => {
     expect(boxOnStyleChange('builtin:score.skin', 'builtin:score.skin')).toBe('keep');
   });
 
-  it('have boxes of their own that the built-in presets place them in at their size', () => {
+  it('have boxes of their own that the built-in presets place them in at their proportions', () => {
+    // The side blocks are drawn smaller, out at the frame's edges; the rest at their size.
+    const sides = new Set(['strainGraph', 'leaderboard', 'keys']);
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       for (const element of looksOf(applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).tracks)) {
         if (element.rect === null) continue;
@@ -211,10 +213,11 @@ describe('the overlay styles', () => {
         const { width, height } = resolved.style.defaultBox;
         // Documented deviation: Stable+ draws the classic hit error bar (400 x 44) flatter.
         if (preset.id === 'builtin:stable-plus' && element.type === 'hitError') continue;
-        expect([element.rect.width, element.rect.height], `${preset.id} ${element.id}`).toEqual([
-          width,
-          height,
-        ]);
+        const label = `${preset.id} ${element.id}`;
+        const scale = element.rect.width / width;
+        expect(element.rect.height / height, label).toBeCloseTo(scale, 9);
+        if (sides.has(element.type)) expect(scale, label).toBeLessThanOrEqual(1);
+        else expect(scale, label).toBe(1);
       }
     }
   });
