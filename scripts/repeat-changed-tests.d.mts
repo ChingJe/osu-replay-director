@@ -14,3 +14,4 @@ export function repeat(plan: {
   now: () => number;
   log: (message: string) => void;
 }): Promise<{ ok: boolean; done: number; stoppedEarly: boolean }>;
+export function changedFiles(base: string, cwd?: string): string[];

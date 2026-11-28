@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_BASE,
   DEFAULT_MAX_MINUTES,
   DEFAULT_RUNS,
+  changedFiles,
   isUnitTestFile,
   parseArguments,
   repeat,
@@ -46,12 +51,13 @@ describe('the arguments of the repeat script', () => {
 });
 
 describe('the unit-test files picked from the changed files', () => {
-  it('are the test files of the packages and test-support', () => {
+  it('are the files vitest.config.ts includes', () => {
     expect(
       selectTestFiles([
         'packages/web/test/b.test.ts',
         'packages/server/test/sub/a.test.ts',
         'test-support/x.test.ts',
+        'e2e/nested/more.test.ts',
         'packages/web/test/b.test.ts',
         'packages/web/test/fake-thing.ts',
         'packages/web/src/b.test.ts',
@@ -62,10 +68,11 @@ describe('the unit-test files picked from the changed files', () => {
         'README.md',
       ]),
     ).toEqual([
+      'e2e/nested/more.test.ts',
+      'e2e/process-helpers.test.ts',
       'packages/desktop/test/win.test.ts',
       'packages/server/test/sub/a.test.ts',
       'packages/web/test/b.test.ts',
-      'test-support/x.test.ts',
     ]);
   });
 
@@ -130,5 +137,59 @@ describe('repeating the runs', () => {
   it('always makes the first run, however long the budget', async () => {
     const run = plan([], 30, 20, 1);
     expect(await run.go()).toEqual({ ok: true, done: 1, stoppedEarly: true });
+  });
+});
+
+describe('the files a branch changed', () => {
+  let folder: string | null = null;
+  afterEach(async () => {
+    if (folder !== null) await rm(folder, { recursive: true, force: true });
+    folder = null;
+  });
+
+  const git = (cwd: string, ...args: string[]) => {
+    const done = spawnSync(
+      'git',
+      ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args],
+      { cwd, encoding: 'utf8' },
+    );
+    if (done.status !== 0) throw new Error(`git ${args.join(' ')}: ${done.stderr}`);
+  };
+
+  it('are the added, modified and renamed ones, not the deleted ones, since the merge base', async () => {
+    folder = await mkdtemp(path.join(os.tmpdir(), 'ord-changed-'));
+    const put = async (name: string, text: string) => {
+      await mkdir(path.dirname(path.join(folder!, name)), { recursive: true });
+      await writeFile(path.join(folder!, name), text);
+    };
+    git(folder, 'init', '-q', '-b', 'main');
+    await put('packages/a/test/kept.test.ts', 'one\n'.repeat(20));
+    await put('packages/a/test/edited.test.ts', 'one\n'.repeat(20));
+    await put('packages/a/test/gone.test.ts', 'one\n'.repeat(20));
+    await put('packages/a/test/moved.test.ts', 'one\n'.repeat(20));
+    git(folder, 'add', '.');
+    git(folder, 'commit', '-q', '-m', 'base');
+    git(folder, 'switch', '-q', '-c', 'branch');
+    await put('packages/a/test/edited.test.ts', 'two\n'.repeat(20));
+    await put('packages/a/test/added.test.ts', 'new\n');
+    await rm(path.join(folder, 'packages/a/test/gone.test.ts'));
+    await rename(
+      path.join(folder, 'packages/a/test/moved.test.ts'),
+      path.join(folder, 'packages/a/test/renamed.test.ts'),
+    );
+    git(folder, 'add', '-A');
+    git(folder, 'commit', '-q', '-m', 'change');
+    expect(changedFiles('main', folder).sort()).toEqual([
+      'packages/a/test/added.test.ts',
+      'packages/a/test/edited.test.ts',
+      'packages/a/test/renamed.test.ts',
+    ]);
+  });
+
+  it('are refused with a hint when the base is not known', async () => {
+    folder = await mkdtemp(path.join(os.tmpdir(), 'ord-changed-'));
+    git(folder, 'init', '-q', '-b', 'main');
+    git(folder, 'commit', '-q', '--allow-empty', '-m', 'base');
+    expect(() => changedFiles('origin/none', folder!)).toThrow(/fetch-depth/);
   });
 });

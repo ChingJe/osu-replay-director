@@ -4,10 +4,12 @@
 //
 //   node scripts/repeat-changed-tests.mjs [--runs 20] [--budget-minutes 15] [--base origin/main] [--all]
 //
-// The files are those `*.test.ts` under packages/*/test and test-support that differ between the
+// The files are those that vitest.config.ts includes (`packages/*/test/**/*.test.ts` and
+// `e2e/**/*.test.ts`), without the ones that need real data, that differ between the
 // merge base with the base branch and HEAD (the base also comes from REPEAT_BASE_REF). The run
 // stops at the first failure and says which run it was (exit 1). A run that would not fit the
-// time budget is not started: the script then says how many runs were done and exits 0. With no
+// time budget (judged by the longest run so far) is not started: the script then says how many
+// runs were done, adds a GitHub warning annotation, and exits 0. The first run always runs. With no
 // changed test file it says so and exits 0. With `--all` it repeats the whole suite instead (the
 // weekly run), whatever changed.
 import { spawnSync } from 'node:child_process';
@@ -57,7 +59,8 @@ export function parseArguments(argv, env = {}) {
 /** Whether a changed path is a unit-test file that runs without real data. */
 export function isUnitTestFile(file) {
   const name = file.replaceAll('\\', '/');
-  if (!/^(packages\/[^/]+\/test|test-support)\/.*\.test\.ts$/.test(name)) return false;
+  // The same files as `include` in vitest.config.ts.
+  if (!/^(packages\/[^/]+\/test|e2e)\/.*\.test\.ts$/.test(name)) return false;
   return !/-real(-data)?\.test\.ts$/.test(name);
 }
 
@@ -102,8 +105,8 @@ export async function repeat({ runOnce, runs, budgetMs, now, log }) {
 }
 
 /** The files `base` and HEAD differ in since their merge base (added, copied, modified, renamed). */
-function changedFiles(base) {
-  const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+export function changedFiles(base, cwd = root) {
+  const git = (args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
   const mergeBase = git(['merge-base', base, 'HEAD']);
   if (mergeBase.status !== 0) {
     throw new Error(
@@ -147,6 +150,10 @@ async function main() {
     runOnce: async () =>
       (await runNpm(['exec', '--', 'vitest', 'run', ...files], { cwd: root })) === 0,
   });
+  if (result.stoppedEarly && process.env.GITHUB_ACTIONS === 'true') {
+    // Shows on the summary of the run, where a quiet pass would hide that it was cut short.
+    console.log(`::warning::Stopped after ${result.done} of ${options.runs} runs (time budget)`);
+  }
   if (!result.ok) process.exit(1);
 }
 
