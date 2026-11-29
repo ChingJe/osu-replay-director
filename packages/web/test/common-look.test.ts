@@ -1,9 +1,9 @@
 // What several element clips have in common: type, style and option values, and what differs.
-import { BUILTIN_STYLES, resolveStoredOptions } from '@ord/core';
+import { BUILTIN_STYLES } from '@ord/core';
 import type { StyledType } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { commonLook } from '../src/studio/panel/common-look.ts';
+import { commonLook, drawnValuesIn } from '../src/studio/panel/common-look.ts';
 
 const DEFAULTS = { size: 40, bold: false, colour: 'accent' };
 /** What a clip is drawn with: its stored options over the defaults of the one style it knows. */
@@ -62,10 +62,7 @@ describe('the look several element clips share', () => {
 
 describe('the look several leaderboards share', () => {
   const styleId = 'builtin:leaderboard.classic';
-  const drawn = (look: { styleId: string; options: Record<string, unknown> }) => {
-    const style = BUILTIN_STYLES.get(look.styleId);
-    return style === undefined ? null : resolveStoredOptions(style, look.options).values;
-  };
+  const drawn = drawnValuesIn(BUILTIN_STYLES.styles);
 
   it('has the order the clips are drawn with: score for one stored without an order', () => {
     const stored = { rows: 5 };

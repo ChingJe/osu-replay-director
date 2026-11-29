@@ -5,14 +5,14 @@
  * clips shown, one step of the studio's history.
  */
 
-import { isLeaderboardFilterKey, resolveStoredOptions } from '@ord/core';
+import { isLeaderboardFilterKey } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { leaderboardDataFollows } from '../../playback/widget-sources.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
-import { commonLook } from './common-look.ts';
+import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits } from './look-edits.ts';
 import { leaderboardDataRows } from './leaderboard-data.ts';
 import { styleSection } from './style-section.ts';
@@ -37,10 +37,7 @@ export function styleRows(
   if (first === undefined) return [];
   const type = first.type;
   const styles = drawnStylesOf(type);
-  const look = commonLook(elements, (clip) => {
-    const defined = styles.find((entry) => entry.id === clip.styleId);
-    return defined === undefined ? null : resolveStoredOptions(defined, clip.options).values;
-  });
+  const look = commonLook(elements, drawnValuesIn(styles));
   const single = elements.length === 1 ? first : null;
   const style = styles.find((entry) => entry.id === look.styleId);
   const ownsData = type === 'leaderboard' && style !== undefined && single !== null;

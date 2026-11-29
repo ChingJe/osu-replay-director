@@ -5,7 +5,8 @@
  * selected tile) and, when the style is the same, each option's value or that it differs.
  */
 
-import type { OptionValue, OptionValues } from '@ord/core';
+import { resolveStoredOptions } from '@ord/core';
+import type { OptionValue, OptionValues, StyleDefinition } from '@ord/core';
 import type { StyledLook } from '@ord/core/edit';
 import type { StyledType } from '@ord/core';
 
@@ -46,4 +47,17 @@ export function commonLook(
     else mixed.add(key);
   }
   return { type, styleId, options, mixed };
+}
+
+/**
+ * `valuesOf` for {@link commonLook}: the option values a clip is drawn with in its style among
+ * `styles` (see `resolveStoredOptions`); null for a style that is not among them.
+ */
+export function drawnValuesIn(
+  styles: readonly Pick<StyleDefinition, 'id' | 'type' | 'options'>[],
+): (clip: StyledLook) => OptionValues | null {
+  return (clip) => {
+    const style = styles.find((entry) => entry.id === clip.styleId);
+    return style === undefined ? null : resolveStoredOptions(style, clip.options).values;
+  };
 }
