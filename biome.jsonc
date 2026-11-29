@@ -152,6 +152,48 @@
         },
       },
     },
+    // core's source also imports nothing through its own package name (which no folder pattern matches); its tests may.
+    {
+      "includes": ["packages/core/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/core",
+                      "@ord/core/**",
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "core is pure logic and imports no other workspace package, nor itself by its package name.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
     // core, the tier "leaf modules, file readers, beatmap and skin".
     {
       "includes": [
@@ -183,6 +225,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -251,6 +295,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -318,6 +364,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -384,6 +432,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -449,6 +499,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -517,6 +569,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -578,6 +632,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -647,6 +703,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -727,6 +785,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -771,6 +831,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",

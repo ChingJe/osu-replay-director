@@ -89,6 +89,10 @@ const PACKAGE_BANS = {
   ],
 };
 
+/** What the files of a package's src ban: the package bans, and in core its own package name too. */
+const srcBansOf = (name) =>
+  name === 'core' ? [...PACKAGE_BANS.core, '@ord/core', '@ord/core/**'] : PACKAGE_BANS[name];
+
 const problems = [];
 
 /** Biome's configuration is JSON with comments and trailing commas; this reads it as data. */
@@ -125,6 +129,7 @@ const architecture = readFileSync(path.join(root, 'docs', 'architecture.md'), 'u
 async function checkPackage(name) {
   const problemsBefore = problems.length;
   const SRC = `packages/${name}/src`;
+  const srcBans = srcBansOf(name);
   const table = JSON.parse(
     readFileSync(path.join(root, 'packages', name, 'folder-tiers.json'), 'utf8'),
   );
@@ -156,14 +161,19 @@ async function checkPackage(name) {
   if (tiered) {
     const patterns = [...table.tiers.flatMap((tier) => tier.files ?? [])];
     const actualFiles = (await readdir(path.join(root, SRC), { withFileTypes: true }))
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
+      .filter((entry) => entry.isFile() && /\.(ts|mts|cts|tsx)$/.test(entry.name))
       .map((entry) => entry.name);
     const matches = (pattern, file) =>
       new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '.*')}$`).test(file);
     for (const file of actualFiles) {
-      if (!entries.includes(file) && !patterns.some((pattern) => matches(pattern, file))) {
+      const hits = [...patterns, ...entries].filter((pattern) => matches(pattern, file));
+      if (hits.length === 0) {
         problems.push(
           `${SRC}/${file} is in no tier of packages/${name}/folder-tiers.json. Add it to the tier it belongs to.`,
+        );
+      } else if (hits.length > 1) {
+        problems.push(
+          `${SRC}/${file} matches more than one entry of folder-tiers.json (${hits.join(', ')}); it belongs to exactly one.`,
         );
       }
     }
@@ -210,22 +220,24 @@ async function checkPackage(name) {
   }
 
   /** Checks that the override with exactly these `includes` bans exactly the patterns `want`. */
-  function checkOverride(label, includes, want) {
+  function checkOverride(label, includes, want, packageBans = PACKAGE_BANS[name]) {
     const override = overrides.find(
-      (entry) => JSON.stringify(sorted(entry.includes)) === JSON.stringify(sorted(includes)),
+      (entry) =>
+        JSON.stringify(sorted(entry.includes)) === JSON.stringify(sorted(includes)) &&
+        entry.linter?.rules?.style?.noRestrictedImports !== undefined,
     );
     if (override === undefined) {
       problems.push(`biome.jsonc has no override for ${label} (includes ${includes.join(', ')}).`);
       return;
     }
     const found = bannedFolders(override);
-    for (const pattern of PACKAGE_BANS[name]) {
+    for (const pattern of packageBans) {
       if (!found.packages.includes(pattern)) {
         problems.push(`biome.jsonc: the override for ${label} must ban ${pattern}.`);
       }
     }
     for (const pattern of found.packages) {
-      if (!PACKAGE_BANS[name].includes(pattern)) {
+      if (!packageBans.includes(pattern)) {
         problems.push(`biome.jsonc: the override for ${label} must not ban ${pattern}.`);
       }
     }
@@ -275,13 +287,18 @@ async function checkPackage(name) {
       ...tier.folders.map((folder) => `${SRC}/${folder}/**`),
       ...(tier.files ?? []).map((file) => `${SRC}/${file}`),
     ];
-    checkOverride(`the tier "${tier.name}"`, includes, banned);
+    checkOverride(`the tier "${tier.name}"`, includes, banned, srcBans);
   });
   if (tiered) {
     // The top tier bans nothing but the other packages: its override is the package-wide one.
     checkOverride('the whole package', [`packages/${name}/**`], []);
+    // The source also may not import its own package by name (no folder pattern matches it); its tests may.
+    checkOverride('the source of the package', [`${SRC}/**`], [], srcBans);
     const nodeOverride = biome.overrides.find(
-      (entry) => entry.includes.length === 1 && entry.includes[0] === `${SRC}/**`,
+      (entry) =>
+        entry.includes.length === 1 &&
+        entry.includes[0] === `${SRC}/**` &&
+        entry.linter?.rules?.correctness !== undefined,
     );
     if (nodeOverride?.linter?.rules?.correctness?.noNodejsModules !== 'error') {
       problems.push(
