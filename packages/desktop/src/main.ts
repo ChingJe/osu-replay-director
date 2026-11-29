@@ -509,7 +509,10 @@ app
 
     // Each kind of file dialog opens in the folder it was last used in.
     const fileDialogs = rememberingDialogs(
-      createDialogFolders(path.join(app.getPath('userData'), DIALOG_FOLDERS_FILE)),
+      createDialogFolders(path.join(app.getPath('userData'), DIALOG_FOLDERS_FILE), {
+        // Exported videos and thumbnails go to the same folder until the user picks another.
+        'export-thumbnail': defaultVideoFolder(),
+      }),
       {
         open: async (options) => {
           const result = mainWindow

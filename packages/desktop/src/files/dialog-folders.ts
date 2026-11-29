@@ -27,11 +27,14 @@ export type DialogPurpose =
   | 'add-asset'
   | 'choose-ffmpeg';
 
+/** The folder a purpose opens in until the user has chosen one; it need not exist yet. */
+export type DialogDefaults = Partial<Record<DialogPurpose, string>>;
+
 export interface DialogFolders {
   /**
-   * Where a dialog of `purpose` should open: the remembered folder joined with `fileName` (the
-   * name suggested, if any). Undefined when no folder is remembered or it is gone, so the system
-   * picks its default.
+   * Where a dialog of `purpose` should open: the remembered folder (else the purpose's default
+   * folder, made when missing) joined with `fileName` (the name suggested, if any). Undefined
+   * when there is neither, or the default cannot be made, so the system picks its default.
    */
   startPath(purpose: DialogPurpose, fileName?: string): Promise<string | undefined>;
   /** Remembers the folder of `file`, which the user chose in a dialog of `purpose`. */
@@ -54,16 +57,37 @@ async function readFolders(file: string): Promise<Record<string, string>> {
   }
 }
 
-/** The remembered folders kept in `file`, read when first asked. */
-export function createDialogFolders(file: string): DialogFolders {
+/**
+ * `remembered` while it is still a folder; else `fallback`, made when it is missing (a dialog
+ * asked to open in a missing folder behaves differently from system to system).
+ */
+async function usableFolder(
+  remembered: string | undefined,
+  fallback: string | undefined,
+): Promise<string | undefined> {
+  if (remembered !== undefined && (await isFolder(remembered))) return remembered;
+  if (fallback === undefined) return undefined;
+  try {
+    await mkdir(fallback, { recursive: true });
+  } catch {
+    return undefined;
+  }
+  return (await isFolder(fallback)) ? fallback : undefined;
+}
+
+/**
+ * The remembered folders kept in `file`, read when first asked. A purpose with a folder in
+ * `defaults` opens there until the user has chosen another.
+ */
+export function createDialogFolders(file: string, defaults: DialogDefaults = {}): DialogFolders {
   let folders: Promise<Record<string, string>> | null = null;
   const load = () => (folders ??= readFolders(file));
   /** Saves run one after another, each with the folders as they then are. */
   let saving: Promise<void> = Promise.resolve();
   return {
     async startPath(purpose, fileName) {
-      const folder = (await load())[purpose];
-      if (folder === undefined || !(await isFolder(folder))) return undefined;
+      const folder = await usableFolder((await load())[purpose], defaults[purpose]);
+      if (folder === undefined) return undefined;
       return fileName === undefined ? folder : path.join(folder, fileName);
     },
     remember(purpose, chosen) {
