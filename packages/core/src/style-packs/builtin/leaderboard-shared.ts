@@ -5,12 +5,16 @@ export function rowsParam(fallback: number, max = 10, label = 'Rows'): StylePara
   return { key: 'rows', kind: 'number', label, default: fallback, min: 3, max, step: 1 };
 }
 
-/** What the leaderboard ranks the play by; every leaderboard follows the first one's setting. */
+/**
+ * What the leaderboard ranks the play by; every leaderboard follows the first one's setting. A
+ * new leaderboard ranks by pp; one stored without the option ranks by score
+ * (`leaderboardOrderOf`).
+ */
 export const ORDER_PARAM: StyleParam = {
   key: 'order',
   kind: 'enum',
   label: 'Sort by',
-  default: 'score',
+  default: 'pp',
   choices: [
     { value: 'pp', label: 'pp' },
     { value: 'score', label: 'Score' },

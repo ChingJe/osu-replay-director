@@ -171,7 +171,7 @@ describe('the style registry', () => {
       counts: true,
     });
     expect(options('builtin:pp.plain')).toEqual({ size: 34, decimals: 0, plate: true });
-    expect(options('builtin:leaderboard.avatar')).toMatchObject({ rows: 7, order: 'score' });
+    expect(options('builtin:leaderboard.avatar')).toMatchObject({ rows: 7, order: 'pp' });
     const trail = BUILTIN_STYLES.get('builtin:keys.trail')!.options;
     expect(resolveOptions(trail, { speed: 2000, k1: 'pink', fade: 50 })).toEqual({
       values: { ...options('builtin:keys.trail'), fade: 50 },

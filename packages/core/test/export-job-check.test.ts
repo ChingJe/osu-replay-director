@@ -110,7 +110,7 @@ describe('the sample jobs', () => {
     );
     expect(options.leaderboard).toEqual({
       rows: 5,
-      order: 'score',
+      order: 'pp',
       listMode: 'follow',
       anchor: 'bottom',
       scrollTime: 300,

@@ -12,6 +12,7 @@
 import {
   DEFAULT_MODS_FILTER,
   LEADERBOARD_SIZE,
+  DEFAULT_LEADERBOARD_ORDER,
   MAX_PICTURES_PER_REQUEST,
   TOP_PLAYS_SIZE,
   isMd5Hex,
@@ -72,9 +73,9 @@ export interface LeaderboardQuery {
   mods: LeaderboardModsFilter;
 }
 
-/** The global leaderboard ranked by score: what a layout without a leaderboard asks for. */
+/** The global leaderboard ranked by pp: what a layout without a leaderboard asks for. */
 export const DEFAULT_LEADERBOARD_QUERY: Readonly<LeaderboardQuery> = Object.freeze({
-  order: 'score',
+  order: DEFAULT_LEADERBOARD_ORDER,
   mods: DEFAULT_MODS_FILTER,
 });
 
@@ -215,7 +216,8 @@ export async function loadLeaderboard(
 /**
  * The leaderboard the widgets draw of `scores`, ranked in `order`; null without scores. Ranking
  * by score needs every score's total; a leaderboard without them is ranked by pp, with a
- * warning.
+ * warning. Ranking by pp needs some score to have pp: a leaderboard that has none (a map that is
+ * not ranked) is ranked by score.
  */
 export function leaderboardSource(
   scores: readonly OsuScore[] | null,
@@ -225,7 +227,8 @@ export function leaderboardSource(
 ): LeaderboardSource | null {
   if (scores === null) return null;
   const ranked = rankingOrder(scores, order);
-  if (ranked !== order)
+  // Without pp (a map that is not ranked) the board is by score, which is not a surprise.
+  if (ranked !== order && ranked === 'pp')
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');
   return { scores: [...scores], limits: [...limits], order: ranked, filter };
 }

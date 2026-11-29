@@ -151,7 +151,8 @@ describe('a layout preset saved by v0.1.0', () => {
         clip.options = Object.fromEntries(
           style.options
             .filter((spec) => !['listMode', 'anchor', 'scrollTime'].includes(spec.key))
-            .map((spec) => [spec.key, spec.default]),
+            // v0.1.0 ranked a new leaderboard by score.
+            .map((spec) => [spec.key, spec.key === 'order' ? 'score' : spec.default]),
         );
       }
     }
