@@ -89,3 +89,13 @@ and the [style pack catalogue](/reference/style-pack-catalogue) lists everything
 call, with the limits it has to stay within. Start there.
 
 The catalogue is part of this site and is also kept in the repository's `docs/reference` folder.
+
+### Format versions
+
+`style.json` says which version of the format it is written for (`formatVersion`). Version 1 is
+the first. A pack of version 1 is read and drawn exactly as before; this release's version 2 adds
+one thing a pack may read, `item.score.total`, the total score of a row of a leaderboard whatever
+the board is sorted by. `item.score` is in the units of the sort order (the pp when sorted by pp),
+so a pack that shows a row's score should read `item.score.total` and write `formatVersion` 2. A
+pack of version 1 that reads it is refused, with the version it needs. A pack of a later version
+than the application knows asks for a newer application.

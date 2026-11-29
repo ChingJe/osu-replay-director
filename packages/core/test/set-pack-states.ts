@@ -49,6 +49,7 @@ function board(count = 8): Item[] {
     avatar: null,
     pp: 702 - index * 21,
     score: 9_124_770 - index * 610_000,
+    'score.total': 9_124_770 - index * 610_000,
     accuracy: 0.99 - index * 0.004,
     'combo.max': 1548 - index * 37,
     'count.miss': index % 3 === 0 ? 1 : 0,

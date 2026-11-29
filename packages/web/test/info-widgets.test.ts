@@ -45,6 +45,7 @@ function row(rank: number, username: string, score: number, live = false): Leade
     userId: live ? null : rank,
     pp: score,
     score,
+    total: score,
     accuracy: 0.98,
     maxCombo: 100,
     misses: 0,

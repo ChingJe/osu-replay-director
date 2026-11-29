@@ -348,6 +348,19 @@ function checkKeyframeNames(context: PackContext, keyframes: unknown): void {
   }
 }
 
+/** What the pack reads that its `formatVersion` does not have yet. */
+function checkVersionFor(context: PackContext, version: unknown): void {
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return;
+  for (const [name, since] of context.usage.since) {
+    if (version < since) {
+      context.report(
+        'formatVersion',
+        `reads ${name}, which needs formatVersion ${since} or later (this pack says ${version})`,
+      );
+    }
+  }
+}
+
 /** What in the pack is unused: images and fonts nothing refers to, files no entry names. */
 function checkUnused(
   context: PackContext,
@@ -407,6 +420,7 @@ export function validateStylePack(
   checkRoot(context, json.root);
   checkKeyframes(context, json.keyframes);
   checkUnused(context, files, fileNames);
+  checkVersionFor(context, json.formatVersion);
   const { errors } = context;
   if (errors.length > 0) {
     return {

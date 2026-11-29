@@ -31,6 +31,7 @@ function row(rank: number, name: string, live = false, extra: Record<string, Val
     avatar: null,
     pp: 612.4 - rank,
     score: 6_412_830 - rank * 1000,
+    'score.total': 6_412_830 - rank * 1000,
     accuracy: 0.9842,
     'combo.max': 1234,
     'count.miss': 0,

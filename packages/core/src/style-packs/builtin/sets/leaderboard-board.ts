@@ -3,6 +3,16 @@ import { BOARD_VARS, ORDER_PARAM, rowsParam } from '../leaderboard-shared.ts';
 import { PP_GLIDE } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
+/**
+ * A row's total score in millions, whatever the board is sorted by (`—` when the row has none).
+ * Reads `item.score.total`, so the packs that use it are of format version 2.
+ */
+export const TOTAL_SCORE =
+  "{item.score.total == null ? '—' : fixed(item.score.total / 1000000, 1) + 'M'}";
+
+/** The format version of the packs that read `item.score.total`. */
+export const TOTAL_SCORE_FORMAT_VERSION = 2;
+
 /** The options of a set's leaderboard: the rows, the order, the pictures when it has any, the footer. */
 export function boardParams(pictures: boolean): StyleParam[] {
   return [

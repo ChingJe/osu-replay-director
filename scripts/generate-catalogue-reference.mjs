@@ -22,6 +22,9 @@ const REFERENCE =
 const catalogue = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue.ts')).href
 );
+const { STYLE_PACK_FORMAT_VERSION } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
+);
 const functions = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-functions.ts')).href
 );
@@ -124,6 +127,26 @@ function valuesSection() {
   ].join('\n');
 }
 
+/** What each format version added to what a pack may read, after the first. */
+function versionsSection() {
+  const added = new Map();
+  for (const list of Object.keys(catalogue.LIST_FIELD_SINCE)) {
+    for (const [field, since] of Object.entries(catalogue.LIST_FIELD_SINCE[list])) {
+      added.set(since, [...(added.get(since) ?? []), `\`item.${field}\` of \`${list}\``]);
+    }
+  }
+  return [
+    '## Format versions',
+    '',
+    `\`formatVersion\` in \`style.json\` says which version of this format the pack is written for, from 1 to ${STYLE_PACK_FORMAT_VERSION}. A pack of an older version is read and drawn as it always was; a pack that reads something added by a later version than its own is refused.`,
+    '',
+    '- Version 1: everything in this reference that no version below adds.',
+    ...[...added.keys()]
+      .sort((a, b) => a - b)
+      .map((since) => `- Version ${since} adds ${added.get(since).join(', ')}.`),
+  ].join('\n');
+}
+
 function listsSection() {
   const parts = [
     '## List fields',
@@ -142,7 +165,9 @@ function listsSection() {
           code(field),
           code(fields[field].type),
           unitOf(fields[field]),
-          fields[field].description,
+          fields[field].since === undefined
+            ? fields[field].description
+            : `${fields[field].description} Needs \`formatVersion\` ${fields[field].since}.`,
         ]),
       ),
     );
@@ -309,6 +334,8 @@ function catalogueReference() {
     '`easing`; no data (`null`) is a value of every type. `needs` name what the application loads',
     'for a pack that reads the value: `performance` (the pp calculation), `online` (the osu! API),',
     '`keys` (the key presses) and `hits` (the judgements as they happen).',
+    '',
+    versionsSection(),
     '',
     valuesSection(),
     '',

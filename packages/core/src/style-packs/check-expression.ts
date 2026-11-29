@@ -80,6 +80,8 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
     const field = scope.repeat.item?.[name.slice('item.'.length)];
     if (field === undefined)
       throw new ExpressionError(`reads "${name}", which the repeated list does not have`);
+    const since = scope.repeat.since?.[name.slice('item.'.length)];
+    if (since !== undefined) usage.since.set(name, since);
     return field;
   }
   if (name.startsWith('event.')) {

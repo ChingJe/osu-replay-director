@@ -1,7 +1,14 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { boardRoot } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { GLIDING_PP, boardParams, boardRows, boardVars } from './leaderboard-board.ts';
+import {
+  GLIDING_PP,
+  TOTAL_SCORE,
+  TOTAL_SCORE_FORMAT_VERSION,
+  boardParams,
+  boardRows,
+  boardVars,
+} from './leaderboard-board.ts';
 import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardLines, SetTokens } from './token-types.ts';
 
@@ -74,7 +81,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         children: [
           small({
             id: 'score',
-            text: "{fixed(item.score / 1000000, 1) + 'M'}",
+            text: TOTAL_SCORE,
             y: lower,
             maxWidth: texts * 0.25,
           }),
@@ -136,6 +143,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
 export function leaderboardLines(tokens: SetTokens, shape: LeaderboardLines): StylePackManifest {
   const { footer } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
+    formatVersion: TOTAL_SCORE_FORMAT_VERSION,
     description: 'Rows of text with the rank, the name, the pp and the accuracy, on nothing.',
     ...boxAndPlace('leaderboard'),
     params: boardParams(false),

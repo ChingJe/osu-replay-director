@@ -9,8 +9,12 @@ import type { StyledType } from '../styles/element-types.ts';
 import type { ImageType } from '../images/image-info.ts';
 
 export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
-/** The newest version of the format this program reads; a newer file is refused. */
-export const STYLE_PACK_FORMAT_VERSION = 1;
+/**
+ * The newest version of the format this program reads; a newer file is refused. Version 2 adds
+ * `item.score.total` to the rows of `leaderboard.rows`; a pack of version 1 reads and draws as it
+ * always did.
+ */
+export const STYLE_PACK_FORMAT_VERSION = 2;
 
 export interface StyleParamBase {
   key: string;
