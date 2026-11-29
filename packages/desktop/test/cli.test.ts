@@ -22,6 +22,7 @@ describe('parseCliArgs', () => {
     expect(parse('--export', '--help')).toEqual({ kind: 'help' });
     expect(CLI_USAGE).toContain('--motion-blur <frames|off>');
     expect(CLI_USAGE).toContain('--layout-preset <file|name>');
+    expect(CLI_USAGE).toContain('or a built-in one');
     expect(CLI_USAGE).toContain('1920x1080');
   });
 

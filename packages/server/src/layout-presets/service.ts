@@ -9,8 +9,11 @@ import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   LAYOUT_PRESET_FILE_EXTENSION,
+  LAYOUT_PRESET_FORMAT,
+  LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_LIMITS,
   SCENE_KINDS,
   checkLayoutPreset,
@@ -20,6 +23,7 @@ import {
   skinByName,
 } from '@ord/core';
 import type {
+  BuiltinLayoutPreset,
   LayoutPreset,
   LayoutPresetAsset,
   LayoutPresetImportPreview,
@@ -74,6 +78,31 @@ function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
   return [...ids]
     .filter((id) => id.startsWith('builtin:') && BUILTIN_STYLES.get(id) === undefined)
     .sort();
+}
+
+/**
+ * A built-in layout preset as a layout preset, so that the command line applies it as the app
+ * does (the same parts, as a saved layout preset's are applied). Built-in ones have no skin,
+ * export settings, files or style packs. The manifest is only a stand-in: it is never saved or
+ * shown.
+ */
+function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPreset {
+  const { tracks, scenes, theme, thumb } = builtin.parts;
+  return {
+    format: LAYOUT_PRESET_FORMAT,
+    version: LAYOUT_PRESET_FORMAT_VERSION,
+    manifest: {
+      name: builtin.name,
+      author: '',
+      createdAt: new Date(0).toISOString(),
+      appVersion: 'builtin',
+      description: builtin.description,
+      baseLayoutPreset: builtin.id,
+    },
+    parts: structuredClone({ tracks, scenes, theme, ...(thumb === undefined ? {} : { thumb }) }),
+    assets: [],
+    stylePacks: [],
+  };
 }
 
 /** Where the file of a style pack read from an archive is kept while the archive is handled. */
@@ -495,7 +524,8 @@ export class LayoutPresetService {
   /**
    * The layout preset the command line's `--layout-preset` names: an `.ordlayout` file (whose files are
    * then added to the library, for the export to draw), or else the name of one of the
-   * library's (the same name in another case when no name matches exactly). NOT_FOUND when
+   * library's or of a built-in one (the user's own first; the same name in another case when no
+   * name matches exactly). NOT_FOUND when
    * there is no such file or no layout preset of that name, BAD_REQUEST when there are several.
    * `accept` sees the layout preset first and may throw to refuse it: then nothing is written.
    */
@@ -531,15 +561,21 @@ export class LayoutPresetService {
         await rm(scratch, { recursive: true, force: true });
       }
     }
-    const layoutPresets = await this.#store.list();
-    const exact = layoutPresets.filter((entry) => entry.layoutPreset.manifest.name === nameOrFile);
+    // The user's own come before the built-in ones of the same name; an exact name before one
+    // that differs in case.
+    const own = (await this.#store.list()).map((entry) => entry.layoutPreset);
+    const builtins = BUILTIN_LAYOUT_PRESETS.map(builtinAsLayoutPreset);
     const folded = nameOrFile.toLowerCase();
-    const matches =
-      exact.length > 0
-        ? exact
-        : layoutPresets.filter(
-            (entry) => entry.layoutPreset.manifest.name.toLowerCase() === folded,
-          );
+    const named = (from: LayoutPreset[], same: (name: string) => boolean) =>
+      from.filter((entry) => same(entry.manifest.name));
+    const exactly = (name: string) => name === nameOrFile;
+    const loosely = (name: string) => name.toLowerCase() === folded;
+    const matches = [
+      named(own, exactly),
+      named(builtins, exactly),
+      named(own, loosely),
+      named(builtins, loosely),
+    ].find((found) => found.length > 0) ?? [];
     if (matches.length === 0) {
       throw new OrdError('NOT_FOUND', `There is no layout preset called "${nameOrFile}".`);
     }
@@ -549,7 +585,7 @@ export class LayoutPresetService {
         `Several layout presets are called "${nameOrFile}"; rename one, or give its .ordlayout file.`,
       );
     }
-    await accept(matches[0]!.layoutPreset);
-    return matches[0]!.layoutPreset;
+    await accept(matches[0]!);
+    return matches[0]!;
   }
 }
