@@ -20,7 +20,7 @@ import {
 } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
-import { dragTo, savedTimeline, savedWhen } from './timeline-parts.ts';
+import { dragTo, savedTimeline, savedWhen, trackPresses } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -77,6 +77,8 @@ beforeAll(async () => {
     () => {},
   );
   const timeline = (await savedProject(page)).project.timeline;
+  // The two drags of the fade-in handle must not count as a double press, which removes the fade.
+  await trackPresses(page);
   from = onFrameGrid(playStart(timeline));
   await page.setViewportSize({ width: 1920, height: 1080 });
   await waitForPreview(page, (now) => now.ready, 120_000);

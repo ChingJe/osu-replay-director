@@ -96,11 +96,12 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
       () => undefined,
       () => {},
     );
-    // Nothing is still on its way: no card waits for its data, and play does not wait for the
-    // loudness, so the run-up below is measured on a preview that has finished its set-up.
+    // Nothing is still on its way: no card waits for its data, the scene data and the views are
+    // made (the preview does that a moment after the studio is shown), and play does not wait
+    // for the loudness, so the run-up below is measured on a preview that has finished its set-up.
     await waitForPreview(
       page,
-      (now) => now.ready && now.exact && !now.waiting && !now.loudnessWait,
+      (now) => now.ready && now.exact && !now.waiting && !now.loudnessWait && now.scenesPrepared,
       120_000,
     );
     const timeline = (await savedProject(page)).project.timeline;

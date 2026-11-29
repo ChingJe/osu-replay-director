@@ -141,6 +141,8 @@ interface OrdPreviewStatus {
   readonly exactProgress: number | null;
   /** Whether play waits for the loudness gain of the sound to be known. */
   readonly loudnessWait: boolean;
+  /** Whether the scene data and the views of the cards are made, or the project has no card to need them. */
+  readonly scenesPrepared: boolean;
   /** The playbacks the preview holds. */
   readonly sessions: number;
   /**

@@ -103,6 +103,11 @@ export class PreviewScreen implements PreviewPicture {
     return this.shown.waiting;
   }
 
+  /** Whether every renderer has the scene data and the views made from it. */
+  get scenesPrepared(): boolean {
+    return this.renderers().every((renderer) => renderer.scenesPrepared);
+  }
+
   /** Whether the WebGL context of a renderer was lost. */
   get lost(): boolean {
     return this.renderers().some((renderer) => renderer.lost);
