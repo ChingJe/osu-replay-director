@@ -168,7 +168,9 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     const { range } = await waitForPlayback(page, (state) => !state.playing);
-    await clickTimeline(page, 2300, range);
+    // Before the play has judged anything: by pp it ranks below the six rivals, so every row is in
+    // view and none is passing another (a row that is under the play's for a moment has no picture).
+    await clickTimeline(page, 400, range);
     const counts = await colourCounts(await boardShot('avatars-leaderboard'), COLOURS);
     // Each rival's picture shows (the board shows them all: six rows and the player's).
     for (const [index, count] of counts.entries()) {

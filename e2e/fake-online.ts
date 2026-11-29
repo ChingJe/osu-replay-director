@@ -63,6 +63,12 @@ export async function fakeOnlineAnswers(
     totals?: readonly number[];
     /** The players of the global leaderboard (name and pp, best first) in place of `LEADERBOARD`. */
     players?: readonly (readonly [string, number])[];
+    /**
+     * The website gives no pp with the scores, as for a beatmap that is not ranked or approved
+     * (loved, qualified). The scores then differ by total score, a million down by a thousand a
+     * place (or `totals`).
+     */
+    withoutPp?: boolean;
   } = {},
 ): Promise<void> {
   const players = options.players ?? LEADERBOARD;
@@ -71,7 +77,17 @@ export async function fakeOnlineAnswers(
   await launchedApp.app.evaluate(
     (
       { ipcMain },
-      { leaderboard, perObject, avatars, playerId, boards, failing, realPerformance, totals },
+      {
+        leaderboard,
+        perObject,
+        avatars,
+        playerId,
+        boards,
+        failing,
+        realPerformance,
+        totals,
+        withoutPp,
+      },
     ) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
@@ -233,7 +249,7 @@ export async function fakeOnlineAnswers(
                 maxCombo: 8,
                 accuracy: 0.98,
                 rank: 'S',
-                pp,
+                pp: withoutPp ? null : pp,
                 totalScore: totals?.[index] ?? 1_000_000 - index * 1000,
                 // A score set on stable too, so that a stable play is ranked against it.
                 legacyTotalScore: totals?.[index] ?? 1_000_000 - index * 1000,
@@ -289,6 +305,7 @@ export async function fakeOnlineAnswers(
       failing: [...(options.failing ?? [])],
       realPerformance: options.realPerformance ?? false,
       totals: options.totals ?? null,
+      withoutPp: options.withoutPp ?? false,
     },
   );
 }
