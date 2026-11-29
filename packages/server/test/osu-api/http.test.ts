@@ -163,7 +163,7 @@ describe('a stalled answer', () => {
   it('fails a picture’s download in time and frees its slot for the others', async () => {
     fakeTimers();
     const website = new FakeWebsite();
-    const stalled = Array.from({ length: 4 }, (_, index) => `https://a.ppy.sh/${index}.png`);
+    const stalled = Array.from({ length: 8 }, (_, index) => `https://a.ppy.sh/${index}.png`);
     for (const url of stalled) website.on(`GET ${url}`, { stream: stalledBody().stream });
     const fine = 'https://a.ppy.sh/fine.png';
     website.on(`GET ${fine}`, { bytes: solidPng(2, 2, [1, 2, 3, 255]) });
@@ -172,16 +172,16 @@ describe('a stalled answer', () => {
       cache: new ApiCache({ folder: root }),
       fetch: website.fetch,
     });
-    // Four stalled downloads take every slot; the fifth, asked after them, waits for one.
+    // Eight stalled downloads take every slot; the ninth, asked after them, waits for one.
     const first = settle(store.download(stalled));
-    await untilTurns(() => website.sent.length === 4);
+    await untilTurns(() => website.sent.length === 8);
     const second = settle(store.download([fine]));
     for (let turn = 0; turn < 50; turn++) await new Promise((resolve) => setImmediate(resolve));
     // In any order: the checks of the kept pictures before each download finish in any order.
     expect(website.sent.map((sent) => sent.url.href).sort()).toEqual([...stalled].sort());
     await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1);
     vi.useRealTimers();
-    expect((await first).value).toEqual([null, null, null, null]);
+    expect((await first).value).toEqual(stalled.map(() => null));
     expect((await second).value).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/)]);
     // Not held as under way: asked again, it is downloaded again.
     website.on(`GET ${stalled[0]}`, { bytes: solidPng(2, 2, [9, 9, 9, 255]) });
