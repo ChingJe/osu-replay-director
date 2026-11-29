@@ -246,11 +246,11 @@ describe('PictureStore', () => {
     expect(pictureRequests()).toEqual([ADDRESS, ADDRESS]);
   });
 
-  it('downloads four at a time, each address once however often asked', async () => {
+  it('downloads eight at a time, each address once however often asked', async () => {
     let running = 0;
     let most = 0;
     const releases: (() => void)[] = [];
-    const addresses = Array.from({ length: 10 }, (_, index) => `https://a.ppy.sh/${index}.png`);
+    const addresses = Array.from({ length: 20 }, (_, index) => `https://a.ppy.sh/${index}.png`);
     for (const address of addresses) {
       website.on(`GET ${address}`, async () => {
         running++;
@@ -268,16 +268,16 @@ describe('PictureStore', () => {
       await nextTurn();
       const all = pictureRequests().length === addresses.length;
       if (all && running === 0) break;
-      if (running === 4 || all) for (const release of releases.splice(0)) release();
+      if (running === 8 || all) for (const release of releases.splice(0)) release();
     }
     expect(await first).toEqual(addresses.map(() => SHA256));
     expect(await second).toEqual([SHA256, SHA256, SHA256]);
-    expect(most).toBe(4);
+    expect(most).toBe(8);
     expect(pictureRequests()).toHaveLength(addresses.length);
   });
 
-  it('never runs more than four downloads, whenever a newcomer comes', async () => {
-    // Two downloads end at once while two wait, and a newcomer comes `hops` turns later: it
+  it('never runs more than eight downloads, whenever a newcomer comes', async () => {
+    // Two downloads end at once while others wait, and a newcomer comes `hops` turns later: it
     // must not take a slot the ended ones hand to those waiting.
     for (let hops = 0; hops < 12; hops++) {
       const turns = store() as unknown as { inTurn<T>(work: () => Promise<T>): Promise<T> };
@@ -291,9 +291,9 @@ describe('PictureStore', () => {
           await new Promise<void>((resolve) => gates.push(resolve));
           running--;
         });
-      const all = Array.from({ length: 6 }, work);
+      const all = Array.from({ length: 12 }, work);
       await nextTurn();
-      expect(running).toBe(4);
+      expect(running).toBe(8);
       const [first, second] = gates.splice(0, 2);
       first!();
       second!();
@@ -304,17 +304,17 @@ describe('PictureStore', () => {
         for (const release of gates.splice(0)) release();
       }
       await Promise.all(all);
-      expect(most, `newcomer after ${hops} turns`).toBe(4);
+      expect(most, `newcomer after ${hops} turns`).toBe(8);
     }
   });
 
   it('gives up the downloads of a request once the host cannot be reached', async () => {
-    const addresses = Array.from({ length: 12 }, (_, index) => `https://a.ppy.sh/${index}.png`);
+    const addresses = Array.from({ length: 20 }, (_, index) => `https://a.ppy.sh/${index}.png`);
     website.offline = new TypeError('fetch failed');
     expect(await store().download(addresses)).toEqual(addresses.map(() => null));
-    // At most the four under way when the first failed; none of the others was tried.
+    // At most the eight under way when the first failed; none of the others was tried.
     expect(pictureRequests().length).toBeGreaterThanOrEqual(1);
-    expect(pictureRequests().length).toBeLessThanOrEqual(4);
+    expect(pictureRequests().length).toBeLessThanOrEqual(8);
     website.offline = null;
     website.on(`GET ${addresses[0]}`, picture());
     expect(await store().download([addresses[0]!])).toEqual([SHA256]);

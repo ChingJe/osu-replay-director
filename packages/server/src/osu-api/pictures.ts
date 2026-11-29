@@ -58,13 +58,17 @@ function pictureLimits(url: string, timeoutMs: number): AnswerLimits {
   };
 }
 
-/** Downloads under way at once, all requests together. */
-const CONCURRENT_DOWNLOADS = 4;
+/**
+ * Downloads under way at once, all requests together. A leaderboard can ask for 101 pictures and
+ * the image host is no API (its answers cost no request of the limit), so eight run at once: a
+ * reloaded leaderboard has its pictures in about half the time of four.
+ */
+const CONCURRENT_DOWNLOADS = 8;
 
 /**
  * Downloads started per minute, all requests together. The pictures come from the website's
- * image host, not the API, so this is no API limit: the leaderboard shows only once its ~51
- * avatars are there, and a user changing its filter a few times in a minute must not wait for a
+ * image host, not the API, so this is no API limit: a leaderboard asks for up to 101
+ * avatars, and a user changing its filter a few times in a minute must not wait for a
  * window to move. The number only stops a runaway storm of requests (a loop, a page asking for
  * thousands of addresses); over it, downloads wait for the window.
  */
