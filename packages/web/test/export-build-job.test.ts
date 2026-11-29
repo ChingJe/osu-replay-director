@@ -363,6 +363,19 @@ describe('buildExportJob', () => {
       buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).online,
     ).toEqual(EMPTY_ONLINE);
   });
+
+  it('keeps every player’s picture when the leaderboard is in a style that draws them', () => {
+    const online = sampleOnline();
+    for (const style of ['arc', 'block']) {
+      const drawn = project();
+      const board = elementClipsOf(drawn.timeline).find((clip) => clip.type === 'leaderboard')!;
+      board.styleId = `builtin:leaderboard.${style}`;
+      board.options = {};
+      const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: drawn, online });
+      expect(job.online!.avatars, style).toEqual(online.avatars);
+      expect(checkExportJob(job), style).toBeNull();
+    }
+  });
 });
 
 describe('a project’s look', () => {

@@ -5,24 +5,17 @@
  * no picture it does not need (and a cleared cache cannot fail a video that draws none).
  */
 
+import { packPictureReads } from '@ord/core';
 import type { AvatarRef, ExportOnline } from '@ord/core';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
+import { packSourceOf } from '../render/pack/installed-packs.ts';
+import type { PackSource } from '../render/pack/pack-resources.ts';
 import { loadScenePictures } from '../playback/online-pictures.ts';
 import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
 import type { Ask, LeaderboardQuery, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
 import type { ScenePlay } from '../scenes/build-scene-data.ts';
 import { sceneOnline } from '../scenes/scene-online.ts';
-
-/**
- * The styles that draw the player's picture (the player info, the map info bar); a leaderboard
- * in the style with avatars (its `avatar` option on) draws every player's.
- */
-const PLAYER_PICTURE_STYLES: ReadonlySet<string> = new Set([
-  'builtin:playerInfo.classic',
-  'builtin:mapInfo.broadcast',
-]);
-const BOARD_PICTURE_STYLE = 'builtin:leaderboard.avatar';
 
 /**
  * Whether the time line shows scenes (the cards and the results, which show the player's picture
@@ -47,21 +40,37 @@ function drawnClips(timeline: Readonly<EditTimeline>): ElementClip[] {
   );
 }
 
-/** The pictures of `online` that a video of `timeline` draws, each once. */
+/**
+ * Whether the element `clip` draws the pictures its style reads: not when the style has a
+ * picture option (`avatar`, `avatars`) and it is off.
+ */
+function showsPictures(clip: Readonly<ElementClip>): boolean {
+  return clip.options.avatar !== false && clip.options.avatars !== false;
+}
+
+/**
+ * The pictures of `online` that a video of `timeline` draws, each once: the player's when an
+ * element whose style reads it (the application's or an installed pack's) or a scene is drawn,
+ * and every player's of the leaderboard when a leaderboard whose style reads the pictures of its
+ * rows is drawn. `packOf` finds the pack behind a style id.
+ */
 export function drawnAvatars(
   online: Pick<ExportOnline, 'leaderboard' | 'player' | 'avatars'>,
   timeline: Readonly<EditTimeline>,
+  packOf: (styleId: string) => PackSource | undefined = packSourceOf,
 ): AvatarRef[] {
-  const shown = drawnClips(timeline);
-  const board = shown.some(
-    (clip) => clip.styleId === BOARD_PICTURE_STYLE && clip.options.avatar === true,
-  );
-  const player =
-    board ||
-    shown.some((clip) => PLAYER_PICTURE_STYLES.has(clip.styleId)) ||
-    timelineNeedsScenes(timeline);
+  let board = false;
+  let player = timelineNeedsScenes(timeline);
+  for (const clip of drawnClips(timeline)) {
+    const pack = packOf(clip.styleId);
+    if (pack === undefined || !showsPictures(clip)) continue;
+    const reads = packPictureReads(pack.manifest);
+    if (reads.player) player = true;
+    if (reads.rows && clip.type === 'leaderboard') board = true;
+  }
   const wanted = new Set<number>();
-  if (player && online.player !== null) wanted.add(online.player.userId);
+  // The live row of a board is the player's.
+  if ((player || board) && online.player !== null) wanted.add(online.player.userId);
   if (board) for (const score of online.leaderboard ?? []) wanted.add(score.user.userId);
   return online.avatars
     .filter((avatar) => wanted.has(avatar.userId))
