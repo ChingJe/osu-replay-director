@@ -1,7 +1,8 @@
-// End-to-end check of the leaderboards of the four sets (Arc, Block, Hairline, Arcade) following
-// the play, with the osu! API answered by made-up data (see fake-online.ts): a hundred players
+// End-to-end check of the leaderboards of the built-in styles that follow the play (the four sets,
+// Arc, Block, Hairline and Arcade, and the studio's Classic, Avatar + grade, Compact rows and
+// Showcase cards), with the osu! API answered by made-up data (see fake-online.ts): a hundred players
 // whom the play of Auto passes, ranked by pp, so that its place is unknown at first, becomes known
-// as it climbs past the last of them, and ends near the top. For each set, the preview draws the
+// as it climbs past the last of them, and ends near the top. For each style, the preview draws the
 // list at its place in the middle of a swap too and the same at a time however it was reached; an
 // export draws what the preview does, frame by frame, including one that starts in the middle of a
 // swap; and the options (the list, the player's position, the scroll time) change what is drawn.
@@ -34,8 +35,18 @@ let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
 
-const SETS = ['arc', 'block', 'hairline', 'arcade'] as const;
-type SetName = (typeof SETS)[number];
+/** The styles that follow the play, by the name of their id (`builtin:leaderboard.<name>`). */
+const STYLES = [
+  'arc',
+  'block',
+  'hairline',
+  'arcade',
+  'classic',
+  'avatar',
+  'compact',
+  'card',
+] as const;
+type StyleName = (typeof STYLES)[number];
 
 /** A hundred made-up players, best first: from 1500 pp down by 10 pp a place (the play passes two a swing). */
 const PLAYERS = Array.from(
@@ -43,13 +54,30 @@ const PLAYERS = Array.from(
   (_, index) => [`Fake Rival ${String(index + 1).padStart(3, '0')}`, 1500 - index * 10] as const,
 );
 
-/** The box of the leaderboard of a set, in the frame (see the sets' `geometry.ts`). */
-const BOX = { x: 16, y: 304, width: 348, height: 400 };
+/** Where the leaderboard of each style is put in the frame, and how large (its own size, see the sets' `geometry.ts`). */
+const BOXES: Record<StyleName, { x: number; y: number; width: number; height: number }> = {
+  arc: { x: 16, y: 304, width: 348, height: 400 },
+  block: { x: 16, y: 304, width: 348, height: 400 },
+  hairline: { x: 16, y: 304, width: 348, height: 400 },
+  arcade: { x: 16, y: 304, width: 348, height: 400 },
+  classic: { x: 16, y: 304, width: 280, height: 216 },
+  compact: { x: 16, y: 304, width: 300, height: 230 },
+  avatar: { x: 16, y: 304, width: 340, height: 440 },
+  card: { x: 16, y: 304, width: 420, height: 420 },
+};
 
-/** The leaderboard clips of `project` in the style of `set`, with these values of its options over the defaults. */
-function setBoard(project: SavedProjectData, set: SetName, options: Record<string, unknown>): void {
-  const styleId = `builtin:leaderboard.${set}`;
+/** The box of the leaderboard being looked at (set by `openWith`). */
+let BOX = BOXES.arc;
+
+/** The leaderboard clips of `project` in the style of `style`, with these values of its options over the defaults. */
+function setBoard(
+  project: SavedProjectData,
+  name: StyleName,
+  options: Record<string, unknown>,
+): void {
+  const styleId = `builtin:leaderboard.${name}`;
   const style = BUILTIN_STYLES.get(styleId)!;
+  BOX = BOXES[name];
   for (const clip of elementClipsOf(project.timeline) as ElementClip[]) {
     if (clip.type !== 'leaderboard') {
       // Only the leaderboard is looked at: the rest of the layout would be in its way.
@@ -63,9 +91,9 @@ function setBoard(project: SavedProjectData, set: SetName, options: Record<strin
   }
 }
 
-/** Opens the studio with the leaderboard of `set` as `options` say, the marks In at `from` and Out after `span`. */
+/** Opens the studio with the leaderboard of `style` as `options` say, the marks In at `from` and Out after `span`. */
 async function openWith(
-  set: SetName,
+  style: StyleName,
   options: Record<string, unknown>,
   from?: number,
   span = 0,
@@ -75,7 +103,7 @@ async function openWith(
     false,
     () => undefined,
     (project) => {
-      setBoard(project, set, options);
+      setBoard(project, style, options);
       if (from !== undefined) project.inOut = { in: from, out: from + span };
     },
   );
@@ -146,9 +174,9 @@ const MOMENTS = {
   top: [36_300, 36_800, 37_300, 37_700, 38_100, 38_500, 39_000, 39_600],
 };
 
-describe.each(SETS)('the leaderboard of the %s set following the play', (set) => {
+describe.each(STYLES)('the %s leaderboard following the play', (style) => {
   it('draws the list below the last known score with a break and no rank, then at its place', async () => {
-    await openWith(set, {});
+    await openWith(style, {});
     const frames = new Map<number, Buffer>();
     const all = [
       MOMENTS.unknown,
@@ -161,7 +189,7 @@ describe.each(SETS)('the leaderboard of the %s set following the play', (set) =>
       const at = await moment(after);
       frames.set(after, await previewPixels(page, at));
     }
-    for (const [after, pixels] of frames) await writePicture(`${set}-${after}`, pixels);
+    for (const [after, pixels] of frames) await writePicture(`${style}-${after}`, pixels);
     // Every picture shows the board; the ones in the middle of a swap differ from those before and after.
     const digests = [...frames.values()].map(digestOf);
     // (A few moments are at rest, and look as the one before.)
@@ -177,12 +205,12 @@ describe.each(SETS)('the leaderboard of the %s set following the play', (set) =>
   }, 900_000);
 
   it('draws the first rows as before when the list is asked to stay at the top', async () => {
-    await openWith(set, { listMode: 'top' });
+    await openWith(style, { listMode: 'top' });
     const at = await moment(MOMENTS.rest);
     const pixels = await previewPixels(page, at);
-    await writePicture(`${set}-top-mode-${MOMENTS.rest}`, pixels);
+    await writePicture(`${style}-top-mode-${MOMENTS.rest}`, pixels);
     const following = digestOf(pixels);
-    await openWith(set, {});
+    await openWith(style, {});
     expect(digestOf(await previewPixels(page, at))).not.toBe(following);
   }, 900_000);
 
@@ -190,22 +218,22 @@ describe.each(SETS)('the leaderboard of the %s set following the play', (set) =>
     const at = await moment(MOMENTS.rest);
     const digests: string[] = [];
     for (const options of [{ anchor: 'bottom' }, { anchor: 'second' }, { anchor: 'middle' }]) {
-      await openWith(set, options);
+      await openWith(style, options);
       const pixels = await previewPixels(page, at);
-      await writePicture(`${set}-${String(options.anchor)}-${MOMENTS.rest}`, pixels);
+      await writePicture(`${style}-${String(options.anchor)}-${MOMENTS.rest}`, pixels);
       digests.push(digestOf(pixels));
     }
     expect(new Set(digests).size).toBe(3);
     // In the middle of a swap a longer scroll time has gone less far.
     const swap = await moment(MOMENTS.resume[2]!);
-    await openWith(set, { scrollTime: 300 });
+    await openWith(style, { scrollTime: 300 });
     const quick = digestOf(await previewPixels(page, swap));
-    await openWith(set, { scrollTime: 1000 });
+    await openWith(style, { scrollTime: 1000 });
     expect(digestOf(await previewPixels(page, swap))).not.toBe(quick);
   }, 900_000);
 });
 
-describeWithFfmpeg('an export of a leaderboard of a set that follows the play', () => {
+describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
   /** The frames in the middle of the swaps: every 130 ms over `span`, which falls on every phase of one. */
   const scenarios = (span: number) =>
     Array.from({ length: Math.floor(span / 130) }, (_, k) => ({
@@ -213,13 +241,13 @@ describeWithFfmpeg('an export of a leaderboard of a set that follows the play', 
       at: k * 130,
     }));
 
-  it.each(SETS)(
+  it.each(STYLES)(
     'draws what the preview draws, frame by frame, from a moment in the middle of a swap: %s',
-    async (set) => {
+    async (style) => {
       // The play passes places at the first objects after the break: start in the middle of one.
       const from = await moment(MOMENTS.resume[2]!);
       const span = 3900;
-      await openWith(set, { scrollTime: 600 }, from, span);
+      await openWith(style, { scrollTime: 600 }, from, span);
       const { unequal, identical } = await comparePreviewWithExport(page, from, {
         span,
         scenarios: scenarios(span),
@@ -231,12 +259,12 @@ describeWithFfmpeg('an export of a leaderboard of a set that follows the play', 
     900_000,
   );
 
-  it.each(SETS)(
+  it.each(STYLES)(
     'draws the same in the last swaps, where the place is near the top: %s',
-    async (set) => {
+    async (style) => {
       const from = await moment(MOMENTS.top[0]!);
       const span = 3900;
-      await openWith(set, { anchor: 'middle' }, from, span);
+      await openWith(style, { anchor: 'middle' }, from, span);
       const { unequal, identical } = await comparePreviewWithExport(page, from, {
         span,
         scenarios: scenarios(span),
