@@ -2,7 +2,7 @@
  * The API requests a typical play costs (`test-support/online-flow.ts`): the client asked the
  * flow's questions as the play's parts ask them (the widgets and the scenes at once, then an
  * export and a thumbnail) sends a token request and one request for each question, and the
- * profile pictures of the player and the 50 players of the leaderboard come from the image host
+ * profile pictures of the player and the 100 players of the leaderboard come from the image host
  * without a single API request, nor counting towards the API's limit.
  */
 import path from 'node:path';
@@ -90,7 +90,7 @@ describe('the API requests of a typical play', () => {
     const toApi = website.sent.filter((sent) => sent.url.host === host);
     expect(toApi).toHaveLength(FLOW_API_REQUESTS);
     expect(limiter.sentLastMinute()).toBe(FLOW_API_REQUESTS);
-    expect(website.sent.filter((sent) => sent.url.host === 'a.ppy.sh')).toHaveLength(51);
+    expect(website.sent.filter((sent) => sent.url.host === 'a.ppy.sh')).toHaveLength(101);
     expect(website.apiRequests()).toContain(`GET /beatmaps/lookup?checksum=${FLOW_MD5}`);
   });
 });

@@ -95,6 +95,7 @@ export async function jobOnline(
       : sceneOnline({
           player: parts.player,
           leaderboard: parts.leaderboard,
+          leaderboardLimits: parts.leaderboardLimits,
           topPlays,
           beatmap: parts.beatmap,
           pp: play.pp,

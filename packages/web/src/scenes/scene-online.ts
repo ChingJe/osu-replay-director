@@ -10,7 +10,7 @@
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
-import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
+import { TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuScore, OsuUser, RulesClient, SceneData } from '@ord/core';
 /** The weight of each further best score. */
 const WEIGHT = 0.95;
@@ -26,6 +26,12 @@ export interface SceneOnlineInput {
   player: OsuUser | null;
   /** The beatmap's leaderboard, best first; null without the API or when it has none. */
   leaderboard: readonly OsuScore[] | null;
+  /**
+   * The lowest score of every request behind `leaderboard` that came back full (see
+   * `LeaderboardSource.limits`): empty when the whole leaderboard was listed. What a job kept is
+   * read as it was asked, whatever number of scores the application asks for now.
+   */
+  leaderboardLimits: readonly OsuScore[];
   /** The player's best scores, best first; null when not known (an empty list: none). */
   topPlays: readonly OsuScore[] | null;
   /** The website's beatmap (its id and rank status); null when not known. */
@@ -75,11 +81,11 @@ function placeOnLeaderboard(input: SceneOnlineInput): {
   if (others.length > 0 && ranked.length === 0) return none;
   const pp = input.pp;
   const rank = 1 + ranked.filter((score) => (score.pp ?? 0) >= pp).length;
-  // Below every score of a full leaderboard (the player's own included), the play may be below
-  // scores the website did not list: its place is not known.
+  // Below every score of a leaderboard that came back full (the player's own included), the play
+  // may be below scores the website did not list: its place is not known.
   const board = input.leaderboard;
   const amongAll = 1 + board.filter((score) => score.pp !== null && score.pp >= pp).length;
-  if (board.length >= LEADERBOARD_SIZE && amongAll > board.length) return none;
+  if (input.leaderboardLimits.length > 0 && amongAll > board.length) return none;
   const best = [...ranked].sort((a, b) => (b.pp ?? 0) - (a.pp ?? 0))[0] ?? null;
   return { rank, previousFirst: rank === 1 ? best : null };
 }

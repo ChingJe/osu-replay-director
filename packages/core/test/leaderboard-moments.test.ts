@@ -100,7 +100,7 @@ const RECORD = {
 describe('the moments the live row changes its place', () => {
   it('are never more than the limit, however often the place changes', () => {
     // The pp swings above and below a score at every point.
-    const points = Array.from({ length: 5000 }, (_, i) => ({
+    const points = Array.from({ length: STYLE_PACK_LIMITS.historyStates + 10 }, (_, i) => ({
       time: i,
       starRating: 1,
       pp: i % 2 === 0 ? 10 : 200,

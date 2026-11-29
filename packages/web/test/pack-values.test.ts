@@ -344,7 +344,7 @@ describe('the values a style pack reads of a frame', () => {
       widgets: { leaderboard: { rows: long, liveRank: 1 } } as unknown as WidgetFrame,
       widgetSources: { clockRate: 1 } as unknown as WidgetSources,
     }).get('leaderboard.rows') as unknown[];
-    expect(capped).toHaveLength(100);
+    expect(capped).toHaveLength(101);
   });
 
   it('gives no value, false or 0 for what is not there to read', () => {

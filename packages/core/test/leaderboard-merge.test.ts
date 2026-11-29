@@ -152,11 +152,16 @@ describe('mergeLeaderboards', () => {
     expect(rankingOrder([score({ user: 1 })], 'score')).toBe('score');
   });
 
-  it('keeps the first fifty of the merged players', () => {
-    const board = Array.from({ length: 80 }, (_, index) =>
+  it('keeps the first hundred of the merged players', () => {
+    const board = Array.from({ length: LEADERBOARD_SIZE + 30 }, (_, index) =>
       score({ user: index + 1, total: 1_000_000 - index }),
     );
-    const merged = mergeLeaderboards([board.slice(0, 40), board.slice(30)], 'score', 'lazer', ALL);
+    const merged = mergeLeaderboards(
+      [board.slice(0, LEADERBOARD_SIZE - 10), board.slice(LEADERBOARD_SIZE - 20)],
+      'score',
+      'lazer',
+      ALL,
+    );
     expect(merged.scores).toHaveLength(LEADERBOARD_SIZE);
     expect(users(merged)).toEqual(Array.from({ length: LEADERBOARD_SIZE }, (_, i) => i + 1));
   });
@@ -244,7 +249,7 @@ describe('mergeLeaderboards: where more scores may exist', () => {
     expect(merged.limits.map((entry) => entry.scoreId)).not.toContain(5000);
   });
 
-  it('also names the last kept score when the merged list was cut to fifty', () => {
+  it('also names the last kept score when the merged list was cut to the size of a leaderboard', () => {
     const a = full(1, (i) => 900_000 - i);
     const b = full(1000, (i) => 899_999 - i);
     const merged = mergeLeaderboards([a, b], 'score', 'lazer', ALL);

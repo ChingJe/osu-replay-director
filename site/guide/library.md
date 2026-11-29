@@ -77,7 +77,7 @@ Every object of an Auto play is a 300, and the same settings always give the sam
 
 ### Online leaderboard
 
-The tab shows the top 50 scores of the selected difficulty. The button on each row downloads that
+The tab shows the top 100 scores of the selected difficulty. The button on each row downloads that
 score's replay into the library, and once it is there, plays it. A leaderboard the app already holds
 shows at once; otherwise **Load leaderboard** asks the website. This uses part of the 30 requests a
 minute the app allows itself.

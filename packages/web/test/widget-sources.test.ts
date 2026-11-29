@@ -191,7 +191,7 @@ describe('loadWidgetSources', () => {
     const play = request('pp.play') as { snapshots: { objects: number }[] };
     expect(play.snapshots.map((snapshot) => snapshot.objects)).toEqual([1, 2]);
     expect(request('osuApi.beatmap')).toEqual({ md5: MD5 });
-    expect(request('osuApi.leaderboard')).toEqual({ beatmapId: 42, mods: [], limit: 50 });
+    expect(request('osuApi.leaderboard')).toEqual({ beatmapId: 42, mods: [], limit: 100 });
     expect(request('osuApi.user')).toEqual({ username: 'Someone' });
   });
 
