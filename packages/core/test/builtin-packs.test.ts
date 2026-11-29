@@ -112,6 +112,42 @@ describe('the built-in style packs', () => {
         { value: 'score', label: 'Score' },
       ],
     };
+    // What a leaderboard that follows the play has after how it is sorted.
+    const following = [
+      {
+        key: 'listMode',
+        kind: 'enum',
+        label: 'List',
+        default: 'follow',
+        choices: [
+          { value: 'follow', label: 'Follow player' },
+          { value: 'top', label: 'Fixed top' },
+        ],
+      },
+      {
+        key: 'anchor',
+        kind: 'enum',
+        label: 'Player position',
+        default: 'bottom',
+        choices: [
+          { value: 'bottom', label: 'Bottom' },
+          { value: 'second', label: '2nd from bottom' },
+          { value: 'middle', label: 'Middle' },
+        ],
+        enabledIf: "var(--listMode) == 'follow'",
+      },
+      {
+        key: 'scrollTime',
+        kind: 'number',
+        label: 'Scroll time',
+        default: 300,
+        min: 0,
+        max: 1000,
+        step: 50,
+        unit: 'ms',
+        enabledIf: "var(--listMode) == 'follow'",
+      },
+    ];
     const expected = {
       'builtin:score.classic': { name: 'Classic', needs: [], options: [] },
       'builtin:score.small': { name: 'Small text', needs: [], options: [size(30)] },
@@ -223,7 +259,7 @@ describe('the built-in style packs', () => {
       'builtin:leaderboard.classic': {
         name: 'Classic',
         needs: ['performance', 'online'],
-        options: [rowsOption(5, 10, 'Rows'), sortBy],
+        options: [rowsOption(5, 10, 'Rows'), sortBy, ...following],
       },
       'builtin:leaderboard.compact': {
         name: 'Compact rows',
@@ -231,6 +267,7 @@ describe('the built-in style packs', () => {
         options: [
           rowsOption(7, 10, 'Rows'),
           sortBy,
+          ...following,
           { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
         ],
       },
@@ -240,6 +277,7 @@ describe('the built-in style packs', () => {
         options: [
           rowsOption(7, 10, 'Rows'),
           sortBy,
+          ...following,
           { key: 'avatar', kind: 'boolean', label: 'Avatars', default: true },
           { key: 'stats', kind: 'boolean', label: 'Score and combo line', default: true },
           { key: 'footer', kind: 'boolean', label: 'Sort order footer', default: true },
@@ -251,6 +289,7 @@ describe('the built-in style packs', () => {
         options: [
           rowsOption(6, 8, 'Cards'),
           sortBy,
+          ...following,
           {
             key: 'stagger',
             kind: 'number',

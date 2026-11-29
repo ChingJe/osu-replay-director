@@ -111,6 +111,9 @@ describe('the sample jobs', () => {
     expect(options.leaderboard).toEqual({
       rows: 5,
       order: 'score',
+      listMode: 'follow',
+      anchor: 'bottom',
+      scrollTime: 300,
       modsMode: 'global',
       modsCombos: '',
       modsHd: true,

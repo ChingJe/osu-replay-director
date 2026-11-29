@@ -7,39 +7,20 @@
 import { describe, expect, it } from 'vitest';
 import { leaderboardSet } from '../src/style-packs/builtin/sets/leaderboard.ts';
 import type { GroupFrame, RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
-import { find, setDrawing, state } from './set-pack-draw.ts';
-import { CHECKED_SETS, longBoard } from './set-pack-states.ts';
+import {
+  START,
+  TIME,
+  find,
+  following,
+  setDrawing,
+  state,
+  windowNames as names,
+  windowRows,
+} from './set-pack-draw.ts';
+import { CHECKED_SETS } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
-
-const START = Number.NEGATIVE_INFINITY;
-/** The time of the standard states: the swaps of the places below are timed from it. */
-const TIME = 10_000;
-
-/** A leaderboard that follows: `count` scores, the play after `place`, `params` over the defaults. */
-function following(
-  count: number,
-  place: number,
-  more: Partial<PackState> = {},
-  known = true,
-): PackState {
-  return state('normal', {
-    values: { 'leaderboard.rows': longBoard(count, place, known) },
-    places: [[START, place, known]],
-    ...more,
-    params: { listMode: 'follow', ...more.params },
-  });
-}
-
-/** The groups of the rows of a window, from the top down: their slots (in rows of `height`) and opacities. */
-function windowRows(nodes: readonly FrameNode[]): GroupFrame[] {
-  return (find<GroupFrame>(nodes, 'rows-follow')?.children ?? []) as GroupFrame[];
-}
-
-const names = (rows: readonly GroupFrame[]): string[] =>
-  rows.map((row) => (find<TextFrame>(row.children, 'name-follow')?.text ?? '').toLowerCase());
 
 describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
   'the leaderboard of the %s set',

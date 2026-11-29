@@ -73,6 +73,10 @@ function drawn(
     footer: true,
     stagger: 18,
     fill: colourOfHex('#232328')!,
+    // The tests of the rows look at the first rows of the list; the window has its own below.
+    listMode: 'top',
+    anchor: 'bottom',
+    scrollTime: 300,
     ...(options as Record<string, Value>),
   };
   const nodes = frameOf(manifestOf(id), {

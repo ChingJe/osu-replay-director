@@ -1,18 +1,25 @@
 /**
- * What the leaderboards of the sets add to follow the play (`follow` of a style pack): the three
+ * What a built-in leaderboard adds to follow the play (`follow` of a style pack): the three
  * options, the window that holds the rows that are in view, the three dots that stand for the
  * scores between the last one the website gave and a player whose place is not known, and how
  * the rows fade at the top of the list. The window and the fixed top rows are two lists in one
  * pack, one of them visible: the fixed list is what the pack drew before it could follow.
  */
 
-import type { StyleNode, StyleParam, StylePackManifest } from '../../types.ts';
+import type { StyleNode, StyleParam, StylePackManifest } from '../types.ts';
+import { FOLLOW_SINCE } from '../follow-names.ts';
+
+/** The format version of the packs that declare `follow`. */
+export const FOLLOW_FORMAT_VERSION = FOLLOW_SINCE;
 
 /** The expression that tells the window shows (the `List` option). */
-export const FOLLOWING = "var(--listMode) == 'follow'";
+const FOLLOWING = "var(--listMode) == 'follow'";
 
 /** The expression that tells the fixed top rows show. */
 export const FIXED_TOP = "var(--listMode) == 'top'";
+
+/** How many rows high the list is: the window's, or the fixed top rows' (a variable `listRows`). */
+export const LIST_ROWS = `${FOLLOWING} ? follow.height : length(var(--shown))`;
 
 /** Whether the rows follow the play or are the first of the list. */
 const LIST_MODE_PARAM: StyleParam = {
@@ -97,34 +104,41 @@ function withIdSuffix(node: StyleNode, suffix: string): StyleNode {
 
 /**
  * The three dots that stand for the scores between the last one the website gave and the player,
- * in a content group like a row's (`content`'s box, which the row's shrink scales): `x` is the
- * middle of the column they stand in (a number or an expression), `colour` an expression. They are at the break's place in
- * the window and fade in with how unknown the player's place is.
+ * in a group the size of a row's content (`width` by `height`) at `left` and `top`, which is
+ * where the break is in the window (`top` reads `follow.gap.slot`). `x` is the middle of the
+ * column they stand in, `colour` an expression; `scale` (an expression) shrinks the group about
+ * its top left corner as the rows it stands for are. The dots fade in with how unknown the
+ * player's place is.
  */
-function breakDots(spec: {
-  readonly left: number;
-  readonly height: number;
+export function breakDots(spec: {
+  readonly left: number | string;
+  readonly top: string;
+  readonly width: number | string;
+  readonly height: number | string;
   readonly x: number | string;
   readonly colour: string;
+  readonly scale?: string;
 }): StyleNode {
   const radius = 1.8;
   const step = 8;
+  const middle = (at: number): number | string =>
+    typeof spec.height === 'number'
+      ? spec.height / 2 + at * step - radius
+      : `(${spec.height}) / 2 + ${at * step - radius}`;
   return {
     type: 'group',
     id: 'break',
     x: spec.left,
-    // The break takes the row's place; its content is at the same offset in it as a row's.
-    y: 'follow.gap.slot * var(--rowHeight) + var(--contentTop)',
-    width: 'var(--contentWidth)',
+    y: spec.top,
+    width: spec.width,
     height: spec.height,
-    scale: 'var(--shrink)',
-    origin: [0, 0],
+    ...(spec.scale === undefined ? {} : { scale: spec.scale, origin: [0, 0] }),
     opacity: 'follow.gap.opacity * 0.75',
     children: [-1, 0, 1].map((at): StyleNode => ({
       type: 'ellipse',
       id: `break-dot-${at + 1}`,
       x: typeof spec.x === 'number' ? spec.x - radius : `(${spec.x}) - ${radius}`,
-      y: spec.height / 2 + at * step - radius,
+      y: middle(at),
       width: 2 * radius,
       height: 2 * radius,
       fill: spec.colour,
@@ -133,23 +147,25 @@ function breakDots(spec: {
 }
 
 /**
- * The window of a pack that follows: a group as high as the rows in view that cuts what leaves
- * it, holding the break and the rows. `rowChildren` is what a row holds, without the ids that
- * the fixed rows have (they get `-follow` after them).
+ * The window of a pack that follows: a group (`window` holds its place and size: the height is
+ * what the rows in view make) that cuts what leaves it, holding the break and the rows. `row` is
+ * where and how big a row's group is (its `y` reads `item.slot`), `rowChildren` what a row holds,
+ * without the ids that the fixed rows have (they get `-follow` after them).
  */
-export function followWindow(
-  rowChildren: readonly StyleNode[],
-  dots: Parameters<typeof breakDots>[0],
-): StyleNode {
+export function followWindow(spec: {
+  readonly window: Readonly<Record<string, number | string>>;
+  readonly row: Readonly<Record<string, number | string>>;
+  readonly rowChildren: readonly StyleNode[];
+  readonly dots: StyleNode;
+}): StyleNode {
   return {
     type: 'group',
     id: 'window',
     visible: FOLLOWING,
-    width: 'box.width',
-    height: 'follow.height * var(--rowHeight)',
+    ...spec.window,
     clip: true,
     children: [
-      breakDots(dots),
+      spec.dots,
       {
         type: 'repeat',
         id: 'rows-follow',
@@ -158,11 +174,9 @@ export function followWindow(
         item: {
           type: 'group',
           id: 'row-follow',
-          y: 'item.slot * var(--rowHeight)',
-          width: 'box.width',
-          height: 'var(--rowHeight)',
+          ...spec.row,
           opacity: WINDOW_ROW_OPACITY,
-          children: rowChildren.map((child) => withIdSuffix(child, '-follow')),
+          children: spec.rowChildren.map((child) => withIdSuffix(child, '-follow')),
         },
       },
     ],
