@@ -213,20 +213,34 @@ export async function loadLeaderboard(
   return { scores: merged.scores, incomplete, limits: merged.limits };
 }
 
+/** What the ranking of a leaderboard depends on besides the scores: the play it is drawn for. */
+export interface RankedPlay {
+  /** The play's client: a stable play is ranked by stable's score. */
+  client: RulesClient;
+  /**
+   * Whether the play's own pp is known (the pp calculation ran and gave it). Without it the play
+   * cannot be placed among scores ranked by pp, so the board is ranked by score.
+   */
+  hasPp: boolean;
+}
+
 /**
- * The leaderboard the widgets draw of `scores`, ranked in `order`; null without scores. Ranking
- * by score needs every score's total; a leaderboard without them is ranked by pp, with a
- * warning. Ranking by pp needs some score to have pp: a leaderboard that has none (a map that is
- * not ranked) is ranked by score.
+ * The leaderboard the widgets draw of `scores`, ranked in `order` for `play`; null without scores.
+ * Ranking by score needs every score's total; a leaderboard without them is ranked by pp, with a
+ * warning. Ranking by pp needs some score to have pp (a leaderboard that has none, a map that is
+ * not ranked, is ranked by score) and the play's own pp to be known (see {@link rankingOrder}).
+ * The order is decided here once, from what the sources are made of, so that a preview and an
+ * export of the same play rank the same.
  */
 export function leaderboardSource(
   scores: readonly OsuScore[] | null,
   order: LeaderboardOrder,
+  play: RankedPlay,
   filter = '',
   limits: readonly OsuScore[] = [],
 ): LeaderboardSource | null {
   if (scores === null) return null;
-  const ranked = rankingOrder(scores, order);
+  const ranked = rankingOrder(scores, order, play.client, play.hasPp);
   // Without pp (a map that is not ranked) the board is by score, which is not a surprise.
   if (ranked !== order && ranked === 'pp')
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');

@@ -12,7 +12,7 @@ import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetElementClip, LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
 import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
-import { resolveStoredOptions } from '../src/edit/stored-options.ts';
+import { leaderboardOrderOf, resolveStoredOptions } from '../src/edit/stored-options.ts';
 import { parseExportJob } from '../src/export/parse-job.ts';
 import type { ExportJob } from '../src/index.ts';
 import {
@@ -21,8 +21,8 @@ import {
 } from '../src/layout-presets/builtin-layout-presets.ts';
 import { tracksChange } from '../src/layout-presets/tracks-changes.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { registryWithPacks } from '../src/styles/registry.ts';
 import type { OptionSchema } from '../src/styles/option-schema.ts';
-import { leaderboardOrderOf } from '../src/widgets/leaderboard-order.ts';
 import { ok, scenario } from './edit-ops-fixtures.ts';
 import { element, videoTrack } from './edit-fixtures.ts';
 import { projectOf } from './project-fixtures.ts';
@@ -63,11 +63,71 @@ describe('what a leaderboard ranks by', () => {
     for (const board of boards) expect(board.options.order, board.styleId).toBe('pp');
   });
 
-  it('is score for an element stored without an order, and what it stored otherwise', () => {
-    expect(leaderboardOrderOf({})).toBe('score');
-    expect(leaderboardOrderOf({ order: 'score' })).toBe('score');
-    expect(leaderboardOrderOf({ order: 'pp' })).toBe('pp');
-    expect(leaderboardOrderOf({ order: 'rank' })).toBe('score');
+  it('is score for an element stored without a usable order, and what it stored otherwise', () => {
+    const of = (options: Record<string, unknown>, styleId = 'builtin:leaderboard.classic') =>
+      leaderboardOrderOf(BUILTIN_STYLES, { styleId, options });
+    expect(of({})).toBe('score');
+    expect(of({ order: 'score' })).toBe('score');
+    expect(of({ order: 'pp' })).toBe('pp');
+    expect(of({ order: 'rank' })).toBe('score');
+    expect(of({ order: 7 })).toBe('score');
+    // A style this version does not have is drawn in the default style, with its default options.
+    expect(of({ order: 'pp' }, 'pack:leaderboard.gone')).toBe('score');
+  });
+
+  it.each(ids)('is one rule for the data and for what is drawn: %s', (styleId) => {
+    const style = BUILTIN_STYLES.get(styleId)!;
+    for (const options of [
+      {},
+      { rows: 6 },
+      { order: 'rank' },
+      { order: 'pp' },
+      { order: 'score' },
+    ]) {
+      expect(leaderboardOrderOf(BUILTIN_STYLES, { styleId, options })).toBe(
+        resolveStoredOptions(style, options).values.order,
+      );
+    }
+  });
+
+  it('is what a pack declares when its leaderboard stores no usable order', () => {
+    const own = (fallback: string) => ({
+      id: 'pack:leaderboard.theirs',
+      type: 'leaderboard' as const,
+      options: [
+        {
+          key: 'order',
+          kind: 'enum' as const,
+          label: 'Order',
+          default: fallback,
+          choices: [
+            { value: 'pp', label: 'pp' },
+            { value: 'score', label: 'Score' },
+          ],
+        },
+      ],
+    });
+    const base = BUILTIN_STYLES.get('builtin:leaderboard.classic')!;
+    for (const fallback of ['pp', 'score'] as const) {
+      const styles = registryWithPacks(BUILTIN_STYLES, [{ ...base, ...own(fallback) }]);
+      for (const options of [{}, { order: 'rank' }]) {
+        expect(leaderboardOrderOf(styles, { styleId: 'pack:leaderboard.theirs', options })).toBe(
+          fallback,
+        );
+      }
+      expect(
+        leaderboardOrderOf(styles, {
+          styleId: 'pack:leaderboard.theirs',
+          options: { order: 'pp' },
+        }),
+      ).toBe('pp');
+      expect(
+        leaderboardOrderOf(styles, {
+          styleId: 'pack:leaderboard.theirs',
+          options: { order: 'score' },
+        }),
+      ).toBe('score');
+    }
   });
 });
 
@@ -81,8 +141,8 @@ describe('the options of a stored leaderboard made whole', () => {
     // Anything else it stored is kept, and what it lacks has the default.
     expect(resolveStoredOptions(style, { rows: 6 }).values.rows).toBe(6);
     expect(resolveStoredOptions(style, {}).values.listMode).toBe('follow');
-    // A value that is no order is no value: the option's default.
-    expect(resolveStoredOptions(style, { order: 'rank' }).values.order).toBe('pp');
+    // A value that is no order is no value: the same as none (see `leaderboardOrderOf`).
+    expect(resolveStoredOptions(style, { order: 'rank' }).values.order).toBe('score');
   });
 
   it('leaves the styles of installed packs to what they declare, and others without an order alone', () => {

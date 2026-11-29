@@ -235,7 +235,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   // one's setting); no value without a leaderboard.
   'leaderboard.order': general(
     'text',
-    'How the leaderboard ranks: `pp` or `score`; no value without a leaderboard.',
+    'How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard.',
     {
       need: ['online', 'performance'],
     },

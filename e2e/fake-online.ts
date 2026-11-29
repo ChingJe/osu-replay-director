@@ -69,6 +69,8 @@ export async function fakeOnlineAnswers(
      * place (or `totals`).
      */
     withoutPp?: boolean;
+    /** The pp calculation of the play fails, as it does when the helper is unavailable. */
+    playPpFails?: boolean;
   } = {},
 ): Promise<void> {
   const players = options.players ?? LEADERBOARD;
@@ -87,6 +89,7 @@ export async function fakeOnlineAnswers(
         realPerformance,
         totals,
         withoutPp,
+        playPpFails,
       },
     ) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -177,6 +180,7 @@ export async function fakeOnlineAnswers(
               calculatorVersion: 'test',
             };
           case 'pp.play': {
+            if (playPpFails) return { __error: { code: 'INTERNAL', message: 'no calculator' } };
             const snapshots = request.snapshots as { time: number; objects: number }[];
             const points = snapshots.map((snapshot) => ({
               time: snapshot.time,
@@ -306,6 +310,7 @@ export async function fakeOnlineAnswers(
       realPerformance: options.realPerformance ?? false,
       totals: options.totals ?? null,
       withoutPp: options.withoutPp ?? false,
+      playPpFails: options.playPpFails ?? false,
     },
   );
 }

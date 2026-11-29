@@ -2,7 +2,8 @@
 // the made-up answers (see fake-online.ts) carry scores without pp. A new leaderboard ranks by pp
 // by default, and falls back to the total score then: the board the playback draws is by score,
 // its rows are ordered by their scores and the play is placed among them by its score. With pp
-// in the answers the same leaderboard is by pp.
+// in the answers the same leaderboard is by pp, unless the pp of the play itself cannot be worked
+// out: the play could not be placed among scores by pp, so that board is by score too.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -50,14 +51,15 @@ async function playSyntheticReplay(): Promise<void> {
 }
 
 describe.each([
-  { name: 'without pp', withoutPp: true, order: 'score' },
-  { name: 'with pp', withoutPp: false, order: 'pp' },
-])('a new leaderboard on scores $name', ({ withoutPp, order }) => {
+  { name: 'without pp', withoutPp: true, playPpFails: false, order: 'score' },
+  { name: 'with pp', withoutPp: false, playPpFails: false, order: 'pp' },
+  { name: 'with pp for a play without one', withoutPp: false, playPpFails: true, order: 'score' },
+])('a new leaderboard on scores $name', ({ withoutPp, playPpFails, order }) => {
   beforeAll(async () => {
     launched = await launchApp();
     page = launched.page;
     await page.setViewportSize({ width: 1600, height: 900 });
-    await fakeOnlineAnswers(launched, { withoutPp });
+    await fakeOnlineAnswers(launched, { withoutPp, playPpFails });
   }, 120_000);
 
   afterAll(async () => {

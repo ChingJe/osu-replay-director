@@ -5,7 +5,8 @@
  * selected tile) and, when the style is the same, each option's value or that it differs.
  */
 
-import type { OptionValue, OptionValues } from '@ord/core';
+import { resolveStoredOptions } from '@ord/core';
+import type { OptionValue, OptionValues, StyleDefinition } from '@ord/core';
 import type { StyledLook } from '@ord/core/edit';
 import type { StyledType } from '@ord/core';
 
@@ -21,13 +22,14 @@ export interface CommonLook {
 }
 
 /**
- * The common look of `clips`. `defaults(styleId)` gives the option values of a style left as they
- * are (an option a clip does not store has its default); null for a style it does not know, whose
- * options are then not looked at.
+ * The common look of `clips`. `valuesOf(clip)` gives the option values the clip is drawn with (an
+ * option it does not store has the value it is drawn with: usually the default, but a leaderboard
+ * stored without an order ranks by score); null for a style it does not know, whose options are
+ * then not looked at.
  */
 export function commonLook(
   clips: readonly StyledLook[],
-  defaults: (styleId: string) => OptionValues | null,
+  valuesOf: (clip: StyledLook) => OptionValues | null,
 ): CommonLook {
   const first = clips[0];
   if (first === undefined) return { type: null, styleId: null, options: {}, mixed: new Set() };
@@ -35,13 +37,27 @@ export function commonLook(
   const styleId =
     type !== null && clips.every((clip) => clip.styleId === first.styleId) ? first.styleId : null;
   if (styleId === null) return { type, styleId, options: {}, mixed: new Set() };
-  const base = defaults(styleId) ?? {};
+  const drawn = clips.map(valuesOf);
   const options: Record<string, OptionValue> = {};
   const mixed = new Set<string>();
-  for (const [key, fallback] of Object.entries(base)) {
-    const values = clips.map((clip) => clip.options[key] ?? fallback);
+  const keys = drawn.every((values) => values !== null) ? Object.keys(drawn[0] ?? {}) : [];
+  for (const key of keys) {
+    const values = drawn.map((own) => own![key]!);
     if (values.every((value) => value === values[0])) options[key] = values[0]!;
     else mixed.add(key);
   }
   return { type, styleId, options, mixed };
+}
+
+/**
+ * `valuesOf` for {@link commonLook}: the option values a clip is drawn with in its style among
+ * `styles` (see `resolveStoredOptions`); null for a style that is not among them.
+ */
+export function drawnValuesIn(
+  styles: readonly Pick<StyleDefinition, 'id' | 'type' | 'options'>[],
+): (clip: StyledLook) => OptionValues | null {
+  return (clip) => {
+    const style = styles.find((entry) => entry.id === clip.styleId);
+    return style === undefined ? null : resolveStoredOptions(style, clip.options).values;
+  };
 }

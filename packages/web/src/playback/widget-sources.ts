@@ -55,6 +55,7 @@ import {
   loadLeaderboard,
 } from './online-play.ts';
 import type { Ask, LeaderboardAsk, LeaderboardQuery, OnlineParts } from './online-play.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { LeaderboardLoads, leaderboardQueryKey } from './leaderboard-reload.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
@@ -120,7 +121,7 @@ interface ReadQuery {
  */
 export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): ReadQuery {
   const queries = leaderboardClips(timeline).map(({ clip }): LeaderboardQuery => ({
-    order: leaderboardOrderOf(clip.options),
+    order: leaderboardOrderOf(currentStyles(), clip),
     mods: modsFilterFromOptions(clip.options),
   }));
   const [query = { ...DEFAULT_LEADERBOARD_QUERY }] = queries;
@@ -212,6 +213,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     leaderboard: leaderboardSource(
       online.leaderboard,
       query.order,
+      { client: input.client, hasPp: performance !== null },
       modsFilterLabel(
         query.mods,
         mods.map((mod) => mod.acronym),
@@ -440,7 +442,13 @@ export class WidgetFeed {
     };
     this.sources = {
       ...this.sources,
-      leaderboard: leaderboardSource(board.scores, query.order, label, board.limits),
+      leaderboard: leaderboardSource(
+        board.scores,
+        query.order,
+        { client: this.sources.client, hasPp: this.sources.performance !== null },
+        label,
+        board.limits,
+      ),
       avatars: avatars.map((avatar) => ({ ...avatar })),
     };
     this.tellIfIncomplete(query, board.incomplete);

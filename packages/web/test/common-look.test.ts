@@ -1,11 +1,14 @@
 // What several element clips have in common: type, style and option values, and what differs.
+import { BUILTIN_STYLES } from '@ord/core';
 import type { StyledType } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { commonLook } from '../src/studio/panel/common-look.ts';
+import { commonLook, drawnValuesIn } from '../src/studio/panel/common-look.ts';
 
 const DEFAULTS = { size: 40, bold: false, colour: 'accent' };
-const defaults = (styleId: string) => (styleId === 'known' ? DEFAULTS : null);
+/** What a clip is drawn with: its stored options over the defaults of the one style it knows. */
+const defaults = (look: { styleId: string; options: Record<string, unknown> }) =>
+  look.styleId === 'known' ? ({ ...DEFAULTS, ...look.options } as typeof DEFAULTS) : null;
 
 function clip(
   type: ElementClip['type'],
@@ -54,6 +57,39 @@ describe('the look several element clips share', () => {
   it('treats a style it does not know as having no options', () => {
     const look = commonLook([clip('score', 'gone'), clip('score', 'gone')], defaults);
     expect(look).toMatchObject({ type: 'score', styleId: 'gone', options: {} });
+  });
+});
+
+describe('the look several leaderboards share', () => {
+  const styleId = 'builtin:leaderboard.classic';
+  const drawn = drawnValuesIn(BUILTIN_STYLES.styles);
+
+  it('has the order the clips are drawn with: score for one stored without an order', () => {
+    const stored = { rows: 5 };
+    const look = commonLook(
+      [clip('leaderboard', styleId, stored), clip('leaderboard', styleId, stored)],
+      drawn,
+    );
+    expect(look.options.order).toBe('score');
+    expect(look.mixed.has('order')).toBe(false);
+    // Another stored with an order that is the default of a new one differs from them.
+    const other = commonLook(
+      [
+        clip('leaderboard', styleId, stored),
+        clip('leaderboard', styleId, { rows: 5, order: 'pp' }),
+      ],
+      drawn,
+    );
+    expect(other.mixed.has('order')).toBe(true);
+    // Two stored by pp, and a new one, agree.
+    const pp = commonLook(
+      [
+        clip('leaderboard', styleId, { order: 'pp' }),
+        clip('leaderboard', styleId, { order: 'pp' }),
+      ],
+      drawn,
+    );
+    expect(pp.options.order).toBe('pp');
   });
 });
 

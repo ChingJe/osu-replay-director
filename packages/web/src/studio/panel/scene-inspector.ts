@@ -6,7 +6,7 @@
  * monitor, which draws the card while its clip is selected.
  */
 
-import { defaultOptions, resolveOptions } from '@ord/core';
+import { resolveOptions } from '@ord/core';
 import type { SceneKind } from '@ord/core';
 import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -14,7 +14,7 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnSceneTiming, lengthText } from '../../scenes/drawn-timing.ts';
 import { infoRow, withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
-import { commonLook } from './common-look.ts';
+import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits } from './look-edits.ts';
 import { styleSection } from './style-section.ts';
 import { sceneStillThumb } from '../style/scene-still-thumb.ts';
@@ -75,10 +75,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
   const styles = currentStyles().stylesOf(kind);
   const look = commonLook(
     cards.map((card) => ({ type: card.scene, styleId: card.styleId, options: card.options })),
-    (id) => {
-      const defined = styles.find((entry) => entry.id === id);
-      return defined === undefined ? null : defaultOptions(defined.options);
-    },
+    drawnValuesIn(styles),
   );
   const single = cards.length === 1 ? first : null;
   const options = single === null ? look.options : single.options;

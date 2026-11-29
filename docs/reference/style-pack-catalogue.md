@@ -77,7 +77,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `kiai` | `boolean` | - | - | True while the timing point in effect has kiai time on. |
 | `leaderboard.filter` | `text` | - | `online`, `performance` | The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard. |
 | `leaderboard.liveRank` | `number` | - | `online`, `performance` | Rank of the play on the leaderboard right now; no value where it is not known (below every score the website gave of a leaderboard that has more). |
-| `leaderboard.order` | `text` | - | `online`, `performance` | How the leaderboard ranks: `pp` or `score`; no value without a leaderboard. |
+| `leaderboard.order` | `text` | - | `online`, `performance` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
 | `play.modList` | `list` | - | - | The mods of the play, one item each. |
 | `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
