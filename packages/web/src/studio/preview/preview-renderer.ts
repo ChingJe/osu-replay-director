@@ -136,6 +136,11 @@ export class PreviewRenderer {
     return this.waitingForScenes;
   }
 
+  /** Whether the scene data is taken and every view made from it is made and taken by the plan. */
+  get scenesPrepared(): boolean {
+    return this.currentScenes !== null && this.making.size === 0 && !this.viewsReady;
+  }
+
   /** Whether the WebGL context was lost: nothing can be drawn with this renderer any more. */
   get lost(): boolean {
     return this.game.contextLost;
