@@ -119,11 +119,15 @@ describe('the timeline made for a leaderboard', () => {
   });
 
   it('is made again for a play that fails, since the pp stops there', () => {
-    const board = { scores: SCORES, order: 'pp' as const };
-    let current = sources({ leaderboard: board });
+    // Everything else the same: the one thing that changed is where the play failed.
+    const base = sources();
+    let current = base;
     const source = leaderboardPlaceSource(() => current, RECORD);
     const before = source();
-    current = sources({ leaderboard: board, markedFailTime: 2700 });
-    expect(source()).not.toBe(before);
+    current = { ...base, markedFailTime: 2700 };
+    const after = source();
+    expect(after).not.toBe(before);
+    expect(after!.smoothed(3500, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(2);
+    expect(before!.smoothed(3500, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(1);
   });
 });

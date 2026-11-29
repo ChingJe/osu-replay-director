@@ -332,6 +332,10 @@ describe('the rows as the play passes them', () => {
 
   it('gives the play the place it has been smoothed to, rounded', () => {
     expect(at(999).rows.at(-1)!.rank).toBe(6);
+    // 4.71 places down the list at 75 ms: the 5th rank is the nearest, and a rank is not given
+    // before the play is half way past the score.
+    expect(at(1075).rows.at(-1)!.rank).toBe(6);
+    expect(at(1150).rows.at(-1)!.rank).toBe(5);
     expect(at(1400).rows.at(-1)!.rank).toBe(4);
   });
 
