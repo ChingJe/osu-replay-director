@@ -6,12 +6,11 @@ import type yauzl from 'yauzl';
 import { parseBeatmap } from '@ord/core';
 import type { Beatmap } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { entryStream, openZip } from '../fs/zip.ts';
 import { MAX_BEATMAP_FILE_BYTES } from '../model/limits.ts';
 import {
   decodeEntryName,
   isVideoFileName,
-  openEntryStream,
-  openZip,
   readEntries,
   safeEntrySegments,
   toExtractError,
@@ -46,7 +45,7 @@ function entryName(entry: yauzl.Entry): string {
 
 async function readText(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<string> {
   const chunks: Buffer[] = [];
-  for await (const chunk of await openEntryStream(zip, entry)) chunks.push(chunk as Buffer);
+  for await (const chunk of await entryStream(zip, entry)) chunks.push(chunk as Buffer);
   return Buffer.concat(chunks).toString('utf8');
 }
 
@@ -149,7 +148,7 @@ export async function extractVideos(
         );
       }
       await mkdir(path.dirname(target), { recursive: true });
-      await pipeline(await openEntryStream(zip, entry), createWriteStream(target));
+      await pipeline(await entryStream(zip, entry), createWriteStream(target));
     });
   } catch (error) {
     throw toExtractError(error);

@@ -37,12 +37,7 @@ import {
   stylePackEntryName,
   shownName,
 } from '@ord/core';
-import type {
-  ArchiveEntry,
-  LayoutPreset,
-  LayoutPresetAsset,
-  LayoutPresetStylePack,
-} from '@ord/core';
+import type { LayoutPreset, LayoutPresetAsset, LayoutPresetStylePack } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
@@ -51,11 +46,11 @@ import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import {
   ZipStream,
-  entryKind,
   existingFile,
-  listEntries,
   openZip,
-  streamEntry,
+  readDirectory,
+  readEntryBytes,
+  streamEntryToFile,
   utf8Strict,
 } from '../fs/zip.ts';
 
@@ -97,39 +92,22 @@ export async function readLayoutPresetArchive(
     throw refused('it is not a zip archive', error);
   }
   try {
-    const raw = await listEntries(zip, 1 + MAX_ASSETS + LAYOUT_PRESET_LIMITS.stylePacks, refused);
-    const byName = new Map<string, yauzl.Entry>();
-    const entries: ArchiveEntry[] = [];
-    for (const entry of raw) {
-      if (entry.isEncrypted()) throw refused('a file in it is encrypted');
-      let name: string;
-      try {
-        name = utf8Strict.decode(entry.fileName as unknown as Buffer);
-      } catch {
-        throw refused('a file in it has a name that is not UTF-8');
-      }
-      entries.push({
-        name,
-        kind: entryKind(name, entry.externalFileAttributes),
-        size: entry.uncompressedSize,
-        packedSize: entry.compressedSize,
-      });
-      byName.set(name, entry);
-    }
+    const { entries, byName } = await readDirectory(
+      zip,
+      1 + MAX_ASSETS + LAYOUT_PRESET_LIMITS.stylePacks,
+      refused,
+    );
     const problem = archiveProblem(entries);
     if (problem !== null) throw refused(problem);
-    const chunks: Buffer[] = [];
-    const json = await streamEntry(
+    const json = await readEntryBytes(
       zip,
       byName.get(LAYOUT_PRESET_JSON_NAME)!,
       LAYOUT_PRESET_LIMITS.jsonBytes,
-      null,
-      chunks,
       refused,
     );
     let text: string;
     try {
-      text = utf8Strict.decode(Buffer.concat(chunks, json.length));
+      text = utf8Strict.decode(json);
     } catch {
       throw refused(`${LAYOUT_PRESET_JSON_NAME} is not UTF-8 text`);
     }
@@ -180,24 +158,17 @@ async function readStylePackFile(
   pack: LayoutPresetStylePack,
   styleTarget: StylePackTarget | undefined,
 ): Promise<number> {
-  const place = styleTarget?.(pack) ?? null;
-  const sink = place === null ? null : await open(place, 'wx');
-  try {
-    const streamed = await streamEntry(
-      zip,
-      entry,
-      LAYOUT_PRESET_LIMITS.stylePackBytes,
-      sink,
-      null,
-      refused,
-    );
-    if (streamed.sha256 !== pack.sha256) {
-      throw refused(`the style pack ${shownName(pack.id)} is not the file its hash says`);
-    }
-    return streamed.length;
-  } finally {
-    await sink?.close();
+  const streamed = await streamEntryToFile(
+    zip,
+    entry,
+    LAYOUT_PRESET_LIMITS.stylePackBytes,
+    styleTarget?.(pack) ?? null,
+    refused,
+  );
+  if (streamed.sha256 !== pack.sha256) {
+    throw refused(`the style pack ${shownName(pack.id)} is not the file its hash says`);
   }
+  return streamed.length;
 }
 
 /** The SHA-256 of the whole file `file`, streamed; NOT_FOUND when there is no such file. */

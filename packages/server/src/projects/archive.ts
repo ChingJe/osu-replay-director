@@ -22,13 +22,14 @@ import {
   PROJECT_BEATMAP_SET_NAME,
   PROJECT_JSON_NAME,
   PROJECT_REPLAY_NAME,
+  MAX_ASSETS,
   assetEntryName,
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
   shownName,
 } from '@ord/core';
-import type { ArchiveEntry, LayoutPresetAsset, ProjectArchive } from '@ord/core';
+import type { LayoutPresetAsset, ProjectArchive } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { readPackedAsset } from '../assets/packed-assets.ts';
@@ -36,12 +37,12 @@ import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import {
   ZipStream,
-  entryKind,
   existingFile,
   filesystemFailure,
-  listEntries,
   openZip,
-  streamEntry,
+  readDirectory,
+  readEntryBytes,
+  streamEntryToFile,
   utf8Strict,
 } from '../fs/zip.ts';
 
@@ -72,15 +73,10 @@ async function readPlainFile(
   what: string,
   place: string | null,
 ): Promise<number> {
-  const sink = place === null ? null : await open(place, 'wx');
-  try {
-    const streamed = await streamEntry(zip, entry, described.bytes, sink, null, refused);
-    if (streamed.length !== described.bytes) throw refused(`the ${what} is not the size listed`);
-    if (streamed.sha256 !== described.sha256) throw refused(`the ${what} is not the file listed`);
-    return streamed.length;
-  } finally {
-    await sink?.close();
-  }
+  const streamed = await streamEntryToFile(zip, entry, described.bytes, place, refused);
+  if (streamed.length !== described.bytes) throw refused(`the ${what} is not the size listed`);
+  if (streamed.sha256 !== described.sha256) throw refused(`the ${what} is not the file listed`);
+  return streamed.length;
 }
 
 /**
@@ -101,39 +97,18 @@ export async function readProjectArchive(
     throw refused('it is not a zip archive', error);
   }
   try {
-    const raw = await listEntries(zip, 3 + 100, refused);
-    const byName = new Map<string, yauzl.Entry>();
-    const entries: ArchiveEntry[] = [];
-    for (const entry of raw) {
-      if (entry.isEncrypted()) throw refused('a file in it is encrypted');
-      let name: string;
-      try {
-        name = utf8Strict.decode(entry.fileName as unknown as Buffer);
-      } catch {
-        throw refused('a file in it has a name that is not UTF-8');
-      }
-      entries.push({
-        name,
-        kind: entryKind(name, entry.externalFileAttributes),
-        size: entry.uncompressedSize,
-        packedSize: entry.compressedSize,
-      });
-      byName.set(name, entry);
-    }
+    const { entries, byName } = await readDirectory(zip, 3 + MAX_ASSETS, refused);
     const problem = projectArchiveProblem(entries);
     if (problem !== null) throw refused(problem);
-    const chunks: Buffer[] = [];
-    const json = await streamEntry(
+    const json = await readEntryBytes(
       zip,
       byName.get(PROJECT_JSON_NAME)!,
       PROJECT_ARCHIVE_LIMITS.jsonBytes,
-      null,
-      chunks,
       refused,
     );
     let parsed: unknown;
     try {
-      parsed = JSON.parse(utf8Strict.decode(Buffer.concat(chunks, json.length)));
+      parsed = JSON.parse(utf8Strict.decode(json));
     } catch {
       throw refused(`${PROJECT_JSON_NAME} is not JSON text`);
     }

@@ -69,7 +69,11 @@ const READERS: Reader[] = [
   },
 ];
 
-const entry = (name: string, data = 'x', more: Partial<ZipEntry> = {}): ZipEntry => ({
+const entry = (
+  name: string,
+  data: string | Uint8Array = 'x',
+  more: Partial<ZipEntry> = {},
+): ZipEntry => ({
   name,
   data,
   ...more,

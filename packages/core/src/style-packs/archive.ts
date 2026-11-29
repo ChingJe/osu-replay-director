@@ -6,7 +6,7 @@
  * far an entry may compress. Reading the zip itself is the main process's.
  */
 
-import { MAX_COMPRESSION_RATIO, shownName } from '../archive-entries.ts';
+import { entryProblem } from '../archive-entries.ts';
 import type { ArchiveEntry } from '../archive-entries.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 
@@ -46,7 +46,7 @@ export const STYLE_ENTRY_LIMITS: Readonly<Record<StyleEntryKind, number>> = {
  * pack may have, an entry that is not a plain file, a name a pack may not have (anything other
  * than the files listed, so no folders, absolute paths, `..` or backslashes), a name listed
  * twice, more images or fonts than allowed, an entry larger than its limit or all of them
- * larger than theirs, an entry that unpacks to more than {@link MAX_COMPRESSION_RATIO} times
+ * larger than theirs, an entry that unpacks to more than 100 times
  * its packed size, or no `style.json`. Null when none is. Sizes are claimed by the archive;
  * the reader counts the bytes it unpacks and stops at the same limits.
  */
@@ -58,24 +58,17 @@ export function styleArchiveProblem(entries: readonly ArchiveEntry[]): string | 
   const counts = { image: 0, font: 0 };
   let total = 0;
   for (const entry of entries) {
-    const shown = shownName(entry.name);
-    if (entry.kind !== 'file') return `${shown} is not a plain file`;
-    if (names.has(entry.name)) return `${shown} is listed twice`;
-    names.add(entry.name);
-    const kind = styleEntryKind(entry.name);
-    if (kind === null) return `${shown} has no place in a style pack`;
+    const problem = entryProblem(entry, names, {
+      limitOf: (name) => {
+        const kind = styleEntryKind(name);
+        return kind === null ? null : STYLE_ENTRY_LIMITS[kind];
+      },
+      place: 'a style pack',
+    });
+    if (problem !== null) return problem;
+    const kind = styleEntryKind(entry.name)!;
     if (kind === 'image') counts.image++;
     if (kind === 'font') counts.font++;
-    const limit = STYLE_ENTRY_LIMITS[kind];
-    if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit) {
-      return `${shown} is larger than ${limit} bytes`;
-    }
-    if (!Number.isSafeInteger(entry.packedSize) || entry.packedSize < 0) {
-      return `${shown} has no packed size`;
-    }
-    if (entry.size > MAX_COMPRESSION_RATIO * Math.max(1, entry.packedSize)) {
-      return `${shown} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`;
-    }
     total += entry.size;
     if (total > STYLE_PACK_LIMITS.unpackedBytes)
       return 'the files are larger than a style pack may be';

@@ -12,7 +12,7 @@
 
 import type { AssetType } from '../asset-refs.ts';
 import { MAX_ASSETS } from '../asset-refs.ts';
-import { MAX_COMPRESSION_RATIO, shownName } from '../archive-entries.ts';
+import { entryProblem, shownName } from '../archive-entries.ts';
 import type { ArchiveEntry } from '../archive-entries.ts';
 import { LAYOUT_PRESET_LIMITS } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetAsset } from './layout-preset.ts';
@@ -53,13 +53,20 @@ const ASSET_ENTRY = new RegExp(
 
 const STYLE_ENTRY = /^styles\/([0-9a-f]{64})\.ordstyle$/;
 
+/** The most unpacked bytes of the entry named, or null when a layout preset has no place for it. */
+function layoutPresetEntryLimit(name: string): number | null {
+  if (name === LAYOUT_PRESET_JSON_NAME) return LAYOUT_PRESET_LIMITS.jsonBytes;
+  if (STYLE_ENTRY.test(name)) return LAYOUT_PRESET_LIMITS.stylePackBytes;
+  return ASSET_ENTRY.test(name) ? LAYOUT_PRESET_LIMITS.assetBytes : null;
+}
+
 /**
  * What is wrong with an archive's directory, before anything is unpacked: an entry that is not
  * a plain file, a name other than `layout-preset.json` and `assets/<sha256>.<ext>` (so no folders,
  * absolute paths, `..`, backslashes or other files), a name listed twice, more entries than a
  * layout preset can need, a `layout-preset.json` larger than its limit, a file larger than its limit or
  * all of them larger than theirs, or an entry that compresses more than
- * {@link MAX_COMPRESSION_RATIO}. Null when none is. Sizes are claimed by the archive; the reader
+ * 100 times its packed size. Null when none is. Sizes are claimed by the archive; the reader
  * counts the bytes it unpacks and stops at the same limits.
  */
 export function archiveProblem(entries: readonly ArchiveEntry[]): string | null {
@@ -68,27 +75,11 @@ export function archiveProblem(entries: readonly ArchiveEntry[]): string | null 
   const names = new Set<string>();
   let total = 0;
   for (const entry of entries) {
-    if (entry.kind !== 'file') return `${shownName(entry.name)} is not a plain file`;
-    if (names.has(entry.name)) return `${shownName(entry.name)} is listed twice`;
-    names.add(entry.name);
-    const isJson = entry.name === LAYOUT_PRESET_JSON_NAME;
-    const isStyle = STYLE_ENTRY.test(entry.name);
-    if (!isJson && !isStyle && !ASSET_ENTRY.test(entry.name))
-      return `${shownName(entry.name)} has no place in a layout preset`;
-    const limit = isJson
-      ? LAYOUT_PRESET_LIMITS.jsonBytes
-      : isStyle
-        ? LAYOUT_PRESET_LIMITS.stylePackBytes
-        : LAYOUT_PRESET_LIMITS.assetBytes;
-    if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit) {
-      return `${shownName(entry.name)} is larger than ${limit} bytes`;
-    }
-    if (!Number.isSafeInteger(entry.packedSize) || entry.packedSize < 0) {
-      return `${shownName(entry.name)} has no packed size`;
-    }
-    if (entry.size > MAX_COMPRESSION_RATIO * Math.max(1, entry.packedSize)) {
-      return `${shownName(entry.name)} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`;
-    }
+    const problem = entryProblem(entry, names, {
+      limitOf: layoutPresetEntryLimit,
+      place: 'a layout preset',
+    });
+    if (problem !== null) return problem;
     total += entry.size;
     if (total > LAYOUT_PRESET_LIMITS.totalBytes)
       return 'the files are larger than a layout preset may be';

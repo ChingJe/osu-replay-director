@@ -18,7 +18,7 @@ import type { ProjectMeta } from '../api-projects.ts';
 import { MAX_PROJECT_BYTES } from '../api-projects.ts';
 import { checkProjectMeta } from './meta.ts';
 import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
-import { MAX_COMPRESSION_RATIO, shownName } from '../archive-entries.ts';
+import { entryProblem, shownName } from '../archive-entries.ts';
 import type { ArchiveEntry } from '../archive-entries.ts';
 import { assetEntryName } from '../layout-presets/archive.ts';
 import { LAYOUT_PRESET_LIMITS } from '../layout-presets/layout-preset.ts';
@@ -92,12 +92,20 @@ const ASSET_ENTRY = /^assets\/[0-9a-f]{64}\.[a-z0-9]{3,4}$/;
 
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
+/** The most unpacked bytes of the entry named, or null when a project has no place for it. */
+function projectEntryLimit(name: string): number | null {
+  if (name === PROJECT_JSON_NAME) return PROJECT_ARCHIVE_LIMITS.jsonBytes;
+  if (name === PROJECT_REPLAY_NAME) return PROJECT_ARCHIVE_LIMITS.replayBytes;
+  if (name === PROJECT_BEATMAP_SET_NAME) return PROJECT_ARCHIVE_LIMITS.beatmapSetBytes;
+  return ASSET_ENTRY.test(name) ? PROJECT_ARCHIVE_LIMITS.assetBytes : null;
+}
+
 /**
  * What is wrong with an archive's directory, before anything is unpacked: an entry that is not
  * a plain file, a name other than `project.json`, `replay.osr`, `beatmapset.osz` and
  * `assets/<sha256>.<ext>` (so no folders, absolute paths, `..`, backslashes or other files), a
  * name listed twice, more entries than a project can need, a file larger than its limit, or an
- * entry that compresses more than {@link MAX_COMPRESSION_RATIO} (but `project.json`, which is
+ * entry that compresses more than 100 times its packed size (but `project.json`, which is
  * text and may repeat itself a lot). Null when none is. Sizes are claimed by the archive; the
  * reader counts the bytes it unpacks and stops at the same limits.
  */
@@ -106,30 +114,14 @@ export function projectArchiveProblem(entries: readonly ArchiveEntry[]): string 
   const names = new Set<string>();
   let assets = 0;
   for (const entry of entries) {
-    if (entry.kind !== 'file') return `${shownName(entry.name)} is not a plain file`;
-    if (names.has(entry.name)) return `${shownName(entry.name)} is listed twice`;
-    names.add(entry.name);
-    let limit: number;
-    if (entry.name === PROJECT_JSON_NAME) limit = PROJECT_ARCHIVE_LIMITS.jsonBytes;
-    else if (entry.name === PROJECT_REPLAY_NAME) limit = PROJECT_ARCHIVE_LIMITS.replayBytes;
-    else if (entry.name === PROJECT_BEATMAP_SET_NAME)
-      limit = PROJECT_ARCHIVE_LIMITS.beatmapSetBytes;
-    else if (ASSET_ENTRY.test(entry.name)) {
-      limit = PROJECT_ARCHIVE_LIMITS.assetBytes;
-      assets += entry.size;
-    } else return `${shownName(entry.name)} has no place in a project`;
-    if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit) {
-      return `${shownName(entry.name)} is larger than ${limit} bytes`;
-    }
-    if (!Number.isSafeInteger(entry.packedSize) || entry.packedSize < 0) {
-      return `${shownName(entry.name)} has no packed size`;
-    }
-    if (
-      entry.name !== PROJECT_JSON_NAME &&
-      entry.size > MAX_COMPRESSION_RATIO * Math.max(1, entry.packedSize)
-    ) {
-      return `${shownName(entry.name)} unpacks to more than ${MAX_COMPRESSION_RATIO} times its size`;
-    }
+    const problem = entryProblem(entry, names, {
+      limitOf: projectEntryLimit,
+      place: 'a project',
+      // project.json is text and may repeat itself a lot.
+      exemptFromRatio: entry.name === PROJECT_JSON_NAME,
+    });
+    if (problem !== null) return problem;
+    if (ASSET_ENTRY.test(entry.name)) assets += entry.size;
   }
   if (assets > PROJECT_ARCHIVE_LIMITS.assetsTotalBytes)
     return 'its files are larger than they may be';
