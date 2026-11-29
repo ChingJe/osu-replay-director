@@ -223,6 +223,105 @@ function wireStudio(
   return { keys, unsubscribe, resizeObserver };
 }
 
+/** Reads the library's files, and again whenever they may have changed outside the studio. */
+function watchLibraryFiles(
+  config: StudioConfig,
+  hooks: StudioHooks,
+  lifetime: AbortController,
+): void {
+  // The names of the pictures, once the library's files are read; a picture loaded or an
+  // animation's frame decoded shows on the next frame, even while paused.
+  void hooks.refreshFiles();
+  // Files can be taken out of the library while the studio is open (outside the application):
+  // the library is read again when the window is back, and what lost its file shows so.
+  window.addEventListener('focus', () => void hooks.refreshFiles(), {
+    signal: lifetime.signal,
+  });
+  const stop = windowAssetMedia().subscribe(() => config.controller.wake());
+  lifetime.signal.addEventListener('abort', stop);
+  // A file deleted from the library counts as missing at once, and again as there if it is taken back.
+  lifetime.signal.addEventListener(
+    'abort',
+    onAssetsChanged(() => hooks.filesChanged()),
+  );
+}
+
+/** The parts the file drops and the held places for imports act on. */
+interface DropParts {
+  readonly pending: PendingPlacements;
+  readonly timeline: StudioTimeline;
+  readonly monitor: Monitor;
+  readonly library: LibraryPanel;
+}
+
+/** Takes files let go on the screen, and draws the places held for the files being imported. */
+function wireFileDrops(
+  config: StudioConfig,
+  hooks: StudioHooks,
+  lifetime: AbortController,
+  { pending, timeline, monitor, library }: DropParts,
+): void {
+  const { state } = config;
+  const fileDrops = new FileDrops({
+    active: () => hooks.isOpen(),
+    state,
+    params: () => projectMediaParams(state, config.prefs()),
+    regions: {
+      screen: config.screen,
+      timeline: timeline.element,
+      monitor: config.view,
+      library: library.element,
+    },
+    site: (x, y) => timeline.dropSite(x, y),
+    monitorPoint: (x, y) => monitor.referencePoint(x, y),
+    showBox: (box) => monitor.showDropBox(box),
+    mediaTab: () => library.mediaTabShown,
+    layoutsTab: () => library.layoutsTabShown,
+    drop: (files, where) => hooks.dropFiles(files, where),
+    itemContext: () => hooks.itemContext(),
+    dropItem: (item, where) => hooks.dropItem(item, where),
+  });
+  lifetime.signal.addEventListener('abort', () => fileDrops.dispose());
+  // The places held for files being imported follow their jobs on the tracks and the monitor.
+  let held = false;
+  const drawPending = (): void => {
+    // Imports that place nothing (the Media tab's) leave the timeline alone.
+    if (pending.all.length === 0 && !held) return;
+    held = pending.all.length > 0;
+    timeline.update();
+    monitor.showPending(
+      pending.all.flatMap((entry) =>
+        entry.box === null
+          ? []
+          : [
+              {
+                jobId: entry.jobId,
+                name: entry.name,
+                text: progressText(runningImports().find((job) => job.jobId === entry.jobId)),
+                box: entry.box,
+              },
+            ],
+      ),
+    );
+  };
+  lifetime.signal.addEventListener('abort', pending.subscribe(drawPending));
+  lifetime.signal.addEventListener('abort', onImportsChanged(drawPending));
+}
+
+/** Loads the leaderboard again when the filter of the project's leaderboard changes. */
+function leaderboardFollow(config: StudioConfig): LeaderboardFollow {
+  const { state } = config;
+  return new LeaderboardFollow({
+    timeline: () => state.timeline,
+    feed: () => config.controller.current?.session.widgetFeed ?? null,
+    failed: (error) => {
+      console.error(error);
+      const reason = error instanceof Error ? error.message : String(error);
+      config.toast(`The leaderboard could not be loaded for its filter: ${reason}`, 'warning');
+    },
+  });
+}
+
 export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioParts {
   const lifetime = new AbortController();
   const { state } = config;
@@ -307,21 +406,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     refreshFiles: () => void hooks.refreshFiles(),
     openMixer: () => timeline.setView('mixer'),
   });
-  // The names of the pictures, once the library's files are read; a picture loaded or an
-  // animation's frame decoded shows on the next frame, even while paused.
-  void hooks.refreshFiles();
-  // Files can be taken out of the library while the studio is open (outside the application):
-  // the library is read again when the window is back, and what lost its file shows so.
-  window.addEventListener('focus', () => void hooks.refreshFiles(), {
-    signal: lifetime.signal,
-  });
-  const stop = windowAssetMedia().subscribe(() => config.controller.wake());
-  lifetime.signal.addEventListener('abort', stop);
-  // A file deleted from the library counts as missing at once, and again as there if it is taken back.
-  lifetime.signal.addEventListener(
-    'abort',
-    onAssetsChanged(() => hooks.filesChanged()),
-  );
+  watchLibraryFiles(config, hooks, lifetime);
   const library = new LibraryPanel({
     state,
     playhead: () => playhead.time,
@@ -457,50 +542,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     place: () => hooks.place(),
   });
 
-  const fileDrops = new FileDrops({
-    active: () => hooks.isOpen(),
-    state,
-    params: () => projectMediaParams(state, config.prefs()),
-    regions: {
-      screen: config.screen,
-      timeline: timeline.element,
-      monitor: config.view,
-      library: library.element,
-    },
-    site: (x, y) => timeline.dropSite(x, y),
-    monitorPoint: (x, y) => monitor.referencePoint(x, y),
-    showBox: (box) => monitor.showDropBox(box),
-    mediaTab: () => library.mediaTabShown,
-    layoutsTab: () => library.layoutsTabShown,
-    drop: (files, where) => hooks.dropFiles(files, where),
-    itemContext: () => hooks.itemContext(),
-    dropItem: (item, where) => hooks.dropItem(item, where),
-  });
-  lifetime.signal.addEventListener('abort', () => fileDrops.dispose());
-  // The places held for files being imported follow their jobs on the tracks and the monitor.
-  let held = false;
-  const drawPending = (): void => {
-    // Imports that place nothing (the Media tab's) leave the timeline alone.
-    if (pending.all.length === 0 && !held) return;
-    held = pending.all.length > 0;
-    timeline.update();
-    monitor.showPending(
-      pending.all.flatMap((entry) =>
-        entry.box === null
-          ? []
-          : [
-              {
-                jobId: entry.jobId,
-                name: entry.name,
-                text: progressText(runningImports().find((job) => job.jobId === entry.jobId)),
-                box: entry.box,
-              },
-            ],
-      ),
-    );
-  };
-  lifetime.signal.addEventListener('abort', pending.subscribe(drawPending));
-  lifetime.signal.addEventListener('abort', onImportsChanged(drawPending));
+  wireFileDrops(config, hooks, lifetime, { pending, timeline, monitor, library });
   const { keys, unsubscribe, resizeObserver } = wireStudio(config, hooks, lifetime, {
     layout,
     nudging,
@@ -513,15 +555,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     zoom,
     monitor,
     preview,
-    follow: new LeaderboardFollow({
-      timeline: () => state.timeline,
-      feed: () => config.controller.current?.session.widgetFeed ?? null,
-      failed: (error) => {
-        console.error(error);
-        const reason = error instanceof Error ? error.message : String(error);
-        config.toast(`The leaderboard could not be loaded for its filter: ${reason}`, 'warning');
-      },
-    }),
+    follow: leaderboardFollow(config),
   });
   return {
     layout,

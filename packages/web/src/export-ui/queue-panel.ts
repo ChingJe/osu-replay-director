@@ -61,6 +61,95 @@ function actionButton(name: string, label: string, iconName: IconName): HTMLButt
   return button;
 }
 
+/** Sends a request to the main process; a failure is logged and shown as a toast. */
+function runOrToast<C extends IpcChannel>(channel: C, request: IpcRequest<C>): void {
+  call(channel, request).catch((error: unknown) => {
+    console.error(error);
+    showToast(describeError(error), 'error');
+  });
+}
+
+/** The buttons of an export's row: move, show, cancel and remove, as its state allows. */
+function itemActions(item: ExportQueueItem, queuedIndex: number, queuedCount: number): HTMLElement {
+  const actions = el('div', { class: 'queue-item__actions' });
+  const add = (name: string, label: string, iconName: IconName, action: () => void): void => {
+    const control = actionButton(name, label, iconName);
+    control.addEventListener('click', action);
+    actions.append(control);
+  };
+  if (item.state === 'queued') {
+    if (queuedIndex > 0) {
+      add('up', 'Move up', 'arrow-up', () =>
+        runOrToast('export.move', { id: item.id, index: queuedIndex - 1 }),
+      );
+    }
+    if (queuedIndex < queuedCount - 1) {
+      add('down', 'Move down', 'arrow-down', () =>
+        runOrToast('export.move', { id: item.id, index: queuedIndex + 1 }),
+      );
+    }
+  }
+  if (item.state === 'done') {
+    add('show', 'Show in folder', 'folder', () => runOrToast('export.showFile', { id: item.id }));
+  }
+  if (item.state === 'queued' || item.state === 'running') {
+    add('cancel', 'Cancel', 'x', () => runOrToast('export.cancel', { id: item.id }));
+  }
+  if (isFinishedItem(item)) {
+    add('remove', 'Remove from the list', 'trash-2', () =>
+      runOrToast('export.remove', { ids: [item.id] }),
+    );
+  }
+  return actions;
+}
+
+/** The row of one export in the panel, with the actions its state allows. */
+function queueItemRow(
+  item: ExportQueueItem,
+  queuedIndex: number,
+  queuedCount: number,
+): HTMLElement {
+  const actions = itemActions(item, queuedIndex, queuedCount);
+  const bar = el('div', { class: 'queue-item__bar' }, [el('span')]);
+  (bar.firstElementChild as HTMLElement).style.width = `${progressShare(item.progress) * 100}%`;
+  bar.hidden = item.state !== 'running' && item.state !== 'cancelling';
+  return el(
+    'div',
+    {
+      class: 'queue-item',
+      attrs: { role: 'listitem', 'data-state': item.state, 'data-export-id': item.id },
+    },
+    [
+      el('div', { class: 'queue-item__text' }, [
+        el('div', { class: 'queue-item__title', text: item.title }),
+        el('div', { class: 'queue-item__file faint', text: item.fileName }),
+        el('div', { class: 'queue-item__detail', text: itemDetail(item) }),
+        ...(item.warnings.length === 0
+          ? []
+          : [
+              el(
+                'ul',
+                { class: 'queue-item__warnings', attrs: { 'data-queue-warnings': '' } },
+                item.warnings.map((warning) => el('li', { text: warning })),
+              ),
+            ]),
+        ...(loudnessNote(item) === null
+          ? []
+          : [
+              el('div', {
+                class: 'queue-item__note',
+                text: loudnessNote(item)!,
+                attrs: { 'data-queue-note': 'loudness' },
+              }),
+            ]),
+        bar,
+      ]),
+      el('span', { class: 'queue-item__state', text: STATE_LABELS[item.state] }),
+      actions,
+    ],
+  );
+}
+
 export function createQueuePanel(): QueuePanel {
   const lifetime = new AbortController();
   const listen = { signal: lifetime.signal };
@@ -114,83 +203,6 @@ export function createQueuePanel(): QueuePanel {
   panel.hidden = true;
   document.body.append(panel);
 
-  function run<C extends IpcChannel>(channel: C, request: IpcRequest<C>): void {
-    call(channel, request).catch((error: unknown) => {
-      console.error(error);
-      showToast(describeError(error), 'error');
-    });
-  }
-
-  function itemRow(item: ExportQueueItem, queuedIndex: number, queuedCount: number): HTMLElement {
-    const actions = el('div', { class: 'queue-item__actions' });
-    const add = (name: string, label: string, iconName: IconName, action: () => void): void => {
-      const control = actionButton(name, label, iconName);
-      control.addEventListener('click', action);
-      actions.append(control);
-    };
-    if (item.state === 'queued') {
-      if (queuedIndex > 0) {
-        add('up', 'Move up', 'arrow-up', () =>
-          run('export.move', { id: item.id, index: queuedIndex - 1 }),
-        );
-      }
-      if (queuedIndex < queuedCount - 1) {
-        add('down', 'Move down', 'arrow-down', () =>
-          run('export.move', { id: item.id, index: queuedIndex + 1 }),
-        );
-      }
-    }
-    if (item.state === 'done') {
-      add('show', 'Show in folder', 'folder', () => run('export.showFile', { id: item.id }));
-    }
-    if (item.state === 'queued' || item.state === 'running') {
-      add('cancel', 'Cancel', 'x', () => run('export.cancel', { id: item.id }));
-    }
-    if (isFinishedItem(item)) {
-      add('remove', 'Remove from the list', 'trash-2', () =>
-        run('export.remove', { ids: [item.id] }),
-      );
-    }
-    const bar = el('div', { class: 'queue-item__bar' }, [el('span')]);
-    (bar.firstElementChild as HTMLElement).style.width = `${progressShare(item.progress) * 100}%`;
-    bar.hidden = item.state !== 'running' && item.state !== 'cancelling';
-    return el(
-      'div',
-      {
-        class: 'queue-item',
-        attrs: { role: 'listitem', 'data-state': item.state, 'data-export-id': item.id },
-      },
-      [
-        el('div', { class: 'queue-item__text' }, [
-          el('div', { class: 'queue-item__title', text: item.title }),
-          el('div', { class: 'queue-item__file faint', text: item.fileName }),
-          el('div', { class: 'queue-item__detail', text: itemDetail(item) }),
-          ...(item.warnings.length === 0
-            ? []
-            : [
-                el(
-                  'ul',
-                  { class: 'queue-item__warnings', attrs: { 'data-queue-warnings': '' } },
-                  item.warnings.map((warning) => el('li', { text: warning })),
-                ),
-              ]),
-          ...(loudnessNote(item) === null
-            ? []
-            : [
-                el('div', {
-                  class: 'queue-item__note',
-                  text: loudnessNote(item)!,
-                  attrs: { 'data-queue-note': 'loudness' },
-                }),
-              ]),
-          bar,
-        ]),
-        el('span', { class: 'queue-item__state', text: STATE_LABELS[item.state] }),
-        actions,
-      ],
-    );
-  }
-
   function renderButton(): void {
     const running = runningItem(state);
     const waiting = state.items.filter((item) => !isFinishedItem(item)).length;
@@ -221,7 +233,7 @@ export function createQueuePanel(): QueuePanel {
       return;
     }
     list.replaceChildren(
-      ...state.items.map((item) => itemRow(item, queued.indexOf(item), queued.length)),
+      ...state.items.map((item) => queueItemRow(item, queued.indexOf(item), queued.length)),
     );
   }
 
@@ -251,14 +263,14 @@ export function createQueuePanel(): QueuePanel {
   button.addEventListener('click', () => setOpen(!open), listen);
   pauseButton.addEventListener(
     'click',
-    () => run('export.setPaused', { paused: !state.paused }),
+    () => runOrToast('export.setPaused', { paused: !state.paused }),
     listen,
   );
   clearButton.addEventListener(
     'click',
     () => {
       const ids = state.items.filter(isFinishedItem).map((item) => item.id);
-      if (ids.length > 0) run('export.remove', { ids });
+      if (ids.length > 0) runOrToast('export.remove', { ids });
     },
     listen,
   );

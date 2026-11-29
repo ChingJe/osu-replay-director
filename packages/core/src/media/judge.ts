@@ -19,7 +19,7 @@
 import { IMAGE_LIMITS } from '../images/image-info.ts';
 import { formatClockTime } from '../text.ts';
 import type { FfmpegMediaSupport } from './capabilities.ts';
-import type { MediaFacts, SoundFacts, VideoFacts } from './facts.ts';
+import type { ImageFacts, MediaFacts, SoundFacts, VideoFacts } from './facts.ts';
 import type {
   ConvertQuality,
   LinkMode,
@@ -425,92 +425,97 @@ function linksByDefault(mode: LinkMode, bytes: number): boolean {
   return bytes > mode.above;
 }
 
-/** The judgement of `facts` in the environment `env` (see the module's notes). */
-export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
-  if (facts.problem !== null) return refused(facts, facts.problem);
-  if (facts.kind === 'unknown') {
-    return refused(facts, 'This is not a video, sound or picture file that can be read.');
-  }
-  if (facts.video?.encrypted) return refused(facts, 'The video is encrypted.');
+/** Why the file cannot be used at all, or null when it can be. */
+function refusalOf(facts: MediaFacts): string | null {
+  if (facts.problem !== null) return facts.problem;
+  if (facts.kind === 'unknown')
+    return 'This is not a video, sound or picture file that can be read.';
+  if (facts.video?.encrypted) return 'The video is encrypted.';
   if (facts.video !== null && (facts.video.width < 1 || facts.video.height < 1)) {
-    return refused(facts, 'The video has no pixels.');
+    return 'The video has no pixels.';
   }
-  if (facts.sounds.some((sound) => sound.encrypted))
-    return refused(facts, 'A sound track is encrypted.');
+  if (facts.sounds.some((sound) => sound.encrypted)) return 'A sound track is encrypted.';
   if (facts.durationMs !== null && facts.durationMs > MEDIA_LIMITS.durationMs) {
-    return refused(facts, `The file is ${TOO_LONG}.`);
+    return `The file is ${TOO_LONG}.`;
   }
   if (facts.video?.frames != null && facts.video.frames > MEDIA_LIMITS.frames) {
-    return refused(facts, 'The video has too many frames.');
+    return 'The video has too many frames.';
   }
+  return null;
+}
 
-  const list: MediaFact[] = [];
-  const containerName = CONTAINER_NAMES[facts.container] ?? facts.container;
+/** The fact about the container, and whether the file is read as it is or converted. */
+function containerFact(facts: MediaFacts, containerName: string): MediaFact {
   // A file only recognised (or read by ffmpeg, whatever its format) is always converted.
   const containerRead = facts.kind !== 'other' && READ_CONTAINERS.has(facts.container);
+  return fact(
+    'container',
+    facts.fragmented ? `${containerName} (fragmented)` : containerName,
+    containerRead ? 'direct' : 'convert',
+    containerRead
+      ? null
+      : {
+          title: containerName,
+          detail: `${containerName} files are not read directly: they are converted to MP4.`,
+        },
+  );
+}
+
+/** The facts about the video stream, and whether its colour is HDR (it is tone mapped when converted). */
+function videoFactList(
+  video: VideoFacts,
+  env: JudgeEnv,
+): { readonly list: MediaFact[]; readonly hdr: boolean } {
+  const list: MediaFact[] = [];
+  const tools = env.ffmpeg?.media ?? null;
+  list.push(videoFact(video, env.pageUnsupported.video));
   list.push(
     fact(
-      'container',
-      facts.fragmented ? `${containerName} (fragmented)` : containerName,
-      containerRead ? 'direct' : 'convert',
-      containerRead
-        ? null
-        : {
-            title: containerName,
-            detail: `${containerName} files are not read directly: they are converted to MP4.`,
-          },
+      'picture',
+      video.progressive === false ? 'Interlaced' : 'Progressive',
+      video.progressive === false ? 'convert' : 'direct',
+      video.progressive === false
+        ? {
+            title: 'Interlaced video',
+            detail:
+              tools?.filters.bwdif === false
+                ? 'It is deinterlaced when converted, but this ffmpeg has no deinterlacing filter.'
+                : 'It is deinterlaced when it is converted.',
+          }
+        : null,
     ),
   );
-  const video = facts.video;
-  const tools = env.ffmpeg?.media ?? null;
-  let hdr = false;
-  if (video !== null) {
-    list.push(videoFact(video, env.pageUnsupported.video));
-    list.push(
-      fact(
-        'picture',
-        video.progressive === false ? 'Interlaced' : 'Progressive',
-        video.progressive === false ? 'convert' : 'direct',
-        video.progressive === false
-          ? {
-              title: 'Interlaced video',
-              detail:
-                tools?.filters.bwdif === false
-                  ? 'It is deinterlaced when converted, but this ffmpeg has no deinterlacing filter.'
-                  : 'It is deinterlaced when it is converted.',
-            }
-          : null,
-      ),
-    );
-    const turn = [
-      video.orientation === 0
-        ? null
-        : `stored as ${video.storedWidth} × ${video.storedHeight} with a rotation tag`,
-      video.unsupportedTurn ? 'its turn is not a multiple of 90°, so it is shown as stored' : null,
-    ].filter((part) => part !== null);
-    const big = Math.max(video.width, video.height) > MEDIA_LIMITS.side;
-    list.push(
-      fact(
-        'size',
-        `${video.width} × ${video.height}`,
-        big ? 'convert' : 'direct',
-        big
-          ? {
-              title: 'Size',
-              detail: `Video larger than ${MEDIA_LIMITS.side} pixels a side is scaled down when it is converted.`,
-            }
-          : null,
-        turn.length > 0 ? turn.join('; ') : null,
-      ),
-    );
-    const frameRate = frameRateFact(video);
-    if (frameRate !== null) list.push(frameRate);
-    const color = colourFact(video, tools);
-    list.push(color.fact);
-    hdr = color.hdr;
-  }
-  if (facts.durationMs !== null)
-    list.push(fact('length', formatClockTime(facts.durationMs / 1000, 'round', true), 'direct'));
+  const turn = [
+    video.orientation === 0
+      ? null
+      : `stored as ${video.storedWidth} × ${video.storedHeight} with a rotation tag`,
+    video.unsupportedTurn ? 'its turn is not a multiple of 90°, so it is shown as stored' : null,
+  ].filter((part) => part !== null);
+  const big = Math.max(video.width, video.height) > MEDIA_LIMITS.side;
+  list.push(
+    fact(
+      'size',
+      `${video.width} × ${video.height}`,
+      big ? 'convert' : 'direct',
+      big
+        ? {
+            title: 'Size',
+            detail: `Video larger than ${MEDIA_LIMITS.side} pixels a side is scaled down when it is converted.`,
+          }
+        : null,
+      turn.length > 0 ? turn.join('; ') : null,
+    ),
+  );
+  const frameRate = frameRateFact(video);
+  if (frameRate !== null) list.push(frameRate);
+  const color = colourFact(video, tools);
+  list.push(color.fact);
+  return { list, hdr: color.hdr };
+}
+
+/** The facts about the sound tracks. */
+function soundFactList(facts: MediaFacts, env: JudgeEnv): MediaFact[] {
+  const list: MediaFact[] = [];
   for (const sound of facts.sounds) {
     const long =
       facts.kind === 'audio' &&
@@ -533,47 +538,70 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
         : entry,
     );
   }
-  const image = facts.image;
-  if (image !== null) {
-    const still = ['png', 'jpeg', 'webp', 'gif'].includes(image.format);
-    const big =
-      Math.max(image.width, image.height) > IMAGE_LIMITS.side ||
-      image.width * image.height > IMAGE_LIMITS.pixels;
-    list.push(
-      fact(
-        'image',
-        `${CONTAINER_NAMES[image.format] ?? image.format} · ${image.width} × ${image.height}`,
-        !still || big ? 'convert' : 'direct',
-        !still
-          ? {
-              title: containerName,
-              detail: image.sequence
-                ? `${containerName} animations are converted to a video.`
-                : `${containerName} pictures are converted to PNG.`,
-            }
-          : big
-            ? { title: 'Size', detail: 'A picture this large is scaled down when it is converted.' }
-            : null,
-      ),
-    );
+  return list;
+}
+
+/** The fact about a picture file. */
+function imageFact(image: ImageFacts, containerName: string): MediaFact {
+  const still = ['png', 'jpeg', 'webp', 'gif'].includes(image.format);
+  const big =
+    Math.max(image.width, image.height) > IMAGE_LIMITS.side ||
+    image.width * image.height > IMAGE_LIMITS.pixels;
+  return fact(
+    'image',
+    `${CONTAINER_NAMES[image.format] ?? image.format} · ${image.width} × ${image.height}`,
+    !still || big ? 'convert' : 'direct',
+    !still
+      ? {
+          title: containerName,
+          detail: image.sequence
+            ? `${containerName} animations are converted to a video.`
+            : `${containerName} pictures are converted to PNG.`,
+        }
+      : big
+        ? { title: 'Size', detail: 'A picture this large is scaled down when it is converted.' }
+        : null,
+  );
+}
+
+/** Whether the file is imported as it is, converted, or cannot be converted here (and why). */
+function outcomeOf(
+  facts: MediaFacts,
+  env: JudgeEnv,
+  needsConversion: boolean,
+): Pick<MediaJudgement, 'outcome' | 'blockedBy'> {
+  if (!needsConversion) return { outcome: 'ready', blockedBy: null };
+  if (env.ffmpeg === null) return { outcome: 'blocked', blockedBy: 'noFfmpeg' };
+  // There is an ffmpeg, but it cannot write what a conversion writes.
+  if (!canConvert(facts, env.ffmpeg)) return { outcome: 'blocked', blockedBy: 'noEncoder' };
+  if (facts.image !== null && facts.image.format === 'heif' && !env.ffmpeg.media.heic) {
+    return { outcome: 'blocked', blockedBy: 'oldFfmpeg' };
   }
+  return { outcome: 'convert', blockedBy: null };
+}
+
+/** The judgement of `facts` in the environment `env` (see the module's notes). */
+export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
+  const refusal = refusalOf(facts);
+  if (refusal !== null) return refused(facts, refusal);
+
+  const containerName = CONTAINER_NAMES[facts.container] ?? facts.container;
+  const video = facts.video;
+  const image = facts.image;
+  const list: MediaFact[] = [containerFact(facts, containerName)];
+  let hdr = false;
+  if (video !== null) {
+    const described = videoFactList(video, env);
+    list.push(...described.list);
+    hdr = described.hdr;
+  }
+  if (facts.durationMs !== null)
+    list.push(fact('length', formatClockTime(facts.durationMs / 1000, 'round', true), 'direct'));
+  list.push(...soundFactList(facts, env));
+  if (image !== null) list.push(imageFact(image, containerName));
 
   const needsConversion = list.some((item) => item.verdict === 'convert');
-  let outcome: MediaJudgement['outcome'] = needsConversion ? 'convert' : 'ready';
-  let blockedBy: MediaJudgement['blockedBy'] = null;
-  if (needsConversion) {
-    if (env.ffmpeg === null) {
-      outcome = 'blocked';
-      blockedBy = 'noFfmpeg';
-    } else if (!canConvert(facts, env.ffmpeg)) {
-      // There is an ffmpeg, but it cannot write what a conversion writes.
-      outcome = 'blocked';
-      blockedBy = 'noEncoder';
-    } else if (image !== null && image.format === 'heif' && !env.ffmpeg.media.heic) {
-      outcome = 'blocked';
-      blockedBy = 'oldFfmpeg';
-    }
-  }
+  const { outcome, blockedBy } = outcomeOf(facts, env, needsConversion);
   const finalFacts: MediaFact[] =
     outcome === 'blocked'
       ? list.map((item) =>

@@ -76,6 +76,37 @@ interface Job {
   reject(error: unknown): void;
 }
 
+/** Whether the index file `out` is whole, of this version and of a file of `bytes` bytes named `key`. */
+async function isCurrentIndex(out: string, key: string, bytes: number): Promise<boolean> {
+  let handle: FileHandle;
+  try {
+    handle = await open(out, 'r');
+  } catch {
+    return false;
+  }
+  try {
+    const first = Buffer.alloc(4);
+    if ((await handle.read(first, 0, 4, 0)).bytesRead !== 4) return false;
+    const length = headerLength(first);
+    const json = Buffer.alloc(length);
+    if ((await handle.read(json, 0, length, 4)).bytesRead !== length) return false;
+    const header = parseHeader(json);
+    if (header.key !== key || header.fileBytes !== bytes) return false;
+    // Every page the header lists is in the file (a disk that filled up leaves it cut).
+    const tracks = [...(header.video === null ? [] : [header.video]), ...header.sounds];
+    let end = 4 + length;
+    for (const track of tracks) {
+      for (const page of track.pages)
+        end = Math.max(end, 4 + length + page.at + page.count * RECORD_BYTES);
+    }
+    return (await handle.stat()).size >= end;
+  } catch {
+    return false;
+  } finally {
+    await handle.close();
+  }
+}
+
 export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
   const { workerFile } = options;
   let closed = false;
@@ -166,35 +197,21 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     worker.postMessage(job.request);
   }
 
-  /** Whether the index file `out` is whole, of this version and of a file of `bytes` bytes named `key`. */
-  async function current(out: string, key: string, bytes: number): Promise<boolean> {
-    let handle: FileHandle;
-    try {
-      handle = await open(out, 'r');
-    } catch {
-      return false;
-    }
-    try {
-      const first = Buffer.alloc(4);
-      if ((await handle.read(first, 0, 4, 0)).bytesRead !== 4) return false;
-      const length = headerLength(first);
-      const json = Buffer.alloc(length);
-      if ((await handle.read(json, 0, length, 4)).bytesRead !== length) return false;
-      const header = parseHeader(json);
-      if (header.key !== key || header.fileBytes !== bytes) return false;
-      // Every page the header lists is in the file (a disk that filled up leaves it cut).
-      const tracks = [...(header.video === null ? [] : [header.video]), ...header.sounds];
-      let end = 4 + length;
-      for (const track of tracks) {
-        for (const page of track.pages)
-          end = Math.max(end, 4 + length + page.at + page.count * RECORD_BYTES);
+  /** Queues the indexing of a file of `bytes` bytes; it settles when the worker is done with it. */
+  function enqueue(request: Omit<IndexRequest, 'id'>, bytes: number): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      if (closed) {
+        reject(new OrdError('CANCELLED', 'The application is closing.'));
+        return;
       }
-      return (await handle.stat()).size >= end;
-    } catch {
-      return false;
-    } finally {
-      await handle.close();
-    }
+      queue.push({
+        request: { id: nextId++, ...request },
+        timeoutMs: options.timeoutMs ?? indexTimeoutMs(bytes),
+        resolve,
+        reject,
+      });
+      pump();
+    });
   }
 
   async function make(key: string, given?: string): Promise<void> {
@@ -209,20 +226,8 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     }
     await mkdir(options.folder, { recursive: true });
     await tidy();
-    if (await current(out, key, bytes)) return;
-    return new Promise<void>((resolve, reject) => {
-      if (closed) {
-        reject(new OrdError('CANCELLED', 'The application is closing.'));
-        return;
-      }
-      queue.push({
-        request: { id: nextId++, file, key, out },
-        timeoutMs: options.timeoutMs ?? indexTimeoutMs(bytes),
-        resolve,
-        reject,
-      });
-      pump();
-    });
+    if (await isCurrentIndex(out, key, bytes)) return;
+    return enqueue({ file, key, out }, bytes);
   }
 
   async function verify(file: string): Promise<void> {
@@ -232,19 +237,7 @@ export function createMediaIndexer(options: MediaIndexerOptions): MediaIndexer {
     } catch (error) {
       throw new OrdError('NOT_FOUND', 'That file could not be read.', error);
     }
-    return new Promise<void>((resolve, reject) => {
-      if (closed) {
-        reject(new OrdError('CANCELLED', 'The application is closing.'));
-        return;
-      }
-      queue.push({
-        request: { id: nextId++, file, key: '0'.repeat(64), out: null },
-        timeoutMs: options.timeoutMs ?? indexTimeoutMs(bytes),
-        resolve,
-        reject,
-      });
-      pump();
-    });
+    return enqueue({ file, key: '0'.repeat(64), out: null }, bytes);
   }
 
   return {
