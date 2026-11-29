@@ -21,6 +21,7 @@ import { exportEnd } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
+import type { PlaybackSnapshot } from './player.ts';
 import { savedProjectWhen } from './saved.ts';
 import { saveShot } from './shots.ts';
 import {
@@ -141,10 +142,30 @@ async function waitForBoard(players: readonly string[]): Promise<void> {
   expect(state.leaderboard!.players).toEqual(players);
 }
 
-/** The names of the leaderboard's rows but the play's own, as the playback draws them. */
-async function drawnPlayers(): Promise<string[]> {
-  const state = await waitForPlayback(page, (now) => now.widgets?.leaderboard != null);
-  return state.widgets!.leaderboard!.rows.filter((row) => !row.live).map((row) => row.username);
+/** The rows' names but the play's own, in the frame of widget values the playback drew last. */
+const drawnRows = (widgets: PlaybackSnapshot['widgets']): string[] | null =>
+  widgets?.leaderboard?.rows.filter((row) => !row.live).map((row) => row.username) ?? null;
+
+/**
+ * The names of the leaderboard's rows but the play's own, as the playback draws them, once the
+ * frame drawn shows `players`. The board the sources hold (`board()`) changes at once, but the
+ * frame is drawn in the animation frame after it, which a busy computer makes a while later.
+ */
+async function drawnPlayers(players: readonly string[]): Promise<string[]> {
+  let seen: string[] | null = null;
+  await waitForPlayback(
+    page,
+    (now) => {
+      seen = drawnRows(now.widgets);
+      return JSON.stringify(seen) === JSON.stringify(players);
+    },
+    20_000,
+  ).catch((error: unknown) => {
+    throw new Error(`The frame draws ${JSON.stringify(seen)}, not ${JSON.stringify(players)}`, {
+      cause: error,
+    });
+  });
+  return seen!;
 }
 
 /** A hash of the studio preview's picture (what the monitor draws of the video). */
@@ -224,7 +245,7 @@ describe('the leaderboard mods filter', () => {
   });
 
   it('draws the global leaderboard before any filter is chosen', async () => {
-    expect(await drawnPlayers()).toEqual(GLOBAL_PLAYERS);
+    expect(await drawnPlayers(GLOBAL_PLAYERS)).toEqual(GLOBAL_PLAYERS);
     expect((await board()).filter).toBe('');
     // The global leaderboard is one request without mods: none of the filtered ones.
     expect(await leaderboardAsks(launched)).toEqual([]);
@@ -523,7 +544,7 @@ describe('the leaderboard mods filter', () => {
     const asks = (await leaderboardAsks(launched)).length;
     await reopenPlayback();
     await waitForBoard(EVERYONE);
-    expect(await drawnPlayers()).toEqual(EVERYONE);
+    expect(await drawnPlayers(EVERYONE)).toEqual(EVERYONE);
     // What the API client kept answers: nothing is asked of the website again.
     expect((await leaderboardAsks(launched)).length).toBe(asks);
     await page.keyboard.press('KeyE');
