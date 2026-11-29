@@ -9,7 +9,7 @@ import {
   boardRows,
   boardVars,
 } from './leaderboard-board.ts';
-import { FOLLOW_DECLARATION } from './leaderboard-follow.ts';
+import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { LeaderboardSlabs, SetTokens } from './token-types.ts';
 

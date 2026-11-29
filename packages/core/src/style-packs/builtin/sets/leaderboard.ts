@@ -10,7 +10,7 @@ import {
   boardRows,
   boardVars,
 } from './leaderboard-board.ts';
-import { FOLLOW_DECLARATION } from './leaderboard-follow.ts';
+import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { leaderboardLines } from './leaderboard-lines.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
