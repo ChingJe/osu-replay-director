@@ -15,6 +15,7 @@ import { PlaceTimeline } from '../src/style-packs/run/follow-places.ts';
 import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
@@ -214,6 +215,8 @@ export interface PackState {
   readonly params?: Record<string, Value>;
   /** The history of numbers that glide (`transition()`), by name. */
   readonly tracks?: Record<string, ValueTrack>;
+  /** What measures the texts; the fixed-width one of the frame tests when left out. */
+  readonly measurer?: TextMeasurer;
   /**
    * When the play's row takes a place on the leaderboard (beatmap ms, how many scores are above it,
    * whether the place is known; the first is at minus infinity), for a leaderboard that follows.
@@ -384,6 +387,7 @@ export function frameIn(
     params: paramsOf(manifest, theme, state),
     theme: themeValues(theme),
     time,
+    ...(state.measurer === undefined ? {} : { measurer: state.measurer }),
     play: new PackPlayData(
       1,
       new Map(Object.entries(events)),

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { leaderboardSet } from '../src/style-packs/builtin/sets/leaderboard.ts';
 import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
 import { CHECKED_SETS, longBoard } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
@@ -171,6 +172,8 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
       expect(footerOf(following(40, 25)).y).toBeCloseTo(8 * rowHeight + footer / 2, 5);
       // Fewer scores than rows: the window is as high as the list (the scores and the play’s row).
       expect(footerOf(following(3, 3)).y).toBeCloseTo(4 * rowHeight + footer / 2, 5);
+      // The break takes a row too: the list is a row higher than the rows `take` gives it.
+      expect(footerOf(following(5, 5, {}, false)).y).toBeCloseTo(7 * rowHeight + footer / 2, 5);
       // The first rows of before are as they were.
       const top = state('normal', { params: { listMode: 'top', rows: 6 } });
       expect(footerOf(top).y).toBeCloseTo(6 * rowHeight + footer / 2, 5);
@@ -181,17 +184,33 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
       if (plate !== undefined) expect(plate.y).toBeCloseTo(4 * rowHeight, 5);
     });
 
-    it('squeezes a rank of three digits into the room of the rank', () => {
-      const nodes = draw('leaderboard', following(100, 100, { params: { rows: 12 } }));
-      const rank = find<TextFrame>(windowRows(nodes).at(-1)!.children, 'rank-follow')!;
-      expect(rank.text).toBe('101');
-      // The set’s two-digit ranks are not squeezed (the test measurer gives a text its characters’ widths).
-      const two = find<TextFrame>(
-        windowRows(draw('leaderboard', following(40, 25))).at(-1)!.children,
-        'rank-follow',
-      )!;
-      expect(two.textWidth).toBeLessThanOrEqual(tokens.leaderboard.shape.rank.maxWidth);
-      expect(rank.textWidth).toBeLessThanOrEqual(tokens.leaderboard.shape.rank.maxWidth);
+    it('squeezes a rank of three digits into the room of the rank, and leaves one of two digits', () => {
+      const { size, maxWidth } = tokens.leaderboard.shape.rank;
+      // A measurer in which two digits of the rank’s size fit its room and three do not.
+      const glyph = (maxWidth * 5) / 12 / size;
+      const measurer: TextMeasurer = {
+        measure: (run) => {
+          const width = [...run.text].length * (run.size === size ? glyph * size : run.size * 0.5);
+          return {
+            width,
+            ascent: run.size * 0.8,
+            descent: run.size * 0.2,
+            lines: [width],
+            lineHeight: run.size,
+          };
+        },
+      };
+      const rankOf = (count: number, place: number, rows: number): TextFrame => {
+        const nodes = draw('leaderboard', following(count, place, { measurer, params: { rows } }));
+        return find<TextFrame>(windowRows(nodes).at(-1)!.children, 'rank-follow')!;
+      };
+      const three = rankOf(100, 100, 12);
+      expect(three.text).toBe('101');
+      expect(three.textWidth).toBeCloseTo(maxWidth, 5);
+      const two = rankOf(40, 25, 8);
+      expect(two.text).toBe('26');
+      expect(two.textWidth).toBeLessThan(maxWidth);
+      expect(two.textWidth).toBeCloseTo(2 * glyph * size, 5);
     });
 
     it('does not work out a window for the rows of the top', () => {
