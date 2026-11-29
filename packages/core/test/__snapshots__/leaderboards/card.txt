@@ -1,0 +1,562 @@
+## normal
+group#board 0,0 420x420
+  group#cards 0,0 0x0
+    group#card 54,0 366x58
+      rect#plate-fill 0.5,0.5 365x57 fill #14171f@0.62
+      rect#plate-rule 0,0 366x58 fill none stroke 1 #ffffff@0.1
+      rect#grade-fill 6.5,6.5 45x45 fill #14171f
+      rect#grade-rule 6,6 46x46 fill none stroke 1 #ffffff@0.1
+      text#grade 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+      text#name 66,20 0x0 "Alder" numbers 19 w600 left/middle #f3f5f9
+      text#detail 66,42 0x0 "#1 · 99.00%" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 350x0
+        text#value 350,29 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+    group#card 36,66 384x58
+      rect#plate-fill 0.5,0.5 383x57 fill #14171f@0.62
+      rect#plate-rule 0,0 384x58 fill none stroke 1 #ffffff@0.1
+      rect#grade-fill 6.5,6.5 45x45 fill #14171f
+      rect#grade-rule 6,6 46x46 fill none stroke 1 #ffffff@0.1
+      text#grade 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+      text#name 66,20 0x0 "Birch" numbers 19 w600 left/middle #f3f5f9
+      text#detail 66,42 0x0 "#2 · 98.60%" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 368x0
+        text#value 368,29 0x0 "8,514,770" numbers 20 w600 right/middle #f3f5f9
+    group#card 18,132 402x58
+      rect#plate-fill 0.5,0.5 401x57 fill #14171f@0.62
+      rect#plate-rule 0,0 402x58 fill none stroke 1 #ffffff@0.1
+      rect#grade-fill 6.5,6.5 45x45 fill #14171f
+      rect#grade-rule 6,6 46x46 fill none stroke 1 #ffffff@0.1
+      text#grade 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+      text#name 66,20 0x0 "Cedar" numbers 19 w600 left/middle #f3f5f9
+      text#detail 66,42 0x0 "#3 · 98.20%" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 386x0
+        text#value 386,29 0x0 "7,904,770" numbers 20 w600 right/middle #f3f5f9
+    group#card 0,198 420x72
+      rect#plate-fill 0.5,0.5 419x71 fill #232328@0.62
+      rect#plate-rule 0,0 420x72 fill none stroke 1 #7cc4ff
+      group#frame 0,0 0x0
+        rect#corner-top-left-h 0,0 16x3 fill #7cc4ff
+        rect#corner-top-left-v 0,0 3x16 fill #7cc4ff
+        rect#corner-bottom-left-h 0,69 16x3 fill #7cc4ff
+        rect#corner-bottom-left-v 0,56 3x16 fill #7cc4ff
+        rect#corner-top-right-h 404,0 16x3 fill #7cc4ff
+        rect#corner-top-right-v 417,0 3x16 fill #7cc4ff
+        rect#corner-bottom-right-h 404,69 16x3 fill #7cc4ff
+        rect#corner-bottom-right-v 417,56 3x16 fill #7cc4ff
+      rect#grade-fill 6.5,7.5 57x57 fill #14171f
+      rect#grade-rule 6,7 58x58 fill none stroke 1 #ffffff@0.1
+      text#grade 35,36 0x0 "A" numbers 34 w600 center/middle #ffffff tint #6fdc8c
+      text#name 78,27 0x0 "Player" numbers 24 w600 left/middle #f3f5f9
+      text#detail 78,49 0x0 "#4 · 97.80%" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 404x0
+        text#value 404,36 0x0 "7,294,770" numbers 28 w600 right/middle #f3f5f9
+    group#card 18,278 402x58
+      rect#plate-fill 0.5,0.5 401x57 fill #14171f@0.62
+      rect#plate-rule 0,0 402x58 fill none stroke 1 #ffffff@0.1
+      rect#grade-fill 6.5,6.5 45x45 fill #14171f
+      rect#grade-rule 6,6 46x46 fill none stroke 1 #ffffff@0.1
+      text#grade 29,29 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+      text#name 66,20 0x0 "Elm" numbers 19 w600 left/middle #f3f5f9
+      text#detail 66,42 0x0 "#5 · 97.40%" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 386x0
+        text#value 386,29 0x0 "6,684,770" numbers 20 w600 right/middle #f3f5f9
+    group#card 36,344 384x58
+      rect#plate-fill 0.5,0.5 383x57 fill #14171f@0.62
+      rect#plate-rule 0,0 384x58 fill none stroke 1 #ffffff@0.1
+      rect#grade-fill 6.5,6.5 45x45 fill #14171f
+      rect#grade-rule 6,6 46x46 fill none stroke 1 #ffffff@0.1
+      text#grade 29,29 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+      text#name 66,20 0x0 "Fir" numbers 19 w600 left/middle #f3f5f9
+      text#detail 66,42 0x0 "#6 · 97.00%" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 368x0
+        text#value 368,29 0x0 "6,074,770" numbers 20 w600 right/middle #f3f5f9
+
+## no-api
+
+## follow-top
+group#board 0,0 420x420
+  group#window 0,0 420x402 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 54,0 366x58
+        rect#plate-fill-follow 0.5,0.5 365x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 366x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 1" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#1 · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 350x0
+          text#value-follow 350,29 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 36,66 384x58
+        rect#plate-fill-follow 0.5,0.5 383x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 384x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 2" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#2 · 98.96%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 368x0
+          text#value-follow 368,29 0x0 "9,064,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 18,132 402x58
+        rect#plate-fill-follow 0.5,0.5 401x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 402x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 3" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#3 · 98.92%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 386x0
+          text#value-follow 386,29 0x0 "9,004,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 18,278 402x58
+        rect#plate-fill-follow 0.5,0.5 401x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 402x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 4" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#5 · 98.88%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 386x0
+          text#value-follow 386,29 0x0 "8,944,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 36,344 384x58
+        rect#plate-fill-follow 0.5,0.5 383x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 384x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 5" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#6 · 98.84%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 368x0
+          text#value-follow 368,29 0x0 "8,884,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 0,198 420x72
+        rect#plate-fill-follow 0.5,0.5 419x71 fill #232328@0.62
+        rect#plate-rule-follow 0,0 420x72 fill none stroke 1 #7cc4ff
+        group#frame-follow 0,0 0x0
+          rect#corner-top-left-h-follow 0,0 16x3 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 3x16 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,69 16x3 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,56 3x16 fill #7cc4ff
+          rect#corner-top-right-h-follow 404,0 16x3 fill #7cc4ff
+          rect#corner-top-right-v-follow 417,0 3x16 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 404,69 16x3 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 417,56 3x16 fill #7cc4ff
+        rect#grade-fill-follow 6.5,7.5 57x57 fill #14171f
+        rect#grade-rule-follow 6,7 58x58 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 35,36 0x0 "S" numbers 34 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 78,27 0x0 "Player" numbers 24 w600 left/middle #f3f5f9
+        text#detail-follow 78,49 0x0 "#4 · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 404x0
+          text#value-follow 404,36 0x0 "9,124,770" numbers 28 w600 right/middle #f3f5f9
+
+## follow-scrolled
+group#board 0,0 420x420
+  group#window 0,0 420x402 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 90,0 330x58 opacity 0.45
+        rect#plate-fill-follow 0.5,0.5 329x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 330x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 21" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#21 · 98.20%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 314x0
+          text#value-follow 314,29 0x0 "7,924,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 72,66 348x58
+        rect#plate-fill-follow 0.5,0.5 347x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 348x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 22" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#22 · 98.16%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 332x0
+          text#value-follow 332,29 0x0 "7,864,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 54,132 366x58
+        rect#plate-fill-follow 0.5,0.5 365x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 366x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 23" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#23 · 98.12%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 350x0
+          text#value-follow 350,29 0x0 "7,804,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 36,198 384x58
+        rect#plate-fill-follow 0.5,0.5 383x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 384x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 24" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#24 · 98.08%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 368x0
+          text#value-follow 368,29 0x0 "7,744,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 18,264 402x58
+        rect#plate-fill-follow 0.5,0.5 401x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 402x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 25" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#25 · 98.04%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 386x0
+          text#value-follow 386,29 0x0 "7,684,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 0,330 420x72
+        rect#plate-fill-follow 0.5,0.5 419x71 fill #232328@0.62
+        rect#plate-rule-follow 0,0 420x72 fill none stroke 1 #7cc4ff
+        group#frame-follow 0,0 0x0
+          rect#corner-top-left-h-follow 0,0 16x3 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 3x16 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,69 16x3 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,56 3x16 fill #7cc4ff
+          rect#corner-top-right-h-follow 404,0 16x3 fill #7cc4ff
+          rect#corner-top-right-v-follow 417,0 3x16 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 404,69 16x3 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 417,56 3x16 fill #7cc4ff
+        rect#grade-fill-follow 6.5,7.5 57x57 fill #14171f
+        rect#grade-rule-follow 6,7 58x58 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 35,36 0x0 "S" numbers 34 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 78,27 0x0 "Player" numbers 24 w600 left/middle #f3f5f9
+        text#detail-follow 78,49 0x0 "#26 · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 404x0
+          text#value-follow 404,36 0x0 "9,124,770" numbers 28 w600 right/middle #f3f5f9
+
+## follow-swap
+group#board 0,0 420x420
+  group#window 0,0 420x402 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 99,-33 321x58 opacity 0.22
+        rect#plate-fill-follow 0.5,0.5 320x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 321x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 21" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#21 · 98.20%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 305x0
+          text#value-follow 305,29 0x0 "7,924,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 81,33 339x58 opacity 0.73
+        rect#plate-fill-follow 0.5,0.5 338x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 339x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 22" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#22 · 98.16%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 323x0
+          text#value-follow 323,29 0x0 "7,864,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 63,99 357x58
+        rect#plate-fill-follow 0.5,0.5 356x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 357x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 23" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#23 · 98.12%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 341x0
+          text#value-follow 341,29 0x0 "7,804,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 45,165 375x58
+        rect#plate-fill-follow 0.5,0.5 374x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 375x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 24" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#24 · 98.08%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 359x0
+          text#value-follow 359,29 0x0 "7,744,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 27,231 393x58
+        rect#plate-fill-follow 0.5,0.5 392x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 393x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 25" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#25 · 98.04%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 377x0
+          text#value-follow 377,29 0x0 "7,684,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 0,330 420x58 opacity 0
+        rect#plate-fill-follow 0.5,0.5 419x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 420x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 26" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#27 · 98.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 404x0
+          text#value-follow 404,29 0x0 "7,624,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 0,330 420x72
+        rect#plate-fill-follow 0.5,0.5 419x71 fill #232328@0.62
+        rect#plate-rule-follow 0,0 420x72 fill none stroke 1 #7cc4ff
+        group#frame-follow 0,0 0x0
+          rect#corner-top-left-h-follow 0,0 16x3 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 3x16 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,69 16x3 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,56 3x16 fill #7cc4ff
+          rect#corner-top-right-h-follow 404,0 16x3 fill #7cc4ff
+          rect#corner-top-right-v-follow 417,0 3x16 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 404,69 16x3 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 417,56 3x16 fill #7cc4ff
+        rect#grade-fill-follow 6.5,7.5 57x57 fill #14171f
+        rect#grade-rule-follow 6,7 58x58 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 35,36 0x0 "S" numbers 34 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 78,27 0x0 "Player" numbers 24 w600 left/middle #f3f5f9
+        text#detail-follow 78,49 0x0 "#27 · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 404x0
+          text#value-follow 404,36 0x0 "9,124,770" numbers 28 w600 right/middle #f3f5f9
+
+## follow-unknown
+group#board 0,0 420x420
+  group#window 0,0 420x402 clip
+    group#break 0,264 420x58 opacity 0.75
+      ellipse#break-dot-0 217.2,19.2 3.6x3.6 fill #a9b1c2
+      ellipse#break-dot-1 217.2,27.2 3.6x3.6 fill #a9b1c2
+      ellipse#break-dot-2 217.2,35.2 3.6x3.6 fill #a9b1c2
+    group#rows-follow 0,0 0x0
+      group#row-follow 90,0 330x58 opacity 0.45
+        rect#plate-fill-follow 0.5,0.5 329x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 330x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 66,20 0x0 "Rival 97" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#97 · 95.16%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 314x0
+          text#value-follow 314,29 0x0 "3,364,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 72,66 348x58
+        rect#plate-fill-follow 0.5,0.5 347x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 348x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 66,20 0x0 "Rival 98" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#98 · 95.12%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 332x0
+          text#value-follow 332,29 0x0 "3,304,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 54,132 366x58
+        rect#plate-fill-follow 0.5,0.5 365x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 366x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 66,20 0x0 "Rival 99" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#99 · 95.08%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 350x0
+          text#value-follow 350,29 0x0 "3,244,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 36,198 384x58
+        rect#plate-fill-follow 0.5,0.5 383x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 384x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 66,20 0x0 "Rival 100" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#100 · 95.04%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 368x0
+          text#value-follow 368,29 0x0 "3,184,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 0,330 420x72
+        rect#plate-fill-follow 0.5,0.5 419x71 fill #232328@0.62
+        rect#plate-rule-follow 0,0 420x72 fill none stroke 1 #7cc4ff
+        group#frame-follow 0,0 0x0
+          rect#corner-top-left-h-follow 0,0 16x3 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 3x16 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,69 16x3 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,56 3x16 fill #7cc4ff
+          rect#corner-top-right-h-follow 404,0 16x3 fill #7cc4ff
+          rect#corner-top-right-v-follow 417,0 3x16 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 404,69 16x3 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 417,56 3x16 fill #7cc4ff
+        rect#grade-fill-follow 6.5,7.5 57x57 fill #14171f
+        rect#grade-rule-follow 6,7 58x58 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 35,36 0x0 "S" numbers 34 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 78,27 0x0 "Player" numbers 24 w600 left/middle #f3f5f9
+        text#detail-follow 78,49 0x0 "— · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 404x0
+          text#value-follow 404,36 0x0 "9,124,770" numbers 28 w600 right/middle #f3f5f9
+
+## follow-last
+group#board 0,0 420x420
+  group#window 0,0 420x420 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 198,0 222x26.5 opacity 0.45
+        rect#plate-fill-follow 0.5,0.5 221x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 222x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 90" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#90 · 95.44%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 206x0
+          text#value-follow 206,13.25 0x0 "3,784,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 180,34.5 240x26.5
+        rect#plate-fill-follow 0.5,0.5 239x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 240x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 91" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#91 · 95.40%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 224x0
+          text#value-follow 224,13.25 0x0 "3,724,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 162,69 258x26.5
+        rect#plate-fill-follow 0.5,0.5 257x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 258x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 92" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#92 · 95.36%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 242x0
+          text#value-follow 242,13.25 0x0 "3,664,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 144,103.5 276x26.5
+        rect#plate-fill-follow 0.5,0.5 275x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 276x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 93" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#93 · 95.32%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 260x0
+          text#value-follow 260,13.25 0x0 "3,604,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 126,138 294x26.5
+        rect#plate-fill-follow 0.5,0.5 293x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 294x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 94" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#94 · 95.28%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 278x0
+          text#value-follow 278,13.25 0x0 "3,544,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 108,172.5 312x26.5
+        rect#plate-fill-follow 0.5,0.5 311x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 312x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 95" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#95 · 95.24%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 296x0
+          text#value-follow 296,13.25 0x0 "3,484,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 90,207 330x26.5
+        rect#plate-fill-follow 0.5,0.5 329x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 330x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 96" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#96 · 95.20%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 314x0
+          text#value-follow 314,13.25 0x0 "3,424,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 72,241.5 348x26.5
+        rect#plate-fill-follow 0.5,0.5 347x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 348x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 97" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#97 · 95.16%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 332x0
+          text#value-follow 332,13.25 0x0 "3,364,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 54,276 366x26.5
+        rect#plate-fill-follow 0.5,0.5 365x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 366x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 98" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#98 · 95.12%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 350x0
+          text#value-follow 350,13.25 0x0 "3,304,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 36,310.5 384x26.5
+        rect#plate-fill-follow 0.5,0.5 383x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 384x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 99" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#99 · 95.08%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 368x0
+          text#value-follow 368,13.25 0x0 "3,244,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 18,345 402x26.5
+        rect#plate-fill-follow 0.5,0.5 401x25.5 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 402x26.5 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 13.5x13.5 fill #14171f
+        rect#grade-rule-follow 6,6 14.5x14.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 13.25,13.25 0x0 "A" numbers 26 w600 center/middle #ffffff tint #6fdc8c
+        text#name-follow 34.5,4.25 0x0 "Rival 100" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 34.5,26.25 0x0 "#100 · 95.04%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 386x0
+          text#value-follow 386,13.25 0x0 "3,184,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 0,379.5 420x40.5
+        rect#plate-fill-follow 0.5,0.5 419x39.5 fill #232328@0.62
+        rect#plate-rule-follow 0,0 420x40.5 fill none stroke 1 #7cc4ff
+        group#frame-follow 0,0 0x0
+          rect#corner-top-left-h-follow 0,0 16x3 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 3x16 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,37.5 16x3 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,24.5 3x16 fill #7cc4ff
+          rect#corner-top-right-h-follow 404,0 16x3 fill #7cc4ff
+          rect#corner-top-right-v-follow 417,0 3x16 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 404,37.5 16x3 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 417,24.5 3x16 fill #7cc4ff
+        rect#grade-fill-follow 6.5,7.5 25.5x25.5 fill #14171f
+        rect#grade-rule-follow 6,7 26.5x26.5 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 19.25,20.25 0x0 "S" numbers 34 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 46.5,11.25 0x0 "Player" numbers 24 w600 left/middle #f3f5f9
+        text#detail-follow 46.5,33.25 0x0 "#101 · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 404x0
+          text#value-follow 404,20.25 0x0 "9,124,770" numbers 28 w600 right/middle #f3f5f9
+
+## follow-short
+group#board 0,0 420x420
+  group#window 0,0 420x270 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 54,0 366x58
+        rect#plate-fill-follow 0.5,0.5 365x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 366x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 1" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#1 · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 350x0
+          text#value-follow 350,29 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 36,66 384x58
+        rect#plate-fill-follow 0.5,0.5 383x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 384x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 2" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#2 · 98.96%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 368x0
+          text#value-follow 368,29 0x0 "9,064,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 18,132 402x58
+        rect#plate-fill-follow 0.5,0.5 401x57 fill #14171f@0.62
+        rect#plate-rule-follow 0,0 402x58 fill none stroke 1 #ffffff@0.1
+        rect#grade-fill-follow 6.5,6.5 45x45 fill #14171f
+        rect#grade-rule-follow 6,6 46x46 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 29,29 0x0 "S" numbers 26 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 66,20 0x0 "Rival 3" numbers 19 w600 left/middle #f3f5f9
+        text#detail-follow 66,42 0x0 "#3 · 98.92%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 386x0
+          text#value-follow 386,29 0x0 "9,004,770" numbers 20 w600 right/middle #f3f5f9
+      group#row-follow 0,198 420x72
+        rect#plate-fill-follow 0.5,0.5 419x71 fill #232328@0.62
+        rect#plate-rule-follow 0,0 420x72 fill none stroke 1 #7cc4ff
+        group#frame-follow 0,0 0x0
+          rect#corner-top-left-h-follow 0,0 16x3 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 3x16 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,69 16x3 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,56 3x16 fill #7cc4ff
+          rect#corner-top-right-h-follow 404,0 16x3 fill #7cc4ff
+          rect#corner-top-right-v-follow 417,0 3x16 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 404,69 16x3 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 417,56 3x16 fill #7cc4ff
+        rect#grade-fill-follow 6.5,7.5 57x57 fill #14171f
+        rect#grade-rule-follow 6,7 58x58 fill none stroke 1 #ffffff@0.1
+        text#grade-follow 35,36 0x0 "S" numbers 34 w600 center/middle #ffffff tint #f1c94a
+        text#name-follow 78,27 0x0 "Player" numbers 24 w600 left/middle #f3f5f9
+        text#detail-follow 78,49 0x0 "#4 · 99.00%" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 404x0
+          text#value-follow 404,36 0x0 "9,124,770" numbers 28 w600 right/middle #f3f5f9

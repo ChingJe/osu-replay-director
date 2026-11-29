@@ -1,7 +1,7 @@
 /**
- * Export jobs written before the leaderboards of the four sets followed the play (by v0.1.0) are
- * read as they were made: they carry every option of their styles but the three the styles gained,
- * and they draw the first rows of the list, as when they were queued.
+ * Export jobs written before the leaderboards followed the play (by v0.1.0) are read as they were
+ * made: they carry every option of their styles but the three the styles gained, and they draw
+ * the first rows of the list, as when they were queued.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,9 +19,13 @@ import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-pres
 import { tracksChange } from '../src/layout-presets/tracks-changes.ts';
 import { projectOf } from './project-fixtures.ts';
 import type { ExportJob } from '../src/index.ts';
+import { LEADERBOARD_FILTER_OPTIONS } from '../src/style-packs/leaderboard-filter-options.ts';
 import { LEGACY_OPTIONS, completeLegacyOptions } from '../src/export/legacy-options.ts';
 
-const SETS = ['arc', 'block', 'hairline', 'arcade'].map((set) => `builtin:leaderboard.${set}`);
+/** The leaderboard styles that follow the play: the four sets and the four styles of the studio. */
+const SETS = ['arc', 'block', 'hairline', 'arcade', 'classic', 'avatar', 'compact', 'card'].map(
+  (set) => `builtin:leaderboard.${set}`,
+);
 
 const boardOptions = (job: ExportJob): Record<string, unknown> => boardOptionsOf(job.timeline);
 
@@ -49,6 +53,37 @@ describe('a job written by v0.1.0', () => {
       expect(checkExportJob((parsed as { job: ExportJob }).job)).toBeNull();
     },
   );
+
+  // The options the four styles of the studio had in v0.1.0, written out as they were stored (and
+  // not taken from the styles of today, whose options would then be checked against themselves).
+  it.each([
+    ['classic', { rows: 5, order: 'score' }],
+    ['compact', { rows: 7, order: 'pp', highlight: 'accent' }],
+    ['avatar', { rows: 7, order: 'score', avatar: true, stats: true, footer: true }],
+    ['card', { rows: 6, order: 'score', stagger: 18, fill: '#232328' }],
+  ])('is read with the first rows kept for the %s leaderboard as v0.1.0 stored it', (set, own) => {
+    const job = sampleExportJob();
+    const styleId = `builtin:leaderboard.${set}`;
+    const filter = Object.fromEntries(
+      LEADERBOARD_FILTER_OPTIONS.map((spec) => [spec.key, spec.default]),
+    );
+    for (const track of job.timeline.video) {
+      for (const clip of track.clips) {
+        if (clip.kind !== 'element' || clip.type !== 'leaderboard') continue;
+        clip.styleId = styleId;
+        clip.options = { ...own, ...filter } as typeof clip.options;
+      }
+    }
+    const parsed = parseExportJob(job);
+    expect('job' in parsed).toBe(true);
+    expect(boardOptions((parsed as { job: ExportJob }).job)).toEqual({
+      ...own,
+      ...filter,
+      listMode: 'top',
+      anchor: 'bottom',
+      scrollTime: 300,
+    });
+  });
 
   it('is not changed in place', () => {
     const job = sampleJobWithEarlierBoard(SETS[0]!);
@@ -159,7 +194,7 @@ describe('the options the styles gained', () => {
     }
   });
 
-  it('stand for every set that follows the play', () => {
+  it('stand for every style that follows the play', () => {
     expect(Object.keys(LEGACY_OPTIONS).sort()).toEqual([...SETS].sort());
   });
 });

@@ -1,0 +1,251 @@
+## normal
+group#board 0,0 280x216
+  group#rows 0,0 0x0
+    group#row 0,0 280x40
+      rect#plain 0,0 280x40 fill #0c0e14@0.55
+      text#rank 10,20 0x0 "#1" inter 17 w700 left/middle #ffffff tint #cfd4de
+      text#name 52,20 0x0 "Alder" inter 17 w600 left/middle #ffffff
+      text#value 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+    group#row 0,44 280x40
+      rect#plain 0,0 280x40 fill #0c0e14@0.55
+      text#rank 10,20 0x0 "#2" inter 17 w700 left/middle #ffffff tint #cfd4de
+      text#name 52,20 0x0 "Birch" inter 17 w600 left/middle #ffffff
+      text#value 270,20 0x0 "8,514,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+    group#row 0,88 280x40
+      rect#plain 0,0 280x40 fill #0c0e14@0.55
+      text#rank 10,20 0x0 "#3" inter 17 w700 left/middle #ffffff tint #cfd4de
+      text#name 52,20 0x0 "Cedar" inter 17 w600 left/middle #ffffff
+      text#value 270,20 0x0 "7,904,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+    group#row 0,132 280x40
+      rect#live-fill 0,0 280x40 fill #2e455a@0.8
+      rect#live-rule 0,0 280x40 fill none stroke 2 #7cc4ff
+      text#rank 10,20 0x0 "#4" inter 17 w700 left/middle #ffffff tint #ffffff
+      text#name 52,20 0x0 "Player" inter 17 w600 left/middle #ffffff
+      text#value 270,20 0x0 "7,294,770" inter 15 w600 right/middle #ffffff tint #ffffff
+    group#row 0,176 280x40
+      rect#plain 0,0 280x40 fill #0c0e14@0.55
+      text#rank 10,20 0x0 "#5" inter 17 w700 left/middle #ffffff tint #cfd4de
+      text#name 52,20 0x0 "Elm" inter 17 w600 left/middle #ffffff
+      text#value 270,20 0x0 "6,684,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+
+## no-api
+
+## follow-top
+group#board 0,0 280x216
+  group#window 0,0 280x216 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#1" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 1" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,44 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#2" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 2" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,064,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,88 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#3" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 3" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,004,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,176 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#5" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 4" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "8,944,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,132 280x40
+        rect#live-fill-follow 0,0 280x40 fill #2e455a@0.8
+        rect#live-rule-follow 0,0 280x40 fill none stroke 2 #7cc4ff
+        text#rank-follow 10,20 0x0 "#4" inter 17 w700 left/middle #ffffff tint #ffffff
+        text#name-follow 52,20 0x0 "Player" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #ffffff
+
+## follow-scrolled
+group#board 0,0 280x216
+  group#window 0,0 280x216 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 280x40 opacity 0.45
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#22" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 22" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,864,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,44 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#23" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 23" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,804,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,88 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#24" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 24" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,744,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,132 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#25" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 25" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,684,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,176 280x40
+        rect#live-fill-follow 0,0 280x40 fill #2e455a@0.8
+        rect#live-rule-follow 0,0 280x40 fill none stroke 2 #7cc4ff
+        text#rank-follow 10,20 0x0 "#26" inter 17 w700 left/middle #ffffff tint #ffffff
+        text#name-follow 52,20 0x0 "Player" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #ffffff
+
+## follow-swap
+group#board 0,0 280x216
+  group#window 0,0 280x216 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,-22 280x40 opacity 0.22
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#22" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 22" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,864,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,22 280x40 opacity 0.73
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#23" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 23" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,804,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,66 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#24" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 24" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,744,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,110 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#25" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 25" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,684,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,176 280x40 opacity 0
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#27" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 26" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "7,624,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,176 280x40
+        rect#live-fill-follow 0,0 280x40 fill #2e455a@0.8
+        rect#live-rule-follow 0,0 280x40 fill none stroke 2 #7cc4ff
+        text#rank-follow 10,20 0x0 "#27" inter 17 w700 left/middle #ffffff tint #ffffff
+        text#name-follow 52,20 0x0 "Player" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #ffffff
+
+## follow-unknown
+group#board 0,0 280x216
+  group#window 0,0 280x216 clip
+    group#break 0,132 280x40 opacity 0.75
+      ellipse#break-dot-0 25.2,10.2 3.6x3.6 fill #cfd4de
+      ellipse#break-dot-1 25.2,18.2 3.6x3.6 fill #cfd4de
+      ellipse#break-dot-2 25.2,26.2 3.6x3.6 fill #cfd4de
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 280x40 opacity 0.45
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#98" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 98" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,304,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,44 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#99" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 99" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,244,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,88 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#100" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 100" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,184,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,176 280x40
+        rect#live-fill-follow 0,0 280x40 fill #2e455a@0.8
+        rect#live-rule-follow 0,0 280x40 fill none stroke 2 #7cc4ff
+        text#rank-follow 10,20 0x0 "—" inter 17 w700 left/middle #ffffff tint #ffffff
+        text#name-follow 52,20 0x0 "Player" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #ffffff
+
+## follow-last
+group#board 0,0 280x216
+  group#window 0,0 280x524 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 280x40 opacity 0.45
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#90" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 90" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,784,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,44 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#91" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 91" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,724,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,88 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#92" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 92" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,664,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,132 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#93" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 93" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,604,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,176 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#94" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 94" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,544,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,220 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#95" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 95" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,484,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,264 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#96" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 96" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,424,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,308 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#97" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 97" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,364,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,352 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#98" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 98" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,304,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,396 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#99" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 99" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,244,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,440 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#100" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 100" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "3,184,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,484 280x40
+        rect#live-fill-follow 0,0 280x40 fill #2e455a@0.8
+        rect#live-rule-follow 0,0 280x40 fill none stroke 2 #7cc4ff
+        text#rank-follow 10,20 0x0 "#101" inter 17 w700 left/middle #ffffff tint #ffffff
+        text#name-follow 52,20 0x0 "Player" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #ffffff
+
+## follow-short
+group#board 0,0 280x216
+  group#window 0,0 280x172 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#1" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 1" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,44 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#2" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 2" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,064,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,88 280x40
+        rect#plain-follow 0,0 280x40 fill #0c0e14@0.55
+        text#rank-follow 10,20 0x0 "#3" inter 17 w700 left/middle #ffffff tint #cfd4de
+        text#name-follow 52,20 0x0 "Rival 3" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,004,770" inter 15 w600 right/middle #ffffff tint #cfd4de
+      group#row-follow 0,132 280x40
+        rect#live-fill-follow 0,0 280x40 fill #2e455a@0.8
+        rect#live-rule-follow 0,0 280x40 fill none stroke 2 #7cc4ff
+        text#rank-follow 10,20 0x0 "#4" inter 17 w700 left/middle #ffffff tint #ffffff
+        text#name-follow 52,20 0x0 "Player" inter 17 w600 left/middle #ffffff
+        text#value-follow 270,20 0x0 "9,124,770" inter 15 w600 right/middle #ffffff tint #ffffff

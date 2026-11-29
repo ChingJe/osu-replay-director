@@ -1,4 +1,12 @@
 import {
+  FIXED_TOP,
+  FOLLOW_DECLARATION,
+  FOLLOW_FORMAT_VERSION,
+  FOLLOW_PARAMS,
+  breakDots,
+  followWindow,
+} from './leaderboard-follow.ts';
+import {
   BOARD_VARS,
   ORDER_PARAM,
   SHORT_NAME,
@@ -12,15 +20,21 @@ import { builtinManifest, cornerMarks, themeLabel } from './shared.ts';
 /** The cards' heights (the live one is taller by `liveExtra`), the gap, the margins, pixels. */
 const CARD = { height: 58, liveExtra: 14, gap: 8, padding: 16, inset: 6 } as const;
 
-// The expressions of a card, written once: they read the card's own item and place. How far the
-// card steps in (none without a live card), its width and its height (the live card is taller),
-// the side of its grade square and where that starts on the left of its text.
-const STEP = '(var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--stagger))';
-const WIDTH = `box.width - ${STEP}`;
+// The expressions of a card, written once: they read the card's own item and place. `step` is how
+// far the card steps in (it is where the two lists of cards differ: the first cards of the list
+// count the cards from the play's card, the window measures the places it stands at). The card's
+// width and its height (the live card is taller), the side of its grade square and where that
+// starts on the left of its text.
 const HEIGHT = `var(--cardHeight) + (item.live ? ${CARD.liveExtra} : 0)`;
 const SIDE = `(${HEIGHT}) - 2 * (item.live ? 7 : ${CARD.inset})`;
 const MIDDLE = `(${HEIGHT}) / 2`;
 const TEXT_X = `${CARD.inset} + (${SIDE}) + 14`;
+
+/** How far a card of the first rows steps in: none without a live card. */
+const STEP = '(var(--liveAt) == null ? 0 : abs(index - var(--liveAt)) * var(--stagger))';
+
+/** How far a card of the window steps in: by the places between it and the play's card. */
+const WINDOW_STEP = '(abs(item.slot - follow.liveSlot) * var(--stagger))';
 
 /** The card's text in the numbers font (the grade, the name and the value). */
 function numbers(
@@ -41,6 +55,91 @@ function numbers(
   };
 }
 
+/** What a card holds, for cards that step in by `step`: the plate, the grade, the texts and the value. */
+function cardChildren(step: string): StyleNode[] {
+  const width = `box.width - ${step}`;
+  return [
+    {
+      type: 'rect',
+      id: 'plate-fill',
+      x: 0.5,
+      y: 0.5,
+      width: `${width} - 1`,
+      height: `${HEIGHT} - 1`,
+      radius: 3,
+      fill: 'item.live ? alpha(var(--fill), theme.surfaceAlpha) : theme.surface',
+    },
+    {
+      // Radius 3.5 so that the rule, drawn half a pixel inside the box, runs on a 3 px corner.
+      type: 'rect',
+      id: 'plate-rule',
+      width: width,
+      height: HEIGHT,
+      radius: 3.5,
+      stroke: { width: 1, colour: 'item.live ? theme.accent : theme.border' },
+    },
+    {
+      type: 'group',
+      id: 'frame',
+      visible: 'item.live',
+      children: cornerMarks({
+        width: width,
+        height: HEIGHT,
+        length: 16,
+        stroke: 3,
+        colour: 'theme.accent',
+      }),
+    },
+    {
+      type: 'rect',
+      id: 'grade-fill',
+      x: CARD.inset + 0.5,
+      y: `((${HEIGHT}) - (${SIDE})) / 2 + 0.5`,
+      width: `(${SIDE}) - 1`,
+      height: `(${SIDE}) - 1`,
+      radius: 2,
+      fill: 'theme.surfaceSolid',
+    },
+    {
+      type: 'rect',
+      id: 'grade-rule',
+      x: CARD.inset,
+      y: `((${HEIGHT}) - (${SIDE})) / 2`,
+      width: SIDE,
+      height: SIDE,
+      radius: 2.5,
+      stroke: { width: 1, colour: 'theme.border' },
+    },
+    numbers('grade', '{item.grade}', 'item.live ? 34 : 26', {
+      x: `${CARD.inset} + (${SIDE}) / 2`,
+      y: MIDDLE,
+      align: 'center',
+      colour: '#ffffff',
+      tint: 'item.grade.colour',
+    }),
+    numbers('name', SHORT_NAME, 'item.live ? 24 : 19', {
+      x: TEXT_X,
+      y: `${MIDDLE} - 9`,
+      colour: 'theme.text',
+    }),
+    {
+      ...themeLabel({
+        id: 'detail',
+        text: "{item.rank == null ? '—' : '#' + item.rank.text} · {item.accuracy.text}%",
+        y: `${MIDDLE} + 13`,
+        size: 12,
+      }),
+      x: TEXT_X,
+    },
+    valueColumn({
+      right: `${width} - ${CARD.padding}`,
+      gap: 3,
+      value: numbers('value', '', 'item.live ? 28 : 20', { y: MIDDLE, colour: 'theme.text' }),
+      unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: 11 }),
+    }),
+  ];
+}
+
 /**
  * The leaderboard as a stack of cards, each with the grade in a square, the name, the rank and
  * accuracy, and the pp (or score). The live card is larger, in the `fill` colour, outlined and
@@ -50,6 +149,8 @@ function numbers(
 export const LEADERBOARD_CARD = builtinManifest({
   styleId: 'leaderboard.card',
   type: 'leaderboard',
+  formatVersion: FOLLOW_FORMAT_VERSION,
+  follow: FOLLOW_DECLARATION,
   name: 'Showcase cards',
   description: 'The leaderboard as cards, the play being shown larger and framed.',
   box: { width: 420, height: 420 },
@@ -57,6 +158,7 @@ export const LEADERBOARD_CARD = builtinManifest({
   params: [
     rowsParam(6, 8, 'Cards'),
     ORDER_PARAM,
+    ...FOLLOW_PARAMS,
     {
       key: 'stagger',
       kind: 'number',
@@ -80,6 +182,7 @@ export const LEADERBOARD_CARD = builtinManifest({
     {
       type: 'repeat',
       id: 'cards',
+      visible: FIXED_TOP,
       each: 'var(--shown)',
       max: 8,
       item: {
@@ -88,89 +191,34 @@ export const LEADERBOARD_CARD = builtinManifest({
         x: STEP,
         // The cards below the live one are lower by what it is taller.
         y: `index * (var(--cardHeight) + ${CARD.gap}) + (var(--liveAt) != null and index > var(--liveAt) ? ${CARD.liveExtra} : 0)`,
-        width: WIDTH,
+        width: `box.width - ${STEP}`,
         height: HEIGHT,
-        children: [
-          {
-            type: 'rect',
-            id: 'plate-fill',
-            x: 0.5,
-            y: 0.5,
-            width: `${WIDTH} - 1`,
-            height: `${HEIGHT} - 1`,
-            radius: 3,
-            fill: 'item.live ? alpha(var(--fill), theme.surfaceAlpha) : theme.surface',
-          },
-          {
-            // Radius 3.5 so that the rule, drawn half a pixel inside the box, runs on a 3 px corner.
-            type: 'rect',
-            id: 'plate-rule',
-            width: WIDTH,
-            height: HEIGHT,
-            radius: 3.5,
-            stroke: { width: 1, colour: 'item.live ? theme.accent : theme.border' },
-          },
-          {
-            type: 'group',
-            id: 'frame',
-            visible: 'item.live',
-            children: cornerMarks({
-              width: WIDTH,
-              height: HEIGHT,
-              length: 16,
-              stroke: 3,
-              colour: 'theme.accent',
-            }),
-          },
-          {
-            type: 'rect',
-            id: 'grade-fill',
-            x: CARD.inset + 0.5,
-            y: `((${HEIGHT}) - (${SIDE})) / 2 + 0.5`,
-            width: `(${SIDE}) - 1`,
-            height: `(${SIDE}) - 1`,
-            radius: 2,
-            fill: 'theme.surfaceSolid',
-          },
-          {
-            type: 'rect',
-            id: 'grade-rule',
-            x: CARD.inset,
-            y: `((${HEIGHT}) - (${SIDE})) / 2`,
-            width: SIDE,
-            height: SIDE,
-            radius: 2.5,
-            stroke: { width: 1, colour: 'theme.border' },
-          },
-          numbers('grade', '{item.grade}', 'item.live ? 34 : 26', {
-            x: `${CARD.inset} + (${SIDE}) / 2`,
-            y: MIDDLE,
-            align: 'center',
-            colour: '#ffffff',
-            tint: 'item.grade.colour',
-          }),
-          numbers('name', SHORT_NAME, 'item.live ? 24 : 19', {
-            x: TEXT_X,
-            y: `${MIDDLE} - 9`,
-            colour: 'theme.text',
-          }),
-          {
-            ...themeLabel({
-              id: 'detail',
-              text: "{item.rank == null ? '—' : '#' + item.rank.text} · {item.accuracy.text}%",
-              y: `${MIDDLE} + 13`,
-              size: 12,
-            }),
-            x: TEXT_X,
-          },
-          valueColumn({
-            right: `${WIDTH} - ${CARD.padding}`,
-            gap: 3,
-            value: numbers('value', '', 'item.live ? 28 : 20', { y: MIDDLE, colour: 'theme.text' }),
-            unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: 11 }),
-          }),
-        ],
+        children: cardChildren(STEP),
       },
     },
+    followWindow({
+      window: {
+        width: 'box.width',
+        height: `follow.height * (var(--cardHeight) + ${CARD.gap}) - ${CARD.gap} + ${CARD.liveExtra}`,
+      },
+      row: {
+        x: WINDOW_STEP,
+        // The cards below the play's card are lower by what it is taller; the card passing it
+        // moves down as it passes.
+        y: `item.slot * (var(--cardHeight) + ${CARD.gap}) + ${CARD.liveExtra} * clamp(item.slot - follow.liveSlot, 0, 1)`,
+        width: `box.width - ${WINDOW_STEP}`,
+        height: HEIGHT,
+      },
+      rowChildren: cardChildren(WINDOW_STEP),
+      // The break stands in the middle of the card it takes the place of, above the play's card.
+      dots: breakDots({
+        left: 0,
+        top: `follow.gap.slot * (var(--cardHeight) + ${CARD.gap})`,
+        width: 'box.width',
+        height: 'var(--cardHeight)',
+        x: '(box.width + abs(follow.gap.slot - follow.liveSlot) * var(--stagger)) / 2',
+        colour: 'theme.muted',
+      }),
+    }),
   ]),
 });
