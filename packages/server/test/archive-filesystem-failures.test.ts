@@ -32,7 +32,7 @@ vi.mock('node:fs/promises', async (original) => {
     ...actual,
     open: async (...args: Parameters<typeof actual.open>) => {
       const plan = injected.open;
-      if (plan !== null && plan.match.test(String(args[0]))) throw failure(plan.code);
+      if (plan?.match.test(String(args[0]))) throw failure(plan.code);
       return actual.open(...args);
     },
     copyFile: async (...args: Parameters<typeof actual.copyFile>) => {
