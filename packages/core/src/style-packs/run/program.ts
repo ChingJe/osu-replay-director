@@ -7,6 +7,7 @@
 
 import { FONT_IDS } from '../../theme/theme.ts';
 import { VALUES } from '../catalogue.ts';
+import { FOLLOW_LIST } from '../follow-names.ts';
 import { listSource } from '../check-lists.ts';
 import type { ExprScope } from '../check-scope.ts';
 import { parseExpression, parseTemplate } from '../expression.ts';
@@ -106,6 +107,18 @@ export interface PropertyStops {
   readonly stops: readonly { readonly offset: number; readonly evaluate: PropEvaluator }[];
 }
 
+/**
+ * The options of a pack's `follow`, each a closure of the parameters alone: the window's rows,
+ * where the play's row stands, how long a change takes and how it stretches (see `follow.ts`).
+ */
+export interface CompiledFollow {
+  readonly rows: Evaluator;
+  readonly anchor: Evaluator;
+  readonly duration: Evaluator;
+  readonly places: Evaluator | null;
+  readonly stretch: Evaluator | null;
+}
+
 export interface PackProgram {
   readonly manifest: StylePackManifest;
   readonly root: readonly CompiledNode[];
@@ -113,8 +126,10 @@ export interface PackProgram {
   readonly keyframes: ReadonlyMap<string, readonly PropertyStops[]>;
   /** Every value of the play the pack reads, by name. */
   readonly values: readonly string[];
-  /** Whether it reads the play's history (events, `since`, `transition`, `failed`). */
+  /** Whether it reads the play's history (events, `since`, `transition`, `failed`, `follow`). */
   readonly needsPlay: boolean;
+  /** The window of a leaderboard that follows the play; null for a pack without `follow`. */
+  readonly follow: CompiledFollow | null;
 }
 
 const PERCENT = /^-?\d+(?:\.\d+)?%$/;
@@ -408,6 +423,28 @@ class Builder {
     return this.expression(source);
   }
 
+  /**
+   * `follow`: its options as closures; the window is cut from the rows of the leaderboard and is
+   * smoothed from the play's record, so the pack reads both.
+   */
+  follow(): CompiledFollow | null {
+    const follow = this.#manifest.follow;
+    if (follow === undefined) return null;
+    this.values.add(FOLLOW_LIST);
+    this.usesPlay = true;
+    const optional = (source: string | number | undefined): Evaluator | null =>
+      source === undefined ? null : this.#evaluator(source);
+    return {
+      rows: this.#evaluator(follow.rows),
+      anchor: PARAMETER_REFERENCE.test(follow.anchor)
+        ? this.expression(follow.anchor)
+        : () => follow.anchor,
+      duration: this.#evaluator(follow.duration),
+      places: optional(follow.places),
+      stretch: optional(follow.stretch),
+    };
+  }
+
   #pairs(source: unknown): readonly (readonly [Evaluator, Evaluator])[] {
     return ((source ?? []) as [string | number, string | number][]).map(
       ([x, y]) => [this.#evaluator(x), this.#evaluator(y)] as const,
@@ -504,6 +541,7 @@ export function compilePack(manifest: StylePackManifest): PackProgram {
   for (const [name, source] of Object.entries(manifest.vars ?? {})) {
     vars.set(name, builder.expression(source));
   }
+  const follow = builder.follow();
   return {
     manifest,
     root: manifest.root.map((node) => builder.node(node)),
@@ -511,5 +549,6 @@ export function compilePack(manifest: StylePackManifest): PackProgram {
     keyframes: builder.keyframes(manifest.keyframes),
     values: [...builder.values].sort(),
     needsPlay: builder.usesPlay,
+    follow,
   };
 }

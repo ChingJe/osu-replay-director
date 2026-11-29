@@ -31,6 +31,8 @@ export interface ExprScope {
   event?: Readonly<Record<string, ExprType>>;
   /** Only parameters may be read (`enabledIf`). */
   paramsOnly?: boolean;
+  /** Whether the pack declares `follow`, which opens the `follow.…` values. */
+  follow?: boolean;
   /**
    * The list value variable `name` holds (see `listSource`); null when it holds no list. Resolves
    * the variable on demand like `variable`.

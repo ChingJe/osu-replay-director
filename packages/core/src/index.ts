@@ -245,6 +245,7 @@ export { PackBeatmap } from './style-packs/run/beatmap-facts.ts';
 export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-packs/run/play-data.ts';
 export type { ListHistory, ListHistorySource } from './style-packs/run/play-data.ts';
 export { performanceTrackSources } from './style-packs/run/performance-tracks.ts';
+export { leaderboardPlaceSource } from './style-packs/run/place-source.ts';
 export { FrameScope } from './style-packs/run/frame-scope.ts';
 export { evaluateFrame } from './style-packs/run/frame.ts';
 export { ALIGN_SHARE, lineShift } from './style-packs/run/text-lines.ts';

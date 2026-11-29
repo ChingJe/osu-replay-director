@@ -1,0 +1,128 @@
+{
+  "format": "osu-replay-director/style",
+  "formatVersion": 2,
+  "id": "example:leaderboard.follow",
+  "type": "leaderboard",
+  "name": "Follow board",
+  "version": "1.0.0",
+  "author": "example",
+  "license": "CC0-1.0",
+  "description": "A window of rows that scrolls with the play's row, with a break below the last known score.",
+  "box": { "width": 320, "height": 640, "resize": "scale" },
+  "place": { "x": 24, "y": 200 },
+  "follow": {
+    "rows": "var(--rows)",
+    "anchor": "var(--anchor)",
+    "duration": "var(--scrollTime)",
+    "places": 4,
+    "stretch": 3
+  },
+  "params": [
+    {
+      "key": "rows",
+      "kind": "number",
+      "label": "Rows",
+      "default": 8,
+      "min": 1,
+      "max": 14,
+      "step": 1
+    },
+    {
+      "key": "anchor",
+      "kind": "enum",
+      "label": "Player position",
+      "default": "bottom",
+      "choices": [
+        { "value": "bottom", "label": "Bottom" },
+        { "value": "second", "label": "2nd from bottom" },
+        { "value": "middle", "label": "Middle" }
+      ]
+    },
+    {
+      "key": "scrollTime",
+      "kind": "number",
+      "label": "Scroll time",
+      "default": 300,
+      "min": 0,
+      "max": 1000,
+      "step": 50,
+      "unit": "ms"
+    }
+  ],
+  "root": [
+    {
+      "type": "group",
+      "id": "window",
+      "width": "box.width",
+      "height": "follow.height * 44",
+      "clip": true,
+      "children": [
+        {
+          "type": "text",
+          "id": "gap",
+          "text": "⋮",
+          "x": 27,
+          "y": "follow.gap.slot * 44 + 22",
+          "opacity": "follow.gap.opacity",
+          "size": 20,
+          "align": "center",
+          "valign": "middle"
+        },
+        {
+          "type": "repeat",
+          "id": "rows",
+          "each": "follow.rows",
+          "max": 16,
+          "item": {
+            "type": "group",
+            "id": "row",
+            "y": "item.slot * 44",
+            "opacity": "item.fade * (item.slot < 0 ? 1 + item.slot : 1)",
+            "width": "box.width",
+            "height": 44,
+            "children": [
+              {
+                "type": "rect",
+                "id": "back",
+                "width": "box.width",
+                "height": 40,
+                "radius": 4,
+                "fill": "item.live ? #2e6a9a : #20242c"
+              },
+              {
+                "type": "text",
+                "id": "rank",
+                "x": 27,
+                "y": 20,
+                "align": "center",
+                "valign": "middle",
+                "text": "{item.rank.text}",
+                "size": 16,
+                "maxWidth": 40
+              },
+              {
+                "type": "text",
+                "id": "name",
+                "x": 60,
+                "y": 20,
+                "valign": "middle",
+                "text": "{ellipsis(item.name, 16)}",
+                "size": 18
+              },
+              {
+                "type": "text",
+                "id": "pp",
+                "x": "box.width - 12",
+                "y": 20,
+                "align": "right",
+                "valign": "middle",
+                "text": "{item.pp == null ? '—' : fixed(item.pp, 0)}pp",
+                "size": 16
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -25,6 +25,9 @@ const catalogue = await import(
 const { STYLE_PACK_FORMAT_VERSION } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
 );
+const { FOLLOW_SINCE } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/follow-names.ts')).href
+);
 const functions = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-functions.ts')).href
 );
@@ -131,10 +134,19 @@ function valuesSection() {
 function versionsSection() {
   const added = new Map();
   for (const list of Object.keys(catalogue.LIST_FIELD_SINCE)) {
+    if (list === 'follow.rows') continue;
     for (const [field, since] of Object.entries(catalogue.LIST_FIELD_SINCE[list])) {
       added.set(since, [...(added.get(since) ?? []), `\`item.${field}\` of \`${list}\``]);
     }
   }
+  // The window a leaderboard pack's `follow` gives comes whole with the option itself.
+  const followValues = Object.keys(catalogue.VALUES).filter(
+    (name) => catalogue.VALUES[name].since === FOLLOW_SINCE,
+  );
+  added.set(FOLLOW_SINCE, [
+    ...(added.get(FOLLOW_SINCE) ?? []),
+    `\`follow\` of a leaderboard pack with the values it opens (${followValues.map(code).join(', ')}) and the fields of \`follow.rows\``,
+  ]);
   return [
     '## Format versions',
     '',

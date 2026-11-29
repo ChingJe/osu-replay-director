@@ -1,6 +1,6 @@
 /**
- * Style packs for the tests, made in code: the three example packs of the format (the
- * application's own health bar with the avatar, and two `style.json` files under
+ * Style packs for the tests, made in code: the example packs of the format (the
+ * application's own health bar with the avatar, and `style.json` files under
  * `packages/core/test/fixtures/style-packs`; all in the `example` namespace) as `.ordstyle`
  * archives, and a pack with a picture and a font. No picture or font of anyone else's.
  */
@@ -14,7 +14,7 @@ import { solidPng } from './images.ts';
 export type Manifest = Record<string, unknown> & { id: string };
 
 /** The names of the example packs. */
-export type ExampleName = 'health-avatar' | 'combo-pop' | 'hit-error-game';
+export type ExampleName = 'health-avatar' | 'combo-pop' | 'hit-error-game' | 'follow-board';
 
 /** An example pack's manifest, moved out of the application's own namespace. */
 export function exampleManifest(name: ExampleName, version?: string): Manifest {

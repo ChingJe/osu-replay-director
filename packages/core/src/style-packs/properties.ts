@@ -12,6 +12,7 @@ import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
 import { fits } from './check-expression.ts';
 import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from './limits.ts';
+import { FOLLOW_ANCHORS } from './follow-names.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from './keyword-parameters.ts';
 import type { PackContext } from './pack-context.ts';
 
@@ -401,6 +402,7 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readonly stri
   join: ['miter', 'round', 'bevel'],
   shrink: ['x', 'both'],
   strokeAlign: ['inside', 'center', 'outside', 'inward'],
+  anchor: FOLLOW_ANCHORS,
 });
 
 /**

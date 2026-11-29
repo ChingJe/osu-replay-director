@@ -54,6 +54,13 @@ export async function fakeOnlineAnswers(
     boards?: FakeFilteredBoards;
     failing?: readonly string[];
     realPerformance?: boolean;
+    /**
+     * The total score of each player of the global leaderboard, best first (the stable and the
+     * standardised total alike); a million down by a thousand a place when left out. A play of
+     * Auto on a synthetic map scores a few thousand, so a test that wants it to pass players by
+     * score gives scores of that size.
+     */
+    totals?: readonly number[];
   } = {},
 ): Promise<void> {
   const avatar = (userId: number) => (options.avatars ? avatarAddress(userId) : null);
@@ -61,7 +68,7 @@ export async function fakeOnlineAnswers(
   await launchedApp.app.evaluate(
     (
       { ipcMain },
-      { leaderboard, perObject, avatars, playerId, boards, failing, realPerformance },
+      { leaderboard, perObject, avatars, playerId, boards, failing, realPerformance, totals },
     ) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
@@ -224,9 +231,9 @@ export async function fakeOnlineAnswers(
                 accuracy: 0.98,
                 rank: 'S',
                 pp,
-                totalScore: 1_000_000 - index * 1000,
+                totalScore: totals?.[index] ?? 1_000_000 - index * 1000,
                 // A score set on stable too, so that a stable play is ranked against it.
-                legacyTotalScore: 1_000_000 - index * 1000,
+                legacyTotalScore: totals?.[index] ?? 1_000_000 - index * 1000,
                 endedAt: 0,
                 passed: true,
                 hasReplay: false,
@@ -278,6 +285,7 @@ export async function fakeOnlineAnswers(
       boards: options.boards ?? null,
       failing: [...(options.failing ?? [])],
       realPerformance: options.realPerformance ?? false,
+      totals: options.totals ?? null,
     },
   );
 }

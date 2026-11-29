@@ -11,8 +11,8 @@ import type { ImageType } from '../images/image-info.ts';
 export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
 /**
  * The newest version of the format this program reads; a newer file is refused. Version 2 adds
- * `item.score.total` to the rows of `leaderboard.rows`; a pack of version 1 reads and draws as it
- * always did.
+ * `item.score.total` to the rows of `leaderboard.rows` and `follow` (a leaderboard that follows
+ * the play); a pack of version 1 reads and draws as it always did.
  */
 export const STYLE_PACK_FORMAT_VERSION = 2;
 
@@ -91,6 +91,20 @@ export interface SceneTiming {
   background?: { blur?: number; dim?: number; colour?: string };
 }
 
+/**
+ * `follow` of a leaderboard pack: a window of `rows` rows onto the whole list that scrolls with
+ * the play's row (see `run/follow.ts`). Each is a number or an expression of parameters only;
+ * `anchor` is a keyword or `var(--key)` of an enum parameter.
+ */
+export interface StyleFollow {
+  rows: number | string;
+  anchor: string;
+  /** Real ms a change of up to `places` places takes. */
+  duration: number | string;
+  places?: number | string;
+  stretch?: number | string;
+}
+
 export interface StylePackManifest {
   $schema?: string;
   format: typeof STYLE_PACK_FORMAT;
@@ -113,6 +127,8 @@ export interface StylePackManifest {
   place: { x: number; y: number };
   /** Only for the pack of a scene (and required there). */
   scene?: SceneTiming;
+  /** Only for the pack of a leaderboard: the window that follows the play. */
+  follow?: StyleFollow;
   params?: StyleParam[];
   vars?: Record<string, string>;
   assets?: Record<string, StyleAsset>;

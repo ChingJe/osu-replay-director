@@ -121,6 +121,10 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
       `"${name}" is not a value of the ${scope.elementType} element (it belongs to the ${info.scope} element)`,
     );
   }
+  if (name.startsWith('follow.') && scope.follow !== true) {
+    throw new ExpressionError(`reads "${name}", but the pack does not declare follow`);
+  }
+  if (info.since !== undefined) usage.since.set(name, info.since);
   usage.values.add(name);
   if (info.need !== undefined) for (const need of [info.need].flat()) usage.needs.add(need);
   return info.type;

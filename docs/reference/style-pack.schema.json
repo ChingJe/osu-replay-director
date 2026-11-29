@@ -170,6 +170,34 @@
         }
       }
     },
+    "follow": {
+      "description": "Only for the pack of a leaderboard, from formatVersion 2: a window of rows onto the whole list that scrolls with the play's row, which stays at the anchor row while the list can scroll and walks up the window near the top of the list and when the list is shorter than the window. Its rows, height and break are read as follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot and follow.gap.opacity, which are open only to a pack that declares it. The pack then needs the website's scores and the pp. Every option is a number or an expression of parameters only; the window is held to what it can be (rows 1 to 50, duration 0 to 5000).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rows", "anchor", "duration"],
+      "properties": {
+        "rows": {
+          "$ref": "#/$defs/num",
+          "description": "How many rows the window has when the list is long enough (a whole number from 1 to 50)."
+        },
+        "anchor": {
+          "description": "Where the play's row stands while the list scrolls: bottom (the last row), second (the one above it) or middle; a keyword, or var(--key) of an enum parameter whose choices are these keywords.",
+          "anyOf": [{ "enum": ["bottom", "second", "middle"] }, { "$ref": "#/$defs/enum-param" }]
+        },
+        "duration": {
+          "$ref": "#/$defs/num",
+          "description": "Real milliseconds (so a faster clock covers more of the beatmap in it) a change of the play's place of up to places places takes, from 0 (no scrolling) to 5000; a longer change takes longer in proportion, up to stretch times as long. Changes that follow each other are added up, so the scrolling never stops between them."
+        },
+        "places": {
+          "$ref": "#/$defs/num",
+          "description": "How many places one duration covers (default 4); from 1."
+        },
+        "stretch": {
+          "$ref": "#/$defs/num",
+          "description": "The most times duration a change may take (default 3); from 1 to 10."
+        }
+      }
+    },
     "params": {
       "type": "array",
       "maxItems": 32,

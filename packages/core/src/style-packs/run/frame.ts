@@ -14,6 +14,8 @@ import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
 import { centreShift, contentBox, contentEdges, huggedBox, moved } from './frame-fit.ts';
+import { followFrame, followOptions } from './follow.ts';
+import type { FollowFrame } from './follow.ts';
 import type { Padding, WidthLimits } from './frame-fit.ts';
 import type {
   BlendMode,
@@ -67,7 +69,12 @@ class FrameBuilder {
 
   constructor(
     program: PackProgram,
-    scope: EvalScope & { item: Item | null; index: number; count: number; event: Item | null },
+    scope: EvalScope & {
+      item: Item | null;
+      index: number;
+      count: number;
+      event: Item | null;
+    },
     measurer: TextMeasurer,
   ) {
     this.#program = program;
@@ -596,15 +603,34 @@ export interface RootStyle {
 }
 
 /**
+ * The window of a pack that follows the play, for the frame in `scope`: cut from the list of
+ * leaderboard rows the host put there, at the time of the frame. Null for a pack that does not
+ * follow, and without the rows or with an option that is not a usable value.
+ */
+function frameOfFollow(program: PackProgram, scope: EvalScope): FollowFrame | null {
+  if (program.follow === null) return null;
+  const rows = scope.values.get('leaderboard.rows');
+  const options = followOptions(program.follow, scope);
+  if (!Array.isArray(rows) || options === null) return null;
+  return followFrame(options, rows as readonly Item[], scope.play, scope.time);
+}
+
+/**
  * The frame of `program` in `scope`: the resolved nodes of its `root`, in the order they are
  * drawn. `scope.box` is the size of the pack's box; `root` supplies the text defaults.
  */
 export function evaluateFrame(
   program: PackProgram,
-  scope: EvalScope & { item: Item | null; index: number; count: number; event: Item | null },
+  scope: EvalScope & {
+    item: Item | null;
+    index: number;
+    count: number;
+    event: Item | null;
+  },
   measurer: TextMeasurer,
   root: RootStyle,
 ): FrameNode[] {
+  scope.follow = frameOfFollow(program, scope);
   const builder = new FrameBuilder(program, scope, measurer);
   return builder.nodes(program.root, {
     width: scope.box.width,
