@@ -6,8 +6,8 @@
  * far an entry may compress. Reading the zip itself is the main process's.
  */
 
-import { MAX_COMPRESSION_RATIO, shownName } from '../layout-presets/archive.ts';
-import type { ArchiveEntry } from '../layout-presets/archive.ts';
+import { MAX_COMPRESSION_RATIO, shownName } from '../archive-entries.ts';
+import type { ArchiveEntry } from '../archive-entries.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 
 export const STYLE_PACK_FILE_EXTENSION = '.ordstyle';

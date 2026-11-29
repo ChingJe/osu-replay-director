@@ -9,7 +9,7 @@ import {
   archiveProblem,
   stylePackEntryName,
 } from '../src/layout-presets/archive.ts';
-import type { ArchiveEntry } from '../src/layout-presets/archive.ts';
+import type { ArchiveEntry } from '../src/archive-entries.ts';
 import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
 import { LAYOUT_PRESET_LIMITS } from '../src/layout-presets/layout-preset.ts';
 import type { LayoutPreset } from '../src/layout-presets/layout-preset.ts';

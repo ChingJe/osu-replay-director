@@ -325,15 +325,14 @@ export { readLayoutPresetJson } from './layout-presets/read-layout-preset.ts';
 export {
   LAYOUT_PRESET_FILE_EXTENSION,
   LAYOUT_PRESET_JSON_NAME,
-  MAX_COMPRESSION_RATIO,
   archiveAssetsProblem,
   archiveProblem,
   assetEntryHash,
   assetEntryName,
-  shownName,
   stylePackEntryName,
 } from './layout-presets/archive.ts';
-export type { ArchiveEntry } from './layout-presets/archive.ts';
+export { MAX_COMPRESSION_RATIO, shownName } from './archive-entries.ts';
+export type { ArchiveEntry } from './archive-entries.ts';
 export {
   applyLayoutPresetToJob,
   packStyleIds,

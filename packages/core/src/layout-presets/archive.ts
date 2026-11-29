@@ -12,7 +12,8 @@
 
 import type { AssetType } from '../asset-refs.ts';
 import { MAX_ASSETS } from '../asset-refs.ts';
-import { stripControlCharacters } from '../safe-names.ts';
+import { MAX_COMPRESSION_RATIO, shownName } from '../archive-entries.ts';
+import type { ArchiveEntry } from '../archive-entries.ts';
 import { LAYOUT_PRESET_LIMITS } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetAsset } from './layout-preset.ts';
 
@@ -36,28 +37,6 @@ const ASSET_EXTENSIONS: Readonly<Record<AssetType, string>> = {
   flac: 'flac',
 };
 
-/**
- * How far the archive's entries may compress: an entry that unpacks to more than this many
- * times its packed size is refused (a zip bomb), whatever its headers claim.
- */
-export const MAX_COMPRESSION_RATIO = 100;
-
-/** Longest name a message shows, characters; a longer one is cut. */
-const SHOWN_NAME_LENGTH = 100;
-
-/**
- * `name` (of a file in an archive, or one a layout preset gives) as a message may show it: without
- * control characters or the marks that reverse the direction of text (which could make a name
- * read as another), and cut to {@link SHOWN_NAME_LENGTH} characters.
- */
-export function shownName(name: string): string {
-  const plain = stripControlCharacters(name, { bidiMarks: true });
-  const characters = [...plain];
-  return characters.length > SHOWN_NAME_LENGTH
-    ? `${characters.slice(0, SHOWN_NAME_LENGTH - 1).join('')}…`
-    : plain;
-}
-
 /** The name a packed file has in the archive. */
 export function assetEntryName(asset: Pick<LayoutPresetAsset, 'sha256' | 'type'>): string {
   return `assets/${asset.sha256}.${ASSET_EXTENSIONS[asset.type]}`;
@@ -66,17 +45,6 @@ export function assetEntryName(asset: Pick<LayoutPresetAsset, 'sha256' | 'type'>
 /** The name a packed style pack has in the archive. */
 export function stylePackEntryName(sha256: string): string {
   return `styles/${sha256}.ordstyle`;
-}
-
-/** One entry of an archive as its directory lists it. */
-export interface ArchiveEntry {
-  /** As stored (forward slashes). */
-  name: string;
-  kind: 'file' | 'directory' | 'symlink' | 'other';
-  /** The unpacked size the entry claims, bytes (checked again while it is read). */
-  size: number;
-  /** Its packed size, bytes. */
-  packedSize: number;
 }
 
 const ASSET_ENTRY = new RegExp(

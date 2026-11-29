@@ -1,0 +1,62 @@
+{
+  "comment": "The layering of packages/core/src, lowest tier first. A folder or module may import only the ones of the tiers before it and its own tier (types included). This file is the one list of them: biome.jsonc (a noRestrictedImports override per tier) and docs/architecture.md are checked against it by scripts/check-folder-layers.mjs, which also fails for a folder or a module at the top of src that is not listed here. Unlike the other packages, core's modules at the top of src are part of the tiers: a tier's files are the modules (a name with a * is a pattern) that belong to it, and the entries are the only modules outside the tiers (they bring everything together and nothing imports them). Two keys say what a plain stack cannot: alsoBans names folders of lower tiers that a tier may not import either (theme and styles are design data and import only the leaf modules), and allowedAbove names the files or folders of higher tiers that a tier may still import (the IPC contract is imported by the code that builds on it, although it also names the types of layout presets). The folders in one tier may import each other.",
+  "topLevelFiles": "tiered",
+  "tiers": [
+    {
+      "name": "leaf modules, file readers, beatmap and skin",
+      "folders": ["images", "sound", "media", "beatmap", "skin"],
+      "files": [
+        "types.ts",
+        "mods.ts",
+        "math.ts",
+        "text.ts",
+        "file-names.ts",
+        "safe-names.ts",
+        "archive-entries.ts",
+        "scene-kinds.ts",
+        "field-checks.ts",
+        "text-template.ts",
+        "asset-refs.ts",
+        "asset-magic.ts",
+        "star-colors.ts"
+      ]
+    },
+    { "name": "objects", "folders": ["objects"] },
+    { "name": "rules", "folders": ["rules"] },
+    { "name": "game", "folders": ["game"] },
+    { "name": "replay", "folders": ["replay"] },
+    { "name": "auto, hud and assist", "folders": ["auto", "hud", "assist"] },
+    {
+      "name": "theme",
+      "folders": ["theme"],
+      "alsoBans": ["beatmap", "skin", "objects", "rules", "game", "replay", "auto", "hud", "assist"]
+    },
+    {
+      "name": "styles",
+      "folders": ["styles"],
+      "alsoBans": ["beatmap", "skin", "objects", "rules", "game", "replay", "auto", "hud", "assist"]
+    },
+    {
+      "name": "what is built on the styles",
+      "folders": [
+        "export",
+        "edit",
+        "scenes",
+        "widgets",
+        "thumbnail",
+        "library",
+        "osu-api",
+        "style-packs"
+      ],
+      "files": ["grades.ts", "grade-colors.ts", "usable-encoders.ts"],
+      "allowedAbove": ["api*.ts"]
+    },
+    {
+      "name": "layout presets and the IPC contract",
+      "folders": ["layout-presets"],
+      "files": ["api*.ts"]
+    },
+    { "name": "project", "folders": ["project"] }
+  ],
+  "entries": ["index.ts"]
+}
