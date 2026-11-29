@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PACKS, packPictureReads, shownPictureReads } from '@ord/core';
+import { BUILTIN_PACKS, shownPictureReads } from '@ord/core';
+import { packPictureReads } from '../src/style-packs/picture-reads.ts';
 
 const manifestOf = (id: string) => BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!.manifest;
 
