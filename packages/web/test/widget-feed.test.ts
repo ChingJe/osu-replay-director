@@ -28,7 +28,7 @@ import type { LeaderboardQuery } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
-import { untilTurns } from '../../../test-support/timing.ts';
+import { nextTurn, untilTurns } from '../../../test-support/timing.ts';
 
 const MD5 = 'abcdef0123456789'.repeat(2);
 const PLAYER = { ...SAMPLE_USER, avatarUrl: 'https://a.ppy.sh/4242?1.png' };
@@ -128,6 +128,8 @@ function withoutScenes(timeline: EditTimeline): EditTimeline {
     })),
   };
 }
+
+const byNumber = (a: number, b: number): number => a - b;
 
 const WITH_SCENES = newTimeline();
 const NO_SCENES = withoutScenes(WITH_SCENES);
@@ -335,6 +337,7 @@ describe('the leaderboard follows the time line', () => {
       scores: [
         {
           ...score,
+          user: { ...score.user, avatarUrl: `https://a.ppy.sh/${user}?1.png` },
           legacyTotalScore: 900,
           mods: request.mods.map((acronym) => ({ acronym })),
         },
@@ -365,6 +368,81 @@ describe('the leaderboard follows the time line', () => {
     expect(fed.online?.leaderboard).toHaveLength(4);
     // The sources and what a job keeps are the same board.
     expect(fed.sources?.leaderboard?.scores).toEqual(fed.online?.leaderboard);
+  });
+
+  it('shows a reloaded board before its pictures, which an export still waits for', async () => {
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
+    // The next downloads of pictures do not end until released.
+    website.hold();
+    await fed.reloadLeaderboard(dt());
+    // The scores are on the screen; the pictures of its players are not there yet.
+    expect(names(fed)).toHaveLength(4);
+    expect(fed.sources?.avatars).toEqual([{ userId: 4242, sha256: 'a'.repeat(64) }]);
+    expect(fed.online?.avatars).toEqual(fed.sources?.avatars);
+    expect(fed.waitsFor(dt())).toBe(true);
+    let exported = false;
+    const waiting = fed.current(dt()).then((online) => {
+      exported = true;
+      return online;
+    });
+    // The microtasks all ran; only the pictures are missing.
+    for (let turn = 0; turn < 5; turn++) await nextTurn();
+    expect(exported).toBe(false);
+    website.release();
+    const online = await waiting;
+    // The job is made of the pictures of the board it has.
+    expect(online?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual(
+      [4242, ...(online?.leaderboard ?? []).map((score) => score.user.userId)].sort(byNumber),
+    );
+    expect(fed.sources?.avatars).toEqual(online?.avatars);
+    expect(fed.waitsFor(dt())).toBe(false);
+  });
+
+  it('keeps the pictures it has for the players on both boards, and drops the others’', async () => {
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    website.hold();
+    await fed.reloadLeaderboard(dt());
+    // The rival of the global board is not on this one: their picture is not either.
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual([4242]);
+    website.release();
+    await fed.current();
+    website.hold();
+    // Back to the global board: the rival's picture is downloaded again, the player's stays.
+    await fed.reloadLeaderboard({ order: 'score', mods: modsFilterFromOptions({}) });
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual([4242]);
+    website.release();
+    await fed.current();
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
+  });
+
+  it('never gives an older board’s pictures to a newer one', async () => {
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    website.hold();
+    await fed.reloadLeaderboard(dt());
+    const first = website.channels().filter((c) => c === 'osuApi.pictures').length;
+    // Another board replaces it before its pictures came; both downloads end together.
+    await fed.reloadLeaderboard({ order: 'score', mods: modsFilterFromOptions({}) });
+    expect(website.channels().filter((c) => c === 'osuApi.pictures').length).toBeGreaterThan(first);
+    website.release();
+    await fed.current();
+    expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
+    expect(names(fed)).toEqual(['Fake Rival']);
   });
 
   it('merges SD and PF away from what it holds, asking the website nothing new', async () => {
