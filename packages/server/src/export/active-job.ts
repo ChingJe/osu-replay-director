@@ -10,6 +10,7 @@ import path from 'node:path';
 import { rawFrameBytes } from '@ord/core';
 import type { ExportJob, ProfileSide, RawFrameFormat } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { FfmpegEncoder } from '../ffmpeg/encoder.ts';
 import type { OutputFile } from './output-file.ts';
 import { MainProfile } from './profile.ts';
@@ -33,11 +34,10 @@ async function writeFully(handle: FileHandle, position: number, data: Uint8Array
 /** The message for the user when a write fails (no paths). */
 export function writeFailure(error: unknown): OrdError {
   if (error instanceof OrdError) return error;
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  if (code === 'ENOSPC') {
-    return new OrdError('NO_SPACE', 'The drive is full; the video could not be written.', error);
-  }
-  return new OrdError('INTERNAL', 'The video could not be written.', error);
+  return (
+    filesystemFailure(error, 'the video could not be written') ??
+    new OrdError('INTERNAL', 'The video could not be written.', error)
+  );
 }
 
 export class ActiveJob {
