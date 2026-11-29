@@ -293,11 +293,12 @@ describe('the thumbnail workspace', () => {
     expect(pngSize(a)).toEqual({ width: 1280, height: 720 });
     expect(a.length).toBeGreaterThan(10_000);
     expect(b.equals(a)).toBe(true);
-    // The first dialog offers only a name; the second starts in the folder the first ended in.
+    // The first dialog starts in the folder videos go to; the second starts in the folder the
+    // first ended in.
     const [first, second] = await shownDefaultPaths();
-    expect(path.dirname(first!)).toBe('.');
+    expect(path.dirname(first!)).toBe(path.join(launched.tempDir, 'videos'));
     expect(path.dirname(second!)).toBe(folder);
-    expect(path.basename(second!)).toBe(first);
+    expect(path.basename(second!)).toBe(path.basename(first!));
     const remembered = JSON.parse(
       await readFile(path.join(launched.tempDir, 'user-data', 'dialog-folders.json'), 'utf8'),
     ) as { folders: Record<string, string> };

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,6 +37,29 @@ describe('the remembered dialog folders', () => {
     expect(await folders.startPath('export-thumbnail', 'next.png')).toBe(
       path.join(folderA, 'next.png'),
     );
+  });
+
+  it('opens in the default folder of a purpose, made when missing, until one is chosen', async () => {
+    const fallback = path.join(root, 'videos', 'app');
+    const folders = createDialogFolders(file, { 'export-thumbnail': fallback });
+    expect(await folders.startPath('export-thumbnail', 'cover.png')).toBe(
+      path.join(fallback, 'cover.png'),
+    );
+    expect((await stat(fallback)).isDirectory()).toBe(true);
+    // Other purposes have no default.
+    expect(await folders.startPath('add-media')).toBeUndefined();
+    await folders.remember('export-thumbnail', path.join(folderA, 'mine.png'));
+    expect(await folders.startPath('export-thumbnail')).toBe(folderA);
+    // A remembered folder that is gone falls back to the default again.
+    await rm(folderA, { recursive: true });
+    expect(await folders.startPath('export-thumbnail')).toBe(fallback);
+  });
+
+  it('leaves the choice to the system when the default folder cannot be made', async () => {
+    const blocked = path.join(root, 'blocked');
+    await writeFile(blocked, '');
+    const folders = createDialogFolders(file, { 'export-thumbnail': path.join(blocked, 'x') });
+    expect(await folders.startPath('export-thumbnail', 'cover.png')).toBeUndefined();
   });
 
   it('keeps a folder for each purpose', async () => {
