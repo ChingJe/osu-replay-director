@@ -153,7 +153,8 @@ A leaderboard's **Data** section sets how it ranks (Score or PP) and which score
 them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick
 (Custom).
 
-The leaderboards of the Arc, Block, Hairline and Arcade styles can follow the player. With **List**
+The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
+and the Arc, Block, Hairline and Arcade styles) can follow the player. With **List**
 set to **Follow player** (the default) the leaderboard shows a window of the whole list, up to 100
 scores, and the window scrolls as the player passes scores: the player's row stays at the position
 you choose (**Player position**: bottom, second from the bottom or middle) while there are scores

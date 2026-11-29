@@ -16,8 +16,9 @@ import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { makePng } from '../test-support/images.ts';
-import { fakeOnlineAnswers } from './fake-online.ts';
+import { makePng, solidPng } from '../test-support/images.ts';
+import type { Rgba } from '../test-support/images.ts';
+import { PLAYER_ID, avatarAddress, fakeImageHost, fakeOnlineAnswers } from './fake-online.ts';
 import { screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -53,6 +54,36 @@ const PLAYERS = Array.from(
   { length: 100 },
   (_, index) => [`Fake Rival ${String(index + 1).padStart(3, '0')}`, 1500 - index * 10] as const,
 );
+
+/** The colours of the rivals' pictures (by user id) and of the player's: far from any style's own. */
+const RIVAL_COLOURS: readonly Rgba[] = [
+  [255, 0, 255, 255],
+  [0, 255, 0, 255],
+  [255, 255, 0, 255],
+  [0, 255, 255, 255],
+  [255, 128, 0, 255],
+  [128, 0, 255, 255],
+];
+const PLAYER_COLOUR: Rgba = [255, 0, 0, 255];
+const rivalColour = (userId: number): Rgba => RIVAL_COLOURS[userId % RIVAL_COLOURS.length]!;
+
+/** How many pixels of the board's box in `pixels` (a 1920x1080 frame) have each of `colours`, within a few levels. */
+function colourCounts(pixels: Buffer, colours: readonly Rgba[]): number[] {
+  const box = crop(pixels);
+  return colours.map(([r, g, b]) => {
+    let count = 0;
+    for (let at = 0; at < box.length; at += 4) {
+      if (
+        Math.abs(box[at]! - r) <= 6 &&
+        Math.abs(box[at + 1]! - g) <= 6 &&
+        Math.abs(box[at + 2]! - b) <= 6
+      ) {
+        count++;
+      }
+    }
+    return count;
+  });
+}
 
 /** Where the leaderboard of each style is put in the frame, and how large (its own size, see the sets' `geometry.ts`). */
 const BOXES: Record<StyleName, { x: number; y: number; width: number; height: number }> = {
@@ -143,8 +174,19 @@ async function writePicture(name: string, pixels: Buffer): Promise<void> {
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap(async (app) => {
-    await fakeOnlineAnswers(app, { players: PLAYERS });
+    // Every player has a profile picture, one colour each, so that the pictures can be told.
+    await fakeOnlineAnswers(app, { players: PLAYERS, avatars: true });
   }));
+  await fakeImageHost(
+    launched,
+    Object.fromEntries([
+      ...PLAYERS.map((_, index) => [
+        avatarAddress(index + 1),
+        solidPng(64, 64, rivalColour(index + 1)),
+      ]),
+      [avatarAddress(PLAYER_ID), solidPng(64, 64, PLAYER_COLOUR)],
+    ]),
+  );
   // The play is opened once, to make its project.
   await openStudioWith(
     page,
@@ -192,8 +234,10 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
     for (const [after, pixels] of frames) await writePicture(`${style}-${after}`, pixels);
     // Every picture shows the board; the ones in the middle of a swap differ from those before and after.
     const digests = [...frames.values()].map(digestOf);
-    // (A few moments are at rest, and look as the one before.)
-    expect(new Set(digests).size).toBeGreaterThanOrEqual(all.length - 4);
+    // A few moments are at rest and look as the one before. A board of fewer rows shows the
+    // play's value only as it is judged, every 400 ms, so moments 100 ms apart can be alike.
+    const alike = ['classic', 'avatar', 'compact'].includes(style) ? 6 : 4;
+    expect(new Set(digests).size).toBeGreaterThanOrEqual(all.length - alike);
     // The same picture at a time reached again from another direction.
     for (const after of [MOMENTS.rest, MOMENTS.resume[3]!, MOMENTS.unknown]) {
       const at = await moment(after);
@@ -202,6 +246,36 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
       );
     }
     expect(render.errors).toEqual([]);
+  }, 900_000);
+
+  it('draws the pictures of the rows in a scrolled list after a seek, when the style has them', async () => {
+    const styleId = `builtin:leaderboard.${style}`;
+    const pictures = BUILTIN_STYLES.get(styleId)!.options.some(
+      (spec) => spec.key === 'avatar' || spec.key === 'avatars',
+    );
+    // The project is opened and the playhead taken straight to a scrolled list, paused.
+    await openWith(style, {});
+    const pixels = await previewPixels(page, await moment(MOMENTS.rest));
+    await writePicture(`${style}-pictures-${MOMENTS.rest}`, pixels);
+    const [player, ...rivals] = colourCounts(pixels, [PLAYER_COLOUR, ...RIVAL_COLOURS]);
+    if (!pictures) {
+      // A style without pictures draws none of them.
+      expect([player, ...rivals].every((count) => count === 0)).toBe(true);
+      return;
+    }
+    // The play's row has its picture and the rows above it theirs: most of the six colours.
+    expect(player, 'the play’s picture').toBeGreaterThan(100);
+    expect(
+      rivals.filter((count) => count > 100).length,
+      'the rivals’ pictures',
+    ).toBeGreaterThanOrEqual(4);
+    // The same pictures when the playhead arrives again from elsewhere.
+    await previewPixels(page, await moment(MOMENTS.unknown));
+    const again = colourCounts(await previewPixels(page, await moment(MOMENTS.rest)), [
+      PLAYER_COLOUR,
+      ...RIVAL_COLOURS,
+    ]);
+    expect(again).toEqual([player, ...rivals]);
   }, 900_000);
 
   it('draws the first rows as before when the list is asked to stay at the top', async () => {
@@ -248,6 +322,14 @@ describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
       const from = await moment(MOMENTS.resume[2]!);
       const span = 3900;
       await openWith(style, { scrollTime: 600 }, from, span);
+      // A style with pictures draws them in the frame the export is compared with.
+      const shown = BUILTIN_STYLES.get(`builtin:leaderboard.${style}`)!.options.some(
+        (spec) => spec.key === 'avatar' || spec.key === 'avatars',
+      );
+      if (shown) {
+        const [player] = colourCounts(await previewPixels(page, from), [PLAYER_COLOUR]);
+        expect(player, 'the play’s picture in the first frame').toBeGreaterThan(100);
+      }
       const { unequal, identical } = await comparePreviewWithExport(page, from, {
         span,
         scenarios: scenarios(span),
