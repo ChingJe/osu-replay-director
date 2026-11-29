@@ -1,9 +1,11 @@
 // End-to-end check that the rank of a leaderboard is not squeezed unless it has three digits: the
 // ranks of the built-in leaderboard styles are drawn in a room (`maxWidth`) that a rank of two
 // digits must fit in whatever the theme, in the fixed top rows and in the window that follows the
-// play alike (both lists draw the same text). The width is measured in the application's window
-// with the fonts it ships, for every rank from 0 to 99 and for the themes the styles come with
-// (the classic and the director themes and the theme of each set).
+// play alike (both lists draw the same text). A rank of three digits is squeezed to a narrower
+// room that leaves a gap before the name, and it is not squeezed to less than half its width. The
+// widths are measured in the application's window with the fonts it ships, for every rank from 0
+// to 999 and for the themes the styles come with (the classic and the director themes and the
+// theme of each set).
 import { BUILTIN_PACKS, FONT_IDS } from '@ord/core';
 import type { FontId } from '@ord/core';
 import type { Page } from 'playwright';
@@ -57,7 +59,16 @@ interface RankText {
   readonly italic: boolean;
   readonly letterSpacing: number | null;
   readonly uppercase: boolean;
+  /** The room of a rank of one or two digits, and the narrower room of one of three. */
   readonly maxWidth: number;
+  readonly tightWidth: number;
+}
+
+/** The room a rank has: `(item.rank ?? 0) >= 100 ? <tight> : <room>`, see `rankRoom`. */
+function roomsOf(value: unknown): { room: number; tight: number } {
+  const match = /^\(item\.rank \?\? 0\) >= 100 \? ([\d.]+) : ([\d.]+)$/.exec(String(value));
+  expect(match, `a rank room this check knows: ${String(value)}`).not.toBeNull();
+  return { tight: Number(match![1]), room: Number(match![2]) };
 }
 
 type Node = Record<string, unknown>;
@@ -105,7 +116,8 @@ function rankTexts(): RankText[] {
               ? null
               : NaN,
         uppercase: node.uppercase === 'theme.uppercase',
-        maxWidth: node.maxWidth as number,
+        maxWidth: roomsOf(node.maxWidth).room,
+        tightWidth: roomsOf(node.maxWidth).tight,
       });
     }
   }
@@ -139,32 +151,38 @@ describe('the rank of a built-in leaderboard', () => {
     for (const text of texts) {
       expect(Number.isNaN(text.letterSpacing), `${text.style} ${text.node}`).toBe(false);
       expect(Number.isFinite(text.maxWidth), `${text.style} ${text.node}`).toBe(true);
+      expect(text.tightWidth, `${text.style} ${text.node}`).toBeLessThan(text.maxWidth);
     }
   });
+
+  /** The width of each rank from `from` up to (not including) `to` as `text` writes it in `theme`. */
+  async function widthsOf(text: RankText, theme: TextTheme, from: number, to: number) {
+    const family = familyOf(text.font, theme);
+    const spacing = (text.letterSpacing === null ? theme.letterSpacing : 0) * text.size;
+    const shown = Array.from({ length: to - from }, (_, index) => {
+      const written = text.text(from + index);
+      return text.uppercase && theme.uppercase ? written.toUpperCase() : written;
+    });
+    return page.evaluate(
+      async ({ family, size, weight, italic, spacing, shown }) => {
+        const font = `${italic ? 'italic ' : ''}${weight} ${size}px ${family}`;
+        await document.fonts.load(font, shown.join(''));
+        const context = document.createElement('canvas').getContext('2d')!;
+        context.font = font;
+        return shown.map(
+          (written) => context.measureText(written).width + spacing * [...written].length,
+        );
+      },
+      { family, size: text.size, weight: text.weight, italic: text.italic, spacing, shown },
+    );
+  }
 
   it.each(THEMES)(
     'fits ranks of one and two digits in its room, without a squeeze, in the $name theme',
     async (theme) => {
       const widest: { text: RankText; width: number; rank: number }[] = [];
       for (const text of rankTexts()) {
-        const family = familyOf(text.font, theme);
-        const spacing = (text.letterSpacing === null ? theme.letterSpacing : 0) * text.size;
-        const shown = Array.from({ length: 100 }, (_, rank) => {
-          const written = text.text(rank);
-          return text.uppercase && theme.uppercase ? written.toUpperCase() : written;
-        });
-        const measured = await page.evaluate(
-          async ({ family, size, weight, italic, spacing, shown }) => {
-            const font = `${italic ? 'italic ' : ''}${weight} ${size}px ${family}`;
-            await document.fonts.load(font, shown.join(''));
-            const context = document.createElement('canvas').getContext('2d')!;
-            context.font = font;
-            return shown.map(
-              (written) => context.measureText(written).width + spacing * [...written].length,
-            );
-          },
-          { family, size: text.size, weight: text.weight, italic: text.italic, spacing, shown },
-        );
+        const measured = await widthsOf(text, theme, 0, 100);
         const top = Math.max(...measured);
         widest.push({ text, width: top, rank: measured.indexOf(top) });
       }
@@ -175,6 +193,26 @@ describe('the rank of a built-in leaderboard', () => {
             `${text.style} ${text.node}: ${width.toFixed(1)} px for rank ${rank}, room ${text.maxWidth}`,
         );
       expect(squeezed).toEqual([]);
+    },
+  );
+
+  it.each(THEMES)(
+    'squeezes ranks of three digits to their narrower room, by no more than half, in the $name theme',
+    async (theme) => {
+      const lines: string[] = [];
+      const tooNarrow: string[] = [];
+      for (const text of rankTexts().filter((entry) => entry.node === 'rank')) {
+        const measured = await widthsOf(text, theme, 100, 1000);
+        const widest = Math.max(...measured);
+        // A rank wider than its narrower room is squeezed to it: by this share of its width.
+        const share = Math.min(1, text.tightWidth / widest);
+        lines.push(
+          `${text.style}: ${widest.toFixed(1)} px to ${text.tightWidth} (${(share * 100).toFixed(0)} %)`,
+        );
+        if (share < 0.5) tooNarrow.push(lines.at(-1)!);
+      }
+      console.info(`three-digit ranks in the ${theme.name} theme\n${lines.join('\n')}`);
+      expect(tooNarrow).toEqual([]);
     },
   );
 
