@@ -23,6 +23,42 @@ export interface LeaderboardPlace {
   readonly known: boolean;
 }
 
+/**
+ * What `leaderboardPlaces` reads of the sources, kept here beside the code that reads it: the
+ * same inputs give the same places, so a cache of the places is valid while they are
+ * unchanged. A source the function starts to read must be added here; a test fails for an input
+ * that does not make the places be made again.
+ */
+export interface PlaceInputs {
+  readonly board: object;
+  readonly scores: unknown;
+  readonly limits: unknown;
+  readonly order: string;
+  readonly performance: unknown;
+  readonly failedAt: number | null;
+  readonly client: string;
+}
+
+/** The inputs of the places of `sources`; null without a leaderboard (there are no places). */
+export function placeInputs(sources: Readonly<WidgetSources>): PlaceInputs | null {
+  const board = sources.leaderboard;
+  if (board === null) return null;
+  return {
+    board,
+    scores: board.scores,
+    limits: board.limits,
+    order: board.order,
+    performance: sources.performance,
+    failedAt: sources.markedFailTime,
+    client: sources.client,
+  };
+}
+
+/** Whether two sets of inputs give the same places. */
+export function samePlaceInputs(a: PlaceInputs, b: PlaceInputs): boolean {
+  return (Object.keys(a) as (keyof PlaceInputs)[]).every((key) => a[key] === b[key]);
+}
+
 /** The value of the track `entries` at `time`: that of the last entry at or before it. */
 export function valueAt(entries: readonly ValueEntry[], time: number, initial: number): number {
   return lastAtOrBefore(entries, time)?.value ?? initial;

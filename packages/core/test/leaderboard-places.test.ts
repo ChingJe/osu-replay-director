@@ -5,7 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { leaderboardMoments } from '../src/widgets/leaderboard-moments.ts';
-import { leaderboardPlaces } from '../src/widgets/leaderboard-places.ts';
+import { leaderboardPlaces, placeInputs } from '../src/widgets/leaderboard-places.ts';
+import type { PlaceInputs } from '../src/widgets/leaderboard-places.ts';
+import type { WidgetSources } from '../src/widgets/widget-data.ts';
 import { leaderboardPlaceSource } from '../src/style-packs/run/place-source.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import { RECORD, SCORES, score, sources } from './leaderboard-fixtures.ts';
@@ -134,4 +136,40 @@ describe('the timeline made for a leaderboard', () => {
     expect(after!.smoothed(3500, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(2);
     expect(before!.smoothed(3500, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(1);
   });
+});
+
+describe('the inputs of the places', () => {
+  // One change for each input, with the others left as they were: the places are made again.
+  const changes: Record<keyof PlaceInputs, (base: WidgetSources) => WidgetSources> = {
+    board: (base) => ({ ...base, leaderboard: { ...base.leaderboard! } }),
+    scores: (base) => ({
+      ...base,
+      leaderboard: Object.assign(base.leaderboard!, { scores: [...base.leaderboard!.scores] }),
+    }),
+    limits: (base) => ({
+      ...base,
+      leaderboard: Object.assign(base.leaderboard!, { limits: [score('Echo', 50, 123)] }),
+    }),
+    order: (base) => ({
+      ...base,
+      leaderboard: Object.assign(base.leaderboard!, { order: 'score' as const }),
+    }),
+    performance: (base) => ({ ...base, performance: { ...base.performance! } }),
+    failedAt: (base) => ({ ...base, markedFailTime: 2700 }),
+    client: (base) => ({ ...base, client: 'stable' }),
+  };
+
+  it('are all covered here, so that a new input must get a case', () => {
+    expect(Object.keys(placeInputs(sources())!).sort()).toEqual(Object.keys(changes).sort());
+  });
+
+  it.each(Object.keys(changes) as (keyof PlaceInputs)[])(
+    'make the places again when %s changes',
+    (input) => {
+      const base = sources({ leaderboard: { scores: SCORES, order: 'pp' } });
+      const source = leaderboardPlaceSource(RECORD);
+      const before = source(base);
+      expect(source(changes[input](base))).not.toBe(before);
+    },
+  );
 });
