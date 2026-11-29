@@ -261,8 +261,15 @@ describe('the settings screen', () => {
       launched.dataDir,
     );
     await page.click('[data-setting="data-folder"] [data-action="open-library-folder"]');
-    // The cache folder is made when first needed: until then there is nothing to open.
+    // The cache folder's path is shown the way the library's is.
     const cacheDir = path.join(launched.tempDir, 'cache');
+    await page.waitForFunction(
+      (dir) =>
+        document.querySelector('[data-setting="cache-folder"] [data-field="path"]')?.textContent ===
+        dir,
+      cacheDir,
+    );
+    // The cache folder is made when first needed: until then there is nothing to open.
     await rm(cacheDir, { recursive: true, force: true });
     await page.click('[data-setting="cache-folder"] [data-action="open-cache-folder"]');
     await page.waitForFunction(() =>

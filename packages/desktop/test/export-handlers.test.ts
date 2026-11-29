@@ -68,7 +68,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     cacheDir: '/cache',
     log: { folder: '/logs', write: () => {} },
     showInFolder: (file) => shown.push(file),
-    appInfo: { version: '1', platform: 'linux', dataDir: root },
+    appInfo: { version: '1', platform: 'linux', dataDir: root, cacheDir: root },
     showOpenDialog: async () => [],
     warn: () => {},
     pickFolder: async () => null,

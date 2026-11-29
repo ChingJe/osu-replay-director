@@ -29,7 +29,12 @@ const local = process.platform === 'win32' ? ['C:\\a.osz', 'D:\\b'] : ['/a.osz',
 
 function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
   return {
-    'app.info': async () => ({ version: '1.0.0', platform: 'linux', dataDir: '/data' }),
+    'app.info': async () => ({
+      version: '1.0.0',
+      platform: 'linux',
+      dataDir: '/data',
+      cacheDir: '/cache',
+    }),
     'app.log': async () => null,
     'app.saveCapture': async () => ({ folder: '/logs/audio-captures/x' }),
     'library.listBeatmapSets': async () => [],
@@ -212,7 +217,7 @@ describe('dispatcher', () => {
     const dispatch = createDispatcher(handlers());
     expect(await dispatch('app.info', {})).toEqual({
       ok: true,
-      value: { version: '1.0.0', platform: 'linux', dataDir: '/data' },
+      value: { version: '1.0.0', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
     });
     expect(await dispatch('library.beatmapSetManifest', { id: 'imported:abc' })).toEqual({
       ok: true,

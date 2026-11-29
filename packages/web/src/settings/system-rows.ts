@@ -65,6 +65,7 @@ function openKnownFolder(ctx: SettingsContext, folder: OpenableFolder): void {
 
 export function cacheFolderControl(ctx: SettingsContext): HTMLElement {
   return el('div', { class: 'setting-path-row' }, [
+    pathText(ctx.data.app?.cacheDir ?? null),
     actionButton([icon('folder-open'), 'Open folder'], 'open-cache-folder', () =>
       openKnownFolder(ctx, 'cache'),
     ),
