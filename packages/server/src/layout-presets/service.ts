@@ -570,12 +570,13 @@ export class LayoutPresetService {
       from.filter((entry) => same(entry.manifest.name));
     const exactly = (name: string) => name === nameOrFile;
     const loosely = (name: string) => name.toLowerCase() === folded;
-    const matches = [
-      named(own, exactly),
-      named(builtins, exactly),
-      named(own, loosely),
-      named(builtins, loosely),
-    ].find((found) => found.length > 0) ?? [];
+    const matches =
+      [
+        named(own, exactly),
+        named(builtins, exactly),
+        named(own, loosely),
+        named(builtins, loosely),
+      ].find((found) => found.length > 0) ?? [];
     if (matches.length === 0) {
       throw new OrdError('NOT_FOUND', `There is no layout preset called "${nameOrFile}".`);
     }

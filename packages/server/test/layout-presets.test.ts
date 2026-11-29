@@ -798,7 +798,7 @@ describe('the command line', () => {
     );
   });
 
-  it('finds the built-in layout presets by name, the user\'s own of the same name first', async () => {
+  it("finds the built-in layout presets by name, the user's own of the same name first", async () => {
     const layoutPresets = service();
     for (const builtin of BUILTIN_LAYOUT_PRESETS) {
       const found = await layoutPresets.forCommandLine(builtin.name);
