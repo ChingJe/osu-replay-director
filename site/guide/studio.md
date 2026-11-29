@@ -149,9 +149,14 @@ white tick marks the value before the replay's mods), the difficulty over time a
 Whatever data is missing is left out and the card closes up around the rest. The results card has
 the same four looks (Arc, Block, Hairline and Arcade), and the project's theme sets its colours.
 
-A leaderboard's **Data** section sets how it ranks (Score or PP) and which scores it lists: all of
+A leaderboard's **Data** section sets how it ranks (PP or Score) and which scores it lists: all of
 them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick
-(Custom).
+(Custom). A new leaderboard ranks by PP, which compares scores from stable and from lazer. The
+website gives no PP on beatmaps that are not ranked or approved (loved and qualified ones): a
+leaderboard of such a beatmap is ranked by score whatever you choose, and its footer says
+**Sorted by score**. A leaderboard in a project, a layout preset or a queued export from an earlier
+version keeps the order it was saved with. A text with `{rank}` on a video without a leaderboard
+takes the place by PP.
 
 The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
 and the Arc, Block, Hairline and Arcade styles) can follow the player. With **List**
