@@ -320,6 +320,7 @@ function rowsAt(time: number): LeaderboardRow[] {
     userId: name === 'You' ? null : NAMES.indexOf(name) % 2 === 0 ? NAMES.indexOf(name) + 1 : 0,
     pp: name === 'You' ? Math.round(150 + time / 40) : 400 - NAMES.indexOf(name) * 40,
     score: 1_000_000 - index * 100_000,
+    total: 1_000_000 - index * 100_000,
     accuracy: 0.99 - index * 0.01,
     maxCombo: 500 - index * 10,
     misses: index,

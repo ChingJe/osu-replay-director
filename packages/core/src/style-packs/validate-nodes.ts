@@ -6,7 +6,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { LIST_FIELDS, MOVE_LISTS, dict, isThumbnailType } from './catalogue.ts';
+import { LIST_FIELDS, LIST_FIELD_SINCE, MOVE_LISTS, dict, isThumbnailType } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
@@ -430,7 +430,7 @@ function checkRepeat(
       `must be a whole number from 1 to ${STYLE_PACK_LIMITS.repeatItems}`,
     );
   }
-  let each: { source: string; fields: Readonly<Record<string, ExprType>> } | null = null;
+  let each: EachList | null = null;
   if (hasEach) each = checkEach(context, node.each, `${path}.each`, place.scope);
   if (hasCount) checkValue(context, `${path}.count`, node.count, 'number', place.scope);
   const moves = checkMoves(context, node, path, each);
@@ -440,7 +440,10 @@ function checkRepeat(
     return 0;
   }
   const inner: Place = {
-    scope: { ...place.scope, repeat: { item: each?.fields ?? null, slot: moves } },
+    scope: {
+      ...place.scope,
+      repeat: { item: each?.fields ?? null, slot: moves, since: each?.since },
+    },
     depth: place.depth + 1,
   };
   const times = typeof max === 'number' && Number.isInteger(max) ? max : 1;
@@ -449,6 +452,13 @@ function checkRepeat(
   // Every item of the repeat has its own blur filter.
   budget.blurred = blurredBefore + (budget.blurred - blurredBefore) * times;
   return times * items;
+}
+
+/** The list an `each` gives: its list value, the fields of its items and when each came. */
+interface EachList {
+  source: string;
+  fields: Readonly<Record<string, ExprType>>;
+  since: Readonly<Record<string, number>> | undefined;
 }
 
 /**
@@ -460,14 +470,16 @@ function checkEach(
   each: unknown,
   path: string,
   scope: ExprScope,
-): { source: string; fields: Readonly<Record<string, ExprType>> } | null {
+): EachList | null {
   if (typeof each !== 'string') {
     context.report(path, 'must be a list value or an expression that gives a list');
     return null;
   }
   const source = context.listExpression(path, each, scope);
   const fields = source === null ? undefined : LIST_FIELDS[source];
-  return source === null || fields === undefined ? null : { source, fields };
+  return source === null || fields === undefined
+    ? null
+    : { source, fields, since: LIST_FIELD_SINCE[source] };
 }
 
 /**
@@ -479,7 +491,7 @@ function checkMoves(
   context: PackContext,
   node: Record<string, unknown>,
   path: string,
-  each: { source: string; fields: Readonly<Record<string, ExprType>> } | null,
+  each: EachList | null,
 ): boolean {
   const hasKey = Object.hasOwn(node, 'key');
   const hasMove = Object.hasOwn(node, 'move');
@@ -643,8 +655,11 @@ function checkPolygon(
     }
   }
   if (hasEach) {
-    const fields = checkEach(context, node.each, `${path}.each`, scope)?.fields ?? null;
-    const inner: ExprScope = { ...scope, repeat: { item: fields } };
+    const list = checkEach(context, node.each, `${path}.each`, scope);
+    const inner: ExprScope = {
+      ...scope,
+      repeat: { item: list?.fields ?? null, since: list?.since },
+    };
     for (const axis of ['pointX', 'pointY'] as const) {
       if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');
       else checkValue(context, `${path}.${axis}`, node[axis], 'number', inner);

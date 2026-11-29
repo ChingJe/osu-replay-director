@@ -147,6 +147,12 @@ export interface LeaderboardRow {
   pp: number | null;
   /** In the leaderboard's `order` units. */
   score: number;
+  /**
+   * The score's total, whatever the order: stable's score for a stable play, the standardised
+   * total for a lazer play; the live row's is the play's score so far. null for a website score
+   * set only in lazer that a stable play is shown against (it has no stable score).
+   */
+  total: number | null;
   /** 0–1. */
   accuracy: number;
   maxCombo: number;

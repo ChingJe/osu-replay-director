@@ -364,10 +364,17 @@ export interface NameInfo {
   type: ExprType;
   description: string;
   unit?: string;
+  /** The format version that added it; left out for what the first version had. */
+  since?: number;
 }
 
-function field(type: ExprType, description: string, unit?: string): NameInfo {
-  return unit === undefined ? { type, description } : { type, description, unit };
+function field(type: ExprType, description: string, unit?: string, since?: number): NameInfo {
+  return {
+    type,
+    description,
+    ...(unit === undefined ? {} : { unit }),
+    ...(since === undefined ? {} : { since }),
+  };
 }
 
 function fields(info: Record<string, NameInfo>): Readonly<Record<string, NameInfo>> {
@@ -501,6 +508,12 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     avatar: field('image', 'Player’s avatar; no value without one.'),
     pp: field('number', 'pp of the score; no value for the live row of Auto.', 'pp'),
     score: field('number', 'Score, in the units of the leaderboard’s `order`.'),
+    'score.total': field(
+      'number',
+      'The total score whatever the `order`: stable’s score for a stable play, the standardised total for a lazer play; this play’s so far for the live row. No value for a score set only in lazer when the play is stable.',
+      undefined,
+      2,
+    ),
     accuracy: field('number', 'Accuracy, 0 to 1.'),
     'combo.max': field('number', 'Highest combo of the score.'),
     'count.miss': field('number', 'Misses of the score.'),
@@ -606,6 +619,22 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
   }),
   'online.topPlays.mods': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
 });
+
+/** The format version each list field that a later version added needs, by list and field. */
+export const LIST_FIELD_SINCE: Readonly<Record<string, Readonly<Record<string, number>>>> = dict(
+  Object.fromEntries(
+    Object.entries(LIST_FIELD_INFO).map(([list, info]) => [
+      list,
+      dict(
+        Object.fromEntries(
+          Object.entries(info).flatMap(([name, one]) =>
+            one.since === undefined ? [] : [[name, one.since]],
+          ),
+        ),
+      ),
+    ]),
+  ),
+);
 
 /** The type of each field of each list value (`LIST_FIELD_INFO` without the notes). */
 export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = dict(

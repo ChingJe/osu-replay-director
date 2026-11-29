@@ -40,6 +40,7 @@ export function leaderboardRowItems(
     avatar: avatarRef(sources, row.userId),
     pp: row.pp,
     score: row.score,
+    'score.total': row.total,
     accuracy: row.accuracy,
     'combo.max': row.maxCombo,
     'count.miss': row.misses,

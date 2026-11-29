@@ -76,7 +76,15 @@ const SOURCES = {
 } satisfies WidgetSources;
 
 function row(rank: number, userId: number, username: string, live = false): LeaderboardRow {
-  const values = { pp: 100, score: 1000, accuracy: 0.98, maxCombo: 10, misses: 0, mods: [] };
+  const values = {
+    pp: 100,
+    score: 1000,
+    total: 1000,
+    accuracy: 0.98,
+    maxCombo: 10,
+    misses: 0,
+    mods: [],
+  };
   // Graded A: no letter the initials could be taken for.
   return { rank, userId, username, ...values, grade: 'A', live };
 }

@@ -19,7 +19,12 @@ export interface ExprScope {
    * Inside a `repeat`: the fields of an item (`item.offset`); null when `index`/`count` only.
    * `slot` is for a `repeat` that moves its items (`slot` is readable in its item).
    */
-  repeat?: { item: Readonly<Record<string, ExprType>> | null; slot?: boolean };
+  repeat?: {
+    item: Readonly<Record<string, ExprType>> | null;
+    slot?: boolean;
+    /** The format version that added each field of the item a later version added. */
+    since?: Readonly<Record<string, number>> | undefined;
+  };
   /** In the `before` and `after` points of a polygon: its first and last point (`first.x`). */
   ends?: boolean;
   /** Inside keyframes: what the events that trigger them carry, by field. */
@@ -46,8 +51,10 @@ export interface Usage {
   values: Set<string>;
   events: Set<string>;
   needs: Set<StyleNeed>;
+  /** The format version each name read needs, for the names a later version added. */
+  since: Map<string, number>;
 }
 
 export function newUsage(): Usage {
-  return { values: new Set(), events: new Set(), needs: new Set() };
+  return { values: new Set(), events: new Set(), needs: new Set(), since: new Map() };
 }

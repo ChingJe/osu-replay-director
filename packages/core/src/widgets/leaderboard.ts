@@ -28,13 +28,14 @@ export function scoreValue(
   return stablePlay ? score.legacyTotalScore : score.totalScore;
 }
 
-function websiteRow(score: OsuScore, value: number): LeaderboardRow {
+function websiteRow(score: OsuScore, value: number, stablePlay: boolean): LeaderboardRow {
   return {
     rank: 0,
     username: score.user.username,
     userId: score.user.userId,
     pp: score.pp,
     score: value,
+    total: stablePlay ? score.legacyTotalScore : score.totalScore,
     accuracy: score.accuracy,
     maxCombo: score.maxCombo,
     misses: score.statistics.miss,
@@ -76,7 +77,7 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
   }
   const rows = source.scores.flatMap((score) => {
     const value = scoreValue(score, source.order, stablePlay);
-    return value === null ? [] : [websiteRow(score, value)];
+    return value === null ? [] : [websiteRow(score, value, stablePlay)];
   });
   // A stable sort: equal values stay in the website's order.
   rows.sort((a, b) => b.score - a.score);
@@ -175,6 +176,7 @@ export function liveLeaderboard(
     userId: sources.player?.userId ?? null,
     pp,
     score: value,
+    total: live.score,
     accuracy: live.accuracy,
     maxCombo: live.maxCombo,
     misses: 0,

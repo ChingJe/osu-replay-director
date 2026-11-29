@@ -255,7 +255,7 @@ describe('the JSON Schema of style.json', () => {
     ['a long name', change((p) => (p.name = 'x'.repeat(41)))],
     ['a bad version', change((p) => (p.version = '1'))],
     ['a bad format', change((p) => (p.format = 'x'))],
-    ['a newer format version', change((p) => (p.formatVersion = 2))],
+    ['a newer format version', change((p) => (p.formatVersion = 3))],
     ['a box with no height', change((p) => (p.box = { width: 1 }))],
     ['a place with an extra key', change((p) => (p.place = { x: 1, y: 1, z: 1 }))],
     ['an unknown node type', change((p) => (p.root = [{ type: 'blob' }]))],

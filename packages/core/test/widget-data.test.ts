@@ -316,6 +316,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
       userId: 77,
       pp: 120,
       score: 120,
+      total: 500_000,
       accuracy: 0.97,
       maxCombo: 40,
       misses: 0,
@@ -474,6 +475,37 @@ describe('widgetFrameAt: the live leaderboard', () => {
     const rows = board('score', 2000, { ...LIVE, score: 750_000 }, 'lazer').rows;
     expect(names(rows)).toEqual(['Alpha', 'Bravo', 'Player', 'Charlie', 'Delta']);
     expect(rows[0]!.score).toBe(900_000);
+  });
+
+  it('gives every row its total score, whatever the order', () => {
+    const totals = (order: 'pp' | 'score', client: RulesClient) =>
+      Object.fromEntries(
+        board(order, 2000, { ...LIVE, score: 650_000 }, client).rows.map((row) => [
+          row.username,
+          row.total,
+        ]),
+      );
+    // A stable play: stable's score, none for the score set only in lazer; the live row's own.
+    const scored = { Alpha: 9_000_000, Charlie: 600_000, Delta: 500_000, Player: 650_000 };
+    expect(totals('pp', 'stable')).toEqual({ ...scored, Bravo: null });
+    // By score the board leaves that score out.
+    expect(totals('score', 'stable')).toEqual(scored);
+    // A lazer play: the standardised total of every score.
+    const lazer = {
+      Alpha: 900_000,
+      Bravo: 800_000,
+      Charlie: 700_000,
+      Delta: 600_000,
+      Player: 650_000,
+    };
+    expect(totals('pp', 'lazer')).toEqual(lazer);
+    expect(totals('score', 'lazer')).toEqual(lazer);
+    // By pp the `score` of a row is its pp; the total is not.
+    const rows = board('pp', 2000, { ...LIVE, score: 650_000 }, 'lazer').rows;
+    expect(rows.find((row) => row.username === 'Bravo')).toMatchObject({
+      score: 130,
+      total: 800_000,
+    });
   });
 
   it('names no user for Auto and shows an unknown pp as such', () => {

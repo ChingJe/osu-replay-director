@@ -290,6 +290,7 @@ describe('the leaderboard', () => {
             avatar: null,
             pp: 515.4,
             score: 6_000_000,
+            'score.total': 6_000_000,
             accuracy: 0.98,
             'combo.max': 400,
             'count.miss': 0,

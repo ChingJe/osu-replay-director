@@ -84,7 +84,7 @@ describe('the shape', () => {
 
   it('refuses a newer format version with the message to update', () => {
     expectProblem(
-      packWith((p) => (p.formatVersion = 2)),
+      packWith((p) => (p.formatVersion = 3)),
       'formatVersion',
       'needs a newer version',
     );

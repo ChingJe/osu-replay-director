@@ -10,6 +10,13 @@ Types are `number`, `boolean`, `text`, `colour`, `gradient`, `image`, `list`, `f
 for a pack that reads the value: `performance` (the pp calculation), `online` (the osu! API),
 `keys` (the key presses) and `hits` (the judgements as they happen).
 
+## Format versions
+
+`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 2. A pack of an older version is read and drawn as it always was; a pack that reads something added by a later version than its own is refused.
+
+- Version 1: everything in this reference that no version below adds.
+- Version 2 adds `item.score.total` of `leaderboard.rows`.
+
 ## Values
 
 What a pack reads in play. A **general** value can be read by any element; the application
@@ -176,6 +183,7 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | `avatar` | `image` | - | Player’s avatar; no value without one. |
 | `pp` | `number` | pp | pp of the score; no value for the live row of Auto. |
 | `score` | `number` | - | Score, in the units of the leaderboard’s `order`. |
+| `score.total` | `number` | - | The total score whatever the `order`: stable’s score for a stable play, the standardised total for a lazer play; this play’s so far for the live row. No value for a score set only in lazer when the play is stable. Needs `formatVersion` 2. |
 | `accuracy` | `number` | - | Accuracy, 0 to 1. |
 | `combo.max` | `number` | - | Highest combo of the score. |
 | `count.miss` | `number` | - | Misses of the score. |
