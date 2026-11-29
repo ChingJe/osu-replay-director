@@ -32,10 +32,12 @@ const OTHER = 101;
 const PLAYER_PICTURE = 'a'.repeat(64);
 const RIVAL_PICTURE = 'b'.repeat(64);
 
-/** Media whose profile pictures are the ones named here (as 2×1 pictures), and none else. */
-function fakeMedia(): { media: AssetMedia; fetched: string[] } {
+/** Media whose profile pictures are those of the player, the rival and `more` (as 2×1 pictures), and none else. */
+function fakeMedia(more: readonly string[] = []): { media: AssetMedia; fetched: string[] } {
   const fetched: string[] = [];
-  const known = new Set([pictureKey(PLAYER_PICTURE), pictureKey(RIVAL_PICTURE)]);
+  const known = new Set(
+    [PLAYER_PICTURE, RIVAL_PICTURE, ...more].map((sha256) => pictureKey(sha256)),
+  );
   const decoder: PictureDecoder = {
     fetch: async (key) => {
       fetched.push(key);
@@ -215,6 +217,51 @@ describe('the profile pictures of the widgets', () => {
     board.update(STATE, 500);
     expect(pictures(board.display)).toHaveLength(2);
     board.destroy();
+  });
+
+  it('are all loaded once the list is known, for rows not drawn yet and while hidden', async () => {
+    const lateRow = 'c'.repeat(64);
+    const { media, fetched } = fakeMedia([lateRow]);
+    const listed = { ...SOURCES, avatars: [...SOURCES.avatars, { userId: 300, sha256: lateRow }] };
+    const board = made('builtin:leaderboard.avatar', media);
+    board.setVisible(false);
+    board.update({ ...STATE, widgetSources: listed }, 500);
+    // No row of the frame shows player 300, and the element is hidden: still asked for.
+    expect(fetched.sort()).toEqual(
+      [PLAYER_PICTURE, RIVAL_PICTURE, lateRow].map((sha256) => pictureKey(sha256)).sort(),
+    );
+    await loaded();
+    expect(media.peek(pictureKey(lateRow))?.status).toBe('ready');
+    // The same list is not asked for again.
+    board.update({ ...STATE, widgetSources: listed }, 600);
+    expect(fetched).toHaveLength(3);
+    board.destroy();
+  });
+
+  it('let go of the pictures of a list that another replaces', async () => {
+    const lateRow = 'c'.repeat(64);
+    const { media } = fakeMedia([lateRow]);
+    const board = made('builtin:leaderboard.avatar', media);
+    board.update(STATE, 500);
+    expect(media.peek(pictureKey(RIVAL_PICTURE))).toBeDefined();
+    const replaced = { ...SOURCES, avatars: [{ userId: 300, sha256: lateRow }] };
+    board.update({ ...STATE, widgetSources: replaced }, 500);
+    expect(media.peek(pictureKey(RIVAL_PICTURE))).toBeUndefined();
+    expect(media.peek(pictureKey(PLAYER_PICTURE))).toBeUndefined();
+    expect(media.peek(pictureKey(lateRow))).toBeDefined();
+    board.destroy();
+    expect(media.peek(pictureKey(lateRow))).toBeUndefined();
+  });
+
+  it('are not loaded for the rows by an element that draws no rows', async () => {
+    const { media, fetched } = fakeMedia();
+    const part = made('builtin:playerInfo.classic', media);
+    part.update(STATE, 500);
+    await loaded();
+    part.update(STATE, 500);
+    // Only the player's own picture, which the element draws.
+    expect(fetched).toEqual([pictureKey(PLAYER_PICTURE)]);
+    part.destroy();
   });
 
   it('show the player’s picture in the player info and the map info bar', async () => {
