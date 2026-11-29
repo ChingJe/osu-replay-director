@@ -28,7 +28,7 @@ import type { LeaderboardQuery } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
-import { nextTurn, untilTurns } from '../../../test-support/timing.ts';
+import { quietFor, until, untilTurns } from '../../../test-support/timing.ts';
 
 const MD5 = 'abcdef0123456789'.repeat(2);
 const PLAYER = { ...SAMPLE_USER, avatarUrl: 'https://a.ppy.sh/4242?1.png' };
@@ -48,6 +48,7 @@ const FAILS = Symbol('fails');
 function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknown } = {}) {
   const asked: { channel: IpcChannel; request: unknown }[] = [];
   let release = () => {};
+  let answered = 0;
   let pictures = new Promise<void>((resolve) => {
     release = resolve;
   });
@@ -70,6 +71,7 @@ function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknow
       asked.push({ channel, request });
       if (channel === 'osuApi.pictures') {
         await pictures;
+        answered++;
         const { urls } = request as { urls: string[] };
         return {
           ok: true,
@@ -92,12 +94,17 @@ function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknow
     asked,
     channels: () => asked.map((entry) => entry.channel),
     release: () => release(),
-    /** The next pictures wait again for `release`. */
+    /** The next pictures wait again; the returned function lets those held by this call go. */
     hold: () => {
+      let gate = () => {};
       pictures = new Promise<void>((resolve) => {
+        gate = resolve;
         release = resolve;
       });
+      return gate;
     },
+    /** How many requests for pictures were answered. */
+    pictureAnswers: () => answered,
   };
 }
 
@@ -391,8 +398,8 @@ describe('the leaderboard follows the time line', () => {
       exported = true;
       return online;
     });
-    // The microtasks all ran; only the pictures are missing.
-    for (let turn = 0; turn < 5; turn++) await nextTurn();
+    // Time enough for the export to be done if it did not wait for the pictures.
+    await quietFor(50);
     expect(exported).toBe(false);
     website.release();
     const online = await waiting;
@@ -433,15 +440,27 @@ describe('the leaderboard follows the time line', () => {
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    website.hold();
+    // Each board's pictures wait at a gate of their own, so that the older board's end last.
+    const releaseOlder = website.hold();
     await fed.reloadLeaderboard(dt());
-    const first = website.channels().filter((c) => c === 'osuApi.pictures').length;
-    // Another board replaces it before its pictures came; both downloads end together.
+    const releaseNewer = website.hold();
     await fed.reloadLeaderboard({ order: 'score', mods: modsFilterFromOptions({}) });
-    expect(website.channels().filter((c) => c === 'osuApi.pictures').length).toBeGreaterThan(first);
-    website.release();
+    const answeredBefore = website.pictureAnswers();
+    releaseNewer();
+    await until(() => website.pictureAnswers() === answeredBefore + 1, {
+      what: 'the newer board’s pictures',
+    });
     await fed.current();
+    const shown = fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber);
+    expect(shown).toEqual([77, 4242]);
+    releaseOlder();
+    await until(() => website.pictureAnswers() === answeredBefore + 2, {
+      what: 'the older board’s pictures',
+    });
+    // Time for what follows the answer to run: the older board's pictures must not show.
+    await quietFor(50);
     expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
+    expect(fed.online?.avatars).toEqual(fed.sources?.avatars);
     expect(names(fed)).toEqual(['Fake Rival']);
   });
 
