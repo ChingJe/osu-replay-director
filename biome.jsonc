@@ -52,25 +52,14 @@
   // by package name); web uses core only and reaches the main process through
   // the IPC bridge; builtin-skin imports no other package.
   //
-  // Inside core the folders are layered: the leaf modules (types.ts, mods.ts,
-  // math.ts, text.ts, file-names.ts, safe-names.ts, scene-kinds.ts,
-  // field-checks.ts, text-template.ts, asset-refs.ts, asset-magic.ts, and the
-  // file readers in images, sound and media), beatmap and skin come
-  // first, then objects, rules, game and replay, and auto, hud and assist on
-  // top. Each layer may not import the ones above it, and none of them up to
-  // replay may import the rest of core that builds on them (the IPC contract
-  // in api*.ts, grades.ts, export, edit, scenes, widgets, thumbnail, library,
-  // osu-api, and the video's design data: theme and styles, and layout
-  // preset). The design data is layered too:
-  // theme <- styles <- export, edit (the edit time line), scenes,
-  // widgets, thumbnail, library and osu-api <- layout preset <- the IPC contract
-  // (api*.ts) <- project <- the package entry (index.ts). project/ is the top layer:
-  // its archive packs layout presets and its metadata uses the contract's types
-  // (archive.ts and meta.ts import api-projects.ts), so the contract is under it. The
-  // edit time line, the thumbnail and the others of that group may not import layout
-  // preset: layout preset builds on them. Nothing but project/ and index.ts may import
-  // project/. style-packs/ (the format of a style pack and the application's own packs) builds on
-  // styles/ and on the game's layers below it, so those folders may not import style-packs/.
+  // Inside core the folders and the modules at the top of src are layered, lowest tier first
+  // (packages/core/folder-tiers.json; scripts/check-folder-layers.mjs fails when this file does
+  // not match it, and for a folder or module that is in no tier). In short: the leaf modules, the
+  // file readers, beatmap and skin; objects; rules; game; replay; auto, hud and assist; theme;
+  // styles; what is built on the styles (export, edit, scenes, widgets, thumbnail, library, osu-api,
+  // style-packs, grades.ts, ...); layout presets with the IPC contract (api*.ts); project. Each
+  // tier may not import the ones above it (except that the tier built on the styles may import
+  // the contract); theme and styles also may not import the game layers.
   //
   // Inside web the folders are layered, lowest first, and a folder may import only the
   // ones before it (types included). packages/web/folder-tiers.json lists the tiers;
@@ -163,23 +152,69 @@
         },
       },
     },
-    // core's leaf modules: the bottom layer.
+    // core's source also imports nothing through its own package name (which no folder pattern matches); its tests may.
+    {
+      "includes": ["packages/core/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/core",
+                      "@ord/core/**",
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "core is pure logic and imports no other workspace package, nor itself by its package name.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // core, the tier "leaf modules, file readers, beatmap and skin".
     {
       "includes": [
-        "packages/core/src/mods.ts",
+        "packages/core/src/images/**",
+        "packages/core/src/sound/**",
+        "packages/core/src/media/**",
+        "packages/core/src/beatmap/**",
+        "packages/core/src/skin/**",
         "packages/core/src/types.ts",
+        "packages/core/src/mods.ts",
         "packages/core/src/math.ts",
         "packages/core/src/text.ts",
         "packages/core/src/file-names.ts",
         "packages/core/src/safe-names.ts",
+        "packages/core/src/archive-entries.ts",
         "packages/core/src/scene-kinds.ts",
         "packages/core/src/field-checks.ts",
         "packages/core/src/text-template.ts",
         "packages/core/src/asset-refs.ts",
         "packages/core/src/asset-magic.ts",
-        "packages/core/src/images/**",
-        "packages/core/src/sound/**",
-        "packages/core/src/media/**",
+        "packages/core/src/star-colors.ts",
       ],
       "linter": {
         "rules": {
@@ -190,6 +225,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -220,27 +257,24 @@
                       "**/auto/**",
                       "**/hud/**",
                       "**/assist/**",
-                    ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; the leaf modules must not import objects, rules, game, replay, auto, hud or assist.",
-                  },
-                  {
-                    "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
+                      "**/theme/**",
+                      "**/styles/**",
                       "**/export/**",
                       "**/edit/**",
                       "**/scenes/**",
                       "**/widgets/**",
-                      "**/theme/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
                       "**/thumbnail/**",
-                      "**/project/**",
                       "**/library/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
                       "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, style-packs, thumbnail, project, library, osu-api or layout preset.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"leaf modules, file readers, beatmap and skin\" must not import objects/, rules/, game/, replay/, auto/, hud/, assist/, theme/, styles/, export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/.",
                   },
                 ],
               },
@@ -249,147 +283,7 @@
         },
       },
     },
-    // core's layers, from the bottom up: beatmap, skin, objects, rules, game, replay.
-    {
-      "includes": ["packages/core/src/beatmap/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@ord/server",
-                      "@ord/server/**",
-                      "**/server/src/**",
-                      "**/server/test/**",
-                      "@ord/desktop",
-                      "@ord/desktop/**",
-                      "**/desktop/src/**",
-                      "**/desktop/test/**",
-                      "@ord/web",
-                      "@ord/web/**",
-                      "**/web/src/**",
-                      "**/web/test/**",
-                      "@ord/builtin-skin",
-                      "@ord/builtin-skin/**",
-                      "**/builtin-skin/src/**",
-                      "**/builtin-skin/test/**",
-                      "electron",
-                      "pixi.js",
-                    ],
-                    "message": "core is pure logic and imports no other workspace package.",
-                  },
-                  {
-                    "group": [
-                      "**/objects/**",
-                      "**/rules/**",
-                      "**/game/**",
-                      "**/replay/**",
-                      "**/auto/**",
-                      "**/hud/**",
-                      "**/assist/**",
-                    ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; beatmap must not import objects, rules, game, replay, auto, hud or assist.",
-                  },
-                  {
-                    "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
-                      "**/export/**",
-                      "**/edit/**",
-                      "**/scenes/**",
-                      "**/widgets/**",
-                      "**/theme/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
-                      "**/thumbnail/**",
-                      "**/project/**",
-                      "**/library/**",
-                      "**/osu-api/**",
-                      "**/layout-presets/**",
-                    ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, style-packs, thumbnail, project, library, osu-api or layout preset.",
-                  },
-                ],
-              },
-            },
-          },
-        },
-      },
-    },
-    {
-      "includes": ["packages/core/src/skin/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@ord/server",
-                      "@ord/server/**",
-                      "**/server/src/**",
-                      "**/server/test/**",
-                      "@ord/desktop",
-                      "@ord/desktop/**",
-                      "**/desktop/src/**",
-                      "**/desktop/test/**",
-                      "@ord/web",
-                      "@ord/web/**",
-                      "**/web/src/**",
-                      "**/web/test/**",
-                      "@ord/builtin-skin",
-                      "@ord/builtin-skin/**",
-                      "**/builtin-skin/src/**",
-                      "**/builtin-skin/test/**",
-                      "electron",
-                      "pixi.js",
-                    ],
-                    "message": "core is pure logic and imports no other workspace package.",
-                  },
-                  {
-                    "group": [
-                      "**/objects/**",
-                      "**/rules/**",
-                      "**/game/**",
-                      "**/replay/**",
-                      "**/auto/**",
-                      "**/hud/**",
-                      "**/assist/**",
-                    ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; skin must not import objects, rules, game, replay, auto, hud or assist.",
-                  },
-                  {
-                    "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
-                      "**/export/**",
-                      "**/edit/**",
-                      "**/scenes/**",
-                      "**/widgets/**",
-                      "**/theme/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
-                      "**/thumbnail/**",
-                      "**/project/**",
-                      "**/library/**",
-                      "**/osu-api/**",
-                      "**/layout-presets/**",
-                    ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, style-packs, thumbnail, project, library, osu-api or layout preset.",
-                  },
-                ],
-              },
-            },
-          },
-        },
-      },
-    },
+    // core, the tier "objects".
     {
       "includes": ["packages/core/src/objects/**"],
       "linter": {
@@ -401,6 +295,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -430,27 +326,24 @@
                       "**/auto/**",
                       "**/hud/**",
                       "**/assist/**",
-                    ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; objects must not import rules, game, replay, auto, hud or assist.",
-                  },
-                  {
-                    "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
+                      "**/theme/**",
+                      "**/styles/**",
                       "**/export/**",
                       "**/edit/**",
                       "**/scenes/**",
                       "**/widgets/**",
-                      "**/theme/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
                       "**/thumbnail/**",
-                      "**/project/**",
                       "**/library/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
                       "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, style-packs, thumbnail, project, library, osu-api or layout preset.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"objects\" must not import rules/, game/, replay/, auto/, hud/, assist/, theme/, styles/, export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/.",
                   },
                 ],
               },
@@ -459,6 +352,7 @@
         },
       },
     },
+    // core, the tier "rules".
     {
       "includes": ["packages/core/src/rules/**"],
       "linter": {
@@ -470,6 +364,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -498,27 +394,24 @@
                       "**/auto/**",
                       "**/hud/**",
                       "**/assist/**",
-                    ],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; rules must not import game, replay, auto, hud or assist.",
-                  },
-                  {
-                    "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
+                      "**/theme/**",
+                      "**/styles/**",
                       "**/export/**",
                       "**/edit/**",
                       "**/scenes/**",
                       "**/widgets/**",
-                      "**/theme/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
                       "**/thumbnail/**",
-                      "**/project/**",
                       "**/library/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
                       "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, style-packs, thumbnail, project, library, osu-api or layout preset.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"rules\" must not import game/, replay/, auto/, hud/, assist/, theme/, styles/, export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/.",
                   },
                 ],
               },
@@ -527,6 +420,7 @@
         },
       },
     },
+    // core, the tier "game".
     {
       "includes": ["packages/core/src/game/**"],
       "linter": {
@@ -538,6 +432,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -560,27 +456,29 @@
                     "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
-                    "group": ["**/replay/**", "**/auto/**", "**/hud/**", "**/assist/**"],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; game must not import replay, auto, hud or assist.",
-                  },
-                  {
                     "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
+                      "**/replay/**",
+                      "**/auto/**",
+                      "**/hud/**",
+                      "**/assist/**",
+                      "**/theme/**",
+                      "**/styles/**",
                       "**/export/**",
                       "**/edit/**",
                       "**/scenes/**",
                       "**/widgets/**",
-                      "**/theme/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
                       "**/thumbnail/**",
-                      "**/project/**",
                       "**/library/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
                       "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, style-packs, thumbnail, project, library, osu-api or layout preset.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"game\" must not import replay/, auto/, hud/, assist/, theme/, styles/, export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/.",
                   },
                 ],
               },
@@ -589,6 +487,7 @@
         },
       },
     },
+    // core, the tier "replay".
     {
       "includes": ["packages/core/src/replay/**"],
       "linter": {
@@ -600,6 +499,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -622,27 +523,28 @@
                     "message": "core is pure logic and imports no other workspace package.",
                   },
                   {
-                    "group": ["**/auto/**", "**/hud/**", "**/assist/**"],
-                    "message": "core is layered: leaf modules, beatmap and skin <- objects <- rules <- game <- replay <- auto, hud and assist; replay must not import auto, hud or assist.",
-                  },
-                  {
                     "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
+                      "**/auto/**",
+                      "**/hud/**",
+                      "**/assist/**",
+                      "**/theme/**",
+                      "**/styles/**",
                       "**/export/**",
                       "**/edit/**",
                       "**/scenes/**",
                       "**/widgets/**",
-                      "**/theme/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
                       "**/thumbnail/**",
-                      "**/project/**",
                       "**/library/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
                       "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
                     ],
-                    "message": "core's layers (the leaf modules up to replay) must not import the rest of core built on them: the IPC contract (api*.ts), grades.ts, export, scenes, widgets, theme, styles, style-packs, thumbnail, project, library, osu-api or layout preset.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"replay\" must not import auto/, hud/, assist/, theme/, styles/, export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/.",
                   },
                 ],
               },
@@ -651,10 +553,74 @@
         },
       },
     },
-    // The look of the video (theme, then styles) is design data: it
-    // builds on the leaf modules only, each on the ones before it, and the rest
-    // of core builds on it; layout-presets/ (built-in and saved layout presets) is on top of export, scenes
-    // and widgets, under the IPC contract.
+    // core, the tier "auto, hud and assist".
+    {
+      "includes": [
+        "packages/core/src/auto/**",
+        "packages/core/src/hud/**",
+        "packages/core/src/assist/**",
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@ord/core",
+                      "@ord/core/**",
+                      "@ord/server",
+                      "@ord/server/**",
+                      "**/server/src/**",
+                      "**/server/test/**",
+                      "@ord/desktop",
+                      "@ord/desktop/**",
+                      "**/desktop/src/**",
+                      "**/desktop/test/**",
+                      "@ord/web",
+                      "@ord/web/**",
+                      "**/web/src/**",
+                      "**/web/test/**",
+                      "@ord/builtin-skin",
+                      "@ord/builtin-skin/**",
+                      "**/builtin-skin/src/**",
+                      "**/builtin-skin/test/**",
+                      "electron",
+                      "pixi.js",
+                    ],
+                    "message": "core is pure logic and imports no other workspace package.",
+                  },
+                  {
+                    "group": [
+                      "**/theme/**",
+                      "**/styles/**",
+                      "**/export/**",
+                      "**/edit/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                      "**/thumbnail/**",
+                      "**/library/**",
+                      "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
+                      "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
+                    ],
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"auto, hud and assist\" must not import theme/, styles/, export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/.",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    // core, the tier "theme".
     {
       "includes": ["packages/core/src/theme/**"],
       "linter": {
@@ -666,6 +632,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -689,6 +657,21 @@
                   },
                   {
                     "group": [
+                      "**/styles/**",
+                      "**/export/**",
+                      "**/edit/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                      "**/thumbnail/**",
+                      "**/library/**",
+                      "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
+                      "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
                       "**/beatmap/**",
                       "**/skin/**",
                       "**/objects/**",
@@ -699,25 +682,7 @@
                       "**/hud/**",
                       "**/assist/**",
                     ],
-                    "message": "theme is design data: it imports only core's leaf modules.",
-                  },
-                  {
-                    "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
-                      "**/export/**",
-                      "**/edit/**",
-                      "**/scenes/**",
-                      "**/widgets/**",
-                      "**/styles/**",
-                      "**/style-packs/**",
-                      "**/thumbnail/**",
-                      "**/project/**",
-                      "**/library/**",
-                      "**/osu-api/**",
-                      "**/layout-presets/**",
-                    ],
-                    "message": "theme <- styles <- the rest of core <- layout preset; theme must not import any of them.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"theme\" must not import styles/, export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/, beatmap/, skin/, objects/, rules/, game/, replay/, auto/, hud/, assist/.",
                   },
                 ],
               },
@@ -726,6 +691,7 @@
         },
       },
     },
+    // core, the tier "styles".
     {
       "includes": ["packages/core/src/styles/**"],
       "linter": {
@@ -737,6 +703,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -760,6 +728,20 @@
                   },
                   {
                     "group": [
+                      "**/export/**",
+                      "**/edit/**",
+                      "**/scenes/**",
+                      "**/widgets/**",
+                      "**/thumbnail/**",
+                      "**/library/**",
+                      "**/osu-api/**",
+                      "**/style-packs/**",
+                      "**/grades.ts",
+                      "**/grade-colors.ts",
+                      "**/usable-encoders.ts",
+                      "**/layout-presets/**",
+                      "**/api*.ts",
+                      "**/project/**",
                       "**/beatmap/**",
                       "**/skin/**",
                       "**/objects/**",
@@ -770,24 +752,7 @@
                       "**/hud/**",
                       "**/assist/**",
                     ],
-                    "message": "styles is design data: it imports only core's leaf modules and theme.",
-                  },
-                  {
-                    "group": [
-                      "**/api*.ts",
-                      "**/grades.ts",
-                      "**/export/**",
-                      "**/edit/**",
-                      "**/scenes/**",
-                      "**/widgets/**",
-                      "**/style-packs/**",
-                      "**/thumbnail/**",
-                      "**/project/**",
-                      "**/library/**",
-                      "**/osu-api/**",
-                      "**/layout-presets/**",
-                    ],
-                    "message": "theme <- styles <- the rest of core <- layout preset; styles must not import style-packs (which builds on styles), the rest of core or layout preset.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"styles\" must not import export/, edit/, scenes/, widgets/, thumbnail/, library/, osu-api/, style-packs/, grades.ts, grade-colors.ts, usable-encoders.ts, layout-presets/, api*.ts, project/, beatmap/, skin/, objects/, rules/, game/, replay/, auto/, hud/, assist/.",
                   },
                 ],
               },
@@ -796,9 +761,9 @@
         },
       },
     },
+    // core, the tier "what is built on the styles".
     {
       "includes": [
-        "packages/core/src/grades.ts",
         "packages/core/src/export/**",
         "packages/core/src/edit/**",
         "packages/core/src/scenes/**",
@@ -806,6 +771,10 @@
         "packages/core/src/thumbnail/**",
         "packages/core/src/library/**",
         "packages/core/src/osu-api/**",
+        "packages/core/src/style-packs/**",
+        "packages/core/src/grades.ts",
+        "packages/core/src/grade-colors.ts",
+        "packages/core/src/usable-encoders.ts",
       ],
       "linter": {
         "rules": {
@@ -816,6 +785,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -839,7 +810,7 @@
                   },
                   {
                     "group": ["**/layout-presets/**", "**/project/**"],
-                    "message": "layout-presets/ (built-in and saved layout presets) builds on export, edit, scenes and widgets; only the IPC contract (api*.ts), project/ and index.ts build on it. project/ (the .ordproject archive) is above layout-presets/ and the IPC contract.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"what is built on the styles\" must not import layout-presets/, project/.",
                   },
                 ],
               },
@@ -848,9 +819,9 @@
         },
       },
     },
-    // layout-presets/ is above the rest of core and under the IPC contract and project/.
+    // core, the tier "layout presets and the IPC contract".
     {
-      "includes": ["packages/core/src/layout-presets/**"],
+      "includes": ["packages/core/src/layout-presets/**", "packages/core/src/api*.ts"],
       "linter": {
         "rules": {
           "style": {
@@ -860,6 +831,8 @@
                 "patterns": [
                   {
                     "group": [
+                      "@ord/core",
+                      "@ord/core/**",
                       "@ord/server",
                       "@ord/server/**",
                       "**/server/src/**",
@@ -883,99 +856,7 @@
                   },
                   {
                     "group": ["**/project/**"],
-                    "message": "project/ (the .ordproject archive, which packs layout presets) builds on layout-presets/ and the IPC contract; layout-presets/ must not import it.",
-                  },
-                ],
-              },
-            },
-          },
-        },
-      },
-    },
-    // The IPC contract (api*.ts) is under project/.
-    {
-      "includes": ["packages/core/src/api*.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@ord/server",
-                      "@ord/server/**",
-                      "**/server/src/**",
-                      "**/server/test/**",
-                      "@ord/desktop",
-                      "@ord/desktop/**",
-                      "**/desktop/src/**",
-                      "**/desktop/test/**",
-                      "@ord/web",
-                      "@ord/web/**",
-                      "**/web/src/**",
-                      "**/web/test/**",
-                      "@ord/builtin-skin",
-                      "@ord/builtin-skin/**",
-                      "**/builtin-skin/src/**",
-                      "**/builtin-skin/test/**",
-                      "electron",
-                      "pixi.js",
-                    ],
-                    "message": "core is pure logic and imports no other workspace package.",
-                  },
-                  {
-                    "group": ["**/project/**"],
-                    "message": "project/ builds on the IPC contract (its archive and metadata use the contract's types); the contract must not import it.",
-                  },
-                ],
-              },
-            },
-          },
-        },
-      },
-    },
-    // auto, hud and assist are the top of the lower layers: they may not import project or layout preset.
-    {
-      "includes": [
-        "packages/core/src/auto/**",
-        "packages/core/src/hud/**",
-        "packages/core/src/assist/**",
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": [
-                      "@ord/server",
-                      "@ord/server/**",
-                      "**/server/src/**",
-                      "**/server/test/**",
-                      "@ord/desktop",
-                      "@ord/desktop/**",
-                      "**/desktop/src/**",
-                      "**/desktop/test/**",
-                      "@ord/web",
-                      "@ord/web/**",
-                      "**/web/src/**",
-                      "**/web/test/**",
-                      "@ord/builtin-skin",
-                      "@ord/builtin-skin/**",
-                      "**/builtin-skin/src/**",
-                      "**/builtin-skin/test/**",
-                      "electron",
-                      "pixi.js",
-                    ],
-                    "message": "core is pure logic and imports no other workspace package.",
-                  },
-                  {
-                    "group": ["**/project/**", "**/layout-presets/**"],
-                    "message": "core's layers (the leaf modules up to auto, hud and assist) must not import project or layout preset: they are built on those layers.",
+                    "message": "core is layered (see the layering of core in docs/architecture.md): the tier \"layout presets and the IPC contract\" must not import project/.",
                   },
                 ],
               },

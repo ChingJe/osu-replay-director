@@ -9,7 +9,7 @@ import {
   assetEntryHash,
   assetEntryName,
 } from '../src/layout-presets/archive.ts';
-import type { ArchiveEntry } from '../src/layout-presets/archive.ts';
+import type { ArchiveEntry } from '../src/archive-entries.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
 import {

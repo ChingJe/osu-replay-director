@@ -24,25 +24,24 @@ served by the main process.
 
 ## Inside `core`
 
-Inside `core` the folders are layered the same way. The first tier is the leaf modules (`types.ts`,
-`mods.ts`, `math.ts`, `text.ts`, `file-names.ts`, `safe-names.ts`, `scene-kinds.ts`,
-`field-checks.ts`, `text-template.ts`, `asset-refs.ts`, `asset-magic.ts`), the file readers
-`images/`, `sound/` and `media/`, and `beatmap/` and `skin/`. Then come `objects/`, `rules/`,
-`game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top. The lint keeps each lower layer
-from importing the ones above it.
-
-The rest of `core` builds on any of these layers: the IPC contract (`api*.ts`: types, constants,
-channel lists and their guards), `grades.ts`, `export/`, `edit/` (the time line), `scenes/`,
-`widgets/`, `thumbnail/`, `library/` (library ids and `ord://` URLs), `osu-api/` (profile picture
-URLs and score links) and `project/` (ids, metadata, versions and the `.ordproject` archive of a
-project). The lint keeps the layers up to `replay/` from importing it.
-
-The video's design data is layered as well. `theme/` (the component theme) comes first, then
-`styles/` (element types, the style registry, option schemas and the reference frame that boxes are
-placed in), which `export/`, `edit/`, `scenes/`, `widgets/`, `thumbnail/`, `library/` and
-`osu-api/` build on. `layout-presets/` (built-in and saved layout presets) builds on those, and only
-`project/` (its archive packs layout presets), the IPC contract and the package entry build on
-`layout-presets/`.
+Inside `core` the folders are layered the same way (`packages/core/folder-tiers.json`, checked by
+the same script; here the modules at the top of `src` are part of the tiers), lowest first, and the
+lint keeps each tier from importing the ones above it. The first tier
+is the leaf modules (`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`, `safe-names.ts`,
+`archive-entries.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`, `asset-refs.ts`,
+`asset-magic.ts`, `star-colors.ts`), the file readers `images/`, `sound/` and `media/`, and
+`beatmap/` and `skin/`. Then come `objects/`, `rules/`, `game/` and `replay/`, and `auto/`, `hud/`
+and `assist/` on top of them. `theme/` (the component theme) and `styles/` (element types, the
+style registry, option schemas and the reference frame that boxes are placed in) are design data:
+they import only the leaf modules (and `theme/`, for `styles/`), never the game layers. The next
+tier builds on all of those: `grades.ts`, `grade-colors.ts`, `usable-encoders.ts`, `export/`,
+`edit/` (the time line), `scenes/`, `widgets/`, `thumbnail/`, `library/` (library ids and `ord://`
+URLs), `osu-api/` (profile picture URLs and score links) and `style-packs/`. Above it come
+`layout-presets/` and the IPC contract (`api*.ts`: types, constants, channel lists and their
+guards), which name each other's types, and `project/` (ids, metadata, versions and the
+`.ordproject` archive, which packs layout presets) on top. `index.ts` is the package entry and
+nothing imports it. The tier below the contract may still import the contract, although the
+contract names the types of layout presets.
 
 Core's `library/` (library ids and `ord://` URLs) and server's `library/` (the composition of the
 model, the importer and the installations) are different things that share a name.
