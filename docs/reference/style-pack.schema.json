@@ -171,7 +171,7 @@
       }
     },
     "follow": {
-      "description": "Only for the pack of a leaderboard, from formatVersion 2: a window of rows onto the whole list that scrolls with the play's row, which stays at the anchor row while the list can scroll and walks up the window near the top of the list and when the list is shorter than the window. Its rows, height and break are read as follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot and follow.gap.opacity, which are open only to a pack that declares it. The pack then needs the website's scores and the pp. Every option is a number or an expression of parameters only; the window is held to what it can be (rows 1 to 50, duration 0 to 5000).",
+      "description": "Only for the pack of a leaderboard, from formatVersion 2: a window of rows onto the whole list that scrolls with the play's row, which stays at the anchor row while the list can scroll and walks up the window near the top of the list and when the list is shorter than the window. Its rows, height and break are read as follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot and follow.gap.opacity, which are open only to a pack that declares it. A repeat over follow.rows needs max of at least rows + 2, or it cuts the play's row, which is listed last, first. The pack then needs the website's scores and the pp. Every option is a number or an expression of parameters only; the window is held to what it can be (rows 1 to 50, duration 0 to 5000).",
       "type": "object",
       "additionalProperties": false,
       "required": ["rows", "anchor", "duration"],

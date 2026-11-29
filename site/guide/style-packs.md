@@ -144,7 +144,9 @@ A row's `item.slot` is where its top is in the window, counted in rows from the 
 `item.fade` is how visible it is: rows fade at the bottom of the window and a row that the player's
 row passes goes under it. Multiply `item.slot` by the height of a row to place it. A window is cut
 to `follow.height` rows (a group with `clip`), so a row that scrolls out at the top or the bottom
-is cut off. The rank of a row (`item.rank`, `item.rank.text`) is the place it is shown at, which
+is cut off. The window has up to `rows + 2` rows at a time (a part of a row at each end, and the
+player's row, which is listed last), so the `max` of a `repeat` over `follow.rows` must be at least
+`rows + 2`: a lower `max` cuts the rows from the end, the player's row first. The rank of a row (`item.rank`, `item.rank.text`) is the place it is shown at, which
 changes as the player passes it. Where the player's place is not known (below the lowest of the
 scores the website gave) the player's rank is `—` and there is no value in `item.rank`.
 
