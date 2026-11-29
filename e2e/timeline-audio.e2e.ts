@@ -8,10 +8,17 @@ import type { AssetInfo } from '@ord/core';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import {
+  dragTo,
+  pressesApart,
+  savedTimeline,
+  savedWhen,
+  trackPresses,
+  xOfTime,
+} from './timeline-parts.ts';
 import { patchSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { settledBox, stillBox } from './layout.ts';
@@ -70,43 +77,6 @@ async function stripSettled(page: Page): Promise<void> {
       handleSel: `${clip} .tl-fade--in`,
     },
     { timeout: 20_000, polling: 100 },
-  );
-}
-
-/** The page's record of its last press. */
-interface PressClock {
-  lastPressAt?: number;
-}
-
-/** Longer than the timeline's window for a double press (450 ms) with some margin, ms. */
-const DOUBLE_PRESS_WINDOW_MS = 500;
-
-/**
- * Records the time of every press in the page (see `pressesApart`). A second press at nearly
- * the same place within the window is a double press: on a fade handle it removes the fade
- * instead of starting a drag.
- */
-function trackPresses(page: Page): Promise<void> {
-  return page.evaluate(() => {
-    window.addEventListener(
-      'pointerdown',
-      (event) => ((window as unknown as PressClock).lastPressAt = event.timeStamp),
-      {
-        capture: true,
-      },
-    );
-  });
-}
-
-/** Waits until the last press in the page is older than the window for a double press. */
-async function pressesApart(page: Page): Promise<void> {
-  await until(
-    () =>
-      page.evaluate(
-        () =>
-          performance.now() - Number((window as unknown as PressClock).lastPressAt ?? -Infinity),
-      ),
-    (age) => age > DOUBLE_PRESS_WINDOW_MS,
   );
 }
 
@@ -208,6 +178,7 @@ describe('the waveforms during a drag', () => {
       const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
       const box = await stillBox(handle);
       const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+      await pressesApart(page);
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
       await page.mouse.move(box.x + box.width / 2 + 600 * px, box.y + box.height / 2, {
