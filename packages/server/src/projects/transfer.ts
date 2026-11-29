@@ -49,7 +49,8 @@ import type { AssetLibrary } from '../assets/asset-library.ts';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
 import { hashFile } from '../fs/file-hash.ts';
-import { ZipStream, createArchiveFile, filesystemFailure } from '../fs/zip.ts';
+import { filesystemFailure } from '../fs/failures.ts';
+import { ZipStream, createArchiveFile } from '../fs/zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
@@ -159,10 +160,12 @@ export class ProjectTransfer {
       const zip = new ZipStream(handle);
       for (const entry of files) await zip.addStoredFile(entry.name, entry.file);
       await zip.finish();
-    } catch (error) {
-      throw filesystemFailure(error, 'the file was not written') ?? error;
-    } finally {
+      // Closing writes what is still buffered, so a full drive can show only here.
       await handle.close();
+    } catch (error) {
+      await handle.close().catch(() => {});
+      await rm(target, { force: true });
+      throw filesystemFailure(error, 'the file was not written') ?? error;
     }
   }
 

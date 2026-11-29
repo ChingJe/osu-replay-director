@@ -29,7 +29,7 @@ import type {
 import { OrdError } from '../errors.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { hashFile } from '../fs/file-hash.ts';
-import { filesystemFailure } from '../fs/zip.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { readStylePackArchive } from './archive.ts';
 
 const INDEX_NAME = 'index.json';
@@ -292,9 +292,14 @@ export class StylePackService {
           'Another version of this style pack is installed; choose whether to replace it.',
         );
       }
-      await this.#place(stage, file, sha256);
-      index.installed[manifest.id] = sha256;
-      await this.#writeIndex(index);
+      const undoPlace = await this.#place(stage, file, sha256);
+      try {
+        index.installed[manifest.id] = sha256;
+        await this.#writeIndex(index);
+      } catch (error) {
+        await undoPlace();
+        throw error;
+      }
       this.#options.onChange();
       return { sha256, manifest, needs };
     } finally {
@@ -302,35 +307,57 @@ export class StylePackService {
     }
   }
 
-  /** Moves the staged files and the file itself into place unless the pack is already kept. */
-  async #place(stage: string, file: string, sha256: string): Promise<void> {
+  /**
+   * Moves the staged files and the file itself into place unless the pack is already kept; gives
+   * the function that takes away what this call made again. When the file cannot be kept, what
+   * was made is taken away at once, so that a failed install leaves nothing the index does not
+   * name.
+   */
+  async #place(stage: string, file: string, sha256: string): Promise<() => Promise<void>> {
     const target = this.directory(sha256);
     const kept = await stat(target).then(
       (info) => info.isDirectory(),
       () => false,
     );
     if (!kept) await rename(stage, target);
+    const undo = async (): Promise<void> => {
+      if (!kept) await rm(target, { recursive: true, force: true });
+    };
+    try {
+      const archiveMade = await this.#keepArchive(file, sha256);
+      return async () => {
+        await undo();
+        if (archiveMade) await rm(this.archiveFile(sha256), { force: true });
+      };
+    } catch (error) {
+      await undo();
+      throw error;
+    }
+  }
+
+  /** Keeps a copy of the pack's file, which must be the one that was checked; true when it made one. */
+  async #keepArchive(file: string, sha256: string): Promise<boolean> {
     const archive = this.archiveFile(sha256);
     const archived = await stat(archive).then(
       () => true,
       () => false,
     );
-    if (!archived) {
-      const temporary = `${archive}.${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`;
-      try {
-        await copyFile(file, temporary);
-        // The file may have changed since it was read: what is kept must be what was checked.
-        if ((await hashFile(temporary)).sha256 !== sha256) {
-          throw new OrdError(
-            'BAD_REQUEST',
-            'That style pack file changed while it was installed; install it again.',
-          );
-        }
-        await rename(temporary, archive);
-      } catch (error) {
-        await rm(temporary, { force: true });
-        throw error;
+    if (archived) return false;
+    const temporary = `${archive}.${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`;
+    try {
+      await copyFile(file, temporary);
+      // The file may have changed since it was read: what is kept must be what was checked.
+      if ((await hashFile(temporary)).sha256 !== sha256) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'That style pack file changed while it was installed; install it again.',
+        );
       }
+      await rename(temporary, archive);
+      return true;
+    } catch (error) {
+      await rm(temporary, { force: true });
+      throw error;
     }
   }
 

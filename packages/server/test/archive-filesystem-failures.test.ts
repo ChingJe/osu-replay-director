@@ -3,7 +3,7 @@
  * is read or written is reported as that (and what was left undone), never as a damaged file.
  * The failures are injected into the file calls; no disk is filled.
  */
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
@@ -22,6 +22,8 @@ const injected = vi.hoisted(() => ({
   /** The errno code the next matching call fails with; the match is on the file's name. */
   open: null as null | { code: string; match: RegExp },
   copyFile: null as null | { code: string },
+  /** Like `open`, for the calls that write a whole file at once. */
+  writeFile: null as null | { code: string; match: RegExp },
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -35,6 +37,11 @@ vi.mock('node:fs/promises', async (original) => {
       if (plan?.match.test(String(args[0]))) throw failure(plan.code);
       return actual.open(...args);
     },
+    writeFile: async (...args: Parameters<typeof actual.writeFile>) => {
+      const plan = injected.writeFile;
+      if (plan?.match.test(String(args[0]))) throw failure(plan.code);
+      return actual.writeFile(...args);
+    },
     copyFile: async (...args: Parameters<typeof actual.copyFile>) => {
       if (injected.copyFile !== null) throw failure(injected.copyFile.code);
       return actual.copyFile(...args);
@@ -46,6 +53,7 @@ let root: string;
 beforeEach(async () => {
   injected.open = null;
   injected.copyFile = null;
+  injected.writeFile = null;
   root = await makeTempRoot();
 });
 afterEach(() => removeTempRoot(root));
@@ -142,7 +150,46 @@ describe('a style pack archive', () => {
     await expect(service.install(file, preview.sha256, false)).rejects.toMatchObject(NO_SPACE);
     injected.copyFile = null;
     expect((await service.list()).length).toBe(0);
+    // The folder the install made is taken away again: nothing is left that no index names.
+    expect(
+      (await readdir(path.join(root, 'styles'))).filter((name) => name !== 'index.json'),
+    ).toEqual([]);
   });
+
+  it('leaves no folder behind when the list of installed packs cannot be written', async () => {
+    const file = path.join(root, 'f.ordstyle');
+    await writeFile(file, pack);
+    const service = new StylePackService({
+      folder: () => path.join(root, 'styles-f'),
+      onChange: () => {},
+      warn: () => {},
+    });
+    const preview = await service.preview(file);
+    if (!preview.ok) throw new Error(preview.errors.join(', '));
+    injected.writeFile = { code: 'ENOSPC', match: /index\.json/ };
+    await expect(service.install(file, preview.sha256, false)).rejects.toMatchObject(NO_SPACE);
+    injected.writeFile = null;
+    expect((await readdir(path.join(root, 'styles-f'))).filter((n) => n !== 'index.json')).toEqual(
+      [],
+    );
+  });
+
+  posixIt(
+    'says a preview left nothing read, and an install that nothing was installed',
+    async () => {
+      const file = await unreadable('e.ordstyle', pack);
+      await expect(readStylePackArchive(file, null)).rejects.toMatchObject({
+        ...DENIED,
+        message: expect.stringMatching(/nothing was read\./),
+      });
+      const stage = path.join(root, 'stage-e');
+      await mkdir(stage);
+      await expect(readStylePackArchive(file, stage)).rejects.toMatchObject({
+        ...DENIED,
+        message: expect.stringMatching(/nothing was installed\./),
+      });
+    },
+  );
 
   it('still says a file that is not an archive is not one', async () => {
     const file = path.join(root, 'd.ordstyle');
