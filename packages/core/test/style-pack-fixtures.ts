@@ -4,9 +4,9 @@ import { HEALTH_AVATAR } from '../src/style-packs/builtin/health-avatar.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 
 /**
- * The three example packs of the format, by name: `health-avatar` is the application's own
- * health bar with the avatar (the one source of it), `combo-pop` and `hit-error-game` are files
- * of the fixtures.
+ * The example packs of the format, by name: `health-avatar` is the application's own health bar
+ * with the avatar (the one source of it), `combo-pop`, `hit-error-game` and `follow-board` (a
+ * leaderboard that follows the play) are files of the fixtures.
  */
 export function examplePack(name: string): StylePackManifest {
   if (name === 'health-avatar') return structuredClone(HEALTH_AVATAR);
@@ -14,7 +14,12 @@ export function examplePack(name: string): StylePackManifest {
   return JSON.parse(readFileSync(file, 'utf8')) as StylePackManifest;
 }
 
-export const EXAMPLE_PACKS = ['health-avatar', 'combo-pop', 'hit-error-game'] as const;
+export const EXAMPLE_PACKS = [
+  'health-avatar',
+  'combo-pop',
+  'hit-error-game',
+  'follow-board',
+] as const;
 
 /** The smallest sound pack: a text element showing the score. */
 export function minimalPack(): Record<string, unknown> {
