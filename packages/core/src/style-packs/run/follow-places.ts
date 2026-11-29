@@ -11,6 +11,7 @@
  * the clock rate.
  */
 
+import { clamp } from '../../math.ts';
 import type { LeaderboardPlace } from '../../widgets/leaderboard-places.ts';
 
 /** How the places are smoothed. */
@@ -46,10 +47,6 @@ function lastAtOrBefore(times: readonly number[], time: number): number {
     else high = middle;
   }
   return low - 1;
-}
-
-function clamp(value: number, low: number, high: number): number {
-  return Math.min(high, Math.max(low, value));
 }
 
 export class PlaceTimeline {
