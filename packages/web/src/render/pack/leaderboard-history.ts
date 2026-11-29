@@ -5,22 +5,39 @@
  * the first frame asks for it with the leaderboard known, and kept while it is the same.
  */
 
-import { leaderboardMoments, widgetFrameAt } from '@ord/core';
-import type { ListHistory, ListHistorySource, PlayRecord, WidgetSources } from '@ord/core';
+import { leaderboardMoments, STYLE_PACK_LIMITS, widgetFrameAt } from '@ord/core';
+import type { Item, ListHistory, ListHistorySource, PlayRecord, WidgetSources } from '@ord/core';
 import { leaderboardRowItems } from './leaderboard-items.ts';
 
-/** The rows of the leaderboard at each moment the live row has a new place; null without one. */
+/**
+ * The rows of the leaderboard at each moment the live row has a new place; null without one.
+ * A website row has the same item in every state where it has the same rank (it has one of two:
+ * the live row is above it or below it), so each is made once and the states share it: a play
+ * with thousands of changes holds a few hundred items, not a hundred for each.
+ */
 export function leaderboardHistory(
   sources: Readonly<WidgetSources>,
   record: PlayRecord,
 ): ListHistory | null {
   const moments = leaderboardMoments(sources, record);
   if (moments.length === 0) return null;
+  const shared = new Map<string, Item>();
   return {
     times: moments.map((moment) => moment.time),
     states: moments.map((moment) => {
       const board = widgetFrameAt(sources, moment.live, moment.time).leaderboard;
-      return board === null ? [] : leaderboardRowItems(board.rows, sources, record.client);
+      if (board === null) return [];
+      const items = board.rows.flatMap((row) => {
+        if (row.live) return leaderboardRowItems([row], sources, record.client);
+        const key = `${row.userId}|${row.username}|${row.rank}`;
+        let item = shared.get(key);
+        if (item === undefined) {
+          item = leaderboardRowItems([row], sources, record.client)[0]!;
+          shared.set(key, item);
+        }
+        return [item];
+      });
+      return items.slice(0, STYLE_PACK_LIMITS.leaderboardRows);
     }),
   };
 }

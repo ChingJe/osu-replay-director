@@ -96,6 +96,39 @@ describe('the leaderboard history', () => {
     expect(history.states[2]![0]).toMatchObject({ rank: 1, live: true, mods: '', 'combo.max': 0 });
   });
 
+  it('shares the item of a website row between the states where it has the same rank', () => {
+    const history = leaderboardHistory(sources(), RECORD)!;
+    const [first, second, third] = history.states;
+    // Alpha is first in the first two states, Bravo third in the last two.
+    expect(second![0]).toBe(first![0]);
+    expect(third![2]).toBe(second![2]);
+    // The live row is made for each state.
+    expect(second![1]).not.toBe(third![0]);
+    expect(second![1]).toMatchObject({ rank: 2, live: true });
+  });
+
+  it('holds few items for a hundred rows and thousands of changes', () => {
+    const scores = Array.from({ length: 100 }, (_, i) => score(`Row ${i}`, 1000 - i));
+    // The pp swings between the top and the bottom of the board at every point.
+    const points = Array.from({ length: 3000 }, (_, i) => ({
+      time: i,
+      starRating: 1,
+      pp: i % 2 === 0 ? 2000 : 1,
+      fcPp: 2000,
+    }));
+    const swing = sources({
+      leaderboard: { scores, order: 'pp' },
+      performance: { ...sources().performance!, points },
+    });
+    const history = leaderboardHistory(swing, RECORD)!;
+    expect(history.states.length).toBeGreaterThan(2999);
+    const states = history.states.flat();
+    const website = new Set(states.filter((item) => item.live !== true));
+    // A website row has the live row above or below it: two items at most.
+    expect(website.size).toBeLessThanOrEqual(200);
+    expect(history.states[0]).toHaveLength(101);
+  });
+
   it('is none without a leaderboard', () => {
     expect(leaderboardHistory(sources({ leaderboard: null }), RECORD)).toBeNull();
   });
