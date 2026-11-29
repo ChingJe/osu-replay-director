@@ -49,7 +49,10 @@ put back to what its new style starts with. The cards' times, cuts and places st
 
 ## The Modified badge
 
-Change anything after applying a layout preset, and the preset's row shows a **Modified** badge.
+Change something a layout preset saves after applying it, and the preset's row shows a **Modified**
+badge. The fixed tracks (background, playfield, cards, gameplay audio and card music) keep no eye or
+mute state in a preset, so turning one off does not count; for the playfield, only moving or scaling
+it does.
 A **Modified** box above the list also names what changed, for example "Results 2: Arc → Block". It
 has three buttons:
 
@@ -66,11 +69,12 @@ from what the preset would give it.
 
 ## Save your own
 
-Choose **Save current as layout preset…** and type a name. Everything on the timeline goes in:
-every element and sound track and every clip, as it is.
+Choose **Save current as layout preset…** and type a name. The element and sound tracks you
+added go in, with every clip, as it is. Of the fixed tracks, only their place in the stack is
+kept here, and the playfield's transform.
 
-- To leave a track out, delete it first, or turn its eye off. A track saved with its eye off is off
-  when the preset is applied.
+- To leave a track out, delete it first, or turn its eye off. A track of your own saved with its eye
+  off is off when the preset is applied.
 - A link between two clips is kept when both are saved.
 - Files too big to pack are only referred to, and the dialog says so.
 - If the name is one of your own layout presets (capitals and spaces do not count), the button reads

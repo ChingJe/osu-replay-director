@@ -13,8 +13,10 @@ uploaded: the app writes files on your computer.
 
 The dialog starts from **Settings → Video export**, so you set the usual choices once.
 
-- A value you change here applies to this job.
-- The dialog remembers it for the next one.
+- A value you change here applies to this job, and choosing **Export** also saves it as the new
+  default in **Settings → Video export**. Closing the dialog without exporting saves nothing.
+- What is saved: **Encoder** (with its codec and ffmpeg options), **Size**, **Frame rate**,
+  **Quality**, **Blend**, **Folder** and **File name**. **Range** applies to that job only.
 
 | Setting                 | What it does                                                                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,7 +50,8 @@ The dialog also shows:
 ### ffmpeg (optional)
 
 The built-in encoder needs nothing else. If you have [FFmpeg](https://ffmpeg.org/) on your computer,
-**Settings → Video export → FFmpeg** lets you choose it and tests which hardware encoders work. Then
+**Settings → Video export → FFmpeg** lets you choose it and tests which hardware encoders work.
+That row and **Test encoders** appear only when **Encoder** there is set to **FFmpeg**. Then
 the **ffmpeg** encoder offers the encoders it found and an audio bitrate.
 
 With ffmpeg, each frame is drawn, read back from the graphics card and handed to ffmpeg, which
