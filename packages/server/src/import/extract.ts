@@ -2,10 +2,10 @@ import { createWriteStream } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import yauzl from 'yauzl';
+import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { MAX_COMPRESSION_RATIO, isSafeSegment } from '@ord/core';
-import { listEntries } from '../fs/zip.ts';
+import { entryStream, listEntries, openZip } from '../fs/zip.ts';
 import type { ImportLimits } from '../model/limits.ts';
 
 /**
@@ -154,40 +154,6 @@ export function decodeEntryName(raw: Buffer): string {
   }
 }
 
-export function openZip(zipPath: string): Promise<yauzl.ZipFile> {
-  return new Promise((resolve, reject) => {
-    yauzl.open(
-      zipPath,
-      {
-        lazyEntries: true,
-        autoClose: false,
-        // Raw names: yauzl's own name validation is skipped and every name goes
-        // through safeEntrySegments() instead, which yields a definite error code.
-        decodeStrings: false,
-        // Fail an entry whose data is longer or shorter than its declared size.
-        // The size limit below relies on this.
-        validateEntrySizes: true,
-      },
-      (err, zip) => {
-        if (err) reject(err);
-        else resolve(zip);
-      },
-    );
-  });
-}
-
-export function openEntryStream(
-  zip: yauzl.ZipFile,
-  entry: yauzl.Entry,
-): Promise<NodeJS.ReadableStream> {
-  return new Promise((resolve, reject) => {
-    zip.openReadStream(entry, (err, stream) => {
-      if (err) reject(err);
-      else resolve(stream);
-    });
-  });
-}
-
 /**
  * The path segments an entry is extracted to, or null for an entry that is not
  * written (a directory entry, a file with a skipped extension, or a video that is not in
@@ -293,7 +259,7 @@ export async function extractArchive(
     }
 
     await mkdir(path.dirname(target), { recursive: true });
-    const source = await openEntryStream(zip, entry);
+    const source = await entryStream(zip, entry);
     await pipeline(source, createWriteStream(target));
   };
 

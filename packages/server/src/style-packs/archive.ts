@@ -28,19 +28,12 @@ import {
   styleEntryKind,
   validateStylePack,
 } from '@ord/core';
-import type { ArchiveEntry, ImageInfo, StylePackError, ValidatedStylePack } from '@ord/core';
+import type { ImageInfo, StylePackError, ValidatedStylePack } from '@ord/core';
 import type yauzl from 'yauzl';
 import { checkImage } from '../assets/image-check.ts';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
-import {
-  entryKind,
-  existingFile,
-  listEntries,
-  openZip,
-  streamEntry,
-  utf8Strict,
-} from '../fs/zip.ts';
+import { existingFile, openZip, readDirectory, streamEntry, utf8Strict } from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */
@@ -113,25 +106,7 @@ type Opened =
   | { ok: false; errors: StylePackError[]; omitted: number };
 
 async function readOpened(zip: yauzl.ZipFile, stage: string | null): Promise<Opened> {
-  const raw = await listEntries(zip, STYLE_PACK_LIMITS.entries, (problem) => refused(problem));
-  const byName = new Map<string, yauzl.Entry>();
-  const entries: ArchiveEntry[] = [];
-  for (const entry of raw) {
-    if (entry.isEncrypted()) throw refused('a file in it is encrypted');
-    let name: string;
-    try {
-      name = utf8Strict.decode(entry.fileName as unknown as Buffer);
-    } catch {
-      throw refused('a file in it has a name that is not UTF-8');
-    }
-    entries.push({
-      name,
-      kind: entryKind(name, entry.externalFileAttributes),
-      size: entry.uncompressedSize,
-      packedSize: entry.compressedSize,
-    });
-    byName.set(name, entry);
-  }
+  const { entries, byName } = await readDirectory(zip, STYLE_PACK_LIMITS.entries, refused);
   const problem = styleArchiveProblem(entries);
   if (problem !== null) throw refused(problem);
 

@@ -10,7 +10,7 @@
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, open, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -102,6 +102,46 @@ export function listEntries(
   });
 }
 
+/** The directory of an archive as the readers check it. */
+export interface ArchiveDirectory {
+  /** What each entry says of itself; the names are checked by the caller. */
+  entries: ArchiveEntry[];
+  /** The zip reader's entry for each name, to unpack it. */
+  byName: Map<string, yauzl.Entry>;
+}
+
+/**
+ * The directory of `zip` ({@link listEntries}, so at most `limit` entries and none overlapping),
+ * with each entry described as {@link ArchiveEntry} for the format's own checks. Refuses (with
+ * `refused`) an encrypted entry and a name that is not UTF-8, which no check of names can judge.
+ */
+export async function readDirectory(
+  zip: yauzl.ZipFile,
+  limit: number,
+  refused: Refuse,
+): Promise<ArchiveDirectory> {
+  const listed = await listEntries(zip, limit, refused);
+  const byName = new Map<string, yauzl.Entry>();
+  const entries: ArchiveEntry[] = [];
+  for (const entry of listed) {
+    if (entry.isEncrypted()) throw refused('a file in it is encrypted');
+    let name: string;
+    try {
+      name = utf8Strict.decode(entry.fileName as unknown as Buffer);
+    } catch {
+      throw refused('a file in it has a name that is not UTF-8');
+    }
+    entries.push({
+      name,
+      kind: entryKind(name, entry.externalFileAttributes),
+      size: entry.uncompressedSize,
+      packedSize: entry.compressedSize,
+    });
+    byName.set(name, entry);
+  }
+  return { entries, byName };
+}
+
 export function entryStream(
   zip: yauzl.ZipFile,
   entry: yauzl.Entry,
@@ -151,6 +191,37 @@ export async function streamEntry(
     stream.destroy();
   }
   return { length, sha256: hash.digest('hex'), head: new Uint8Array(head) };
+}
+
+/** The unpacked bytes of `entry` (see {@link streamEntry}; more than `limit` fails). */
+export async function readEntryBytes(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry,
+  limit: number,
+  refused: Refuse,
+): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  const streamed = await streamEntry(zip, entry, limit, null, chunks, refused);
+  return Buffer.concat(chunks, streamed.length);
+}
+
+/**
+ * Streams `entry` (see {@link streamEntry}) into the new file `place`, which must not exist yet;
+ * null: only checks it. The file is closed when it is done, or fails.
+ */
+export async function streamEntryToFile(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry,
+  limit: number,
+  place: string | null,
+  refused: Refuse,
+): Promise<Streamed> {
+  const sink = place === null ? null : await open(place, 'wx');
+  try {
+    return await streamEntry(zip, entry, limit, sink, null, refused);
+  } finally {
+    await sink?.close();
+  }
 }
 
 /** A file of its own in a new folder (named from `prefix`) of the system's temporary folder, and its removal. */
