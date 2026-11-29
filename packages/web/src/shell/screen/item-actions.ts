@@ -14,12 +14,12 @@ import { confirmDelete } from './library-dialogs.ts';
 import { describeError } from '../../messages.ts';
 
 /** Only imported items can be deleted. */
-export function isDeletable(id: string): boolean {
+function isDeletable(id: string): boolean {
   return id.startsWith('imported:');
 }
 
 /** Imported and stable items can be shown in their folder; lazer's (named by hash) cannot. */
-export function isShowable(id: string): boolean {
+function isShowable(id: string): boolean {
   return id.startsWith('imported:') || id.startsWith('stable:');
 }
 

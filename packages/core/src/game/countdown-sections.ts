@@ -7,9 +7,9 @@
 import type { ProcessedBeatmap } from '../objects/types.ts';
 
 /** An intro is only counted down when it is longer than this, in real ms. */
-export const INTRO_COUNTDOWN_MIN = 3000;
+const INTRO_COUNTDOWN_MIN = 3000;
 /** A break shorter than this, in real ms, shows no countdown (too short to read). */
-export const BREAK_COUNTDOWN_MIN = 1000;
+const BREAK_COUNTDOWN_MIN = 1000;
 /** A stretch of beatmap time with a countdown to its end. */
 export interface CountdownSection {
   readonly kind: 'intro' | 'break';

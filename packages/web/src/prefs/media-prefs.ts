@@ -12,7 +12,7 @@ import type { ConvertQuality, LinkMode, MediaJudgePrefs } from '@ord/core';
 export const MEDIA_SOUND_CHOICES = ['each', 'first', 'mixed', 'none'] as const;
 export type MediaSoundChoice = (typeof MEDIA_SOUND_CHOICES)[number];
 
-export const CONVERT_QUALITIES: readonly ConvertQuality[] = ['efficient', 'balanced', 'high'];
+const CONVERT_QUALITIES: readonly ConvertQuality[] = ['efficient', 'balanced', 'high'];
 
 /** What "Link files larger than" offers: every file, the files above a size, or none. */
 export const LINK_CHOICES: readonly { readonly mode: LinkMode; readonly label: string }[] = [

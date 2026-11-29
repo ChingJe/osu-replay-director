@@ -14,7 +14,7 @@ import { ExportFailure } from './export-failure.ts';
 export const READ_AHEAD = 2;
 
 /** How long the GPU may take to pass a fence before the export fails, ms. */
-export const FENCE_DEADLINE_MS = 20_000;
+const FENCE_DEADLINE_MS = 20_000;
 
 export interface ReadbackRingOptions {
   /** How long to wait for a fence (default {@link FENCE_DEADLINE_MS}). */

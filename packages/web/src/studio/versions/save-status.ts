@@ -16,7 +16,7 @@ import { onWriteStatus, writeStatusOf } from '../../project/project-files.ts';
 import type { WriteStatus } from '../../project/project-files.ts';
 
 /** How long "Saved" stays lit after Ctrl+S, ms. */
-export const FLASH_MS = 1700;
+const FLASH_MS = 1700;
 /** How often "Saved · 2 min ago" is brought up to date, ms. */
 const REFRESH_MS = 15_000;
 

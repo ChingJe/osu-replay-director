@@ -53,7 +53,7 @@ const FIXED = 0x04;
  * The sizes of the frames laced in the block data from `at` to `end` by `mode` (the lacing bits
  * of the flags), and where the first frame starts.
  */
-export function laceSizes(
+function laceSizes(
   reader: VideoReader,
   at: number,
   end: number,

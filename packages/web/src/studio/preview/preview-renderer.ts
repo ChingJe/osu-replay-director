@@ -40,7 +40,7 @@ import type { SceneView } from '../../scenes/scene-view.ts';
 import type { DrawHow } from './preview-transport.ts';
 
 /** The frames a quick draw of a moved-to frame goes through before it, in seconds of video. */
-export const QUICK_WARM_SECONDS = 1.5;
+const QUICK_WARM_SECONDS = 1.5;
 
 /** What of the project the picture is drawn from. */
 export interface PreviewProject {

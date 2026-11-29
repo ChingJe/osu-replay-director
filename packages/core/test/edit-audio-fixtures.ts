@@ -12,12 +12,12 @@ import { gainAt } from '../src/edit/gain-curve.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { audioTrack, facts, gameplay, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
 
-export const FRAME = 1000 / 60;
+const FRAME = 1000 / 60;
 
 /** A play from 0 to 100 s at rate 1, so that borrowed sound is available at both ends. */
-export const WIDE = facts({ start: 0, end: 100_000 });
+const WIDE = facts({ start: 0, end: 100_000 });
 
-export function options(extra: Partial<AudioScheduleOptions> = {}): AudioScheduleOptions {
+function options(extra: Partial<AudioScheduleOptions> = {}): AudioScheduleOptions {
   return {
     preview: false,
     solo: new Set(),

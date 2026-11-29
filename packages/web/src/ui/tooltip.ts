@@ -52,7 +52,7 @@ const DISABLED_TIPPED = `[data-tip]:is(${DISABLED})`;
  * a tip does not show the row's). A control that is disabled does not count as one in between:
  * the tip of its row says why it is off.
  */
-export function tipTarget(node: EventTarget | null): HTMLElement | null {
+function tipTarget(node: EventTarget | null): HTMLElement | null {
   if (!(node instanceof Element)) return null;
   const tipped = node.closest<HTMLElement>('[data-tip]');
   if (tipped === null) return null;

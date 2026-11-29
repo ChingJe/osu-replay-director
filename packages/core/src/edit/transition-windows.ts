@@ -33,7 +33,7 @@ export interface TransitionWindow {
 }
 
 /** The share of a join's window before the cut (the rest is after it). */
-export function shareBefore(align: TransitionAlign): number {
+function shareBefore(align: TransitionAlign): number {
   return align === 'end' ? 1 : align === 'center' ? 0.5 : 0;
 }
 

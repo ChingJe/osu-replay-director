@@ -59,7 +59,7 @@ export interface WaveStats {
 }
 
 /** How long a worker may take for one sound before the page reduces it itself, ms. */
-export const WAVE_JOB_TIMEOUT_MS = 30_000;
+const WAVE_JOB_TIMEOUT_MS = 30_000;
 
 /** A reduction the worker has been asked for. */
 interface Job {

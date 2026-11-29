@@ -139,7 +139,7 @@ export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'vide
  * The leaderboard clips that are on (enabled, on a track that is on), by start and, at the same
  * start, the lower track: the first is the one the leaderboard's data follows.
  */
-export function leaderboardClips(
+function leaderboardClips(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
 ): { clip: ElementClip; index: number }[] {
   return timeline.video

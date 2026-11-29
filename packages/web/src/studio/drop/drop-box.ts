@@ -9,7 +9,7 @@ import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 
 /** How far each further file of a drop is moved from the one before it, reference pixels. */
-export const STAGGER = 48;
+const STAGGER = 48;
 
 /** The longer side of a dropped element, reference pixels. */
 const LONG_SIDE = Math.max(REFERENCE_FRAME.width, REFERENCE_FRAME.height) / 3;

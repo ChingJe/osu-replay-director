@@ -20,7 +20,7 @@ export function isApiUsable(state: OsuApiState): boolean {
 }
 
 /** Shows where to connect the osu! API: the settings' osu! API category. */
-export function openApiSetup(): void {
+function openApiSetup(): void {
   openSettings('api');
 }
 

@@ -12,7 +12,7 @@ import { withExtension } from '../files/save-files.ts';
 import type { SaveDialogOptions } from '../files/save-files.ts';
 
 /** The extension of a settings file the user takes along. */
-export const SETTINGS_FILE_EXTENSION = '.ordsettings';
+const SETTINGS_FILE_EXTENSION = '.ordsettings';
 
 export interface SettingsHandlerContext {
   settings: Pick<SettingsStore, 'read' | 'write' | 'exportTo' | 'importFrom'>;

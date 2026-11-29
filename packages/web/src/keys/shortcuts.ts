@@ -383,7 +383,7 @@ export function currentShortcutOverrides(): ShortcutOverrides {
 }
 
 /** `table` with the page's rebound keys applied. */
-export function activeShortcuts<A>(table: ShortcutTable<A>): ShortcutTable<A> {
+function activeShortcuts<A>(table: ShortcutTable<A>): ShortcutTable<A> {
   let result = applied.get(table);
   if (result === undefined) {
     result = applyShortcutOverrides(table, overrides);
@@ -461,7 +461,7 @@ export type StudioAction =
   | { readonly type: 'undo' | 'redo' };
 
 /** How far the arrow keys move the selected element, reference pixels (Shift: 10 times). */
-export const NUDGE_PX = 1;
+const NUDGE_PX = 1;
 
 const nudge = (dx: number, dy: number): StudioAction => ({ type: 'nudge', dx, dy });
 

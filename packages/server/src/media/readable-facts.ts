@@ -45,7 +45,7 @@ export interface ReadableFactsOptions {
 }
 
 /** Whether the application's own reader failed on `facts` (so that ffmpeg is asked). */
-export function needsFfmpegRead(facts: MediaFacts): boolean {
+function needsFfmpegRead(facts: MediaFacts): boolean {
   return facts.problem !== null || facts.kind === 'unknown';
 }
 

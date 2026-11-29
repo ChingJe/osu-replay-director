@@ -40,7 +40,7 @@ import { button, place } from './view-parts.ts';
 /** The width of the headers, px. */
 export const HEAD_W = 232;
 /** The height of rows, px. */
-export const ROW_H = {
+const ROW_H = {
   section: 26,
   video: 28,
   audio: 44,

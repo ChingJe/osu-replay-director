@@ -33,7 +33,7 @@ function defaultStart(inputs: StartInputs, notice: string | null): Start {
 }
 
 /** What a layout preset's parts give a new project; the parts it lacks stay the default look's. */
-export function startFromLayoutPreset(
+function startFromLayoutPreset(
   id: string | null,
   layoutPreset: LayoutPreset,
   inputs: StartInputs,
@@ -62,7 +62,7 @@ export interface Resolved {
 }
 
 /** The start `selected` gives, once its layout preset (if it names one) has been read. */
-export async function startOf(
+async function startOf(
   selected: SelectedLayoutPreset,
   inputs: StartInputs,
   source: LayoutPresetSource,

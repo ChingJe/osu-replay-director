@@ -67,7 +67,7 @@ export interface LibraryFile {
 }
 
 /** The kind of file a library file type is. */
-export function kindOf(type: AssetInfo['type']): LibraryKind {
+function kindOf(type: AssetInfo['type']): LibraryKind {
   if ((SOUND_TYPES as readonly string[]).includes(type)) return 'sound';
   return (VIDEO_TYPES as readonly string[]).includes(type) ? 'video' : 'picture';
 }

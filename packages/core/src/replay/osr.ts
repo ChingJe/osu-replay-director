@@ -15,7 +15,7 @@ import { ByteReader, ReplayParseError, decodeUtf8 } from './reader.ts';
 import type { LifeBarPoint, Replay } from './types.ts';
 
 /** The first version number lazer writes; stable's are build dates below it. */
-export const FIRST_LAZER_VERSION = 30_000_000;
+const FIRST_LAZER_VERSION = 30_000_000;
 /** From this version on, lazer appends its score information. */
 const FIRST_SCORE_INFO_VERSION = 30_000_001;
 /** From this version on the online score id is 64 bits wide, before it 32. */

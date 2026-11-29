@@ -27,7 +27,7 @@ export const COMBO_FOLLOW_DELAY = COMBO_POP_DURATION - 140;
  * The same for stable: recordings of stable's counter put it near 138 ms, between the 137 ms
  * measured on a play at normal speed and the 138 ms of one at DT.
  */
-export const STABLE_COMBO_FOLLOW_DELAY = 138;
+const STABLE_COMBO_FOLLOW_DELAY = 138;
 /** The small bump of the number when it follows. */
 const BUMP_DURATION = 100;
 const BUMP_SCALE = 1.1;

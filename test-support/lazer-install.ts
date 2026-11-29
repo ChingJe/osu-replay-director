@@ -61,7 +61,7 @@ function md5(data: string | Uint8Array): string {
 }
 
 /** A Realm file header of file format 24 followed by zeros: copied like lazer's database. */
-export function fakeRealmBytes(size = 4096): Buffer {
+function fakeRealmBytes(size = 4096): Buffer {
   const bytes = Buffer.alloc(size);
   bytes.writeBigUInt64LE(4096n, 0);
   bytes.write('T-DB', 16, 'latin1');

@@ -151,7 +151,7 @@ export const QUALITY_PRESETS = ['draft', 'balanced', 'high', 'archive'] as const
 export type QualityPreset = (typeof QUALITY_PRESETS)[number];
 
 /** Target bitrate of each preset at 1920x1080 and 60 fps (the settings show these). */
-export const QUALITY_BITRATES_1080P60: Readonly<Record<QualityPreset, number>> = Object.freeze({
+const QUALITY_BITRATES_1080P60: Readonly<Record<QualityPreset, number>> = Object.freeze({
   draft: 8_000_000,
   balanced: 16_000_000,
   high: 28_000_000,

@@ -12,7 +12,7 @@ export const FLOW_MD5 = '0123456789abcdef0123456789abcdef';
 export const FLOW_BEATMAP_ID = 9000001;
 export const FLOW_PLAYER = { userId: 6000001, username: 'Fixture Player' } as const;
 /** The players on the leaderboard, none of them the player. */
-export const FLOW_RIVALS = 50;
+const FLOW_RIVALS = 50;
 
 /** Where the made-up player `userId`'s profile picture is. */
 export function flowAvatarUrl(userId: number): string {

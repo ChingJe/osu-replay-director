@@ -6,8 +6,8 @@
  */
 import type { LibraryKind, PerformanceProgress } from '@ord/core';
 
-export const PROGRESS_INTERVAL_MS = 250;
-export const CHANGE_INTERVAL_MS = 5_000;
+const PROGRESS_INTERVAL_MS = 250;
+const CHANGE_INTERVAL_MS = 5_000;
 
 export interface PhaseEvents {
   onProgress(progress: PerformanceProgress): void;

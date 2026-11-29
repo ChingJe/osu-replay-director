@@ -11,7 +11,7 @@ export interface ScanProgress {
 export type ProgressListener = (progress: ScanProgress) => void;
 
 /** At most one report per this many milliseconds, so the renderer is not flooded. */
-export const PROGRESS_INTERVAL_MS = 100;
+const PROGRESS_INTERVAL_MS = 100;
 
 /**
  * At most one partly read index per this many milliseconds is offered to be listed while a scan

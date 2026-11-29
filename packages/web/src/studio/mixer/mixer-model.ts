@@ -190,7 +190,7 @@ export function gameClips(timeline: Readonly<EditTimeline>, trackId: string): Ga
 }
 
 /** The lowest and highest level a meter shows, dBFS. */
-export const METER_RANGE = Object.freeze({ min: -60, max: 6 });
+const METER_RANGE = Object.freeze({ min: -60, max: 6 });
 
 /** The height of a meter's bar for a linear `peak` (1 is full scale): 0 at -60 dBFS, 1 at +6. */
 export function meterFraction(peak: number): number {

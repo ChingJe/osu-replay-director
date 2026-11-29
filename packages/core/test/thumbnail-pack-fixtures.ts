@@ -15,7 +15,7 @@ import { defaultOptions } from '../src/styles/option-schema.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
 /** The parameter values of the style `id` with `change`. */
-export function paramsOf(id: string, change: Record<string, unknown> = {}): Record<string, Value> {
+function paramsOf(id: string, change: Record<string, unknown> = {}): Record<string, Value> {
   const all = { ...defaultOptions(BUILTIN_STYLES.get(id)!.options), ...change };
   return Object.fromEntries(
     Object.entries(all).map(([key, value]) => [
@@ -39,7 +39,7 @@ export interface Facts {
   };
 }
 
-export const FACTS: Facts = {
+const FACTS: Facts = {
   values: {
     player: 'Someone',
     artist: 'An Artist',

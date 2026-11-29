@@ -22,10 +22,10 @@ import { spinnerFrameInterval } from './frame-fixups.ts';
 import type { StyleContext } from './style-context.ts';
 
 /** How long Auto keeps a key down on a circle. */
-export const AUTO_CIRCLE_HOLD = 50;
+const AUTO_CIRCLE_HOLD = 50;
 
 /** Distance from the spinner centre at which Auto spins. */
-export const AUTO_SPIN_RADIUS = 50;
+const AUTO_SPIN_RADIUS = 50;
 
 /**
  * Auto's spinning speed (radians per beatmap millisecond) as a multiple of
@@ -33,7 +33,7 @@ export const AUTO_SPIN_RADIUS = 50;
  * time, not how fast the cursor goes; turning the cursor half again as
  * fast keeps the spinner at the cap under HT (0.75 speed) too.
  */
-export const AUTO_SPIN_SPEED_FACTOR = 1.5;
+const AUTO_SPIN_SPEED_FACTOR = 1.5;
 
 /** One object as a direct style plays it. */
 interface Played {

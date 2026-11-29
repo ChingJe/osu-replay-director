@@ -19,10 +19,10 @@ export interface CardBackground {
 }
 
 /** The soft, dark background of cards on plates: the beatmap's picture, blurred and dimmed. */
-export const CARD_BACKGROUND: CardBackground = { blur: 28, dim: 0.7, colour: '#0c1220' };
+const CARD_BACKGROUND: CardBackground = { blur: 28, dim: 0.7, colour: '#0c1220' };
 
 /** The flat, dark background of the cards of the other looks: near black, blurred and very dark. */
-export const FLAT_BACKGROUND: CardBackground = { blur: 32, dim: 0.82, colour: '#0c0c0e' };
+const FLAT_BACKGROUND: CardBackground = { blur: 32, dim: 0.82, colour: '#0c0c0e' };
 
 /** A shadow under text: where it falls and how dark it is (black at `alpha`). */
 export interface HardShadow {
@@ -255,7 +255,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
 };
 
 /** Block: square black blocks, a heavy frame round the picture and the grade. */
-export const BLOCK_CARD_TOKENS: CardTokens = {
+const BLOCK_CARD_TOKENS: CardTokens = {
   id: 'block',
   name: 'Block',
   description: 'Square blocks in black and yellow, with heavy frames.',
@@ -292,7 +292,7 @@ export const BLOCK_CARD_TOKENS: CardTokens = {
 };
 
 /** Hairline: no plates, thin lines and a serif italic for names. */
-export const HAIRLINE_CARD_TOKENS: CardTokens = {
+const HAIRLINE_CARD_TOKENS: CardTokens = {
   id: 'hairline',
   name: 'Hairline',
   description: 'Figures and thin lines straight on the background, in serif italic and light type.',
@@ -329,7 +329,7 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
 };
 
 /** Arcade: slanted plates on hard shadows, thick rings and a lime accent. */
-export const ARCADE_CARD_TOKENS: CardTokens = {
+const ARCADE_CARD_TOKENS: CardTokens = {
   id: 'arcade',
   name: 'Arcade',
   description: 'Slanted plates on hard shadows, with thick rings and a lime accent.',

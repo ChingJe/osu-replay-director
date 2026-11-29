@@ -11,7 +11,7 @@ import { note } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
 /** What the warning under the switch says; it shows while the switch is on. */
-export const AUTO_LOAD_WARNING =
+const AUTO_LOAD_WARNING =
   'Going through the beatmaps can use up the osu! API’s requests quickly: each difficulty you rest on costs one or two, and the app sends at most 30 a minute. Beyond that, loads queue up and slow down.';
 
 export function autoLoadLeaderboardControl(ctx: SettingsContext): HTMLElement {

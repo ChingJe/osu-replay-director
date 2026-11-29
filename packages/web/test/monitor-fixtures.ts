@@ -13,7 +13,7 @@ import { FACTS, SKIN_LOOK, STYLE_CONTEXT } from './project-fixtures.ts';
 export const T = 12_000;
 
 /** The box every element look is drawn in unless its clip says otherwise. */
-export const DEFAULT_BOX: Readonly<LayoutRect> = { x: 100, y: 800, width: 300, height: 100 };
+const DEFAULT_BOX: Readonly<LayoutRect> = { x: 100, y: 800, width: 300, height: 100 };
 
 /** The drawn boxes of the playfield and of each look of `timeline`'s element clips. */
 export function rectsOf(timeline: EditTimeline): Map<string, LayoutRect> {

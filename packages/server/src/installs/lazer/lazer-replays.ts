@@ -20,7 +20,7 @@ import type { LazerScore } from './lazer-index.ts';
 const CACHE_FORMAT = 1;
 
 /** The cache of replay headers inside lazer's cache folder. */
-export const LAZER_REPLAYS_FILE = 'replays.json';
+const LAZER_REPLAYS_FILE = 'replays.json';
 
 /** Lazer's replays by id: the file's hash and what its header says. */
 export type LazerReplays = Map<string, { hash: string; info: StoredReplay }>;

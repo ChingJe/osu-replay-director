@@ -131,7 +131,7 @@ export function setSize(draft: Draft, edit: Extract<TimelineEdit, { op: 'setSize
  * the clip's scale and turn) gives; proportions are kept by taking the move along the box's
  * diagonal.
  */
-export function sizeDragged(
+function sizeDragged(
   from: Readonly<LayoutRect>,
   keepsAspect: boolean,
   delta: Vec2,

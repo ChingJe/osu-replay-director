@@ -5,7 +5,7 @@
  */
 
 /** How long after the last arrow key its moves become one step of the history, ms. */
-export const NUDGE_IDLE_MS = 500;
+const NUDGE_IDLE_MS = 500;
 
 export interface NudgeConfig<T> {
   /** Shows the element `id`, which was at `start` when the run began, moved by `dx`, `dy`. */

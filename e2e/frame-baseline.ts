@@ -11,7 +11,7 @@ import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
 import { LOCAL_DIR } from '../test-support/local-data.ts';
 
 /** The folder of the baselines and of the case list. */
-export const BASELINE_DIR = path.join(LOCAL_DIR, 'frame-baselines');
+const BASELINE_DIR = path.join(LOCAL_DIR, 'frame-baselines');
 
 /** How a stretch of video time is told apart in the reports: `[startMs, endMs)`. */
 export interface Span {

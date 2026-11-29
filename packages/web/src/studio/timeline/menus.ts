@@ -108,7 +108,7 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
 }
 
 /** The menu of the header of the track `id`. */
-export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
+function trackMenu(host: MenuHost, id: string): DropdownItem[] {
   const { state } = host;
   const timeline = state.timeline;
   const track = [...timeline.video, ...timeline.audio].find((t) => t.id === id)!;
@@ -157,7 +157,7 @@ export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
 }
 
 /** The menu of the row of the group `id`. */
-export function groupMenu(host: MenuHost, id: string): DropdownItem[] {
+function groupMenu(host: MenuHost, id: string): DropdownItem[] {
   const { state } = host;
   const group = state.timeline.groups.find((g) => g.id === id)!;
   return [

@@ -9,12 +9,12 @@ import { isSceneType } from './catalogue.ts';
 import type { PackContext } from './pack-context.ts';
 
 /** The box every scene's pack is drawn in: the frame at the reference size. */
-export const SCENE_BOX = Object.freeze({ width: 1920, height: 1080 });
+const SCENE_BOX = Object.freeze({ width: 1920, height: 1080 });
 
 /** The range of the natural length of a scene (ms). */
-export const SCENE_NATURAL_MS = Object.freeze({ min: 1000, max: 10_000 });
+const SCENE_NATURAL_MS = Object.freeze({ min: 1000, max: 10_000 });
 /** The range of the card's own entrance and exit (ms). */
-export const SCENE_FADE_MS = Object.freeze({ min: 0, max: 2000 });
+const SCENE_FADE_MS = Object.freeze({ min: 0, max: 2000 });
 
 const SCENE_KEYS = ['natural', 'settle', 'in', 'out', 'background'];
 const BACKGROUND_KEYS = ['blur', 'dim', 'colour'];

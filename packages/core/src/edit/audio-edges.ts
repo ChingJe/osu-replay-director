@@ -10,11 +10,11 @@ import type { GainCurve } from './gain-curve.ts';
 import { equalPower, rampDown, rampUp } from './gain-curve.ts';
 
 /** A cut is an equal-power crossfade this long on each side of the cut, ms. */
-export const CUT_SIDE_MS = 20;
+const CUT_SIDE_MS = 20;
 /** A sound with no neighbour fades in and out this long at its ends so that it does not click, ms. */
 export const ALONE_FADE_MS = 20;
 /** Where a sound is cut short at the play's extent, it fades out over this much, ms. */
-export const PLAY_EDGE_FADE_MS = 10;
+const PLAY_EDGE_FADE_MS = 10;
 
 /**
  * What touches a gameplay sound at one end, on the same audio track: `none`, nothing that the

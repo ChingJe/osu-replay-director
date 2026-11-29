@@ -23,11 +23,11 @@ import path from 'node:path';
 import { homeFolderHider, redact } from './redact.ts';
 
 /** The most one file holds before it is rotated, bytes. */
-export const LOG_MAX_FILE_BYTES = 5 * 1024 * 1024;
+const LOG_MAX_FILE_BYTES = 5 * 1024 * 1024;
 /** How many files are kept, the current one included. */
-export const LOG_MAX_FILES = 5;
+const LOG_MAX_FILES = 5;
 /** How long a file is kept after it was last written, ms. */
-export const LOG_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+const LOG_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 /** A file that cannot be rotated stops growing at this many times {@link LOG_MAX_FILE_BYTES}. */
 export const LOG_HARD_LIMIT_FACTOR = 2;
 /** After a rotation failed, how long before it is tried again, ms (a locked file is not hammered). */
@@ -59,7 +59,7 @@ export interface LogFileOptions {
 }
 
 /** What a failure says: its name and message, its stack, and what caused it. */
-export function describeFailure(error: unknown): string {
+function describeFailure(error: unknown): string {
   const lines: string[] = [];
   let current: unknown = error;
   // A cause chain is short; the limit only guards against a cycle.

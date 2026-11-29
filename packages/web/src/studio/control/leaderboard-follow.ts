@@ -13,7 +13,7 @@ import { readLeaderboardQuery } from '../../playback/widget-sources.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 
 /** How long after the last change the leaderboard is loaded again, ms. */
-export const LEADERBOARD_RELOAD_DELAY_MS = 400;
+const LEADERBOARD_RELOAD_DELAY_MS = 400;
 
 /** How many times a load waits for a playback to appear, one delay apart. */
 const FEED_WAIT_TRIES = 50;

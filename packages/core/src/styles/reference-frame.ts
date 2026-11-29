@@ -40,7 +40,7 @@ export function referenceScale(frameHeight: number): number {
 }
 
 /** The anchor `auto` stands for, for a rectangle. */
-export function resolvedAnchor(rect: LayoutRect, anchor: Anchor): Exclude<Anchor, 'auto'> {
+function resolvedAnchor(rect: LayoutRect, anchor: Anchor): Exclude<Anchor, 'auto'> {
   if (anchor !== 'auto') return anchor;
   const centre = rect.x + rect.width / 2;
   const third = REFERENCE_FRAME.width / 3;
@@ -54,7 +54,7 @@ export function resolvedAnchor(rect: LayoutRect, anchor: Anchor): Exclude<Anchor
  * reference pixels (see {@link referenceScale}), by its anchor. In a 1920 pixel wide frame
  * (scale 1) this is `rect.x` for every anchor.
  */
-export function anchorX(
+function anchorX(
   rect: LayoutRect,
   frameWidth: number,
   scale: number,

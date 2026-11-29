@@ -9,7 +9,7 @@ import { answerImportDialog, invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** What the app's detection says about the ffmpeg it uses now. */
-export async function ffmpegInfo(page: Page): Promise<FfmpegInfo> {
+async function ffmpegInfo(page: Page): Promise<FfmpegInfo> {
   return invoke(page, 'ffmpeg.status', {});
 }
 

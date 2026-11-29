@@ -75,10 +75,7 @@ export function playSceneInput(loaded: {
  * game's by a few points in a long play (the HUD's running total is the run's); the header is the
  * play's own score.
  */
-export function resultScore(
-  replay: Pick<Replay, 'score'> | null,
-  game: Pick<Game, 'score'>,
-): number {
+function resultScore(replay: Pick<Replay, 'score'> | null, game: Pick<Game, 'score'>): number {
   return replay !== null && replay.score > 0 ? replay.score : game.score;
 }
 

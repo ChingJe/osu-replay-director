@@ -110,7 +110,7 @@ export function lazerRelease(hints: ReleaseHints, scoreVersion?: number): number
  * Strict Tracking tail of release 2025.710.0 and the first multipliers.
  * From 30000017 on, the release is 2026.620.0 or later: the current rules.
  */
-export function releaseOfScoreVersion(scoreVersion: number): number | null {
+function releaseOfScoreVersion(scoreVersion: number): number | null {
   if (scoreVersion < 30000016) return SCORE_VERSION_16_BY;
   if (scoreVersion < REBALANCED_MULTIPLIERS_VERSION) return RELEASE_2026_620 - 1;
   return null;

@@ -168,7 +168,7 @@ function mapOf<T>(
 }
 
 /** Checks parsed JSON; null when it is not a cache of this format. */
-export function stableCacheFromJson(value: unknown): StableCache | null {
+function stableCacheFromJson(value: unknown): StableCache | null {
   if (!isRecord(value) || value.format !== CACHE_FORMAT) return null;
   const { root, songsPath } = value;
   if (typeof root !== 'string' || typeof songsPath !== 'string') return null;

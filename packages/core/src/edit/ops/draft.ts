@@ -85,7 +85,7 @@ export function findGroup(draft: Draft, groupId: string): Group {
 }
 
 /** The track `trackId`, or undefined when there is none (an edit may have removed it). */
-export function trackById(draft: Draft, trackId: string): AnyTrack | undefined {
+function trackById(draft: Draft, trackId: string): AnyTrack | undefined {
   return (
     draft.tl.video.find((t) => t.id === trackId) ?? draft.tl.audio.find((t) => t.id === trackId)
   );

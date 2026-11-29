@@ -57,7 +57,7 @@ export interface FedChunk {
 }
 
 /** Frames in a chunk: about 85 ms. */
-export const CHUNK_FRAMES = 4096;
+const CHUNK_FRAMES = 4096;
 
 /** The video frame of video time `ms`. */
 export function frameOfMs(ms: number): number {

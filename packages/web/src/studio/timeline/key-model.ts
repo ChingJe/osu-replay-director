@@ -217,7 +217,7 @@ export function neighbourKeyTime(
  * The clip of a track whose range holds `videoTime` (its start included, its end not); null for
  * none. A property row's toggle acts on the clip under the playhead.
  */
-export function clipAtTime(
+function clipAtTime(
   timeline: Readonly<EditTimeline>,
   clips: readonly { id: string; start: number }[],
   videoTime: number,

@@ -21,7 +21,7 @@ import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
-export const FPS = 60;
+const FPS = 60;
 export const FRAME_MS = 1000 / FPS;
 /** How long of the video is exported (video ms from the start of the play). */
 export const SPAN = 14_000;
@@ -287,7 +287,7 @@ function differenceOf(a: Buffer, b: Buffer): Difference {
 }
 
 /** The play's facts as the saved time line says them. */
-export function factsOf(timeline: EditTimeline): PlayFacts {
+function factsOf(timeline: EditTimeline): PlayFacts {
   const play = timeline.video
     .find((track) => track.id === 'playfield')!
     .clips.find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;
@@ -385,7 +385,7 @@ export interface Comparison {
 }
 
 /** The scenarios of the time line `scenarioTimeline` makes. */
-export const SCENARIO_COMPARISON: Comparison = { scenarios: SCENARIOS, span: SPAN };
+const SCENARIO_COMPARISON: Comparison = { scenarios: SCENARIOS, span: SPAN };
 
 /**
  * The first moment at or after `ms` that is on the frame grid, as the export dialog puts the start of a range on it.

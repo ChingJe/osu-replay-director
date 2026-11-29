@@ -32,7 +32,7 @@ const MAX_JOB_ID_LENGTH = 64;
 /** Most ids in one `export.remove`. */
 const MAX_REMOVE_IDS = 1000;
 /** Most bytes in one write from the render window. */
-export const MAX_WRITE_BYTES = 256 * 1024 * 1024;
+const MAX_WRITE_BYTES = 256 * 1024 * 1024;
 /** Largest file position a write may reach (64 GiB). */
 const MAX_FILE_BYTES = 64 * 1024 ** 3;
 /** Longest failure message from the render window. */

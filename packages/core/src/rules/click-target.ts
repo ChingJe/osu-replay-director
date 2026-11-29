@@ -19,7 +19,7 @@ import type { ClickContext } from './types.ts';
 export const NOTELOCK_LENIENCY = 3;
 
 /** The cursor is on the circle or slider head: within its radius, the boundary included. */
-export function isUnderCursor(context: ClickContext, object: HitObject): boolean {
+function isUnderCursor(context: ClickContext, object: HitObject): boolean {
   return distanceSquared(context.cursor, object.stackedPosition) <= context.radius * context.radius;
 }
 

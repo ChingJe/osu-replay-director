@@ -22,10 +22,10 @@ function isLogRequest(value: unknown): boolean {
 }
 
 /** The most files of an audio capture, and the most bytes of all of them together. */
-export const MAX_CAPTURE_FILES = 16;
-export const MAX_CAPTURE_BYTES = 128 * 1024 * 1024;
+const MAX_CAPTURE_FILES = 16;
+const MAX_CAPTURE_BYTES = 128 * 1024 * 1024;
 /** A file name of a capture: a plain name with one of the extensions it writes. */
-export const CAPTURE_FILE_NAME = /^[A-Za-z0-9_-]{1,64}\.(wav|json|txt)$/;
+const CAPTURE_FILE_NAME = /^[A-Za-z0-9_-]{1,64}\.(wav|json|txt)$/;
 /** Names Windows keeps for devices, whatever extension they have. */
 const RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 

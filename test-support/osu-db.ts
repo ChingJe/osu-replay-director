@@ -9,7 +9,7 @@ export const OSU_DB_SMALL_VERSION = 20_131_111;
 /** The last version with sized entries (and double star ratings). */
 export const OSU_DB_SIZED_VERSION = 20_191_105;
 /** The last version with double star ratings. */
-export const OSU_DB_DOUBLE_STARS_VERSION = 20_250_106;
+const OSU_DB_DOUBLE_STARS_VERSION = 20_250_106;
 /** A version with float star ratings and no entry sizes. */
 export const OSU_DB_CURRENT_VERSION = 20_260_924;
 

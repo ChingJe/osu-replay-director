@@ -14,7 +14,7 @@ import { WAVE_BIN_MS } from './peaks.ts';
 import type { WavePcm, WaveSource } from './wave-store.ts';
 
 /** The rate the sounds are decoded at for their peaks: bins of 10 ms need far less than a song's own. */
-export const WAVE_DECODE_RATE = 16_000;
+const WAVE_DECODE_RATE = 16_000;
 
 /** What finding a clip's sound needs of the project. */
 export interface WaveEnvironment {

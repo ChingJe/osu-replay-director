@@ -45,7 +45,7 @@ export function resultForTimingError(
  * A click this far (or farther) from an object's time only shakes it, even
  * when nothing locks it; a closer one outside the 50 window is a miss.
  */
-export const HITTABLE_RANGE = MISS_WINDOW;
+const HITTABLE_RANGE = MISS_WINDOW;
 
 /**
  * What a click does under stable's rules. The click goes to the first

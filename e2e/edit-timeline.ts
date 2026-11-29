@@ -90,7 +90,7 @@ export function longPlayFacts(clockRate: number, failTime: number | null = null)
 }
 
 /** The cards and the play (and its failure effect) of `timeline`, in the order of the video. */
-export function structureClipsOf(timeline: Readonly<EditTimeline>): VideoClip[] {
+function structureClipsOf(timeline: Readonly<EditTimeline>): VideoClip[] {
   return timeline.video
     .filter((track) => track.id === 'playfield' || track.id === 'cards')
     .flatMap((track) => track.clips)
@@ -175,7 +175,7 @@ function editContextOf(timeline: Readonly<EditTimeline>, job: Readonly<ExportJob
 }
 
 /** `job` with `edits` applied to its time line in order, as the studio applies them; throws when one is refused. */
-export function withEdits(job: Readonly<ExportJob>, ...edits: TimelineEdit[]): ExportJob {
+function withEdits(job: Readonly<ExportJob>, ...edits: TimelineEdit[]): ExportJob {
   const copy = structuredClone(job) as ExportJob;
   for (const edit of edits) {
     const result = applyEdit(copy.timeline, edit, editContextOf(copy.timeline, copy));

@@ -37,7 +37,7 @@ const ascii = (text: string): Uint8Array => Uint8Array.from(text, (c) => c.charC
  * `data` as a zlib stream of stored (uncompressed) blocks: what PNG files hold, made without a
  * compressor so that the pages' tests can use it too.
  */
-export function zlibStored(data: Uint8Array): Uint8Array {
+function zlibStored(data: Uint8Array): Uint8Array {
   const parts: Uint8Array[] = [Uint8Array.of(0x78, 0x01)];
   for (let at = 0; at === 0 || at < data.length; at += 0xffff) {
     const block = data.subarray(at, at + 0xffff);

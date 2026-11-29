@@ -19,7 +19,7 @@ export const X11_SWITCH = '--ozone-platform=x11';
 export const GPU_REQUEST = 'ORD_E2E_GPU';
 
 /** Where WSL exposes its libraries for the host GPU (the d3d12 and dxcore libraries). */
-export const WSL_LIB_DIR = '/usr/lib/wsl/lib';
+const WSL_LIB_DIR = '/usr/lib/wsl/lib';
 
 /** The WSL device the host GPU is reached through. */
 const WSL_GPU_DEVICE = '/dev/dxg';

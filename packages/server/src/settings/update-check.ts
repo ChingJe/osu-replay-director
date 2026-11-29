@@ -27,7 +27,7 @@ import {
 } from './release-version.ts';
 
 /** The project's repository on GitHub: the one place its address is written. */
-export const RELEASE_REPOSITORY = { owner: 'ChingJe', name: 'osu-replay-director' } as const;
+const RELEASE_REPOSITORY = { owner: 'ChingJe', name: 'osu-replay-director' } as const;
 
 const repositoryUrl = `https://github.com/${RELEASE_REPOSITORY.owner}/${RELEASE_REPOSITORY.name}`;
 /** The project's releases page. */

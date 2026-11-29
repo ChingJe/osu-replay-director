@@ -68,19 +68,19 @@ const CONCURRENT_DOWNLOADS = 4;
  * window to move. The number only stops a runaway storm of requests (a loop, a page asking for
  * thousands of addresses); over it, downloads wait for the window.
  */
-export const MAX_DOWNLOADS_PER_MINUTE = 600;
+const MAX_DOWNLOADS_PER_MINUTE = 600;
 
 /**
  * The longest a download waits for the per-minute limit; a picture that would wait longer fails
  * like one the network could not deliver (not downloaded, not remembered, logged).
  */
-export const MAX_DOWNLOAD_WAIT_MS = 120_000;
+const MAX_DOWNLOAD_WAIT_MS = 120_000;
 
 /** Bytes downloaded in one session (until the application restarts), all pictures together. */
-export const MAX_DOWNLOADED_BYTES = 512 * 1024 * 1024;
+const MAX_DOWNLOADED_BYTES = 512 * 1024 * 1024;
 
 /** How long a picture no play has asked for is kept. */
-export const UNUSED_PICTURE_DAYS = 60;
+const UNUSED_PICTURE_DAYS = 60;
 
 /** A kept picture's file name: its SHA-256 and its kind's extension. */
 const PICTURE_FILE = /^([0-9a-f]{64})\.[a-z0-9]+$/;

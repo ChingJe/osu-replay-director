@@ -40,7 +40,7 @@ function comboPortionOf(value: number, combo: number): number {
  * The combo portion of a play that hits everything: every object in
  * beatmap order, a slider's points before its own result.
  */
-export function maxComboPortion(beatmap: ProcessedBeatmap): number {
+function maxComboPortion(beatmap: ProcessedBeatmap): number {
   let combo = 0;
   let portion = 0;
   for (const object of beatmap.hitObjects) {

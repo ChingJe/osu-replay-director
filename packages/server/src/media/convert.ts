@@ -37,7 +37,7 @@ const ERROR_LINES = 4;
 const ERROR_LENGTH = 500;
 
 /** How far `-progress` lines say ffmpeg is: the time of the output in µs, or null for a block without one. */
-export function outputTimeUs(block: string): number | null {
+function outputTimeUs(block: string): number | null {
   let found: number | null = null;
   for (const line of block.split(/\r?\n/)) {
     const match =

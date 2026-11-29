@@ -56,7 +56,7 @@ import type {
 } from './types.ts';
 
 /** The intro can be skipped up to this long before the first object (or `preempt`, if longer). */
-export const SKIP_LEAD_TIME = 2000;
+const SKIP_LEAD_TIME = 2000;
 
 /**
  * Time the intro can be skipped to: `first object - max(2000, preempt)`, or

@@ -25,7 +25,7 @@ import { ByteBlocks } from './byte-blocks.ts';
 import type { FedSample, FrameSource } from './track-decoder.ts';
 
 /** The most index pages kept for a file. */
-export const INDEX_PAGES = 64;
+const INDEX_PAGES = 64;
 
 /** The bytes of the index asked for first, which holds the header of almost every file. */
 const FIRST_READ_BYTES = 64 * 1024;

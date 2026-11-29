@@ -72,7 +72,7 @@ export function seconds(ms: number): string {
 }
 
 /** Moves every keyframe of a clip's properties by `delta` ms (their time counts from the clip's start). */
-export function shiftKeys(transform: ClipTransform, delta: number): void {
+function shiftKeys(transform: ClipTransform, delta: number): void {
   if (delta === 0) return;
   for (const animated of [
     transform.position,
@@ -86,7 +86,7 @@ export function shiftKeys(transform: ClipTransform, delta: number): void {
 }
 
 /** Whether an element clip shows a file (so it has an in-point). */
-export function hasMedia(clip: Readonly<{ type: ElementType }>): boolean {
+function hasMedia(clip: Readonly<{ type: ElementType }>): boolean {
   return MEDIA_ELEMENT_TYPES.includes(clip.type);
 }
 

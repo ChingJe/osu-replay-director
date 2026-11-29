@@ -12,7 +12,7 @@ import path from 'node:path';
 import { describe, it } from 'vitest';
 import { noteSkipped } from './local-data.ts';
 
-export const REQUIRE_FFMPEG = process.env.ORD_REQUIRE_FFMPEG === '1';
+const REQUIRE_FFMPEG = process.env.ORD_REQUIRE_FFMPEG === '1';
 
 /** The executable named by `variable`, else the first `name` on PATH (absolute), or `name`. */
 function program(variable: string, name: string): string {

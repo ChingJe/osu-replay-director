@@ -18,7 +18,7 @@ const WINDOWS_LIST =
   'Get-CimInstance Win32_Process | Select-Object ProcessId, Name, CommandLine | ConvertTo-Json -Compress';
 
 /** Every process now running (on Windows through PowerShell, on Linux through `/proc`). */
-export function runningProcesses(): ProcessInfo[] {
+function runningProcesses(): ProcessInfo[] {
   if (process.platform === 'win32') {
     const result = spawnSync(
       'powershell.exe',

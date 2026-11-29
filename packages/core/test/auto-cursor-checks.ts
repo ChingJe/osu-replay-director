@@ -17,7 +17,7 @@ import { makeMap, ofType } from './game-helpers.ts';
 import { beforeAppearing, measureAuto, outsidePlayfield } from './auto-measure.ts';
 
 const CLICK_LIMIT = 0.85 + 1e-9;
-export const FOLLOW_LIMIT = 2.1;
+const FOLLOW_LIMIT = 2.1;
 /** How far (osu! px) the natural cursor may leave the playfield. */
 export const PLAYFIELD_MARGIN = 64;
 /**
