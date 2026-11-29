@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PACKS, packPictureReads } from '@ord/core';
+import { BUILTIN_PACKS, shownPictureReads } from '@ord/core';
+import { packPictureReads } from '../src/style-packs/picture-reads.ts';
 
 const manifestOf = (id: string) => BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!.manifest;
 
@@ -21,6 +22,16 @@ describe('the pictures a style pack reads', () => {
     for (const id of ['builtin:leaderboard.classic', 'builtin:leaderboard.hairline']) {
       expect(packPictureReads(manifestOf(id)), id).toEqual({ player: false, rows: false });
     }
+  });
+
+  it('draws none when a picture option of the style is off', () => {
+    const board = manifestOf('builtin:leaderboard.arc');
+    expect(shownPictureReads(board, { avatars: true })).toEqual({ player: false, rows: true });
+    expect(shownPictureReads(board, {})).toEqual({ player: false, rows: true });
+    expect(shownPictureReads(board, { avatars: false })).toEqual({ player: false, rows: false });
+    const info = manifestOf('builtin:playerInfo.arc');
+    expect(shownPictureReads(info, { avatar: false })).toEqual({ player: false, rows: false });
+    expect(shownPictureReads(info, { avatar: true }).player).toBe(true);
   });
 
   it('reads whole names only', () => {

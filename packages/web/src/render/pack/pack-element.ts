@@ -10,7 +10,9 @@
  */
 
 import type { Texture } from 'pixi.js';
+import { shownPictureReads } from '@ord/core';
 import type {
+  AvatarRef,
   ComponentTheme,
   FrameNode,
   HitWindows,
@@ -83,6 +85,10 @@ export class PackElement implements HudElement {
   private readonly held = new Map<string, Picture>();
   /** The template parameters that are filled in again every frame. */
   private readonly liveParams: readonly LiveTemplate[];
+  /** Whether the pack draws the leaderboard's rows, whose players' pictures are loaded as one list. */
+  private readonly readsRows: boolean;
+  /** The list of pictures last loaded for the rows; a new list is loaded when it is another. */
+  private loadedAvatars: readonly AvatarRef[] | null = null;
 
   constructor(init: PackElementInit) {
     this.media = init.media;
@@ -97,6 +103,11 @@ export class PackElement implements HudElement {
     });
     this.display = this.renderer.display;
     this.liveParams = liveTemplates(init.pack.manifest, init.options);
+    // The rows' pictures are loaded when the pack draws them with these options: the rule an
+    // export uses to carry them.
+    this.readsRows =
+      this.renderer.program.values.includes('leaderboard.rows') &&
+      shownPictureReads(init.pack.manifest, init.options).rows;
   }
 
   /** Lays the element out in a box of `width`×`height` reference pixels (a pack that fills). */
@@ -109,6 +120,7 @@ export class PackElement implements HudElement {
   }
 
   update(state: Readonly<HudState>, time: number): void {
+    if (this.readsRows) this.loadRowPictures(state.widgetSources?.avatars ?? null);
     if (!this.display.visible) return;
     const { renderer } = this;
     renderer.frame(
@@ -150,20 +162,42 @@ export class PackElement implements HudElement {
     return boxes;
   }
 
+  /**
+   * Starts loading the picture of every player the leaderboard knows as soon as the list is
+   * there (and again when a reloaded leaderboard brings another), not when a row is first drawn:
+   * a row that scrolls in, or a frame the playback was moved to while paused, then has its
+   * picture instead of the initial.
+   */
+  private loadRowPictures(avatars: readonly AvatarRef[] | null): void {
+    if (avatars === null || avatars === this.loadedAvatars) return;
+    this.loadedAvatars = avatars;
+    const listed = new Set(avatars.map(({ sha256 }) => `avatar:${sha256}`));
+    // The players of an earlier leaderboard are let go of: a reload must not pile the pictures up.
+    for (const [key, picture] of this.held) {
+      if (!key.startsWith('avatar:') || listed.has(key)) continue;
+      this.media.release(picture);
+      this.held.delete(key);
+    }
+    for (const { sha256 } of avatars) this.hold('avatar', sha256);
+  }
+
+  /** The picture of the reference `source`:`id`, loaded on the first ask and held until the element ends. */
+  private hold(source: ImageRef['source'], id: string): Picture {
+    const key = `${source}:${id}`;
+    let picture = this.held.get(key);
+    if (picture === undefined) {
+      picture = this.media.use(source === 'avatar' || source === 'picture' ? pictureKey(id) : id);
+      this.held.set(key, picture);
+    }
+    return picture;
+  }
+
   private pictureOf(ref: ImageRef, time: number): DrawablePicture | null {
     if (ref.source === 'beatmap') {
       const texture = this.background();
       return texture === null ? null : { texture, slice: null };
     }
-    const key = `${ref.source}:${ref.id}`;
-    let picture = this.held.get(key);
-    if (picture === undefined) {
-      picture = this.media.use(
-        ref.source === 'avatar' || ref.source === 'picture' ? pictureKey(ref.id) : ref.id,
-      );
-      this.held.set(key, picture);
-    }
-    const texture = picture.textureAt(time);
+    const texture = this.hold(ref.source, ref.id).textureAt(time);
     return texture === null ? null : { texture, slice: null };
   }
 

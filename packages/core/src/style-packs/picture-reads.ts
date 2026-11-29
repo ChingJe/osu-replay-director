@@ -29,3 +29,16 @@ export function packPictureReads(manifest: Readonly<StylePackManifest>): Picture
   });
   return { player: PLAYER_PICTURE.test(text), rows: ROW_PICTURE.test(text) };
 }
+
+/**
+ * The profile pictures an element of `manifest` draws with its `options`: what the pack reads
+ * ({@link packPictureReads}), unless a picture option of the style (`avatar` or `avatars`) is
+ * off, which draws none. The one rule for what an export carries and what a preview loads.
+ */
+export function shownPictureReads(
+  manifest: Readonly<StylePackManifest>,
+  options: Readonly<Record<string, unknown>>,
+): PictureReads {
+  if (options.avatar === false || options.avatars === false) return { player: false, rows: false };
+  return packPictureReads(manifest);
+}

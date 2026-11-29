@@ -256,12 +256,11 @@ function playText(
   };
 }
 
-/** What a reloaded leaderboard is made of: its scores and the pictures of the players on it. */
+/** What a reloaded leaderboard is made of: its scores (the pictures of its players come after). */
 interface LoadedBoard {
   scores: OsuScore[] | null;
   incomplete: boolean;
   limits: OsuScore[];
-  avatars: AvatarRef[];
 }
 
 /** What the feed shows when the website could not answer every request of a leaderboard. */
@@ -286,6 +285,11 @@ export class WidgetFeed {
   private generation = apiCacheGeneration();
   /** The pictures being downloaded again for `generation`, which callers meanwhile wait for. */
   private refresh: { generation: number; pending: Promise<void> } | null = null;
+  /**
+   * The download of the pictures of the board shown, while one is under way (a reloaded board
+   * shows before its pictures); null when none is. Exports wait for it (`current`).
+   */
+  private pictures: Promise<void> | null = null;
   /** What a leaderboard is loaded for besides its query; known once the sources show. */
   private play: Pick<LeaderboardAsk, 'replayMods' | 'client'> | null = null;
   private readonly boards = new LeaderboardLoads<LoadedBoard>(
@@ -315,11 +319,14 @@ export class WidgetFeed {
    * downloaded again when the API cache was cleared since (which deleted them), so that a job
    * made of it names pictures that are there. With `query` (what the layout asks of the
    * leaderboard now) the leaderboard is the one that query names: it waits for a load that is
-   * running and loads it if the one shown is another.
+   * running and loads it if the one shown is another. The pictures of a leaderboard loaded again
+   * come after its scores on the screen, but are waited for here: a job names every picture.
    */
   async current(query?: Readonly<LeaderboardQuery>): Promise<OnlineParts | null> {
     await this.settled;
     if (query !== undefined) await this.reloadLeaderboard(query);
+    // A board shown meanwhile has pictures of its own to wait for.
+    while (this.pictures !== null) await this.pictures;
     const generation = apiCacheGeneration();
     if (this.online !== null && this.ask !== null && generation !== this.generation) {
       // One download for every caller meanwhile: each gets the pictures as downloaded again.
@@ -385,9 +392,13 @@ export class WidgetFeed {
     return this.boards.isAsked(query);
   }
 
-  /** Whether {@link current} with `query` has something to wait for: sources not in, or a leaderboard to load. */
+  /**
+   * Whether {@link current} with `query` has something to wait for: sources not in, a leaderboard
+   * to load, or the pictures of the leaderboard shown still coming.
+   */
   waitsFor(query: Readonly<LeaderboardQuery>): boolean {
     if (!this.done) return true;
+    if (this.pictures !== null) return true;
     return this.play !== null && !this.boards.isShown(query);
   }
 
@@ -406,36 +417,51 @@ export class WidgetFeed {
   private async loadBoard(query: Readonly<LeaderboardQuery>): Promise<LoadedBoard> {
     const { ask, online, play } = this;
     if (ask === null || online === null || play === null) {
-      return { scores: null, incomplete: false, limits: [], avatars: [] };
+      return { scores: null, incomplete: false, limits: [] };
     }
-    const board = await loadLeaderboard(ask, online.beatmap, { ...play, query });
-    const avatars = await loadAvatars(ask, { leaderboard: board.scores, player: online.player });
-    return { ...board, avatars };
+    return loadLeaderboard(ask, online.beatmap, { ...play, query });
   }
 
   private showBoard(query: Readonly<LeaderboardQuery>, board: LoadedBoard): void {
     if (this.online === null || this.sources === null || this.play === null) return;
     const label = modsFilterLabel(query.mods, this.play.replayMods);
+    // The pictures already here stay for the players that are on this board too; the others'
+    // initials stand in until theirs are downloaded.
+    const players = new Set((board.scores ?? []).map((score) => score.user.userId));
+    if (this.online.player !== null) players.add(this.online.player.userId);
+    const avatars = this.online.avatars.filter((avatar) => players.has(avatar.userId));
     this.online = {
       ...this.online,
       leaderboard: board.scores,
       leaderboardIncomplete: board.incomplete,
       leaderboardLimits: board.limits,
-      avatars: board.avatars,
+      avatars,
     };
     this.sources = {
       ...this.sources,
       leaderboard: leaderboardSource(board.scores, query.order, label, board.limits),
-      avatars: board.avatars.map((avatar) => ({ ...avatar })),
+      avatars: avatars.map((avatar) => ({ ...avatar })),
     };
     this.tellIfIncomplete(query, board.incomplete);
+    void this.loadPictures();
   }
 
-  /** Downloads the pictures of what is shown now and shows them (the initials stand in until then). */
-  async loadPictures(): Promise<void> {
+  /**
+   * Downloads the pictures of what is shown now and shows them (the initials stand in until
+   * then). Resolves once they are in, or could not be had.
+   */
+  loadPictures(): Promise<void> {
     const { ask, online } = this;
-    if (ask === null || online === null) return;
-    this.showAvatarsOf(online, await loadAvatars(ask, online));
+    if (ask === null || online === null) return Promise.resolve();
+    const loading: Promise<void> = loadAvatars(ask, online)
+      .then((avatars) => this.showAvatarsOf(online, avatars))
+      // Not had: the initials stay (an export names the pictures it has).
+      .catch(() => {})
+      .finally(() => {
+        if (this.pictures === loading) this.pictures = null;
+      });
+    this.pictures = loading;
+    return loading;
   }
 
   /**
