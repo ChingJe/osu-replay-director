@@ -68,6 +68,15 @@ export function describeError(error: unknown): string {
   if (error instanceof IpcCallError && error.code === 'IN_USE' && error.message !== '') {
     return error.message;
   }
+  // The same for a full drive and a refused permission: the server's sentence says what was left
+  // undone (nothing imported, a file not written), which the generic one cannot.
+  if (
+    error instanceof IpcCallError &&
+    (error.code === 'NO_SPACE' || error.code === 'WRITE_FAILED') &&
+    error.message !== ''
+  ) {
+    return error.message;
+  }
   if (error instanceof IpcCallError && error.code !== null) return ERROR_MESSAGES[error.code];
   return error instanceof Error ? error.message : 'Something unexpected went wrong.';
 }
