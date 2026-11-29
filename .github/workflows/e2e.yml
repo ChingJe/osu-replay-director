@@ -1,9 +1,11 @@
-# The end-to-end suite on Linux, in a virtual display with the audio output muted. It takes
-# long, so it runs on request and once a week, not on every push. The tests that need real
-# beatmaps, skins or replays skip themselves here (those files are not in the repository).
+# The end-to-end suite on Linux, in a virtual display with the audio output muted, split over
+# four runners. It runs on pull requests and on request (and once a week); the tests that need
+# real beatmaps, skins or replays skip themselves here (those files are not in the repository).
+# Only in the public repository (a private repository's minutes are not spent).
 name: e2e
 
 on:
+  pull_request:
   workflow_dispatch:
   schedule:
     - cron: '17 3 * * 1'
@@ -11,18 +13,37 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request supersedes the older run. A manual or scheduled run has its own
+# group, so that it is never replaced by another.
+concurrency:
+  group: e2e-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   e2e:
     if: github.event.repository.private == false
+    name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    # A hosted runner has 4 cores and no GPU (the app draws with software WebGL), so a full run
-    # is expected to take two to four hours; GitHub's own limit for a job is 360 minutes.
-    timeout-minutes: 300
+    # A hosted runner has 4 cores and no GPU (the app falls back to software WebGL). The bound is
+    # generous while the duration of a shard is still being measured; GitHub's own limit is 360.
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        # The denominator of `--shard` below and in the job name must stay the number of entries.
+        shard: [1, 2, 3, 4]
     env:
+      # `npm run test:e2e` starts a virtual X server by itself when there is no display; this
+      # states it. The sound is muted, and the app draws with software WebGL (no GPU variable).
       ORD_E2E_XVFB: '1'
       ORD_MUTE_AUDIO: '1'
+      # A missing helper build or ffmpeg is a failure here, not a skipped test.
+      ORD_REQUIRE_HELPER: '1'
+      ORD_REQUIRE_FFMPEG: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -33,14 +54,36 @@ jobs:
       - name: Install a virtual display, ffmpeg and the libraries Electron needs
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb ffmpeg libgbm1 libnss3 libasound2t64
+          sudo apt-get install -y xvfb ffmpeg libgbm1 libnss3 libasound2t64 libgtk-3-0t64 \
+            libxss1 libxtst6 libatk-bridge2.0-0t64 libcups2t64
       - run: npm ci
       - run: npm run test:helper
-      - run: npm run test:e2e
-      - name: Keep the screenshots of a failed run
+      # `npm ci` does not fetch Electron; the first use of the package does. It is done here so
+      # that the sandbox helper below exists before any test starts the app.
+      - name: Download Electron and set up its sandbox helper
+        working-directory: packages/desktop
+        run: |
+          node -e "require('electron')"
+          # Ubuntu 24.04 does not let ordinary programs create user namespaces, so Electron's
+          # sandbox needs its setuid helper (the setup the README describes for a release). Most
+          # tests start the app through Playwright, which passes --no-sandbox itself; the ones
+          # that start the app directly (the command-line and single-instance tests) do not,
+          # and run with the app's sandbox on.
+          sudo chown root:root ../../node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 ../../node_modules/electron/dist/chrome-sandbox
+      # `--shard` goes through `npm run test:e2e` to Vitest, which runs one quarter of the test
+      # files. bash, so that the exit code of the test run survives `tee`.
+      - name: Run this shard of the end-to-end tests
+        shell: bash
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4 2>&1 | tee e2e.log
+      - name: Keep the log and the screenshots of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-results
-          path: test-results/
+          name: e2e-failure-shard-${{ matrix.shard }}
+          # The runner has only synthetic data, and nothing here is worth keeping for long.
+          path: |
+            e2e.log
+            test-results/
+          retention-days: 3
           if-no-files-found: ignore
