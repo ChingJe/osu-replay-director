@@ -25,6 +25,7 @@ import {
   scoreSnapshots,
   sliderBreaksUntilFail,
   widgetFrameAt,
+  leaderboardOrderOf,
 } from '@ord/core';
 import type {
   AppliedMod,
@@ -100,7 +101,7 @@ export interface WidgetSourceInput {
    * strains stay null. True when absent.
    */
   performance?: boolean;
-  /** Which scores the leaderboard lists and how it ranks them (`leaderboardQuery`); global, by score when absent. */
+  /** Which scores the leaderboard lists and how it ranks them (`leaderboardQuery`); global, by pp when absent. */
   leaderboard?: Readonly<LeaderboardQuery>;
 }
 
@@ -119,7 +120,7 @@ interface ReadQuery {
  */
 export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): ReadQuery {
   const queries = leaderboardClips(timeline).map(({ clip }): LeaderboardQuery => ({
-    order: clip.options.order === 'pp' ? 'pp' : 'score',
+    order: leaderboardOrderOf(clip.options),
     mods: modsFilterFromOptions(clip.options),
   }));
   const [query = { ...DEFAULT_LEADERBOARD_QUERY }] = queries;

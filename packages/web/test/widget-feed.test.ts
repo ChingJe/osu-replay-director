@@ -578,7 +578,7 @@ describe('the leaderboard follows the time line', () => {
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    expect(fed.waitsFor({ order: 'score', mods: modsFilterFromOptions({}) })).toBe(false);
+    expect(fed.waitsFor({ order: 'pp', mods: modsFilterFromOptions({}) })).toBe(false);
     expect(fed.waitsFor(dt())).toBe(true);
     const waiting = vi.fn();
     await previewOnline(askThrough(website.ord), fed, NO_SCENES, {

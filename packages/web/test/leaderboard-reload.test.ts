@@ -267,28 +267,28 @@ describe('LeaderboardFollow', () => {
   });
 
   it('loads at once for a playback that shows another board than the time line names', () => {
-    const { asked, parts } = follow(timelineWith({ order: 'pp' }), timelineWith({}));
+    const { asked, parts } = follow(timelineWith({ order: 'score' }), timelineWith({}));
     parts.changed();
     vi.advanceTimersByTime(400);
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ order: 'pp' });
+    expect(asked[0]).toMatchObject({ order: 'score' });
   });
 
   it('tries again at the next change after a load failed, and tells of the failure', async () => {
     const { asked, set, state, failures } = follow(timelineWith({}));
     state.fail = true;
-    set(timelineWith({ order: 'pp' }));
+    set(timelineWith({ order: 'score' }));
     await vi.advanceTimersByTimeAsync(400);
     expect(asked).toHaveLength(1);
     expect(failures).toHaveLength(1);
     // The same time line again (the user clicks the same value): the board is still the old one.
     state.fail = false;
-    set(timelineWith({ order: 'pp' }));
+    set(timelineWith({ order: 'score' }));
     await vi.advanceTimersByTimeAsync(400);
     expect(asked).toHaveLength(2);
     expect(failures).toHaveLength(1);
     // Shown now: nothing more to load.
-    set(timelineWith({ order: 'pp' }));
+    set(timelineWith({ order: 'score' }));
     await vi.advanceTimersByTimeAsync(400);
     expect(asked).toHaveLength(2);
   });
@@ -296,13 +296,13 @@ describe('LeaderboardFollow', () => {
   it('loads when the playback appears after the time line changed', async () => {
     const { asked, set, state } = follow(timelineWith({}));
     state.present = false;
-    set(timelineWith({ order: 'pp' }));
+    set(timelineWith({ order: 'score' }));
     await vi.advanceTimersByTimeAsync(2000);
     expect(asked).toEqual([]);
     state.present = true;
     await vi.advanceTimersByTimeAsync(400);
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatchObject({ order: 'pp' });
+    expect(asked[0]).toMatchObject({ order: 'score' });
   });
 
   it('is quiet once disposed', () => {

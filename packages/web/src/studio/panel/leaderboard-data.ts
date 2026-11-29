@@ -15,6 +15,7 @@ import {
   combinationOf,
   combinationRefusal,
   combinationRequests,
+  leaderboardOrderOf,
   modsFilterFromOptions,
   modsFilterToOptions,
   modsOfCombination,
@@ -109,7 +110,7 @@ export function leaderboardDataRows(
         { value: 'score', label: 'Score' },
         { value: 'pp', label: 'PP' },
       ],
-      value: clip.options.order === 'pp' ? 'pp' : 'score',
+      value: leaderboardOrderOf(clip.options),
       onChange: (value) =>
         void state.edit({ op: 'setLook', clips: [clip.id], option: { key: 'order', value } }),
     });

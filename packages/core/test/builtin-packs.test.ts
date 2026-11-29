@@ -106,7 +106,7 @@ describe('the built-in style packs', () => {
       key: 'order',
       kind: 'enum',
       label: 'Sort by',
-      default: 'score',
+      default: 'pp',
       choices: [
         { value: 'pp', label: 'pp' },
         { value: 'score', label: 'Score' },

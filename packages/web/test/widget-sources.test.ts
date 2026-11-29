@@ -175,7 +175,7 @@ describe('loadWidgetSources', () => {
       ],
       difficulty: DIFFICULTY,
       performance: PERFORMANCE,
-      leaderboard: { scores: [], order: 'score' },
+      leaderboard: { scores: [], order: 'pp' },
       player: USER,
       playerName: 'Someone',
       markedFailTime: null,
@@ -300,19 +300,32 @@ describe('loadWidgetSources', () => {
 
   it('reads what the time line’s leaderboard asks for', () => {
     const { timeline, board } = boards();
-    expect(leaderboardQuery(timeline)).toEqual(query('score'));
-    board.options = { ...board.options, order: 'pp', modsMode: 'custom', modsCombos: 'DT' };
+    // A new leaderboard ranks by pp.
+    expect(leaderboardQuery(timeline)).toEqual(query('pp'));
+    board.options = { ...board.options, order: 'score', modsMode: 'custom', modsCombos: 'DT' };
     const asked = leaderboardQuery(timeline);
-    expect(asked.order).toBe('pp');
+    expect(asked.order).toBe('score');
     expect(asked.mods).toMatchObject({ mode: 'custom', combos: ['DT'] });
-    // A disabled clip is not drawn: the global leaderboard by score.
+    // A disabled clip is not drawn: the global leaderboard by pp.
     board.disabled = true;
-    expect(leaderboardQuery(timeline)).toEqual(query('score'));
+    expect(leaderboardQuery(timeline)).toEqual(query('pp'));
     // So is one on a track that is off.
     board.disabled = false;
     const track = timeline.video.find((entry) => entry.clips.includes(board))!;
     track.disabled = true;
-    expect(leaderboardQuery(timeline)).toEqual(query('score'));
+    expect(leaderboardQuery(timeline)).toEqual(query('pp'));
+  });
+
+  it('asks for pp when the time line has no leaderboard, and by score for one stored without an order', () => {
+    expect(leaderboardQuery({ video: [] })).toEqual(query('pp'));
+    expect(readLeaderboardQuery({ video: [] }).query.order).toBe('pp');
+    // An element stored without an order ranked by score when it was stored, and still does.
+    const { timeline, board } = boards();
+    const { order: _stored, ...without } = board.options;
+    board.options = without;
+    expect(leaderboardQuery(timeline).order).toBe('score');
+    board.options = { ...without, order: 'pp' };
+    expect(leaderboardQuery(timeline).order).toBe('pp');
   });
 
   it('takes the first leaderboard clip by start, and at the same start the lower track', () => {
@@ -367,10 +380,10 @@ describe('loadWidgetSources', () => {
 
   it('reads the time line quietly for readLeaderboardQuery, naming what is wrong', () => {
     const { timeline, board } = boards();
-    withCopy(timeline, board, { options: { ...board.options, order: 'pp' } });
+    withCopy(timeline, board, { options: { ...board.options, order: 'score' } });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { query: read, problems } = readLeaderboardQuery(timeline);
-    expect(read.order).toBe('score');
+    expect(read.order).toBe('pp');
     expect(problems).toEqual([expect.stringContaining('sorted differently')]);
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();

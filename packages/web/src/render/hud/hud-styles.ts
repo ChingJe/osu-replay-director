@@ -19,7 +19,7 @@ import {
   createStyleRegistry,
   ELEMENT_TYPE_INFO,
   registryWithPacks,
-  resolveOptions,
+  resolveStoredOptions,
   resolveStyle,
 } from '@ord/core';
 import type {
@@ -237,7 +237,7 @@ export function resolveHudStyle(
 ): ResolvedHudStyle | { readonly warning: StyleWarning } {
   const { style, warning } = resolveStyle(drawnWithPacks().drawn, look.type, look.styleId);
   if (style === null) return { warning: warning! };
-  const options = resolveOptions(style.options, warning === null ? look.options : {}).values;
+  const options = resolveStoredOptions(style, warning === null ? look.options : {}).values;
   return { id: style.id, style: hudStyleOf(style.id)!, options, warning };
 }
 
