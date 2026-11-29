@@ -79,7 +79,7 @@ sound is silent. See [Media](/guide/media) to relink them.
 
 - Try the other **Encoder** in the export dialog. The built-in encoder needs nothing else; the
   **ffmpeg** encoder needs FFmpeg, which **Settings → Video export → FFmpeg** finds or lets you
-  choose.
+  choose. That row shows only while **Encoder** there is set to **FFmpeg**.
 - Make sure the output **Folder** exists and has free space.
 - H.264 plays almost everywhere. AV1 is smaller but some players cannot show it.
 
