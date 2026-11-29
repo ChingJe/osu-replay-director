@@ -13,7 +13,7 @@ import { FOLLOW_SINCE } from '../follow-names.ts';
 export const FOLLOW_FORMAT_VERSION = FOLLOW_SINCE;
 
 /** The expression that tells the window shows (the `List` option). */
-export const FOLLOWING = "var(--listMode) == 'follow'";
+const FOLLOWING = "var(--listMode) == 'follow'";
 
 /** The expression that tells the fixed top rows show. */
 export const FIXED_TOP = "var(--listMode) == 'top'";
