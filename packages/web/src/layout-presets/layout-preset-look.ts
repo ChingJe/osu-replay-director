@@ -119,7 +119,7 @@ export function followingSaved(
  * the classic theme in that accent. Such a theme is kept as none of its own, so the project follows
  * the settings' accent. The one rule of applying a layout preset and of comparing with it.
  */
-export function followsAccent(theme: Readonly<ComponentTheme>, accent: string): boolean {
+function followsAccent(theme: Readonly<ComponentTheme>, accent: string): boolean {
   return sameData(theme, CLASSIC_THEME) || sameData(theme, classicThemeWithAccent(accent));
 }
 
