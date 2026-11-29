@@ -134,6 +134,28 @@ describe('the boxes of shapes', () => {
     expect(boxes([nested])).toEqual([[190, 10, 200, 20]]);
   });
 
+  it('are cut to the box of a group that clips, and gone when wholly outside it', () => {
+    const window = group({
+      x: 100,
+      y: 100,
+      width: 50,
+      height: 40,
+      clip: true,
+      children: [
+        // Half above the group's top edge and half in; one wholly below; one wholly in.
+        rect({ x: 10, y: -20, width: 20, height: 40 }),
+        rect({ x: 10, y: 60, width: 20, height: 10 }),
+        rect({ x: 0, y: 10, width: 10, height: 10 }),
+      ],
+    });
+    expect(boxes([window])).toEqual([
+      [110, 100, 130, 120],
+      [100, 110, 110, 120],
+    ]);
+    // A group that does not clip leaves them as they are.
+    expect(boxes([{ ...window, clip: false }])).toHaveLength(3);
+  });
+
   it('take half a stroke of a line outside its points, scaled with its parents', () => {
     const stroke = { width: 8, colour: WHITE };
     expect(boxes([line({ x: 10, y: 10, points: [0, 0, 100, 0], stroke })])).toEqual([
