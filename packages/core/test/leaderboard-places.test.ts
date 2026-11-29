@@ -77,33 +77,37 @@ describe('the places of the play’s row', () => {
 describe('the timeline made for a leaderboard', () => {
   it('is not there until the leaderboard is', () => {
     let current = sources({ leaderboard: null });
-    const source = leaderboardPlaceSource(() => current, RECORD);
-    expect(source()).toBeNull();
+    const source = leaderboardPlaceSource(RECORD);
+    expect(source(current)).toBeNull();
     current = sources();
-    expect(source()).not.toBeNull();
+    expect(source(current)).not.toBeNull();
+  });
+
+  it('is not there without sources', () => {
+    expect(leaderboardPlaceSource(RECORD)(null)).toBeNull();
   });
 
   it('is made once for the same leaderboard, also when the pictures arrive', () => {
     const board = sources();
     let current = board;
-    const source = leaderboardPlaceSource(() => current, RECORD);
-    const first = source();
+    const source = leaderboardPlaceSource(RECORD);
+    const first = source(current);
     // Loading the pictures makes new sources of the same leaderboard.
     current = { ...board, avatars: [{ userId: 1, sha256: 'a'.repeat(64) }] };
-    expect(source()).toBe(first);
+    expect(source(current)).toBe(first);
   });
 
   it('is made again when the leaderboard is replaced, by another one or another order', () => {
     let current = sources();
-    const source = leaderboardPlaceSource(() => current, RECORD);
-    const first = source();
+    const source = leaderboardPlaceSource(RECORD);
+    const first = source(current);
     // The same scores, loaded again.
     current = sources({ leaderboard: { scores: [...SCORES], order: 'pp' } });
-    const second = source();
+    const second = source(current);
     expect(second).not.toBe(first);
     // Sorted by score instead: the play's row has other places.
     current = sources({ leaderboard: { scores: SCORES, order: 'score' } });
-    const third = source();
+    const third = source(current);
     expect(third).not.toBe(second);
     expect(third!.smoothed(2000, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(3);
     expect(second!.smoothed(2600, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(2);
@@ -112,20 +116,20 @@ describe('the timeline made for a leaderboard', () => {
   it('is made again when the pp is calculated after the leaderboard is known', () => {
     const board = { scores: SCORES, order: 'pp' as const };
     let current = sources({ performance: null, leaderboard: board });
-    const source = leaderboardPlaceSource(() => current, RECORD);
-    const before = source();
+    const source = leaderboardPlaceSource(RECORD);
+    const before = source(current);
     current = sources({ leaderboard: board });
-    expect(source()).not.toBe(before);
+    expect(source(current)).not.toBe(before);
   });
 
   it('is made again for a play that fails, since the pp stops there', () => {
     // Everything else the same: the one thing that changed is where the play failed.
     const base = sources();
     let current = base;
-    const source = leaderboardPlaceSource(() => current, RECORD);
-    const before = source();
+    const source = leaderboardPlaceSource(RECORD);
+    const before = source(current);
     current = { ...base, markedFailTime: 2700 };
-    const after = source();
+    const after = source(current);
     expect(after).not.toBe(before);
     expect(after!.smoothed(3500, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(2);
     expect(before!.smoothed(3500, { duration: 0, places: 4, stretch: 3 }, 3)!.place).toBe(1);

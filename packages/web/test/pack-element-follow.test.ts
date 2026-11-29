@@ -395,7 +395,10 @@ describe('a leaderboard pack that follows the play', () => {
     const newFrames = framesOf(replaced, play);
     const alone = (frames: Frame[], time: number): string => {
       const part = make();
-      update(part, frames.find((frame) => frame.time === time)!);
+      update(
+        part,
+        frames.find((frame) => frame.time === time)!,
+      );
       const shown = shownText(part);
       part.destroy();
       return shown;
@@ -412,7 +415,10 @@ describe('a leaderboard pack that follows the play', () => {
       [newFrames, 9500],
       [oldFrames, 6600],
     ] as const) {
-      update(part, frames.find((frame) => frame.time === time)!);
+      update(
+        part,
+        frames.find((frame) => frame.time === time)!,
+      );
       shown.push(shownText(part));
     }
     part.destroy();

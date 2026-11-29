@@ -8,12 +8,11 @@ import {
   ENDS,
   ENDS_INFO,
   EVENTS,
-  LIST_FIELD_INFO,
-  LIST_FIELDS,
   OWN_VALUES,
   THEME_INFO,
   VALUES,
 } from '../src/style-packs/catalogue.ts';
+import { LIST_FIELD_INFO, LIST_FIELDS } from '../src/style-packs/catalogue-lists.ts';
 import { FUNCTIONS } from '../src/style-packs/catalogue-functions.ts';
 import { STYLE_PACK_LIMIT_INFO, STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import {

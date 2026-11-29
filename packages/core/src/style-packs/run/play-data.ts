@@ -136,8 +136,9 @@ export class PackPlayData {
    */
   through(sources: Readonly<WidgetSources> | null): PackPlayData {
     if (sources === this.#sources) return this;
-    if (this.#view?.#sources !== sources) {
-      this.#view = new PackPlayData(
+    let view = this.#view;
+    if (view === null || view.#sources !== sources) {
+      view = new PackPlayData(
         this.clockRate,
         this.#events,
         this.#tracks,
@@ -147,8 +148,9 @@ export class PackPlayData {
         this.#places,
         sources,
       );
+      this.#view = view;
     }
-    return this.#view;
+    return view;
   }
 
   /** The track of number `name`: one of the record's, else one made when its data is known. */
