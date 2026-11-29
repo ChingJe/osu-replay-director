@@ -158,7 +158,7 @@ them (Global), the ones with the replay's mods (Same as replay) or the combinati
 A **layout preset** saves a whole look: the element and sound tracks with every clip's style,
 options, place and keyframes, with the cards and the colours. The **Layouts** tab lists the
 built-in ones and your own. Click one to apply it in a single step; your clips keep their times.
-A **Modified** badge shows when the project has changed since. A new project starts from the
+A **Modified** badge shows when something the preset saves has changed since. A new project starts from the
 layout preset you applied last.
 
 Saving, applying, sharing and the rest are in [Layout presets](/guide/layout-presets).
@@ -214,7 +214,7 @@ The **Listen** volume under the monitor changes only what you hear, never the vi
 
 ## In and Out
 
-The **In** and **Out** buttons under the monitor (keys `I` and `O`) mark a part of the video.
+The **Mark In** and **Mark Out** buttons under the monitor (keys `I` and `O`) mark a part of the video.
 **Loop** plays that part over and over, and the [export dialog](/guide/export#writing-only-a-part)
 can write only that part. See [Time line](/guide/timeline#in-and-out).
 

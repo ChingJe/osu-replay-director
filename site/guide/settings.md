@@ -104,23 +104,24 @@ values once it is made. See [Player](/guide/player#skin-and-cursor).
 
 ## Video export
 
-What every export starts from; the Export video dialog can change it for one job. See
+What every export starts from. Choosing **Export** in the Export video dialog saves its encoder,
+size, frame rate, quality, blur, folder and file name here as the new defaults. See
 [Export](/guide/export).
 
-| Row                             | What it does                                                                                 | Default                                                |
-| ------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| **Encoder**                     | **Built-in**, or **FFmpeg** with hardware encoders and AAC audio.                            | Built-in                                               |
-| **Video codec**                 | H.264 plays everywhere; AV1 is smaller at the same quality but slower.                       | H.264                                                  |
-| **FFmpeg**                      | Your own ffmpeg, and **Test encoders** to find which hardware encoders work.                 | Found on the `PATH`                                    |
-| **Resolution**                  | 1280 × 720 to 3840 × 2160.                                                                   | 1920 × 1080                                            |
-| **Frame rate**                  | 30, 60, 120 or 240 fps.                                                                      | 60 fps                                                 |
-| **Quality**                     | **Draft**, **Balanced**, **High** or **Archive**: the bitrate.                               | High                                                   |
-| **Motion blur**                 | Blends several rendered frames into each frame of the video.                                 | Off                                                    |
-| **Music under the intro cards** | New projects only: **None**, or **Song preview**, the beatmap's song from its preview point. | None                                                   |
-| **Audio codec**                 | Opus at 192 kbit/s with the built-in encoder; AAC with ffmpeg.                               | Opus                                                   |
-| **Loudness normalisation**      | New projects start with the video brought to -14 LUFS, the loudness YouTube plays at.        | On                                                     |
-| **Output folder**               | Where videos are written. A file that exists is never overwritten.                           | `osu-replay-director` in Videos                        |
-| **File name template**          | Click a token such as `{player}` or `{title}` to insert it.                                  | `{player} - {artist} - {title} [{diff}] {mods} {acc}%` |
+| Row                             | What it does                                                                                                            | Default                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Encoder**                     | **Built-in**, or **FFmpeg** with hardware encoders and AAC audio.                                                       | Built-in                                               |
+| **Video codec**                 | H.264 plays everywhere; AV1 is smaller at the same quality but slower.                                                  | H.264                                                  |
+| **FFmpeg**                      | Your own ffmpeg, and **Test encoders** to find which hardware encoders work. Shown only when **Encoder** is **FFmpeg**. | Found on the `PATH`                                    |
+| **Resolution**                  | 1280 × 720 to 3840 × 2160.                                                                                              | 1920 × 1080                                            |
+| **Frame rate**                  | 30, 60, 120 or 240 fps.                                                                                                 | 60 fps                                                 |
+| **Quality**                     | **Draft**, **Balanced**, **High** or **Archive**: the bitrate.                                                          | High                                                   |
+| **Motion blur**                 | Blends several rendered frames into each frame of the video.                                                            | Off                                                    |
+| **Music under the intro cards** | New projects only: **None**, or **Song preview**, the beatmap's song from its preview point.                            | None                                                   |
+| **Audio codec**                 | Opus at 192 kbit/s with the built-in encoder; AAC with ffmpeg.                                                          | Opus                                                   |
+| **Loudness normalisation**      | New projects start with the video brought to -14 LUFS, the loudness YouTube plays at.                                   | On                                                     |
+| **Output folder**               | Where videos are written. A file that exists is never overwritten.                                                      | `osu-replay-director` in Videos                        |
+| **File name template**          | Click a token such as `{player}` or `{title}` to insert it.                                                             | `{player} - {artist} - {title} [{diff}] {mods} {acc}%` |
 
 ## Performance
 

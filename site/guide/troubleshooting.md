@@ -10,10 +10,11 @@ problem.
 
 - **Windows says it protected your PC.** The app is not code-signed, so SmartScreen may stop it the
   first time. Choose **More info**, then **Run anyway**. Do this only for a file you downloaded from the releases page.
-- **Linux stops with a message that `chrome-sandbox` must be owned by root and have mode 4755.**
-  Some distributions (recent Ubuntu, for example) do not let ordinary programs create user
-  namespaces, so the app's sandbox needs its helper program set up once. In the extracted folder,
-  run (it asks for your password):
+- **On Linux the app does not open, or stops with a message that `chrome-sandbox` must be owned by
+  root and have mode 4755.** Start `./osu-replay-director` from a terminal to see the message.
+  Some distributions (Ubuntu 24.04 and later, for example) restrict unprivileged user namespaces,
+  so the app's sandbox needs its helper program set up once. In the extracted folder, run (it asks
+  for your password):
 
   ```sh
   sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
@@ -21,8 +22,9 @@ problem.
 
 ## My osu! beatmaps or replays are not listed
 
-- The app looks for osu! stable and osu!lazer in their usual places. If yours is somewhere else,
-  choose its folder in **Settings → osu! folders** with **Browse…**, then choose **Rescan**.
+- The app looks for osu! stable and osu!lazer in their usual places, listed in
+  [Getting started](/guide/getting-started#how-the-app-finds-osu). If yours is somewhere else, or
+  is a Wine installation on Linux, choose its folder in **Settings → osu! folders** with **Browse…**, then choose **Rescan**.
 - Check that the installation has not been turned off with **Don't read** on the same page.
 - osu! stable writes its beatmap database when osu! closes. A beatmap you just downloaded may not be
   in it yet. The app also reads the folders in `Songs` that the database does not list, and
@@ -77,7 +79,7 @@ sound is silent. See [Media](/guide/media) to relink them.
 
 - Try the other **Encoder** in the export dialog. The built-in encoder needs nothing else; the
   **ffmpeg** encoder needs FFmpeg, which **Settings → Video export → FFmpeg** finds or lets you
-  choose.
+  choose. That row shows only while **Encoder** there is set to **FFmpeg**.
 - Make sure the output **Folder** exists and has free space.
 - H.264 plays almost everywhere. AV1 is smaller but some players cannot show it.
 

@@ -20,10 +20,19 @@ code-signed; see [Is it safe?](#is-it-safe)).
 1. Download `osu-replay-director-<version>-linux-x64.tar.gz` from the
    [releases page](https://github.com/ChingJe/osu-replay-director/releases).
 2. Extract it: `tar -xzf osu-replay-director-*-linux-x64.tar.gz`
-3. Run `./osu-replay-director` in the extracted folder.
+3. Run `./osu-replay-director` in the extracted folder. Starting it from a terminal shows any
+   error message; if you open it from the file manager and nothing appears, start it from a
+   terminal.
+4. If the terminal says that `chrome-sandbox` must be owned by root and have mode 4755, run this
+   in the extracted folder (it asks for your password), then start the app again:
 
-If it stops with a message about `chrome-sandbox`, see
-[Troubleshooting](/guide/troubleshooting#the-app-does-not-start).
+   ```sh
+   sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
+   ```
+
+   Ubuntu 24.04 and later restrict unprivileged user namespaces, which the app's sandbox may need
+   (see "Unprivileged user namespace restrictions" in the Ubuntu 24.04 LTS release notes);
+   other distributions may too. Many systems do not need this step.
 
 ### Update or remove
 
@@ -63,10 +72,20 @@ and nothing was imported yet, it shows a welcome with four cards:
 
 ## How the app finds osu!
 
-The app looks for osu! stable and osu!lazer in their usual places. If yours is somewhere else:
+The app looks for osu! stable and osu!lazer in these places:
+
+|         | osu! stable                                                                                     | osu!lazer                                             |
+| ------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Windows | The folder of the program that opens osu! files (from the registry), then `%LOCALAPPDATA%\osu!` | `%APPDATA%\osu`                                       |
+| Linux   | `~/.local/share/osu!`, then `~/.osu`                                                            | `~/.local/share/osu` (or `osu` under `XDG_DATA_HOME`) |
+
+If lazer's data was moved, the app follows the setting that says where. A portable lazer is not
+searched. Wine installations of osu! stable on Linux are not searched either. If yours is
+somewhere else, or runs under Wine:
 
 1. Open the settings (the gear icon in the top bar) and choose **osu! folders**.
-2. Next to osu! stable or osu! lazer, choose **Browse…** and pick the folder.
+2. Next to osu! stable or osu! lazer, choose **Browse…** and pick the folder (for Wine, the osu!
+   folder inside the Wine prefix, the one with `osu!.db` or `Songs`).
 3. Choose **Rescan** in the library to read it again.
 
 The same page can turn either installation off (**Don't read**) and **Open** shows its folder in

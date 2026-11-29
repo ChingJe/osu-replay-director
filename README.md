@@ -74,6 +74,15 @@ extract it anywhere you can write to, and run the app from the folder it holds
 (`osu-replay-director-<version>-<platform>-x64`). Nothing is installed system-wide. You need a graphics driver with WebGL 2. FFmpeg is optional; install it yourself to
 export with a hardware encoder. macOS is not supported.
 
+On Linux, if the app does not open, start `./osu-replay-director` from a terminal to see why. If it
+says that `chrome-sandbox` must be owned by root and have mode 4755 (Ubuntu 24.04 and later
+restrict unprivileged user namespaces, and other distributions may too), run this in the extracted
+folder, then start the app again:
+
+```sh
+sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
+```
+
 Download it only from that page. The app is not code-signed, so Windows cannot tell a genuine copy
 from a modified one, and a copy shared anywhere else (a mirror, a chat message, a video
 description) may have been changed. Each release lists the SHA-256 checksum of every file in
@@ -93,19 +102,6 @@ To update, extract the new package and delete the old folder. Your library, sett
 
 The app is not code-signed, so SmartScreen may stop it the first time. Choose **More info**, then
 **Run anyway**. Do this only for a file you downloaded from the releases page.
-
-</details>
-
-<details>
-<summary><b>Linux stops at start with a message about <code>chrome-sandbox</code></b></summary>
-
-Some distributions (recent Ubuntu, for example) do not let ordinary programs create user
-namespaces, so the app's sandbox needs its helper program set up once. In the extracted folder,
-run:
-
-```sh
-sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox
-```
 
 </details>
 

@@ -121,7 +121,7 @@ handles at the top corners of a clip.
 
 ## In and Out
 
-`I` and `O` (or the **In** and **Out** buttons under the monitor) mark a part of the video at the playhead. **Loop**
+`I` and `O` (or the **Mark In** and **Mark Out** buttons under the monitor) mark a part of the video at the playhead. **Loop**
 plays that part over and over, and the [export dialog](/guide/export#writing-only-a-part) can write
 only that part.
 
