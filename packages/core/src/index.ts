@@ -282,7 +282,7 @@ export type {
 } from './style-packs/run/values.ts';
 export { STYLE_PACK_LIMITS } from './style-packs/limits.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
-export { packPictureReads } from './style-packs/picture-reads.ts';
+export { packPictureReads, shownPictureReads } from './style-packs/picture-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
 export type { StylePackError } from './style-packs/pack-context.ts';
 export type { SceneTiming, StylePackManifest } from './style-packs/types.ts';

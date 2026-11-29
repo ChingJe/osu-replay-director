@@ -22,7 +22,7 @@ import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
-import { nextTurn } from '../../../test-support/timing.ts';
+import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
 
 fakeTextMeasuring();
 
@@ -127,13 +127,21 @@ const STATE: HudState = {
 };
 
 /** A look in the style `styleId`, with its default options. */
-function element(styleId: string): ElementLook {
+function element(styleId: string, options: Record<string, boolean> = {}): ElementLook {
   const style = BUILTIN_STYLES.get(styleId)!;
-  return { type: style.type as ElementClipType, styleId, options: defaultOptions(style.options) };
+  return {
+    type: style.type as ElementClipType,
+    styleId,
+    options: { ...defaultOptions(style.options), ...options },
+  };
 }
 
-function made(styleId: string, media: AssetMedia): HudElement {
-  const resolved = resolveHudStyle(element(styleId));
+function made(
+  styleId: string,
+  media: AssetMedia,
+  options: Record<string, boolean> = {},
+): HudElement {
+  const resolved = resolveHudStyle(element(styleId, options));
   if (!('style' in resolved) || resolved.style.placement !== 'box') throw new Error(styleId);
   const textures = { image: () => null, animation: () => [], font: () => new Map() };
   const part = resolved.style.create(
@@ -230,8 +238,9 @@ describe('the profile pictures of the widgets', () => {
     expect(fetched.sort()).toEqual(
       [PLAYER_PICTURE, RIVAL_PICTURE, lateRow].map((sha256) => pictureKey(sha256)).sort(),
     );
-    await loaded();
-    expect(media.peek(pictureKey(lateRow))?.status).toBe('ready');
+    await until(() => media.peek(pictureKey(lateRow))?.status === 'ready', {
+      what: 'the picture of a row not drawn',
+    });
     // The same list is not asked for again.
     board.update({ ...STATE, widgetSources: listed }, 600);
     expect(fetched).toHaveLength(3);
@@ -256,12 +265,36 @@ describe('the profile pictures of the widgets', () => {
   it('are not loaded for the rows by an element that draws no rows', async () => {
     const { media, fetched } = fakeMedia();
     const part = made('builtin:playerInfo.classic', media);
+    // A pack draws once its resources are loaded: the player's own picture, which it draws, is
+    // asked for then.
+    await until(() => {
+      part.update(STATE, 500);
+      return fetched.length > 0;
+    });
+    await quietFor(50);
     part.update(STATE, 500);
-    await loaded();
-    part.update(STATE, 500);
-    // Only the player's own picture, which the element draws.
     expect(fetched).toEqual([pictureKey(PLAYER_PICTURE)]);
     part.destroy();
+  });
+
+  it('are not loaded for rows that the style does not draw a picture in, or that are switched off', async () => {
+    const lateRow = 'c'.repeat(64);
+    const listed = { ...SOURCES, avatars: [...SOURCES.avatars, { userId: 300, sha256: lateRow }] };
+    const drawing = [
+      // The style draws no picture in its rows at all.
+      ['builtin:leaderboard.classic', {}],
+      // The style has a picture option and it is off.
+      ['builtin:leaderboard.avatar', { avatar: false }],
+    ] as const;
+    for (const [styleId, options] of drawing) {
+      const { media, fetched } = fakeMedia([lateRow]);
+      const board = made(styleId, media, options);
+      board.update({ ...STATE, widgetSources: listed }, 500);
+      await quietFor(50);
+      board.update({ ...STATE, widgetSources: listed }, 500);
+      expect(fetched, styleId).toEqual([]);
+      board.destroy();
+    }
   });
 
   it('show the player’s picture in the player info and the map info bar', async () => {

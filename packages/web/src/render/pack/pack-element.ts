@@ -10,6 +10,7 @@
  */
 
 import type { Texture } from 'pixi.js';
+import { shownPictureReads } from '@ord/core';
 import type {
   AvatarRef,
   ComponentTheme,
@@ -102,7 +103,11 @@ export class PackElement implements HudElement {
     });
     this.display = this.renderer.display;
     this.liveParams = liveTemplates(init.pack.manifest, init.options);
-    this.readsRows = this.renderer.program.values.includes('leaderboard.rows');
+    // The rows' pictures are loaded when the pack draws them with these options: the rule an
+    // export uses to carry them.
+    this.readsRows =
+      this.renderer.program.values.includes('leaderboard.rows') &&
+      shownPictureReads(init.pack.manifest, init.options).rows;
   }
 
   /** Lays the element out in a box of `width`×`height` reference pixels (a pack that fills). */

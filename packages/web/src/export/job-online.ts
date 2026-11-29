@@ -5,7 +5,7 @@
  * no picture it does not need (and a cleared cache cannot fail a video that draws none).
  */
 
-import { packPictureReads } from '@ord/core';
+import { shownPictureReads } from '@ord/core';
 import type { AvatarRef, ExportOnline } from '@ord/core';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
@@ -41,14 +41,6 @@ function drawnClips(timeline: Readonly<EditTimeline>): ElementClip[] {
 }
 
 /**
- * Whether the element `clip` draws the pictures its style reads: not when the style has a
- * picture option (`avatar`, `avatars`) and it is off.
- */
-function showsPictures(clip: Readonly<ElementClip>): boolean {
-  return clip.options.avatar !== false && clip.options.avatars !== false;
-}
-
-/**
  * The pictures of `online` that a video of `timeline` draws, each once: the player's when an
  * element whose style reads it (the application's or an installed pack's) or a scene is drawn,
  * and every player's of the leaderboard when a leaderboard whose style reads the pictures of its
@@ -63,8 +55,8 @@ export function drawnAvatars(
   let player = timelineNeedsScenes(timeline);
   for (const clip of drawnClips(timeline)) {
     const pack = packOf(clip.styleId);
-    if (pack === undefined || !showsPictures(clip)) continue;
-    const reads = packPictureReads(pack.manifest);
+    if (pack === undefined) continue;
+    const reads = shownPictureReads(pack.manifest, clip.options);
     if (reads.player) player = true;
     if (reads.rows && clip.type === 'leaderboard') board = true;
   }
