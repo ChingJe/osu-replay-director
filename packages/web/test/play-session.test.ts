@@ -895,7 +895,7 @@ describe('the information widgets of a session', () => {
     session.start(-1000);
     run(500);
     const play = renderer.last!.hud.packPlay!.get();
-    expect(play.places()).toBeNull();
+    expect(play.through(null).places()).toBeNull();
     // Two scores of 4 pp and 1 pp: the pp 2 of the play at 1000 ms passes the one of 1, the 5 of
     // 3000 ms passes both.
     const scores = [4, 1].map((pp, index) => ({
@@ -912,13 +912,12 @@ describe('the information widgets of a session', () => {
     })) as unknown as OsuScore[];
     const loaded = { ...sources(introStart), leaderboard: { scores, order: 'pp' as const } };
     feed.sources = loaded;
-    const line = play.places()!;
+    const line = play.through(loaded).places()!;
     const placeAt = (time: number): number | undefined =>
       line.smoothed(time, { duration: 0, places: 4, stretch: 3 }, 2)?.place;
     expect([999, 1000, 2999, 3000].map(placeAt)).toEqual([2, 1, 1, 0]);
     // The same timeline for the same leaderboard, when the sources are made again.
-    feed.sources = { ...loaded, avatars: [] };
-    expect(play.places()).toBe(line);
+    expect(play.through({ ...loaded, avatars: [] }).places()).toBe(line);
   });
 
   it('show the rank F from where a play that goes on is marked failed, and not before', () => {

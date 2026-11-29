@@ -126,8 +126,11 @@ export class PackElement implements HudElement {
     renderer.frame(
       (scope) => {
         const { program } = renderer;
-        // The history of the play is built the first time a pack that reads it is drawn.
-        scope.play = program.needsPlay ? (state.packPlay?.get() ?? null) : null;
+        // The history of the play is built the first time a pack that reads it is drawn. It is
+        // read through the sources the rows come from, which a replaced leaderboard has changed.
+        scope.play = program.needsPlay
+          ? (state.packPlay?.get().through(state.widgetSources ?? null) ?? null)
+          : null;
         readPackValues(
           scope.values,
           program.values,

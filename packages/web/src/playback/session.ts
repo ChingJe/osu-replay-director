@@ -254,7 +254,7 @@ export class PlaybackSession {
               'leaderboard.rows': leaderboardHistorySource(() => this.widgetSources, record),
             },
             tracks: performanceTrackSources(() => this.widgetSources),
-            places: leaderboardPlaceSource(() => this.widgetSources, record),
+            places: leaderboardPlaceSource(record),
           }),
         ),
         packBeatmap,

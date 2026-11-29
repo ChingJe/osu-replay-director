@@ -13,6 +13,7 @@ import type { GameEvent } from '../../game/types.ts';
 import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
+import type { WidgetSources } from '../../widgets/widget-data.ts';
 import type { PackBeatmap } from './beatmap-facts.ts';
 import type { Easing } from './easing.ts';
 import type { PlaceTimeline } from './follow-places.ts';
@@ -50,10 +51,11 @@ export type ListHistorySource = () => ListHistory | null;
 
 /**
  * Gives when the play's row of the leaderboard changed its place over the play (what a
- * leaderboard that follows the play is drawn from); null while the website's answers are not
- * known yet.
+ * leaderboard that follows the play is drawn from), from the widgets' `sources` of the frame
+ * that asks: the places and the rows the frame lists must come from the same leaderboard. Null
+ * without sources, or while the website's answers are not known yet.
  */
-export type PlaceSource = () => PlaceTimeline | null;
+export type PlaceSource = (sources: Readonly<WidgetSources> | null) => PlaceTimeline | null;
 
 /** How many entries of `times` are at or before `time`. */
 function countUpTo(times: readonly number[], time: number): number {
@@ -102,6 +104,10 @@ export class PackPlayData {
   readonly failTime: number | null;
   readonly #lists: ReadonlyMap<string, ListHistorySource>;
   readonly #places: PlaceSource | null;
+  /** The widgets' sources the play is seen through (`through`); what `places` is made from. */
+  readonly #sources: Readonly<WidgetSources> | null;
+  /** The last `through` view: a frame asks for the same one again and again. */
+  #view: PackPlayData | null = null;
 
   constructor(
     clockRate: number,
@@ -111,6 +117,7 @@ export class PackPlayData {
     lists: ReadonlyMap<string, ListHistorySource> = new Map(),
     trackSources: ReadonlyMap<string, TrackSource> = new Map(),
     places: PlaceSource | null = null,
+    sources: Readonly<WidgetSources> | null = null,
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
@@ -119,6 +126,29 @@ export class PackPlayData {
     this.#lists = lists;
     this.#trackSources = trackSources;
     this.#places = places;
+    this.#sources = sources;
+  }
+
+  /**
+   * This play as a frame whose widgets' `sources` are those sees it: the places of the play's row
+   * are those of that frame's leaderboard, so a frame drawn from sources that were replaced since
+   * (another order, another filter) still lists names and places of the same leaderboard.
+   */
+  through(sources: Readonly<WidgetSources> | null): PackPlayData {
+    if (sources === this.#sources) return this;
+    if (this.#view?.#sources !== sources) {
+      this.#view = new PackPlayData(
+        this.clockRate,
+        this.#events,
+        this.#tracks,
+        this.failTime,
+        this.#lists,
+        this.#trackSources,
+        this.#places,
+        sources,
+      );
+    }
+    return this.#view;
   }
 
   /** The track of number `name`: one of the record's, else one made when its data is known. */
@@ -135,11 +165,12 @@ export class PackPlayData {
   }
 
   /**
-   * When the play's row of the leaderboard changed its place; null without a record of it, or
-   * while what it is made from (the website's answers) is not known yet.
+   * When the play's row of the leaderboard changed its place, in the leaderboard of the sources
+   * the play is seen through (`through`); null without a record of it or sources, or while what
+   * it is made from (the website's answers) is not known yet.
    */
   places(): PlaceTimeline | null {
-    return this.#places?.() ?? null;
+    return this.#places?.(this.#sources) ?? null;
   }
 
   /** The latest happening of event `name` at or before `time`; null when there is none. */

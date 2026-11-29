@@ -188,9 +188,9 @@ function sourcesOf(avatars: boolean): WidgetSources {
 const LIVE = { score: 0, accuracy: 1, combo: 0, maxCombo: 0, health: 1, grade: 'A' } as LiveValues;
 const RECORD = { scores: [] } as unknown as PlayRecord;
 
-/** The frames of a play, with the leaderboard and the record of the places read from `sources`. */
-function framesOf(sources: WidgetSources): Frame[] {
-  const play = new LazyPackPlay(
+/** A play whose places are worked out from the sources of the frame that asks. */
+function playOf(): LazyPackPlay {
+  return new LazyPackPlay(
     () =>
       new PackPlayData(
         1,
@@ -199,9 +199,13 @@ function framesOf(sources: WidgetSources): Frame[] {
         null,
         new Map(),
         new Map(),
-        leaderboardPlaceSource(() => sources, RECORD),
+        leaderboardPlaceSource(RECORD),
       ),
   );
+}
+
+/** The frames of a play, with the leaderboard and the record of the places read from `sources`. */
+function framesOf(sources: WidgetSources, play: LazyPackPlay = playOf()): Frame[] {
   return playedFrames(createRules({ client: 'stable' }), 50, 11_000).map(({ time, hud }) => ({
     time,
     hud: {
@@ -372,5 +376,46 @@ describe('a leaderboard pack that follows the play', () => {
     const second = shownText(part);
     part.destroy();
     expect(second).not.toBe(first);
+  });
+
+  it('pairs the names of a frame with the places of its own leaderboard, whichever was loaded last', () => {
+    const kept = sourcesOf(true);
+    const replaced = {
+      ...kept,
+      leaderboard: {
+        scores: SCORES.map((score) => ({ ...score, pp: (score.pp ?? 0) - 100 })),
+        limits: [],
+        order: 'pp',
+      },
+    } as unknown as WidgetSources;
+    // One play of the session, drawing the frames of the old leaderboard and of the new one in turn:
+    // as when a frame is drawn again from its state just after another leaderboard was loaded.
+    const play = playOf();
+    const oldFrames = framesOf(kept, play);
+    const newFrames = framesOf(replaced, play);
+    const alone = (frames: Frame[], time: number): string => {
+      const part = make();
+      update(part, frames.find((frame) => frame.time === time)!);
+      const shown = shownText(part);
+      part.destroy();
+      return shown;
+    };
+    const aloneOld = [6600, 9500].map((time) => alone(framesOf(kept), time));
+    const aloneNew = [6600, 9500].map((time) => alone(framesOf(replaced), time));
+    expect(aloneNew).not.toEqual(aloneOld);
+    const part = make();
+    const shown: string[] = [];
+    for (const [frames, time] of [
+      [oldFrames, 6600],
+      [newFrames, 6600],
+      [oldFrames, 9500],
+      [newFrames, 9500],
+      [oldFrames, 6600],
+    ] as const) {
+      update(part, frames.find((frame) => frame.time === time)!);
+      shown.push(shownText(part));
+    }
+    part.destroy();
+    expect(shown).toEqual([aloneOld[0], aloneNew[0], aloneOld[1], aloneNew[1], aloneOld[0]]);
   });
 });
