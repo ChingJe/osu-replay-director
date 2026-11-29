@@ -145,7 +145,7 @@ function setup(results: ImportResult[] = []) {
       write: (level, message, detail) => logged.push([level, message, detail]),
     },
     showInFolder: vi.fn(),
-    appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
+    appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
     showOpenDialog: vi.fn(async () => ['/picked.osz']),
     pickFolder: vi.fn(async () => '/picked'),
     outputFolders: { add: async () => {}, has: async () => false },
@@ -325,6 +325,7 @@ describe('other channels', () => {
       version: '1.2.3',
       platform: 'linux',
       dataDir: '/data',
+      cacheDir: '/cache',
     });
     expect(await handlers['dialog.openImportFiles']({})).toHaveLength(1);
     expect(context.showOpenDialog).toHaveBeenCalledWith(

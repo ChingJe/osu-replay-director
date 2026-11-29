@@ -74,6 +74,8 @@ export interface AppInfo {
   platform: string;
   /** The library folder (see docs/development.md for the per-platform default). */
   dataDir: string;
+  /** The cache folder, absolute: what the app can make again (shown in the settings). */
+  cacheDir: string;
 }
 
 // ---------------------------------------------------------------------------

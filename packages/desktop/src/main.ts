@@ -550,7 +550,7 @@ app
       settings: started.settings,
       updates: started.updates,
       captureEnabled: isTestHooksBuild(),
-      appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
+      appInfo: { version: app.getVersion(), platform: process.platform, dataDir, cacheDir },
       showOpenDialog: fileDialogs.open,
       showSaveDialog: fileDialogs.save,
       pickFolder: async (title) => {

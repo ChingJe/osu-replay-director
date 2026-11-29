@@ -327,7 +327,7 @@ function setup() {
     cacheDir: '/cache',
     log: { folder: '/logs', write: () => {} },
     showInFolder: () => {},
-    appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data' },
+    appInfo: { version: '1.2.3', platform: 'linux', dataDir: '/data', cacheDir: '/cache' },
     showOpenDialog: async () => [],
     warn: () => {},
     pickFolder: async () => null,

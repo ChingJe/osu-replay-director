@@ -36,7 +36,7 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
         .catch((error: unknown) => ctx.report(error));
     };
     once('app', () =>
-      fetch(call('app.info', {}), (app) => (data.app = app), ['version', 'data-folder']),
+      fetch(call('app.info', {}), (app) => (data.app = app), ['version', 'data-folder', 'cache-folder']),
     );
     if (next === 'library' || next === 'general') {
       once('location', () =>
