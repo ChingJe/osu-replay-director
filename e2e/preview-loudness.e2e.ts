@@ -148,15 +148,32 @@ describe('the loudness of a long project', () => {
       }).observe({ entryTypes: ['longtask'] });
     });
     // The line says the new gain in the same step that tells the sound, so when it changes is when
-    // the gain does, even if the page is busy for long after that.
+    // the gain does, even if the page is busy for long after that. What is checked is the order
+    // of what the page does, not how long it takes (which is the computer's): the line changes
+    // in the animation frame that follows the Enter, which a frame requested at the Enter comes
+    // after. (A frame's callbacks run in the order they were requested, and the studio asked for
+    // its own long before the Enter.)
     const enterAt = await page.evaluate((selector) => {
-      const w = window as unknown as { __lineAt: number | null };
+      const w = window as unknown as { __order: string[]; __lineAt: number | null };
+      w.__order = [];
       w.__lineAt = null;
       const node = document.querySelector(selector)!;
       const was = node.textContent;
       new MutationObserver(() => {
-        if (w.__lineAt === null && node.textContent !== was) w.__lineAt = performance.now();
+        if (w.__lineAt === null && node.textContent !== was) {
+          w.__lineAt = performance.now();
+          w.__order.push('line');
+        }
       }).observe(node, { childList: true, characterData: true, subtree: true });
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key !== 'Enter') return;
+          w.__order.push('enter');
+          requestAnimationFrame(() => w.__order.push('frame'));
+        },
+        { capture: true, once: true },
+      );
       return performance.now();
     }, RESULT);
     const asked = Date.now();
@@ -167,6 +184,11 @@ describe('the loudness of a long project', () => {
       intervalMs: 10,
     });
     const took = Date.now() - asked;
+    const order = await until(
+      () => page.evaluate(() => (window as unknown as { __order: string[] }).__order),
+      (events) => events.includes('frame'),
+      { timeoutMs: 5000, intervalMs: 10 },
+    );
     const long = await page.evaluate(
       () => (window as unknown as { __long: { at: number; ms: number }[] }).__long,
     );
@@ -174,11 +196,11 @@ describe('the loudness of a long project', () => {
       () => (window as unknown as { __lineAt: number | null }).__lineAt,
     );
     await note(
-      `the line (and the gain) changed ${lineAt === null ? 'never' : (lineAt - enterAt).toFixed(0)} ms after the Enter`,
+      `the line (and the gain) changed ${lineAt === null ? 'never' : (lineAt - enterAt).toFixed(0)} ms after the Enter, in the order ${order.join(', ')}`,
     );
-    // At the Enter's own frame, not after the cards were made for the first time in the middle of it.
-    expect(lineAt).not.toBeNull();
-    expect(lineAt! - enterAt).toBeLessThan(300);
+    // At the Enter's own frame, not after other work in the middle of it (the cards made for the
+    // first time, say): the line changed before the next frame was drawn.
+    expect(order).toEqual(['enter', 'line', 'frame']);
     await note(
       `long tasks after the Enter: ${long.map((t) => `+${(t.at - enterAt).toFixed(0)} ms for ${t.ms.toFixed(0)} ms`).join(', ')}`,
     );
