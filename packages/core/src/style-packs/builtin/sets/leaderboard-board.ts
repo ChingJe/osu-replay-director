@@ -1,6 +1,12 @@
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, rowsParam } from '../leaderboard-shared.ts';
-import { FIXED_TOP, FOLLOWING, FOLLOW_PARAMS, followWindow } from './leaderboard-follow.ts';
+import {
+  FIXED_TOP,
+  FOLLOW_PARAMS,
+  LIST_ROWS,
+  breakDots,
+  followWindow,
+} from '../leaderboard-follow.ts';
 import { PP_GLIDE } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -46,7 +52,7 @@ export function boardVars(tokens: SetTokens): Record<string, string> {
   const { row, footer } = tokens.leaderboard;
   return {
     shown: BOARD_VARS.shown,
-    listRows: `${FOLLOWING} ? follow.height : length(var(--shown))`,
+    listRows: LIST_ROWS,
     glide: PP_GLIDE,
     footerHeight: `var(--footer) ? ${footer} : 0`,
     // A row is as high as it is at full size, or less when the rows would not fit the box.
@@ -64,7 +70,12 @@ export function boardVars(tokens: SetTokens): Record<string, string> {
  */
 export function boardRows(
   rowChildren: readonly StyleNode[],
-  dots: Parameters<typeof followWindow>[1],
+  dots: {
+    readonly left: number;
+    readonly height: number;
+    readonly x: number | string;
+    readonly colour: string;
+  },
 ): StyleNode[] {
   return [
     {
@@ -84,7 +95,22 @@ export function boardRows(
         children: [...rowChildren],
       },
     },
-    followWindow(rowChildren, dots),
+    followWindow({
+      window: { width: 'box.width', height: 'follow.height * var(--rowHeight)' },
+      row: {
+        y: 'item.slot * var(--rowHeight)',
+        width: 'box.width',
+        height: 'var(--rowHeight)',
+      },
+      rowChildren,
+      // The break takes the row's place; its content is at the same offset in it as a row's.
+      dots: breakDots({
+        ...dots,
+        top: 'follow.gap.slot * var(--rowHeight) + var(--contentTop)',
+        width: 'var(--contentWidth)',
+        scale: 'var(--shrink)',
+      }),
+    }),
   ];
 }
 

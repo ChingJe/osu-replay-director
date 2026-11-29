@@ -4,9 +4,9 @@
  */
 import { setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
-import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { PACK_STATES, frameIn } from './set-pack-states.ts';
+import { PACK_STATES, frameIn, longBoard } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
 /** The state named `name` of the standard states, with `more` set over it. */
@@ -45,3 +45,33 @@ export function find<T extends FrameNode>(nodes: readonly FrameNode[], id: strin
 
 export const text = (nodes: readonly FrameNode[], id: string): string | undefined =>
   find<TextFrame>(nodes, id)?.text;
+
+/** Before every time: the first place of a state's places. */
+export const START = Number.NEGATIVE_INFINITY;
+
+/** The time of the standard states: the swaps of the places of the tests are timed from it. */
+export const TIME = 10_000;
+
+/** A leaderboard that follows: `count` scores, the play after `place`, `more` over the state's own. */
+export function following(
+  count: number,
+  place: number,
+  more: Partial<PackState> = {},
+  known = true,
+): PackState {
+  return state('normal', {
+    values: { 'leaderboard.rows': longBoard(count, place, known) },
+    places: [[START, place, known]],
+    ...more,
+    params: { listMode: 'follow', ...more.params },
+  });
+}
+
+/** The groups of the rows of a window, from the top down. */
+export function windowRows(nodes: readonly FrameNode[]): GroupFrame[] {
+  return (find<GroupFrame>(nodes, 'rows-follow')?.children ?? []) as GroupFrame[];
+}
+
+/** The names the rows of a window show, in lower case, from the top down. */
+export const windowNames = (rows: readonly GroupFrame[]): string[] =>
+  rows.map((row) => (find<TextFrame>(row.children, 'name-follow')?.text ?? '').toLowerCase());
