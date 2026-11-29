@@ -117,6 +117,21 @@ describe('the window while the play climbs', () => {
     expect(slotOf(frameAt(20, 3), 'W1')).toBe(0);
   });
 
+  it('tells how much of a row is above the window while the list scrolls', () => {
+    // The play passes from after 7 scores to after 8; the list scrolls from 0 to a whole row as
+    // it does (the play stands on the bottom row from the 8th score on).
+    const play = playOf([
+      [START, 7],
+      [1000, 8],
+    ]);
+    const at = (time: number): FollowFrame => followFrame(OPTIONS, board(20, 8), play, time)!;
+    expect(at(999).scrolled).toBe(0);
+    // Half way through the change the play is at 7.5 and the list is half a row up.
+    expect(at(1150).scrolled).toBeCloseTo(0.5, 5);
+    expect(at(1100).scrolled).toBeCloseTo(0.25, 5);
+    expect(at(1300).scrolled).toBe(1);
+  });
+
   it('puts the rows below the play on the rows after it, a place down in rank', () => {
     const frame = frameAt(20, 2);
     expect(layout(frame).slice(0, 4)).toEqual([
@@ -250,6 +265,23 @@ describe('a place that is not known', () => {
     // The rows below it are still listed, and are not given a rank a place down.
     expect(slotOf(frame, 'W6')).toBe(7);
     expect(frame.rows.find((row) => row.name === 'W6')!.rank).toBe(6);
+  });
+
+  it('fades the break in with how unknown the place is, nothing until the place is 0.3 unknown', () => {
+    const play = playOf([
+      [START, 5, true],
+      [1000, 5, false],
+    ]);
+    const at = (time: number): FollowFrame => followFrame(OPTIONS, board(20, 5), play, time)!;
+    // The unknown part is 0.25 at 100 ms and 0.5 at 150 ms (in-out sine over 300 ms): the break is
+    // in the list but not yet seen at the first, and a fraction of its weight at the second.
+    const early = at(1100);
+    expect(early.gapSlot).not.toBeNull();
+    expect(early.gapOpacity).toBe(0);
+    // 0.5 * smoothstep(0.3, 1, 0.5)
+    expect(at(1150).gapOpacity).toBeCloseTo(0.5 * 0.198251, 5);
+    // 0.75 * smoothstep(0.3, 1, 0.75)
+    expect(at(1200).gapOpacity).toBeCloseTo(0.75 * 0.708454, 5);
   });
 
   it('has no break while the place is known', () => {
