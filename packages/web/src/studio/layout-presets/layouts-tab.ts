@@ -48,6 +48,7 @@ import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-lib
 import {
   currentParts,
   newLayoutPreset,
+  partsAsApplied,
   prefsFromParts,
   skinFromParts,
   layoutPresetSavedTo,
@@ -152,11 +153,15 @@ export class LayoutsTab {
     ) {
       return last.changes;
     }
-    const changes = layoutPresetChanges(saved, this.nowParts(), {
-      structure: timelineStructure(project.timeline),
-      frameMs: this.config.state.editContext().frameMs,
-      timeline: project.timeline,
-    });
+    const changes = layoutPresetChanges(
+      partsAsApplied(saved, this.config.prefs()),
+      this.nowParts(),
+      {
+        structure: timelineStructure(project.timeline),
+        frameMs: this.config.state.editContext().frameMs,
+        timeline: project.timeline,
+      },
+    );
     this.lastChanges = { project, saved, skins: this.skins, prefs, changes };
     return changes;
   }

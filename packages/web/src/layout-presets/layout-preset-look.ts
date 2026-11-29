@@ -22,6 +22,7 @@ import {
   skinByName,
 } from '@ord/core';
 import type {
+  ComponentTheme,
   LayoutPreset,
   LayoutPresetAsset,
   LayoutPresetParts,
@@ -112,6 +113,29 @@ export function followingSaved(
   return Object.keys(change).length > 0 ? change : null;
 }
 
+/**
+ * Whether `theme` is the classic theme as the project shows it with the settings' `accent`: the
+ * default classic theme (a layout preset made without choosing a colour, as the built-in ones) or
+ * the classic theme in that accent. Such a theme is kept as none of its own, so the project follows
+ * the settings' accent. The one rule of applying a layout preset and of comparing with it.
+ */
+export function followsAccent(theme: Readonly<ComponentTheme>, accent: string): boolean {
+  return sameData(theme, CLASSIC_THEME) || sameData(theme, classicThemeWithAccent(accent));
+}
+
+/**
+ * `parts` as applying them would show the theme: a theme that follows the accent has the
+ * settings' accent. For comparing the project's look with the layout preset's.
+ */
+export function partsAsApplied(
+  parts: Readonly<LayoutPresetParts>,
+  prefs: Pick<Prefs, 'export'>,
+): Readonly<LayoutPresetParts> {
+  const { theme } = parts;
+  if (theme === undefined || !followsAccent(theme, prefs.export.accent)) return parts;
+  return { ...parts, theme: classicThemeWithAccent(prefs.export.accent) };
+}
+
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */
 export type LookFromParts = Partial<Pick<StudioProject, 'theme' | 'thumbnail' | 'youtube'>>;
 
@@ -126,10 +150,9 @@ export function lookFromParts(
 ): LookFromParts {
   const look: LookFromParts = {};
   if (parts.theme !== undefined) {
-    const classic = classicThemeWithAccent(prefs.export.accent);
-    // The classic theme follows the accent, whichever accent the settings have.
-    const follows = sameData(parts.theme, classic) || sameData(parts.theme, CLASSIC_THEME);
-    look.theme = follows ? null : structuredClone(parts.theme);
+    look.theme = followsAccent(parts.theme, prefs.export.accent)
+      ? null
+      : structuredClone(parts.theme);
   }
   if (parts.thumb !== undefined) look.thumbnail = structuredClone(parts.thumb);
   if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
