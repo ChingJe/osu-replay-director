@@ -93,9 +93,62 @@ The catalogue is part of this site and is also kept in the repository's `docs/re
 ### Format versions
 
 `style.json` says which version of the format it is written for (`formatVersion`). Version 1 is
-the first. A pack of version 1 is read and drawn exactly as before; this release's version 2 adds
-one thing a pack may read, `item.score.total`, the total score of a row of a leaderboard whatever
-the board is sorted by. `item.score` is in the units of the sort order (the pp when sorted by pp),
-so a pack that shows a row's score should read `item.score.total` and write `formatVersion` 2. A
-pack of version 1 that reads it is refused, with the version it needs. A pack of a later version
-than the application knows asks for a newer application.
+the first. A pack of version 1 is read and drawn exactly as before; version 2 adds two things a
+pack may use:
+
+- `item.score.total`, the total score of a row of a leaderboard whatever the board is sorted by.
+  `item.score` is in the units of the sort order (the pp when sorted by pp), so a pack that shows a
+  row's score should read `item.score.total`.
+- `follow`, a leaderboard that scrolls with the player's row (below).
+
+A pack of version 1 that uses either is refused, with the version it needs. A pack of a later
+version than the application knows asks for a newer application.
+
+### A leaderboard that follows the play
+
+The pack of a leaderboard draws the website's scores of the difficulty with the player's own row
+among them. By default it draws the top rows and the player's row last. A pack of version 2 can
+instead declare `follow`: the pack then draws a window of a few rows onto the whole list (up to 100
+scores), and the window moves with the player's row as it climbs past scores.
+
+```json
+"follow": {
+  "rows": "var(--rows)",
+  "anchor": "var(--anchor)",
+  "duration": "var(--scrollTime)"
+}
+```
+
+| Option     | Meaning                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `rows`     | How many rows the window has (1 to 50).                                                                            |
+| `anchor`   | Where the player's row stands while the list scrolls: `bottom`, `second` (second from the bottom) or `middle`.     |
+| `duration` | Real milliseconds a change of the player's place of up to 4 places takes to scroll (0 to 5000); 0 does not scroll. |
+| `places`   | Optional, default 4: how many places one `duration` covers. A longer change takes longer in proportion.            |
+| `stretch`  | Optional, default 3: the most times `duration` a change may take.                                                  |
+
+`rows`, `duration`, `places` and `stretch` are numbers or expressions of the pack's parameters;
+`anchor` is one of the three keywords or `var(--key)` of an enum parameter whose choices are them.
+A pack that declares `follow` may read these values, which no other pack can:
+
+| Value                | Meaning                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `follow.rows`        | The rows in the window right now: the fields of `leaderboard.rows` and `item.slot` and `item.fade`.                              |
+| `follow.height`      | How high the window is, in rows (fewer than `rows` while the list is shorter).                                                   |
+| `follow.liveSlot`    | Where the player's row stands in the window.                                                                                     |
+| `follow.scrolled`    | From 0 (the first score is at the top) to 1 (a whole row or more is above the window).                                           |
+| `follow.gap.slot`    | Where to draw a break between the last score the website gave and a player whose place is not known; no value while it is known. |
+| `follow.gap.opacity` | How visible that break is, from 0 to 1.                                                                                          |
+
+A row's `item.slot` is where its top is in the window, counted in rows from the top, and its
+`item.fade` is how visible it is: rows fade at the bottom of the window and a row that the player's
+row passes goes under it. Multiply `item.slot` by the height of a row to place it. A window is cut
+to `follow.height` rows (a group with `clip`), so a row that scrolls out at the top or the bottom
+is cut off. The rank of a row (`item.rank`, `item.rank.text`) is the place it is shown at, which
+changes as the player passes it. Where the player's place is not known (below the lowest of the
+scores the website gave) the player's rank is `—` and there is no value in `item.rank`.
+
+The scrolling is worked out from the whole play, so a frame depends only on its time: seeking, the
+preview and an exported video show the same picture at any frame rate. A pack that wants both the
+top rows and a following window can draw each in a group and switch between them with `visible`.
+A pack that declares `follow` needs the website's scores and the pp, like any leaderboard.
