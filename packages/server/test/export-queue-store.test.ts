@@ -3,7 +3,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ExportQueueItem } from '@ord/core';
 import { readQueue, writeQueue } from '../src/export/queue-store.ts';
-import { sampleExportJob, sampleJobWithEarlierBoard } from '../../../test-support/export-job.ts';
+import {
+  boardOptionsOf,
+  sampleExportJob,
+  sampleJobWithEarlierBoard,
+} from '../../../test-support/export-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let root: string;
@@ -71,11 +75,12 @@ describe('the export queue file', () => {
     const read = await readQueue(file);
     expect(read.entries.map((stored) => stored.item.id)).toEqual(['old0', 'old1']);
     for (const { item: kept } of read.entries) {
-      const board = kept.job.timeline.video
-        .flatMap((track) => track.clips)
-        .find((clip) => clip.kind === 'element' && clip.type === 'leaderboard');
       // They draw the first rows, as when they were queued.
-      expect(board?.options).toMatchObject({ listMode: 'top', anchor: 'bottom', scrollTime: 300 });
+      expect(boardOptionsOf(kept.job.timeline)).toMatchObject({
+        listMode: 'top',
+        anchor: 'bottom',
+        scrollTime: 300,
+      });
     }
   });
 

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { leaderboardSet } from '../src/style-packs/builtin/sets/leaderboard.ts';
-import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { GroupFrame, RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
@@ -180,7 +180,7 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
     });
 
     it('puts what is under the rows, where the set has a plate, under the window too', () => {
-      const plate = find<{ y: number }>(draw('leaderboard', following(3, 3)), 'footer-block');
+      const plate = find<RectFrame>(draw('leaderboard', following(3, 3)), 'footer-block');
       if (plate !== undefined) expect(plate.y).toBeCloseTo(4 * rowHeight, 5);
     });
 

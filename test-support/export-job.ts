@@ -16,6 +16,8 @@ import {
 import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
+import { elementClipsOf } from '../packages/core/src/edit/element-look.ts';
+import type { EditTimeline } from '../packages/core/src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { validateStylePack } from '../packages/core/src/index.ts';
@@ -159,4 +161,11 @@ export function sampleJobWithEarlierBoard(styleId: string): ExportJob {
     }
   }
   return job;
+}
+
+/** The options of the first leaderboard clip of `timeline`, as stored. */
+export function boardOptionsOf(timeline: Pick<EditTimeline, 'video'>): Record<string, unknown> {
+  const clip = elementClipsOf(timeline).find((entry) => entry.type === 'leaderboard');
+  if (clip === undefined) throw new Error('no leaderboard clip');
+  return clip.options;
 }

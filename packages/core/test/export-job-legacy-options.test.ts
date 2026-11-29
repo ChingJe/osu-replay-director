@@ -4,7 +4,11 @@
  * and they draw the first rows of the list, as when they were queued.
  */
 import { describe, expect, it } from 'vitest';
-import { sampleExportJob, sampleJobWithEarlierBoard } from '../../../test-support/export-job.ts';
+import {
+  boardOptionsOf,
+  sampleExportJob,
+  sampleJobWithEarlierBoard,
+} from '../../../test-support/export-job.ts';
 import { BUILTIN_STYLES, checkExportJob, parseExportJob } from '../src/index.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
@@ -19,14 +23,7 @@ import { LEGACY_OPTIONS, completeLegacyOptions } from '../src/export/legacy-opti
 
 const SETS = ['arc', 'block', 'hairline', 'arcade'].map((set) => `builtin:leaderboard.${set}`);
 
-function boardOptions(job: ExportJob): Record<string, unknown> {
-  for (const track of job.timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.type === 'leaderboard') return clip.options;
-    }
-  }
-  throw new Error('no leaderboard clip');
-}
+const boardOptions = (job: ExportJob): Record<string, unknown> => boardOptionsOf(job.timeline);
 
 describe('a job written by v0.1.0', () => {
   it.each(SETS)('is refused as it is, without the options the %s leaderboard gained', (styleId) => {
@@ -95,10 +92,7 @@ describe('a project or a layout stored by v0.1.0', () => {
     // Their time lines store the options of their clips as the styles had them then.
     const stored = sampleJobWithEarlierBoard(styleId).timeline;
     const { timeline, warnings } = resolveClipLooks(stored, BUILTIN_STYLES);
-    const board = timeline.video
-      .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'element' && clip.type === 'leaderboard');
-    expect(board?.options).toMatchObject({
+    expect(boardOptionsOf(timeline)).toMatchObject({
       listMode: 'follow',
       anchor: 'bottom',
       scrollTime: 300,
@@ -138,15 +132,12 @@ describe('a layout preset saved by v0.1.0', () => {
       });
       // The project is drawn from its options completed (see `resolveClipLooks`).
       const { timeline } = resolveClipLooks(applied.timeline, BUILTIN_STYLES);
-      const board = timeline.video
-        .flatMap((track) => track.clips)
-        .find((clip) => clip.kind === 'element' && clip.type === 'leaderboard');
-      expect(board?.options).toMatchObject({ listMode: 'follow' });
+      expect(boardOptionsOf(timeline)).toMatchObject({ listMode: 'follow' });
       const now = layoutPresetTracksOf(timeline, 20);
       const context = { structure: timelineStructure(timeline), frameMs: 20, timeline };
       expect(tracksChange(saved, now, context)).toBeNull();
       // A change the user makes to the new option is still a change.
-      (board!.options as Record<string, unknown>).scrollTime = 500;
+      boardOptionsOf(timeline).scrollTime = 500;
       expect(tracksChange(saved, layoutPresetTracksOf(timeline, 20), context)).toBe(
         '1 track changed',
       );
