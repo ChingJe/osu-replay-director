@@ -166,7 +166,7 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
     });
 
     it('squeezes a rank of three digits into the room of the rank, and leaves one of two digits', () => {
-      const { size, maxWidth } = tokens.leaderboard.shape.rank;
+      const { size, maxWidth, tightWidth } = tokens.leaderboard.shape.rank;
       // A measurer in which two digits of the rank’s size fit its room and three do not.
       const glyph = (maxWidth * 5) / 12 / size;
       const measurer: TextMeasurer = {
@@ -187,7 +187,8 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
       };
       const three = rankOf(100, 100, 12);
       expect(three.text).toBe('101');
-      expect(three.textWidth).toBeCloseTo(maxWidth, 5);
+      expect(three.textWidth).toBeCloseTo(tightWidth, 5);
+      expect(tightWidth).toBeLessThan(maxWidth);
       const two = rankOf(40, 25, 8);
       expect(two.text).toBe('26');
       expect(two.textWidth).toBeLessThan(maxWidth);

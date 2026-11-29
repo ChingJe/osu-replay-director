@@ -100,7 +100,7 @@ export const ARCADE_TOKENS: SetTokens = {
       kind: 'slabs',
       height: 42,
       lean: 0,
-      rank: { x: 29, side: 34, ring: 3, size: 15, maxWidth: 26, fill: '#2a2a2a' },
+      rank: { x: 29, side: 34, ring: 3, size: 15, maxWidth: 26, tightWidth: 22, fill: '#2a2a2a' },
       nameX: 52,
       nameSize: 16,
       ppSize: 17,

@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { boardRoot } from '../leaderboard-shared.ts';
+import { boardRoot, rankRoom } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
@@ -125,7 +125,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: rank.size,
         weight: 800,
         colour: shape.kind === 'plain' ? 'theme.muted' : text,
-        maxWidth: rank.maxWidth,
+        maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
       }),
       pictureNodes(tokens, shape),
       cell(tokens, shape, {

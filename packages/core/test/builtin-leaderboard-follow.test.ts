@@ -28,15 +28,31 @@ interface Style {
   readonly step: number;
   /** How wide the rank may be (a style without a squeeze for it has none). */
   readonly rankMaxWidth: number | null;
+  /** How wide a rank of three digits is squeezed to (it leaves a gap before the name). */
+  readonly rankTightWidth: number | null;
   /** The id of the texts that hold the rank, and what they say for a place. */
   readonly rankText: (place: number) => string;
 }
 
 const STYLES: readonly Style[] = [
-  { name: 'classic', rows: 5, step: 44, rankMaxWidth: 40, rankText: (place) => `#${place}` },
-  { name: 'compact', rows: 7, step: 30, rankMaxWidth: 22, rankText: String },
-  { name: 'avatar', rows: 7, step: 56, rankMaxWidth: 22, rankText: (place) => `${place}` },
-  { name: 'card', rows: 6, step: 66, rankMaxWidth: null, rankText: String },
+  {
+    name: 'classic',
+    rows: 5,
+    step: 44,
+    rankMaxWidth: 40,
+    rankTightWidth: 36,
+    rankText: (place) => `#${place}`,
+  },
+  { name: 'compact', rows: 7, step: 30, rankMaxWidth: 22, rankTightWidth: 18, rankText: String },
+  {
+    name: 'avatar',
+    rows: 7,
+    step: 56,
+    rankMaxWidth: 22,
+    rankTightWidth: 22,
+    rankText: (place) => `${place}`,
+  },
+  { name: 'card', rows: 6, step: 66, rankMaxWidth: null, rankTightWidth: null, rankText: String },
 ];
 
 const manifestOf = (name: string) =>
@@ -159,8 +175,9 @@ describe.each(STYLES)('the leaderboard $name', (style) => {
     expect(asked).toBeGreaterThan(0);
   });
 
-  if (style.rankMaxWidth !== null) {
+  if (style.rankMaxWidth !== null && style.rankTightWidth !== null) {
     const maxWidth = style.rankMaxWidth;
+    const tightWidth = style.rankTightWidth;
     it('squeezes a rank of three digits into the room of the rank, and leaves one of two digits', () => {
       // A measurer in which the rank of two digits takes four fifths of its room and a rank of
       // three digits (or the `#` and two digits) more than it.
@@ -184,7 +201,7 @@ describe.each(STYLES)('the leaderboard $name', (style) => {
       };
       const three = rankOf(100, 100);
       expect(three.text).toBe(style.rankText(101));
-      expect(three.textWidth).toBeCloseTo(maxWidth, 5);
+      expect(three.textWidth).toBeCloseTo(tightWidth, 5);
       const two = rankOf(40, 25);
       expect(two.text).toBe(style.rankText(26));
       expect(two.textWidth).toBeCloseTo(0.8 * maxWidth, 5);

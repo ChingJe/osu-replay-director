@@ -12,6 +12,7 @@ import {
   ORDER_PARAM,
   SHORT_NAME,
   boardRoot,
+  rankRoom,
   rowsParam,
   valueColumn,
 } from './leaderboard-shared.ts';
@@ -21,8 +22,12 @@ import type { StyleNode } from '../types.ts';
 /** The layout in pixels: a row's height at most, the margins, the name's place, the unit's gap. */
 const ROW = { height: 30, padding: 10, nameX: 34, unitGap: 4, inset: 4, mark: 3 } as const;
 
-/** How wide the rank may be: a rank of three digits is squeezed to it. */
+/**
+ * How wide the rank may be: ranks of one and two digits never fill it. A rank of three digits is
+ * squeezed to `RANK_TIGHT_WIDTH`, which leaves 6 px before the name.
+ */
 const RANK_MAX_WIDTH = 22;
+const RANK_TIGHT_WIDTH = ROW.nameX - ROW.padding - 6;
 
 /** What a row holds: the live row's tint and bar, the rank, the name and the value. */
 function rowChildren(): StyleNode[] {
@@ -46,7 +51,7 @@ function rowChildren(): StyleNode[] {
     {
       ...themeLabel({ id: 'rank', text: '{item.rank.text}', y: 'var(--middle)', size: 11 }),
       x: ROW.padding,
-      maxWidth: RANK_MAX_WIDTH,
+      maxWidth: rankRoom(RANK_MAX_WIDTH, RANK_TIGHT_WIDTH),
     },
     {
       type: 'text',
