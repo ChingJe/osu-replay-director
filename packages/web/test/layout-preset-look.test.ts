@@ -130,6 +130,16 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(prefs.auto.mods).toBe(DEFAULT_PREFS.auto.mods);
   });
 
+  it('keeps the built-in classic theme following a changed accent', () => {
+    const base = project();
+    const prefs = { ...DEFAULT_PREFS, export: { ...DEFAULT_PREFS.export, accent: '#ff5fa2' } };
+    for (const name of ['Stable+', 'No HUD']) {
+      const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === name)!;
+      const change = projectFromParts(builtin.parts, base, prefs, newState(base).editContext());
+      expect(change.theme, name).toBeNull();
+    }
+  });
+
   it('keeps the classic theme following the accent', () => {
     const base = project();
     const classic = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: null });

@@ -9,6 +9,8 @@ import type { ExportJob } from '../export/job.ts';
 import { jobStyles } from '../export/job-packs.ts';
 import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
+import { CLASSIC_THEME } from '../theme/theme.ts';
+import { sameData } from './same-data.ts';
 import { resolveSceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -135,7 +137,11 @@ export function applyLayoutPresetToJob(
 ): ExportJob {
   const result = copyData(job) as ExportJob;
   const { parts } = layoutPreset;
-  if (parts.theme !== undefined) result.look.theme = copyData(parts.theme);
+  // The classic theme follows the accent of the export settings (the job already has it with
+  // that accent), as it does when a layout preset is applied in the app.
+  if (parts.theme !== undefined && !sameData(parts.theme, CLASSIC_THEME)) {
+    result.look.theme = copyData(parts.theme);
+  }
   if (parts.scenes !== undefined) {
     // The packs the job carries are the ones its cards can be drawn in.
     const styles = jobStyles(result.look.stylePacks);

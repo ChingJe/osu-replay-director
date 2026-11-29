@@ -14,6 +14,7 @@ import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
+  CLASSIC_THEME,
   classicThemeWithAccent,
   layoutPresetWithParts,
   packStyleIds,
@@ -126,7 +127,9 @@ export function lookFromParts(
   const look: LookFromParts = {};
   if (parts.theme !== undefined) {
     const classic = classicThemeWithAccent(prefs.export.accent);
-    look.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
+    // The classic theme follows the accent, whichever accent the settings have.
+    const follows = sameData(parts.theme, classic) || sameData(parts.theme, CLASSIC_THEME);
+    look.theme = follows ? null : structuredClone(parts.theme);
   }
   if (parts.thumb !== undefined) look.thumbnail = structuredClone(parts.thumb);
   if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
