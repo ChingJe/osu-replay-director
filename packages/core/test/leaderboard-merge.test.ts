@@ -152,6 +152,38 @@ describe('mergeLeaderboards', () => {
     expect(rankingOrder([score({ user: 1 })], 'score')).toBe('score');
   });
 
+  it('falls back to score when pp is asked for and no score has any', () => {
+    // A map that is not ranked or approved (loved, qualified): the website gives no pp at all.
+    const boards = [
+      [
+        score({ user: 1, pp: null, total: 500 }),
+        score({ user: 2, pp: null, total: 900 }),
+        score({ user: 3, pp: null, total: 700 }),
+      ],
+    ];
+    const merged = mergeLeaderboards(boards, 'pp', 'lazer', ALL);
+    expect(merged.order).toBe('score');
+    expect(users(merged)).toEqual([2, 3, 1]);
+    // For a stable play by stable's score.
+    const stable = [
+      [score({ user: 1, pp: null, legacy: 10 }), score({ user: 2, pp: null, legacy: 30 })],
+    ];
+    expect(users(mergeLeaderboards(stable, 'pp', 'stable', ALL))).toEqual([2, 1]);
+    expect(rankingOrder(boards[0]!, 'pp')).toBe('score');
+    expect(rankingOrder(boards[0]!, 'score')).toBe('score');
+  });
+
+  it('keeps ranking by pp while some score has pp, and when the totals are missing too', () => {
+    const some = [score({ user: 1, pp: null }), score({ user: 2, pp: 40 })];
+    expect(rankingOrder(some, 'pp')).toBe('pp');
+    // Nothing to rank by pp, but nothing to rank by score either: pp stays what was asked.
+    const neither = [score({ user: 1, pp: null, total: Number.NaN })];
+    expect(rankingOrder(neither, 'pp')).toBe('pp');
+    // A board without scores has nothing to decide by.
+    expect(rankingOrder([], 'pp')).toBe('pp');
+    expect(rankingOrder([], 'score')).toBe('score');
+  });
+
   it('keeps the first hundred of the merged players', () => {
     const board = Array.from({ length: LEADERBOARD_SIZE + 30 }, (_, index) =>
       score({ user: index + 1, total: 1_000_000 - index }),
