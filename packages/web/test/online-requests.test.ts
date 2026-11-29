@@ -2,7 +2,7 @@
  * What a typical play asks of the osu! API (`test-support/online-flow.ts`): the questions the
  * playback's widgets, the scenes, and an export ask, each counted
  * once (the API client answers the same question again from its cache), are exactly the flow's;
- * the profile pictures of the player and the 50 players of the leaderboard are asked for once,
+ * the profile pictures of the player and the 100 players of the leaderboard are asked for once,
  * in one request of the image downloads, and the export asks nothing at all (its job keeps what
  * the website told the preview).
  */
@@ -240,7 +240,7 @@ describe('the API requests of a typical play', () => {
     );
 
     const downloads = calls.filter((call) => call.channel === 'osuApi.pictures');
-    // The preview's: the player and the leaderboard's 50.
+    // The preview's: the player and the leaderboard's 100.
     expect(downloads).toHaveLength(1);
     const [all] = downloads.map((call) => (call.request as { urls: string[] }).urls);
     expect(new Set(all)).toEqual(
@@ -251,7 +251,7 @@ describe('the API requests of a typical play', () => {
     );
     expect(exported.avatars).toEqual(fed.sources!.avatars);
     expect(exported.leaderboard).toEqual(fed.sources!.leaderboard);
-    expect(fed.sources!.avatars).toHaveLength(51);
+    expect(fed.sources!.avatars).toHaveLength(101);
   });
 });
 

@@ -198,7 +198,7 @@ export const MAX_BADGE_LIST = 8;
  * wherever it asks (the widgets, the library's tab, the thumbnail): one size, so that they all
  * share the one cached answer.
  */
-export const LEADERBOARD_SIZE = 50;
+export const LEADERBOARD_SIZE = 100;
 
 /**
  * How many of a player's best scores the application asks for (`osuApi.userBest`): the ones the

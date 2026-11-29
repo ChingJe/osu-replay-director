@@ -644,7 +644,7 @@ unit counts things.
 | `mods` | 32 | - | The mods `play.modList` lists. |
 | `captionParts` | 24 | - | The runs `caption.parts` lists; the rest of a longer caption is left out. |
 | `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
-| `leaderboardRows` | 100 | - | The rows `leaderboard.rows` lists. |
+| `leaderboardRows` | 101 | - | The rows `leaderboard.rows` lists: the website’s scores (100 at most) and the player’s own row. |
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |
 | `strainCurvePoints` | 600 | - | Points of `beatmap.strainCurve`: a longer curve is thinned evenly, keeping the highest section of each stretch and the two ends (at most two more). |
 | `sceneMonths` | 600 | - | The months `player.monthlyPlays` lists: the newest. |
@@ -652,7 +652,7 @@ unit counts things.
 | `sceneYears` | 12 | - | The years `player.monthlyPlays.years` lists. |
 | `sceneTopPlays` | 101 | - | The rows `online.topPlays` lists: the player’s best scores (100 at most) and this play. |
 | `sceneTopPlayMods` | 3232 | - | The mods `online.topPlays.mods` lists: up to 32 for each row. |
-| `historyStates` | 1000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
+| `historyStates` | 5000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
 | `pickCandidates` | 32 | - | The most candidates `pick()` takes. |
 | `matchCases` | 32 | - | The most key and result pairs `match()` takes. |
 | `initialsWords` | 8 | - | The most words `initials()` takes. |

@@ -66,7 +66,7 @@ export interface AvatarRef {
   sha256: string;
 }
 
-/** Most profile pictures one play shows: its leaderboard's 50 players, its own, and room to spare. */
+/** Most profile pictures one play shows: its leaderboard's 100 players and its own. */
 const MAX_AVATARS = 101;
 
 /**
