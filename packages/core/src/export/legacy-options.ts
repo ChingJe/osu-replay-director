@@ -1,0 +1,72 @@
+/**
+ * What an export job written by an earlier version lacks. A job carries every option of every
+ * style it uses (so that a later version that changes a style's defaults does not change how a
+ * queued job renders), and a job that is read must have exactly the options the style has now.
+ * A style that gained an option since then must still read the jobs written before it: this table
+ * says, for each such style, what the options it gained were for the job, the value that draws
+ * what the job drew when it was made. A job that already has the option keeps its value.
+ *
+ * Add a style's new options here in the version that adds them, never change a line: a job from
+ * any earlier version is completed with the values of the line.
+ */
+
+import { isPlainObject } from '../field-checks.ts';
+import type { OptionValue } from '../styles/option-schema.ts';
+
+/**
+ * The options the leaderboards of the four sets gained when they began to follow the play: the
+ * jobs written before drew the first rows of the list, so that is what they keep drawing (a
+ * following list would need the scores around the play, which the job holds fewer of).
+ */
+const FOLLOW_LEADERBOARD: Readonly<Record<string, OptionValue>> = {
+  listMode: 'top',
+  anchor: 'bottom',
+  scrollTime: 300,
+};
+
+/** The options each style gained, by style id, with the value a job that does not have them has. */
+export const LEGACY_OPTIONS: Readonly<Record<string, Readonly<Record<string, OptionValue>>>> =
+  Object.freeze({
+    'builtin:leaderboard.arc': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.block': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.hairline': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.arcade': FOLLOW_LEADERBOARD,
+  });
+
+/** `clip` with the options its style gained since the job was written (the clip itself when it lacks none). */
+function completeClip(clip: unknown): unknown {
+  if (!isPlainObject(clip) || clip.kind !== 'element' || typeof clip.styleId !== 'string') {
+    return clip;
+  }
+  const legacy = Object.hasOwn(LEGACY_OPTIONS, clip.styleId)
+    ? LEGACY_OPTIONS[clip.styleId]
+    : undefined;
+  if (legacy === undefined || !isPlainObject(clip.options)) return clip;
+  const options = clip.options;
+  const missing = Object.entries(legacy).filter(([key]) => !Object.hasOwn(options, key));
+  if (missing.length === 0) return clip;
+  return { ...clip, options: { ...options, ...Object.fromEntries(missing) } };
+}
+
+/**
+ * `job` (as read from outside, not yet checked) with the options its styles gained since it was
+ * written filled in on the clips of its time line; the same value when there is nothing to fill.
+ * Anything that is not the shape of a job is let through: the check that follows says what is
+ * wrong with it.
+ */
+export function completeLegacyOptions(job: unknown): unknown {
+  if (!isPlainObject(job) || !isPlainObject(job.timeline) || !Array.isArray(job.timeline.video)) {
+    return job;
+  }
+  const { timeline } = job;
+  let changed = false;
+  const video = (timeline.video as unknown[]).map((track) => {
+    if (!isPlainObject(track) || !Array.isArray(track.clips)) return track;
+    const before = track.clips as unknown[];
+    const clips = before.map(completeClip);
+    if (clips.every((clip, index) => clip === before[index])) return track;
+    changed = true;
+    return { ...track, clips };
+  });
+  return changed ? { ...job, timeline: { ...timeline, video } } : job;
+}
