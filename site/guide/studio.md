@@ -153,6 +153,18 @@ A leaderboard's **Data** section sets how it ranks (Score or PP) and which score
 them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick
 (Custom).
 
+The leaderboards of the Arc, Block, Hairline and Arcade styles can follow the player. With **List**
+set to **Follow player** (the default) the leaderboard shows a window of the whole list, up to 100
+scores, and the window scrolls as the player passes scores: the player's row stays at the position
+you choose (**Player position**: bottom, second from the bottom or middle) while there are scores
+above it, then walks up the window as it nears the top. **Scroll time** is how long a change of a
+few places takes to scroll (300 ms by default; a jump of many places takes up to three times as
+long). Below the lowest score the website lists the player has no rank (`—`), with three dots
+above the player's row. **Fixed top** keeps the first rows of the list, as earlier versions did. A
+project, a layout preset or a queued export made with an earlier version opens with the
+leaderboard following the player, except for a queued export, which draws the first rows as it was
+queued.
+
 ## Layout presets
 
 A **layout preset** saves a whole look: the element and sound tracks with every clip's style,

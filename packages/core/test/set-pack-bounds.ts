@@ -66,13 +66,38 @@ function corners(map: Map2, points: readonly (readonly [number, number])[]): Bou
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+/**
+ * `shapes` as a group that clips its children shows them: the part of each inside the group's own
+ * box (`map` takes the group's coordinates into the frame's), none for a shape wholly outside it.
+ * Only for a group that is not turned.
+ */
+function cutTo(shapes: Bounds[], map: Map2, group: FrameNode): Bounds[] {
+  const [x0, y0, x1, y1] = corners(map, [
+    [0, 0],
+    [group.width, 0],
+    [group.width, group.height],
+    [0, group.height],
+  ]) as [number, number, number, number];
+  return shapes.flatMap((shape) => {
+    const cut = {
+      ...shape,
+      x0: Math.max(shape.x0, x0),
+      y0: Math.max(shape.y0, y0),
+      x1: Math.min(shape.x1, x1),
+      y1: Math.min(shape.y1, y1),
+    };
+    return cut.x0 < cut.x1 && cut.y0 < cut.y1 ? [cut] : [];
+  });
+}
+
 /** The boxes of the shapes in `nodes`, with `parent` the map of the group they are in. */
 export function shapeBounds(nodes: readonly FrameNode[], parent: Map2 = IDENTITY): Bounds[] {
   const found: Bounds[] = [];
   for (const node of nodes) {
     const map = compose(parent, own(node));
     if (node.type === 'group') {
-      found.push(...shapeBounds(node.children, map));
+      const inside = shapeBounds(node.children, map);
+      found.push(...(node.clip && node.rotation === 0 ? cutTo(inside, map, node) : inside));
       continue;
     }
     if (node.type === 'text') continue;

@@ -98,7 +98,15 @@ describe('the Hairline packs', () => {
       showReading: true,
     });
     // No profile pictures in the rows.
-    expect(Object.keys(defaults('leaderboard'))).toEqual(['ink', 'rows', 'order', 'footer']);
+    expect(Object.keys(defaults('leaderboard'))).toEqual([
+      'ink',
+      'rows',
+      'order',
+      'listMode',
+      'anchor',
+      'scrollTime',
+      'footer',
+    ]);
   });
 });
 

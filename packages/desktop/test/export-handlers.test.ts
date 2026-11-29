@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ExportQueueState, IpcEventName, IpcEvents } from '@ord/core';
+import type { ExportJob, ExportQueueState, IpcEventName, IpcEvents } from '@ord/core';
 import { ExportQueue } from '@ord/server';
 import type {
   FfmpegService,
@@ -19,7 +19,11 @@ import { createDispatcher } from '../src/ipc/dispatcher.ts';
 import { createHandlers } from '../src/handlers/handlers.ts';
 import { createOutputFolders } from '../src/files/output-folders.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers/handlers.ts';
-import { sampleExportJob } from '../../../test-support/export-job.ts';
+import {
+  boardOptionsOf,
+  sampleExportJob,
+  sampleJobWithEarlierBoard,
+} from '../../../test-support/export-job.ts';
 
 const VALUES = {
   player: 'Auto',
@@ -101,6 +105,23 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
+});
+
+describe('a job written by v0.1.0', () => {
+  it('is queued with the first rows of the lists its leaderboards had', async () => {
+    const { dispatch } = await setup();
+    // Its leaderboard has none of the options that make a list follow the play.
+    const job = sampleJobWithEarlierBoard('builtin:leaderboard.arcade');
+    expect((await dispatch('export.enqueue', { job })).ok).toBe(true);
+    const queue = await dispatch('export.queue', {});
+    expect(queue.ok).toBe(true);
+    const items = (queue as { value: { items: { job: ExportJob }[] } }).value.items;
+    expect(boardOptionsOf(items.at(-1)!.job.timeline)).toMatchObject({
+      listMode: 'top',
+      anchor: 'bottom',
+      scrollTime: 300,
+    });
+  });
 });
 
 describe('the folder of videos', () => {

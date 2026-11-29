@@ -3,7 +3,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ExportQueueItem } from '@ord/core';
 import { readQueue, writeQueue } from '../src/export/queue-store.ts';
-import { sampleExportJob } from '../../../test-support/export-job.ts';
+import {
+  boardOptionsOf,
+  sampleExportJob,
+  sampleJobWithEarlierBoard,
+} from '../../../test-support/export-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let root: string;
@@ -55,6 +59,29 @@ describe('the export queue file', () => {
     const read = await readQueue(file);
     expect(read.entries.map((stored) => stored.item.id)).toEqual(['a']);
     expect(read.entries[0]!.item.job).toEqual(sampleExportJob());
+  });
+
+  it('keeps the items of v0.1.0 whose leaderboards had not the options of following the play', async () => {
+    const file = path.join(root, 'export-queue.json');
+    const old = sampleJobWithEarlierBoard('builtin:leaderboard.arc');
+    const entries = ['queued', 'done'].map((state, index) => ({
+      item: { ...item(`old${index}`), job: old, state: state as ExportQueueItem['state'] },
+      folder: null,
+      partFile: null,
+      audioFile: null,
+    }));
+    // Written to the file as v0.1.0 wrote them: the job without the three options.
+    await writeFile(file, JSON.stringify({ version: 1, paused: false, entries }));
+    const read = await readQueue(file);
+    expect(read.entries.map((stored) => stored.item.id)).toEqual(['old0', 'old1']);
+    for (const { item: kept } of read.entries) {
+      // They draw the first rows, as when they were queued.
+      expect(boardOptionsOf(kept.job.timeline)).toMatchObject({
+        listMode: 'top',
+        anchor: 'bottom',
+        scrollTime: 300,
+      });
+    }
   });
 
   it('keeps the peak-limited loudness of finished items, and reads none from a damaged one', async () => {

@@ -61,10 +61,13 @@ export async function fakeOnlineAnswers(
      * score gives scores of that size.
      */
     totals?: readonly number[];
+    /** The players of the global leaderboard (name and pp, best first) in place of `LEADERBOARD`. */
+    players?: readonly (readonly [string, number])[];
   } = {},
 ): Promise<void> {
+  const players = options.players ?? LEADERBOARD;
   const avatar = (userId: number) => (options.avatars ? avatarAddress(userId) : null);
-  const avatars = [...LEADERBOARD.map((_, index) => avatar(index + 1)), avatar(PLAYER_ID)];
+  const avatars = [...players.map((_, index) => avatar(index + 1)), avatar(PLAYER_ID)];
   await launchedApp.app.evaluate(
     (
       { ipcMain },
@@ -278,7 +281,7 @@ export async function fakeOnlineAnswers(
       });
     },
     {
-      leaderboard: LEADERBOARD,
+      leaderboard: players,
       perObject: PP_PER_OBJECT,
       avatars,
       playerId: PLAYER_ID,

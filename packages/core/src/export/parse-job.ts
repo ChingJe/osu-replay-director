@@ -6,6 +6,7 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
+import { completeLegacyOptions } from './legacy-options.ts';
 import type { ExportJob } from './job.ts';
 import { checkExportJob } from './validate.ts';
 
@@ -16,10 +17,12 @@ import { checkExportJob } from './validate.ts';
 const MAX_EXPORT_JOB_LENGTH = 8 * 1024 * 1024;
 
 /**
- * `value` as a job: a valid job of the current version as it is. Otherwise what is wrong with it,
- * as `checkExportJob` says; for a job of another version, that it was made by another version.
+ * `value` as a job: a valid job of the current version, with the options its styles gained since
+ * it was written filled in (`completeLegacyOptions`). Otherwise what is wrong with it, as
+ * `checkExportJob` says; for a job of another version, that it was made by another version.
  */
-export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
+export function parseExportJob(given: unknown): { job: ExportJob } | { error: string } {
+  const value = completeLegacyOptions(given);
   if (
     isPlainObject(value) &&
     typeof value.version === 'number' &&
