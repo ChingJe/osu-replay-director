@@ -389,7 +389,8 @@ interface LeaderboardPictured {
   readonly mods: { readonly width: number; readonly height: number };
   /**
    * The rank: its centre's x, its size, its middle line with and without a picture, and how wide
-   * it may be (a rank of three digits is squeezed to it; the shorter ones are as they were).
+   * it may be (`maxWidth`: ranks of one and two digits never fill it) and how wide a rank of
+   * three digits is squeezed to (`tightWidth`, which leaves a gap before what stands after it).
    */
   readonly rank: {
     readonly x: number;
@@ -397,6 +398,7 @@ interface LeaderboardPictured {
     readonly withAvatarY: number;
     readonly withoutY: number;
     readonly maxWidth: number;
+    readonly tightWidth: number;
   };
   /** The grade's place with a picture (on its corner) and without (under the rank). */
   readonly grade: {
@@ -427,8 +429,16 @@ export interface LeaderboardPlain extends LeaderboardPictured {
  */
 export interface LeaderboardLines {
   readonly kind: 'lines';
-  /** The rank's centre x and size, and how wide it may be (a rank of three digits is squeezed to it). */
-  readonly rank: { readonly x: number; readonly size: number; readonly maxWidth: number };
+  /**
+   * The rank's centre x and size, how wide it may be (ranks of one and two digits never fill it)
+   * and how wide a rank of three digits is squeezed to (it leaves a gap before the name).
+   */
+  readonly rank: {
+    readonly x: number;
+    readonly size: number;
+    readonly maxWidth: number;
+    readonly tightWidth: number;
+  };
   readonly nameX: number;
   readonly nameSize: number;
   readonly nameWeight: number;
@@ -460,8 +470,10 @@ export interface LeaderboardSlabs {
     readonly side: number;
     readonly ring: number;
     readonly size: number;
-    /** How wide the rank may be: a rank of three digits is squeezed to it. */
+    /** How wide the rank may be (ranks of one and two digits never fill it). */
     readonly maxWidth: number;
+    /** How wide a rank of three digits is squeezed to: it stays clear of the ring. */
+    readonly tightWidth: number;
     readonly fill: string;
   };
   readonly nameX: number;

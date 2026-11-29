@@ -30,6 +30,16 @@ export const BOARD_VARS = {
   byPp: "(leaderboard.order ?? 'pp') == 'pp'",
 } as const;
 
+/**
+ * A rank's `maxWidth`: `room` for ranks of one and two digits (they never fill it, whatever the
+ * theme's font, so they are drawn as they are) and `tight` from 100 on, which leaves a gap
+ * between the rank and what stands after it. A rank of three digits is squeezed to its room, so
+ * `tight` is the room less the gap; a rank that is not known (shown as a dash) has the room.
+ */
+export function rankRoom(room: number, tight: number): string {
+  return `(item.rank ?? 0) >= 100 ? ${tight} : ${room}`;
+}
+
 /** A name as the rows show it: cut to 14 characters with an ellipsis. */
 export const SHORT_NAME = '{ellipsis(item.name, 14)}';
 

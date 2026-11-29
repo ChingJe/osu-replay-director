@@ -72,7 +72,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
     lower: 33,
     shape: {
       kind: 'lines',
-      rank: { x: 12, size: 22, maxWidth: 30 },
+      rank: { x: 12, size: 22, maxWidth: 30, tightWidth: 24 },
       nameX: 30,
       nameSize: 18,
       nameWeight: 400,

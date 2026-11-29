@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { boardRoot } from '../leaderboard-shared.ts';
+import { boardRoot, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
@@ -62,7 +62,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         weight: 400,
         colour: ink,
         opacity: 'item.live ? 1 : 0.5',
-        maxWidth: shape.rank.maxWidth,
+        maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
         ...displayFace(tokens),
       }),
       setText(tokens, {
