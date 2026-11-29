@@ -235,6 +235,43 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     render.errors.length = 0;
     // Two whole exports.
   }, 600_000);
+
+  it('are carried and drawn by an export of a leaderboard in another style', async () => {
+    // The Arc layout preset's leaderboard is not the Showcase's style, but draws the pictures too.
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:arc"]');
+    await page.waitForSelector('[data-layout-preset="builtin:arc"][aria-pressed="true"]');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.click('#export-start');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    const board = queued.job.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.type === 'leaderboard');
+    expect(board).toMatchObject({ styleId: 'builtin:leaderboard.arc' });
+    const byId = (list: readonly { userId: number }[]) =>
+      [...list].sort((a, b) => a.userId - b.userId);
+    expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
+    const done = await exportEnd(page, queued.id);
+    expect(done.error).toBeNull();
+    expect(done.warnings).toEqual([]);
+    // Without its pictures the same job draws other pixels: the pictures are in the video.
+    const drawn = await drawnFrameHashes(page, done);
+    const without = structuredClone(done.job);
+    without.output.fileNameTemplate = 'avatars-arc-none';
+    without.online!.avatars = [];
+    const plain = await runExport(page, without);
+    expect(plain.error).toBeNull();
+    const plainDrawn = await drawnFrameHashes(page, plain);
+    expect(plainDrawn.filter((hash, index) => hash !== drawn[index]).length).toBeGreaterThan(0);
+    expect(await imageRequests()).toHaveLength(ADDRESSES.length);
+    // Two whole exports.
+  }, 600_000);
 });
 
 describe('the run', () => {
