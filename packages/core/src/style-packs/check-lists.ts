@@ -5,7 +5,8 @@
  * the fields of an item are the fields of that value (`LIST_FIELDS`).
  */
 
-import { LIST_FIELDS, VALUES } from './catalogue.ts';
+import { VALUES } from './catalogue.ts';
+import { LIST_FIELDS } from './catalogue-lists.ts';
 import { SCENE_VALUES } from './scene-names.ts';
 import { THUMBNAIL_VALUES } from './thumbnail-names.ts';
 import type { ExprScope } from './check-scope.ts';

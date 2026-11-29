@@ -48,22 +48,17 @@ function same(a: Basis, b: Basis): boolean {
 }
 
 /**
- * The timeline of the places for a play, from the sources the playback has now (`sources` is
- * read at each ask): null until the leaderboard is known, then made once for it. Loading more
- * of the sources (the pictures) makes new sources of the same leaderboard: its places stay as
- * they were.
+ * The timeline of the places for a play, from the sources of the frame that asks: null until
+ * the leaderboard is known, then made once for it. Loading more of the sources (the pictures)
+ * makes new sources of the same leaderboard: its places stay as they were.
  */
-export function leaderboardPlaceSource(
-  sources: () => Readonly<WidgetSources> | null,
-  record: PlayRecord,
-): PlaceSource {
+export function leaderboardPlaceSource(record: PlayRecord): PlaceSource {
   let made: { basis: Basis; timeline: PlaceTimeline } | null = null;
-  return () => {
-    const current = sources();
-    const basis = current === null ? null : basisOf(current);
-    if (current === null || basis === null) return null;
+  return (sources) => {
+    const basis = sources === null ? null : basisOf(sources);
+    if (sources === null || basis === null) return null;
     if (made === null || !same(made.basis, basis)) {
-      made = { basis, timeline: new PlaceTimeline(leaderboardPlaces(current, record)) };
+      made = { basis, timeline: new PlaceTimeline(leaderboardPlaces(sources, record)) };
     }
     return made.timeline;
   };

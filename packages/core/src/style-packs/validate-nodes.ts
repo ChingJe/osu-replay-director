@@ -6,7 +6,8 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { LIST_FIELDS, LIST_FIELD_SINCE, MOVE_LISTS, dict, isThumbnailType } from './catalogue.ts';
+import { dict, isThumbnailType } from './catalogue.ts';
+import { LIST_FIELDS, LIST_FIELD_SINCE, MOVE_LISTS } from './catalogue-lists.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';

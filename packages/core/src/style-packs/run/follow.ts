@@ -12,6 +12,7 @@
  * function of the list, the time and the options alone.
  */
 
+import { clamp } from '../../math.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import type { PackPlayData } from './play-data.ts';
 import type { CompiledFollow } from './program.ts';
@@ -50,10 +51,6 @@ const DEFAULT_PLACES = 4;
 const DEFAULT_STRETCH = 3;
 const MAX_DURATION = 5000;
 const MAX_STRETCH = 10;
-
-function clamp(value: number, low: number, high: number): number {
-  return Math.min(high, Math.max(low, value));
-}
 
 /** 0 up to `low`, 1 from `high`, and smooth between. */
 function smoothstep(low: number, high: number, value: number): number {

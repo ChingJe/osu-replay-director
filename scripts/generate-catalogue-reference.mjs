@@ -1,5 +1,5 @@
 // Writes docs/reference/style-pack-catalogue.md, the list of everything a style pack may read or
-// call, from the tables the program checks packs against (packages/core/src/style-packs/catalogue.ts,
+// call, from the tables the program checks packs against (packages/core/src/style-packs/catalogue.ts, catalogue-lists.ts,
 // catalogue-functions.ts and limits.ts), so the reference cannot drift from the code:
 //
 //   node scripts/generate-catalogue-reference.mjs           # rewrite the file
@@ -21,6 +21,9 @@ const REFERENCE =
 
 const catalogue = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue.ts')).href
+);
+const lists = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-lists.ts')).href
 );
 const { STYLE_PACK_FORMAT_VERSION } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
@@ -133,9 +136,9 @@ function valuesSection() {
 /** What each format version added to what a pack may read, after the first. */
 function versionsSection() {
   const added = new Map();
-  for (const list of Object.keys(catalogue.LIST_FIELD_SINCE)) {
+  for (const list of Object.keys(lists.LIST_FIELD_SINCE)) {
     if (list === 'follow.rows') continue;
-    for (const [field, since] of Object.entries(catalogue.LIST_FIELD_SINCE[list])) {
+    for (const [field, since] of Object.entries(lists.LIST_FIELD_SINCE[list])) {
       added.set(since, [...(added.get(since) ?? []), `\`item.${field}\` of \`${list}\``]);
     }
   }
@@ -165,8 +168,8 @@ function listsSection() {
     '',
     'The fields of the items of each list value, read as `item.<field>` inside a `repeat`.',
   ];
-  for (const list of Object.keys(catalogue.LIST_FIELD_INFO)) {
-    const fields = catalogue.LIST_FIELD_INFO[list];
+  for (const list of Object.keys(lists.LIST_FIELD_INFO)) {
+    const fields = lists.LIST_FIELD_INFO[list];
     parts.push(
       '',
       `### ${code(list)}`,
@@ -183,7 +186,7 @@ function listsSection() {
         ]),
       ),
     );
-    const key = catalogue.MOVE_LISTS[list];
+    const key = lists.MOVE_LISTS[list];
     if (key !== undefined) {
       parts.push('', `Moves: the \`key\` of a moving item may read ${key.map(code).join(', ')}.`);
     }
