@@ -5,7 +5,6 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
@@ -15,6 +14,7 @@ import type { EditTimeline } from './edit-timeline.ts';
 import { cardLookKey } from './card-look.ts';
 import { lookKey } from './clip-look.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
+import { resolveStoredOptions } from './stored-options.ts';
 
 /**
  * What resolving changed of one look: its style (`style`), option values not used (`options`),
@@ -78,7 +78,7 @@ export function resolveClipLooks(
         }
         continue;
       }
-      const resolved = resolveOptions(style.options, warning === null ? clip.options : {});
+      const resolved = resolveStoredOptions(style, warning === null ? clip.options : {});
       if ((warning !== null || resolved.issues.length > 0) && !warnings.has(key)) {
         warnings.set(key, {
           type: clip.type,
