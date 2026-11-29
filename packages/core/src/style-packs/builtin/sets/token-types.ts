@@ -387,12 +387,16 @@ interface LeaderboardPictured {
   };
   /** The mods tag's size. */
   readonly mods: { readonly width: number; readonly height: number };
-  /** The rank: its centre's x, its size, its middle line with and without a picture. */
+  /**
+   * The rank: its centre's x, its size, its middle line with and without a picture, and how wide
+   * it may be (a rank of three digits is squeezed to it; the shorter ones are as they were).
+   */
   readonly rank: {
     readonly x: number;
     readonly size: number;
     readonly withAvatarY: number;
     readonly withoutY: number;
+    readonly maxWidth: number;
   };
   /** The grade's place with a picture (on its corner) and without (under the rank). */
   readonly grade: {
@@ -423,7 +427,8 @@ export interface LeaderboardPlain extends LeaderboardPictured {
  */
 export interface LeaderboardLines {
   readonly kind: 'lines';
-  readonly rank: { readonly x: number; readonly size: number };
+  /** The rank's centre x and size, and how wide it may be (a rank of three digits is squeezed to it). */
+  readonly rank: { readonly x: number; readonly size: number; readonly maxWidth: number };
   readonly nameX: number;
   readonly nameSize: number;
   readonly nameWeight: number;
@@ -455,6 +460,8 @@ export interface LeaderboardSlabs {
     readonly side: number;
     readonly ring: number;
     readonly size: number;
+    /** How wide the rank may be: a rank of three digits is squeezed to it. */
+    readonly maxWidth: number;
     readonly fill: string;
   };
   readonly nameX: number;

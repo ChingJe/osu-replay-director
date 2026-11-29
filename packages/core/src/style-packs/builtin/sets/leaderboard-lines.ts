@@ -9,6 +9,7 @@ import {
   boardRows,
   boardVars,
 } from './leaderboard-board.ts';
+import { FOLLOW_DECLARATION } from './leaderboard-follow.ts';
 import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardLines, SetTokens } from './token-types.ts';
 
@@ -61,6 +62,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         weight: 400,
         colour: ink,
         opacity: 'item.live ? 1 : 0.5',
+        maxWidth: shape.rank.maxWidth,
         ...displayFace(tokens),
       }),
       setText(tokens, {
@@ -141,21 +143,27 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
  * and the footer says how the board is sorted.
  */
 export function leaderboardLines(tokens: SetTokens, shape: LeaderboardLines): StylePackManifest {
-  const { footer } = tokens.leaderboard;
+  const { footer, row } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
     formatVersion: TOTAL_SCORE_FORMAT_VERSION,
+    follow: FOLLOW_DECLARATION,
     description: 'Rows of text with the rank, the name, the pp and the accuracy, on nothing.',
     ...boxAndPlace('leaderboard'),
     params: boardParams(false),
     vars: boardVars(tokens),
     root: boardRoot([
-      boardRows([content(tokens, shape)]),
+      ...boardRows([content(tokens, shape)], {
+        left: row.left,
+        height: row.height,
+        x: shape.nameX,
+        colour: inkMuted(tokens),
+      }),
       setText(tokens, {
         id: 'footer',
         visible: 'var(--footer) and leaderboard.order != null',
         text: 'sorted by {leaderboard.order}',
         x: shape.footerX,
-        y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
+        y: `var(--listRows) * var(--rowHeight) + ${footer / 2}`,
         size: shape.footerSize,
         weight: 400,
         colour: inkMuted(tokens),

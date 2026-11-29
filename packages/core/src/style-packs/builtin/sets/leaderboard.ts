@@ -10,6 +10,7 @@ import {
   boardRows,
   boardVars,
 } from './leaderboard-board.ts';
+import { FOLLOW_DECLARATION } from './leaderboard-follow.ts';
 import { leaderboardLines } from './leaderboard-lines.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
@@ -124,6 +125,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: rank.size,
         weight: 800,
         colour: shape.kind === 'plain' ? 'theme.muted' : text,
+        maxWidth: rank.maxWidth,
       }),
       pictureNodes(tokens, shape),
       cell(tokens, shape, {
@@ -235,12 +237,13 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
  * when a rank changes, and the footer says how the board is sorted.
  */
 export function leaderboardSet(tokens: SetTokens): StylePackManifest {
-  const { footer, shape } = tokens.leaderboard;
+  const { footer, row, shape } = tokens.leaderboard;
   if (shape.kind === 'lines') return leaderboardLines(tokens, shape);
   if (shape.kind === 'slabs') return leaderboardSlabs(tokens, shape);
   const { nameX, rank, grade, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
     formatVersion: TOTAL_SCORE_FORMAT_VERSION,
+    follow: FOLLOW_DECLARATION,
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
     params: boardParams(true),
@@ -253,22 +256,31 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
       gradeY: `var(--avatars) ? ${grade.withAvatar.y} : ${grade.without.y}`,
     },
     root: boardRoot([
-      boardRows([
-        ...(shape.kind === 'plain'
-          ? [
-              {
-                type: 'rect',
-                id: 'mark',
-                visible: 'item.live',
-                y: `(var(--rowHeight) - ${shape.markHeight} * var(--shrink)) / 2`,
-                width: shape.mark,
-                height: `${shape.markHeight} * var(--shrink)`,
-                fill: 'theme.accent',
-              } satisfies StyleNode,
-            ]
-          : []),
-        content(tokens, shape),
-      ]),
+      ...boardRows(
+        [
+          ...(shape.kind === 'plain'
+            ? [
+                {
+                  type: 'rect',
+                  id: 'mark',
+                  visible: 'item.live',
+                  y: `(var(--rowHeight) - ${shape.markHeight} * var(--shrink)) / 2`,
+                  width: shape.mark,
+                  height: `${shape.markHeight} * var(--shrink)`,
+                  fill: 'theme.accent',
+                } satisfies StyleNode,
+              ]
+            : []),
+          content(tokens, shape),
+        ],
+        {
+          left: row.left,
+          height: row.height,
+          // The break stands in the column of the pictures: where the pictures are not shown, at the names.
+          x: `var(--avatars) ? ${shape.avatar.x + shape.avatar.side / 2} : ${nameX.without}`,
+          colour: 'theme.muted',
+        },
+      ),
       ...(shape.kind === 'plain'
         ? []
         : [
@@ -276,7 +288,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
               type: 'rect',
               id: 'footer-block',
               visible: 'var(--footer) and leaderboard.order != null',
-              y: 'length(var(--shown)) * var(--rowHeight)',
+              y: 'var(--listRows) * var(--rowHeight)',
               width: 'box.width',
               height: footer,
               fill: 'theme.surface',
@@ -287,7 +299,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
         visible: 'var(--footer) and leaderboard.order != null',
         text: 'Sorted by {leaderboard.order}',
         x: 'box.width / 2',
-        y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
+        y: `var(--listRows) * var(--rowHeight) + ${footer / 2}`,
         align: 'center',
         size: 14,
         italic: footerItalic,

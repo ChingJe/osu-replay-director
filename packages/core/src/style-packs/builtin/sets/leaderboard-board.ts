@@ -1,5 +1,6 @@
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, rowsParam } from '../leaderboard-shared.ts';
+import { FIXED_TOP, FOLLOWING, FOLLOW_PARAMS, followWindow } from './leaderboard-follow.ts';
 import { PP_GLIDE } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -13,11 +14,15 @@ export const TOTAL_SCORE =
 /** The format version of the packs that read `item.score.total`. */
 export const TOTAL_SCORE_FORMAT_VERSION = 2;
 
-/** The options of a set's leaderboard: the rows, the order, the pictures when it has any, the footer. */
+/**
+ * The options of a set's leaderboard: the rows, the order, how the list follows the play (the
+ * list, the player's position, the scroll time), the pictures when it has any, the footer.
+ */
 export function boardParams(pictures: boolean): StyleParam[] {
   return [
     rowsParam(8, 12),
     ORDER_PARAM,
+    ...FOLLOW_PARAMS,
     ...(pictures
       ? [
           {
@@ -33,13 +38,15 @@ export function boardParams(pictures: boolean): StyleParam[] {
 }
 
 /**
- * The variables every set's leaderboard has: the rows shown, the pp as it glides, and how a row
- * is shrunk (about its top left corner) when the rows would not fit the box.
+ * The variables every set's leaderboard has: the rows shown, how many rows high the list is (the
+ * window's, or the fixed rows'), the pp as it glides, and how a row is shrunk (about its top left
+ * corner) when the rows would not fit the box.
  */
 export function boardVars(tokens: SetTokens): Record<string, string> {
   const { row, footer } = tokens.leaderboard;
   return {
     shown: BOARD_VARS.shown,
+    listRows: `${FOLLOWING} ? follow.height : length(var(--shown))`,
     glide: PP_GLIDE,
     footerHeight: `var(--footer) ? ${footer} : 0`,
     // A row is as high as it is at full size, or less when the rows would not fit the box.
@@ -50,24 +57,35 @@ export function boardVars(tokens: SetTokens): Record<string, string> {
   };
 }
 
-/** The rows: one group for each, which glides to its place when a rank changes. */
-export function boardRows(rowChildren: readonly StyleNode[]): StyleNode {
-  return {
-    type: 'repeat',
-    id: 'rows',
-    each: 'var(--shown)',
-    max: 12,
-    key: "item.live ? 'live' : item.name",
-    move: { duration: '300ms', easing: 'out-cubic' },
-    item: {
-      type: 'group',
-      id: 'row',
-      y: 'slot * var(--rowHeight)',
-      width: 'box.width',
-      height: 'var(--rowHeight)',
-      children: [...rowChildren],
+/**
+ * The rows: the first rows of the list (the `List` option's fixed top), one group for each that
+ * glides to its place when a rank changes, and the window onto the whole list that follows the
+ * play. `rowChildren` is what a row holds; `dots` places the dots of the break in the window.
+ */
+export function boardRows(
+  rowChildren: readonly StyleNode[],
+  dots: Parameters<typeof followWindow>[1],
+): StyleNode[] {
+  return [
+    {
+      type: 'repeat',
+      id: 'rows',
+      visible: FIXED_TOP,
+      each: 'var(--shown)',
+      max: 12,
+      key: "item.live ? 'live' : item.name",
+      move: { duration: '300ms', easing: 'out-cubic' },
+      item: {
+        type: 'group',
+        id: 'row',
+        y: 'slot * var(--rowHeight)',
+        width: 'box.width',
+        height: 'var(--rowHeight)',
+        children: [...rowChildren],
+      },
     },
-  };
+    followWindow(rowChildren, dots),
+  ];
 }
 
 /**

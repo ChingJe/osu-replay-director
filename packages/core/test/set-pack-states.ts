@@ -11,6 +11,7 @@ import { SETS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import { PlaceTimeline } from '../src/style-packs/run/follow-places.ts';
 import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item, Value } from '../src/style-packs/run/values.ts';
@@ -59,6 +60,44 @@ function board(count = 8): Item[] {
     'accuracy.text': (99 - index * 0.4).toFixed(2),
     live: index === 3,
   }));
+}
+
+/**
+ * A leaderboard that follows the play: `count` made-up website scores and the play's row after
+ * `place` of them, as `leaderboard.rows` lists them (a place that is not known has no rank, and
+ * the scores below it keep the ranks the website gave).
+ */
+export function longBoard(count: number, place: number, known = true): Item[] {
+  const rows: Item[] = [];
+  for (let index = 0; index < count; index++) {
+    const rank = index >= place && known ? index + 2 : index + 1;
+    rows.push({
+      rank,
+      'rank.text': String(rank),
+      name: `Rival ${index + 1}`,
+      avatar: null,
+      pp: 702 - index * 3,
+      score: 9_124_770 - index * 60_000,
+      'score.total': 9_124_770 - index * 60_000,
+      accuracy: 0.99 - index * 0.0004,
+      'combo.max': 1548 - index * 7,
+      'count.miss': index % 3 === 0 ? 1 : 0,
+      mods: ['HD', 'HDHR', 'HD', 'HDDT', 'DT', '', 'HR', 'HDDTHR'][index % 8]!,
+      grade: index < 30 ? 'S' : 'A',
+      'grade.colour': colour(index < 30 ? '#f1c94a' : '#6fdc8c'),
+      'accuracy.text': (99 - index * 0.04).toFixed(2),
+      live: false,
+    });
+  }
+  const livePlace = known ? place + 1 : null;
+  rows.splice(place, 0, {
+    ...rows[0]!,
+    rank: livePlace,
+    'rank.text': livePlace === null ? '—' : String(livePlace),
+    name: 'Player',
+    live: true,
+  });
+  return rows;
 }
 
 /** The strain graph: sixty sections rising and falling. */
@@ -175,6 +214,13 @@ export interface PackState {
   readonly params?: Record<string, Value>;
   /** The history of numbers that glide (`transition()`), by name. */
   readonly tracks?: Record<string, ValueTrack>;
+  /**
+   * When the play's row takes a place on the leaderboard (beatmap ms, how many scores are above it,
+   * whether the place is known; the first is at minus infinity), for a leaderboard that follows.
+   */
+  readonly places?:
+    | readonly (readonly [time: number, place: number, known?: boolean])[]
+    | (() => PlaceTimeline | null);
 }
 
 const NOTHING = null;
@@ -232,6 +278,53 @@ export const PACK_STATES: readonly PackState[] = [
     values: { 'leaderboard.rows': board(12) },
     params: { rows: 12 },
   },
+  // A leaderboard that follows the play: at the top of the list, scrolled, in the middle of a swap
+  // (the play's row passes a score 150 ms into 300), below the last score the website gave, with
+  // a three-digit rank, and over a list shorter than the rows.
+  {
+    name: 'follow-top',
+    only: ['leaderboard'],
+    values: { 'leaderboard.rows': longBoard(40, 3) },
+    params: { listMode: 'follow' },
+  },
+  {
+    name: 'follow-scrolled',
+    only: ['leaderboard'],
+    values: { 'leaderboard.rows': longBoard(40, 25) },
+    params: { listMode: 'follow' },
+    places: [[Number.NEGATIVE_INFINITY, 25]],
+  },
+  {
+    name: 'follow-swap',
+    only: ['leaderboard'],
+    values: { 'leaderboard.rows': longBoard(40, 25) },
+    params: { listMode: 'follow' },
+    places: [
+      [Number.NEGATIVE_INFINITY, 26],
+      [TIME - 150, 25],
+    ],
+  },
+  {
+    name: 'follow-unknown',
+    only: ['leaderboard'],
+    values: { 'leaderboard.rows': longBoard(100, 100, false) },
+    params: { listMode: 'follow' },
+    places: [[Number.NEGATIVE_INFINITY, 100, false]],
+  },
+  {
+    name: 'follow-last',
+    only: ['leaderboard'],
+    values: { 'leaderboard.rows': longBoard(100, 100) },
+    params: { listMode: 'follow', rows: 12 },
+    places: [[Number.NEGATIVE_INFINITY, 100]],
+  },
+  {
+    name: 'follow-short',
+    only: ['leaderboard'],
+    values: { 'leaderboard.rows': longBoard(3, 3) },
+    params: { listMode: 'follow' },
+    places: [[Number.NEGATIVE_INFINITY, 3]],
+  },
 ];
 
 /** What a pack's parameters are, from their defaults and the state's settings. */
@@ -250,9 +343,21 @@ function paramsOf(
   for (const param of manifest.params ?? []) {
     if (param.kind === 'colour')
       params[param.key] = colourOfHex(roles[param.default] ?? param.default);
+    // The states draw the first rows of a leaderboard unless one asks to follow the play.
+    else if (param.key === 'listMode') params[param.key] = 'top';
     else params[param.key] = param.default as Value;
   }
   return { ...params, ...state.params };
+}
+
+/** The places of the play's row `state` gives a leaderboard that follows (none: a still picture). */
+function placesOf(state: PackState): (() => PlaceTimeline | null) | null {
+  if (state.places === undefined) return null;
+  if (typeof state.places === 'function') return state.places;
+  const timeline = new PlaceTimeline(
+    state.places.map(([time, place, known = true]) => ({ time, place, known })),
+  );
+  return () => timeline;
 }
 
 /**
@@ -284,6 +389,9 @@ export function frameIn(
       new Map(Object.entries(events)),
       new Map(Object.entries(state.tracks ?? {})),
       null,
+      new Map(),
+      new Map(),
+      placesOf(state),
     ),
   });
 }

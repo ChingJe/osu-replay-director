@@ -73,6 +73,9 @@ describe('the Arc packs', () => {
     expect(defaults('leaderboard')).toEqual({
       rows: 8,
       order: 'score',
+      listMode: 'follow',
+      anchor: 'bottom',
+      scrollTime: 300,
       avatars: true,
       footer: true,
     });

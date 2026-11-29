@@ -780,3 +780,875 @@ group#board 0,0 348x400
           text#mods-text 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
   rect#footer-block 0,376 348x24 fill #0b0b0c
   text#footer 174,388 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## follow-top
+group#board 0,0 348x400
+  group#window 0,0 348x368 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "1" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a7a62
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 1" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,46 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "2" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #76608a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 2" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,541x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "699pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.96%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,92 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "3" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 3" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "9.0M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,534x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "696pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.92%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,184 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "5" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a845a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 4" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.9M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,527x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "693pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.88%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,230 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "6" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #4f6a8a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 5" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.9M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,520x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "690pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.84%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,276 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "7" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a7a62
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 6" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.8M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,513x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "687pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.80%" numbers 14 w600 right/middle #8d8d93
+      group#row-follow 0,322 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "8" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 7" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.8M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,506x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "684pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.76%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,138 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #ffd200
+          rect#body-block-follow 30,2 318x42 fill #f4f4f0
+          text#rank-follow 15,23 0x0 "4" numbers 18 w800 center/middle #000000
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
+          text#combo-follow 196,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+          text#accuracy-follow 296,33 0x0 "99.00%" numbers 14 w600 right/middle #555555
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+  rect#footer-block 0,368 348x24 fill #0b0b0c
+  text#footer 174,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## follow-scrolled
+group#board 0,0 348x400
+  group#window 0,0 348x368 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 348x46 opacity 0.45
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "19" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 19" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,422x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "648pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.28%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,46 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "20" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 20" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,415x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "645pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.24%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,92 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "21" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a6a4f
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 21" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,408x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "642pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,138 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "22" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #4f6a8a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 22" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,401x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "639pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.16%" numbers 14 w600 right/middle #8d8d93
+      group#row-follow 0,184 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "23" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #76608a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 23" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.8M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,394x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "636pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.12%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,230 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "24" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 24" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,387x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "633pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.08%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,276 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "25" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a845a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 25" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,380x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "630pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.04%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,322 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #ffd200
+          rect#body-block-follow 30,2 318x42 fill #f4f4f0
+          text#rank-follow 15,23 0x0 "26" numbers 18 w800 center/middle #000000
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
+          text#combo-follow 196,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+          text#accuracy-follow 296,33 0x0 "99.00%" numbers 14 w600 right/middle #555555
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+  rect#footer-block 0,368 348x24 fill #0b0b0c
+  text#footer 174,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## follow-swap
+group#board 0,0 348x400
+  group#window 0,0 348x368 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,-23 348x46 opacity 0.22
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "19" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 19" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,422x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "648pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.28%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,23 348x46 opacity 0.73
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "20" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 20" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,415x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "645pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.24%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,69 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "21" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a6a4f
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 21" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,408x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "642pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,115 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "22" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #4f6a8a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 22" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,401x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "639pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.16%" numbers 14 w600 right/middle #8d8d93
+      group#row-follow 0,161 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "23" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #76608a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 23" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.8M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,394x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "636pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.12%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,207 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "24" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 24" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,387x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "633pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.08%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,253 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "25" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a845a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 25" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,380x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "630pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.04%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,322 348x46 opacity 0
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "27" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a6a4f
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 26" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "7.6M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,373x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "627pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.00%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,322 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #ffd200
+          rect#body-block-follow 30,2 318x42 fill #f4f4f0
+          text#rank-follow 15,23 0x0 "27" numbers 18 w800 center/middle #000000
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
+          text#combo-follow 196,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+          text#accuracy-follow 296,33 0x0 "99.00%" numbers 14 w600 right/middle #555555
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+  rect#footer-block 0,368 348x24 fill #0b0b0c
+  text#footer 174,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## follow-unknown
+group#board 0,0 348x400
+  group#window 0,0 348x368 clip
+    group#break 0,276 348x46 opacity 0.75
+      ellipse#break-dot-0 51.2,13.2 3.6x3.6 fill #8d8d93
+      ellipse#break-dot-1 51.2,21.2 3.6x3.6 fill #8d8d93
+      ellipse#break-dot-2 51.2,29.2 3.6x3.6 fill #8d8d93
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 348x46 opacity 0.45
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "95" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #4f6a8a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 95" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.5M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "890x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "420pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "95.24%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,46 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "96" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a845a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 96" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "883x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "417pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "95.20%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,92 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "97" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 97" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "876x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "414pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "95.16%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,138 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "98" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a845a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 98" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.3M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "869x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "411pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "95.12%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,184 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "99" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 99" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "862x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "408pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "95.08%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,230 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "100" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a7a62
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 100" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "855x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "405pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "95.04%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,322 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #ffd200
+          rect#body-block-follow 30,2 318x42 fill #f4f4f0
+          text#rank-follow 15,23 0x0 "—" numbers 18 w800 center/middle #000000
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
+          text#combo-follow 196,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+          text#accuracy-follow 296,33 0x0 "99.00%" numbers 14 w600 right/middle #555555
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+  rect#footer-block 0,368 348x24 fill #0b0b0c
+  text#footer 174,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## follow-last
+group#board 0,0 348x400
+  group#window 0,0 348x376 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 348x31.33 opacity 0.45
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "90" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 90" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.8M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "925x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 458.89,14 0x0 "435pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.44%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,31.33 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "91" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a7a62
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 91" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.7M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "918x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 376.89,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 458.89,14 0x0 "432pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.40%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,62.67 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "92" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a6a4f
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 92" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.7M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "911x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 458.89,14 0x0 "429pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.36%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,94 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "93" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 93" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.6M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "904x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 458.89,14 0x0 "426pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.32%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,125.33 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "94" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #76608a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 94" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.5M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "897x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 376.89,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 458.89,14 0x0 "423pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.28%" numbers 14 w600 right/middle #8d8d93
+      group#row-follow 0,156.67 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "95" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #4f6a8a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 95" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.5M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "890x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 458.89,14 0x0 "420pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.24%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,188 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "96" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a845a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 96" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "883x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 458.89,14 0x0 "417pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.20%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,219.33 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "97" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 97" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "876x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 376.89,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 458.89,14 0x0 "414pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.16%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,250.67 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "98" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a845a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 98" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.3M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "869x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 458.89,14 0x0 "411pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.12%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,282 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "99" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #8a5a68
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 99" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "862x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 458.89,14 0x0 "408pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.08%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,313.33 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 480.89x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "100" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a7a62
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+          text#name-follow 78,14 0x0 "RIVAL 100" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 358.89,33 0x0 "855x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 376.89,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 458.89,14 0x0 "405pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 458.89,33 0x0 "95.04%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,344.67 348x31.33
+        group#content-follow 0,0 510.89x46 scale 0.68,0.68 origin 0,0
+          rect#rank-block-follow 0,2 30x42 fill #ffd200
+          rect#body-block-follow 30,2 480.89x42 fill #f4f4f0
+          text#rank-follow 15,23 0x0 "101" numbers 18 w800 center/middle #000000
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
+          text#combo-follow 358.89,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
+          text#misses-follow 376.89,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 458.89,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+          text#accuracy-follow 458.89,33 0x0 "99.00%" numbers 14 w600 right/middle #555555
+          group#mods-follow 464.89,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+  rect#footer-block 0,376 348x24 fill #0b0b0c
+  text#footer 174,388 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## follow-short
+group#board 0,0 348x400
+  group#window 0,0 348x184 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "1" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a7a62
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 1" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,46 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "2" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #76608a
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 2" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,541x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "699pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.96%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,92 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #26262a
+          rect#body-block-follow 30,2 318x42 fill #0b0b0c
+          text#rank-follow 15,23 0x0 "3" numbers 18 w800 center/middle #f4f4f0
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "RIVAL 3" numbers 17 w700 left/middle #f4f4f0
+          text#score-follow 78,33 0x0 "9.0M" numbers 14 w600 left/middle #8d8d93
+          text#combo-follow 196,33 0x0 "1,534x" numbers 14 w600 right/middle #8d8d93
+          text#pp-follow 296,14 0x0 "696pp" numbers 18 w800 right/middle #f4f4f0
+          text#accuracy-follow 296,33 0x0 "98.92%" numbers 14 w600 right/middle #8d8d93
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row-follow 0,138 348x46
+        group#content-follow 0,0 348x46
+          rect#rank-block-follow 0,2 30x42 fill #ffd200
+          rect#body-block-follow 30,2 318x42 fill #f4f4f0
+          text#rank-follow 15,23 0x0 "4" numbers 18 w800 center/middle #000000
+          group#picture-follow 36,6 34x34
+            rect#stand-in-follow 0,0 34x34 fill #5a8580
+            text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+          text#grade-follow 66,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+          text#name-follow 78,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+          text#score-follow 78,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
+          text#combo-follow 196,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
+          text#misses-follow 214,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+          text#pp-follow 296,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+          text#accuracy-follow 296,33 0x0 "99.00%" numbers 14 w600 right/middle #555555
+          group#mods-follow 302,13 36x20
+            rect#mods-plate-follow 0,0 36x20 fill #26262a
+            text#mods-text-follow 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+  rect#footer-block 0,184 348x24 fill #0b0b0c
+  text#footer 174,196 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93

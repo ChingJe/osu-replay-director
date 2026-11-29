@@ -9,6 +9,7 @@ import {
   boardRows,
   boardVars,
 } from './leaderboard-board.ts';
+import { FOLLOW_DECLARATION } from './leaderboard-follow.ts';
 import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { LeaderboardSlabs, SetTokens } from './token-types.ts';
 
@@ -93,6 +94,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
             size: rank.size,
             weight: 900,
             colour: 'theme.text',
+            maxWidth: rank.maxWidth,
           }),
         ],
       },
@@ -206,22 +208,28 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
  * a rank changes, and the footer says how the board is sorted.
  */
 export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): StylePackManifest {
-  const { footer } = tokens.leaderboard;
+  const { footer, row } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
     formatVersion: TOTAL_SCORE_FORMAT_VERSION,
+    follow: FOLLOW_DECLARATION,
     description:
       'Rows on dark plates with the rank in a ring, the name, the pp, the accuracy and the mods.',
     ...boxAndPlace('leaderboard'),
     params: boardParams(false),
     vars: boardVars(tokens),
     root: boardRoot([
-      boardRows([content(tokens, shape)]),
+      ...boardRows([content(tokens, shape)], {
+        left: row.left,
+        height: row.height,
+        x: shape.rank.x,
+        colour: 'theme.muted',
+      }),
       setText(tokens, {
         id: 'footer',
         visible: 'var(--footer) and leaderboard.order != null',
         text: 'Sorted by {leaderboard.order}',
         x: 'box.width / 2',
-        y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
+        y: `var(--listRows) * var(--rowHeight) + ${footer / 2}`,
         align: 'center',
         size: shape.footer.size,
         weight: 900,
