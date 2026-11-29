@@ -103,7 +103,11 @@ function itemActions(item: ExportQueueItem, queuedIndex: number, queuedCount: nu
 }
 
 /** The row of one export in the panel, with the actions its state allows. */
-function queueItemRow(item: ExportQueueItem, queuedIndex: number, queuedCount: number): HTMLElement {
+function queueItemRow(
+  item: ExportQueueItem,
+  queuedIndex: number,
+  queuedCount: number,
+): HTMLElement {
   const actions = itemActions(item, queuedIndex, queuedCount);
   const bar = el('div', { class: 'queue-item__bar' }, [el('span')]);
   (bar.firstElementChild as HTMLElement).style.width = `${progressShare(item.progress) * 100}%`;

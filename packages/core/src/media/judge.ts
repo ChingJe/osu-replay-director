@@ -428,7 +428,8 @@ function linksByDefault(mode: LinkMode, bytes: number): boolean {
 /** Why the file cannot be used at all, or null when it can be. */
 function refusalOf(facts: MediaFacts): string | null {
   if (facts.problem !== null) return facts.problem;
-  if (facts.kind === 'unknown') return 'This is not a video, sound or picture file that can be read.';
+  if (facts.kind === 'unknown')
+    return 'This is not a video, sound or picture file that can be read.';
   if (facts.video?.encrypted) return 'The video is encrypted.';
   if (facts.video !== null && (facts.video.width < 1 || facts.video.height < 1)) {
     return 'The video has no pixels.';

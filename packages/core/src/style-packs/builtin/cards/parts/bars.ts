@@ -79,7 +79,15 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
 }
 
 /** A label, then a rounded track with a coloured fill and a white tick for the base value. */
-function fillBar({ context, spec, style, progress, share, differs, height }: BarParts): StyleNode[] {
+function fillBar({
+  context,
+  spec,
+  style,
+  progress,
+  share,
+  differs,
+  height,
+}: BarParts): StyleNode[] {
   const { tokens, motions } = context;
   const track = spec.width - style.labelWidth;
   const fillWidth = `${num(track)} * ${share(spec.value)} * ${progress}`;
@@ -157,7 +165,15 @@ function fillBar({ context, spec, style, progress, share, differs, height }: Bar
 }
 
 /** A label block, a black track with a white fill, and the figure on an accent block. */
-function blockBar({ context, spec, style, progress, share, differs, height }: BarParts): StyleNode[] {
+function blockBar({
+  context,
+  spec,
+  style,
+  progress,
+  share,
+  differs,
+  height,
+}: BarParts): StyleNode[] {
   const { motions } = context;
   const figure = 96;
   const track = spec.width - style.labelWidth - figure;

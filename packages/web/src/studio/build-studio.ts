@@ -224,7 +224,11 @@ function wireStudio(
 }
 
 /** Reads the library's files, and again whenever they may have changed outside the studio. */
-function watchLibraryFiles(config: StudioConfig, hooks: StudioHooks, lifetime: AbortController): void {
+function watchLibraryFiles(
+  config: StudioConfig,
+  hooks: StudioHooks,
+  lifetime: AbortController,
+): void {
   // The names of the pictures, once the library's files are read; a picture loaded or an
   // animation's frame decoded shows on the next frame, even while paused.
   void hooks.refreshFiles();
