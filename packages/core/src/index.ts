@@ -206,6 +206,8 @@ export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
+export { DEFAULT_LEADERBOARD_ORDER, leaderboardOrderOf } from './widgets/leaderboard-order.ts';
+export { resolveStoredOptions } from './edit/stored-options.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export { isLeaderboardFilterKey } from './style-packs/leaderboard-filter-options.ts';
 export * from './scenes/scene-data.ts';

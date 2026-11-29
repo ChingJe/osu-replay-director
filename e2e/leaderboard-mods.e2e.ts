@@ -247,18 +247,20 @@ describe('the leaderboard mods filter', () => {
   it('draws the global leaderboard before any filter is chosen', async () => {
     expect(await drawnPlayers(GLOBAL_PLAYERS)).toEqual(GLOBAL_PLAYERS);
     expect((await board()).filter).toBe('');
+    // A new leaderboard ranks by pp.
+    expect((await board()).order).toBe('pp');
     // The global leaderboard is one request without mods: none of the filtered ones.
     expect(await leaderboardAsks(launched)).toEqual([]);
   });
 
-  it('shows Order and Mods in a Data section, global first', async () => {
+  it('shows Order (by PP at first) and Mods in a Data section, global first', async () => {
     await selectBoard();
     const inspector = page.locator(ROWS);
     expect(await inspector.locator('.studio-sec', { hasText: /^Data$/ }).count()).toBe(1);
     expect(await page.isVisible('[data-segmented="leaderboard-order"]')).toBe(true);
     expect(
       await page.getAttribute(
-        '[data-segmented="leaderboard-order"] [data-value="score"]',
+        '[data-segmented="leaderboard-order"] [data-value="pp"]',
         'aria-checked',
       ),
     ).toBe('true');

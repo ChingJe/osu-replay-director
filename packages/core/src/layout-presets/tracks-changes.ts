@@ -10,8 +10,8 @@
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { lookKey } from '../edit/clip-look.ts';
+import { resolveStoredOptions } from '../edit/stored-options.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
-import { resolveOptions } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
@@ -78,7 +78,7 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
 function completedLook(clip: LayoutPresetElementClip, registry: StyleRegistry): string {
   const style = registry.get(clip.styleId);
   if (style === undefined) return lookKey(clip);
-  return lookKey({ ...clip, options: resolveOptions(style.options, clip.options).values });
+  return lookKey({ ...clip, options: resolveStoredOptions(style, clip.options).values });
 }
 
 function sameClip(

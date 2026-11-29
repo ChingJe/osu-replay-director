@@ -6,6 +6,7 @@
  * also the Loop of the sound clips linked to it that play the same file.
  */
 
+import { leaderboardOrderOf } from '../../widgets/leaderboard-order.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
 import { isLeaderboardFilterKey } from '../../style-packs/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
@@ -56,7 +57,8 @@ function freshOptions(
   const options: Record<string, OptionValue> = defaultOptions(style.options);
   if (clip.kind === 'element' && clip.type === 'leaderboard') {
     for (const spec of style.options) {
-      const kept = clip.options[spec.key];
+      // A leaderboard stored without an order ranks by score: that is the order that stays.
+      const kept = spec.key === 'order' ? leaderboardOrderOf(clip.options) : clip.options[spec.key];
       if ((spec.key === 'order' || isLeaderboardFilterKey(spec.key)) && kept !== undefined) {
         options[spec.key] = kept;
       }

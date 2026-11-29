@@ -142,7 +142,8 @@ export function sampleJobWithScenePack(
 /**
  * The sample job with its leaderboard in the style `styleId` of a set, every option as that style
  * had it when the job was written by v0.1.0: the options it has now but the three that make a
- * list follow the play. Such a job is queued, kept or run by later versions.
+ * list follow the play, and the order the leaderboards ranked by then (by score, which is not the
+ * default now). Such a job is queued, kept or run by later versions.
  */
 export function sampleJobWithEarlierBoard(styleId: string): ExportJob {
   const job = sampleExportJob();
@@ -156,7 +157,7 @@ export function sampleJobWithEarlierBoard(styleId: string): ExportJob {
       clip.options = Object.fromEntries(
         style.options
           .filter((spec) => !later.includes(spec.key))
-          .map((spec) => [spec.key, spec.default]),
+          .map((spec) => [spec.key, spec.key === 'order' ? 'score' : spec.default]),
       ) as typeof clip.options;
     }
   }
