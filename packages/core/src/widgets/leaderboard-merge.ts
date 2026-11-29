@@ -21,7 +21,7 @@ export interface MergedLeaderboard {
   scores: OsuScore[];
   /**
    * The order the scores are ranked in: `order`, or `pp` when a score by total score was asked
-   * for and some score has no total.
+   * for and some score has no total, or `score` when pp was asked for and no score has any.
    */
   order: LeaderboardOrder;
   /**
@@ -32,16 +32,22 @@ export interface MergedLeaderboard {
 }
 
 /**
- * Ranking by score needs every score's total: without them the scores are ranked by pp
- * instead.
+ * The order `scores` can be ranked in when `order` is asked for. Ranking by score needs every
+ * score's total: without them the scores are ranked by pp. Ranking by pp needs the scores to have
+ * any (the website gives none for a map that is not ranked or approved: loved and qualified
+ * maps): when none has, and every score has its total, they are ranked by score. Without scores
+ * there is nothing to decide by and `order` stays.
  */
 export function rankingOrder(
   scores: readonly OsuScore[],
   order: LeaderboardOrder,
 ): LeaderboardOrder {
-  return order === 'score' && !scores.every((score) => Number.isFinite(score.totalScore))
-    ? 'pp'
-    : order;
+  if (scores.length === 0) return order;
+  const totals = scores.every((score) => Number.isFinite(score.totalScore));
+  if (order === 'score') return totals ? 'score' : 'pp';
+  return totals && scores.every((score) => score.pp === null || score.pp === undefined)
+    ? 'score'
+    : 'pp';
 }
 
 function keptByVariants(score: OsuScore, keep: VariantSwitches): boolean {
