@@ -6,12 +6,13 @@
  */
 
 import type { NameInfo, ValueInfo } from './catalogue.ts';
+import { FORMAT_VERSION_2 } from './types.ts';
 
 /** The list value the window of a follow is cut from. */
 export const FOLLOW_LIST = 'leaderboard.rows';
 
 /** The format version that added `follow`. */
-export const FOLLOW_SINCE = 2;
+export const FOLLOW_SINCE = FORMAT_VERSION_2;
 
 /** Where the play's row stands in the window while the list scrolls (`anchor` of `follow`). */
 export const FOLLOW_ANCHORS: readonly string[] = ['bottom', 'second', 'middle'];

@@ -10,11 +10,15 @@ import type { ImageType } from '../images/image-info.ts';
 
 export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
 /**
- * The newest version of the format this program reads; a newer file is refused. Version 2 adds
- * `item.score.total` to the rows of `leaderboard.rows` and `follow` (a leaderboard that follows
- * the play); a pack of version 1 reads and draws as it always did.
+ * The format version that added `item.score.total` to the rows of `leaderboard.rows` and
+ * `follow` (a leaderboard that follows the play). A pack of version 1 reads and draws as it
+ * always did. Features that need version 2 name it through this constant, so a later version
+ * does not move them.
  */
-export const STYLE_PACK_FORMAT_VERSION = 2;
+export const FORMAT_VERSION_2 = 2;
+
+/** The newest version of the format this program reads; a newer file is refused. */
+export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_2;
 
 export interface StyleParamBase {
   key: string;

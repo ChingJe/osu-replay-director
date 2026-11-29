@@ -13,6 +13,7 @@ import type { GameEvent } from '../../game/types.ts';
 import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
+import { lastIndexAtOrBefore } from '../../math.ts';
 import type { WidgetSources } from '../../widgets/widget-data.ts';
 import type { PackBeatmap } from './beatmap-facts.ts';
 import type { Easing } from './easing.ts';
@@ -57,18 +58,6 @@ export type ListHistorySource = () => ListHistory | null;
  */
 export type PlaceSource = (sources: Readonly<WidgetSources> | null) => PlaceTimeline | null;
 
-/** How many entries of `times` are at or before `time`. */
-function countUpTo(times: readonly number[], time: number): number {
-  let low = 0;
-  let high = times.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (times[middle]! <= time) low = middle + 1;
-    else high = middle;
-  }
-  return low;
-}
-
 /**
  * How far behind its track the number is at `time` when `transition()` smooths it: every change
  * of the track is spread over `windowMs` (beatmap ms) with `easing`, so the lag is the part of
@@ -84,7 +73,11 @@ export function transitionLag(
 ): number {
   if (!(windowMs > 0)) return 0;
   let lag = 0;
-  for (let i = countUpTo(track.times, time) - 1; i >= 0 && time - track.times[i]! < windowMs; i--) {
+  for (
+    let i = lastIndexAtOrBefore(track.times, time);
+    i >= 0 && time - track.times[i]! < windowMs;
+    i--
+  ) {
     const before = i === 0 ? track.initial : track.values[i - 1]!;
     lag += (track.values[i]! - before) * (1 - easing((time - track.times[i]!) / windowMs));
   }
@@ -199,8 +192,8 @@ export class PackPlayData {
   valueAt(name: string, time: number): number | null {
     const track = this.#track(name);
     if (track === null) return null;
-    const count = countUpTo(track.times, time);
-    return count === 0 ? track.initial : track.values[count - 1]!;
+    const last = lastIndexAtOrBefore(track.times, time);
+    return last < 0 ? track.initial : track.values[last]!;
   }
 
   /**
