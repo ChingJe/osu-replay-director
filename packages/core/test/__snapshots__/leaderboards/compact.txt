@@ -1,0 +1,322 @@
+## normal
+group#board 0,0 300x230
+  rect#plate-fill 0.5,0.5 299x217 fill #14171f@0.62
+  rect#plate-rule 0,0 300x218 fill none stroke 1 #ffffff@0.1
+  group#rows 0,0 0x0
+    group#row 0,4 300x30
+      text#rank 10,15 0x0 "1" body 11 w600 left/middle #a9b1c2
+      text#name 34,15 0x0 "Alder" numbers 18 w600 left/middle #ffffff tint #ced3de
+      group#value-column 0,0 290x0
+        text#value 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9
+    group#row 0,34 300x30
+      text#rank 10,15 0x0 "2" body 11 w600 left/middle #a9b1c2
+      text#name 34,15 0x0 "Birch" numbers 18 w600 left/middle #ffffff tint #ced3de
+      group#value-column 0,0 290x0
+        text#value 290,15 0x0 "8,514,770" numbers 18 w600 right/middle #f3f5f9
+    group#row 0,64 300x30
+      text#rank 10,15 0x0 "3" body 11 w600 left/middle #a9b1c2
+      text#name 34,15 0x0 "Cedar" numbers 18 w600 left/middle #ffffff tint #ced3de
+      group#value-column 0,0 290x0
+        text#value 290,15 0x0 "7,904,770" numbers 18 w600 right/middle #f3f5f9
+    group#row 0,94 300x30
+      rect#tint 0,0 300x30 fill #7cc4ff@0.14
+      rect#mark 0,0 3x30 fill #7cc4ff
+      text#rank 10,15 0x0 "4" body 11 w600 left/middle #a9b1c2
+      text#name 34,15 0x0 "Player" numbers 18 w600 left/middle #ffffff tint #f3f5f9
+      group#value-column 0,0 290x0
+        text#value 290,15 0x0 "7,294,770" numbers 18 w600 right/middle #f3f5f9
+    group#row 0,124 300x30
+      text#rank 10,15 0x0 "5" body 11 w600 left/middle #a9b1c2
+      text#name 34,15 0x0 "Elm" numbers 18 w600 left/middle #ffffff tint #ced3de
+      group#value-column 0,0 290x0
+        text#value 290,15 0x0 "6,684,770" numbers 18 w600 right/middle #f3f5f9
+    group#row 0,154 300x30
+      text#rank 10,15 0x0 "6" body 11 w600 left/middle #a9b1c2
+      text#name 34,15 0x0 "Fir" numbers 18 w600 left/middle #ffffff tint #ced3de
+      group#value-column 0,0 290x0
+        text#value 290,15 0x0 "6,074,770" numbers 18 w600 right/middle #f3f5f9
+    group#row 0,184 300x30
+      text#rank 10,15 0x0 "7" body 11 w600 left/middle #a9b1c2
+      text#name 34,15 0x0 "Gorse" numbers 18 w600 left/middle #ffffff tint #ced3de
+      group#value-column 0,0 290x0
+        text#value 290,15 0x0 "5,464,770" numbers 18 w600 right/middle #f3f5f9
+
+## no-api
+
+## follow-top
+group#board 0,0 300x230
+  rect#plate-fill 0.5,0.5 299x217 fill #14171f@0.62
+  rect#plate-rule 0,0 300x218 fill none stroke 1 #ffffff@0.1
+  group#window 0,4 300x210 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 300x30
+        text#rank-follow 10,15 0x0 "1" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 1" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,30 300x30
+        text#rank-follow 10,15 0x0 "2" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 2" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,064,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,60 300x30
+        text#rank-follow 10,15 0x0 "3" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 3" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,004,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,120 300x30
+        text#rank-follow 10,15 0x0 "5" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 4" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "8,944,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,150 300x30
+        text#rank-follow 10,15 0x0 "6" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 5" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "8,884,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,180 300x30
+        text#rank-follow 10,15 0x0 "7" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 6" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "8,824,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,90 300x30
+        rect#tint-follow 0,0 300x30 fill #7cc4ff@0.14
+        rect#mark-follow 0,0 3x30 fill #7cc4ff
+        text#rank-follow 10,15 0x0 "4" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Player" numbers 18 w600 left/middle #ffffff tint #f3f5f9
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9
+
+## follow-scrolled
+group#board 0,0 300x230
+  rect#plate-fill 0.5,0.5 299x217 fill #14171f@0.62
+  rect#plate-rule 0,0 300x218 fill none stroke 1 #ffffff@0.1
+  group#window 0,4 300x210 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 300x30 opacity 0.45
+        text#rank-follow 10,15 0x0 "20" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 20" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,984,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,30 300x30
+        text#rank-follow 10,15 0x0 "21" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 21" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,924,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,60 300x30
+        text#rank-follow 10,15 0x0 "22" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 22" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,864,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,90 300x30
+        text#rank-follow 10,15 0x0 "23" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 23" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,804,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,120 300x30
+        text#rank-follow 10,15 0x0 "24" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 24" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,744,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,150 300x30
+        text#rank-follow 10,15 0x0 "25" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 25" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,684,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,180 300x30
+        rect#tint-follow 0,0 300x30 fill #7cc4ff@0.14
+        rect#mark-follow 0,0 3x30 fill #7cc4ff
+        text#rank-follow 10,15 0x0 "26" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Player" numbers 18 w600 left/middle #ffffff tint #f3f5f9
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9
+
+## follow-swap
+group#board 0,0 300x230
+  rect#plate-fill 0.5,0.5 299x217 fill #14171f@0.62
+  rect#plate-rule 0,0 300x218 fill none stroke 1 #ffffff@0.1
+  group#window 0,4 300x210 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,-15 300x30 opacity 0.22
+        text#rank-follow 10,15 0x0 "20" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 20" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,984,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,15 300x30 opacity 0.73
+        text#rank-follow 10,15 0x0 "21" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 21" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,924,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,45 300x30
+        text#rank-follow 10,15 0x0 "22" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 22" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,864,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,75 300x30
+        text#rank-follow 10,15 0x0 "23" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 23" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,804,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,105 300x30
+        text#rank-follow 10,15 0x0 "24" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 24" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,744,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,135 300x30
+        text#rank-follow 10,15 0x0 "25" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 25" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,684,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,180 300x30 opacity 0
+        text#rank-follow 10,15 0x0 "27" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 26" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "7,624,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,180 300x30
+        rect#tint-follow 0,0 300x30 fill #7cc4ff@0.14
+        rect#mark-follow 0,0 3x30 fill #7cc4ff
+        text#rank-follow 10,15 0x0 "27" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Player" numbers 18 w600 left/middle #ffffff tint #f3f5f9
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9
+
+## follow-unknown
+group#board 0,0 300x230
+  rect#plate-fill 0.5,0.5 299x217 fill #14171f@0.62
+  rect#plate-rule 0,0 300x218 fill none stroke 1 #ffffff@0.1
+  group#window 0,4 300x210 clip
+    group#break 0,150 300x30 opacity 0.75
+      ellipse#break-dot-0 32.2,5.2 3.6x3.6 fill #a9b1c2
+      ellipse#break-dot-1 32.2,13.2 3.6x3.6 fill #a9b1c2
+      ellipse#break-dot-2 32.2,21.2 3.6x3.6 fill #a9b1c2
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 300x30 opacity 0.45
+        text#rank-follow 10,15 0x0 "96" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 96" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "3,424,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,30 300x30
+        text#rank-follow 10,15 0x0 "97" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 97" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "3,364,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,60 300x30
+        text#rank-follow 10,15 0x0 "98" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 98" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "3,304,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,90 300x30
+        text#rank-follow 10,15 0x0 "99" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 99" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "3,244,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,120 300x30
+        text#rank-follow 10,15 0x0 "100" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 100" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "3,184,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,180 300x30
+        rect#tint-follow 0,0 300x30 fill #7cc4ff@0.14
+        rect#mark-follow 0,0 3x30 fill #7cc4ff
+        text#rank-follow 10,15 0x0 "—" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Player" numbers 18 w600 left/middle #ffffff tint #f3f5f9
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9
+
+## follow-last
+group#board 0,0 300x230
+  rect#plate-fill 0.5,0.5 299x229 fill #14171f@0.62
+  rect#plate-rule 0,0 300x230 fill none stroke 1 #ffffff@0.1
+  group#window 0,4 300x222 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 300x18.5 opacity 0.45
+        text#rank-follow 10,9.25 0x0 "90" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 90" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,784,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,18.5 300x18.5
+        text#rank-follow 10,9.25 0x0 "91" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 91" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,724,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,37 300x18.5
+        text#rank-follow 10,9.25 0x0 "92" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 92" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,664,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,55.5 300x18.5
+        text#rank-follow 10,9.25 0x0 "93" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 93" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,604,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,74 300x18.5
+        text#rank-follow 10,9.25 0x0 "94" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 94" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,544,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,92.5 300x18.5
+        text#rank-follow 10,9.25 0x0 "95" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 95" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,484,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,111 300x18.5
+        text#rank-follow 10,9.25 0x0 "96" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 96" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,424,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,129.5 300x18.5
+        text#rank-follow 10,9.25 0x0 "97" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 97" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,364,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,148 300x18.5
+        text#rank-follow 10,9.25 0x0 "98" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 98" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,304,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,166.5 300x18.5
+        text#rank-follow 10,9.25 0x0 "99" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 99" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,244,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,185 300x18.5
+        text#rank-follow 10,9.25 0x0 "100" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Rival 100" numbers 11 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "3,184,770" numbers 11 w600 right/middle #f3f5f9
+      group#row-follow 0,203.5 300x18.5
+        rect#tint-follow 0,0 300x18.5 fill #7cc4ff@0.14
+        rect#mark-follow 0,0 3x18.5 fill #7cc4ff
+        text#rank-follow 10,9.25 0x0 "101" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,9.25 0x0 "Player" numbers 11 w600 left/middle #ffffff tint #f3f5f9
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,9.25 0x0 "9,124,770" numbers 11 w600 right/middle #f3f5f9
+
+## follow-short
+group#board 0,0 300x230
+  rect#plate-fill 0.5,0.5 299x127 fill #14171f@0.62
+  rect#plate-rule 0,0 300x128 fill none stroke 1 #ffffff@0.1
+  group#window 0,4 300x120 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 300x30
+        text#rank-follow 10,15 0x0 "1" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 1" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,30 300x30
+        text#rank-follow 10,15 0x0 "2" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 2" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,064,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,60 300x30
+        text#rank-follow 10,15 0x0 "3" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Rival 3" numbers 18 w600 left/middle #ffffff tint #ced3de
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,004,770" numbers 18 w600 right/middle #f3f5f9
+      group#row-follow 0,90 300x30
+        rect#tint-follow 0,0 300x30 fill #7cc4ff@0.14
+        rect#mark-follow 0,0 3x30 fill #7cc4ff
+        text#rank-follow 10,15 0x0 "4" body 11 w600 left/middle #a9b1c2
+        text#name-follow 34,15 0x0 "Player" numbers 18 w600 left/middle #ffffff tint #f3f5f9
+        group#value-column-follow 0,0 290x0
+          text#value-follow 290,15 0x0 "9,124,770" numbers 18 w600 right/middle #f3f5f9

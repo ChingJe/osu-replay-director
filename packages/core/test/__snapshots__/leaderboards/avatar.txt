@@ -1,0 +1,742 @@
+## normal
+group#board 0,0 340x440
+  rect#plate-fill 0.5,0.5 339x429 fill #14171f@0.62
+  rect#plate-rule 0,0 340x430 fill none stroke 1 #ffffff@0.1
+  group#rows 0,0 0x0
+    group#row 4,4 332x56
+      text#rank 8,28 0x0 "01" body 12 w600 left/middle #a9b1c2
+      group#picture 38,6 44x44
+        rect#stand-in 0,0 44x44 fill #76608a
+        text#initial 22,22 0x0 "A" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+      group#name-line 92,0 332x0
+        text#name 0,20 0x0 "Alder" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+        text#grade 55.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+      text#stats 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 324x0
+        text#value 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+      text#accuracy 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+    group#row 4,60 332x56
+      text#rank 8,28 0x0 "02" body 12 w600 left/middle #a9b1c2
+      group#picture 38,6 44x44
+        rect#stand-in 0,0 44x44 fill #4f6a8a
+        text#initial 22,22 0x0 "B" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+      group#name-line 92,0 332x0
+        text#name 0,20 0x0 "Birch" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+        text#grade 55.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+      text#stats 92,40 0x0 "1,511x · HDHR" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 324x0
+        text#value 324,20 0x0 "8,514,770" numbers 20 w600 right/middle #f3f5f9
+      text#accuracy 324,40 0x0 "98.60%" body 12 w600 right/middle #a9b1c2
+    group#row 4,116 332x56
+      text#rank 8,28 0x0 "03" body 12 w600 left/middle #a9b1c2
+      group#picture 38,6 44x44
+        rect#stand-in 0,0 44x44 fill #8a5a68
+        text#initial 22,22 0x0 "C" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+      group#name-line 92,0 332x0
+        text#name 0,20 0x0 "Cedar" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+        text#grade 55.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+      text#stats 92,40 0x0 "1,474x · HD" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 324x0
+        text#value 324,20 0x0 "7,904,770" numbers 20 w600 right/middle #f3f5f9
+      text#accuracy 324,40 0x0 "98.20%" body 12 w600 right/middle #a9b1c2
+    group#row 4,172 332x56
+      group#live 0,1 332x54
+        rect#lift 0,0 332x54 fill #262930
+        rect#corner-top-left-h 0,0 12x2 fill #7cc4ff
+        rect#corner-top-left-v 0,0 2x12 fill #7cc4ff
+        rect#corner-bottom-left-h 0,52 12x2 fill #7cc4ff
+        rect#corner-bottom-left-v 0,42 2x12 fill #7cc4ff
+        rect#corner-top-right-h 320,0 12x2 fill #7cc4ff
+        rect#corner-top-right-v 330,0 2x12 fill #7cc4ff
+        rect#corner-bottom-right-h 320,52 12x2 fill #7cc4ff
+        rect#corner-bottom-right-v 330,42 2x12 fill #7cc4ff
+      text#rank 8,28 0x0 "04" body 12 w600 left/middle #a9b1c2
+      group#picture 38,6 44x44
+        rect#stand-in 0,0 44x44 fill #5a8580
+        text#initial 22,22 0x0 "P" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+      group#name-line 92,0 332x0
+        text#name 0,20 0x0 "Player" numbers 19 w600 left/middle #ffffff tint #ffffff
+        text#grade 65,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+      text#stats 92,40 0x0 "1,437x · HDDT" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 324x0
+        text#value 324,20 0x0 "7,294,770" numbers 20 w600 right/middle #f3f5f9
+      text#accuracy 324,40 0x0 "97.80%" body 12 w600 right/middle #a9b1c2
+    group#row 4,228 332x56
+      text#rank 8,28 0x0 "05" body 12 w600 left/middle #a9b1c2
+      group#picture 38,6 44x44
+        rect#stand-in 0,0 44x44 fill #5a8580
+        text#initial 22,22 0x0 "E" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+      group#name-line 92,0 332x0
+        text#name 0,20 0x0 "Elm" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+        text#grade 36.5,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+      text#stats 92,40 0x0 "1,400x · DT" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 324x0
+        text#value 324,20 0x0 "6,684,770" numbers 20 w600 right/middle #f3f5f9
+      text#accuracy 324,40 0x0 "97.40%" body 12 w600 right/middle #a9b1c2
+    group#row 4,284 332x56
+      text#rank 8,28 0x0 "06" body 12 w600 left/middle #a9b1c2
+      group#picture 38,6 44x44
+        rect#stand-in 0,0 44x44 fill #8a845a
+        text#initial 22,22 0x0 "F" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+      group#name-line 92,0 332x0
+        text#name 0,20 0x0 "Fir" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+        text#grade 36.5,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+      text#stats 92,40 0x0 "1,363x" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 324x0
+        text#value 324,20 0x0 "6,074,770" numbers 20 w600 right/middle #f3f5f9
+      text#accuracy 324,40 0x0 "97.00%" body 12 w600 right/middle #a9b1c2
+    group#row 4,340 332x56
+      text#rank 8,28 0x0 "07" body 12 w600 left/middle #a9b1c2
+      group#picture 38,6 44x44
+        rect#stand-in 0,0 44x44 fill #8a6a4f
+        text#initial 22,22 0x0 "G" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+      group#name-line 92,0 332x0
+        text#name 0,20 0x0 "Gorse" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+        text#grade 55.5,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+      text#stats 92,40 0x0 "1,326x · HR" body 12 w600 left/middle #a9b1c2
+      group#value-column 0,0 324x0
+        text#value 324,20 0x0 "5,464,770" numbers 20 w600 right/middle #f3f5f9
+      text#accuracy 324,40 0x0 "96.60%" body 12 w600 right/middle #a9b1c2
+  text#footer 170,411 0x0 "Sorted by score" body 11 w600 center/middle #a9b1c2
+
+## no-api
+
+## follow-top
+group#board 0,0 340x440
+  rect#plate-fill 0.5,0.5 339x429 fill #14171f@0.62
+  rect#plate-rule 0,0 340x430 fill none stroke 1 #ffffff@0.1
+  group#window 4,4 332x392 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 332x56
+        text#rank-follow 8,28 0x0 "01" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a7a62
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 1" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,56 332x56
+        text#rank-follow 8,28 0x0 "02" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #76608a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 2" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,541x · HDHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,064,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.96%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,112 332x56
+        text#rank-follow 8,28 0x0 "03" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 3" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,534x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,004,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.92%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,224 332x56
+        text#rank-follow 8,28 0x0 "05" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a845a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 4" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,527x · HDDT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "8,944,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.88%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,280 332x56
+        text#rank-follow 8,28 0x0 "06" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #4f6a8a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 5" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,520x · DT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "8,884,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.84%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,336 332x56
+        text#rank-follow 8,28 0x0 "07" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a7a62
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 6" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,513x" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "8,824,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.80%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,168 332x56
+        group#live-follow 0,1 332x54
+          rect#lift-follow 0,0 332x54 fill #262930
+          rect#corner-top-left-h-follow 0,0 12x2 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 2x12 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,52 12x2 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,42 2x12 fill #7cc4ff
+          rect#corner-top-right-h-follow 320,0 12x2 fill #7cc4ff
+          rect#corner-top-right-v-follow 330,0 2x12 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 320,52 12x2 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 330,42 2x12 fill #7cc4ff
+        text#rank-follow 8,28 0x0 "04" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "P" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Player" numbers 19 w600 left/middle #ffffff tint #ffffff
+          text#grade-follow 65,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+  text#footer 170,411 0x0 "Sorted by score" body 11 w600 center/middle #a9b1c2
+
+## follow-scrolled
+group#board 0,0 340x440
+  rect#plate-fill 0.5,0.5 339x429 fill #14171f@0.62
+  rect#plate-rule 0,0 340x430 fill none stroke 1 #ffffff@0.1
+  group#window 4,4 332x392 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 332x56 opacity 0.45
+        text#rank-follow 8,28 0x0 "20" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 20" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,415x · HDDT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,984,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.24%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,56 332x56
+        text#rank-follow 8,28 0x0 "21" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a6a4f
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 21" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,408x · DT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,924,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.20%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,112 332x56
+        text#rank-follow 8,28 0x0 "22" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #4f6a8a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 22" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,401x" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,864,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.16%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,168 332x56
+        text#rank-follow 8,28 0x0 "23" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #76608a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 23" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,394x · HR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,804,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.12%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,224 332x56
+        text#rank-follow 8,28 0x0 "24" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a5a68
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 24" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,387x · HDDTHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,744,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.08%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,280 332x56
+        text#rank-follow 8,28 0x0 "25" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a845a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 25" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,380x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,684,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.04%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,336 332x56
+        group#live-follow 0,1 332x54
+          rect#lift-follow 0,0 332x54 fill #262930
+          rect#corner-top-left-h-follow 0,0 12x2 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 2x12 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,52 12x2 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,42 2x12 fill #7cc4ff
+          rect#corner-top-right-h-follow 320,0 12x2 fill #7cc4ff
+          rect#corner-top-right-v-follow 330,0 2x12 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 320,52 12x2 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 330,42 2x12 fill #7cc4ff
+        text#rank-follow 8,28 0x0 "26" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "P" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Player" numbers 19 w600 left/middle #ffffff tint #ffffff
+          text#grade-follow 65,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+  text#footer 170,411 0x0 "Sorted by score" body 11 w600 center/middle #a9b1c2
+
+## follow-swap
+group#board 0,0 340x440
+  rect#plate-fill 0.5,0.5 339x429 fill #14171f@0.62
+  rect#plate-rule 0,0 340x430 fill none stroke 1 #ffffff@0.1
+  group#window 4,4 332x392 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,-28 332x56 opacity 0.22
+        text#rank-follow 8,28 0x0 "20" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 20" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,415x · HDDT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,984,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.24%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,28 332x56 opacity 0.73
+        text#rank-follow 8,28 0x0 "21" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a6a4f
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 21" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,408x · DT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,924,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.20%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,84 332x56
+        text#rank-follow 8,28 0x0 "22" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #4f6a8a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 22" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,401x" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,864,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.16%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,140 332x56
+        text#rank-follow 8,28 0x0 "23" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #76608a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 23" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,394x · HR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,804,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.12%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,196 332x56
+        text#rank-follow 8,28 0x0 "24" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a5a68
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 24" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,387x · HDDTHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,744,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.08%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,252 332x56
+        text#rank-follow 8,28 0x0 "25" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a845a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 25" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,380x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,684,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.04%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,336 332x56 opacity 0
+        text#rank-follow 8,28 0x0 "27" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a6a4f
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 26" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,373x · HDHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "7,624,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.00%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,336 332x56
+        group#live-follow 0,1 332x54
+          rect#lift-follow 0,0 332x54 fill #262930
+          rect#corner-top-left-h-follow 0,0 12x2 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 2x12 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,52 12x2 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,42 2x12 fill #7cc4ff
+          rect#corner-top-right-h-follow 320,0 12x2 fill #7cc4ff
+          rect#corner-top-right-v-follow 330,0 2x12 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 320,52 12x2 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 330,42 2x12 fill #7cc4ff
+        text#rank-follow 8,28 0x0 "27" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "P" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Player" numbers 19 w600 left/middle #ffffff tint #ffffff
+          text#grade-follow 65,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+  text#footer 170,411 0x0 "Sorted by score" body 11 w600 center/middle #a9b1c2
+
+## follow-unknown
+group#board 0,0 340x440
+  rect#plate-fill 0.5,0.5 339x429 fill #14171f@0.62
+  rect#plate-rule 0,0 340x430 fill none stroke 1 #ffffff@0.1
+  group#window 4,4 332x392 clip
+    group#break 0,280 332x56 opacity 0.75
+      ellipse#break-dot-0 58.2,18.2 3.6x3.6 fill #a9b1c2
+      ellipse#break-dot-1 58.2,26.2 3.6x3.6 fill #a9b1c2
+      ellipse#break-dot-2 58.2,34.2 3.6x3.6 fill #a9b1c2
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 332x56 opacity 0.45
+        text#rank-follow 8,28 0x0 "96" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a845a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 96" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 92,40 0x0 "883x · HDDTHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "3,424,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "95.20%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,56 332x56
+        text#rank-follow 8,28 0x0 "97" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a5a68
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 97" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 92,40 0x0 "876x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "3,364,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "95.16%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,112 332x56
+        text#rank-follow 8,28 0x0 "98" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a845a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 98" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 92,40 0x0 "869x · HDHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "3,304,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "95.12%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,168 332x56
+        text#rank-follow 8,28 0x0 "99" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #8a5a68
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 99" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 92,40 0x0 "862x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "3,244,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "95.08%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,224 332x56
+        text#rank-follow 8,28 0x0 "100" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a7a62
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 100" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 93.5,21 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 92,40 0x0 "855x · HDDT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "3,184,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "95.04%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,336 332x56
+        group#live-follow 0,1 332x54
+          rect#lift-follow 0,0 332x54 fill #262930
+          rect#corner-top-left-h-follow 0,0 12x2 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 2x12 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,52 12x2 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,42 2x12 fill #7cc4ff
+          rect#corner-top-right-h-follow 320,0 12x2 fill #7cc4ff
+          rect#corner-top-right-v-follow 330,0 2x12 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 320,52 12x2 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 330,42 2x12 fill #7cc4ff
+        text#rank-follow 8,28 0x0 "—" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "P" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Player" numbers 19 w600 left/middle #ffffff tint #ffffff
+          text#grade-follow 65,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+  text#footer 170,411 0x0 "Sorted by score" body 11 w600 center/middle #a9b1c2
+
+## follow-last
+group#board 0,0 340x440
+  rect#plate-fill 0.5,0.5 339x439 fill #14171f@0.62
+  rect#plate-rule 0,0 340x440 fill none stroke 1 #ffffff@0.1
+  group#window 4,4 332x402 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 332x33.5 opacity 0.45
+        text#rank-follow 8,16.75 0x0 "90" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #8a5a68
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 90" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "925x · HDHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,784,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.44%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,33.5 332x33.5
+        text#rank-follow 8,16.75 0x0 "91" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #5a7a62
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 91" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "918x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,724,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.40%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,67 332x33.5
+        text#rank-follow 8,16.75 0x0 "92" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #8a6a4f
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 92" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "911x · HDDT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,664,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.36%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,100.5 332x33.5
+        text#rank-follow 8,16.75 0x0 "93" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #5a8580
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 93" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "904x · DT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,604,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.32%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,134 332x33.5
+        text#rank-follow 8,16.75 0x0 "94" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #76608a
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 94" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "897x" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,544,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.28%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,167.5 332x33.5
+        text#rank-follow 8,16.75 0x0 "95" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #4f6a8a
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 95" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "890x · HR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,484,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.24%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,201 332x33.5
+        text#rank-follow 8,16.75 0x0 "96" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #8a845a
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 96" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "883x · HDDTHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,424,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.20%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,234.5 332x33.5
+        text#rank-follow 8,16.75 0x0 "97" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #8a5a68
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 97" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "876x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,364,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.16%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,268 332x33.5
+        text#rank-follow 8,16.75 0x0 "98" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #8a845a
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 98" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "869x · HDHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,304,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.12%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,301.5 332x33.5
+        text#rank-follow 8,16.75 0x0 "99" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #8a5a68
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 99" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 84,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "862x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,244,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.08%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,335 332x33.5
+        text#rank-follow 8,16.75 0x0 "100" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #5a7a62
+          text#initial-follow 10.75,10.75 0x0 "R" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Rival 100" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 93.5,9.75 0x0 "A" numbers 16 w600 left/middle #ffffff tint #6fdc8c
+        text#stats-follow 69.5,28.75 0x0 "855x · HDDT" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "3,184,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "95.04%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,368.5 332x33.5
+        group#live-follow 0,1 332x31.5
+          rect#lift-follow 0,0 332x31.5 fill #262930
+          rect#corner-top-left-h-follow 0,0 12x2 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 2x12 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,29.5 12x2 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,19.5 2x12 fill #7cc4ff
+          rect#corner-top-right-h-follow 320,0 12x2 fill #7cc4ff
+          rect#corner-top-right-v-follow 330,0 2x12 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 320,29.5 12x2 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 330,19.5 2x12 fill #7cc4ff
+        text#rank-follow 8,16.75 0x0 "101" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 21.5x21.5
+          rect#stand-in-follow 0,0 21.5x21.5 fill #5a8580
+          text#initial-follow 10.75,10.75 0x0 "P" numbers 9 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 69.5,0 332x0
+          text#name-follow 0,8.75 0x0 "Player" numbers 19 w600 left/middle #ffffff tint #ffffff
+          text#grade-follow 65,9.75 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 69.5,28.75 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,8.75 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,28.75 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+  text#footer 170,421 0x0 "Sorted by score" body 11 w600 center/middle #a9b1c2
+
+## follow-short
+group#board 0,0 340x440
+  rect#plate-fill 0.5,0.5 339x261 fill #14171f@0.62
+  rect#plate-rule 0,0 340x262 fill none stroke 1 #ffffff@0.1
+  group#window 4,4 332x224 clip
+    group#rows-follow 0,0 0x0
+      group#row-follow 0,0 332x56
+        text#rank-follow 8,28 0x0 "01" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a7a62
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 1" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,56 332x56
+        text#rank-follow 8,28 0x0 "02" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #76608a
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 2" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,541x · HDHR" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,064,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.96%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,112 332x56
+        text#rank-follow 8,28 0x0 "03" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "R" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Rival 3" numbers 19 w600 left/middle #ffffff tint #f3f5f9
+          text#grade-follow 74.5,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,534x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,004,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "98.92%" body 12 w600 right/middle #a9b1c2
+      group#row-follow 0,168 332x56
+        group#live-follow 0,1 332x54
+          rect#lift-follow 0,0 332x54 fill #262930
+          rect#corner-top-left-h-follow 0,0 12x2 fill #7cc4ff
+          rect#corner-top-left-v-follow 0,0 2x12 fill #7cc4ff
+          rect#corner-bottom-left-h-follow 0,52 12x2 fill #7cc4ff
+          rect#corner-bottom-left-v-follow 0,42 2x12 fill #7cc4ff
+          rect#corner-top-right-h-follow 320,0 12x2 fill #7cc4ff
+          rect#corner-top-right-v-follow 330,0 2x12 fill #7cc4ff
+          rect#corner-bottom-right-h-follow 320,52 12x2 fill #7cc4ff
+          rect#corner-bottom-right-v-follow 330,42 2x12 fill #7cc4ff
+        text#rank-follow 8,28 0x0 "04" body 12 w600 left/middle #a9b1c2
+        group#picture-follow 38,6 44x44
+          rect#stand-in-follow 0,0 44x44 fill #5a8580
+          text#initial-follow 22,22 0x0 "P" numbers 18 w600 center/middle #f3f5f9 opacity 0.8
+        group#name-line-follow 92,0 332x0
+          text#name-follow 0,20 0x0 "Player" numbers 19 w600 left/middle #ffffff tint #ffffff
+          text#grade-follow 65,21 0x0 "S" numbers 16 w600 left/middle #ffffff tint #f1c94a
+        text#stats-follow 92,40 0x0 "1,548x · HD" body 12 w600 left/middle #a9b1c2
+        group#value-column-follow 0,0 324x0
+          text#value-follow 324,20 0x0 "9,124,770" numbers 20 w600 right/middle #f3f5f9
+        text#accuracy-follow 324,40 0x0 "99.00%" body 12 w600 right/middle #a9b1c2
+  text#footer 170,243 0x0 "Sorted by score" body 11 w600 center/middle #a9b1c2

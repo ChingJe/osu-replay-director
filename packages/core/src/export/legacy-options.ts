@@ -14,7 +14,8 @@ import { isPlainObject } from '../field-checks.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 
 /**
- * The options the leaderboards of the four sets gained when they began to follow the play: the
+ * The options the leaderboards gained when they began to follow the play (the four sets and the
+ * Classic, Avatar + grade, Compact and Cards styles): the
  * jobs written before drew the first rows of the list, so that is what they keep drawing (a
  * following list would need the scores around the play, which the job holds fewer of).
  */
@@ -31,6 +32,10 @@ export const LEGACY_OPTIONS: Readonly<Record<string, Readonly<Record<string, Opt
     'builtin:leaderboard.block': FOLLOW_LEADERBOARD,
     'builtin:leaderboard.hairline': FOLLOW_LEADERBOARD,
     'builtin:leaderboard.arcade': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.classic': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.avatar': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.compact': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.card': FOLLOW_LEADERBOARD,
   });
 
 /** `clip` with the options its style gained since the job was written (the clip itself when it lacks none). */
