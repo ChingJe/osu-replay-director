@@ -98,6 +98,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
     online: sceneOnline({
       player: widgets.player,
       leaderboard,
+      leaderboardLimits: widgets.leaderboard?.limits ?? [],
       topPlays: input.topPlays,
       beatmap: input.onlineBeatmap,
       pp,

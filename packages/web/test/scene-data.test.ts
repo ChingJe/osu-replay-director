@@ -27,6 +27,7 @@ function onlineInput(overrides: Partial<SceneOnlineInput> = {}): SceneOnlineInpu
       sampleScore(571.2, { userId: 77, username: 'tidepool', beatmapId: 9001 }),
       sampleScore(560, { userId: 78, username: 'harbour', beatmapId: 9001 }),
     ],
+    leaderboardLimits: [],
     topPlays: [642, 611, 598, 571].map((pp, i) => sampleScore(pp, { beatmapId: 8000 + i })),
     beatmap: ONLINE_BEATMAP,
     pp: 584.3,
@@ -57,15 +58,28 @@ describe('sceneOnline', () => {
       }),
     )!;
     expect(own.leaderboardRank).toBe(1);
-    // Below a full leaderboard the play does not place.
+    // Below a leaderboard that came back full the play does not place.
     const full = Array.from({ length: LEADERBOARD_SIZE }, (_, i) =>
       sampleScore(900 - i, { userId: 100 + i, beatmapId: 9001 }),
     );
-    expect(sceneOnline(onlineInput({ leaderboard: full, pp: 100 }))!.leaderboardRank).toBeNull();
+    const last = full[full.length - 1]!;
+    const placed = (leaderboard: OsuScore[], limits: OsuScore[], pp: number) =>
+      sceneOnline(onlineInput({ leaderboard, leaderboardLimits: limits, pp }))!.leaderboardRank;
+    expect(placed(full, [last], 100)).toBeNull();
     // A full leaderboard that lists the player's own score is still full.
     const withOwn = [...full.slice(0, LEADERBOARD_SIZE - 1), sampleScore(150, { beatmapId: 9001 })];
-    expect(sceneOnline(onlineInput({ leaderboard: withOwn, pp: 100 }))!.leaderboardRank).toBeNull();
-    expect(sceneOnline(onlineInput({ leaderboard: withOwn, pp: 200 }))!.leaderboardRank).toBe(50);
+    expect(placed(withOwn, [withOwn.at(-1)!], 100)).toBeNull();
+    expect(placed(withOwn, [withOwn.at(-1)!], 200)).toBe(LEADERBOARD_SIZE);
+    // Above the last score the place is known, and below a short leaderboard too.
+    expect(placed(full, [last], 1000)).toBe(1);
+    expect(placed(full.slice(0, 10), [], 100)).toBe(11);
+    // A job made when the application asked for 50 scores lists 50: it came back full for that
+    // request, so the place below it stays unknown whatever number is asked for now.
+    const fifty = full.slice(0, 50);
+    expect(placed(fifty, [fifty[49]!], 100)).toBeNull();
+    expect(placed(fifty, [fifty[49]!], 880)).toBe(22);
+    // 50 scores that came back short (fewer were asked for) are the whole leaderboard.
+    expect(placed(fifty, [], 100)).toBe(51);
     // Nor does a play without a player (Auto, or no layout preset).
     expect(sceneOnline(onlineInput({ player: null }))!.leaderboardRank).toBeNull();
     // A failed play, or one without pp, does not place.
@@ -353,6 +367,20 @@ describe('buildSceneData', () => {
     );
     expect(replaced.online?.topPlayIndex).toBeNull();
     expect(replaced.online?.totalPpAfter).toBeNull();
+  });
+
+  it('reads whether the leaderboard came back full from the limits it was kept with', async () => {
+    // A job kept while the application asked for 50 scores: 50 listed, the last one its limit.
+    const scores = Array.from({ length: 50 }, (_, i) =>
+      sampleScore(900 - i, { userId: 100 + i, beatmapId: 9001 }),
+    );
+    const limited = widgetSources({
+      leaderboard: { scores, limits: [scores[49]!], order: 'pp' },
+    });
+    expect((await buildSceneData(dataInput(limited))).online?.leaderboardRank).toBeNull();
+    // The same 50 that the website had no more of: the whole leaderboard.
+    const whole = widgetSources({ leaderboard: { scores, order: 'pp' } });
+    expect((await buildSceneData(dataInput(whole))).online?.leaderboardRank).toBe(51);
   });
 
   it('places the play with an empty or missing leaderboard', async () => {
