@@ -139,7 +139,8 @@ async function harness(
     {
       library: {
         importPaths: async ([input]) => [
-          input!.includes('bad')
+          // By the file's own name: the folder it is in has random characters in its name.
+          path.basename(input!) === 'bad.osr'
             ? ({
                 path: input!,
                 ok: false,
