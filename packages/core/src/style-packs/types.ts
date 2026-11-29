@@ -17,7 +17,12 @@ export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
  */
 export const FORMAT_VERSION_2 = 2;
 
-/** The newest version of the format this program reads; a newer file is refused. */
+/**
+ * The newest version of the format this program reads; a newer file is refused. It is version 2
+ * for now, which is why the two share a value.
+ *
+ * @alias
+ */
 export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_2;
 
 export interface StyleParamBase {
