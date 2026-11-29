@@ -15,6 +15,7 @@ import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
 import type { PackBeatmap } from './beatmap-facts.ts';
 import type { Easing } from './easing.ts';
+import type { PlaceTimeline } from './follow-places.ts';
 import type { Item } from './values.ts';
 
 /** One time an event happened. */
@@ -46,6 +47,13 @@ export interface ListHistory {
 
 /** Gives the history of a list value; null while what it is made from is not known yet. */
 export type ListHistorySource = () => ListHistory | null;
+
+/**
+ * Gives when the play's row of the leaderboard changed its place over the play (what a
+ * leaderboard that follows the play is drawn from); null while the website's answers are not
+ * known yet.
+ */
+export type PlaceSource = () => PlaceTimeline | null;
 
 /** How many entries of `times` are at or before `time`. */
 function countUpTo(times: readonly number[], time: number): number {
@@ -93,6 +101,7 @@ export class PackPlayData {
   /** When the play failed (beatmap ms); null when it did not. */
   readonly failTime: number | null;
   readonly #lists: ReadonlyMap<string, ListHistorySource>;
+  readonly #places: PlaceSource | null;
 
   constructor(
     clockRate: number,
@@ -101,6 +110,7 @@ export class PackPlayData {
     failTime: number | null,
     lists: ReadonlyMap<string, ListHistorySource> = new Map(),
     trackSources: ReadonlyMap<string, TrackSource> = new Map(),
+    places: PlaceSource | null = null,
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
@@ -108,6 +118,7 @@ export class PackPlayData {
     this.failTime = failTime;
     this.#lists = lists;
     this.#trackSources = trackSources;
+    this.#places = places;
   }
 
   /** The track of number `name`: one of the record's, else one made when its data is known. */
@@ -121,6 +132,14 @@ export class PackPlayData {
    */
   listHistory(name: string): ListHistory | null {
     return this.#lists.get(name)?.() ?? null;
+  }
+
+  /**
+   * When the play's row of the leaderboard changed its place; null without a record of it, or
+   * while what it is made from (the website's answers) is not known yet.
+   */
+  places(): PlaceTimeline | null {
+    return this.#places?.() ?? null;
   }
 
   /** The latest happening of event `name` at or before `time`; null when there is none. */
@@ -176,6 +195,8 @@ export interface PackPlayInput {
    * after the play is loaded (see `performanceTrackSources`).
    */
   readonly tracks?: Readonly<Record<string, TrackSource>>;
+  /** When the play's row of the leaderboard changed its place (see `leaderboardPlaceSource`). */
+  readonly places?: PlaceSource;
 }
 
 function trackOf(entries: readonly ValueEntry[], initial: number): ValueTrack {
@@ -201,7 +222,15 @@ function byTime(a: PackEvent, b: PackEvent): number {
 
 /** Builds what a pack can know of the play: its events and the tracks of its numbers. */
 export function buildPackPlayData(input: PackPlayInput): PackPlayData {
-  const { record, keys, beatmap, events: gameEvents, lists = {}, tracks: sources = {} } = input;
+  const {
+    record,
+    keys,
+    beatmap,
+    events: gameEvents,
+    lists = {},
+    tracks: sources = {},
+    places = null,
+  } = input;
   const events = new Map<string, PackEvent[]>();
   const add = (name: string, time: number, data: Item = NO_DATA): void => {
     const list = events.get(name) ?? [];
@@ -289,6 +318,7 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     failure?.time ?? null,
     new Map(Object.entries(lists)),
     new Map(Object.entries(sources)),
+    places,
   );
 }
 

@@ -4,98 +4,10 @@
  * and nowhere else, however many times the pp itself changes.
  */
 import { describe, expect, it } from 'vitest';
-import type { OsuScore } from '../src/api-osu.ts';
-import type { PlayRecord } from '../src/hud/play-record.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import { leaderboardMoments } from '../src/widgets/leaderboard-moments.ts';
-import type { WidgetSources } from '../src/widgets/widget-data.ts';
 import { widgetFrameAt } from '../src/widgets/widget-data.ts';
-
-function score(name: string, pp: number, total: number): OsuScore {
-  return {
-    scoreId: total,
-    legacyScoreId: null,
-    user: { userId: total, username: name, countryCode: 'NZ', avatarUrl: null },
-    beatmapId: 1,
-    mods: [],
-    statistics: {
-      great: 1,
-      ok: 0,
-      meh: 0,
-      miss: 0,
-      largeTickHit: 0,
-      largeTickMiss: 0,
-      smallTickHit: 0,
-      smallTickMiss: 0,
-      sliderTailHit: 0,
-    },
-    maxCombo: 100,
-    accuracy: 0.99,
-    rank: 'S',
-    pp,
-    totalScore: total,
-    legacyTotalScore: null,
-    endedAt: 0,
-    passed: true,
-    hasReplay: false,
-  };
-}
-
-const SCORES = [
-  score('Alpha', 100, 900_000),
-  score('Bravo', 130, 800_000),
-  score('Charlie', 60, 700_000),
-];
-
-function sources(change: Partial<WidgetSources> = {}): WidgetSources {
-  return {
-    client: 'lazer',
-    mods: [],
-    clockRate: 1,
-    firstObjectTime: 1000,
-    lastObjectEnd: 4000,
-    introStart: 0,
-    bpm: [],
-    difficulty: null,
-    performance: {
-      points: [
-        { time: 1000, starRating: 1, pp: 5, fcPp: 120 },
-        { time: 2000, starRating: 2, pp: 40, fcPp: 120 },
-        { time: 2500, starRating: 3, pp: 70, fcPp: 120 },
-        { time: 3000, starRating: 4, pp: 120, fcPp: 120 },
-      ],
-      finalPp: 120,
-      fcPp: 120,
-      ssPp: 120,
-      calculatorVersion: 'test',
-    },
-    leaderboard: { scores: SCORES, order: 'pp' },
-    player: null,
-    playerName: 'Player',
-    avatars: [],
-    markedFailTime: null,
-    sliderBreaks: 0,
-    ...change,
-  };
-}
-
-const RECORD = {
-  scores: [
-    { time: 1000, value: 100_000 },
-    { time: 2000, value: 650_000 },
-    { time: 3500, value: 950_000 },
-  ],
-  combos: [
-    { time: 1000, value: 1 },
-    { time: 2000, value: 30 },
-    { time: 2500, value: 4 },
-  ],
-  accuracy: [{ time: 2000, value: 0.9 }],
-  initialAccuracy: 1,
-  health: [{ time: 2500, value: 0.5 }],
-  initialHealth: 1,
-  client: 'lazer',
-} as unknown as PlayRecord;
+import { RECORD, SCORES, score, sources } from './leaderboard-fixtures.ts';
 
 describe('the moments the live row changes its place', () => {
   it('are never more than the limit, however often the place changes', () => {

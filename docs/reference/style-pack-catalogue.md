@@ -15,7 +15,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 `formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 2. A pack of an older version is read and drawn as it always was; a pack that reads something added by a later version than its own is refused.
 
 - Version 1: everything in this reference that no version below adds.
-- Version 2 adds `item.score.total` of `leaderboard.rows`.
+- Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 
 ## Values
 
@@ -111,6 +111,12 @@ Lists and an element’s own layout data, open only to the element named.
 
 | Name | Element | Type | Unit | Needs | Meaning |
 | --- | --- | --- | --- | --- | --- |
+| `follow.gap.opacity` | `leaderboard` | `number` | - | `online`, `performance` | How visible the break is, from 0 to 1: it appears as the play’s place becomes unknown. |
+| `follow.gap.slot` | `leaderboard` | `number` | rows | `online`, `performance` | Where the break between the last score the website gave and a play of unknown place goes; no value while the place is known. |
+| `follow.height` | `leaderboard` | `number` | rows | `online`, `performance` | How high the window is: its rows, fewer while the list is shorter; a fraction while it changes. |
+| `follow.liveSlot` | `leaderboard` | `number` | rows | `online`, `performance` | Where the play’s row stands in the window. |
+| `follow.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows in the window right now, the website’s in order and the play’s last: the fields of `leaderboard.rows` (with the place the row shows in `rank` and `rank.text`) and `slot` and `fade`. At most the window’s rows and two more. |
+| `follow.scrolled` | `leaderboard` | `number` | - | `online`, `performance` | How far the list is scrolled, from 0 (the first score is at the top) to 1 (a whole row or more is above the window). |
 | `hitError.average` | `hitError` | `number` | ms | `hits` | Mean hit error, smoothed. |
 | `hitError.marks` | `hitError` | `list` | - | `hits` | The recent hits as marks, oldest first. |
 | `keys.presses` | `keys` | `list` | - | `keys` | The key presses of the last 10 seconds, oldest first. |
@@ -309,6 +315,28 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`). |
+
+### `follow.rows`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `rank` | `number` | - | Place of the row, from 1; no value for the live row where its place is not known. |
+| `rank.text` | `text` | - | The place as text, `—` where it is not known. |
+| `name` | `text` | - | Player’s name. |
+| `avatar` | `image` | - | Player’s avatar; no value without one. |
+| `pp` | `number` | pp | pp of the score; no value for the live row of Auto. |
+| `score` | `number` | - | Score, in the units of the leaderboard’s `order`. |
+| `score.total` | `number` | - | The total score whatever the `order`: stable’s score for a stable play, the standardised total for a lazer play; this play’s so far for the live row. No value for a score set only in lazer when the play is stable. Needs `formatVersion` 2. |
+| `accuracy` | `number` | - | Accuracy, 0 to 1. |
+| `combo.max` | `number` | - | Highest combo of the score. |
+| `count.miss` | `number` | - | Misses of the score. |
+| `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
+| `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
+| `grade.colour` | `colour` | - | The colour the grade is drawn in. |
+| `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
+| `live` | `boolean` | - | True for the row of the play being shown. |
+| `slot` | `number` | rows | Where the row’s top is in the window, from 0 at the top of the window: a fraction while rows move, below 0 while one leaves at the top. Needs `formatVersion` 2. |
+| `fade` | `number` | - | How visible the row is, from 0 to 1: rows fade out at the bottom of the window and a row passing the play’s row goes under it. It is 1 for the play’s row. A row leaving at the top is not faded here (`slot` below 0 says so). Needs `formatVersion` 2. |
 
 ## Events
 
@@ -645,6 +673,7 @@ unit counts things.
 | `captionParts` | 24 | - | The runs `caption.parts` lists; the rest of a longer caption is left out. |
 | `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
 | `leaderboardRows` | 101 | - | The rows `leaderboard.rows` lists: the website’s scores (100 at most) and the player’s own row. |
+| `followRows` | 50 | - | The most rows the window of a leaderboard that follows the play may have (the `rows` of `follow`). |
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |
 | `strainCurvePoints` | 600 | - | Points of `beatmap.strainCurve`: a longer curve is thinned evenly, keeping the highest section of each stretch and the two ends (at most two more). |
 | `sceneMonths` | 600 | - | The months `player.monthlyPlays` lists: the newest. |

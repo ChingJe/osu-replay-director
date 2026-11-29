@@ -47,6 +47,8 @@ export class PackContext {
   /** The variables already checked for what the places of a moving list may read, by `list|name`. */
   readonly #historyVars = new Set<string>();
   readonly elementType: StyledType;
+  /** Whether the pack declares `follow`, which opens the `follow.…` values. */
+  follow = false;
 
   constructor(elementType: StyledType) {
     this.elementType = elementType;
@@ -61,6 +63,7 @@ export class PackContext {
     return {
       elementType: this.elementType,
       params: this.params,
+      follow: this.follow,
       variable: (name) => this.variableType(name),
       variableList: (name) => {
         this.variableType(name);

@@ -5,7 +5,7 @@ import { schemaAccepts } from '../../../test-support/json-schema.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import { PACK_TYPES, validateStylePack } from '../src/style-packs/validate.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import { EXAMPLE_PACKS, examplePack, minimalPack } from './style-pack-fixtures.ts';
+import { EXAMPLE_PACKS, examplePack, followPack, minimalPack } from './style-pack-fixtures.ts';
 
 const SCHEMA = JSON.parse(
   readFileSync(
@@ -58,6 +58,34 @@ describe('the JSON Schema of style.json', () => {
     ]) {
       expect(schemaAccepts(SCHEMA, SCHEMA, scene(bad)), JSON.stringify(bad)).toBe(false);
       expect(validateStylePack(scene(bad), ['style.json']).ok).toBe(false);
+    }
+  });
+
+  it('accepts a leaderboard pack that follows the play, and refuses the options it would not read', () => {
+    expect(schemaAccepts(SCHEMA, SCHEMA, followPack())).toBe(true);
+    expect(validateStylePack(followPack(), ['style.json']).ok).toBe(true);
+    const withFollow = (follow: unknown): Json => ({ ...followPack(), follow });
+    const good = [
+      { rows: 8, anchor: 'middle', duration: 300 },
+      { rows: 'var(--rows)', anchor: 'var(--anchor)', duration: 'var(--scrollTime)' },
+      { rows: 8, anchor: 'second', duration: 0, places: 6, stretch: 'var(--stretch)' },
+    ];
+    for (const follow of good) {
+      expect(schemaAccepts(SCHEMA, SCHEMA, withFollow(follow)), JSON.stringify(follow)).toBe(true);
+    }
+    const bad = [
+      { rows: 8, anchor: 'bottom' },
+      { anchor: 'bottom', duration: 300 },
+      { rows: 8, duration: 300 },
+      { rows: 8, anchor: 'top', duration: 300 },
+      { rows: 8, anchor: 'bottom', duration: 300, speed: 2 },
+      { rows: true, anchor: 'bottom', duration: 300 },
+      { rows: 8, anchor: 'hp', duration: 300 },
+      'rows',
+    ];
+    for (const follow of bad) {
+      expect(schemaAccepts(SCHEMA, SCHEMA, withFollow(follow)), JSON.stringify(follow)).toBe(false);
+      expect(validateStylePack(withFollow(follow), ['style.json']).ok).toBe(false);
     }
   });
 

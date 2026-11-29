@@ -16,6 +16,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
+import { FOLLOW_ROW_FIELDS, FOLLOW_VALUES } from './follow-names.ts';
 
 /** The types an expression can have. `null` (no data) is a value of every type. */
 export type ExprType =
@@ -50,6 +51,8 @@ export interface ValueInfo {
   description: string;
   /** The unit of a number that has one (`ms`, `px`, `pp`); left out for a count or a fraction. */
   unit?: string;
+  /** The format version that added it; left out for what the first version had. */
+  since?: number;
 }
 
 /** The part of a value's definition that is not its type: its note, unit and needs. */
@@ -335,6 +338,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'leaderboard.rows': only('leaderboard', 'list', 'The rows of the live leaderboard, best first.', {
     need: ['online', 'performance'],
   }),
+  ...FOLLOW_VALUES,
 });
 
 /**
@@ -454,7 +458,7 @@ export const OWN_VALUES: Readonly<Record<string, NameInfo & { where: string }>> 
  * items (`STYLE_PACK_LIMITS`); `keys.presses` keeps the newest, and a `repeat` draws at most
  * `repeatItems` of a list (see `take`, `slice` and `bins` to choose which).
  */
-export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = dict({
+const LISTED_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = {
   'hitError.marks': fields({
     offset: field('number', 'How early (negative) or late (positive) the hit was.', 'ms'),
     result: field('number', 'What the hit was: 300, 100 or 50.'),
@@ -618,6 +622,12 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     modEnd: field('number', 'Where the row’s mods end in `online.topPlays.mods` (not included).'),
   }),
   'online.topPlays.mods': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
+};
+
+/** The fields of the items of each list value, with those of the window a follow gives. */
+export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = dict({
+  ...LISTED_FIELD_INFO,
+  'follow.rows': fields({ ...LISTED_FIELD_INFO['leaderboard.rows'], ...FOLLOW_ROW_FIELDS }),
 });
 
 /** The format version each list field that a later version added needs, by list and field. */

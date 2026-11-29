@@ -4,7 +4,7 @@
  * the parameter's value) share these, so that they cannot disagree on what is allowed.
  */
 
-/** The keyword properties that may read an enum parameter. */
+/** The keyword properties (and the `anchor` of `follow`) that may read an enum parameter. */
 export const PARAMETRIC_KEYWORDS: readonly string[] = [
   'blend',
   'fit',
@@ -14,6 +14,7 @@ export const PARAMETRIC_KEYWORDS: readonly string[] = [
   'join',
   'shrink',
   'strokeAlign',
+  'anchor',
 ];
 
 /** A keyword property that reads one parameter: `var(--key)`; the key is the first group. */

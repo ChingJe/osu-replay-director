@@ -15,6 +15,7 @@ import type { Expr } from '../expression.ts';
 import { finite } from '../finite-number.ts';
 import { BACK_CURVES, cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
+import { followValue } from './follow.ts';
 import { fixed, pad, thousands } from './format.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 import {
@@ -175,6 +176,7 @@ const EMPTY_SCOPE: EvalScope = {
   count: 0,
   slot: 0,
   event: null,
+  follow: null,
   ends: null,
 };
 
@@ -222,6 +224,7 @@ function compileName(name: string): Evaluator {
     return (scope) => scope.ends?.[end][axis] ?? null;
   }
   if (name.startsWith('theme.')) return (scope) => scope.theme.get(name) ?? null;
+  if (name.startsWith('follow.')) return (scope) => followValue(scope.follow, name);
   if (name.startsWith('item.')) {
     const field = name.slice('item.'.length);
     return (scope) =>

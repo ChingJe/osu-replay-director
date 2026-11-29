@@ -72,6 +72,10 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     101,
     'The rows `leaderboard.rows` lists: the website’s scores (100 at most) and the player’s own row.',
   ),
+  followRows: count(
+    50,
+    'The most rows the window of a leaderboard that follows the play may have (the `rows` of `follow`).',
+  ),
   strainSections: count(
     4000,
     'Sections of the strain graph `strains` lists (the first of a longer map).',

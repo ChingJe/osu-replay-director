@@ -28,6 +28,7 @@ import { STYLE_PACK_FORMAT, STYLE_PACK_FORMAT_VERSION } from './types.ts';
 import type { StylePackManifest } from './types.ts';
 import { checkKeyframes } from './validate-keyframes.ts';
 import { checkRoot } from './validate-nodes.ts';
+import { checkFollow } from './validate-follow.ts';
 import { checkEnabledIf, checkParams, registerParams } from './validate-params.ts';
 import { checkScene } from './validate-scene.ts';
 import { checkThumbnail } from './validate-thumbnail.ts';
@@ -54,6 +55,7 @@ const TOP_KEYS = [
   'box',
   'place',
   'scene',
+  'follow',
   'params',
   'vars',
   'assets',
@@ -412,6 +414,7 @@ export function validateStylePack(
   checkThumbnail(context, json);
   checkVars(context, json.vars);
   registerParams(context, json.params);
+  checkFollow(context, json);
   const files = checkFiles(context, json, fileNames);
   checkKeyframeNames(context, json.keyframes);
   checkParams(context, json.params);

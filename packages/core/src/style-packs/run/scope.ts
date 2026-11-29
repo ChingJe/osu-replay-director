@@ -4,6 +4,7 @@
  * each frame by the renderer; nothing in it outlives the frame.
  */
 
+import type { FollowFrame } from './follow.ts';
 import type { MoveTable } from './moves.ts';
 import type { ListHistory, PackPlayData } from './play-data.ts';
 import type { Item, Value } from './values.ts';
@@ -42,6 +43,8 @@ export interface EvalScope {
   count: number;
   /** Inside a `repeat` that moves its items: where the item is now, in places (see `moves.ts`). */
   slot: number;
+  /** The window of a leaderboard that follows the play, for this frame; null without one. */
+  follow: FollowFrame | null;
   /** In the `before` and `after` points of a polygon: its first and last point. */
   ends: { readonly first: Point; readonly last: Point } | null;
   /** Inside keyframes started by an event: what the event carries. */
