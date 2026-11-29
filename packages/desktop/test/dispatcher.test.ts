@@ -29,7 +29,12 @@ const local = process.platform === 'win32' ? ['C:\\a.osz', 'D:\\b'] : ['/a.osz',
 
 function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
   return {
-    'app.info': async () => ({ version: '1.0.0', platform: 'linux', dataDir: '/data', cacheDir: '/cache' }),
+    'app.info': async () => ({
+      version: '1.0.0',
+      platform: 'linux',
+      dataDir: '/data',
+      cacheDir: '/cache',
+    }),
     'app.log': async () => null,
     'app.saveCapture': async () => ({ folder: '/logs/audio-captures/x' }),
     'library.listBeatmapSets': async () => [],
