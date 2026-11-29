@@ -33,7 +33,14 @@ import type yauzl from 'yauzl';
 import { checkImage } from '../assets/image-check.ts';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
-import { existingFile, openZip, readDirectory, streamEntry, utf8Strict } from '../fs/zip.ts';
+import {
+  existingFile,
+  filesystemFailure,
+  openZip,
+  readDirectory,
+  streamEntry,
+  utf8Strict,
+} from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */
@@ -51,6 +58,9 @@ export type StyleArchiveRead =
   | { ok: false; errors: StylePackError[]; omitted: number };
 
 const MISSING = 'That style pack file was not found.';
+
+/** What a failure of the file system leaves undone, for the message. */
+const NOT_DONE = 'nothing was installed';
 
 /** The extension a picture of each kind has in a pack. */
 const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {
@@ -77,15 +87,25 @@ export async function readStylePackArchive(
   stage: string | null,
 ): Promise<StyleArchiveRead> {
   await existingFile(file, MISSING);
-  // The size is checked before the file is read at all.
-  if ((await stat(file)).size > STYLE_PACK_LIMITS.zipBytes) {
-    return archiveError(`the file is larger than ${STYLE_PACK_LIMITS.zipBytes} bytes`);
+  let size: number;
+  let hashed: { sha256: string; bytes: number };
+  try {
+    size = (await stat(file)).size;
+    // The size is checked before the file is read at all.
+    if (size > STYLE_PACK_LIMITS.zipBytes) {
+      return archiveError(`the file is larger than ${STYLE_PACK_LIMITS.zipBytes} bytes`);
+    }
+    hashed = await hashFile(file);
+  } catch (error) {
+    throw filesystemFailure(error, NOT_DONE) ?? error;
   }
-  const { sha256, bytes } = await hashFile(file);
+  const { sha256, bytes } = hashed;
   let zip: yauzl.ZipFile;
   try {
     zip = await openZip(file);
-  } catch {
+  } catch (error) {
+    const failure = filesystemFailure(error, NOT_DONE);
+    if (failure !== null) throw failure;
     return archiveError('it is not a zip archive');
   }
   try {
@@ -95,6 +115,9 @@ export async function readStylePackArchive(
     if (error instanceof OrdError && error.code === 'INVALID_ARCHIVE') {
       return archiveError(error.message);
     }
+    // A drive that is full or a refused permission is not a damaged file.
+    const failure = filesystemFailure(error, NOT_DONE);
+    if (failure !== null) throw failure;
     return archiveError('it is damaged');
   } finally {
     zip.close();

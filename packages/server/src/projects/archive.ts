@@ -15,7 +15,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { open, rename, rm } from 'node:fs/promises';
+import { rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
   PROJECT_ARCHIVE_LIMITS,
@@ -37,9 +37,10 @@ import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import {
   ZipStream,
+  createArchiveFile,
   existingFile,
   filesystemFailure,
-  openZip,
+  openArchive,
   readDirectory,
   readEntryBytes,
   streamEntryToFile,
@@ -90,12 +91,7 @@ export async function readProjectArchive(
   media: MediaChecks = inProcessChecks,
 ): Promise<ProjectArchive> {
   await existingFile(file, MISSING);
-  let zip: yauzl.ZipFile;
-  try {
-    zip = await openZip(file);
-  } catch (error) {
-    throw refused('it is not a zip archive', error);
-  }
+  const zip = await openArchive(file, refused);
   try {
     const { entries, byName } = await readDirectory(zip, 3 + MAX_ASSETS, refused);
     const problem = projectArchiveProblem(entries);
@@ -179,7 +175,7 @@ export async function writeProjectArchive(
 ): Promise<void> {
   const target = path.resolve(file);
   const temporary = `${target}.ord-tmp-${randomBytes(6).toString('hex')}`;
-  const handle = await open(temporary, 'wx');
+  const handle = await createArchiveFile(temporary);
   try {
     const zip = new ZipStream(handle);
     await zip.addDeflated(PROJECT_JSON_NAME, Buffer.from(JSON.stringify(archive), 'utf-8'));

@@ -110,6 +110,22 @@ describe('messages', () => {
     expect(describeError(new IpcCallError('IN_USE', 'This file is still being written.'))).toBe(
       'This file is still being written.',
     );
+    expect(
+      describeError(
+        new IpcCallError('NO_SPACE', 'The drive ran out of space; nothing was imported.'),
+      ),
+    ).toBe('The drive ran out of space; nothing was imported.');
+    expect(
+      describeError(
+        new IpcCallError(
+          'WRITE_FAILED',
+          'A file could not be read or written (permission denied); nothing was imported.',
+        ),
+      ),
+    ).toBe('A file could not be read or written (permission denied); nothing was imported.');
+    expect(describeError(new IpcCallError('NO_SPACE', ''))).toBe(
+      'There is not enough free space at the destination.',
+    );
     expect(describeError('?')).toBe('Something unexpected went wrong.');
   });
 });

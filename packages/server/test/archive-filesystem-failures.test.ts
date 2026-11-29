@@ -1,0 +1,173 @@
+/**
+ * A full drive or a refused permission while a layout preset, a style pack or a project archive
+ * is read or written is reported as that (and what was left undone), never as a damaged file.
+ * The failures are injected into the file calls; no disk is filled.
+ */
+import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
+import { layoutPresetWithPack, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { exampleManifest, stylePackZip } from '../../../test-support/style-packs.ts';
+import { StylePackService } from '../src/index.ts';
+import {
+  readLayoutPresetArchive,
+  writeLayoutPresetArchive,
+} from '../src/layout-presets/archive.ts';
+import { readProjectArchive, writeProjectArchive } from '../src/projects/archive.ts';
+import { readStylePackArchive } from '../src/style-packs/archive.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const injected = vi.hoisted(() => ({
+  /** The errno code the next matching call fails with; the match is on the file's name. */
+  open: null as null | { code: string; match: RegExp },
+  copyFile: null as null | { code: string },
+}));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  const failure = (code: string) =>
+    Object.assign(new Error(`${code}: injected`), { code, syscall: 'open' });
+  return {
+    ...actual,
+    open: async (...args: Parameters<typeof actual.open>) => {
+      const plan = injected.open;
+      if (plan?.match.test(String(args[0]))) throw failure(plan.code);
+      return actual.open(...args);
+    },
+    copyFile: async (...args: Parameters<typeof actual.copyFile>) => {
+      if (injected.copyFile !== null) throw failure(injected.copyFile.code);
+      return actual.copyFile(...args);
+    },
+  };
+});
+
+let root: string;
+beforeEach(async () => {
+  injected.open = null;
+  injected.copyFile = null;
+  root = await makeTempRoot();
+});
+afterEach(() => removeTempRoot(root));
+
+const NO_SPACE = { code: 'NO_SPACE', message: /ran out of space/ };
+const DENIED = { code: 'WRITE_FAILED', message: /permission denied/ };
+
+/** A file nobody may read (a refused permission shows when it is opened). */
+async function unreadable(name: string, bytes: Uint8Array): Promise<string> {
+  const file = path.join(root, name);
+  await writeFile(file, bytes);
+  await chmod(file, 0o000);
+  return file;
+}
+
+const posixIt = process.platform === 'win32' || process.getuid?.() === 0 ? it.skip : it;
+
+describe('a layout preset archive', () => {
+  const bytes = layoutPresetArchive(sampleLayoutPreset());
+
+  posixIt('says a refused permission when it cannot be opened', async () => {
+    const file = await unreadable('a.ordlayout', bytes);
+    await expect(readLayoutPresetArchive(file)).rejects.toMatchObject(DENIED);
+  });
+
+  it('says the drive is full when a file taken out of it cannot be written', async () => {
+    const pack = stylePackZip(exampleManifest('combo-pop', '1.0.0'));
+    const preset = layoutPresetWithPack({
+      id: 'example:combo.pop',
+      version: '1.0.0',
+      sha256: (await import('node:crypto')).createHash('sha256').update(pack).digest('hex'),
+    });
+    const file = path.join(root, 'b.ordlayout');
+    await writeFile(
+      file,
+      layoutPresetArchive(preset, new Map(), [], new Map([[preset.stylePacks[0]!.sha256, pack]])),
+    );
+    injected.open = { code: 'ENOSPC', match: /staged\.ordstyle$/ };
+    await expect(
+      readLayoutPresetArchive(file, undefined, undefined, () => path.join(root, 'staged.ordstyle')),
+    ).rejects.toMatchObject(NO_SPACE);
+  });
+
+  it('says the drive is full when the file to write cannot be created', async () => {
+    injected.open = { code: 'ENOSPC', match: /\.ord-tmp-/ };
+    await expect(
+      writeLayoutPresetArchive(path.join(root, 'out.ordlayout'), sampleLayoutPreset(), () => ''),
+    ).rejects.toMatchObject(NO_SPACE);
+  });
+
+  it('still says a damaged file is damaged, or not an archive', async () => {
+    const file = path.join(root, 'c.ordlayout');
+    await writeFile(file, 'not a zip');
+    await expect(readLayoutPresetArchive(file)).rejects.toMatchObject({
+      code: 'INVALID_ARCHIVE',
+      message: expect.stringMatching(/not a zip archive/),
+    });
+    const truncated = path.join(root, 'd.ordlayout');
+    await writeFile(truncated, bytes.subarray(0, bytes.length - 10));
+    await expect(readLayoutPresetArchive(truncated)).rejects.toMatchObject({
+      code: 'INVALID_ARCHIVE',
+    });
+  });
+});
+
+describe('a style pack archive', () => {
+  const pack = stylePackZip(exampleManifest('combo-pop', '1.0.0'));
+
+  posixIt('says a refused permission when it cannot be read', async () => {
+    const file = await unreadable('a.ordstyle', pack);
+    await expect(readStylePackArchive(file, null)).rejects.toMatchObject(DENIED);
+  });
+
+  it('says the drive is full when a file taken out of it cannot be written', async () => {
+    const file = path.join(root, 'b.ordstyle');
+    await writeFile(file, pack);
+    const stage = path.join(root, 'stage');
+    await mkdir(stage);
+    injected.open = { code: 'ENOSPC', match: /stage/ };
+    await expect(readStylePackArchive(file, stage)).rejects.toMatchObject(NO_SPACE);
+  });
+
+  it('says the drive is full when the installer cannot keep the file', async () => {
+    const file = path.join(root, 'c.ordstyle');
+    await writeFile(file, pack);
+    const service = new StylePackService({
+      folder: () => path.join(root, 'styles'),
+      onChange: () => {},
+      warn: () => {},
+    });
+    const preview = await service.preview(file);
+    if (!preview.ok) throw new Error(preview.errors.join(', '));
+    injected.copyFile = { code: 'ENOSPC' };
+    await expect(service.install(file, preview.sha256, false)).rejects.toMatchObject(NO_SPACE);
+    injected.copyFile = null;
+    expect((await service.list()).length).toBe(0);
+  });
+
+  it('still says a file that is not an archive is not one', async () => {
+    const file = path.join(root, 'd.ordstyle');
+    await writeFile(file, 'not a zip');
+    expect(await readStylePackArchive(file, null)).toMatchObject({
+      ok: false,
+      errors: [{ message: 'it is not a zip archive' }],
+    });
+  });
+});
+
+describe('a project archive', () => {
+  posixIt('says a refused permission when it cannot be opened', async () => {
+    const file = await unreadable('a.ordproject', layoutPresetArchive(sampleLayoutPreset()));
+    await expect(readProjectArchive(file)).rejects.toMatchObject(DENIED);
+  });
+
+  it('says the drive is full when the file to write cannot be created', async () => {
+    injected.open = { code: 'ENOSPC', match: /\.ord-tmp-/ };
+    await expect(
+      writeProjectArchive(path.join(root, 'out.ordproject'), {} as never, {
+        asset: () => '',
+        replay: null,
+        beatmapSet: null,
+      }),
+    ).rejects.toMatchObject(NO_SPACE);
+  });
+});

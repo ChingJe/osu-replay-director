@@ -24,7 +24,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { open, rename, rm } from 'node:fs/promises';
+import { rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_ASSETS,
@@ -46,8 +46,10 @@ import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
 import {
   ZipStream,
+  createArchiveFile,
   existingFile,
-  openZip,
+  filesystemFailure,
+  openArchive,
   readDirectory,
   readEntryBytes,
   streamEntryToFile,
@@ -85,12 +87,7 @@ export async function readLayoutPresetArchive(
   styleTarget?: StylePackTarget,
 ): Promise<LayoutPreset> {
   await existingFile(file, MISSING);
-  let zip: yauzl.ZipFile;
-  try {
-    zip = await openZip(file);
-  } catch (error) {
-    throw refused('it is not a zip archive', error);
-  }
+  const zip = await openArchive(file, refused);
   try {
     const { entries, byName } = await readDirectory(
       zip,
@@ -145,7 +142,7 @@ export async function readLayoutPresetArchive(
     return layoutPreset;
   } catch (error) {
     if (error instanceof OrdError) throw error;
-    throw refused('it is damaged', error);
+    throw filesystemFailure(error, 'nothing was imported') ?? refused('it is damaged', error);
   } finally {
     zip.close();
   }
@@ -192,7 +189,7 @@ export async function writeLayoutPresetArchive(
 ): Promise<void> {
   const target = path.resolve(file);
   const temporary = `${target}.ord-tmp-${randomBytes(6).toString('hex')}`;
-  const handle = await open(temporary, 'wx');
+  const handle = await createArchiveFile(temporary);
   try {
     const zip = new ZipStream(handle);
     await zip.addDeflated(
@@ -229,6 +226,6 @@ export async function writeLayoutPresetArchive(
   } catch (error) {
     await handle.close().catch(() => {});
     await rm(temporary, { force: true });
-    throw error;
+    throw filesystemFailure(error, 'the file was not written') ?? error;
   }
 }

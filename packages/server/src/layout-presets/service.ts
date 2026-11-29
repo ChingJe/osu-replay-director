@@ -33,6 +33,7 @@ import type {
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/zip.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { fileSha256, readLayoutPresetArchive, writeLayoutPresetArchive } from './archive.ts';
 import type { StylePackTarget } from './archive.ts';
@@ -261,6 +262,8 @@ export class LayoutPresetService {
     const scratch = await mkdtemp(path.join(tmpdir(), 'ord-layout-styles-'));
     try {
       return await this.#preview(file, scratch);
+    } catch (error) {
+      throw filesystemFailure(error, 'nothing was imported') ?? error;
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
@@ -415,6 +418,8 @@ export class LayoutPresetService {
     const scratch = await mkdtemp(path.join(tmpdir(), 'ord-layout-styles-'));
     try {
       return await this.#import(file, sha256, parts, newName, stylePacks, scratch);
+    } catch (error) {
+      throw filesystemFailure(error, 'nothing was imported') ?? error;
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
