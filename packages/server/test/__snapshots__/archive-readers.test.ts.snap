@@ -1,0 +1,127 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reading a layout preset file > refuses a manifest that is not text, not JSON or not what the format holds > array 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: This is not an osu-replay-director layout preset."`;
+
+exports[`reading a layout preset file > refuses a manifest that is not text, not JSON or not what the format holds > not json 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: layout-preset.json is not valid JSON."`;
+
+exports[`reading a layout preset file > refuses a manifest that is not text, not JSON or not what the format holds > not text 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: layout-preset.json is not UTF-8 text."`;
+
+exports[`reading a layout preset file > refuses a manifest that is not text, not JSON or not what the format holds > other 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: This is not an osu-replay-director layout preset."`;
+
+exports[`reading a layout preset file > refuses a name that is not UTF-8 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: a file in it has a name that is not UTF-8."`;
+
+exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > absolute 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: /etc/passwd has no place in a layout preset."`;
+
+exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > backslash 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: a\\b.png has no place in a layout preset."`;
+
+exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > escape 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: ../evil.png has no place in a layout preset."`;
+
+exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > folder 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: images/ is not a plain file."`;
+
+exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > link 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: LICENSE.txt is not a plain file."`;
+
+exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > none 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: LICENSE.txt has no place in a layout preset."`;
+
+exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > twice 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: layout-preset.json is listed twice."`;
+
+exports[`reading a layout preset file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: layout-preset.json is larger than 4194304 bytes."`;
+
+exports[`reading a layout preset file > refuses a size beyond the limit, a lie about the size and a bomb > lie 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: it is damaged."`;
+
+exports[`reading a layout preset file > refuses a size beyond the limit, a lie about the size and a bomb > longer 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: it is damaged."`;
+
+exports[`reading a layout preset file > refuses an encrypted entry 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: a file in it is encrypted."`;
+
+exports[`reading a layout preset file > refuses more entries than it can need, before looking at any name > at the limit 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: n0 has no place in a layout preset."`;
+
+exports[`reading a layout preset file > refuses more entries than it can need, before looking at any name 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: the file has more than 165 entries."`;
+
+exports[`reading a layout preset file > says what it found when the file is missing or not a zip > empty 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: it is not a zip archive."`;
+
+exports[`reading a layout preset file > says what it found when the file is missing or not a zip > missing 1`] = `"NOT_FOUND: That layout preset file was not found."`;
+
+exports[`reading a layout preset file > says what it found when the file is missing or not a zip > not zip 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: it is not a zip archive."`;
+
+exports[`reading a project file > refuses a manifest that is not text, not JSON or not what the format holds > array 1`] = `"INVALID_ARCHIVE: This is not a usable project file: project must be an object."`;
+
+exports[`reading a project file > refuses a manifest that is not text, not JSON or not what the format holds > not json 1`] = `"INVALID_ARCHIVE: This is not a usable project file: project.json is not JSON text."`;
+
+exports[`reading a project file > refuses a manifest that is not text, not JSON or not what the format holds > not text 1`] = `"INVALID_ARCHIVE: This is not a usable project file: project.json is not JSON text."`;
+
+exports[`reading a project file > refuses a manifest that is not text, not JSON or not what the format holds > other 1`] = `"INVALID_ARCHIVE: This is not a usable project file: project.createdAt must be present."`;
+
+exports[`reading a project file > refuses a name that is not UTF-8 1`] = `"INVALID_ARCHIVE: This is not a usable project file: a file in it has a name that is not UTF-8."`;
+
+exports[`reading a project file > refuses a name with no place, a folder, a symbolic link and a name used twice > absolute 1`] = `"INVALID_ARCHIVE: This is not a usable project file: /etc/passwd has no place in a project."`;
+
+exports[`reading a project file > refuses a name with no place, a folder, a symbolic link and a name used twice > backslash 1`] = `"INVALID_ARCHIVE: This is not a usable project file: a\\b.png has no place in a project."`;
+
+exports[`reading a project file > refuses a name with no place, a folder, a symbolic link and a name used twice > escape 1`] = `"INVALID_ARCHIVE: This is not a usable project file: ../evil.png has no place in a project."`;
+
+exports[`reading a project file > refuses a name with no place, a folder, a symbolic link and a name used twice > folder 1`] = `"INVALID_ARCHIVE: This is not a usable project file: images/ is not a plain file."`;
+
+exports[`reading a project file > refuses a name with no place, a folder, a symbolic link and a name used twice > link 1`] = `"INVALID_ARCHIVE: This is not a usable project file: LICENSE.txt is not a plain file."`;
+
+exports[`reading a project file > refuses a name with no place, a folder, a symbolic link and a name used twice > none 1`] = `"INVALID_ARCHIVE: This is not a usable project file: LICENSE.txt has no place in a project."`;
+
+exports[`reading a project file > refuses a name with no place, a folder, a symbolic link and a name used twice > twice 1`] = `"INVALID_ARCHIVE: This is not a usable project file: project.json is listed twice."`;
+
+exports[`reading a project file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"INVALID_ARCHIVE: This is not a usable project file: project.json is larger than 34603008 bytes."`;
+
+exports[`reading a project file > refuses a size beyond the limit, a lie about the size and a bomb > lie 1`] = `"INVALID_ARCHIVE: This is not a usable project file: it is damaged."`;
+
+exports[`reading a project file > refuses a size beyond the limit, a lie about the size and a bomb > longer 1`] = `"INVALID_ARCHIVE: This is not a usable project file: it is damaged."`;
+
+exports[`reading a project file > refuses an encrypted entry 1`] = `"INVALID_ARCHIVE: This is not a usable project file: a file in it is encrypted."`;
+
+exports[`reading a project file > refuses more entries than it can need, before looking at any name > at the limit 1`] = `"INVALID_ARCHIVE: This is not a usable project file: n0 has no place in a project."`;
+
+exports[`reading a project file > refuses more entries than it can need, before looking at any name 1`] = `"INVALID_ARCHIVE: This is not a usable project file: the file has more than 103 entries."`;
+
+exports[`reading a project file > says what it found when the file is missing or not a zip > empty 1`] = `"INVALID_ARCHIVE: This is not a usable project file: it is not a zip archive."`;
+
+exports[`reading a project file > says what it found when the file is missing or not a zip > missing 1`] = `"NOT_FOUND: That project file was not found."`;
+
+exports[`reading a project file > says what it found when the file is missing or not a zip > not zip 1`] = `"INVALID_ARCHIVE: This is not a usable project file: it is not a zip archive."`;
+
+exports[`reading a style pack file > refuses a manifest that is not text, not JSON or not what the format holds > array 1`] = `"answer: (root) must be a JSON object"`;
+
+exports[`reading a style pack file > refuses a manifest that is not text, not JSON or not what the format holds > not json 1`] = `"answer: style.json is not valid JSON text"`;
+
+exports[`reading a style pack file > refuses a manifest that is not text, not JSON or not what the format holds > not text 1`] = `"answer: style.json is not valid JSON text"`;
+
+exports[`reading a style pack file > refuses a manifest that is not text, not JSON or not what the format holds > other 1`] = `"answer: format must be "osu-replay-director/style" | formatVersion must be a whole number from 1 | id must look like namespace:type.name (for example mine:health.slim) | type must be one of score, accuracy, combo, pp, stars, bpm, keys, hitError, judgements, health, progress, strainGraph, leaderboard, playerInfo, mapInfo, skip, countdown, text, image, playerCard, beatmapCard, results, thumbnail | name must be a text of 1 to 40 characters | version must be a version such as 1.0.0 | author must be a text of 1 to 80 characters | license must be a text of 1 to 80 characters | box must be { width, height } | place must be { x, y } | root must be a list of at least one node"`;
+
+exports[`reading a style pack file > refuses a name that is not UTF-8 1`] = `"answer: (file) a file in it has a name that is not UTF-8"`;
+
+exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > absolute 1`] = `"answer: (file) /etc/passwd has no place in a style pack"`;
+
+exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > backslash 1`] = `"answer: (file) a\\b.png has no place in a style pack"`;
+
+exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > escape 1`] = `"answer: (file) ../evil.png has no place in a style pack"`;
+
+exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > folder 1`] = `"answer: (file) images/ is not a plain file"`;
+
+exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > link 1`] = `"answer: (file) LICENSE.txt is not a plain file"`;
+
+exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > none 1`] = `"answer: (file) the file has no style.json"`;
+
+exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > twice 1`] = `"answer: (file) style.json is listed twice"`;
+
+exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"answer: (file) style.json is larger than 262144 bytes"`;
+
+exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > lie 1`] = `"answer: (file) it is damaged"`;
+
+exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > longer 1`] = `"answer: (file) it is damaged"`;
+
+exports[`reading a style pack file > refuses an encrypted entry 1`] = `"answer: (file) a file in it is encrypted"`;
+
+exports[`reading a style pack file > refuses more entries than it can need, before looking at any name > at the limit 1`] = `"answer: (file) n0 has no place in a style pack"`;
+
+exports[`reading a style pack file > refuses more entries than it can need, before looking at any name 1`] = `"answer: (file) the file has more than 64 entries"`;
+
+exports[`reading a style pack file > says what it found when the file is missing or not a zip > empty 1`] = `"answer: (file) it is not a zip archive"`;
+
+exports[`reading a style pack file > says what it found when the file is missing or not a zip > missing 1`] = `"NOT_FOUND: That style pack file was not found."`;
+
+exports[`reading a style pack file > says what it found when the file is missing or not a zip > not zip 1`] = `"answer: (file) it is not a zip archive"`;
