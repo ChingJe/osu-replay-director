@@ -113,6 +113,45 @@ function buildRing(meter: Meter): Ring {
   return { element, fill, number, label, mute };
 }
 
+/** Draws one ring: its arc, figure, label, the pressed state of its mute button and whether it is the picked one. */
+function drawRing(
+  ring: Ring,
+  meter: Meter,
+  percent: number,
+  muted: { readonly master: boolean; readonly listen: boolean },
+  selected: boolean,
+): void {
+  const isMuted = (meter === 'master' && muted.master) || (meter === 'listen' && muted.listen);
+  ring.fill.setAttribute(
+    'stroke-dasharray',
+    `${isMuted ? 0 : (percent / 100) * RING_LENGTH} ${RING_LENGTH}`,
+  );
+  ring.number.textContent = isMuted ? '' : String(percent);
+  ring.label.textContent = isMuted ? 'MUTED' : LABELS[meter];
+  ring.element.toggleAttribute('data-selected', selected);
+  ring.element.toggleAttribute('data-muted', isMuted);
+  if (ring.mute) {
+    // Redrawn only when the picture changes: a press on the button is not lost to a redraw.
+    const silent = isMuted || percent === 0;
+    if (ring.mute.dataset.silent !== String(silent)) {
+      ring.mute.dataset.silent = String(silent);
+      ring.mute.replaceChildren(icon(silent ? 'volume-x' : 'volume-2', 'sm'));
+    }
+    ring.mute.setAttribute('aria-pressed', String(isMuted));
+  }
+}
+
+/** Puts the display above the player's control bar when there is one (the studio has its own layout). */
+function placeAboveControls(root: HTMLElement, studio: boolean): void {
+  const bar = studio ? null : document.querySelector('[data-player="controls"]');
+  root.style.setProperty(
+    '--volume-overlay-bottom',
+    bar === null
+      ? '18px'
+      : `${Math.round(window.innerHeight - bar.getBoundingClientRect().top + 12)}px`,
+  );
+}
+
 /** Mounts the display into the page; returns the function that takes it away. */
 export function mountVolumeOverlay(parent: HTMLElement = document.body): () => void {
   const lifetime = new AbortController();
@@ -190,26 +229,7 @@ export function mountVolumeOverlay(parent: HTMLElement = document.body): () => v
       ringsRow.replaceChildren(...meters.map((meter) => ringOf(meter).element));
     }
     for (const meter of meters) {
-      const ring = ringOf(meter);
-      const isMuted = (meter === 'master' && muted.master) || (meter === 'listen' && muted.listen);
-      const percent = volume[meter];
-      ring.fill.setAttribute(
-        'stroke-dasharray',
-        `${isMuted ? 0 : (percent / 100) * RING_LENGTH} ${RING_LENGTH}`,
-      );
-      ring.number.textContent = isMuted ? '' : String(percent);
-      ring.label.textContent = isMuted ? 'MUTED' : LABELS[meter];
-      ring.element.toggleAttribute('data-selected', meter === model.selected);
-      ring.element.toggleAttribute('data-muted', isMuted);
-      if (ring.mute) {
-        // Redrawn only when the picture changes: a press on the button is not lost to a redraw.
-        const silent = isMuted || percent === 0;
-        if (ring.mute.dataset.silent !== String(silent)) {
-          ring.mute.dataset.silent = String(silent);
-          ring.mute.replaceChildren(icon(silent ? 'volume-x' : 'volume-2', 'sm'));
-        }
-        ring.mute.setAttribute('aria-pressed', String(isMuted));
-      }
+      drawRing(ringOf(meter), meter, volume[meter], muted, meter === model.selected);
     }
     if (hintFor !== studio) {
       hintFor = studio;
@@ -222,14 +242,7 @@ export function mountVolumeOverlay(parent: HTMLElement = document.body): () => v
       void root.offsetWidth;
     }
     root.toggleAttribute('data-shown', model.visible);
-    // Above the player's control bar when there is one (the studio has its own layout).
-    const bar = studio ? null : document.querySelector('[data-player="controls"]');
-    root.style.setProperty(
-      '--volume-overlay-bottom',
-      bar === null
-        ? '18px'
-        : `${Math.round(window.innerHeight - bar.getBoundingClientRect().top + 12)}px`,
-    );
+    placeAboveControls(root, studio);
     root.setAttribute('aria-hidden', String(!model.visible));
     wasVisible = model.visible;
     scheduleHide();
