@@ -15,7 +15,7 @@ export const FOLLOWING = "var(--listMode) == 'follow'";
 export const FIXED_TOP = "var(--listMode) == 'top'";
 
 /** Whether the rows follow the play or are the first of the list. */
-export const LIST_MODE_PARAM: StyleParam = {
+const LIST_MODE_PARAM: StyleParam = {
   key: 'listMode',
   kind: 'enum',
   label: 'List',
@@ -27,7 +27,7 @@ export const LIST_MODE_PARAM: StyleParam = {
 };
 
 /** Where the player's row stands while the list scrolls. */
-export const ANCHOR_PARAM: StyleParam = {
+const ANCHOR_PARAM: StyleParam = {
   key: 'anchor',
   kind: 'enum',
   label: 'Player position',
@@ -41,7 +41,7 @@ export const ANCHOR_PARAM: StyleParam = {
 };
 
 /** How long a change of the player's place of a few places takes to scroll. */
-export const SCROLL_TIME_PARAM: StyleParam = {
+const SCROLL_TIME_PARAM: StyleParam = {
   key: 'scrollTime',
   kind: 'number',
   label: 'Scroll time',
@@ -79,11 +79,11 @@ const WINDOW_ROWS = 14;
  * the list is scrolled the row at the top is dimmed to 45 % so that the top of the list does not
  * look like its first row. The player's row stays as it is.
  */
-export const WINDOW_ROW_OPACITY =
+const WINDOW_ROW_OPACITY =
   'item.live ? 1 : item.fade * (item.slot < 0 ? 1 + item.slot : 1) * (1 - 0.55 * follow.scrolled * clamp(1 - item.slot, 0, 1))';
 
 /** `node` and all it holds with `suffix` added to the id of each (an id is used by one node only). */
-export function withIdSuffix(node: StyleNode, suffix: string): StyleNode {
+function withIdSuffix(node: StyleNode, suffix: string): StyleNode {
   const copy: StyleNode = { ...node };
   if (typeof node.id === 'string') copy.id = `${node.id}${suffix}`;
   if (Array.isArray(node.children)) {
