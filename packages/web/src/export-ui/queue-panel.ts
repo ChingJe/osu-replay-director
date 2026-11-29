@@ -61,7 +61,8 @@ function actionButton(name: string, label: string, iconName: IconName): HTMLButt
   return button;
 }
 
-function run<C extends IpcChannel>(channel: C, request: IpcRequest<C>): void {
+/** Sends a request to the main process; a failure is logged and shown as a toast. */
+function runOrToast<C extends IpcChannel>(channel: C, request: IpcRequest<C>): void {
   call(channel, request).catch((error: unknown) => {
     console.error(error);
     showToast(describeError(error), 'error');
@@ -79,24 +80,24 @@ function itemActions(item: ExportQueueItem, queuedIndex: number, queuedCount: nu
   if (item.state === 'queued') {
     if (queuedIndex > 0) {
       add('up', 'Move up', 'arrow-up', () =>
-        run('export.move', { id: item.id, index: queuedIndex - 1 }),
+        runOrToast('export.move', { id: item.id, index: queuedIndex - 1 }),
       );
     }
     if (queuedIndex < queuedCount - 1) {
       add('down', 'Move down', 'arrow-down', () =>
-        run('export.move', { id: item.id, index: queuedIndex + 1 }),
+        runOrToast('export.move', { id: item.id, index: queuedIndex + 1 }),
       );
     }
   }
   if (item.state === 'done') {
-    add('show', 'Show in folder', 'folder', () => run('export.showFile', { id: item.id }));
+    add('show', 'Show in folder', 'folder', () => runOrToast('export.showFile', { id: item.id }));
   }
   if (item.state === 'queued' || item.state === 'running') {
-    add('cancel', 'Cancel', 'x', () => run('export.cancel', { id: item.id }));
+    add('cancel', 'Cancel', 'x', () => runOrToast('export.cancel', { id: item.id }));
   }
   if (isFinishedItem(item)) {
     add('remove', 'Remove from the list', 'trash-2', () =>
-      run('export.remove', { ids: [item.id] }),
+      runOrToast('export.remove', { ids: [item.id] }),
     );
   }
   return actions;
@@ -262,14 +263,14 @@ export function createQueuePanel(): QueuePanel {
   button.addEventListener('click', () => setOpen(!open), listen);
   pauseButton.addEventListener(
     'click',
-    () => run('export.setPaused', { paused: !state.paused }),
+    () => runOrToast('export.setPaused', { paused: !state.paused }),
     listen,
   );
   clearButton.addEventListener(
     'click',
     () => {
       const ids = state.items.filter(isFinishedItem).map((item) => item.id);
-      if (ids.length > 0) run('export.remove', { ids });
+      if (ids.length > 0) runOrToast('export.remove', { ids });
     },
     listen,
   );

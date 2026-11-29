@@ -445,8 +445,7 @@ function refusalOf(facts: MediaFacts): string | null {
 }
 
 /** The fact about the container, and whether the file is read as it is or converted. */
-function containerFact(facts: MediaFacts): MediaFact {
-  const containerName = CONTAINER_NAMES[facts.container] ?? facts.container;
+function containerFact(facts: MediaFacts, containerName: string): MediaFact {
   // A file only recognised (or read by ffmpeg, whatever its format) is always converted.
   const containerRead = facts.kind !== 'other' && READ_CONTAINERS.has(facts.container);
   return fact(
@@ -463,7 +462,7 @@ function containerFact(facts: MediaFacts): MediaFact {
 }
 
 /** The facts about the video stream, and whether its colour is HDR (it is tone mapped when converted). */
-function videoFacts(
+function videoFactList(
   video: VideoFacts,
   env: JudgeEnv,
 ): { readonly list: MediaFact[]; readonly hdr: boolean } {
@@ -515,7 +514,7 @@ function videoFacts(
 }
 
 /** The facts about the sound tracks. */
-function soundFacts(facts: MediaFacts, env: JudgeEnv): MediaFact[] {
+function soundFactList(facts: MediaFacts, env: JudgeEnv): MediaFact[] {
   const list: MediaFact[] = [];
   for (const sound of facts.sounds) {
     const long =
@@ -589,16 +588,16 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
   const containerName = CONTAINER_NAMES[facts.container] ?? facts.container;
   const video = facts.video;
   const image = facts.image;
-  const list: MediaFact[] = [containerFact(facts)];
+  const list: MediaFact[] = [containerFact(facts, containerName)];
   let hdr = false;
   if (video !== null) {
-    const described = videoFacts(video, env);
+    const described = videoFactList(video, env);
     list.push(...described.list);
     hdr = described.hdr;
   }
   if (facts.durationMs !== null)
     list.push(fact('length', formatClockTime(facts.durationMs / 1000, 'round', true), 'direct'));
-  list.push(...soundFacts(facts, env));
+  list.push(...soundFactList(facts, env));
   if (image !== null) list.push(imageFact(image, containerName));
 
   const needsConversion = list.some((item) => item.verdict === 'convert');
