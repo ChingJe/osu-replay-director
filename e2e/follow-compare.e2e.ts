@@ -1,5 +1,6 @@
 // End-to-end check of a leaderboard pack that follows the play: with the osu! API answered by
-// made-up data (see fake-online.ts), whose six scores the play passes one after another, a test
+// made-up data (see fake-online.ts), whose six scores (a few thousand points each) the play passes
+// one after another by its score, a test
 // pack that declares `follow` is placed on the play. The preview draws the window at the places the
 // time gives, also in the middle of a swap; a frame is the same however the playhead got there; and
 // an export draws exactly what the preview does, frame by frame, for the two positions of the
@@ -35,6 +36,9 @@ let render: { log: string[]; errors: string[] };
 
 const FOLLOW = exampleManifest('follow-board');
 
+/** The six scores of the made-up leaderboard: the play's score passes them one after another. */
+const TOTALS = [20_000, 11_000, 4_900, 2_600, 1_300, 700];
+
 /** The leaderboard clips of `project` in the style of the pack, with these values of its options. */
 function follow(project: SavedProjectData, options: Record<string, unknown>): void {
   const manifest = FOLLOW as unknown as { box: { width: number; height: number } };
@@ -43,8 +47,7 @@ function follow(project: SavedProjectData, options: Record<string, unknown>): vo
     if (clip.type !== 'leaderboard') continue;
     clip.styleId = FOLLOW.id;
     clip.disabled = false;
-    // Ranked by pp, as the made-up pp of the play (20 for each judged object) passes the scores.
-    clip.options = { order: 'pp', rows: 8, anchor: 'bottom', scrollTime: 300, ...options } as never;
+    clip.options = { rows: 8, anchor: 'bottom', scrollTime: 300, ...options } as never;
     clip.transform.rect = { x: place.x, y: place.y, ...manifest.box };
   }
 }
@@ -83,6 +86,37 @@ async function moment(after: number): Promise<number> {
   return onFrameGrid(playStart((await savedProject(page)).project.timeline) + after);
 }
 
+/** A screenshot of the window's box on the preview's canvas, written to `name`. */
+async function windowShot(name: string): Promise<void> {
+  const place = FOLLOW.place as { x: number; y: number };
+  const box = FOLLOW.box as { width: number; height: number };
+  const canvas = page.locator('canvas.game-canvas:visible');
+  const found = await canvas.boundingBox();
+  if (!found) throw new Error('The preview canvas is not visible.');
+  const scale = found.width / 1920;
+  await saveShot(page, name, {
+    clip: {
+      x: found.x + place.x * scale,
+      y: found.y + place.y * scale,
+      width: box.width * scale,
+      height: box.height * scale,
+    },
+  });
+}
+
+/** How many pixels of a 1920×1080 frame have the colour of the player's own row (#2e6a9a), within a few levels. */
+function ownRowPixels(pixels: Buffer): number {
+  let count = 0;
+  for (let at = 0; at < pixels.length; at += 4) {
+    const near =
+      Math.abs(pixels[at]! - 0x2e) < 6 &&
+      Math.abs(pixels[at + 1]! - 0x6a) < 6 &&
+      Math.abs(pixels[at + 2]! - 0x9a) < 6;
+    if (near) count++;
+  }
+  return count;
+}
+
 /** The window's own pixels of a 1920×1080 frame (the rest of the frame changes with the play too). */
 function windowDigest(pixels: Buffer): string {
   const place = FOLLOW.place as { x: number; y: number };
@@ -97,7 +131,7 @@ function windowDigest(pixels: Buffer): string {
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap(async (app) => {
-    await fakeOnlineAnswers(app, {});
+    await fakeOnlineAnswers(app, { totals: TOTALS });
   }));
   await install();
   await openStudioWith(
@@ -114,6 +148,14 @@ afterAll(async () => {
 });
 
 describe('the window of a leaderboard that follows the play', () => {
+  it('is drawn in the style of the pack', async () => {
+    const clips = elementClipsOf((await savedProject(page)).project.timeline);
+    const board = clips.find((clip) => clip.type === 'leaderboard')!;
+    expect(board.styleId).toBe(FOLLOW.id);
+    // The player's own row (its colour is the pack's) is on the picture at a moment of the play.
+    expect(ownRowPixels(await previewPixels(page, await moment(3000)))).toBeGreaterThan(2000);
+  }, 900_000);
+
   it('changes as the play passes the scores, and stays the same at a time however it was reached', async () => {
     // The play starts below all six scores and passes them in the first seconds.
     const times = [500, 1500, 2500, 3500, 4500, 6000].map((after) => moment(after));
@@ -121,7 +163,7 @@ describe('the window of a leaderboard that follows the play', () => {
     for (const at of await Promise.all(times)) {
       frames.set(at, windowDigest(await previewPixels(page, at)));
     }
-    await saveShot(page, 'follow-window');
+    await windowShot('follow-window');
     expect(new Set(frames.values()).size).toBeGreaterThanOrEqual(4);
     // Back and forth over the same times: the same picture each time.
     for (const at of [...frames.keys()].reverse()) {
