@@ -257,25 +257,25 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
     await openWith(style, {});
     const pixels = await previewPixels(page, await moment(MOMENTS.rest));
     await writePicture(`${style}-pictures-${MOMENTS.rest}`, pixels);
-    const [player, ...rivals] = colourCounts(pixels, [PLAYER_COLOUR, ...RIVAL_COLOURS]);
+    const rivals = colourCounts(pixels, RIVAL_COLOURS);
     if (!pictures) {
       // A style without pictures draws none of them.
-      expect([player, ...rivals].every((count) => count === 0)).toBe(true);
+      expect(rivals.every((count) => count === 0)).toBe(true);
       return;
     }
-    // The play's row has its picture and the rows above it theirs: most of the six colours.
-    expect(player, 'the play’s picture').toBeGreaterThan(100);
+    // The rows above the play's (Auto names no one: its row has an initial) have their pictures:
+    // most of the six colours.
     expect(
       rivals.filter((count) => count > 100).length,
       'the rivals’ pictures',
     ).toBeGreaterThanOrEqual(4);
     // The same pictures when the playhead arrives again from elsewhere.
     await previewPixels(page, await moment(MOMENTS.unknown));
-    const again = colourCounts(await previewPixels(page, await moment(MOMENTS.rest)), [
-      PLAYER_COLOUR,
-      ...RIVAL_COLOURS,
-    ]);
-    expect(again).toEqual([player, ...rivals]);
+    const again = colourCounts(
+      await previewPixels(page, await moment(MOMENTS.rest)),
+      RIVAL_COLOURS,
+    );
+    expect(again).toEqual(rivals);
   }, 900_000);
 
   it('draws the first rows as before when the list is asked to stay at the top', async () => {
@@ -327,8 +327,11 @@ describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
         (spec) => spec.key === 'avatar' || spec.key === 'avatars',
       );
       if (shown) {
-        const [player] = colourCounts(await previewPixels(page, from), [PLAYER_COLOUR]);
-        expect(player, 'the play’s picture in the first frame').toBeGreaterThan(100);
+        const seen = colourCounts(await previewPixels(page, from), RIVAL_COLOURS);
+        expect(
+          seen.filter((count) => count > 100).length,
+          'pictures in the first frame',
+        ).toBeGreaterThanOrEqual(4);
       }
       const { unequal, identical } = await comparePreviewWithExport(page, from, {
         span,
