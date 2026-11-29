@@ -458,7 +458,7 @@ export const OWN_VALUES: Readonly<Record<string, NameInfo & { where: string }>> 
  * items (`STYLE_PACK_LIMITS`); `keys.presses` keeps the newest, and a `repeat` draws at most
  * `repeatItems` of a list (see `take`, `slice` and `bins` to choose which).
  */
-const LISTED_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = {
+const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = {
   'hitError.marks': fields({
     offset: field('number', 'How early (negative) or late (positive) the hit was.', 'ms'),
     result: field('number', 'What the hit was: 300, 100 or 50.'),
@@ -624,10 +624,10 @@ const LISTED_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInf
   'online.topPlays.mods': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
 };
 
-/** The fields of the items of each list value, with those of the window a follow gives. */
+/** The fields of the items of each list value, those of the window a follow gives included. */
 export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = dict({
-  ...LISTED_FIELD_INFO,
-  'follow.rows': fields({ ...LISTED_FIELD_INFO['leaderboard.rows'], ...FOLLOW_ROW_FIELDS }),
+  ...PLAIN_LIST_FIELD_INFO,
+  'follow.rows': fields({ ...PLAIN_LIST_FIELD_INFO['leaderboard.rows'], ...FOLLOW_ROW_FIELDS }),
 });
 
 /** The format version each list field that a later version added needs, by list and field. */
