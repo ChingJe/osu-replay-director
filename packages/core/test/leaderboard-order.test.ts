@@ -14,7 +14,7 @@ import { newElementLook } from '../src/edit/element-look.ts';
 import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { resolveStoredOptions } from '../src/edit/stored-options.ts';
 import { parseExportJob } from '../src/export/parse-job.ts';
-import type { ExportJob } from '../src/export/job-types.ts';
+import type { ExportJob } from '../src/index.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
   DEFAULT_PRESET_TRACKS,
