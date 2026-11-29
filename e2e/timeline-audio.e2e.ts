@@ -8,7 +8,7 @@ import type { AssetInfo } from '@ord/core';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
@@ -39,6 +39,75 @@ function audioClip(timeline: EditTimeline, id: string): AudioClip {
     if (found !== undefined) return found;
   }
   throw new Error(`No audio clip ${id}`);
+}
+
+/**
+ * Waits until the game sound's strip is drawn and is not being drawn again: its waveform canvas
+ * is ready and the canvas and the fade handle are the same nodes over several frames. The strip
+ * is replaced by a new one after an edit or an undo, and a handle taken before that is gone
+ * under the pointer; a box that is still for two frames does not tell that the swap is over.
+ */
+async function stripSettled(page: Page): Promise<void> {
+  const clip = `[data-clip="${GAME_AUDIO}"]`;
+  await page.waitForFunction(
+    async ({ canvasSel, handleSel }) => {
+      const nodes = (): Element[] | null => {
+        const canvas = document.querySelector(canvasSel);
+        const handle = document.querySelector(handleSel);
+        return canvas === null || handle === null ? null : [canvas, handle];
+      };
+      const first = nodes();
+      if (first === null) return false;
+      for (let i = 0; i < 4; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const next = nodes();
+        if (next === null || next[0] !== first[0] || next[1] !== first[1]) return false;
+      }
+      return true;
+    },
+    {
+      canvasSel: `${clip} canvas.tl-wave[data-wave="ready"]`,
+      handleSel: `${clip} .tl-fade--in`,
+    },
+    { timeout: 20_000, polling: 100 },
+  );
+}
+
+/** The page's record of its last press. */
+interface PressClock {
+  lastPressAt?: number;
+}
+
+/** Longer than the timeline's window for a double press (450 ms) with some margin, ms. */
+const DOUBLE_PRESS_WINDOW_MS = 500;
+
+/**
+ * Records the time of every press in the page (see `pressesApart`). A second press at nearly
+ * the same place within the window is a double press: on a fade handle it removes the fade
+ * instead of starting a drag.
+ */
+function trackPresses(page: Page): Promise<void> {
+  return page.evaluate(() => {
+    window.addEventListener(
+      'pointerdown',
+      (event) => ((window as unknown as PressClock).lastPressAt = event.timeStamp),
+      {
+        capture: true,
+      },
+    );
+  });
+}
+
+/** Waits until the last press in the page is older than the window for a double press. */
+async function pressesApart(page: Page): Promise<void> {
+  await until(
+    () =>
+      page.evaluate(
+        () =>
+          performance.now() - Number((window as unknown as PressClock).lastPressAt ?? -Infinity),
+      ),
+    (age) => age > DOUBLE_PRESS_WINDOW_MS,
+  );
 }
 
 /** A mono 16-bit WAV of a tone that swells and fades twice a second, `seconds` long at 8 kHz. */
@@ -74,6 +143,7 @@ beforeAll(async () => {
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1600, height: 1500 });
   await page.click('[data-studio="fit"]');
+  await trackPresses(page);
 }, 120_000);
 
 afterAll(async () => {
@@ -158,8 +228,7 @@ describe('the waveforms during a drag', () => {
         await savedWhen(page, (t) => audioClip(t, GAME_AUDIO).fadeInMs === 0);
       }
       // The strip is drawn again after the undo: the next test finds its handle where it was.
-      await page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`).waitFor();
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await stripSettled(page);
     }
   });
 });
@@ -168,6 +237,9 @@ describe('the fades', () => {
   it('are set by dragging the handles on the frame grid, within the clip, as one step', async () => {
     const before = audioClip(await savedTimeline(page), GAME_AUDIO);
     expect(before.fadeInMs).toBe(0);
+    await stripSettled(page);
+    // The drag of the test before pressed on this very handle.
+    await pressesApart(page);
     const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
     const box = await stillBox(handle);
     const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));

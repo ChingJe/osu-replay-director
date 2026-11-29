@@ -23,6 +23,7 @@ import {
 } from './synthetic-map.ts';
 import { savedPrefs } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { quietFor, spacedBy } from './timing.ts';
 
 const SHORT = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const LONG = 'Synthetic Artist - Synthetic Song (Test Mapper) [Marathon].osu';
@@ -343,13 +344,13 @@ describe("The natural cursor's options", () => {
     for (const [k, value] of values.entries()) {
       await slider.fill(value);
       // Some changes inside the settling time, some while one is being worked out.
-      await page.waitForTimeout(CHANGE_GAPS_MS[k]!);
+      await spacedBy(CHANGE_GAPS_MS[k]!);
     }
     // Settled: no new play for 2 s (on a slow machine a run may end after
     // the last change, so the status alone is not enough to wait on).
     let last = (await playbackSnapshot(page))!.autoGenerations!;
     for (let quiet = 0; quiet < 2000; quiet += QUIET_STEP_MS) {
-      await page.waitForTimeout(QUIET_STEP_MS);
+      await quietFor(QUIET_STEP_MS);
       const now = (await playbackSnapshot(page))!.autoGenerations!;
       if (now.count !== last.count) quiet = -QUIET_STEP_MS;
       last = now;

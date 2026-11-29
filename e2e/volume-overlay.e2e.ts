@@ -16,6 +16,7 @@ import { addElement } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
+import { quietFor, spacedBy } from './timing.ts';
 
 const SET_COUNT = 3;
 const OVERLAY = '[data-volume-overlay="root"]';
@@ -85,7 +86,7 @@ async function selectedMeters(): Promise<string[]> {
  * pause is only safer on a busy machine.
  */
 const RUN_ENDS_MS = 400;
-const calm = (): Promise<void> => page.waitForTimeout(RUN_ENDS_MS);
+const calm = (): Promise<void> => spacedBy(RUN_ENDS_MS);
 
 /**
  * Gets the display into a known state whatever the earlier tests left: hidden first, then shown
@@ -264,7 +265,7 @@ describe('the volume display in the library', () => {
     const after = await stored();
     expect(after).toEqual({ ...before, effects: 81 });
     // It stays while the pointer is on it, well over a second.
-    await page.waitForTimeout(STAYS_MS);
+    await quietFor(STAYS_MS);
     expect(await isShown()).toBe(true);
   });
 

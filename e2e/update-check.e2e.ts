@@ -5,10 +5,11 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { invoke, launchApp, sleep, until } from './launch.ts';
+import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { flushSaves } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 const launches: LaunchedApp[] = [];
 afterAll(async () => {
@@ -50,8 +51,8 @@ describe('the check for a newer version', () => {
   it('sends nothing and shows nothing in a development build', async () => {
     const launched = await launch(false);
     const { page } = launched;
-    // The start-up check has been asked by now: give it a moment to show a notice if it would.
-    await sleep(1500);
+    // A quiet time: the start-up check has been asked by now, and would have shown a notice.
+    await quietFor(1500);
     expect(await page.$('[data-toast-action="open release page"]')).toBeNull();
     expect(await invoke(page, 'updates.check', { manual: true })).toMatchObject({
       enabled: true,

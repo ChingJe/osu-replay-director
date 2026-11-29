@@ -46,21 +46,33 @@ export interface TapRecording {
   readonly events: readonly TapEvent[];
 }
 
+const isSilent = (block: WorkletBlock): boolean =>
+  block.left.every((sample) => Math.abs(sample) < 1e-6) &&
+  block.right.every((sample) => Math.abs(sample) < 1e-6);
+
 export class TapRecorder {
   private blocks: WorkletBlock[] = [];
   private finals: FinalBlock[] = [];
   private events: TapEvent[] = [];
   private recording = false;
   private latest = 0;
+  private quiet = 0;
 
   take(block: WorkletBlock): void {
     this.latest = block.frame;
+    // Kept whether or not a recording runs: a test asks whether the output has gone silent.
+    this.quiet = isSilent(block) ? this.quiet + 1 : 0;
     if (!this.recording || this.blocks.length >= MAX_BLOCKS) return;
     this.blocks.push(block);
   }
 
   takeFinal(block: FinalBlock): void {
     if (this.recording && this.finals.length < MAX_BLOCKS) this.finals.push(block);
+  }
+
+  /** The context frame of the latest block, and how many blocks in a row up to it were silent. */
+  state(): { frame: number; quietBlocks: number } {
+    return { frame: this.latest, quietBlocks: this.quiet };
   }
 
   /** Notes that something happened now. */

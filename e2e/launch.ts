@@ -1,5 +1,7 @@
 // Starts the built desktop app for an end-to-end test, with its own
 // temporary data folders, and collects the page's console errors.
+// This file is exempt from the wait lint (`npm run lint:waits`): its `until` is the polling loop
+// that the other tests wait with, so it needs a timer of its own.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -20,9 +22,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const desktopDir = path.join(root, 'packages', 'desktop');
 export const screenshotDir = path.join(root, 'test-results', 'e2e');
 
-/** Waits `ms` milliseconds in the test process (not in the page). */
-export const sleep = (ms: number): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+/** The pause between two looks of `until` (the one place of this file that waits by time). */
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** How a polling helper waits: the app on a busy machine may need much longer than on a quiet one. */
 export interface UntilOptions {

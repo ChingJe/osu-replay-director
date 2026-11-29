@@ -12,13 +12,13 @@ import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { addMediaElement, placeClipBox, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
+import { playFor, quietFor } from './timing.ts';
 
 const FPS = 60;
 const BITS = 12;
@@ -180,14 +180,14 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     await startReading();
     await page.keyboard.press('Space');
     await waitForPreview(page, (now) => now.playing);
-    await sleep(2500);
+    await playFor(2500);
     // Far forward (6.5 s from the key frame at 8 s), far back (6 s from the key frame at 0), back
     // within the group of pictures it is in (8 to 16 s), and far forward within it.
     const seeks = [14_500, 6000, 8400, 14_000];
     const waits = [3000, 3000, 2000, 3000];
     for (const [i, ms] of seeks.entries()) {
       await seekClip(clip, ms);
-      await sleep(waits[i]!);
+      await playFor(waits[i]!);
     }
     await page.keyboard.press('Space');
     const readings = await stopReading();
@@ -236,7 +236,8 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     for (const ms of [17_300, 2200, 2230, 20_100]) {
       await seekClip(clip, ms);
       await waitForPreview(page, (now) => now.exact && !now.playing);
-      await sleep(300);
+      // A quiet time: a paused picture must not move on.
+      await quietFor(300);
       const readings = await stopReadingAndRestart();
       const last = readings.at(-1)!;
       expect(last.frame).toBe(frameOfMedia(mediaAt(last.time)));

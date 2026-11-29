@@ -80,7 +80,7 @@ import type {
   SpanCount,
   WindowDifference,
 } from './frame-baseline.ts';
-import { invoke, launchApp, screenshotDir, sleep } from './launch.ts';
+import { invoke, launchApp, screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, openReplayStudio } from './studio-elements.ts';
 import { patchSavedProject, savedProject } from './saved.ts';
@@ -199,19 +199,25 @@ async function planOfQueued(
   job: ExportJob,
 ): Promise<PlanFacts & { extent: Awaited<ReturnType<typeof exportedExtent>> }> {
   const queued = await invoke(page, 'export.enqueue', { job });
-  const deadline = Date.now() + 300_000;
-  for (;;) {
-    const state = (await invoke(page, 'export.queue', {})).items.find((i) => i.id === queued.id);
-    if (!state || state.state === 'failed') throw new Error(`The plan run failed: ${state?.error}`);
-    const found = await planFactsOf(queued.id);
-    if (found !== null) {
-      const item = await cancel(queued.id);
-      const extent = await exportedExtent(page, item);
-      return { ...found, extent };
+  const found = await until(
+    async () => {
+      const state = (await invoke(page, 'export.queue', {})).items.find((i) => i.id === queued.id);
+      if (!state || state.state === 'failed') {
+        throw new Error(`The plan run failed: ${state?.error}`);
+      }
+      return planFactsOf(queued.id);
+    },
+    (facts) => facts !== null,
+    { timeoutMs: 300_000, intervalMs: 250 },
+  ).catch((error: unknown) => {
+    if (error instanceof Error && error.message.startsWith('Never matched')) {
+      throw new Error('The render window made no mix plan in time', { cause: error });
     }
-    if (Date.now() > deadline) throw new Error('The render window made no mix plan in time');
-    await sleep(250);
-  }
+    throw error;
+  });
+  const item = await cancel(queued.id);
+  const extent = await exportedExtent(page, item);
+  return { ...found!, extent };
 }
 
 async function planFactsOf(id: string): Promise<PlanFacts | null> {

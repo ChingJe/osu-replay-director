@@ -225,6 +225,12 @@ declare global {
       /** The boxes the frame on show draws its elements in, by element id (reference pixels). */
       rects(): Record<string, { x: number; y: number; width: number; height: number }>;
       seekFrame(index: number): void;
+      /**
+       * Whether the page's list of the library's files has the file `sha256` (as last read). False
+       * for a file the list does not know as well as for one it lists as offline, so a test that
+       * waits for it to turn false must first have seen it true.
+       */
+      hasAsset(sha256: string): boolean;
       /** Makes every frame take `ms` more to draw, as a slow computer would. */
       slowDraw(ms: number): void;
       /** Makes each frame an exact draw goes through take `ms` more, as a long project on a slow computer does. */
@@ -241,6 +247,8 @@ declare global {
         start(): void;
         /** Puts a mark in the recording now. */
         note(label: string): void;
+        /** The context frame of the latest block the worklet played, and how many blocks in a row up to it were silent (recording or not). */
+        state(): { frame: number; quietBlocks: number };
         /** Stops, and gives what was recorded from context frame `first`: the RMS and peak of each 10 ms, the gains and the marks. */
         stop(): {
           first: number;

@@ -1,7 +1,7 @@
 // With ORD_TEST_BACKGROUND_WINDOWS=1 (what Windows test runs set) the app's window is shown
 // without the focus and far outside the screens, and renders like a normal one.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp } from './launch.ts';
+import { launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 let launched: LaunchedApp;
@@ -16,25 +16,28 @@ afterAll(async () => {
 
 describe('a window in the background', () => {
   it('is shown to the app yet off every screen and without the focus', async () => {
-    const state = await launched.app.evaluate(({ BrowserWindow, screen }) => {
-      const window = BrowserWindow.getAllWindows()[0]!;
-      const bounds = window.getBounds();
-      const intersects = screen.getAllDisplays().some((display) => {
-        const d = display.bounds;
-        return (
-          bounds.x < d.x + d.width &&
-          bounds.x + bounds.width > d.x &&
-          bounds.y < d.y + d.height &&
-          bounds.y + bounds.height > d.y
-        );
+    // The window is shown a moment after the launch (when its page is ready to show).
+    const read = () =>
+      launched.app.evaluate(({ BrowserWindow, screen }) => {
+        const window = BrowserWindow.getAllWindows()[0]!;
+        const bounds = window.getBounds();
+        const intersects = screen.getAllDisplays().some((display) => {
+          const d = display.bounds;
+          return (
+            bounds.x < d.x + d.width &&
+            bounds.x + bounds.width > d.x &&
+            bounds.y < d.y + d.height &&
+            bounds.y + bounds.height > d.y
+          );
+        });
+        return {
+          visible: window.isVisible(),
+          minimized: window.isMinimized(),
+          intersects,
+          focused: window.isFocused(),
+        };
       });
-      return {
-        visible: window.isVisible(),
-        minimized: window.isMinimized(),
-        intersects,
-        focused: window.isFocused(),
-      };
-    });
+    const state = await until(read, (value) => value.visible);
     expect(state.visible).toBe(true);
     expect(state.minimized).toBe(false);
     expect(state.intersects).toBe(false);

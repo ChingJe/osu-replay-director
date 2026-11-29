@@ -3,7 +3,7 @@ import { findFixedWaits } from '../../../scripts/check-test-waits.mjs';
 
 const lines = (text: string) => findFixedWaits(text).map((found) => found.line);
 
-describe('the check for fixed waits in unit tests', () => {
+describe('the check for fixed waits in tests', () => {
   it('finds a call of sleep and its import', () => {
     const text = [
       "import { sleep, until } from '../../../test-support/timing.ts';",
@@ -38,6 +38,24 @@ describe('the check for fixed waits in unit tests', () => {
     ]);
     expect(lines("const timers = require('timers/promises');")).toEqual([1]);
     expect(lines("// import('node:timers/promises') in a comment")).toEqual([]);
+  });
+
+  it('finds Playwright’s waitForTimeout, as a method or by its name', () => {
+    expect(lines('await page.waitForTimeout(100);')).toEqual([1]);
+    expect(lines('await app.page.waitForTimeout(KEY_GAP_MS);')).toEqual([1]);
+    expect(lines('const pause = (ms) => waitForTimeout(ms);')).toEqual([1]);
+    expect(lines('// page.waitForTimeout(100) is a fixed wait')).toEqual([]);
+    expect(lines("const script = 'page.waitForTimeout(100)';")).toEqual([]);
+  });
+
+  it('leaves alone the named real-time helpers of the e2e tests', () => {
+    const text = [
+      "import { quietFor, playFor, spacedBy } from './timing.ts';",
+      'await quietFor(500);',
+      'await playFor(2500);',
+      'await spacedBy(KEY_GAP_MS);',
+    ].join('\n');
+    expect(findFixedWaits(text)).toEqual([]);
   });
 
   it('finds the promise form of the timers', () => {

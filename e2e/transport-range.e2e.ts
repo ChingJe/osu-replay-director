@@ -10,7 +10,8 @@ import { clipEnd, timelineEnd } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { sleep, until } from './launch.ts';
+import { until } from './launch.ts';
+import { playFor, quietFor } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { launchApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
@@ -249,7 +250,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
         intervalMs: 100,
       });
       // Let the exact frame be drawn; the readings must stay put.
-      await sleep(700);
+      await quietFor(700);
       const now = await read();
       expect(Math.abs(now.transport - at)).toBeLessThan(20);
       agree(now, 150);
@@ -266,13 +267,16 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
 
   it('plays on from there, past the end of the play, with every reading together', async () => {
     const at = await clickRuler(120_000);
-    await sleep(500);
+    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
     await page.evaluate(() => window.__ordTestPreview!.play());
     // The first sound of a six-minute clip takes a moment to be mixed; the clock waits for it.
     await until(read, (now) => now.transport > at + 300, { timeoutMs: 30_000, intervalMs: 100 });
     let last = (await read()).transport;
     for (let i = 0; i < 6; i++) {
-      await sleep(250);
+      await playFor(250);
       const now = await read();
       expect(now.playing).toBe(true);
       expect(now.transport, 'the clock does not go back').toBeGreaterThanOrEqual(last - 1);
@@ -288,14 +292,19 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     // A card selected on the way: what was the playhead's place before it must not come back.
     await pressMiddle(page.locator('[data-lane="cards"] [data-kind="scene"]').first());
     const placed = await clickRuler(200_000);
-    await sleep(400);
+    // The click lands first; then it must stay where it was put.
+    await until(read, (now) => Math.abs(now.transport - placed) < 30, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
+    await quietFor(400);
     expect(Math.abs((await read()).transport - placed), 'the click stays').toBeLessThan(30);
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await sleep(600);
+    await playFor(600);
     // A clip pressed while playing only selects it: the playing goes on from where it was.
     const running = await read();
     await pressMiddle(page.locator('[data-lane="cards"] [data-kind="scene"]').last());
-    await sleep(400);
+    await playFor(400);
     const after = await read();
     expect(after.playing).toBe(true);
     expect(after.transport).toBeGreaterThanOrEqual(running.transport);
@@ -308,7 +317,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
       // The click holds: for at least a second the clock stays at the new place and goes on.
       const seen: { now: Reading; elapsed: number }[] = [];
       for (let i = 0; i < 6; i++) {
-        await sleep(250);
+        await playFor(250);
         seen.push({ now: await read(), elapsed: Date.now() - t0 });
       }
       for (const { now, elapsed } of seen) {
@@ -343,7 +352,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
       // While the sound of the new place is made, the clock stays there, and the old sound's
       // reports do not take it back.
       for (let i = 0; i < 8; i++) {
-        await sleep(250);
+        await playFor(250);
         const now = await read();
         expect(now.playing, 'playing').toBe(true);
         expect(now.transport, `after ${Date.now() - t0} ms`).toBeGreaterThanOrEqual(at - 30);
@@ -354,13 +363,13 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
       await page.evaluate(() => window.__ordTestPreview!.slowMix(0));
     }
     await page.evaluate(() => window.__ordTestPreview!.pause());
-    await sleep(300);
+    await until(read, (now) => !now.playing, { timeoutMs: 20_000, intervalMs: 50 });
     const stopped = (await read()).transport;
     expect(stopped).toBeGreaterThan(300_000);
     await expectPlayheadAt(stopped, clip.start, 150);
     // Play goes on from there.
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await sleep(800);
+    await playFor(800);
     const resumed = await read();
     expect(resumed.playing).toBe(true);
     expect(resumed.transport).toBeGreaterThanOrEqual(stopped - 30);
@@ -371,21 +380,27 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
   it('plays from a click past the play made while paused, though the sound is slow to mix', async () => {
     const clip = await mediaClip();
     await page.evaluate(() => window.__ordTestPreview!.pause());
-    await clickRuler(20_000);
-    await sleep(400);
+    const at = await clickRuler(20_000);
+    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await sleep(800);
+    await playFor(800);
     await page.evaluate(() => {
       window.__ordTestPreview!.pause();
       window.__ordTestPreview!.slowMix(2500);
     });
     try {
       const at = await clickRuler(310_000);
-      await sleep(400);
+      await until(read, (now) => Math.abs(now.transport - at) < 30, {
+        timeoutMs: 20_000,
+        intervalMs: 50,
+      });
       await expectPlayheadAt(at, clip.start, 60);
       await page.evaluate(() => window.__ordTestPreview!.play());
       for (let i = 0; i < 6; i++) {
-        await sleep(250);
+        await playFor(250);
         const now = await read();
         expect(now.playing).toBe(true);
         expect(now.transport).toBeGreaterThanOrEqual(at - 30);
@@ -401,12 +416,12 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
   it('STRESS clicks while playing', async () => {
     await clickRuler(200_000);
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await sleep(600);
+    await playFor(600);
     const bad: string[] = [];
     for (let i = 0; i < 40; i++) {
       const target = [280_000, 6_000, 90_000, 350_000, 15_000, 130_000][i % 6]!;
       const at = await clickRuler(target);
-      await sleep(250);
+      await playFor(250);
       const now = await read();
       if (Math.abs(now.transport - at) > 1500 || now.playing !== true) {
         bad.push(
@@ -426,7 +441,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     await clickRuler(play.start + 3_000);
     await until(read, (now) => now.scene === 'Playfield', { timeoutMs: 20_000, intervalMs: 100 });
     await page.evaluate(() => window.__ordTestPreview!.play());
-    await sleep(800);
+    await playFor(800);
     const now = await read();
     expect(now.playing).toBe(true);
     expect(now.scene).toBe('Playfield');
@@ -435,8 +450,11 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
   });
 
   it('plays to the end of the whole video and stops there', async () => {
-    await clickRuler(videoEnd - 1500);
-    await sleep(400);
+    const at = await clickRuler(videoEnd - 1500);
+    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
     await page.evaluate(() => window.__ordTestPreview!.play());
     await until(read, (now) => !now.playing, { timeoutMs: 15_000, intervalMs: 100 });
     const now = await read();
@@ -447,7 +465,7 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
 describe('selecting on the timeline', () => {
   /** The playhead and the transport as they are now, once they stand still. */
   async function stood(): Promise<{ transport: string; preview: number }> {
-    await sleep(400);
+    await quietFor(400);
     return {
       transport: await page.locator(TRANSPORT).innerText(),
       preview: await page.evaluate(() => window.__ordTestPreview!.time()),
@@ -455,8 +473,11 @@ describe('selecting on the timeline', () => {
   }
 
   it('leaves the playhead and the transport alone when a clip, a group row or a transition is clicked', async () => {
-    await clickRuler(100_000);
-    await sleep(500);
+    const at = await clickRuler(100_000);
+    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
     const base = await stood();
     const clicks = [
       page.locator('[data-lane="cards"] [data-kind="scene"]').first(),
@@ -480,11 +501,17 @@ describe('selecting on the timeline', () => {
     // The far end of the card lane has no clip.
     const x = ruler.x + (videoEnd - 20_000) * px;
     await page.mouse.click(x, box.y + box.height / 2);
-    await sleep(600);
+    await until(read, (now) => Math.abs(now.transport - (videoEnd - 20_000)) < 1500, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
     const now = await read();
     expect(Math.abs(now.transport - (videoEnd - 20_000))).toBeLessThan(1500);
     const at = await clickRuler(30_000);
-    await sleep(600);
+    await until(read, (now) => Math.abs(now.transport - at) < 30, {
+      timeoutMs: 20_000,
+      intervalMs: 50,
+    });
     expect(Math.abs((await read()).transport - at)).toBeLessThan(30);
   });
 });

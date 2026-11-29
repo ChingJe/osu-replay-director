@@ -13,6 +13,7 @@ import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { letTimePass } from './timing.ts';
 
 /** What the test adds to the page's window to reach and steer its audio context. */
 interface AudioTestHooks {
@@ -218,7 +219,7 @@ describe('playing again after leaving the window', () => {
     await hideWindow(app);
     // The audio clock cannot lose more time than passed, so the window stays hidden longer than
     // the 3 s that the clock is held back below.
-    await page.waitForTimeout(HIDDEN_MS);
+    await letTimePass(HIDDEN_MS);
     // Meanwhile the audio clock fell 3 s behind the system clock (a device
     // that slept, an audio thread that was throttled).
     await page.evaluate(() => {

@@ -7,9 +7,10 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
-import { waitForPreview } from './preview-rig.ts';
+import { playedFor, waitForPreview } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
-import { screenshotDir, sleep, until } from './launch.ts';
+import { screenshotDir, until } from './launch.ts';
+import { quietFor } from './timing.ts';
 
 const HINT = '[data-studio="loudness-wait"]';
 
@@ -125,7 +126,8 @@ describe('the sound of the preview and its loudness gain', () => {
         await saveShot(page, 'loudness-wait-page');
       }
       await waitForPreview(page, (now) => now.audio.ms !== null && now.audio.ms > 6000, 60_000);
-      await sleep(300);
+      // The sound keeps playing a moment longer, so that the samples show it going on.
+      await playedFor(page, 300);
       const samples = await stopSampling();
       const started = samples.findIndex((sample) => sample.soundMs !== null);
       expect(started).toBeGreaterThan(0);
@@ -169,7 +171,8 @@ describe('the sound of the preview and its loudness gain', () => {
         (gain) => gain !== 1,
         { timeoutMs: 60_000, intervalMs: 50 },
       );
-      await sleep(SONG_LATE_MS + 1500);
+      // A quiet time, longer than the delay of the mix worker: the sound must not start by itself.
+      await quietFor(SONG_LATE_MS + 1500);
       const samples = await stopSampling();
       expect(samples.every((sample) => sample.soundMs === null)).toBe(true);
       expect(samples.at(-1)!.hint).toBe(false);

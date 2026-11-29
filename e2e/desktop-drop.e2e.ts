@@ -17,14 +17,15 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { centreOf, dragAway, dragOver, dropTip, letGo, pickUpFiles } from './drop-files.ts';
-import { invoke, launchApp, sleep, until } from './launch.ts';
-import { settledBox } from './layout.ts';
+import { invoke, launchApp, until } from './launch.ts';
+import { settledBox, waitForStableLayout } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -32,7 +33,7 @@ let page: Page;
 const sample = (name: string): string => path.join(LOCAL_DIR, 'media-samples', name);
 /** A screenshot; `settle` waits a moment first (not for what is on screen only while a job runs). */
 const shot = async (name: string, settle = true): Promise<unknown> => {
-  if (settle) await sleep(300);
+  if (settle) await waitForStableLayout(page, ['body']);
   return saveShot(page, `desktop-drop-${name}`);
 };
 
@@ -171,7 +172,8 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     // Letting go changes nothing: the panel stays the only one.
     const before = await savedTimeline(page);
     await letGo(page, over);
-    await sleep(500);
+    // A quiet time: nothing may be added.
+    await quietFor(500);
     expect(await page.locator('dialog[open]').count()).toBe(1);
     expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
     await closeOpenDialogs(page);
@@ -332,7 +334,8 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     expect(await dropTip(page)).toBe('Sound cannot be shown on screen');
     expect(await page.locator('[data-studio="drop-box"]:not([hidden])').count()).toBe(0);
     await page.mouse.up();
-    await sleep(500);
+    // A quiet time: nothing may be added.
+    await quietFor(500);
     expect(newClips(held, await savedTimeline(page))).toHaveLength(0);
 
     // An item of the Elements tab: its ghost on the timeline, then dropped on the monitor.
@@ -478,7 +481,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     const [one, two] = rects as [(typeof rects)[number], (typeof rects)[number]];
     expect(Math.abs(two.x + two.width / 2 - (one.x + one.width / 2) - 48)).toBeLessThanOrEqual(2);
     expect(Math.abs(two.y + two.height / 2 - (one.y + one.height / 2) - 48)).toBeLessThanOrEqual(2);
-    await sleep(1500);
+    await waitForStableLayout(page, ['[data-studio="monitor"]']);
     await shot('monitor-elements', false);
     await page.keyboard.press('Control+z');
   }, 120_000);

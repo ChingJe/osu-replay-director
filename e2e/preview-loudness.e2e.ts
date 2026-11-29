@@ -14,6 +14,7 @@ import { savedProject } from './saved.ts';
 import { savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 import { screenshotDir } from './launch.ts';
+import { quietFor } from './timing.ts';
 
 /** The time of the map's last circle, ms. */
 const LAST_MS = 12 * 60_000;
@@ -218,9 +219,9 @@ describe('the loudness of a long project', () => {
     // (The key goes to the studio, not to the field the target was typed in.)
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('KeyH');
-    await page.waitForTimeout(2500);
+    await quietFor(2500);
     await page.keyboard.press('KeyH');
-    await page.waitForTimeout(2500);
+    await quietFor(2500);
     expect((await said()).slice(count).some((entry) => entry.text.startsWith('Measuring'))).toBe(
       false,
     );

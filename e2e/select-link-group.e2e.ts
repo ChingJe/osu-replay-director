@@ -17,7 +17,8 @@ import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 import { centreOf } from './drop-files.ts';
-import { settledBox, stillBox } from './layout.ts';
+import { settledBox, stillBox, waitForStableLayout } from './layout.ts';
+import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -98,7 +99,7 @@ describe('selection', () => {
       () => document.querySelector('.studio-insp__kind')?.textContent === 'Audio clip',
     );
     await shot('select-a-linked-clip');
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await clipNode('playfield-1').click();
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
     await page.waitForFunction(
@@ -107,7 +108,7 @@ describe('selection', () => {
   });
 
   it('selects one side of a link with Alt+click; its partner is outlined, not selected', async () => {
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await clipNode('gameplay-audio-1').click({ modifiers: ['Alt'] });
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
     expect(await attr('[data-clip="playfield-1"]', 'data-follow')).toBe('true');
@@ -118,33 +119,33 @@ describe('selection', () => {
   });
 
   it('adds and takes out whole links with Ctrl+click and Shift+click', async () => {
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await clipNode('background-gameplay').click();
     await expect.poll(selectedClips).toEqual(['background-gameplay']);
     for (const key of ['Control', 'Shift'] as const) {
-      await page.waitForTimeout(600);
+      await spacedBy(600);
       await clipNode('gameplay-audio-1').click({ modifiers: [key] });
       await expect
         .poll(selectedClips)
         .toEqual(['background-gameplay', 'gameplay-audio-1', 'playfield-1']);
-      await page.waitForTimeout(600);
+      await spacedBy(600);
       await clipNode('playfield-1').click({ modifiers: [key] });
       await expect.poll(selectedClips).toEqual(['background-gameplay']);
     }
     // With Alt too, only the clip itself is added.
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await clipNode('gameplay-audio-1').click({ modifiers: ['Control', 'Alt'] });
     await expect.poll(selectedClips).toEqual(['background-gameplay', 'gameplay-audio-1']);
     await shot('select-two-clips');
     // A click on one clip of a selection of several, without a drag, leaves its link.
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await clipNode('gameplay-audio-1').click();
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
   });
 
   it('carries the partner in a drag and marks both as moving, which Alt does not', async () => {
     // Not a double press with the click before.
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     const audio = await startOf('gameplay-audio-1');
     const picture = await startOf('playfield-1');
     const box = await settledBox(clipNode('gameplay-audio-1'));
@@ -164,7 +165,7 @@ describe('selection', () => {
     await expect.poll(() => startOf('gameplay-audio-1')).toBe(audio);
     // With Alt the clip moves alone, and its partner is not outlined while it does.
     // Not a double press with the drag before, on the same spot (that adds a volume point).
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await page.keyboard.down('Alt');
     const again = await settledBox(clipNode('gameplay-audio-1'));
     const from = { x: again.x + again.width / 2, y: again.y + again.height / 2 };
@@ -369,11 +370,11 @@ async function clipInfo(id: string): Promise<{ start: number; end: number }> {
 describe('edits on a selection of several clips', () => {
   it('drags the whole selection, and with Alt only the clip under the pointer', async () => {
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     const names = ['playfield-1', 'results'];
     // Alt picks the clips alone, leaving their links out of the selection.
     await clipNode('playfield-1').click({ modifiers: ['Alt'] });
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await clipNode('results').click({ modifiers: ['Control', 'Alt'] });
     await expect.poll(selectedClips).toEqual([...names].sort());
     const was = await Promise.all(
@@ -382,7 +383,7 @@ describe('edits on a selection of several clips', () => {
       ),
     );
     // Without Alt the press does not narrow the selection: both clips and their partners move.
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     const at = await centreOf(page, '[data-clip="playfield-1"]');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -404,7 +405,7 @@ describe('edits on a selection of several clips', () => {
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(() => startOf('playfield-1')).toBe(was[0]![1]);
     // With Alt only the clip pressed moves: the selection's other clip and the partners stay.
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await page.keyboard.down('Alt');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -419,7 +420,7 @@ describe('edits on a selection of several clips', () => {
   });
 
   it('outlines, while an edge is trimmed, only the partners that the trim carries', async () => {
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     const edge = '[data-clip="playfield-1"] [data-edge="end"]';
     const trim = async (selector: string, by: number, alt: boolean): Promise<void> => {
       const at = await centreOf(page, selector);
@@ -445,12 +446,12 @@ describe('edits on a selection of several clips', () => {
     await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeCloseTo(picture.end, 6);
     // The picture trimmed alone with Alt is no longer level with its sound: a further trim of the
     // picture leaves the sound, and does not outline it.
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await trim(edge, 30, true);
     await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeLessThan(picture.end);
     const shorter = (await clipInfo('playfield-1')).end;
     expect((await clipInfo('gameplay-audio-1')).end).toBeCloseTo(sound.end, 6);
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     at = await centreOf(page, edge);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -484,7 +485,7 @@ describe('a group with a locked member track', () => {
     // The row is selected when all of what can be selected is; the locked clip is left alone.
     expect(await attr('[data-group-head="skin-hud"]', 'aria-selected')).toBe('true');
     expect(await attr(`[data-clip="${lockedTrack.clips[0]!.id}"]`, 'aria-selected')).toBe('false');
-    await page.waitForTimeout(600);
+    await spacedBy(600);
     await shot('select-group-locked-member');
     const span = page.locator('[data-lane-group="skin-hud"] .tl-gspan').first();
     const box = await settledBox(span);
@@ -524,7 +525,7 @@ describe('the chain of a linked clip', () => {
     const ids = ['playfield-1', 'gameplay-audio-1', 'results', 'song-results'];
     for (const zoom of ['in', 'out', 'out', 'out']) {
       await page.click(`[data-studio="zoom-${zoom}"]`);
-      await page.waitForTimeout(300);
+      await waitForStableLayout(page, ['[data-studio="timeline"]']);
       for (const id of ids) {
         if ((await page.locator(`[data-clip="${id}"] svg.icon`).count()) === 0) continue;
         const [chain, tag, name] = await parts(id);
@@ -535,7 +536,7 @@ describe('the chain of a linked clip', () => {
     await settledBox(clipNode('gameplay-audio-1'));
     await saveShot(page.locator('[data-studio="timeline"]'), 'select-chain-layout-timeline');
     await page.click('[data-studio="zoom-in"]');
-    await page.waitForTimeout(300);
+    await waitForStableLayout(page, ['[data-studio="timeline"]']);
     for (const id of ['playfield-1', 'gameplay-audio-1']) {
       await saveShot(clipNode(id), `select-chain-${id}`);
     }

@@ -8,6 +8,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -51,7 +52,7 @@ describe('a row of the Elements tab', () => {
     expect(await page.getAttribute(row('leaderboard'), 'data-selected')).toBe('true');
     expect(await page.getAttribute(row('pp'), 'data-selected')).toBe('false');
     await saveShot(page, 'elements-row-selected');
-    await page.waitForTimeout(700);
+    await quietFor(700);
     expect(await elementIds()).toEqual(before);
   });
 

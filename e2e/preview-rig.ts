@@ -17,7 +17,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
-import { invoke, screenshotDir, sleep } from './launch.ts';
+import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
@@ -58,17 +58,24 @@ async function pollPreview<T>(
   found: (value: T) => boolean,
   timeout: number,
 ): Promise<T> {
-  const deadline = Date.now() + timeout;
   let last: T | null = null;
-  for (;;) {
-    last = (await read()) ?? last;
-    if (last !== null && found(last)) return last;
-    if (Date.now() > deadline) {
+  try {
+    return await until(
+      async () => {
+        last = (await read()) ?? last;
+        return last;
+      },
+      (value): value is T => value !== null && found(value),
+      { timeoutMs: timeout, intervalMs: 100 },
+    ).then((value) => value!);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Never matched')) {
       throw new Error(
         `The preview never got there within ${timeout} ms: ${JSON.stringify(last, (key, value) => (key === 'hash' ? undefined : (value as unknown)))}`,
+        { cause: error },
       );
     }
-    await sleep(100);
+    throw error;
   }
 }
 
@@ -90,12 +97,81 @@ export async function waitForPreview(
       const status = await page.evaluate(() => window.__ordTestPreview?.status() ?? null);
       // The pixels are read once the status is there; if the preview moved on in between, the
       // state read is one that fails `done` and the wait goes on.
-      return status !== null && done(status) ? await snapshot(page) : status;
+      if (status === null || !done(status)) return status;
+      // The hook may be taken down and made again (a lost context) between the two reads.
+      return (await page.evaluate(() => window.__ordTestPreview?.snapshot() ?? null)) ?? status;
     },
     (now) => isFull(now) && done(now),
     timeout,
   );
   return state as Snapshot;
+}
+
+/** Waits until the preview shows the exact frame `frame` (after a seek to it). */
+export async function waitForFrame(page: Page, frame: number, timeout = 60_000): Promise<void> {
+  await waitForPreview(page, (now) => isExactFrame(now, frame), timeout);
+}
+
+const isExactFrame = (now: PreviewStatus, frame: number): boolean =>
+  now.exact && now.frame === frame;
+
+/**
+ * Waits until the preview has played `ms` more of the video (on the video's own clock, not the
+ * wall clock's). It is the proof that time really played: a test that then asserts silence, or
+ * the lack of anything, means something only after this. It fails at once when the play stops
+ * for good before that, and when the preview's test hook is not mounted.
+ */
+export async function playedFor(page: Page, ms: number, timeout = 60_000): Promise<void> {
+  const mounted = await page.evaluate(() => window.__ordTestPreview !== undefined);
+  if (!mounted)
+    throw new Error('playedFor: the preview test hook (__ordTestPreview) is not mounted');
+  const from = (await previewStatus(page)).time;
+  const wanted = from + ms;
+  let stoppedSince: number | null = null;
+  let last: PreviewStatus | null = null;
+  try {
+    await until(
+      () => previewStatus(page),
+      (now) => {
+        last = now;
+        if (now.time >= wanted) return true;
+        stoppedSince = now.playing ? null : (stoppedSince ?? Date.now());
+        if (stoppedSince !== null && Date.now() - stoppedSince > 3000)
+          throw new Error(
+            `playedFor: the play stopped at ${now.time} ms, wanted ${wanted} ms (from ${from} ms + ${ms} ms)`,
+          );
+        return false;
+      },
+      { timeoutMs: timeout, intervalMs: 50 },
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Never matched')) {
+      const now = last as PreviewStatus | null;
+      throw new Error(
+        `playedFor: the preview is stuck at ${now?.time} ms, wanted ${wanted} ms (from ${from} ms + ${ms} ms), playing=${now?.playing}`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+}
+
+/**
+ * Waits until the sound that was already queued when the preview was paused has been heard, so
+ * that a recording of its output holds all of it: the output has been silent for a few blocks,
+ * or its worklet no longer runs (the block counter stands still).
+ */
+export async function previewDrained(page: Page, timeout = 10_000): Promise<void> {
+  let before = -1;
+  await until(
+    () => page.evaluate(() => window.__ordTestPreview!.tap.state()),
+    (now) => {
+      const standing = now.frame === before;
+      before = now.frame;
+      return now.quietBlocks >= 5 || standing;
+    },
+    { timeoutMs: timeout, intervalMs: 100 },
+  );
 }
 
 /** Like `waitForPreview`, for a condition that reads the canvas's pixels (it reads them on every poll). */
@@ -119,7 +195,7 @@ export async function previewHash(page: Page, ms: number, timeout = 60_000): Pro
   const index = Math.round(ms / FRAME_MS);
   const asked = Date.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
-  const state = await waitForPreview(page, (now) => now.exact && now.frame === index, timeout);
+  const state = await waitForPreview(page, (now) => isExactFrame(now, index), timeout);
   exactAfterMs.push(Date.now() - asked);
   return state.hash!;
 }

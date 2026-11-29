@@ -13,6 +13,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 200;
@@ -87,14 +88,14 @@ describe('the help', () => {
     await page.hover(lock);
     await page.waitForSelector(popover);
     await page.hover(popover);
-    await page.waitForTimeout(QUIET_MS * 2);
+    await quietFor(QUIET_MS * 2);
     expect(await page.locator(popover).count()).toBe(1);
     await page.mouse.move(2, 2);
     await page.waitForSelector(popover, { state: 'detached' });
     // A click pins it: the pointer can leave. A second click closes it.
     await page.click(lock);
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(QUIET_MS * 2);
+    await quietFor(QUIET_MS * 2);
     expect(await page.locator(popover).count()).toBe(1);
     await page.click(lock);
     expect(await page.locator(popover).count()).toBe(0);
@@ -157,7 +158,7 @@ describe('the help', () => {
   it('opens a popover when its "?" is tabbed to, and not when the focus is only given back', async () => {
     const lock = 'button[data-help="lock"]';
     await page.focus(lock);
-    await page.waitForTimeout(QUIET_MS * 2);
+    await quietFor(QUIET_MS * 2);
     expect(await page.locator('.popover.is-open').count()).toBe(0);
     // The control before it in the tab order.
     await page.keyboard.press('Shift+Tab');
@@ -284,7 +285,7 @@ describe('the help', () => {
     for (const target of ['.manual__toc a', 'section[data-topic="search-syntax"]']) {
       await page.focus(target);
       await page.keyboard.press('Space');
-      await page.waitForTimeout(QUIET_MS);
+      await quietFor(QUIET_MS);
       expect((await playbackSnapshot(page))?.playing, target).toBe(false);
     }
 

@@ -12,6 +12,7 @@ import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { lastSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp | null = null;
 let page: Page;
@@ -185,7 +186,7 @@ describe('the save state in the header', () => {
     // Ctrl+S on a failure does not claim a save.
     await page.keyboard.press('Control+KeyS');
     // A quiet time: the chip must not turn to "saved" (a longer time is only safer).
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(await state()).toBe('failed');
     await chmod(path.join(launched!.dataDir, 'projects'), 0o700);
     await page.locator(chip).click();

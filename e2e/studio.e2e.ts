@@ -30,6 +30,7 @@ import { effectivePrefs, savedProject as lastProject, savedProjectWhen } from '.
 import { rulerBox, selectClipAndShow } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
+import { quietFor } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 300;
@@ -476,7 +477,7 @@ describe('the studio', () => {
     const paused = await page.evaluate(() => window.__ordTestPreview!.snapshot().time);
     expect(paused).toBeGreaterThan(600);
     // A quiet time: a paused video must not move on.
-    await page.waitForTimeout(QUIET_MS);
+    await quietFor(QUIET_MS);
     expect(await page.evaluate(() => window.__ordTestPreview!.snapshot().time)).toBe(paused);
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
   });

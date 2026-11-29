@@ -1,11 +1,15 @@
-// Fails when a unit test (packages/*/test, test-support) waits by a fixed time of its own:
-// it imports or calls `sleep`, builds a promise around `setTimeout`, or uses the promise form
-// of `node:timers`. A fixed time is a guess that a busy machine can prove wrong. A test waits
-// for the thing itself with `until`, lets the event loop turn with `nextTurn`, and keeps
-// `quietFor` for a stretch in which nothing may happen; all three live in test-support/timing.ts,
-// the one file that may use timers (the files are .ts, .tsx, .mts, .js, .mjs and .cjs). End-to-end tests (e2e/) are not checked. Comments and the
-// contents of string literals are not read, so a script that runs inside a page (as text) and a
-// test of this check are not mistaken for waits.
+// Fails when a test (packages/*/test, test-support, e2e) waits by a fixed time of its own: it
+// imports or calls `sleep`, calls Playwright's `waitForTimeout`, builds a promise around
+// `setTimeout`, or uses the promise form of `node:timers`. A fixed time is a guess that a busy
+// machine can prove wrong. A unit test waits for the thing itself with `until`, lets the event
+// loop turn with `nextTurn`, and keeps `quietFor` for a stretch in which nothing may happen; all
+// three live in test-support/timing.ts, the one file that may use timers. An end-to-end test
+// waits with Playwright's own waiting or with `until` and `waitForStableLayout`, and lets real
+// time pass only through the named helpers of e2e/timing.ts (`quietFor`, `playFor`, `letTimePass`,
+// `spacedBy`, `sampleEvery`); that file, the polling helper in e2e/launch.ts and the deadline in
+// e2e/layout.ts are the only e2e files that may use timers. The files are .ts, .tsx, .mts, .js,
+// .mjs and .cjs. Comments and the contents of string literals are not read, so a script that runs
+// inside a page (as text) and a test of this check are not mistaken for waits.
 import { readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,10 +17,15 @@ import { fileURLToPath } from 'node:url';
 import { root } from './lib.mjs';
 
 const ADVICE =
-  'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts).';
+  'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts). In e2e/, wait with Playwright (`expect.poll`, `waitForFunction`, `waitFor`), `until` from e2e/launch.ts or `waitForStableLayout`; real time only through the helpers of e2e/timing.ts.';
 
-/** Where `timing.ts` lives: the only file allowed to use timers. */
-const TIMING = 'test-support/timing.ts';
+/** The files allowed to use timers: the unit-test timing helpers, and the e2e ones (helpers, a poll loop, a deadline). */
+const TIMER_FILES = new Set([
+  'test-support/timing.ts',
+  'e2e/timing.ts',
+  'e2e/launch.ts',
+  'e2e/layout.ts',
+]);
 
 /** Position of the `)` that closes the `(` at `open`, or the end of `text`. Strings are not parsed. */
 function closing(text, open) {
@@ -100,6 +109,10 @@ export function findFixedWaits(text) {
   for (const match of code.matchAll(/(?<![.\w$])sleep\s*\(/g)) {
     add(match.index, 'calls `sleep`.');
   }
+  // Playwright's `waitForTimeout`, as a method or by its bare name.
+  for (const match of code.matchAll(/(?<![\w$])waitForTimeout\s*\(/g)) {
+    add(match.index, 'calls `waitForTimeout`.');
+  }
   // `sleep` imported by name.
   for (const match of code.matchAll(/^\s*import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]/gm)) {
     if (/(?<![\w$])sleep(?![\w$])/.test(match[1])) add(match.index, 'imports `sleep`.');
@@ -144,7 +157,7 @@ export function findFixedWaits(text) {
 // they wait for is not a test's wait.
 const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'artifacts', 'fixtures']);
 
-/** The unit-test files under `dir` (relative to the repo root), as relative POSIX paths. */
+/** The test files under `dir` (relative to the repo root), as relative POSIX paths. */
 async function filesUnder(dir, wanted) {
   const found = [];
   const entries = await readdir(path.join(root, dir), { withFileTypes: true }).catch(() => []);
@@ -167,7 +180,8 @@ async function main() {
     ...(
       await Promise.all(packages.map((name) => filesUnder(`packages/${name}/test`, () => true)))
     ).flat(),
-    ...(await filesUnder('test-support', (file) => file !== TIMING)),
+    ...(await filesUnder('test-support', (file) => !TIMER_FILES.has(file))),
+    ...(await filesUnder('e2e', (file) => !TIMER_FILES.has(file))),
   ];
   const problems = [];
   for (const file of files) {
@@ -180,7 +194,7 @@ async function main() {
     console.error(`${problems.join('\n')}\n${ADVICE}`);
     process.exit(1);
   }
-  console.log(`No fixed waits in ${files.length} unit-test files.`);
+  console.log(`No fixed waits in ${files.length} test files.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,7 +1,7 @@
 // Helpers of the end-to-end tests that bring a file into a project through the Media tab's
 // "Add file…" (the open dialog, then the import panel) and put it on the timeline from its row.
-import type { Page } from 'playwright';
-import { answerImportDialog } from './launch.ts';
+import type { Locator, Page } from 'playwright';
+import { answerImportDialog, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
 /** The import panel's dialog. */
@@ -44,6 +44,17 @@ export async function putRowOnTimeline(page: Page, name: string): Promise<void> 
   await row.locator('[data-media-use]').click();
 }
 
+/** Waits (up to a second) until no dialog of `open` is left; a dialog that refuses to close is not an error here. */
+const closed = (open: Locator): Promise<void> =>
+  until(
+    () => open.count(),
+    (count) => count === 0,
+    { timeoutMs: 1000, intervalMs: 25 },
+  ).then(
+    () => undefined,
+    () => undefined,
+  );
+
 /**
  * Closes every dialog still open (the import panel, a relink or removal question…), so a test
  * that failed halfway cannot leave one over the page for the tests after it. Escape is tried
@@ -53,7 +64,7 @@ export async function closeOpenDialogs(page: Page): Promise<void> {
   const open = page.locator('dialog[open]');
   for (let attempt = 0; attempt < 6 && (await open.count()) > 0; attempt++) {
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
+    await closed(open);
     if ((await open.count()) === 0) return;
     await open
       .last()
@@ -61,6 +72,6 @@ export async function closeOpenDialogs(page: Page): Promise<void> {
       .first()
       .click({ timeout: 1000 })
       .catch(() => undefined);
-    await page.waitForTimeout(150);
+    await closed(open);
   }
 }

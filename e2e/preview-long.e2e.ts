@@ -21,6 +21,7 @@ import {
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { sampleEvery } from './timing.ts';
 
 /** The time of the map's last circle, ms: the play is about this long. */
 const LAST_MS = 22 * 60_000;
@@ -134,7 +135,7 @@ describe('the preview of a long project, paused', () => {
       if (text !== '') seen.push(`${Date.now() - asked} ms ${text}`);
       if (Number(/(\d+) %/.exec(text)?.[1] ?? -1) >= 25) break;
       if ((await previewStatus(page)).exact) break;
-      await page.waitForTimeout(25);
+      await sampleEvery(25);
     }
     await note(
       `readout: ${seen.length} samples, ${seen.slice(0, 3).join(' | ')} ... ${seen.at(-1)}`,

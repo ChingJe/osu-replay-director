@@ -16,6 +16,7 @@ import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -141,7 +142,7 @@ describe('the studio marker lane', () => {
     // Nothing after it: the playhead stays.
     const at = await playheadX();
     await page.click('[data-act="marker-next"]');
-    await page.waitForTimeout(200);
+    await quietFor(200);
     expect(await playheadX()).toBe(at);
     // Back to the start with the miss shown again: Shift+N goes to the miss before the 100.
     await page.click('[data-act="marker-filter"]');
