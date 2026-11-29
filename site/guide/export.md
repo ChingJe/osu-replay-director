@@ -89,7 +89,10 @@ would start from); its beatmap must be in the library. A job file keeps its own 
 lists the options: `--out`, `--name`, `--encoder`, `--codec`, `--ffmpeg-encoder`, `--resolution`,
 `--fps`, `--quality`, `--motion-blur`, `--layout-preset` and `--json`. On Linux without a display,
 run the command under `xvfb-run`. With `--layout-preset <file or name>`, every replay in a batch is
-exported in that layout preset's look.
+exported in that layout preset's look. A name can be one of your own layout presets or a built-in one
+such as `Arc`; the capitalization may differ, and one of your own with the same name is used first.
+A built-in layout preset sets the elements, cards and theme, so the skin and export settings are the ones
+saved in the application (or those of the other options).
 
 ## Thumbnail
 

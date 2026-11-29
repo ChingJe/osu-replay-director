@@ -23,7 +23,7 @@
  * | `--fps <n>` | one of `FRAME_RATES` |
  * | `--quality <preset>` | one of `QUALITY_PRESETS` |
  * | `--motion-blur <frames\|off>` | 2–16 subframes |
- * | `--layout-preset <file\|name>` | a layout preset (an `.ordlayout` file, or the name of one of the library's) |
+ * | `--layout-preset <file\|name>` | a layout preset (an `.ordlayout` file, or the name of one of the library's or a built-in one) |
  * | `--json` | progress and results as JSON lines on standard output |
  * | `--help` | the usage, then exit 0 |
  *
@@ -106,8 +106,8 @@ Options (they apply to every input; job files keep their own settings but --out)
   --motion-blur <frames|off>  ${MOTION_BLUR_LIMITS.frames.min}-${MOTION_BLUR_LIMITS.frames.max} subframes per frame
   --layout-preset <file|name>
                               a layout preset: an .ordlayout file, or the name of one of the
-                              library's; replays are exported in its look (the options above
-                              still apply)
+                              library's or a built-in one (such as Arc); your own come first;
+                              replays are exported in its look (the options above still apply)
   --json                      progress and results as JSON lines on standard output
   --help                      this help
 

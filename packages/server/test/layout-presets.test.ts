@@ -3,6 +3,7 @@ import { mkdir, open, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  BUILTIN_LAYOUT_PRESETS,
   MAX_ASSETS,
   LAYOUT_PRESET_PARTS,
   checkLayoutPreset,
@@ -795,6 +796,42 @@ describe('the command line', () => {
     expect(await libraryFiles()).toContain(
       path.join('assets', `${layoutPreset.assets[0]!.sha256}.png`),
     );
+  });
+
+  it("finds the built-in layout presets by name, the user's own of the same name first", async () => {
+    const layoutPresets = service();
+    for (const builtin of BUILTIN_LAYOUT_PRESETS) {
+      const found = await layoutPresets.forCommandLine(builtin.name);
+      expect(found.manifest.name).toBe(builtin.name);
+      // The parts the app applies, as a layout preset that passes the same check as a saved one.
+      expect(found.parts.tracks).toEqual(builtin.parts.tracks);
+      expect(found.parts.scenes).toEqual(builtin.parts.scenes);
+      expect(found.parts.theme).toEqual(builtin.parts.theme);
+      expect(found.parts.thumb).toEqual(builtin.parts.thumb);
+      expect(found.stylePacks).toEqual([]);
+      expect(checkLayoutPreset(found)).toBeNull();
+    }
+    expect((await layoutPresets.forCommandLine('aRc')).manifest.name).toBe('Arc');
+    // A built-in layout preset is not changed by what the caller does with the one it got.
+    const first = await layoutPresets.forCommandLine('Arc');
+    first.parts.tracks!.video.length = 0;
+    expect((await layoutPresets.forCommandLine('Arc')).parts.tracks).toEqual(
+      BUILTIN_LAYOUT_PRESETS.find((entry) => entry.name === 'Arc')!.parts.tracks,
+    );
+    // The user's own of the same name wins; another case of a built-in's name does not beat an
+    // exact match of it.
+    await layoutPresets.save(null, sampleLayoutPreset('Arc'));
+    expect((await layoutPresets.forCommandLine('Arc')).manifest.description).toBeNull();
+    await layoutPresets.save(null, sampleLayoutPreset('hairline'));
+    expect((await layoutPresets.forCommandLine('Hairline')).manifest.name).toBe('Hairline');
+    expect((await layoutPresets.forCommandLine('Hairline')).manifest.description).not.toBeNull();
+    expect((await layoutPresets.forCommandLine('hairline')).manifest.name).toBe('hairline');
+    // The caller can still refuse it.
+    await expect(
+      layoutPresets.forCommandLine('Block', () => {
+        throw new Error('refused');
+      }),
+    ).rejects.toThrow('refused');
   });
 
   it('let the caller refuse a layout preset before any of its files is added', async () => {

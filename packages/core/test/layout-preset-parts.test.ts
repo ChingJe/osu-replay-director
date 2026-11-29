@@ -18,7 +18,24 @@ import {
   skinByName,
 } from '../src/layout-presets/layout-preset-parts.ts';
 import { LAYOUT_PRESET_PARTS } from '../src/layout-presets/layout-preset.ts';
+import { CLASSIC_THEME, classicThemeWithAccent } from '../src/theme/theme.ts';
+import type { ComponentTheme } from '../src/theme/theme.ts';
 import { applyStyle, newElement } from '../src/thumbnail/edit.ts';
+
+describe('the classic theme in a job', () => {
+  it('leaves the accent of the job when the layout preset has the classic theme', () => {
+    const base = sampleExportJob();
+    base.look.theme = classicThemeWithAccent('#ff5fa2');
+    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['theme']);
+    layoutPreset.parts.theme = structuredClone(CLASSIC_THEME) as ComponentTheme;
+    expect(applyLayoutPresetToJob(base, layoutPreset, '').look.theme).toEqual(
+      classicThemeWithAccent('#ff5fa2'),
+    );
+    // Another theme still replaces the job's.
+    layoutPreset.parts.theme = { ...CLASSIC_THEME, accent: '#00ff00' } as ComponentTheme;
+    expect(applyLayoutPresetToJob(base, layoutPreset, '').look.theme?.accent).toBe('#00ff00');
+  });
+});
 
 describe('layoutPresetWithParts', () => {
   it('keeps the parts chosen, and the files only with the layout', () => {

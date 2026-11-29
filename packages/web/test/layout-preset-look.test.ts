@@ -9,11 +9,12 @@ import {
   LAYOUT_PRESET_PARTS,
   builtinSceneLooks,
   checkLayoutPreset,
+  classicThemeWithAccent,
   layoutPresetChanges,
   layoutPresetWithParts,
 } from '@ord/core';
 import { BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
-import type { LayoutPreset, SkinInfo } from '@ord/core';
+import type { LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -28,6 +29,7 @@ import {
   prefsFromParts,
   skinFromParts,
   layoutPresetSavedTo,
+  partsAsApplied,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
 import type { LookSources } from '../src/layout-presets/layout-preset-look.ts';
@@ -128,6 +130,46 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(prefs.volume).toEqual(DEFAULT_PREFS.volume);
     expect(prefs.export.output.folder).toBe(DEFAULT_PREFS.export.output.folder);
     expect(prefs.auto.mods).toBe(DEFAULT_PREFS.auto.mods);
+  });
+
+  it('keeps the built-in classic theme following a changed accent', () => {
+    const base = project();
+    const prefs = { ...DEFAULT_PREFS, export: { ...DEFAULT_PREFS.export, accent: '#ff5fa2' } };
+    for (const name of ['Stable+', 'No HUD']) {
+      const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === name)!;
+      const change = projectFromParts(builtin.parts, base, prefs, newState(base).editContext());
+      expect(change.theme, name).toBeNull();
+    }
+  });
+
+  it('shows no change right after applying a classic-theme preset at another accent', () => {
+    const base = project();
+    const prefs = { ...DEFAULT_PREFS, export: { ...DEFAULT_PREFS.export, accent: '#ff5fa2' } };
+    const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === 'Stable+')!;
+    const context = newState(base).editContext();
+    const next = { ...base, ...projectFromParts(builtin.parts, base, prefs, context) };
+    expect(next.theme).toBeNull();
+    const now = currentParts({ project: next, prefs, skinName: null });
+    const accentChanges = (saved: LayoutPresetParts, current: typeof now) =>
+      layoutPresetChanges(partsAsApplied(saved, prefs), current, tracksContext(next)).filter(
+        (change) => change.label === 'Accent colour',
+      );
+    expect(accentChanges(builtin.parts, now)).toEqual([]);
+    // The accent chosen in the project afterwards is a change.
+    const chosen = currentParts({
+      project: { ...next, theme: classicThemeWithAccent('#00ff00') },
+      prefs,
+      skinName: null,
+    });
+    expect(accentChanges(builtin.parts, chosen)).toHaveLength(1);
+    // Saved from this project and applied again: no change, and the accent is kept.
+    const saved = currentParts({ project: next, prefs, skinName: null });
+    const again = { ...next, ...projectFromParts(saved, next, prefs, context) };
+    expect(again.theme).toBeNull();
+    expect(accentChanges(saved, currentParts({ project: again, prefs, skinName: null }))).toEqual(
+      [],
+    );
+    expect(saved.theme!.accent).toBe('#ff5fa2');
   });
 
   it('keeps the classic theme following the accent', () => {

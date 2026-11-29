@@ -123,4 +123,30 @@ describeWithFfmpeg('Exporting from the command line', () => {
     expect(cachedBefore).not.toBeNull();
     expect(await readFile(ppCache, 'utf8').catch(() => null)).toBe(cachedBefore);
   }, 320_000);
+
+  it('exports in the look of a built-in layout preset named on the command line', async () => {
+    const out = path.join(launched.tempDir, 'cli-out-preset');
+    const result = await runCli([
+      '--export',
+      '--out',
+      out,
+      '--resolution',
+      '1280x720',
+      '--fps',
+      '30',
+      '--layout-preset',
+      'arc',
+      replay,
+    ]);
+    expect(result.stderr).not.toContain('There is no layout preset');
+    expect(result.stderr).not.toContain('could not');
+    expect(result.code).toBe(0);
+    // The user's file name and settings stay: a built-in layout preset has only a look.
+    const file = path.join(out, 'mine Synthetic Player.mp4');
+    expect(await readdir(out)).toEqual(['mine Synthetic Player.mp4']);
+    expect(probe(file).video).toMatchObject({ width: 1280, height: 720 });
+    const missing = await runCli(['--export', '--layout-preset', 'No such look', replay]);
+    expect(missing.code).toBe(2);
+    expect(missing.stderr).toContain('There is no layout preset called "No such look"');
+  }, 320_000);
 });

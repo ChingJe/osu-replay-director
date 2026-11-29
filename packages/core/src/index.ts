@@ -303,6 +303,7 @@ export {
   classicThemeWithAccent,
 } from './theme/theme.ts';
 export { applyBuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
+export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
   DEFAULT_PRESET_TRACKS,
