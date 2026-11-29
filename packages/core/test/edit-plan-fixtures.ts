@@ -8,7 +8,7 @@ import { facts } from './edit-fixtures.ts';
 
 export const FRAME = 1000 / 60;
 /** A play from 0 to 100 s at rate 1. */
-export const PLAY = facts({ start: 0, end: 100_000 });
+const PLAY = facts({ start: 0, end: 100_000 });
 
 /** A plan input for `timeline` with nothing missing and no elements unless given. */
 export function input(timeline: EditTimeline, extra: Partial<PlanInput> = {}): PlanInput {

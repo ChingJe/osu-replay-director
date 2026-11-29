@@ -176,7 +176,7 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
  * start and its end trimmed to the play's end, as two edits of the open studio (edits land on the
  * video's frames, so the end can be up to a frame short of the play's). The linked sound clips follow, as they do for a user.
  */
-export async function fitElementClipToPlay(page: Page, id: string): Promise<void> {
+async function fitElementClipToPlay(page: Page, id: string): Promise<void> {
   const { timeline } = (await savedProject(page)).project;
   const clips = timeline.video.flatMap((track) => track.clips.map((clip) => ({ clip, track })));
   const play = clips.find((entry) => entry.clip.kind === 'playfield')!.clip;

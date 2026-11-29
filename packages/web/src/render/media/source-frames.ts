@@ -28,7 +28,7 @@ import { BROWSER_VIDEO_BACKEND, videoReorder } from './video-clip.ts';
 import type { VideoBackend } from './video-clip.ts';
 
 /** The bytes of decoded frames kept. */
-export const SOURCE_FRAME_BUDGET = 48 * 1024 * 1024;
+const SOURCE_FRAME_BUDGET = 48 * 1024 * 1024;
 
 /** The reason a request is stopped when it is superseded or its signal aborts. */
 export class SourceFrameCancelled extends Error {

@@ -26,7 +26,7 @@ export function blockLevels(
 }
 
 /** How far above the median of the sound around a block it must be to count, dB. */
-export const BURST_DB = 6;
+const BURST_DB = 6;
 /** Blocks each side of one that make "the surrounding 2 s". */
 const AROUND_BLOCKS = 100;
 /** The quietest a median is taken to be (-80 dBFS): a block over silence is judged against this. */

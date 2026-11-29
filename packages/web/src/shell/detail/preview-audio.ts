@@ -70,7 +70,7 @@ export interface PreviewAudio {
 }
 
 /** A stream of the page's audio element. */
-export function htmlPreviewAudio(): PreviewAudio {
+function htmlPreviewAudio(): PreviewAudio {
   const audio = new Audio();
   audio.preload = 'auto';
   return {

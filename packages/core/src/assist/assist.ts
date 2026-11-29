@@ -24,13 +24,13 @@ import { REPLAY_SOURCES } from '../replay/frames.ts';
 import type { InputSource, RulesClient, Vec2 } from '../types.ts';
 
 /** Relax clicks an object this many milliseconds before its time at the earliest. */
-export const RELAX_LENIENCY = 12;
+const RELAX_LENIENCY = 12;
 
 /**
  * Relax lets go of a key this long after its last change once nothing needs
  * it held (as lazer's Auto does).
  */
-export const RELAX_KEY_UP_DELAY = 50;
+const RELAX_KEY_UP_DELAY = 50;
 
 /**
  * The frames to play for a replay recorded by `client` with `rules.mods`:
@@ -75,10 +75,7 @@ function autoCursorPath(beatmap: ProcessedBeatmap): CursorSample[] {
  * (linear between Auto's samples; before the first and after the last, at
  * those). The keys stay the replay's.
  */
-export function autopilotFrames(
-  frames: readonly GameFrame[],
-  beatmap: ProcessedBeatmap,
-): GameFrame[] {
+function autopilotFrames(frames: readonly GameFrame[], beatmap: ProcessedBeatmap): GameFrame[] {
   const path = autoCursorPath(beatmap);
   if (path.length === 0) return [...frames];
   let next = 0;
@@ -164,7 +161,7 @@ function ballPosition(rules: RuleSet, slider: Slider, time: number): Vec2 {
  * the last change. Which object needs what depends on what earlier clicks
  * hit, so the frames are played on a game of their own as they are built.
  */
-export function relaxFrames(
+function relaxFrames(
   frames: readonly GameFrame[],
   beatmap: ProcessedBeatmap,
   rules: RuleSet,

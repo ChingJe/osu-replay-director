@@ -15,7 +15,7 @@ import { Tests } from './tests.ts';
 import type { CardTokens } from './tokens.ts';
 
 /** The frame every card is drawn in. */
-export const FRAME = { width: 1920, height: 1080 } as const;
+const FRAME = { width: 1920, height: 1080 } as const;
 
 /** How long a card takes to fade out, and how far it slides to the left while it does. */
 const EXIT_MS = 400;

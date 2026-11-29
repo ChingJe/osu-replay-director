@@ -139,7 +139,7 @@ export interface WindowListener {
  * `to`: [first, end) ranges, more than one where a looping file wraps. The mixer reads a frame or
  * two either side of a position, so the ranges are widened by that.
  */
-export function cueFrames(
+function cueFrames(
   cue: MediaCue,
   sampleRate: number,
   from: number,

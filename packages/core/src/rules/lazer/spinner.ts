@@ -56,7 +56,7 @@ export function lazerSpinnerRequirement(
 }
 
 /** The bonus rotations of a spinner: one tick each (`SpinnerTick`, `SpinnerBonusTick`). */
-export function lazerSpinnerTicks(requirement: LazerSpinnerRequirement): number {
+function lazerSpinnerTicks(requirement: LazerSpinnerRequirement): number {
   return requirement.smallBonusSpins + requirement.largeBonusSpins;
 }
 

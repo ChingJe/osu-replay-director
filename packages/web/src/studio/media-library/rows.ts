@@ -160,7 +160,7 @@ function storageCell(file: LibraryFile, context: RowContext): HTMLElement {
 }
 
 /** The Used by cell, which `refreshUsedBy` brings up to date as the minutes of a kept file pass. */
-export function usedByElement(file: LibraryFile, problem: boolean, now: number): HTMLElement {
+function usedByElement(file: LibraryFile, problem: boolean, now: number): HTMLElement {
   const cell = usedByCell(file, now);
   return el('div', {
     class: `library__cell${cell.muted || problem ? ' library__muted' : ''}`,

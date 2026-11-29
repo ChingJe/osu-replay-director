@@ -19,9 +19,9 @@ import type { ColourValue, FontId, FontRole } from '../theme/theme.ts';
 /** An option's key: what values are stored under. */
 export const OPTION_KEY = /^[a-z][a-zA-Z0-9]{0,31}$/;
 /** Most options a style may have, and a stored set of values may hold. */
-export const MAX_OPTIONS = 32;
+const MAX_OPTIONS = 32;
 /** Longest text or template option value, characters (a YouTube description fits). */
-export const MAX_OPTION_TEXT = 10_000;
+const MAX_OPTION_TEXT = 10_000;
 
 interface OptionBase {
   key: string;

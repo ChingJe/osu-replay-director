@@ -17,7 +17,7 @@ export interface ThumbnailPackOptions {
 }
 
 /** The `style.json` of the pack. */
-export function thumbnailPackManifest(options: ThumbnailPackOptions = {}): Manifest {
+function thumbnailPackManifest(options: ThumbnailPackOptions = {}): Manifest {
   const { name = 'probe', version = '1.0.0', colour = '#2040c0' } = options;
   return {
     format: 'osu-replay-director/style',

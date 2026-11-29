@@ -54,7 +54,7 @@ export function asideName(from: string, tag: string): string {
 }
 
 /** Whether `folder` is a name {@link asideName} gives (only such folders are ever removed). */
-export function isAsideName(folder: string): boolean {
+function isAsideName(folder: string): boolean {
   return /\.ord-moved-[0-9a-f]{8}$/i.test(path.basename(folder));
 }
 

@@ -16,7 +16,7 @@ import { stableBallPosition } from './ball.ts';
 import { stableSliderTime } from './times.ts';
 
 /** While a slider is tracked, the cursor may stray this many radii from the ball. */
-export const SLIDER_FOLLOW_SCALE = 2.4;
+const SLIDER_FOLLOW_SCALE = 2.4;
 
 function sameKeys(a: readonly InputSource[], b: readonly InputSource[]): boolean {
   return a.length === b.length && a.every((source) => b.includes(source));

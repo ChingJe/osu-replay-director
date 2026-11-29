@@ -33,7 +33,7 @@ const MAX_OFFERED_RELINKS = 1024;
 const DROP_INSPECT_CONCURRENCY = 4;
 
 /** The extensions of the files "Add file…" lists: what the application reads or converts. */
-export const MEDIA_EXTENSIONS: readonly string[] = [
+const MEDIA_EXTENSIONS: readonly string[] = [
   ...['mp4', 'm4v', 'mov', 'qt', 'mkv', 'webm', 'avi', 'ts', 'm2ts', 'mts', 'flv', 'wmv', 'mxf'],
   ...['mpg', 'mpeg', 'vob', 'mka', 'm4a', 'mp3', 'ogg', 'oga', 'opus', 'wav', 'flac'],
   ...['png', 'jpg', 'jpeg', 'webp', 'gif', 'heic', 'heif', 'avif'],

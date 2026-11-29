@@ -24,7 +24,7 @@ export const STRAIN_SKILLS = ['aim', 'speed', 'reading', 'flashlight'] as const;
 export type StrainSkill = (typeof STRAIN_SKILLS)[number];
 
 /** The fewest sections a beatmap's strain needs to be drawn as a curve. */
-export const MIN_STRAIN_SECTIONS = 2;
+const MIN_STRAIN_SECTIONS = 2;
 
 /** `values` smoothed over three sections; the ends keep to the sections they have. */
 function smoothed(values: readonly number[], length: number): number[] {
@@ -44,7 +44,7 @@ function smoothed(values: readonly number[], length: number): number[] {
  * (a section past a skill's end counts 0), all as long as the longest skill. A skill the
  * calculator did not report (flashlight without FL, reading from an older calculator) is all 0.
  */
-export function strainSkillCurves(
+function strainSkillCurves(
   strains: NonNullable<SceneData['beatmap']['strains']>,
 ): Record<StrainSkill, number[]> {
   const length = Math.max(0, ...STRAIN_SKILLS.map((name) => strains.skills[name]?.length ?? 0));
@@ -134,7 +134,7 @@ export function hasFlashlightStrain(strains: SceneData['beatmap']['strains']): b
 const TICK_STEPS_S = [15, 30, 60, 120, 300, 600] as const;
 
 /** The most ticks the time axis has, the one at 0 included, whenever a step makes that few. */
-export const MAX_STRAIN_TICKS = 6;
+const MAX_STRAIN_TICKS = 6;
 
 /** A tick of the time axis under the strain curve. */
 export interface StrainTick {
@@ -265,7 +265,7 @@ export function monthlyPlays(months: readonly { month: string; count: number }[]
 // ---------------------------------------------------------------------------
 
 /** The judgements in order, with their names, kinds and the field of their counts. */
-export const JUDGEMENT_KINDS = [
+const JUDGEMENT_KINDS = [
   { name: '300', kind: 'great', field: 'play.count300', count: 'count300' },
   { name: '100', kind: 'ok', field: 'play.count100', count: 'count100' },
   { name: '50', kind: 'meh', field: 'play.count50', count: 'count50' },
@@ -334,7 +334,7 @@ export function agoText(then: number, now: number): string {
 }
 
 /** How many rows of the best scores a card shows at once. */
-export const TOP_PLAYS_VIEW_ROWS = 8;
+const TOP_PLAYS_VIEW_ROWS = 8;
 
 /** How many rows above this play a card shows, so that the play is not at the very top. */
 const TOP_PLAYS_ROWS_ABOVE = 3;

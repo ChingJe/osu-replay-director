@@ -10,7 +10,7 @@ import { VOLUME_LIMITS } from '@ord/core/edit';
 import type { AudioClip } from '@ord/core/edit';
 
 /** The levels (dB) the clip's strip shows: the top edge and the bottom edge. */
-export const LINE_RANGE = Object.freeze({ top: 12, bottom: -36 });
+const LINE_RANGE = Object.freeze({ top: 12, bottom: -36 });
 
 /** A point of a volume line. */
 export interface Point {

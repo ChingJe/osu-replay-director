@@ -303,7 +303,7 @@ export async function placeFiles(
 }
 
 /** Makes the plan one step of the history; the answer {@link placeFiles} gives. */
-export function commitFilesPlan(state: StudioState, plan: FilesPlan | string): PlaceResult {
+function commitFilesPlan(state: StudioState, plan: FilesPlan | string): PlaceResult {
   if (typeof plan === 'string') return refuse(plan);
   state.commit({ timeline: plan.timeline, media: plan.media }, plan.label);
   state.select({ clips: [...plan.selected] });

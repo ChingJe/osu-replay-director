@@ -20,7 +20,7 @@ import type { KeyProperty } from './key-model.ts';
 export type AnyTrack = VideoTrack | AudioTrack;
 
 /** How many hues the groups cycle through in the mixer. */
-export const GROUP_HUES = 6;
+const GROUP_HUES = 6;
 
 /** A row of the track list. */
 export type TimelineRow =

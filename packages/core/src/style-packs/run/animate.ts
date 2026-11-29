@@ -51,7 +51,7 @@ export function resolveShare(value: Raw, dimension: number): Raw {
 }
 
 /** The value `t` of the way from `a` to `b`: numbers, colours and lists or objects of them glide; anything else switches at the end. */
-export function interpolate(a: Raw, b: Raw, t: number): Raw {
+function interpolate(a: Raw, b: Raw, t: number): Raw {
   if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * t;
   if (isColour(a) && isColour(b)) return mixColours(a, b, t);
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {

@@ -84,7 +84,7 @@ const STEP_PERCENT = 1;
 const STEP_ACCELERATION = 1.8;
 const MAX_STEP_FACTOR = 5;
 /** A pause this long (ms) ends a run: the next step is a single one again. */
-export const STEP_RUN_GAP_MS = 150;
+const STEP_RUN_GAP_MS = 150;
 
 /** What `volumeStep` remembers between two adjustments. */
 export interface StepState {

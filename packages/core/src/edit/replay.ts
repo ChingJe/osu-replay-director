@@ -22,7 +22,7 @@ export interface ReplayRange {
  * The origin of a clip that shows the replay from `inPoint` at video time `start` and goes on at
  * `clockRate`, rounded to a microsecond so that clips cut from the same source agree.
  */
-export function replayOrigin(inPoint: number, start: number, clockRate: number): number {
+function replayOrigin(inPoint: number, start: number, clockRate: number): number {
   return Math.round((inPoint - start * clockRate) * 1000) / 1000;
 }
 

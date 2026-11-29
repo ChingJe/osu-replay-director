@@ -5,7 +5,7 @@ import { MediaFile } from '../src/render/media/media-file.ts';
 import type { FileReader, MediaSource } from '../src/render/media/media-file.ts';
 
 /** The key every test file has. */
-export const TEST_KEY = 'f'.repeat(64);
+const TEST_KEY = 'f'.repeat(64);
 
 function joined(parts: readonly Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
@@ -27,11 +27,7 @@ function reader(bytes: Uint8Array, served: { bytes: number }): FileReader {
 }
 
 /** A source of the index `index` and the bytes `media`; `served` counts what the media was asked for. */
-export function memorySource(
-  index: Uint8Array,
-  media: Uint8Array,
-  served = { bytes: 0 },
-): MediaSource {
+function memorySource(index: Uint8Array, media: Uint8Array, served = { bytes: 0 }): MediaSource {
   return {
     index: () => reader(index, { bytes: 0 }),
     bytes: () => reader(media, served),

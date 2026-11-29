@@ -48,7 +48,7 @@ export const CLIP_DEFAULTS = Object.freeze({
 
 export const AUDIO_DEFAULTS = Object.freeze({ ...CLIP_DEFAULTS, gainDb: 0 });
 
-export function trackName(name: string): string {
+function trackName(name: string): string {
   return name.slice(0, NAME_LIMITS.track);
 }
 

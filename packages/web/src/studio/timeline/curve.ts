@@ -19,7 +19,7 @@ export const CURVE_CHOICES: readonly { id: PresetId; label: string; curve: Curve
 ];
 
 /** What a curve may hold: x of a handle within 0–1, y within −0.5 to 1.5 (a little overshoot). */
-export const HANDLE_LIMITS = Object.freeze({
+const HANDLE_LIMITS = Object.freeze({
   x: { min: 0, max: 1 },
   y: { min: -0.5, max: 1.5 },
 });

@@ -65,7 +65,7 @@ function boxPlanes(margin: number, include: Vec | null): [Vec, number][] {
 }
 
 /** `p` pulled `margin` px inside the playfield's edges. */
-export function insidePlayfield(p: Vec, margin = EDGE_MARGIN): Vec {
+function insidePlayfield(p: Vec, margin = EDGE_MARGIN): Vec {
   return [
     clamp(p[0], margin, PLAYFIELD_WIDTH - margin),
     clamp(p[1], margin, PLAYFIELD_HEIGHT - margin),

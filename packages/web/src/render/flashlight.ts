@@ -16,7 +16,7 @@ import { osuToScreenX, osuToScreenY } from './layout.ts';
 import type { FlashlightState } from './types.ts';
 
 /** The light fades out from its radius to this many times it. */
-export const FLASHLIGHT_SMOOTHNESS = 1.4;
+const FLASHLIGHT_SMOOTHNESS = 1.4;
 
 /** Pixels across the texture of the light's edge. */
 const EDGE_TEXTURE_SIZE = 256;

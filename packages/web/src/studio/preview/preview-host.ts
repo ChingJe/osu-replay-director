@@ -82,7 +82,7 @@ export interface PreviewHostConfig {
 }
 
 /** The size the video is drawn at: its own, or the same shape at `PREVIEW_MAX_HEIGHT` when taller. */
-export function previewSize(video: { width: number; height: number }): {
+function previewSize(video: { width: number; height: number }): {
   width: number;
   height: number;
 } {

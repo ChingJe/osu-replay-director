@@ -12,7 +12,7 @@ import { SOURCE_LABELS, isReadOnlySource, itemSources } from '../../library/sour
 import type { FilterSource } from '../../library/source-model.ts';
 
 /** The label of one source; `faint` for a source that also holds the item. */
-export function sourceBadge(source: LibrarySource, faint = false): HTMLElement | null {
+function sourceBadge(source: LibrarySource, faint = false): HTMLElement | null {
   if (!(source in SOURCE_LABELS)) return null;
   const label = SOURCE_LABELS[source as FilterSource];
   const readOnly = isReadOnlySource(source);

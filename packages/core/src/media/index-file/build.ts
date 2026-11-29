@@ -20,7 +20,7 @@ import type { IndexSource } from './file.ts';
 import { finishedVideo, videoSource } from './video-track.ts';
 
 /** What tells a file apart from another of the same size: its size and the start, middle and end of its bytes (FNV-1a). */
-export function fingerprintOf(file: VideoBytes): string {
+function fingerprintOf(file: VideoBytes): string {
   const size = file.length;
   const probe = 64 * 1024;
   let hash = 0x811c9dc5 ^ size;

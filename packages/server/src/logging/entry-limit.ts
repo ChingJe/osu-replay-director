@@ -8,7 +8,7 @@
 /** The most entries one source may write in one second. */
 export const MAX_ENTRIES_PER_SECOND = 20;
 /** The length of the window the limit counts in, ms. */
-export const ENTRY_WINDOW_MS = 1000;
+const ENTRY_WINDOW_MS = 1000;
 
 export interface EntryLimit {
   /** Whether the entry now arriving is written; false when the second's allowance is used up. */

@@ -391,7 +391,7 @@ export function checkFont(
 }
 
 /** The enum properties: keywords that cannot be expressions. */
-export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readonly string[]>({
+const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readonly string[]>({
   blend: ['normal', 'add', 'multiply', 'screen'],
   fit: ['fill', 'contain', 'cover', 'none'],
   align: ['left', 'center', 'right'],

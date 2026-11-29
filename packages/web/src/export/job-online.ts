@@ -111,7 +111,7 @@ export async function jobOnline(
 }
 
 /** How long a job waits for a preview's online data to settle. */
-export const ONLINE_WAIT_MS = 30_000;
+const ONLINE_WAIT_MS = 30_000;
 
 /** How {@link previewOnline} waits for a preview's online data. */
 export interface PreviewWait {

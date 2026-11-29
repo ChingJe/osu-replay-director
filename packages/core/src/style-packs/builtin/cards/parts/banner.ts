@@ -22,7 +22,7 @@ export interface BannerSpec {
 }
 
 /** A triangle in the colour of the background, laid over a corner of a plate to cut it. */
-export function cornerCut(
+function cornerCut(
   context: PartContext,
   spec: {
     readonly id: string;

@@ -99,7 +99,7 @@ export function checkCurve(value: unknown, path: string): void {
  * same time) within `[minAt, maxAt]`, ids unique within the property, at most
  * `MAX_KEYS_PER_PROPERTY`; counted into `counts.keys` against the time line's limit.
  */
-export function checkAnimated(
+function checkAnimated(
   value: unknown,
   path: string,
   check: ValueCheck,
@@ -132,7 +132,7 @@ export function checkAnimated(
 const CLIP_KEY_TIMES = Object.freeze({ min: -MAX_VIDEO_MS, max: MAX_VIDEO_MS });
 
 /** Throws `Invalid` at the first field of `value` that is not a valid rectangle. */
-export function checkLayoutRect(value: unknown, path: string): void {
+function checkLayoutRect(value: unknown, path: string): void {
   const fields = object(value, path, ['x', 'y', 'width', 'height']);
   const { position, size } = LAYOUT_RECT_LIMITS;
   number(fields.x, `${path}.x`, position.min, position.max);
@@ -193,7 +193,7 @@ export function checkElementIdentity(fields: Fields, path: string): void {
 }
 
 /** A clip's `styleId`: of the style id form and a style of `type` (an element type, or a card's scene). */
-export function checkStyleOf(fields: Fields, type: StyledType, path: string): void {
+function checkStyleOf(fields: Fields, type: StyledType, path: string): void {
   const styleId = pattern(fields.styleId, `${path}.styleId`, STYLE_ID, 'a style id');
   if (styleIdType(styleId) !== type) fail(`${path}.styleId`, `a style of ${type}`);
 }
@@ -323,7 +323,7 @@ export function checkMediaSource(value: unknown, path: string): void {
 }
 
 /** The most sound tracks of a file a clip can name (the media index holds 16). */
-export const MAX_STREAMS = 16;
+const MAX_STREAMS = 16;
 
 /** A media clip's `stream` and optional `streams`: track numbers, `streams` at least two, distinct, and starting with `stream`. */
 export function checkStreams(fields: Fields, path: string): void {

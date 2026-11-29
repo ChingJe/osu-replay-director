@@ -25,7 +25,7 @@ interface Token {
 }
 
 /** The error of credentials the website refused. */
-export function unauthorized(): OrdError {
+function unauthorized(): OrdError {
   return new OrdError(
     'API_UNAUTHORIZED',
     'The osu! website refused the client id and secret. Check the OAuth application on the website, then connect again.',

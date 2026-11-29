@@ -153,7 +153,7 @@ export interface Mp4Sound {
 }
 
 /** The bytes of one packet of a sound track made by {@link makeMp4}. */
-export const SOUND_PACKET_BYTES = 16;
+const SOUND_PACKET_BYTES = 16;
 
 /** The codec configuration box of a sample entry type. */
 function codecBox(codec: string): Uint8Array {

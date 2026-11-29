@@ -67,7 +67,7 @@ export interface AvatarRef {
 }
 
 /** Most profile pictures one play shows: its leaderboard's 50 players, its own, and room to spare. */
-export const MAX_AVATARS = 101;
+const MAX_AVATARS = 101;
 
 /**
  * A picture of the website other than a player's profile picture (a profile cover, a badge, the

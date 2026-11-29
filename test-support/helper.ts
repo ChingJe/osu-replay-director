@@ -42,7 +42,7 @@ function builtExecutable(): string | null {
 }
 
 /** The helper's executable (it may not exist). */
-export const HELPER_EXECUTABLE: string | null = process.env.ORD_HELPER_PATH
+const HELPER_EXECUTABLE: string | null = process.env.ORD_HELPER_PATH
   ? path.resolve(process.env.ORD_HELPER_PATH)
   : builtExecutable();
 

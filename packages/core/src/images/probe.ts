@@ -21,7 +21,7 @@ export interface ImageRead {
 }
 
 /** The kind of picture `bytes` start as; null when they are no picture taken. */
-export function imageTypeOfBytes(bytes: Uint8Array): ImageType | null {
+function imageTypeOfBytes(bytes: Uint8Array): ImageType | null {
   const type = assetTypeOfBytes(bytes);
   return type !== null && (IMAGE_TYPES as readonly string[]).includes(type)
     ? (type as ImageType)

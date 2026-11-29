@@ -26,7 +26,7 @@ export interface SelectionShape {
 }
 
 /** The text a target is named by in the hover and the lists: "Webcam · V9 · VID". */
-export function targetLabel(target: Pick<PickTarget, 'name' | 'trackLabel' | 'tag'>): string {
+function targetLabel(target: Pick<PickTarget, 'name' | 'trackLabel' | 'tag'>): string {
   return `${target.name} · ${target.trackLabel} · ${target.tag}`;
 }
 

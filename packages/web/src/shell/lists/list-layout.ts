@@ -27,7 +27,7 @@ export interface ListMetrics {
 }
 
 /** The custom properties `readListMetrics` reads, with the metric each sets. */
-export const LIST_METRIC_PROPERTIES: Readonly<Record<keyof ListMetrics, `--${string}`>> = {
+const LIST_METRIC_PROPERTIES: Readonly<Record<keyof ListMetrics, `--${string}`>> = {
   rowHeight: '--vl-row-height',
   gap: '--vl-gap',
   paddingTop: '--vl-pad-top',

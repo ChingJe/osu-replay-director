@@ -163,7 +163,7 @@ export function groupSelection(state: StudioState): string | null {
 }
 
 /** The group of the selected header or clip; null when there is none. */
-export function selectedGroup(state: StudioState): string | null {
+function selectedGroup(state: StudioState): string | null {
   const { timeline } = state;
   const tracks = selectedTracks(state);
   const found = [...timeline.video, ...timeline.audio].find(

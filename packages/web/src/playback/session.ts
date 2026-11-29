@@ -84,7 +84,7 @@ export const SOUND_LOOKAHEAD_MS = 100;
  * pause or a move: the hit sounds and skin sounds of a play are short. The fail sound is kept
  * until it is stopped, since a skin's can be a whole piece of music.
  */
-export const RINGING_MS = 15_000;
+const RINGING_MS = 15_000;
 
 /** A sound that was scheduled, and the time it belongs to. */
 interface ScheduledSound {

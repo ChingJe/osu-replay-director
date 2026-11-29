@@ -16,7 +16,7 @@ export const AUDIO_SWITCHES = ['--mute-audio', '--disable-audio-output'];
 export const AUDIO_RATE_RANGE = { min: 0.95, max: 1.05 } as const;
 
 /** How long the preflight lets the sound clock run before reading its rate. */
-export const AUDIO_PROBE_MS = 1500;
+const AUDIO_PROBE_MS = 1500;
 
 /** What the preflight read from a page's `AudioContext`. */
 export interface AudioClockReading {

@@ -31,10 +31,10 @@ function copy<T>(value: T): T {
 export const SAMPLE_BEATMAP = { setId: 'imported:Sample Set', md5: '0123456789abcdef'.repeat(2) };
 
 /** The date the sample Auto play is given, ms since 1970. */
-export const SAMPLE_PLAYED_AT = Date.UTC(2026, 0, 1);
+const SAMPLE_PLAYED_AT = Date.UTC(2026, 0, 1);
 
 /** The play facts of the sample jobs: a minute of play at DT's rate, a two-minute song. */
-export const SAMPLE_FACTS: PlayFacts = Object.freeze({
+const SAMPLE_FACTS: PlayFacts = Object.freeze({
   play: Object.freeze({ start: 1000, end: 61_000, failTime: null, clockRate: 1.2 }),
   previewTime: 30_000,
   songLength: 120_000,

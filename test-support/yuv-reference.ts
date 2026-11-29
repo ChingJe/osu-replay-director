@@ -74,13 +74,7 @@ export interface PlaneError {
 }
 
 /** The difference of `a` and `b` over the bytes `[from, to)` (stepping by `step`). */
-export function planeError(
-  a: Uint8Array,
-  b: Uint8Array,
-  from = 0,
-  to = a.length,
-  step = 1,
-): PlaneError {
+function planeError(a: Uint8Array, b: Uint8Array, from = 0, to = a.length, step = 1): PlaneError {
   let max = 0;
   let sum = 0;
   let squares = 0;

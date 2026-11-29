@@ -90,7 +90,7 @@ export interface MixLoop {
 }
 
 /** The shortest loop the sound loops: under this the turns would be most of it. */
-export const MIN_LOOP_MS = 100;
+const MIN_LOOP_MS = 100;
 
 /** Whether the time line has a sound of a media file that is heard (on a track that is not muted, in a clip that is not off). */
 function hasMediaSounds(timeline: Readonly<EditTimeline>): boolean {

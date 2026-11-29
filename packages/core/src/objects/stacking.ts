@@ -11,7 +11,7 @@ import { distance } from '../math.ts';
 import type { Vec2 } from '../types.ts';
 
 /** Objects closer than this (osu! pixels) count as being on the same spot. */
-export const STACK_DISTANCE = 3;
+const STACK_DISTANCE = 3;
 
 /** The parts of a hit object the stacking algorithms read and write. */
 export interface Stackable {

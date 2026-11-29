@@ -51,7 +51,7 @@ export function comboBreaksOf(events: readonly GameEvent[]): ComboBreakInfo[] {
 }
 
 /** The combo breaks that are slider breaks: no missed object at their time. */
-export function sliderBreaksOf(events: readonly GameEvent[]): ComboBreakInfo[] {
+function sliderBreaksOf(events: readonly GameEvent[]): ComboBreakInfo[] {
   return comboBreaksOf(events).filter((info) => !info.byMiss);
 }
 

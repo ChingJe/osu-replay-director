@@ -27,7 +27,7 @@ import type { Layout } from '../layout.ts';
 import { widgetText } from './widget.ts';
 
 /** The keys, top to bottom. */
-export const SKIN_KEY_NAMES = ['K1', 'K2', 'M1', 'M2'] as const;
+const SKIN_KEY_NAMES = ['K1', 'K2', 'M1', 'M2'] as const;
 
 /** The tint of a held key: keyboard keys yellow, mouse buttons pink. */
 export const SKIN_KEY_COLOURS = { keyboard: 0xffde00, mouse: 0xf8009e } as const;

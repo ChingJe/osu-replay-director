@@ -41,12 +41,12 @@ import type {
 const LISTED: ReadonlySet<OsuRankStatus> = new Set(['ranked', 'approved', 'qualified', 'loved']);
 
 /** Whether a difficulty in the website's state `status` has a leaderboard. */
-export function hasLeaderboard(status: OsuRankStatus): boolean {
+function hasLeaderboard(status: OsuRankStatus): boolean {
   return LISTED.has(status);
 }
 
 /** The name a play of Auto gives its player. */
-export const AUTO_NAME = 'Auto';
+const AUTO_NAME = 'Auto';
 
 /** A channel's answer; null when the call fails, whatever the reason. */
 export type Ask = <C extends IpcChannel>(

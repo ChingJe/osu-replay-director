@@ -75,7 +75,7 @@ function escapeNal(payload: Uint8Array): Uint8Array {
 }
 
 /** An H.264 sequence parameter set NAL unit (header byte first). */
-export function spsNal(options: SpsOptions = {}): Uint8Array {
+function spsNal(options: SpsOptions = {}): Uint8Array {
   const profile = options.profile ?? 100;
   const bits = new BitWriter();
   bits.u(8, profile);

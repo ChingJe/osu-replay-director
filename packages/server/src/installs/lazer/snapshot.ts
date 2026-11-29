@@ -128,7 +128,7 @@ export interface SnapshotOptions {
  * helper still holds open (after a cancel, say) can be neither replaced nor removed, and must
  * not keep the next copy from being made.
  */
-export const SNAPSHOT_PREFIX = 'snapshot-';
+const SNAPSHOT_PREFIX = 'snapshot-';
 
 function errorCode(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException).code;

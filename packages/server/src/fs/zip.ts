@@ -25,7 +25,7 @@ export type Refuse = (problem: string, cause?: unknown) => OrdError;
 export const utf8Strict = new TextDecoder('utf-8', { fatal: true });
 
 /** The kind of an entry by its name and the file mode its Unix attributes give. */
-export function entryKind(name: string, externalAttributes: number): ArchiveEntry['kind'] {
+function entryKind(name: string, externalAttributes: number): ArchiveEntry['kind'] {
   const mode = (externalAttributes >>> 16) & 0o170000;
   if (mode === 0o120000) return 'symlink';
   if (name.endsWith('/') || name.endsWith('\\') || mode === 0o040000) return 'directory';
@@ -55,7 +55,7 @@ const LOCAL_HEADER_BYTES = 30;
  * each claiming a large packed size) would make the sizes in its directory meaningless, and with
  * them every check of a compression ratio. No tool writes such an archive.
  */
-export function overlapProblem(entries: readonly yauzl.Entry[], fileSize: number): string | null {
+function overlapProblem(entries: readonly yauzl.Entry[], fileSize: number): string | null {
   const ranges = entries
     .map((entry) => ({
       start: entry.relativeOffsetOfLocalHeader,
@@ -159,7 +159,7 @@ export interface Streamed {
 }
 
 /** The fewest leading bytes that tell every kind of packed file. */
-export const HEAD_BYTES = 16;
+const HEAD_BYTES = 16;
 
 /**
  * Streams the unpacked bytes of `entry`, counting them as they come (more than `limit` stops the

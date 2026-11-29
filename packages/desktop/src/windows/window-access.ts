@@ -14,7 +14,7 @@ import type { WebPreferences } from 'electron';
 export type CallerWindow = 'main' | 'render';
 
 /** The channels besides `exportWorker.*` the render window may call: what an export reads. */
-export const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
+const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'app.info',
   // A page writes what went wrong in it to the log, the render window's too.
   'app.log',

@@ -7,7 +7,7 @@
 import { ASSET_KEY, SHA256_HEX, isPlainObject, isSettingValue, parseLibraryId } from '@ord/core';
 
 /** Longest id accepted in a request; real ids are far shorter. */
-export const MAX_ID_LENGTH = 512;
+const MAX_ID_LENGTH = 512;
 /** Longest dialog title accepted in a request. */
 export const MAX_TITLE_LENGTH = 200;
 /** Longest path accepted in a request. */

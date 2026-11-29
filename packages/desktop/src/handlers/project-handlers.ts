@@ -42,14 +42,14 @@ export interface ProjectHandlerContext {
 
 const PROJECT_FILTER = { name: 'Projects', extensions: [PROJECT_FILE_EXTENSION.slice(1)] };
 
-export const PROJECT_OPEN_DIALOG: OpenDialogOptions = {
+const PROJECT_OPEN_DIALOG: OpenDialogOptions = {
   title: 'Import a project',
   properties: ['openFile'],
   filters: [PROJECT_FILTER, { name: 'All files', extensions: ['*'] }],
 };
 
 /** The file name a project called `name` is offered under. */
-export function projectFileName(name: string): string {
+function projectFileName(name: string): string {
   return offeredFileName(name, PROJECT_FILE_EXTENSION, 'project');
 }
 

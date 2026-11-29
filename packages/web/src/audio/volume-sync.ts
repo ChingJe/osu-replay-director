@@ -61,7 +61,7 @@ export function followVolume(follower: () => void, signal?: AbortSignal): () => 
 }
 
 /** Tells every follower that the volumes or the mutes are not what they were. */
-export function volumeChanged(): void {
+function volumeChanged(): void {
   for (const follower of [...followers]) follower();
 }
 

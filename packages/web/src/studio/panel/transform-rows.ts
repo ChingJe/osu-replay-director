@@ -28,7 +28,7 @@ const ANCHOR_LABELS: Readonly<Record<Anchor, string>> = {
 };
 
 /** The box an element clip is drawn in now (its own rectangle, or the one its style draws); null when it is not drawn. */
-export function boxOfElement(ctx: PanelContext, clip: Readonly<ElementClip>): LayoutRect | null {
+function boxOfElement(ctx: PanelContext, clip: Readonly<ElementClip>): LayoutRect | null {
   return clip.transform.rect ?? ctx.boxes.get(lookKey(clip)) ?? null;
 }
 

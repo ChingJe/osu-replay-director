@@ -12,7 +12,7 @@ import type {
 } from './design.ts';
 
 /** How new text looks before it is styled. */
-export const DEFAULT_TEXT_STYLE: Readonly<ThumbnailTextStyle> = Object.freeze<ThumbnailTextStyle>({
+const DEFAULT_TEXT_STYLE: Readonly<ThumbnailTextStyle> = Object.freeze<ThumbnailTextStyle>({
   font: 'condensed',
   weight: 800,
   size: 48,

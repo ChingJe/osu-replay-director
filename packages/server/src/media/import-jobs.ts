@@ -119,7 +119,7 @@ export function remainingFor(ratio: number | null, elapsedMs: number): number | 
 }
 
 /** The encoder a conversion of video uses: libx264, else a hardware one that was tried and works, else OpenH264. */
-export async function pickEncoder(
+async function pickEncoder(
   info: FfmpegInfo,
   tested: () => Promise<FfmpegInfo>,
 ): Promise<ConversionEncoder | null> {

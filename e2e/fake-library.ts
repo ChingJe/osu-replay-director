@@ -41,7 +41,7 @@ const ARTISTS = [
 ];
 const VERSIONS = ['Easy', 'Normal', 'Hard', 'Insane', 'Expert', 'Extra'];
 /** Made-up player names. */
-export const FAKE_PLAYERS = ['player one', 'player two', 'player three'];
+const FAKE_PLAYERS = ['player one', 'player two', 'player three'];
 
 export interface FakeSet {
   readonly archive: string;
@@ -55,7 +55,7 @@ export interface FakeLibrary {
 }
 
 /** A 24-bit BMP of `width` × `height` with a diagonal gradient between two colours. */
-export function gradientBmp(width: number, height: number, from: number[], to: number[]): Buffer {
+function gradientBmp(width: number, height: number, from: number[], to: number[]): Buffer {
   const row = Math.ceil((width * 3) / 4) * 4;
   const size = 54 + row * height;
   const out = Buffer.alloc(size);

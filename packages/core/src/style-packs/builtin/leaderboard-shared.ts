@@ -30,7 +30,7 @@ export const BOARD_VARS = {
 export const SHORT_NAME = '{ellipsis(item.name, 14)}';
 
 /** A row's value in the board's order: its pp (`—` when unknown) or its score. */
-export const ROW_VALUE =
+const ROW_VALUE =
   "{var(--byPp) ? (item.pp == null ? '—' : thousands(item.pp)) : thousands(item.score)}";
 
 /**

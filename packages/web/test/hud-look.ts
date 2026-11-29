@@ -46,7 +46,7 @@ export function partOf(timeline: EditTimeline, type: ElementClipType): string {
 }
 
 /** The elements of `timeline` as the video shows them at video time `at`, each clip by its id. */
-export function shownAt(timeline: EditTimeline, at = 12_000): Map<string, ElementShown> {
+function shownAt(timeline: EditTimeline, at = 12_000): Map<string, ElementShown> {
   const plan = framePlanAt(
     { timeline, facts: FACTS, frameMs: 1000 / 60, offline: new Map(), resolvedRects: new Map() },
     at,

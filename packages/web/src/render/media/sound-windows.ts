@@ -43,7 +43,7 @@ export type CodecMaker = (
 ) => SampleCodec;
 
 /** The decoders of the browser. */
-export const BROWSER_CODEC_MAKER: CodecMaker = (track, output, error) => {
+const BROWSER_CODEC_MAKER: CodecMaker = (track, output, error) => {
   const decoder = new AudioDecoder({
     output: (data) => {
       const channels: Float32Array[] = [];

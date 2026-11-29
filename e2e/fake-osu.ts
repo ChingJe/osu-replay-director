@@ -17,10 +17,10 @@ const FAKE_HELPER = fileURLToPath(new URL('../test-support/fake-helper.mjs', imp
 /** The difficulty both installations have (the same file: listed once). */
 export const SHARED_OSU = syntheticOsuFile('click.wav');
 /** A difficulty only lazer has. */
-export const LAZER_OSU = syntheticOsuFile('click.wav', 'Lazer Only');
+const LAZER_OSU = syntheticOsuFile('click.wav', 'Lazer Only');
 export const STABLE_FOLDER = '1 Synthetic Artist - Synthetic Song';
 export const LAZER_SET = '0a7c4c5e-3b1f-4c55-9a51-00000000e2e1';
-export const LAZER_SHARED_SET = '0a7c4c5e-3b1f-4c55-9a51-00000000e2e2';
+const LAZER_SHARED_SET = '0a7c4c5e-3b1f-4c55-9a51-00000000e2e2';
 
 function md5(text: string): string {
   return createHash('md5').update(text).digest('hex');

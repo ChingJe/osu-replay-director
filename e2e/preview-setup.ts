@@ -32,7 +32,7 @@ function backgroundPng(): Uint8Array {
 export const DEFAULT_MAP_MS = 40_000;
 
 /** The timing of the map the tests share: 120 BPM in 4/4. */
-export const DEFAULT_TIMING: readonly string[] = ['0,500,4,1,0,70,1,0'];
+const DEFAULT_TIMING: readonly string[] = ['0,500,4,1,0,70,1,0'];
 
 /** Circles every 400 ms from 1 s to `lastMs`, with a break from 18 s to 24 s. */
 function longOsuFile(lastMs: number, timingPoints: readonly string[]): string {

@@ -51,7 +51,7 @@ export function fadeFields(
 }
 
 /** The link `clipId` is in with the other clips of it (a picture's sound, a sound's picture, …). */
-export function linkedClips(
+function linkedClips(
   ctx: PanelContext,
   clipId: string,
 ): { link: Link; partners: ClipPlace[] } | null {

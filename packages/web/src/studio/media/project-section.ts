@@ -82,7 +82,7 @@ function detailOf(
 }
 
 /** `used · 2 clips`, or `not used`: the project panel's mark. */
-export function useMark(count: number): string {
+function useMark(count: number): string {
   if (count === 0) return 'not used';
   return `used · ${count} clip${count === 1 ? '' : 's'}`;
 }

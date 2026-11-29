@@ -65,7 +65,7 @@ function readVui(bits: BitReader): ColourFacts | null {
 }
 
 /** The sequence parameter set `nal` (a NAL unit, header byte first), or null when it is cut short. */
-export function parseSps(nal: Uint8Array): AvcSps | null {
+function parseSps(nal: Uint8Array): AvcSps | null {
   try {
     const bits = new BitReader(unescapeNal(nal.subarray(1)));
     const profile = bits.u(8);

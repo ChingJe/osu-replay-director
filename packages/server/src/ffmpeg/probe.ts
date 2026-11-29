@@ -20,7 +20,7 @@ import type { RunProgram } from './detect.ts';
  * time allowed is for a first run held up by a virus scan or a slow disk, and it is short because
  * a folder of files that are not media is looked at one after another.
  */
-export const PROBE_TIMEOUT_MS = 10_000;
+const PROBE_TIMEOUT_MS = 10_000;
 
 /** A picture of ffmpeg's: it reads a still image as a video stream of one frame. */
 export interface FfmpegPicture {

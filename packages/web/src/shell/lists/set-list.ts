@@ -21,7 +21,7 @@ import { ThumbnailCancelled, Thumbnails, decodeThumbnail, thumbnailDelay } from 
 import { VirtualList } from './virtual-list-view.ts';
 
 /** The background of a set: that of its first difficulty that names one, as an `ord://` URL. */
-export function setBackgroundUrl(set: IndexedSet): string | null {
+function setBackgroundUrl(set: IndexedSet): string | null {
   const background = set.difficulties.find((difficulty) => difficulty.info.background !== null);
   return background ? beatmapSetFileUrl(set.id, background.info.background!) : null;
 }

@@ -96,24 +96,21 @@ export interface PickTarget {
 }
 
 /** An opacity this low or lower is not there. */
-export const MIN_PICK_OPACITY = 0.005;
+const MIN_PICK_OPACITY = 0.005;
 
 /** A picture or video counts where its content is at least this opaque. */
-export const MIN_PICK_ALPHA = 0.1;
+const MIN_PICK_ALPHA = 0.1;
 
 /** How far a text's lines reach around their glyphs, reference pixels. */
-export const TEXT_MARGIN = 4;
+const TEXT_MARGIN = 4;
 
 /** How near (CSS pixels) a second click must be to the first to go a layer deeper. */
-export const SAME_SPOT = 4;
+const SAME_SPOT = 4;
 
 const MEDIA_TYPES: readonly ElementClipType[] = ['image', 'video'];
 
 /** The part of `box` that a crop (fractions of the box from each side) leaves. */
-export function croppedRect(
-  box: Readonly<LayoutRect>,
-  crop: Readonly<Placement['crop']>,
-): LayoutRect {
+function croppedRect(box: Readonly<LayoutRect>, crop: Readonly<Placement['crop']>): LayoutRect {
   return {
     x: box.x + crop[0] * box.width,
     y: box.y + crop[1] * box.height,
@@ -123,7 +120,7 @@ export function croppedRect(
 }
 
 /** The corners of `rect` after `map`. */
-export function quadOf(map: Affine, rect: Readonly<LayoutRect>): Quad {
+function quadOf(map: Affine, rect: Readonly<LayoutRect>): Quad {
   const corner = (x: number, y: number): Point => {
     const [px, py] = apply(map, [x, y]);
     return { x: px, y: py };

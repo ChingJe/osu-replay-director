@@ -42,7 +42,7 @@ function textureOf(texture: Texture): unknown[] {
  * shape's polygon points are deep in its instructions). An object met twice on one path is a
  * cycle and is cut there; ids and functions say nothing of what is drawn and are left out.
  */
-export function plain(value: unknown): unknown {
+function plain(value: unknown): unknown {
   const budget = { left: WALK_LIMIT };
   const walk = (item: unknown, path: WeakSet<object>): unknown => {
     if (item === null || typeof item !== 'object') return item;
