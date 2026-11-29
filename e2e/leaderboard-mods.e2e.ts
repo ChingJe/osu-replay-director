@@ -264,6 +264,12 @@ describe('the leaderboard mods filter', () => {
         'aria-checked',
       ),
     ).toBe('true');
+    // The choices stand in the order the guide lists them: PP (the default) first.
+    expect(
+      await page.$$eval('[data-segmented="leaderboard-order"] [data-value]', (buttons) =>
+        buttons.map((button) => button.getAttribute('data-value')),
+      ),
+    ).toEqual(['pp', 'score']);
     expect(await page.getAttribute(mode('global'), 'aria-checked')).toBe('true');
     await expectRequests('1 request');
     // Global has no combinations and no variants; the generic form no longer draws the filter.

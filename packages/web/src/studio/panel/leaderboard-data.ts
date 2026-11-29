@@ -24,6 +24,7 @@ import {
 import type { LeaderboardModsFilter, LeaderboardModsMode } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { icon } from '../../ui/icons.ts';
 import { formRow } from '../../ui/options-form.ts';
@@ -107,10 +108,10 @@ export function leaderboardDataRows(
       label: 'Order',
       name: 'leaderboard-order',
       options: [
-        { value: 'score', label: 'Score' },
         { value: 'pp', label: 'PP' },
+        { value: 'score', label: 'Score' },
       ],
-      value: leaderboardOrderOf(clip.options),
+      value: leaderboardOrderOf(currentStyles(), clip),
       onChange: (value) =>
         void state.edit({ op: 'setLook', clips: [clip.id], option: { key: 'order', value } }),
     });

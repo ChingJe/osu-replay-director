@@ -5,7 +5,7 @@
  * clips shown, one step of the studio's history.
  */
 
-import { defaultOptions, isLeaderboardFilterKey } from '@ord/core';
+import { isLeaderboardFilterKey, resolveStoredOptions } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { leaderboardDataFollows } from '../../playback/widget-sources.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
@@ -37,9 +37,9 @@ export function styleRows(
   if (first === undefined) return [];
   const type = first.type;
   const styles = drawnStylesOf(type);
-  const look = commonLook(elements, (id) => {
-    const defined = styles.find((entry) => entry.id === id);
-    return defined === undefined ? null : defaultOptions(defined.options);
+  const look = commonLook(elements, (clip) => {
+    const defined = styles.find((entry) => entry.id === clip.styleId);
+    return defined === undefined ? null : resolveStoredOptions(defined, clip.options).values;
   });
   const single = elements.length === 1 ? first : null;
   const style = styles.find((entry) => entry.id === look.styleId);

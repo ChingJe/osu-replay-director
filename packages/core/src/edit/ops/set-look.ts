@@ -6,12 +6,12 @@
  * also the Loop of the sound clips linked to it that play the same file.
  */
 
-import { leaderboardOrderOf } from '../../widgets/leaderboard-order.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
 import { isLeaderboardFilterKey } from '../../style-packs/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import { linkedSoundsOf } from '../element-look.ts';
+import { leaderboardOrderOf } from '../stored-options.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -57,8 +57,9 @@ function freshOptions(
   const options: Record<string, OptionValue> = defaultOptions(style.options);
   if (clip.kind === 'element' && clip.type === 'leaderboard') {
     for (const spec of style.options) {
-      // A leaderboard stored without an order ranks by score: that is the order that stays.
-      const kept = spec.key === 'order' ? leaderboardOrderOf(clip.options) : clip.options[spec.key];
+      // The order the leaderboard ranks by now is the one that stays (by score when it stored none).
+      const kept =
+        spec.key === 'order' ? leaderboardOrderOf(draft.ctx.styles, clip) : clip.options[spec.key];
       if ((spec.key === 'order' || isLeaderboardFilterKey(spec.key)) && kept !== undefined) {
         options[spec.key] = kept;
       }
