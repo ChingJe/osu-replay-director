@@ -64,8 +64,12 @@ interface RankText {
   readonly tightWidth: number;
 }
 
-/** The room a rank has: `(item.rank ?? 0) >= 100 ? <tight> : <room>`, see `rankRoom`. */
+/**
+ * The room a rank has: `(item.rank ?? 0) >= 100 ? <tight> : <room>` (see `rankRoom`), or one
+ * number for a style whose rank of three digits has the room of the others.
+ */
 function roomsOf(value: unknown): { room: number; tight: number } {
+  if (typeof value === 'number') return { room: value, tight: value };
   const match = /^\(item\.rank \?\? 0\) >= 100 \? ([\d.]+) : ([\d.]+)$/.exec(String(value));
   expect(match, `a rank room this check knows: ${String(value)}`).not.toBeNull();
   return { tight: Number(match![1]), room: Number(match![2]) };
@@ -151,7 +155,7 @@ describe('the rank of a built-in leaderboard', () => {
     for (const text of texts) {
       expect(Number.isNaN(text.letterSpacing), `${text.style} ${text.node}`).toBe(false);
       expect(Number.isFinite(text.maxWidth), `${text.style} ${text.node}`).toBe(true);
-      expect(text.tightWidth, `${text.style} ${text.node}`).toBeLessThan(text.maxWidth);
+      expect(text.tightWidth, `${text.style} ${text.node}`).toBeLessThanOrEqual(text.maxWidth);
     }
   });
 
