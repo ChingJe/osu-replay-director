@@ -42,7 +42,7 @@ const TOTALS = [20_000, 11_000, 4_900, 2_600, 1_300, 700];
 
 /** The leaderboard clips of `project` in the style of the pack, with these values of its options. */
 function follow(project: SavedProjectData, options: Record<string, unknown>): void {
-  const manifest = FOLLOW as unknown as { box: { width: number; height: number } };
+  const box = FOLLOW.box as { width: number; height: number };
   const place = FOLLOW.place as { x: number; y: number };
   for (const clip of elementClipsOf(project.timeline) as ElementClip[]) {
     if (clip.type !== 'leaderboard') continue;
@@ -57,7 +57,7 @@ function follow(project: SavedProjectData, options: Record<string, unknown>): vo
       scrollTime: 300,
       ...options,
     } as never;
-    clip.transform.rect = { x: place.x, y: place.y, ...manifest.box };
+    clip.transform.rect = { x: place.x, y: place.y, width: box.width, height: box.height };
   }
 }
 
