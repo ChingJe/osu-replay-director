@@ -29,6 +29,7 @@ import type {
 import { OrdError } from '../errors.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { hashFile } from '../fs/file-hash.ts';
+import { filesystemFailure } from '../fs/zip.ts';
 import { readStylePackArchive } from './archive.ts';
 
 const INDEX_NAME = 'index.json';
@@ -256,43 +257,49 @@ export class StylePackService {
    * installed and `replace` is false.
    */
   install(file: string, sha256: string, replace: boolean): Promise<InstalledStylePack> {
-    return this.#serial(async () => {
-      const folder = this.#options.folder();
-      await mkdir(folder, { recursive: true });
-      const stage = path.join(folder, `${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`);
-      await mkdir(stage);
-      try {
-        const read = await readStylePackArchive(file, stage);
-        if (!read.ok) {
-          throw new OrdError(
-            'BAD_REQUEST',
-            `This is not a usable style pack: ${formatStylePackError(read.errors[0]!)}.`,
-          );
-        }
-        if (read.sha256 !== sha256) {
-          throw new OrdError(
-            'BAD_REQUEST',
-            'That style pack file changed after it was previewed; install it again.',
-          );
-        }
-        const { manifest, needs } = read.pack;
-        const index = await this.#readIndex();
-        const currentHash = index.installed[manifest.id];
-        if (currentHash !== undefined && currentHash !== sha256 && !replace) {
-          throw new OrdError(
-            'BAD_REQUEST',
-            'Another version of this style pack is installed; choose whether to replace it.',
-          );
-        }
-        await this.#place(stage, file, sha256);
-        index.installed[manifest.id] = sha256;
-        await this.#writeIndex(index);
-        this.#options.onChange();
-        return { sha256, manifest, needs };
-      } finally {
-        await rm(stage, { recursive: true, force: true });
+    return this.#serial(() =>
+      this.#install(file, sha256, replace).catch((error: unknown) => {
+        throw filesystemFailure(error, 'nothing was installed') ?? error;
+      }),
+    );
+  }
+
+  async #install(file: string, sha256: string, replace: boolean): Promise<InstalledStylePack> {
+    const folder = this.#options.folder();
+    await mkdir(folder, { recursive: true });
+    const stage = path.join(folder, `${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`);
+    await mkdir(stage);
+    try {
+      const read = await readStylePackArchive(file, stage);
+      if (!read.ok) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          `This is not a usable style pack: ${formatStylePackError(read.errors[0]!)}.`,
+        );
       }
-    });
+      if (read.sha256 !== sha256) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'That style pack file changed after it was previewed; install it again.',
+        );
+      }
+      const { manifest, needs } = read.pack;
+      const index = await this.#readIndex();
+      const currentHash = index.installed[manifest.id];
+      if (currentHash !== undefined && currentHash !== sha256 && !replace) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          'Another version of this style pack is installed; choose whether to replace it.',
+        );
+      }
+      await this.#place(stage, file, sha256);
+      index.installed[manifest.id] = sha256;
+      await this.#writeIndex(index);
+      this.#options.onChange();
+      return { sha256, manifest, needs };
+    } finally {
+      await rm(stage, { recursive: true, force: true });
+    }
   }
 
   /** Moves the staged files and the file itself into place unless the pack is already kept. */

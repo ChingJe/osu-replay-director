@@ -44,6 +44,20 @@ export function openZip(file: string): Promise<yauzl.ZipFile> {
   });
 }
 
+/**
+ * Opens the archive `file` for reading. A failure of the file system (a refused permission) is
+ * reported as one ({@link filesystemFailure}); any other failure means it is not a zip archive.
+ */
+export async function openArchive(file: string, refused: Refuse): Promise<yauzl.ZipFile> {
+  try {
+    return await openZip(file);
+  } catch (error) {
+    throw (
+      filesystemFailure(error, 'nothing was imported') ?? refused('it is not a zip archive', error)
+    );
+  }
+}
+
 /** The fixed part of a local file header, before the name and the extra field. */
 const LOCAL_HEADER_BYTES = 30;
 
@@ -224,6 +238,18 @@ export async function streamEntryToFile(
   }
 }
 
+/**
+ * Creates the new file `place` that an archive is written to (it must not exist yet). A failure
+ * of the file system is reported as one ({@link filesystemFailure}).
+ */
+export async function createArchiveFile(place: string): Promise<FileHandle> {
+  try {
+    return await open(place, 'wx');
+  } catch (error) {
+    throw filesystemFailure(error, 'the file was not written') ?? error;
+  }
+}
+
 /** A file of its own in a new folder (named from `prefix`) of the system's temporary folder, and its removal. */
 export async function scratchFile(
   prefix: string,
@@ -235,13 +261,16 @@ export async function scratchFile(
   };
 }
 
-/** Throws NOT_FOUND (with the message `missing`) when `file` is not a file. */
+/**
+ * Throws NOT_FOUND (with the message `missing`) when `file` is not a file; a refused permission
+ * is reported as such ({@link filesystemFailure}), not as a missing file.
+ */
 export async function existingFile(file: string, missing: string): Promise<void> {
   let isFile = false;
   try {
     isFile = (await stat(file)).isFile();
   } catch (error) {
-    throw new OrdError('NOT_FOUND', missing, error);
+    throw filesystemFailure(error, 'nothing was read') ?? new OrdError('NOT_FOUND', missing, error);
   }
   if (!isFile) throw new OrdError('NOT_FOUND', missing);
 }

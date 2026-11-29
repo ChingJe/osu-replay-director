@@ -14,7 +14,7 @@
  * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
-import { mkdtemp, open, rm, stat } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
@@ -49,7 +49,7 @@ import type { AssetLibrary } from '../assets/asset-library.ts';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
 import { hashFile } from '../fs/file-hash.ts';
-import { ZipStream } from '../fs/zip.ts';
+import { ZipStream, createArchiveFile, filesystemFailure } from '../fs/zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
@@ -154,11 +154,13 @@ export class ProjectTransfer {
         'The beatmap set is larger than a project file may hold; export without it.',
       );
     }
-    const handle = await open(target, 'wx');
+    const handle = await createArchiveFile(target);
     try {
       const zip = new ZipStream(handle);
       for (const entry of files) await zip.addStoredFile(entry.name, entry.file);
       await zip.finish();
+    } catch (error) {
+      throw filesystemFailure(error, 'the file was not written') ?? error;
     } finally {
       await handle.close();
     }
