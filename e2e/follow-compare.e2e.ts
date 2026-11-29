@@ -83,7 +83,17 @@ async function moment(after: number): Promise<number> {
   return onFrameGrid(playStart((await savedProject(page)).project.timeline) + after);
 }
 
-const digest = (pixels: Buffer): string => createHash('sha1').update(pixels).digest('hex');
+/** The window's own pixels of a 1920×1080 frame (the rest of the frame changes with the play too). */
+function windowDigest(pixels: Buffer): string {
+  const place = FOLLOW.place as { x: number; y: number };
+  const box = FOLLOW.box as { width: number; height: number };
+  const hash = createHash('sha1');
+  for (let y = place.y; y < place.y + box.height; y++) {
+    const start = (y * 1920 + place.x) * 4;
+    hash.update(pixels.subarray(start, start + box.width * 4));
+  }
+  return hash.digest('hex');
+}
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap(async (app) => {
@@ -109,16 +119,16 @@ describe('the window of a leaderboard that follows the play', () => {
     const times = [500, 1500, 2500, 3500, 4500, 6000].map((after) => moment(after));
     const frames = new Map<number, string>();
     for (const at of await Promise.all(times)) {
-      frames.set(at, digest(await previewPixels(page, at)));
+      frames.set(at, windowDigest(await previewPixels(page, at)));
     }
     await saveShot(page, 'follow-window');
     expect(new Set(frames.values()).size).toBeGreaterThanOrEqual(4);
     // Back and forth over the same times: the same picture each time.
     for (const at of [...frames.keys()].reverse()) {
-      expect(digest(await previewPixels(page, at)), `at ${at} ms`).toBe(frames.get(at));
+      expect(windowDigest(await previewPixels(page, at)), `at ${at} ms`).toBe(frames.get(at));
     }
     for (const at of [...frames.keys()]) {
-      expect(digest(await previewPixels(page, at)), `at ${at} ms`).toBe(frames.get(at));
+      expect(windowDigest(await previewPixels(page, at)), `at ${at} ms`).toBe(frames.get(at));
     }
   }, 900_000);
 });
@@ -155,8 +165,26 @@ describeWithFfmpeg('an export of a project with a leaderboard that follows the p
   );
 
   it('draws the same in an export that starts in the middle of a swap', async () => {
-    // The range starts 100 ms after a pass; the frames of the swap before it are not drawn.
-    const from = await moment(2000 + 100);
+    await openWith({ rows: 4, anchor: 'bottom', scrollTime: 600 });
+    // The window moves from one frame to the next while a swap goes on: find a frame in the middle
+    // of one (it differs from the frame before it and from the one after it).
+    const first = await moment(0);
+    const samples: { at: number; digest: string }[] = [];
+    for (let at = first; at < first + 5000; at += 100) {
+      samples.push({
+        at: onFrameGrid(at),
+        digest: windowDigest(await previewPixels(page, onFrameGrid(at))),
+      });
+    }
+    const middle = samples.findIndex(
+      (sample, i) =>
+        i > 0 &&
+        i < samples.length - 1 &&
+        sample.digest !== samples[i - 1]!.digest &&
+        sample.digest !== samples[i + 1]!.digest,
+    );
+    expect(middle, 'a frame in the middle of a swap').toBeGreaterThan(0);
+    const from = samples[middle]!.at;
     await openWith({ rows: 4, anchor: 'bottom', scrollTime: 600 }, from, 1500);
     const { unequal } = await comparePreviewWithExport(page, from, {
       span: 1500,
