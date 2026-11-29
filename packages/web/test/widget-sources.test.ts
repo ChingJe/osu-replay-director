@@ -40,6 +40,7 @@ import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-
 import type { LeaderboardQuery, OnlineParts } from '../src/playback/online-play.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
+import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
@@ -246,7 +247,10 @@ describe('loadWidgetSources', () => {
       'osuApi.beatmap': ONLINE_BEATMAP,
       'osuApi.leaderboard': {
         ...LEADERBOARD,
-        scores: [{ totalScore: 1000, pp: 10, user: { userId: 1, avatarUrl: null } }],
+        // The play is stable's: it is ranked by stable's score.
+        scores: [
+          { totalScore: 1000, legacyTotalScore: 900, pp: 10, user: { userId: 1, avatarUrl: null } },
+        ],
       } as unknown as OsuLeaderboard,
     };
     const byScore = await loadWidgetSources(
@@ -270,6 +274,39 @@ describe('loadWidgetSources', () => {
     expect(missing.leaderboard?.order).toBe('pp');
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
+  });
+
+  it('ranks by score when the pp of the play could not be had, by pp when it could', async () => {
+    const answers = {
+      'pp.difficulty': DIFFICULTY,
+      'osuApi.beatmap': ONLINE_BEATMAP,
+      'osuApi.leaderboard': {
+        ...LEADERBOARD,
+        scores: [
+          { totalScore: 1000, legacyTotalScore: 900, pp: 10, user: { userId: 1, avatarUrl: null } },
+        ],
+      } as unknown as OsuLeaderboard,
+    };
+    const known = await loadWidgetSources(
+      input(fakeBridge({ ...answers, 'pp.play': PERFORMANCE }).bridge, {
+        leaderboard: query('pp'),
+      }),
+    );
+    expect(known.leaderboard?.order).toBe('pp');
+    // No `pp.play` answer (the calculator is unavailable or failed): the play has no pp to place.
+    const unknown = await loadWidgetSources(
+      input(fakeBridge(answers).bridge, { leaderboard: query('pp') }),
+    );
+    expect(unknown.performance).toBeNull();
+    expect(unknown.leaderboard?.order).toBe('score');
+    // The same when the calculation is switched off.
+    const off = await loadWidgetSources(
+      input(fakeBridge({ ...answers, 'pp.play': PERFORMANCE }).bridge, {
+        leaderboard: query('pp'),
+        performance: false,
+      }),
+    );
+    expect(off.leaderboard?.order).toBe('score');
   });
 
   /** The default time line's leaderboard clip (the first one), and the time line. */
@@ -326,6 +363,11 @@ describe('loadWidgetSources', () => {
     expect(leaderboardQuery(timeline).order).toBe('score');
     board.options = { ...without, order: 'pp' };
     expect(leaderboardQuery(timeline).order).toBe('pp');
+    // An order that is no choice is no order: it asks for what the renderer draws, by score.
+    board.options = { ...without, order: 'rank' };
+    expect(leaderboardQuery(timeline).order).toBe('score');
+    const drawn = resolveHudStyle(board);
+    expect('options' in drawn && drawn.options.order).toBe('score');
   });
 
   it('takes the first leaderboard clip by start, and at the same start the lower track', () => {
@@ -466,6 +508,7 @@ describe('the profile pictures of the widgets’ sources', () => {
       },
       pp: 500 - index,
       totalScore: 1000,
+      legacyTotalScore: 900,
     }));
     return { ...LEADERBOARD, scores } as unknown as OsuLeaderboard;
   }

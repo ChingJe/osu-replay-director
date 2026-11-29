@@ -11,14 +11,22 @@ import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
-const score = (user: number, pp: number | null, total: number | undefined = 1000): OsuScore =>
+const score = (
+  user: number,
+  pp: number | null,
+  total: number | undefined = 1000,
+  legacy: number | null = null,
+): OsuScore =>
   ({
     user: { userId: user, username: `Player ${user}`, countryCode: null, avatarUrl: null },
     mods: [],
     pp,
     totalScore: total,
-    legacyTotalScore: null,
+    legacyTotalScore: legacy,
   }) as unknown as OsuScore;
+
+/** A lazer play whose pp is known. */
+const KNOWN = { client: 'lazer', hasPp: true } as const;
 
 describe('the board the widgets draw', () => {
   it('is ranked by pp when nothing says otherwise', () => {
@@ -27,12 +35,37 @@ describe('the board the widgets draw', () => {
 
   it('is by score when pp is asked for and no score has any, without a warning', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(leaderboardSource([score(1, null), score(2, null)], 'pp')?.order).toBe('score');
-    expect(leaderboardSource([score(1, null), score(2, 40)], 'pp')?.order).toBe('pp');
+    expect(leaderboardSource([score(1, null), score(2, null)], 'pp', KNOWN)?.order).toBe('score');
+    expect(leaderboardSource([score(1, null), score(2, 40)], 'pp', KNOWN)?.order).toBe('pp');
     expect(warn).not.toHaveBeenCalled();
     // Without a total it cannot rank by score: by pp, as before, with a warning.
-    expect(leaderboardSource([score(1, 10, Number.NaN)], 'score')?.order).toBe('pp');
+    expect(leaderboardSource([score(1, 10, Number.NaN)], 'score', KNOWN)?.order).toBe('pp');
     expect(warn).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the board of a play whose own pp is unknown', () => {
+  const scores = [score(1, 10, 500), score(2, 40, 900)];
+
+  it('is by score, and says so, whatever pp was asked for', () => {
+    expect(leaderboardSource(scores, 'pp', { client: 'lazer', hasPp: true })?.order).toBe('pp');
+    expect(leaderboardSource(scores, 'pp', { client: 'lazer', hasPp: false })?.order).toBe('score');
+    expect(leaderboardSource(scores, 'score', { client: 'lazer', hasPp: false })?.order).toBe(
+      'score',
+    );
+  });
+
+  it('stays by pp when the scores have no total the play can be ranked by', () => {
+    // A stable play is ranked by stable's score, which scores set in lazer lack.
+    const lazerOnly = [score(1, null, 500), score(2, null, 900)];
+    expect(leaderboardSource(lazerOnly, 'pp', { client: 'stable', hasPp: true })?.order).toBe('pp');
+    expect(leaderboardSource(lazerOnly, 'pp', { client: 'stable', hasPp: false })?.order).toBe(
+      'pp',
+    );
+    const withStable = [...lazerOnly, score(3, null, 100, 700)];
+    expect(leaderboardSource(withStable, 'pp', { client: 'stable', hasPp: true })?.order).toBe(
+      'score',
+    );
   });
 });
 

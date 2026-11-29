@@ -153,8 +153,9 @@ A leaderboard's **Data** section sets how it ranks (PP or Score) and which score
 them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick
 (Custom). A new leaderboard ranks by PP, which compares scores from stable and from lazer. The
 website gives no PP on beatmaps that are not ranked or approved (loved and qualified ones): a
-leaderboard of such a beatmap is ranked by score whatever you choose, and its footer says
-**Sorted by score**. A leaderboard in a project, a layout preset or a queued export from an earlier
+leaderboard of such a beatmap is ranked by score whatever you choose, and so is one for a play
+whose own PP cannot be worked out (the PP calculation is unavailable or failed); the footer says
+**Sorted by score** then. A leaderboard in a project, a layout preset or a queued export from an earlier
 version keeps the order it was saved with. A text with `{rank}` on a video without a leaderboard
 takes the place by PP.
 

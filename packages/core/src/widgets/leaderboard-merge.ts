@@ -31,23 +31,34 @@ export interface MergedLeaderboard {
   limits: OsuScore[];
 }
 
+/** Whether `score` has the total a play of `client` is ranked by (see `scoreValue`). */
+function hasTotalFor(score: OsuScore, client: RulesClient): boolean {
+  return Number.isFinite(client === 'stable' ? score.legacyTotalScore : score.totalScore);
+}
+
 /**
- * The order `scores` can be ranked in when `order` is asked for. Ranking by score needs every
- * score's total: without them the scores are ranked by pp. Ranking by pp needs the scores to have
- * any (the website gives none for a map that is not ranked or approved: loved and qualified
- * maps): when none has, and every score has its total, they are ranked by score. Without scores
- * there is nothing to decide by and `order` stays.
+ * The order `scores` can be ranked in when `order` is asked for, for a play of `client`. Ranking
+ * by score needs every score's total, and some score with the one the client ranks by (stable's
+ * own score for a stable play, which a score set only in lazer lacks and is left out for): without
+ * them the scores are ranked by pp, as a board by score would have no rows. Ranking by pp needs
+ * the scores to have any (the website gives none for a map that is not ranked or approved: loved
+ * and qualified maps) and the play's own pp to be known (`playHasPp`: the pp calculation may be
+ * unavailable or fail): when either is missing and the scores can be ranked by score, they are.
+ * Without scores there is nothing to decide by and `order` stays.
  */
 export function rankingOrder(
   scores: readonly OsuScore[],
   order: LeaderboardOrder,
+  client: RulesClient,
+  playHasPp = true,
 ): LeaderboardOrder {
   if (scores.length === 0) return order;
-  const totals = scores.every((score) => Number.isFinite(score.totalScore));
+  const totals =
+    scores.every((score) => Number.isFinite(score.totalScore)) &&
+    scores.some((score) => hasTotalFor(score, client));
   if (order === 'score') return totals ? 'score' : 'pp';
-  return totals && scores.every((score) => score.pp === null || score.pp === undefined)
-    ? 'score'
-    : 'pp';
+  const noPp = !playHasPp || scores.every((score) => score.pp === null || score.pp === undefined);
+  return totals && noPp ? 'score' : 'pp';
 }
 
 function keptByVariants(score: OsuScore, keep: VariantSwitches): boolean {
@@ -82,7 +93,7 @@ export function mergeLeaderboards(
   keep: VariantSwitches,
 ): MergedLeaderboard {
   const all = boards.flat().filter((score) => keptByVariants(score, keep));
-  const ranked = rankingOrder(all, order);
+  const ranked = rankingOrder(all, order, client);
   const stablePlay = client === 'stable';
   const best = new Map<number, { score: OsuScore; value: number }>();
   for (const score of all) {

@@ -147,9 +147,9 @@ describe('mergeLeaderboards', () => {
     const merged = mergeLeaderboards(boards, 'score', 'lazer', ALL);
     expect(merged.order).toBe('pp');
     expect(users(merged)).toEqual([2, 1, 3]);
-    expect(rankingOrder(boards[0]!, 'score')).toBe('pp');
-    expect(rankingOrder(boards[0]!, 'pp')).toBe('pp');
-    expect(rankingOrder([score({ user: 1 })], 'score')).toBe('score');
+    expect(rankingOrder(boards[0]!, 'score', 'lazer')).toBe('pp');
+    expect(rankingOrder(boards[0]!, 'pp', 'lazer')).toBe('pp');
+    expect(rankingOrder([score({ user: 1 })], 'score', 'lazer')).toBe('score');
   });
 
   it('falls back to score when pp is asked for and no score has any', () => {
@@ -169,19 +169,49 @@ describe('mergeLeaderboards', () => {
       [score({ user: 1, pp: null, legacy: 10 }), score({ user: 2, pp: null, legacy: 30 })],
     ];
     expect(users(mergeLeaderboards(stable, 'pp', 'stable', ALL))).toEqual([2, 1]);
-    expect(rankingOrder(boards[0]!, 'pp')).toBe('score');
-    expect(rankingOrder(boards[0]!, 'score')).toBe('score');
+    expect(rankingOrder(boards[0]!, 'pp', 'lazer')).toBe('score');
+    expect(rankingOrder(boards[0]!, 'score', 'lazer')).toBe('score');
+  });
+
+  it("ranks by score when the play's own pp is unknown, if the scores have totals to rank by", () => {
+    const boards = [
+      [score({ user: 1, pp: 10, total: 500 }), score({ user: 2, pp: 20, total: 900 })],
+    ];
+    expect(rankingOrder(boards[0]!, 'pp', 'lazer')).toBe('pp');
+    // The play has no pp to place among the scores' pp: by score.
+    expect(rankingOrder(boards[0]!, 'pp', 'lazer', false)).toBe('score');
+    expect(rankingOrder(boards[0]!, 'score', 'lazer', false)).toBe('score');
+    // Nothing to rank by score: the pp stays what was asked, a board is never left empty.
+    const noTotals = [score({ user: 1, pp: 10, total: Number.NaN })];
+    expect(rankingOrder(noTotals, 'pp', 'lazer', false)).toBe('pp');
+  });
+
+  it('does not fall back to a score a stable play cannot be ranked by', () => {
+    // Scores set only in lazer: they have the standardised total but no stable score, and a
+    // stable play leaves all of them out: a board by score would have no rows.
+    const lazerOnly = [
+      score({ user: 1, pp: null, total: 500, legacy: null }),
+      score({ user: 2, pp: null, total: 900, legacy: null }),
+    ];
+    expect(rankingOrder(lazerOnly, 'pp', 'stable')).toBe('pp');
+    expect(rankingOrder(lazerOnly, 'score', 'stable')).toBe('pp');
+    expect(rankingOrder(lazerOnly, 'pp', 'lazer')).toBe('score');
+    expect(users(mergeLeaderboards([lazerOnly], 'pp', 'stable', ALL))).toEqual([1, 2]);
+    // One stable score is enough: the others are left out of a board by score, as always.
+    const mixed = [...lazerOnly, score({ user: 3, pp: null, total: 100, legacy: 700 })];
+    expect(rankingOrder(mixed, 'pp', 'stable')).toBe('score');
+    expect(users(mergeLeaderboards([mixed], 'pp', 'stable', ALL))).toEqual([3]);
   });
 
   it('keeps ranking by pp while some score has pp, and when the totals are missing too', () => {
     const some = [score({ user: 1, pp: null }), score({ user: 2, pp: 40 })];
-    expect(rankingOrder(some, 'pp')).toBe('pp');
+    expect(rankingOrder(some, 'pp', 'lazer')).toBe('pp');
     // Nothing to rank by pp, but nothing to rank by score either: pp stays what was asked.
     const neither = [score({ user: 1, pp: null, total: Number.NaN })];
-    expect(rankingOrder(neither, 'pp')).toBe('pp');
+    expect(rankingOrder(neither, 'pp', 'lazer')).toBe('pp');
     // A board without scores has nothing to decide by.
-    expect(rankingOrder([], 'pp')).toBe('pp');
-    expect(rankingOrder([], 'score')).toBe('score');
+    expect(rankingOrder([], 'pp', 'lazer')).toBe('pp');
+    expect(rankingOrder([], 'score', 'lazer')).toBe('score');
   });
 
   it('keeps the first hundred of the merged players', () => {
