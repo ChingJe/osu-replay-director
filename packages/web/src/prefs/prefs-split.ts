@@ -4,7 +4,8 @@
  * folder:
  *
  * - portable: the skin, Auto's setup, the 300 judgements, the interface's theme and layout, the
- *   player's look, the export defaults (the resolution, rules, scenes and file name template),
+ *   player's look, the export defaults (the resolution, the start music and the loudness
+ *   normalization of new projects, the file name template),
  *   the shortcut keys, how media files are brought in, and the layout preset new projects start from;
  * - this computer's: the volume, whether the library plays a preview of the selected song and
  *   loads leaderboards by itself, the library screen's tab, filter, sorts and selection, the
@@ -25,6 +26,7 @@ import { UPDATE_CHECK_SETTING, isPlainObject, sameData } from '@ord/core';
 import type { SettingsObject } from '@ord/core';
 import { DEFAULT_PREFS } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
+import { editableTimelineRules } from './export-prefs.ts';
 
 /** A plain copy of `value` as JSON keeps it (no `undefined`, no classes). */
 function plain<T>(value: T): T {
@@ -49,7 +51,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     export: {
       video: without(exported.video, 'encoder'),
       output: { fileNameTemplate: exported.output.fileNameTemplate },
-      timeline: exported.timeline,
+      timeline: editableTimelineRules(exported.timeline),
       accent: exported.accent,
     },
     shortcuts: prefs.shortcuts,
