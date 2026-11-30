@@ -2058,7 +2058,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 84 w400 italic left/top #f2efe8
+        text#name 0,0 0x0 "AVeryLongNameOk" display 84 w400 italic left/top #f2efe8
         group#country 524.48,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -2298,7 +2298,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 84 w400 italic left/top #f2efe8
+        text#name 0,0 0x0 "AVeryLongNameOk" display 84 w400 italic left/top #f2efe8
         group#country 228.8,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24

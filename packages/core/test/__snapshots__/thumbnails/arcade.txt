@@ -1072,7 +1072,7 @@ group#bpm-row 0,240 1238x52
       rect#bpm-rule 6,0 0x52 fill none
       text#bpm-text 6,7.44 0x32 "270bpm" nunito 32 w800 left/middle #ffffff
     polygon#bpm-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
-text#title 300,297.88 680x0 "An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
+text#title 300,297.88 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" nunito 58 w900 center/top #ffffff shadow 4,4 blur 0 #000000
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #7cc4ff shadow 4,4 blur 0 #000000
 text#acc 520,405.14 0x52 "98.71%" nunito 52 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
 group#rank 468.34,474.07 51.66x50.83
@@ -1086,7 +1086,7 @@ group#country 584,528 44.64x34
   rect#country-rule 10,0 0x34 fill none
   text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
 polygon#name-plate 718,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
-text#name 740,407.32 0x46 "A Player With An Unreasonably Long Name Indeed" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
+text#name 740,407.32 0x46 "AVeryLongNameOk" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 718,490 520x52
   group#mod-lean 0,0 58x52
     polygon#mod-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #7cc4ff

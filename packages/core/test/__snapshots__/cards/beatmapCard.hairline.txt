@@ -964,7 +964,7 @@ group#card 0,0 1920x1080
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #ff4f1f
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 426,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #f2efe8
+      text#creator 426,0 0x0 "ALongMapperName" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -1066,7 +1066,7 @@ group#card 0,0 1920x1080
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #ff4f1f
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 426,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #f2efe8
+      text#creator 426,0 0x0 "ALongMapperName" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 168,0 252x72
@@ -1232,27 +1232,25 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 154.4x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 207.4,5.2 131.4x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 391.8,5.2 152.5x26
+            group#facts-bpm 0,5.2 86.9x26
+              text#facts-bpm-0 0,20.8 0x0 "180" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-2 47,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 112.9,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 139.9,5.2 52x26
+              text#facts-length-0 0,20.8 0x0 "3:12" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line2 217.9,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 244.9,5.2 152.5x26
               text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
               text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 597.3,5.2 91x26
+            rect#facts-line3 423.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 450.4,5.2 91x26
               text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
-            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 741.3,5.2 191.5x26
+            rect#facts-line4 567.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 594.4,5.2 191.5x26
               text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
               text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 985.8,5.2 217.8x26
+            rect#facts-line5 811.9,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 838.9,5.2 217.8x26
               text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
               text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
@@ -1335,27 +1333,25 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 154.4x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 207.4,5.2 131.4x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 391.8,5.2 152.5x26
+            group#facts-bpm 0,5.2 86.9x26
+              text#facts-bpm-0 0,20.8 0x0 "180" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-2 47,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 112.9,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 139.9,5.2 52x26
+              text#facts-length-0 0,20.8 0x0 "3:12" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line2 217.9,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 244.9,5.2 152.5x26
               text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
               text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 597.3,5.2 91x26
+            rect#facts-line3 423.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 450.4,5.2 91x26
               text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
-            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 741.3,5.2 191.5x26
+            rect#facts-line4 567.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 594.4,5.2 191.5x26
               text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
               text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 985.8,5.2 217.8x26
+            rect#facts-line5 811.9,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 838.9,5.2 217.8x26
               text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
               text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 

@@ -58,8 +58,8 @@ const NO_WEBSITE = {
 
 const LONG = {
   ...WEBSITE_VALUES,
-  title: 'An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit',
-  player: 'A Player With An Unreasonably Long Name Indeed',
+  title: 'An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit',
+  player: 'AVeryLongNameOk',
 };
 
 export interface ThumbnailState {

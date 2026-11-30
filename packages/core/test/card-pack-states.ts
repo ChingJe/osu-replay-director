@@ -45,16 +45,19 @@ const WITH_PICTURES: SceneData = (() => {
   };
 })();
 
-/** The play with a long name, a long title, a long difficulty name and a long mapper's name. */
+/**
+ * The play with a long name, a long title, a long difficulty name and a long mapper's name, each
+ * within what osu! allows: a player's name has 15 characters at most, a title 80.
+ */
 const LONG_NAMES: SceneData = {
   ...ONLINE,
-  player: { ...ONLINE.player, name: 'AVeryLongPlayerNameThatKeepsGoingOn' },
+  player: { ...ONLINE.player, name: 'AVeryLongNameOk' },
   beatmap: {
     ...ONLINE.beatmap,
     title: 'A Title So Long That It Has To Be Squeezed To Fit Beside The Stars',
     artist: 'An Artist With A Name Almost As Long As The Title Of The Song Itself',
     version: "Somebody's Extra Insane Difficulty Name That Goes On",
-    creator: 'AMapperWithAVeryLongName',
+    creator: 'ALongMapperName',
   },
 };
 
@@ -68,7 +71,10 @@ export const LONG_AND_WIDE: SceneData = {
   beatmap: { ...LONG_NAMES.beatmap, stars: 10.234 },
 };
 
-/** The play with 32 mods (the most a play lists). */
+/**
+ * The play with 32 mods (the most a play lists), with made-up acronyms. It is a stress case: real
+ * plays carry at most about ten mods, so judge a layout by the heavy set of the extreme data.
+ */
 const MANY_MODS: SceneData = {
   ...OFFLINE,
   play: {
@@ -100,9 +106,13 @@ const NO_PERFORMANCE: SceneData = {
 
 /** The beatmap under HR (harder), EZ (easier) and DT (faster) against what its file says. */
 function modded(acronyms: readonly string[], change: Partial<SceneData['beatmap']>): SceneData {
+  // The sample is drawn with DT's rate; HR and EZ do not change it, so they keep the file's.
+  const rate = acronyms.includes('DT')
+    ? {}
+    : { bpm: ONLINE.beatmap.base.bpm, lengthMs: ONLINE.beatmap.base.lengthMs };
   return {
     ...ONLINE,
-    beatmap: { ...ONLINE.beatmap, ...change },
+    beatmap: { ...ONLINE.beatmap, ...rate, ...change },
     play: { ...ONLINE.play, mods: acronyms.map((acronym) => ({ acronym })) },
   };
 }
