@@ -324,8 +324,12 @@ export function judgementItems(data: SceneData): JudgementItem[] {
 // Best scores
 // ---------------------------------------------------------------------------
 
-/** How long ago `then` was before `now`: `today`, `5d ago`, `3mo ago`, `2y ago`. */
+/**
+ * How long ago `then` was before `now`: `today`, `5d ago`, `3mo ago`, `2y ago`. A time after
+ * `now` was not ago at all and reads `later`, so that it is not taken for today.
+ */
 export function agoText(then: number, now: number): string {
+  if (then > now) return 'later';
   const days = Math.floor((now - then) / 86_400_000);
   if (days < 1) return 'today';
   if (days < 31) return `${days}d ago`;
@@ -398,8 +402,14 @@ export function thisPlayRow(data: SceneData): TopPlayRow {
   };
 }
 
-/** The time the rows' ages are counted from: when the play was set, else the newest score. */
+/**
+ * The time the rows' ages are counted from: when the website's data was had (the player's
+ * profile, which a job keeps), else the newest score. The best scores are the player's list as
+ * of then, not as of the play, so counting from the play would put the scores set after it in
+ * the future. Never before the newest score, in case the profile came from an older answer.
+ */
 export function topPlaysNow(data: SceneData): number {
   const scores = data.online?.topPlays ?? [];
-  return data.player.playedAt ?? Math.max(0, ...scores.map((s) => s.endedAt));
+  const newest = Math.max(0, ...scores.map((s) => s.endedAt));
+  return Math.max(newest, data.player.online?.fetchedAt ?? 0);
 }

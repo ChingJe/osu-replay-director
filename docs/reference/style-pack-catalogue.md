@@ -303,7 +303,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `combo.max` | `number` | - | Highest combo of the score. |
 | `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
 | `pp` | `number` | pp | pp of the score; no value for a score without pp. |
-| `ago` | `text` | - | How long ago it was set (`5d ago`); `this play` for this play. |
+| `ago` | `text` | - | How long ago it was set, as of when the website was asked (`5d ago`); `this play` for this play. |
 | `title` | `text` | - | The beatmap’s title; this play’s own for this play; no value when the website sent none. |
 | `version` | `text` | - | The difficulty’s name; no value when the website sent none. |
 | `cover` | `image` | - | The beatmap’s cover; the background of this beatmap for this play. No value for a row out of view (see `online.topPlays.first`) or when it could not be had. |

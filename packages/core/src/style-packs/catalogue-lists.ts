@@ -163,7 +163,10 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     'combo.max': field('number', 'Highest combo of the score.'),
     'accuracy.text': field('text', 'Accuracy as the client writes it (`98.76%`).'),
     pp: field('number', 'pp of the score; no value for a score without pp.', 'pp'),
-    ago: field('text', 'How long ago it was set (`5d ago`); `this play` for this play.'),
+    ago: field(
+      'text',
+      'How long ago it was set, as of when the website was asked (`5d ago`); `this play` for this play.',
+    ),
     title: field(
       'text',
       'The beatmap’s title; this play’s own for this play; no value when the website sent none.',
