@@ -86,6 +86,7 @@ export function exposePlaybackHook(
             : {
                 filter: current.widgetSources.leaderboard.filter,
                 order: current.widgetSources.leaderboard.order,
+                size: current.widgetSources.leaderboard.size,
                 players: current.widgetSources.leaderboard.scores.map(
                   (score) => score.user.username,
                 ),
