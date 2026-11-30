@@ -18,11 +18,18 @@ import type {
   SceneData,
   ThumbnailFacts,
 } from '../packages/core/src/index.ts';
+import { sceneFacts } from '../packages/core/src/thumbnail/thumbnail-data.ts';
 import { colourOfHex } from '../packages/core/src/style-packs/run/values.ts';
 import type { Item, Value } from '../packages/core/src/style-packs/run/values.ts';
 
 /** Where a variant is drawn: the cards, the HUD sets, the thumbnail styles. */
 export type ExtremeSurface = 'card' | 'hud' | 'thumbnail';
+
+/** Where the play's row is on a leaderboard that follows it: after `place` scores, `known` or not. */
+interface Follow {
+  readonly place: number;
+  readonly known: boolean;
+}
 
 export interface ExtremeVariant {
   readonly name: string;
@@ -36,10 +43,13 @@ export interface ExtremeVariant {
   /** The types of HUD element the values are for; every type when left out. */
   readonly elements?: readonly string[];
   /** For a leaderboard that follows the play: where the play's row is; left out for the top of the list. */
-  readonly follow?: { readonly place: number; readonly known: boolean };
+  readonly follow?: Follow;
   /** The play as the thumbnail styles take it. */
   readonly thumbnail: ThumbnailFacts;
 }
+
+/** The time the thumbnail facts are made at (they use it only for a play with no date). */
+const SAMPLE_NOW = new Date(2026, 9, 13).getTime();
 
 const BASE: SceneData = SAMPLE_SCENE_DATA;
 const BASE_USER = BASE.player.online!;
@@ -123,58 +133,9 @@ function board(count: number, at: number | null, player = 'Player', score = 9_12
   });
 }
 
-/** The values of a play of a set that the variants of the HUD change, all of them text or numbers. */
-function hud(values: Record<string, Value>): Readonly<Record<string, Value>> {
-  return values;
-}
-
 // ---------------------------------------------------------------------------
 // The thumbnail's facts
 // ---------------------------------------------------------------------------
-
-/** The grade token of a thumbnail: silver and gold grades are written alike. */
-function gradeToken(grade: SceneData['play']['grade']): string {
-  return grade === 'X' || grade === 'XH' ? 'SS' : grade === 'SH' ? 'S' : grade;
-}
-
-/** What the thumbnail styles read of a scene: the text tokens, and how the play went. */
-function thumbnailOf(data: SceneData): ThumbnailFacts {
-  const user = data.player.online;
-  const play = data.play;
-  const counts = play.counts;
-  const modsText = play.mods.length === 0 ? 'NM' : play.mods.map((mod) => mod.acronym).join('');
-  const rank = data.online?.leaderboardRank ?? null;
-  const misses = counts.countMiss;
-  return {
-    values: {
-      player: data.player.name,
-      artist: data.beatmap.artist,
-      title: data.beatmap.title,
-      diff: data.beatmap.version,
-      mapper: data.beatmap.creator,
-      stars: data.beatmap.stars === null ? '' : data.beatmap.stars.toFixed(2),
-      mods: modsText,
-      acc: (play.accuracy * 100).toFixed(2),
-      pp: play.pp === null ? '' : String(Math.round(play.pp)),
-      fcpp: play.fcPp === null ? '' : String(Math.round(play.fcPp)),
-      combo: String(play.maxCombo),
-      maxcombo: data.beatmap.maxCombo === null ? '' : String(data.beatmap.maxCombo),
-      misses: String(misses),
-      sliderbreaks: String(play.sliderBreaks),
-      rank: rank === null ? '' : String(rank),
-      bpm: String(Math.round(data.beatmap.bpm.main)),
-      country: user?.countryCode ?? '',
-      grade: gradeToken(play.grade),
-    },
-    status: {
-      rank,
-      topPlay: data.online === null ? null : data.online.topPlayIndex !== null,
-      misses,
-      sliderBreaks: play.sliderBreaks,
-      ...(play.failed === null ? {} : { failed: true }),
-    },
-  };
-}
 
 /** A variant of one play on every surface unless `surfaces` says otherwise. */
 function variant(
@@ -189,8 +150,8 @@ function variant(
     about,
     surfaces: options.surfaces ?? ALL_SURFACES,
     scene: data,
-    hud: hud(hudValues),
-    thumbnail: thumbnailOf(data),
+    hud: hudValues,
+    thumbnail: sceneFacts(data, 'Sample skin', SAMPLE_NOW, null),
   };
 }
 
@@ -248,7 +209,7 @@ const CJK = variant(
     user: { username: 'x_[Mu] -Ku' },
     beatmap: {
       title: '夜明けの空に架かる虹の橋を渡って (TV Size) 〜 約束の彼方へ',
-      artist: '星河燈火樂團 feat. 月見ヨル',
+      artist: '星河燈火樂團 feat. ダミー太郎',
       version: '어둠 속의 별빛 [Another] 超絶',
       creator: 'ヒカリ_Hikari',
     },
@@ -461,12 +422,6 @@ const EMPTY = variant(
     'leaderboard.liveRank': null,
   },
 );
-
-/** Where the play's row is on a leaderboard that follows it: after `place` scores, `known` or not. */
-interface Follow {
-  readonly place: number;
-  readonly known: boolean;
-}
 
 /** A variant for the leaderboards: `rows` listed (the play's row marked live), the HUD packs of `elements` only. */
 function boardVariant(
