@@ -237,7 +237,7 @@ const MOMENTS = { unknown: 4000, middle: 21_000, top: 36_300 };
 describe.each([
   { name: 'a full board', players: HUNDRED },
   { name: 'a board of thirty', players: HUNDRED.slice(0, 30) },
-])('the pictures of $name', ({ players, name }) => {
+])('the pictures of $name', ({ players }) => {
   const short = players.length < 50;
   let launched: LaunchedApp;
   let page: Page;
