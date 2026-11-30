@@ -5,6 +5,7 @@
  */
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { thumbnailValues } from '../src/style-packs/run/thumbnail-values.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
@@ -62,6 +63,7 @@ export function thumbnailFrame(
   facts: Facts = FACTS,
   images: { avatar?: boolean; background?: boolean } = {},
   fields: ThumbnailDesign['fields'] = {},
+  measurer?: TextMeasurer,
 ): FrameNode[] {
   const values = thumbnailValues(thumbnailData(facts, fields));
   const picture = (source: 'avatar' | 'beatmap'): Value => ({ kind: 'image', source, id: source });
@@ -70,6 +72,7 @@ export function thumbnailFrame(
   return frameOf(manifest, {
     values: Object.fromEntries(values),
     params: paramsOf(manifest.id, change),
+    ...(measurer === undefined ? {} : { measurer }),
   });
 }
 

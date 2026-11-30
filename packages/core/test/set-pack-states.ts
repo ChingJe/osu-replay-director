@@ -6,6 +6,7 @@
  * (names, ranks and numbers belong to no one). Every set of `SETS` is checked in the same states:
  * a set added there needs nothing more here.
  */
+import { extremeFor } from '../../../test-support/extreme-data.ts';
 import { HEALTH_AVATAR } from '../src/style-packs/builtin/health-avatar.ts';
 import { SETS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
@@ -224,9 +225,27 @@ export interface PackState {
   readonly places?:
     | readonly (readonly [time: number, place: number, known?: boolean])[]
     | (() => PlaceTimeline | null);
+  /** Set for the states of the extreme data set: the checks read them, the snapshots leave them out. */
+  readonly extreme?: true;
 }
 
 const NOTHING = null;
+
+/** A state for each variant of the extreme data set; the boards follow the play where they say. */
+function extremeStates(): PackState[] {
+  return extremeFor('hud').map((variant) => ({
+    name: `extreme-${variant.name}`,
+    values: variant.hud,
+    ...(variant.elements === undefined ? {} : { only: variant.elements }),
+    ...(variant.follow === undefined
+      ? {}
+      : {
+          params: { listMode: 'follow' },
+          places: [[Number.NEGATIVE_INFINITY, variant.follow.place, variant.follow.known]] as const,
+        }),
+    extreme: true,
+  }));
+}
 
 /** The states of the checks, in the order the snapshots list them. */
 export const PACK_STATES: readonly PackState[] = [
@@ -328,6 +347,7 @@ export const PACK_STATES: readonly PackState[] = [
     params: { listMode: 'follow' },
     places: [[Number.NEGATIVE_INFINITY, 3]],
   },
+  ...extremeStates(),
 ];
 
 /** What a pack's parameters are, from their defaults and the state's settings. */

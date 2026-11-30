@@ -17,8 +17,8 @@ import {
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, textOf, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
-import type { Facts } from './thumbnail-pack-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
+import { BEATMAP_VALUES, WEBSITE_VALUES, played, thumbnailStates } from './thumbnail-states.ts';
 
 const SETS: readonly StylePackManifest[] = [
   THUMBNAIL_ARC,
@@ -26,104 +26,6 @@ const SETS: readonly StylePackManifest[] = [
   THUMBNAIL_HAIRLINE,
   THUMBNAIL_ARCADE,
 ];
-
-const WEBSITE_VALUES = {
-  player: 'Sample Player',
-  artist: 'Lumen Drift',
-  title: 'Velvet Horizon',
-  diff: 'Crimson Insane',
-  stars: '7.21',
-  mods: 'HDDT',
-  acc: '98.71',
-  pp: '584',
-  fcpp: '617',
-  combo: '1201',
-  maxcombo: '1284',
-  bpm: '270',
-  country: 'FI',
-  rank: '3',
-  grade: 'S',
-};
-const BEATMAP_VALUES = {
-  artist: 'Lumen Drift',
-  title: 'Velvet Horizon',
-  diff: 'Crimson Insane',
-  stars: '7.21',
-};
-
-/** The facts of a play with `misses` and `sliderBreaks`, as the project's own play gives them. */
-const played = (
-  misses: number,
-  sliderBreaks: number,
-  values: Record<string, string> = WEBSITE_VALUES,
-  status: Partial<Facts['status']> = {},
-): Facts => ({
-  values: { ...values, misses: String(misses), sliderbreaks: String(sliderBreaks) },
-  status: { rank: 3, topPlay: false, misses, sliderBreaks, ...status },
-});
-
-const RESULTS: readonly [string, number, number][] = [
-  ['fc', 0, 0],
-  ['3-misses', 3, 0],
-  ['3-misses-2-slider-breaks', 3, 2],
-  ['1-slider-break', 0, 1],
-];
-
-const NO_WEBSITE = {
-  ...WEBSITE_VALUES,
-  rank: '',
-  country: '',
-};
-
-const LONG = {
-  ...WEBSITE_VALUES,
-  title: 'An Extraordinarily Long Title That Goes On And On And On Past Every Reasonable Limit',
-  player: 'A Player With An Unreasonably Long Name Indeed',
-};
-
-/** Every state a set is drawn in, in the order of its snapshot file. */
-function states(): {
-  name: string;
-  facts: Facts;
-  images?: { avatar?: boolean; background?: boolean };
-}[] {
-  const pictures = { avatar: true, background: true };
-  const list: ReturnType<typeof states> = [];
-  for (const [name, misses, breaks] of RESULTS) {
-    list.push({ name: `project, ${name}`, facts: played(misses, breaks), images: pictures });
-    list.push({
-      name: `replay without the website, ${name}`,
-      facts: played(misses, breaks, NO_WEBSITE, { rank: null, topPlay: null }),
-      images: { background: true },
-    });
-  }
-  list.push({
-    name: 'beatmap only',
-    facts: {
-      values: BEATMAP_VALUES,
-      status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
-    },
-    images: { background: true },
-  });
-  list.push({
-    name: 'failed play',
-    facts: played(8, 0, { ...WEBSITE_VALUES, grade: 'F', pp: '', fcpp: '' }),
-    images: pictures,
-  });
-  list.push({
-    name: 'Auto',
-    facts: played(0, 0, { ...WEBSITE_VALUES, player: 'Auto', mods: 'NM', rank: '', country: '' }),
-    images: pictures,
-  });
-  list.push({
-    name: 'no picture of the player',
-    facts: played(0, 0),
-    images: { background: true },
-  });
-  list.push({ name: 'no mods', facts: played(0, 0, { ...WEBSITE_VALUES, mods: 'NM' }) });
-  list.push({ name: 'a very long title and name', facts: played(3, 1, LONG), images: pictures });
-  return list;
-}
 
 describe('the thumbnail styles of the sets', () => {
   it('are built-in thumbnail styles, Arc, Block, Hairline and Arcade, with only the accent to choose', () => {
@@ -141,10 +43,13 @@ describe('the thumbnail styles of the sets', () => {
 
   for (const set of SETS) {
     it(`${set.id} in its states`, async () => {
-      const sections = states().map(
-        (state) =>
-          `## ${state.name}\n${outline(thumbnailFrame(set, {}, state.facts, state.images ?? {}))}`,
-      );
+      // The extreme data set is read by the text box checks; its trees would add to the files.
+      const sections = thumbnailStates()
+        .filter((state) => state.extreme !== true)
+        .map(
+          (state) =>
+            `## ${state.name}\n${outline(thumbnailFrame(set, {}, state.facts, state.images ?? {}))}`,
+        );
       await expect(sections.join('\n')).toMatchFileSnapshot(
         `__snapshots__/thumbnails/${set.id.replace('builtin:thumbnail.', '')}.txt`,
       );
