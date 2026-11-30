@@ -15,9 +15,6 @@ import type { Allowed } from '../../../test-support/look-allowlist.ts';
 const SQUEEZED_TO_FIT =
   'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
 
-/** For counts of four digits, which do not fit their slots. */
-const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next count in the row.';
-
 export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'clipped',
@@ -79,46 +76,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:hitError', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'meh-value',
-    b: 'miss-label',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
-  ...allow('builtin:hitError', ['block'], {
-    rule: 'same-row',
-    a: 'meh-value',
-    b: 'miss-label',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
-  ...allow('builtin:hitError', ['arc', 'arcade', 'block'], {
-    rule: 'same-row',
-    a: 'miss-value',
-    b: 'break-label',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
-  ...allow('builtin:hitError', ['arcade'], {
-    rule: 'same-row',
-    a: 'ok-value',
-    b: 'meh-label',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
-  ...allow('builtin:hitError', ['arc', 'block'], {
-    rule: 'same-row',
-    a: 'ok-value',
-    b: 'meh-label',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
   ...allow('builtin:keys', ['block'], {
     rule: 'outside-backing',
     a: 'speed-1',
@@ -132,22 +89,6 @@ export const ALLOWED: readonly Allowed[] = [
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: 'The BPM label is wider than its block when measured wide.',
-  }),
-  ...allow('builtin:leaderboard', ['arc', 'block'], {
-    rule: 'same-row',
-    a: 'name',
-    b: 'pp',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A name of 15 wide letters runs into a five-digit pp on the same row.',
-  }),
-  ...allow('builtin:leaderboard', ['arc', 'arcade', 'block'], {
-    rule: 'same-row',
-    a: 'score',
-    b: 'combo',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A ten-digit score runs into the combo beside it.',
   }),
   ...allow('builtin:playerCard', ['block', 'hairline'], {
     rule: 'same-row',
@@ -199,13 +140,6 @@ export const ALLOWED: readonly Allowed[] = [
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['ordinary'],
     reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:playerInfo', ['arc'], {
-    rule: 'outside-pack',
-    a: 'global-number',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A seven-digit world rank leaves the box of the element on the right.',
   }),
   ...allow('builtin:playerInfo', ['block'], {
     rule: 'squashed',

@@ -1,6 +1,6 @@
 /**
  * Long numbers stay in their room: the texts that hold a count, the accuracy or a line of
- * counts are squeezed to the width they have, in every set, so that a large value does not run
+ * counts are shrunk to the width they have, in every set, so that a large value does not run
  * into what stands beside it. The measurer of the frame tests is a fixed-width one, so these
  * check that a text is held to its limit (and where the limit lies), not how wide a font is.
  */
@@ -9,6 +9,7 @@ import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.t
 import { find, setDrawing, state } from './set-pack-draw.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { CHECKED_SETS } from './set-pack-states.ts';
+import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 
 describe('the keys', () => {
   for (const { tokens } of CHECKED_SETS) {
@@ -46,7 +47,7 @@ describe('the accuracy of a set with labels', () => {
 });
 
 describe('the hit error counts', () => {
-  for (const { tokens } of CHECKED_SETS.filter(({ tokens }) => tokens.hitError.countFit !== null)) {
+  for (const { tokens } of CHECKED_SETS) {
     it(`keep a six-digit count inside its cell in the ${tokens.id} set`, () => {
       const { draw, pack } = setDrawing(tokens);
       const wide = state('normal', {
@@ -105,7 +106,7 @@ describe('the leaderboard rows of a set with lines', () => {
       const accuracy = find<TextFrame>(row.children, 'accuracy')!;
       // The details group lays its parts out in a row from the name's x, 12 px apart.
       const details = parts.reduce((sum, part) => sum + part.textWidth, 0) + 2 * 12;
-      expect(parts.map((part) => part.text)).toEqual(['100.0M', '12,345X', '1234 MISS']);
+      expect(parts.map((part) => part.text)).toEqual(['100M', '12,345X', '1234 MISS']);
       expect(nameX + details).toBeLessThanOrEqual(accuracy.x - accuracy.textWidth);
     });
   }
@@ -164,6 +165,92 @@ describe('the leaderboard rows of a set with slabs', () => {
       const at = row({ name: 'A name that is much too long' });
       const grade = at('grade');
       expect(span(at('name'))[1]).toBeLessThan(grade.x - grade.textWidth / 2);
+    });
+  }
+});
+
+/** The one row a leaderboard with `over` set on the live row's values shows, whatever the set. */
+function leaderboardRow(tokens: SetTokens, over: Record<string, unknown>) {
+  const { draw } = setDrawing(tokens);
+  const board = state('normal', {
+    values: {
+      'leaderboard.rows': [
+        {
+          rank: 1,
+          'rank.text': '1',
+          name: 'Alder',
+          avatar: null,
+          pp: 1499,
+          score: 2_147_483_647,
+          'score.total': 2_147_483_647,
+          accuracy: 1,
+          'combo.max': 99_999,
+          'count.miss': 0,
+          mods: '',
+          grade: 'S',
+          'grade.colour': colourOfHex('#f1c94a')!,
+          'accuracy.text': '100.00',
+          live: false,
+          ...over,
+        },
+      ],
+    },
+  });
+  const row = (find<GroupFrame>(draw('leaderboard', board), 'rows')!.children as GroupFrame[])[0]!;
+  return (id: string) => find<TextFrame>(row.children, id)!;
+}
+
+/** The left and right edge of a text in the row's own coordinates. */
+function edges(frame: TextFrame): readonly [number, number] {
+  const left = frame.align === 'right' ? frame.x - frame.textWidth : frame.x;
+  return [left, left + frame.textWidth];
+}
+
+describe('the total score of a leaderboard row', () => {
+  const scores: readonly (readonly [number, string])[] = [
+    [7_300_000, '7.3M'],
+    [99_900_000, '99.9M'],
+    [99_950_000, '100M'],
+    [214_748_364, '215M'],
+    [999_400_000, '999M'],
+    [999_500_000, '1.00B'],
+    [2_147_483_647, '2.15B'],
+  ];
+  for (const { tokens } of CHECKED_SETS) {
+    it(`is written as at most five characters, up to the largest score, in the ${tokens.id} set`, () => {
+      for (const [total, text] of scores) {
+        const score = leaderboardRow(tokens, { 'score.total': total })('score');
+        expect(score.text.toLowerCase(), String(total)).toBe(text.toLowerCase());
+      }
+    });
+
+    it(`ends the score before the combo of five digits in the ${tokens.id} set`, () => {
+      const at = leaderboardRow(tokens, {});
+      const score = at('score');
+      expect(score.text.toLowerCase()).toBe('2.15b');
+      // The score starts at the left and the combo ends at the right, so the combo's left edge is
+      // wherever its text starts; the lines set lays them out in a row, so it has its own room.
+      if (tokens.leaderboard.shape.kind !== 'lines') {
+        expect(edges(score)[1]).toBeLessThan(edges(at('combo'))[0]);
+      }
+    });
+  }
+});
+
+describe('the names of a leaderboard row', () => {
+  for (const { tokens } of CHECKED_SETS) {
+    it(`write a name of fifteen letters whole and clear of the pp in the ${tokens.id} set`, () => {
+      for (const name of ['WWWWWWWWWWWWWWW', 'Mixed Case Name']) {
+        const at = leaderboardRow(tokens, { name });
+        const frame = at('name');
+        expect(frame.text.toLowerCase(), name).toBe(name.toLowerCase());
+        expect(frame.shrink, name).toBeGreaterThanOrEqual(0.4);
+        expect(edges(frame)[1], name).toBeLessThan(edges(at('pp'))[0]);
+      }
+    });
+
+    it(`keep a name that fits at its full size in the ${tokens.id} set`, () => {
+      expect(leaderboardRow(tokens, { name: 'Alder' })('name').shrink).toBe(1);
     });
   }
 });
