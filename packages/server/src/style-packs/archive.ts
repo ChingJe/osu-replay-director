@@ -33,14 +33,8 @@ import type yauzl from 'yauzl';
 import { checkImage } from '../assets/image-check.ts';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
-import {
-  existingFile,
-  filesystemFailure,
-  openZip,
-  readDirectory,
-  streamEntry,
-  utf8Strict,
-} from '../fs/zip.ts';
+import { filesystemFailure } from '../fs/failures.ts';
+import { existingFile, openZip, readDirectory, streamEntry, utf8Strict } from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */
@@ -58,9 +52,6 @@ export type StyleArchiveRead =
   | { ok: false; errors: StylePackError[]; omitted: number };
 
 const MISSING = 'That style pack file was not found.';
-
-/** What a failure of the file system leaves undone, for the message. */
-const NOT_DONE = 'nothing was installed';
 
 /** The extension a picture of each kind has in a pack. */
 const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {
@@ -87,6 +78,8 @@ export async function readStylePackArchive(
   stage: string | null,
 ): Promise<StyleArchiveRead> {
   await existingFile(file, MISSING);
+  // Reading for a preview writes nothing; only the install stages files.
+  const notDone = stage === null ? 'nothing was read' : 'nothing was installed';
   let size: number;
   let hashed: { sha256: string; bytes: number };
   try {
@@ -97,14 +90,14 @@ export async function readStylePackArchive(
     }
     hashed = await hashFile(file);
   } catch (error) {
-    throw filesystemFailure(error, NOT_DONE) ?? error;
+    throw filesystemFailure(error, notDone) ?? error;
   }
   const { sha256, bytes } = hashed;
   let zip: yauzl.ZipFile;
   try {
     zip = await openZip(file);
   } catch (error) {
-    const failure = filesystemFailure(error, NOT_DONE);
+    const failure = filesystemFailure(error, notDone);
     if (failure !== null) throw failure;
     return archiveError('it is not a zip archive');
   }
@@ -116,7 +109,7 @@ export async function readStylePackArchive(
       return archiveError(error.message);
     }
     // A drive that is full or a refused permission is not a damaged file.
-    const failure = filesystemFailure(error, NOT_DONE);
+    const failure = filesystemFailure(error, notDone);
     if (failure !== null) throw failure;
     return archiveError('it is damaged');
   } finally {

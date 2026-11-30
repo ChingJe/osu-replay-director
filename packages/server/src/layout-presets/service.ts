@@ -37,7 +37,7 @@ import type {
 } from '@ord/core';
 import { dataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
-import { filesystemFailure } from '../fs/zip.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { fileSha256, readLayoutPresetArchive, writeLayoutPresetArchive } from './archive.ts';
 import type { StylePackTarget } from './archive.ts';

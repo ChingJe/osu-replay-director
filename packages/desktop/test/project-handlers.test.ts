@@ -274,7 +274,10 @@ describe('project files', () => {
     try {
       await expect(
         handlers['projects.save']({ id: ID, meta: META, project: { a: 2 }, create: false }),
-      ).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+      ).rejects.toMatchObject({
+        code: 'WRITE_FAILED',
+        message: expect.stringMatching(/permission denied.*the project was not saved/),
+      });
     } finally {
       await chmod(folder, 0o755);
     }

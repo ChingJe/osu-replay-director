@@ -30,6 +30,7 @@ import type { ProjectMeta, ProjectPlay, ProjectSummary, StoredProject } from '@o
 import { setAside } from '../fs/aside.ts';
 import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import type { TrashItem } from '../fs/trash.ts';
@@ -95,22 +96,7 @@ async function readHeader(file: string): Promise<Header | null> {
 
 /** The error a failed write gives: what the page tells the user. */
 function writeError(error: unknown): unknown {
-  const code = (error as NodeJS.ErrnoException).code;
-  if (code === 'ENOSPC') {
-    return new OrdError(
-      'NO_SPACE',
-      'The drive ran out of space; the project was not saved.',
-      error,
-    );
-  }
-  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
-    return new OrdError(
-      'WRITE_FAILED',
-      'The library cannot be written to (permission denied or a read-only folder).',
-      error,
-    );
-  }
-  return error;
+  return filesystemFailure(error, 'the project was not saved') ?? error;
 }
 
 export class ProjectStore {

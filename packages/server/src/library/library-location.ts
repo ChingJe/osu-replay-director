@@ -41,6 +41,7 @@ import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { freeSpace, spaceMargin } from '../fs/free-space.ts';
 import { hashFile } from '../fs/file-hash.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 import {
   caseInsensitiveAt,
@@ -94,10 +95,7 @@ function moveError(error: unknown): unknown {
       error,
     );
   }
-  if ((error as NodeJS.ErrnoException).code === 'ENOSPC') {
-    return new OrdError('NO_SPACE', 'The drive ran out of space; nothing was moved.', error);
-  }
-  return error;
+  return filesystemFailure(error, 'nothing was moved') ?? error;
 }
 
 /** The steps of a move, for {@link LibraryLocationOptions.beforeStep}. */

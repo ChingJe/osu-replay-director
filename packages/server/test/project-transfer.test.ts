@@ -21,6 +21,40 @@ import {
 } from '../../../test-support/project-archives.ts';
 import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
 
+const injected = vi.hoisted(() => ({
+  /** While true, closing a beatmap set archive writes its last bytes and fails with a full drive. */
+  failClose: false,
+  /** The files `rm` was asked to remove, to see what a failed write cleans up. */
+  removed: [] as string[],
+}));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    open: async (...args: Parameters<typeof actual.open>) => {
+      const handle = await actual.open(...args);
+      if (!String(args[0]).endsWith('.osz')) return handle;
+      return new Proxy(handle, {
+        get(target, key) {
+          if (key === 'close' && injected.failClose) {
+            return async () => {
+              await target.close();
+              throw Object.assign(new Error('ENOSPC: injected'), { code: 'ENOSPC' });
+            };
+          }
+          const value = Reflect.get(target, key) as unknown;
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    },
+    rm: async (...args: Parameters<typeof actual.rm>) => {
+      injected.removed.push(String(args[0]));
+      return actual.rm(...args);
+    },
+  };
+});
+
 let root: string;
 const services: AppServices[] = [];
 
@@ -57,6 +91,8 @@ async function start(name: string): Promise<AppServices> {
 }
 
 beforeEach(async () => {
+  injected.failClose = false;
+  injected.removed.length = 0;
   root = await makeTempRoot();
 });
 
@@ -576,6 +612,21 @@ describe('a project that cannot be written to this computer', () => {
       await chmod(folder, 0o755);
     }
     expect(await b.projects.list()).toEqual([]);
+  });
+});
+
+describe('a beatmap set that cannot be written into the export', () => {
+  it('says the drive is full when closing the archive fails, and removes the partial file', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `auto:${play.md5}`;
+    await create(a, key, META(play.md5), {});
+    injected.failClose = true;
+    await expect(exportProject(a, key, true)).rejects.toMatchObject({
+      code: 'NO_SPACE',
+      message: expect.stringMatching(/ran out of space.*the file was not written/),
+    });
+    expect(injected.removed.some((file) => file.endsWith('beatmapset.osz'))).toBe(true);
   });
 });
 

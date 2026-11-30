@@ -35,11 +35,11 @@ import { OrdError } from '../errors.ts';
 import { readPackedAsset } from '../assets/packed-assets.ts';
 import { inProcessChecks } from '../assets/media-check.ts';
 import type { MediaChecks } from '../assets/media-check.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import {
   ZipStream,
   createArchiveFile,
   existingFile,
-  filesystemFailure,
   openArchive,
   readDirectory,
   readEntryBytes,

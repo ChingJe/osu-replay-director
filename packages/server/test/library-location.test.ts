@@ -352,6 +352,28 @@ describe('library.move', () => {
     expect(await lists()).toEqual(listed);
   });
 
+  const stepFailures: [string, string, RegExp][] = [
+    ['ENOSPC', 'NO_SPACE', /ran out of space; nothing was moved/],
+  ];
+  // On Windows a refused permission means a file in use (see the lock test above).
+  if (process.platform !== 'win32') {
+    stepFailures.push(['EACCES', 'WRITE_FAILED', /permission denied.*nothing was moved/]);
+  }
+  it.each(stepFailures)(
+    'tells a %s of a step of the move like every other failure',
+    async (code, expected, message) => {
+      const failing = service({
+        beforeStep: (step) => {
+          if (step === 'copy') throw Object.assign(new Error(`${code}: injected`), { code });
+        },
+      });
+      await expect(failing.move(path.join(root, 'n'))).rejects.toMatchObject({
+        code: expected,
+        message: expect.stringMatching(message),
+      });
+    },
+  );
+
   it('fails with the code of the problem, and while a move runs', async () => {
     const full = path.join(root, 'full');
     await mkdir(full);
