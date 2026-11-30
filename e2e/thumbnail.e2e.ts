@@ -415,7 +415,9 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-yt-copy="description"]');
     await page.waitForSelector('.toast >> text=Description copied');
     expect(await clipboardText()).toBe(await preview('description'));
-    expect(await clipboardText()).toContain('Rendered locally with osu-replay-director.');
+    expect(await clipboardText()).toContain(
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
+    );
 
     // Characters typed one by one are one step of the history.
     await page.focus(TITLE);

@@ -45,7 +45,6 @@ describe('the default templates', () => {
       'Mapped by Some Mapper',
       'Skin: Clean',
       '',
-      'Rendered locally with osu-replay-director.',
       'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
     ]);
     expect(filled.title.unknownTokens).toEqual([]);
