@@ -25,7 +25,7 @@ import { optionsOf, thumbnailFrame, thumbnailInputs } from './thumbnail-pack-fix
 import { thumbnailStates } from './thumbnail-states.ts';
 
 /** The moments a card is looked at, the first being the one the unit tests look at. */
-export const CARD_MOMENTS = ['settle', 'before-exit'] as const;
+const CARD_MOMENTS = ['settle', 'before-exit'] as const;
 /** The one moment of a HUD element or a thumbnail. */
 const STILL = ['still'] as const;
 

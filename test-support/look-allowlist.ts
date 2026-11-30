@@ -52,7 +52,7 @@ export function allow(
 }
 
 /** Whether `entry` lets `violation` pass, found in a frame of `pack` measured and tiered as given. */
-export function allows(entry: Allowed, found: Checked, violation: Violation): boolean {
+function allows(entry: Allowed, found: Checked, violation: Violation): boolean {
   if (entry.pack !== found.pack || entry.rule !== violation.rule) return false;
   if (!entry.measurers.includes(found.measurer) || !entry.tiers.includes(found.tier)) return false;
   if (
