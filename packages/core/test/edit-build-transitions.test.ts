@@ -215,7 +215,8 @@ describe('transitions in a layout preset’s tracks', () => {
     // Cards cannot be saved as clips of a track: only the element clips go; so a transition
     // between non-saved clips is left out.
     const saved = layoutPresetTracksOf(timeline, CTX.frameMs);
-    const copy = saved.video.find((entry) => entry.id === 'titles');
-    expect(copy !== undefined && 'transitions' in copy ? copy.transitions : []).toEqual([]);
+    for (const entry of saved.video) {
+      if ('clips' in entry) expect(entry.transitions).toEqual([]);
+    }
   });
 });

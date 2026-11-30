@@ -647,6 +647,28 @@ describe('a layout preset with tracks applied to a project', () => {
     expect(kept.transitions.map((t) => t.durationMs)).toEqual([640, 1000]);
   });
 
+  it('fades the tracks it adds with the project’s cards when it has no rules of its own', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    delete layoutPreset.parts.timeline;
+    // A project without the pp track: applying the layout preset (tracks only, as the built-in
+    // ones are) puts it back, faded with the transitions the project's cards have.
+    const target = project();
+    target.timeline = structuredClone(target.timeline);
+    target.timeline.video = target.timeline.video.filter((track) => track.id !== 'pp');
+    const next = projectFromParts(
+      layoutPreset.parts,
+      target,
+      DEFAULT_PREFS,
+      newState(target).editContext(),
+    );
+    const added = next.timeline!.video.find((track) => track.id === 'pp')!;
+    expect(added.transitions.map((t) => [t.at.edge, t.kind, t.durationMs])).toEqual([
+      ['start', 'crossDissolve', 1000],
+      ['end', 'crossDissolve', 1000],
+    ]);
+  });
+
   it('changes nothing, and says why in plain words, when the tracks do not fit', () => {
     const base = project();
     const tracks = savedTracks(base);

@@ -228,11 +228,14 @@ export function projectFromParts(
         appears: context.facts.appears,
       });
       timeline = applied.timeline;
-      // The rules were applied before these tracks were laid: the tracks it added are the ones
-      // the play's picture follows the cards on, so the play's fades are written again.
-      if (rulesApplied && parts.timeline !== undefined) {
-        timeline = withPlaySide(timeline, parts.timeline.transitions);
-      }
+      // The tracks it added follow the cards as the play's picture does: the play's fades are
+      // written again, from the layout preset's rules when they were applied, else from the
+      // transitions the project's cards have now.
+      const transitions =
+        rulesApplied && parts.timeline !== undefined
+          ? parts.timeline.transitions
+          : timelineRulesOf(timeline, prefs.export.timeline).transitions;
+      timeline = withPlaySide(timeline, transitions);
       for (const note of layingNotes(applied)) warn(note);
       for (const note of appliedNotes(applied)) inform(note);
     } catch (error) {

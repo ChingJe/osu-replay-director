@@ -1,7 +1,7 @@
 /**
  * Writing the transitions the time line rules give: one place at a time, cleared first, so that
  * putting the same thing again leaves the time line as it was (`setRuleTransitions`,
- * `setPlaySideTransitions`).
+ * `setPlaySide`).
  */
 
 import { takenIds, uniqueId } from './ids.ts';
