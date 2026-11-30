@@ -167,6 +167,9 @@ describe('the preview of a clip that fades', () => {
       (project) => {
         const play = project.timeline.video.find((track) => track.id === 'playfield')!;
         play.clips.find((clip) => clip.kind === 'playfield')!.fadeInMs = 1000;
+        // The dissolve a new project gives the play's start is taken off: the clip's fade is
+        // what is looked at here.
+        play.transitions = [];
         // The beatmap's picture is a clip of its own and does not fade with the play: it is left
         // out, so that how dim the picture is while it fades is the play's own.
         project.timeline.video.find((track) => track.id === 'background')!.disabled = true;

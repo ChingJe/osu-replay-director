@@ -185,6 +185,11 @@ describe('the studio’s preview of a transition', () => {
     const start = playStart(original);
     const probe = onFrameGrid(start + 100);
     const dipOnPlayfield = (project: { timeline: EditTimeline }): void => {
+      // A new project's HUD fades in with the play: its own dissolve is taken off, so that what
+      // is looked at is the dip alone.
+      for (const track of project.timeline.video) {
+        if (track.clips.some((clip) => clip.kind === 'element')) track.transitions = [];
+      }
       const playfield = trackOf(project.timeline, 'playfield');
       playfield.transitions = [
         {
