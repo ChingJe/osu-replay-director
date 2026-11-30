@@ -259,6 +259,10 @@ export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-packs/run
 export type { ListHistory, ListHistorySource } from './style-packs/run/play-data.ts';
 export { performanceTrackSources } from './style-packs/run/performance-tracks.ts';
 export { leaderboardPlaceSource } from './style-packs/run/place-source.ts';
+export {
+  /** @internal Used by other packages' tests only. */
+  PlaceTimeline,
+} from './style-packs/run/follow-places.ts';
 export { FrameScope } from './style-packs/run/frame-scope.ts';
 export { evaluateFrame } from './style-packs/run/frame.ts';
 export { ALIGN_SHARE, lineShift } from './style-packs/run/text-lines.ts';

@@ -8,25 +8,8 @@
  * fails: fixing a problem deletes its entry, and the list only ever gets shorter. Each has the
  * reason it is let pass. (A few are limits of the checker, and say so.)
  */
-import type { TextRule } from '../../../test-support/frame-text-boxes.ts';
-import type { MeasurerName, Tier } from './look-checks.ts';
-
-export interface Allowed {
-  /** A pack's id. */
-  readonly pack: string;
-  readonly rule: TextRule;
-  /** The id of the text the rule is about, and of the other text for a pair (either order). */
-  readonly a: string;
-  readonly b?: string;
-  readonly measurers: readonly MeasurerName[];
-  readonly tiers: readonly Tier[];
-  readonly reason: string;
-}
-
-/** The entries of one family of packs, one per look: `builtin:results` and `['arc', 'block']` are two packs. */
-function allow(family: string, looks: readonly string[], entry: Omit<Allowed, 'pack'>): Allowed[] {
-  return looks.map((look) => ({ ...entry, pack: `${family}.${look}` }));
-}
+import { allow } from '../../../test-support/look-allowlist.ts';
+import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
 export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
