@@ -79,9 +79,9 @@ describe('buildEditTimeline: the mix and the fades', () => {
     // sound rises over the card's fade out before it.
     const faded = new Map([
       ['player-card-music', [500, 0]],
-      ['beatmap-card-music', [0, 1000]],
+      ['beatmap-card-music', [0, 500]],
       ['results-music', [0, 1000]],
-      ['gameplay-audio-1', [1000, 0]],
+      ['gameplay-audio-1', [500, 0]],
     ]);
     for (const clip of clips) {
       expect([clip.id, clip.fadeInMs, clip.fadeOutMs]).toEqual([
@@ -419,7 +419,7 @@ describe('buildEditTimeline', () => {
         name: null,
         gainDb: 0,
         // Rises as the intro card fades out before it.
-        fadeInMs: 1000,
+        fadeInMs: 500,
         fadeOutMs: 0,
         volume: [],
         part: 'play',

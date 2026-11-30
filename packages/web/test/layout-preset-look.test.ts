@@ -46,6 +46,9 @@ import { FACTS, loadProject, newState, projectMemory, saveProject } from './proj
 
 const SCENES = builtinSceneLooks();
 const FRAME_MS = 1000 / 60;
+/** The default lengths of the card fades the play follows. */
+const INTRO_OUT_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
+const RESULTS_IN_MS = DEFAULT_TIMELINE_RULES.transitions.results.in!.durationMs;
 
 /** The look as it is now as parts, on the 60 fps grid of the test projects. */
 const currentParts = (sources: Omit<LookSources, 'frameMs'>) =>
@@ -641,10 +644,10 @@ describe('a layout preset with tracks applied to a project', () => {
     const added = next.timeline!.video.find((track) => track.id === 'pp')!;
     expect(added.transitions.map((t) => [t.at.edge, t.kind, t.durationMs])).toEqual([
       ['start', 'crossDissolve', 640],
-      ['end', 'crossDissolve', 1000],
+      ['end', 'crossDissolve', RESULTS_IN_MS],
     ]);
     const kept = next.timeline!.video.find((track) => track.id === 'skin-combo')!;
-    expect(kept.transitions.map((t) => t.durationMs)).toEqual([640, 1000]);
+    expect(kept.transitions.map((t) => t.durationMs)).toEqual([640, RESULTS_IN_MS]);
   });
 
   it('fades the tracks it adds with the project’s cards when it has no rules of its own', () => {
@@ -664,8 +667,8 @@ describe('a layout preset with tracks applied to a project', () => {
     );
     const added = next.timeline!.video.find((track) => track.id === 'pp')!;
     expect(added.transitions.map((t) => [t.at.edge, t.kind, t.durationMs])).toEqual([
-      ['start', 'crossDissolve', 1000],
-      ['end', 'crossDissolve', 1000],
+      ['start', 'crossDissolve', INTRO_OUT_MS],
+      ['end', 'crossDissolve', RESULTS_IN_MS],
     ]);
   });
 

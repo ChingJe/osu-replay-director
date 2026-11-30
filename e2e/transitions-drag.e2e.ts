@@ -219,8 +219,8 @@ describe('dropping a transition', () => {
       trackOf(line, 'playfield').transitions.map((t) => [t.kind, t.at.edge, t.durationMs]);
     // A new project's play fades with the cards: a dissolve on the start and on the end.
     expect(playfield(await savedTimelineNow())).toEqual([
-      ['crossDissolve', 'start', 1000],
-      ['crossDissolve', 'end', 1000],
+      ['crossDissolve', 'start', 500],
+      ['crossDissolve', 'end', 500],
     ]);
     await startDrag('dipToBlack');
     await hoverPart(zone('playfield', 'start').locator('[data-zone-part]'));

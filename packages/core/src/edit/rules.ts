@@ -100,10 +100,10 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
   transitions: Object.freeze({
     intro: Object.freeze({
       in: Object.freeze({ kind: 'dipToBlack', durationMs: 500 }),
-      out: Object.freeze({ kind: 'crossDissolve', durationMs: 1000 }),
+      out: Object.freeze({ kind: 'crossDissolve', durationMs: 500 }),
     }),
     results: Object.freeze({
-      in: Object.freeze({ kind: 'crossDissolve', durationMs: 1000 }),
+      in: Object.freeze({ kind: 'crossDissolve', durationMs: 500 }),
       out: Object.freeze({ kind: 'dipToBlack', durationMs: 1000 }),
     }),
   }),

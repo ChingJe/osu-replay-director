@@ -121,6 +121,9 @@ that failed get no fade. These are ordinary transitions: change or delete them l
 the card's transition afterwards and the play's stay as they are until you apply a layout preset again,
 which puts them back. The results card's music, when it carries on from the play, does not fade in.
 
+A new project's intro card fades out, and its results card fades in, with a 0.5 s Cross Dissolve, so
+the play's start and end fade over 0.5 s too.
+
 ## Move around
 
 | Key                                | What it does                                                        |

@@ -5,6 +5,7 @@
 // in the middle of a fade as an export does, neither black nor in full. Screenshots go to
 // test-results/e2e.
 import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -49,7 +50,7 @@ function pair(timeline: EditTimeline): { video: PlayfieldClip; audio: AudioClip 
 
 const fades = (clip: VideoClip | AudioClip): [number, number] => [clip.fadeInMs, clip.fadeOutMs];
 /** How long the game sound of a new project rises: the intro card's fade out (a default). */
-const INTRO_FADE_MS = 1000;
+const INTRO_FADE_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
 
 /** The link of the clip `id`. */
 const linkOf = (timeline: EditTimeline, id: string) =>

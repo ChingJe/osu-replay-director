@@ -96,24 +96,24 @@ describe('the transitions of a new project', () => {
     const timeline = (await savedProject(page)).project.timeline;
     expect(summary(trackOf(timeline, 'cards'))).toEqual([
       ['dipToBlack', 500, 'start'],
-      ['crossDissolve', 1000, 'end'],
-      ['crossDissolve', 1000, 'start'],
+      ['crossDissolve', 500, 'end'],
+      ['crossDissolve', 500, 'start'],
       ['dipToBlack', 1000, 'end'],
     ]);
     // The background changes with the cards: dissolves that line up with the cards' fades.
     expect(summary(trackOf(timeline, 'background'))).toEqual([
-      ['crossDissolve', 1000, 'join end'],
-      ['crossDissolve', 1000, 'join start'],
+      ['crossDissolve', 500, 'join end'],
+      ['crossDissolve', 500, 'join start'],
     ]);
     // The play fades with the cards: the playfield dissolves in as the card before it fades out
     // and out as the results card fades in, and so do the elements that start and end with it.
     expect(summary(trackOf(timeline, 'playfield'))).toEqual([
-      ['crossDissolve', 1000, 'start'],
-      ['crossDissolve', 1000, 'end'],
+      ['crossDissolve', 500, 'start'],
+      ['crossDissolve', 500, 'end'],
     ]);
     expect(summary(trackOf(timeline, 'skin-score'))).toEqual([
-      ['crossDissolve', 1000, 'start'],
-      ['crossDissolve', 1000, 'end'],
+      ['crossDissolve', 500, 'start'],
+      ['crossDissolve', 500, 'end'],
     ]);
     await page.waitForSelector('.tl-transition');
     expect(await blocks('cards').count()).toBe(4);
@@ -124,7 +124,7 @@ describe('the transitions of a new project', () => {
     expect(kinds).toEqual(['dipToBlack', 'crossDissolve', 'crossDissolve', 'dipToBlack']);
     const labels = await blocks('cards').allTextContents();
     expect(labels[0]).toMatch(/DIP\s*0\.50 s/);
-    expect(labels[1]).toMatch(/XD\s*1\.00 s/);
+    expect(labels[1]).toMatch(/XD\s*0\.50 s/);
     await saveShot(page, 'transitions-timeline');
   }, 300_000);
 });
@@ -166,15 +166,11 @@ describe('the studio’s preview of a transition', () => {
     await expectSame(0, [{ name: 'dip to black', at: 250 }], 1000);
     // The beatmap card's Cross Dissolve into the play: the card half faded, the background
     // half way between the blurred and the clear picture, no playfield yet.
-    await expectSame(
-      onFrameGrid(playStart(timeline) - 1000),
-      [{ name: 'dissolve', at: 500 }],
-      1500,
-    );
+    await expectSame(onFrameGrid(playStart(timeline) - 500), [{ name: 'dissolve', at: 250 }], 1000);
     // The results card's dissolve in, and the dip out at the end of the video.
     // The glow of the rank letter differs by one level in a few pixels, as on the results card in
     // `preview-compare.e2e.ts` (text drawn with a canvas shadow blur): that much is allowed here.
-    await expectSame(onFrameGrid(results.start), [{ name: 'results dissolve', at: 500 }], 1500, {
+    await expectSame(onFrameGrid(results.start), [{ name: 'results dissolve', at: 250 }], 1000, {
       pixels: process.platform === 'win32' || onHostGpu() ? 100 : 4,
       worst: 1,
     });
@@ -396,7 +392,7 @@ describe('changing a transition in the Inspector', () => {
       const first = trackOf(saved.project.timeline, 'background').transitions[0]!.at;
       return first.edge === 'join' && first.align === 'center';
     });
-    expect(trackOf(aligned.project.timeline, 'background').transitions[0]!.durationMs).toBe(1000);
+    expect(trackOf(aligned.project.timeline, 'background').transitions[0]!.durationMs).toBe(500);
 
     // Delete removes the selected transition; Undo brings it back.
     await pressBlock(blocks('background').first());

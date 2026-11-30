@@ -26,10 +26,10 @@ describe('checkTimelineRules', () => {
     expect(DEFAULT_TIMELINE_RULES.transitions).toEqual({
       intro: {
         in: { kind: 'dipToBlack', durationMs: 500 },
-        out: { kind: 'crossDissolve', durationMs: 1000 },
+        out: { kind: 'crossDissolve', durationMs: 500 },
       },
       results: {
-        in: { kind: 'crossDissolve', durationMs: 1000 },
+        in: { kind: 'crossDissolve', durationMs: 500 },
         out: { kind: 'dipToBlack', durationMs: 1000 },
       },
     });

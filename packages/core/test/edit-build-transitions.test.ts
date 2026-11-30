@@ -34,8 +34,8 @@ describe('the transitions of a new time line', () => {
     const cards = track(build(), 'cards').transitions;
     expect(cards.map((t) => [t.kind, t.durationMs, t.at])).toEqual([
       ['dipToBlack', 500, { edge: 'start', clip: 'player-card' }],
-      ['crossDissolve', 1000, { edge: 'end', clip: 'beatmap-card' }],
-      ['crossDissolve', 1000, { edge: 'start', clip: 'results' }],
+      ['crossDissolve', 500, { edge: 'end', clip: 'beatmap-card' }],
+      ['crossDissolve', 500, { edge: 'start', clip: 'results' }],
       ['dipToBlack', 1000, { edge: 'end', clip: 'results' }],
     ]);
   });
@@ -45,7 +45,7 @@ describe('the transitions of a new time line', () => {
     expect(background.map((t) => [t.kind, t.durationMs, t.at])).toEqual([
       [
         'crossDissolve',
-        1000,
+        500,
         {
           edge: 'join',
           left: 'background-beatmap-card',
@@ -55,7 +55,7 @@ describe('the transitions of a new time line', () => {
       ],
       [
         'crossDissolve',
-        1000,
+        500,
         { edge: 'join', left: 'background-gameplay', right: 'background-results', align: 'start' },
       ],
     ]);
@@ -92,7 +92,7 @@ describe('the transitions of a new time line', () => {
     const playfield = track(build(rules(), failed), 'playfield');
     // The play fades in with the card; its end is a cut to the failure effect, which has its own.
     expect(playfield.transitions.map((t) => [t.kind, t.durationMs, t.at])).toEqual([
-      ['crossDissolve', 1000, { edge: 'start', clip: 'playfield-1' }],
+      ['crossDissolve', 500, { edge: 'start', clip: 'playfield-1' }],
       ['crossDissolve', 500, { edge: 'end', clip: 'fail' }],
     ]);
   });

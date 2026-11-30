@@ -540,11 +540,11 @@ describe('audioSchedule: a built time line', () => {
         { at: player!.at + 500, gain: 1 },
       ],
     ]);
-    // The one before the play falls over the 1 s the card fades out.
+    // The one before the play falls over the 0.5 s the card fades out.
     const end = beatmap!.at + beatmap!.duration;
     expect(beatmap!.level.curves).toEqual([
       [
-        { at: end - 1000, gain: 1 },
+        { at: end - 500, gain: 1 },
         { at: end, gain: 0 },
       ],
     ]);

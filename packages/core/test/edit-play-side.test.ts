@@ -47,6 +47,10 @@ function followers(timeline: EditTimeline): string[] {
     );
 }
 
+/** The default lengths of the card fades the play follows (the intro card's out, the results card's in). */
+const START_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
+const END_MS = DEFAULT_TIMELINE_RULES.transitions.results.in!.durationMs;
+
 const audioOf = (timeline: EditTimeline) =>
   timeline.audio.flatMap((track) => track.clips).find((clip) => clip.id === 'gameplay-audio-1')!;
 
@@ -60,8 +64,8 @@ describe('the play follows the cards’ transitions', () => {
     // The playfield and the elements of the default look start and end with the play.
     expect(starts.length).toBeGreaterThan(10);
     const listed = followers(built);
-    for (const clip of starts) expect(listed).toContain(`${clip.id}:start crossDissolve 1000`);
-    for (const clip of ends) expect(listed).toContain(`${clip.id}:end crossDissolve 1000`);
+    for (const clip of starts) expect(listed).toContain(`${clip.id}:start crossDissolve ${START_MS}`);
+    for (const clip of ends) expect(listed).toContain(`${clip.id}:end crossDissolve ${END_MS}`);
     expect(listed).toHaveLength(starts.length + ends.length);
     // Each is one transition on the clip's own track, with an id of its own.
     const ids = built.video.flatMap((track) => track.transitions.map((t) => t.id));
@@ -121,7 +125,7 @@ describe('the play follows the cards’ transitions', () => {
       // The failure effect's own dissolve, which the rules put there before.
       'fail:end crossDissolve 500',
     ]);
-    expect(listed).toContain('playfield-1:start crossDissolve 1000');
+    expect(listed).toContain(`playfield-1:start crossDissolve ${START_MS}`);
   });
 
   it('leaves what is not the play’s picture alone: a picture, an element elsewhere in time', () => {
@@ -165,8 +169,8 @@ describe('the play follows the cards’ transitions', () => {
     if (!result.ok) throw new Error(result.reason);
     const after = result.timeline.video.find((track) => track.id === 'pp')!;
     expect(after.transitions.map((t) => [t.kind, t.durationMs, t.at.edge])).toEqual([
-      ['crossDissolve', 1000, 'start'],
-      ['crossDissolve', 1000, 'end'],
+      ['crossDissolve', START_MS, 'start'],
+      ['crossDissolve', END_MS, 'end'],
     ]);
   });
 
@@ -215,7 +219,7 @@ describe('the play follows the cards’ transitions', () => {
 
 describe('the play’s sound rises with the card before it', () => {
   it('fades in over the intro card’s fade out', () => {
-    expect(audioOf(build())).toMatchObject({ fadeInMs: 1000, fadeOutMs: 0 });
+    expect(audioOf(build())).toMatchObject({ fadeInMs: START_MS, fadeOutMs: 0 });
     const shorter = rules(
       (r) => (r.transitions.intro.out = { kind: 'dipToBlack', durationMs: 450 }),
     );
@@ -255,8 +259,8 @@ describe('the play’s sound rises with the card before it', () => {
       (s) => s.clipId === 'gameplay-audio-1',
     )!;
     expect(levelAt(sound.level, sound.at)).toBe(0);
-    expect(levelAt(sound.level, sound.at + 500)).toBeCloseTo(0.5, 2);
-    expect(levelAt(sound.level, sound.at + 1000)).toBe(1);
+    expect(levelAt(sound.level, sound.at + START_MS / 2)).toBeCloseTo(0.5, 2);
+    expect(levelAt(sound.level, sound.at + START_MS)).toBe(1);
   });
 });
 
@@ -271,7 +275,7 @@ describe('the results song carries on from the play', () => {
     });
     // Without the rule's `continue` it rises with the card as before.
     expect(cardSongFades('results', { first: false, last: false }, transitions, 'none')).toEqual({
-      fadeInMs: 1000,
+      fadeInMs: END_MS,
       fadeOutMs: 1000,
     });
   });

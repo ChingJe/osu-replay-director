@@ -17,8 +17,8 @@ describe('what a transition says', () => {
     const windows = windowsOf(timeline, cards, FRAME);
     expect(windows.map((w) => [w.transition.kind, Math.round(w.end - w.start), w.plays])).toEqual([
       ['dipToBlack', 500, true],
-      ['crossDissolve', 1000, true],
-      ['crossDissolve', 1000, true],
+      ['crossDissolve', 500, true],
+      ['crossDissolve', 500, true],
       ['dipToBlack', 1000, true],
     ]);
     const found = findWindow(timeline, cards.transitions[1]!.id, FRAME);
@@ -47,6 +47,6 @@ describe('what a transition says', () => {
       'Holds the last frame for 0.40 s · the replay has nothing after',
       'Holds the first frame for 0.60 s · the card has nothing before',
     ]);
-    expect(transitionTip({ ...joined, shortened: true })).toContain('shortened from 1.00 s');
+    expect(transitionTip({ ...joined, shortened: true })).toContain('shortened from 0.50 s');
   });
 });
