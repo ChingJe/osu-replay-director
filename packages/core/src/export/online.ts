@@ -43,8 +43,9 @@ export interface ExportOnline {
    */
   leaderboardIncomplete: boolean;
   /**
-   * The lowest score of every request behind the leaderboard that came back full: below the
-   * highest of them the live place of a play is not known (`LeaderboardSource.limits`).
+   * The lowest score of every request behind the leaderboard that came back full: when there is
+   * one, more scores exist below the leaderboard, so a play below all of its rows has no known
+   * place (`LeaderboardSource.limits`).
    */
   leaderboardLimits: OsuScore[];
   /** The player's profile; null for Auto, without the API, or when not found. */
