@@ -34,8 +34,8 @@ describe('the transitions of a new time line', () => {
     const cards = track(build(), 'cards').transitions;
     expect(cards.map((t) => [t.kind, t.durationMs, t.at])).toEqual([
       ['dipToBlack', 500, { edge: 'start', clip: 'player-card' }],
-      ['crossDissolve', 1000, { edge: 'end', clip: 'beatmap-card' }],
-      ['crossDissolve', 1000, { edge: 'start', clip: 'results' }],
+      ['crossDissolve', 500, { edge: 'end', clip: 'beatmap-card' }],
+      ['crossDissolve', 500, { edge: 'start', clip: 'results' }],
       ['dipToBlack', 1000, { edge: 'end', clip: 'results' }],
     ]);
   });
@@ -45,7 +45,7 @@ describe('the transitions of a new time line', () => {
     expect(background.map((t) => [t.kind, t.durationMs, t.at])).toEqual([
       [
         'crossDissolve',
-        1000,
+        500,
         {
           edge: 'join',
           left: 'background-beatmap-card',
@@ -55,7 +55,7 @@ describe('the transitions of a new time line', () => {
       ],
       [
         'crossDissolve',
-        1000,
+        500,
         { edge: 'join', left: 'background-gameplay', right: 'background-results', align: 'start' },
       ],
     ]);
@@ -90,7 +90,9 @@ describe('the transitions of a new time line', () => {
   it('ends the failure effect with its dissolve', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
     const playfield = track(build(rules(), failed), 'playfield');
+    // The play fades in with the card; its end is a cut to the failure effect, which has its own.
     expect(playfield.transitions.map((t) => [t.kind, t.durationMs, t.at])).toEqual([
+      ['crossDissolve', 500, { edge: 'start', clip: 'playfield-1' }],
       ['crossDissolve', 500, { edge: 'end', clip: 'fail' }],
     ]);
   });
@@ -129,7 +131,8 @@ describe('the songs’ fades follow the transitions when the rules are applied',
       r.outro.music = 'continue';
     };
     const built = build(rules(music));
-    expect(song(built, 'results-music')).toMatchObject({ fadeInMs: 1000, fadeOutMs: 1000 });
+    // The results song carries on from the play: it only falls at its end.
+    expect(song(built, 'results-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 1000 });
     const wanted = rules((r) => {
       music(r);
       r.transitions.results.in = { kind: 'crossDissolve', durationMs: 2000 };
@@ -139,7 +142,7 @@ describe('the songs’ fades follow the transitions when the rules are applied',
     });
     const result = applyTimelineRules(built, wanted, CTX);
     if (!result.ok) throw new Error(result.reason);
-    expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 2000, fadeOutMs: 0 });
+    expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 0 });
     // The first intro card's song fades in, the last one's out.
     expect(song(result.timeline, 'player-card-music')).toMatchObject({
       fadeInMs: 300,

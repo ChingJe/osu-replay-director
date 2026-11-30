@@ -502,8 +502,8 @@ describeWithFfmpeg('Exporting real videos', () => {
   });
 
   it("exports the studio's playfield clip and hidden HUD from the export dialog", async () => {
-    // Short export defaults: no cards, 720p at 30 fps, into the test's folder.
-    const failure = PROGRAM.failure;
+    // Short export defaults: 720p at 30 fps, into the test's folder. The cards are taken off the
+    // project in the studio below: the settings no longer switch them off.
     const video = { ...job.video, motionBlur: { ...job.video.motionBlur, enabled: false } };
     // The encoder and the output folder are the computer's; the rest goes with the user.
     const { encoder, ...portableVideo } = video;
@@ -512,18 +512,7 @@ describeWithFfmpeg('Exporting real videos', () => {
         export: {
           video: portableVideo,
           output: { fileNameTemplate: 'player-segments' },
-          timeline: {
-            intro: {
-              playerCard: { enabled: false, duration: 2000 },
-              beatmapCard: { enabled: false, duration: 2000 },
-              music: 'preview',
-            },
-            outro: { results: { enabled: false, duration: 2000 }, music: 'continue' },
-            failure: {
-              style: failure.style,
-              effectMs: failure.effectMs,
-            },
-          },
+          timeline: { intro: { music: 'preview' } },
         },
       },
     });
@@ -569,12 +558,35 @@ describeWithFfmpeg('Exporting real videos', () => {
         // The lanes scroll: with the window's size and scrollbar on Windows the bottom lane
         // (Background) lies under the timeline's own scroll area until it is scrolled into view.
         const handle = await settledBox(handleLocator);
-        await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+        const clipBox = await settledBox(
+          page.locator(`[data-lane="${lane}"] [data-kind="${kind}"]`).first(),
+        );
+        // The edge moves by what the pointer does from the handle's middle, which lies inside the
+        // clip by a distance that differs from lane to lane (a fade on the edge changes it).
+        const centre = handle.x + handle.width / 2;
+        const inside = edge === 'start' ? centre - clipBox.x : clipBox.x + clipBox.width - centre;
+        await page.mouse.move(centre, handle.y + handle.height / 2);
         await page.mouse.down();
-        await page.mouse.move(toX, handle.y + handle.height / 2, { steps: 8 });
+        await page.mouse.move(
+          edge === 'start' ? toX + inside : toX - inside,
+          handle.y + handle.height / 2,
+          { steps: 8 },
+        );
         await page.mouse.up();
       }
     };
+    // The cards are deleted from the cards track, so that the video is the clip alone.
+    const cards = page.locator('[data-lane="cards"] [data-kind="scene"]');
+    while ((await cards.count()) > 0) {
+      const left = await cards.count();
+      await cards.first().click();
+      await page.keyboard.press('Delete');
+      await page.waitForFunction(
+        (count) =>
+          document.querySelectorAll('[data-lane="cards"] [data-kind="scene"]').length < count,
+        left,
+      );
+    }
     await trimEdge('start', 1500);
     await trimEdge('end', 4500);
     // The time before the trimmed clips is closed up, so that the video is the clip alone.

@@ -522,6 +522,8 @@ describe('the settings screen', () => {
     expect(prefs.video.quality).toBe('archive');
     expect(prefs.video.motionBlur).toMatchObject({ enabled: true, frames: 4 });
     expect(prefs.timeline.mix.master.normalize).toBe(false);
+    // Only the rules the page can change are kept; the others are the program's defaults.
+    expect(prefs.timeline).toEqual({ mix: { master: { normalize: false } } });
     expect(prefs.output).toEqual({
       folder: '/home/me/Videos/replays',
       fileNameTemplate: '{title}: {bogus} {mods}',

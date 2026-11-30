@@ -114,6 +114,11 @@ beforeAll(async () => {
   await page.setViewportSize({ width: 1600, height: 1500 });
   await page.click('[data-studio="fit"]');
   await trackPresses(page);
+  // A new project's game sound rises with the card before the play; the tests here set fades of
+  // their own, from none.
+  await stripSettled(page);
+  await page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`).dblclick();
+  await savedWhen(page, (t) => audioClip(t, GAME_AUDIO).fadeInMs === 0);
 }, 120_000);
 
 afterAll(async () => {

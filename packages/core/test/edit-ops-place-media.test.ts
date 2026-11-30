@@ -287,7 +287,11 @@ describe('placeMedia: the tracks', () => {
       const { id: _id, start: _start, ...rest } = clip;
       return rest;
     };
-    const find = (id: string) => strip(all.find((clip) => clip.id === id)!);
+    // The play's sound of a new project rises with the card before it (a clip placed by hand does not).
+    const find = (id: string) => ({
+      ...strip(all.find((clip) => clip.id === id)!),
+      ...(id === 'gameplay-audio-1' ? { fadeInMs: 0 } : {}),
+    });
     const cases: [ProjectMedia, string, string][] = [
       ['playerCard', 'player-card', 'video'],
       ['beatmapCard', 'beatmap-card', 'video'],

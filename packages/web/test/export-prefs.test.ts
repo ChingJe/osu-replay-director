@@ -9,6 +9,7 @@ import {
   withExportChoice,
 } from '../src/prefs/export-prefs.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../src/prefs/prefs.ts';
+import { changedHalves, joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import { parseShortcutPrefs } from '../src/prefs/shortcut-prefs.ts';
 
 describe('prefs saved before the settings screen', () => {
@@ -73,15 +74,6 @@ describe('reading stored settings', () => {
         encoder: { kind: 'ffmpeg', encoder: 'libx265', audioBitrate: 320_000 },
       },
       output: { folder: '', fileNameTemplate: 'x'.repeat(201) },
-      timeline: {
-        intro: { playerCard: { enabled: false, duration: 1 }, music: 'none' },
-        failure: { style: 'classic', effectMs: 99_999 },
-        mix: {
-          gameplay: { volumeDb: -3, stems: { musicDb: 40, hitsoundsDb: -2, effectsDb: 18 } },
-          cardMusic: { volumeDb: 'loud' },
-          master: { volumeDb: 2, normalize: false, targetLufs: -40 },
-        },
-      },
       accent: '#FFFFFF',
     });
     expect(prefs.video).toEqual({
@@ -92,24 +84,81 @@ describe('reading stored settings', () => {
       motionBlur: { enabled: true, frames: 8, shutter: 0.5 },
       encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 320_000 },
     });
-    // Each bad field of the mix falls back alone: the rest is kept.
-    expect(prefs.timeline.mix).toEqual({
-      gameplay: { volumeDb: -3, stems: { musicDb: 0, hitsoundsDb: -2, effectsDb: 18 } },
-      cardMusic: { volumeDb: 0 },
-      master: { volumeDb: 2, normalize: false, targetLufs: -14 },
-    });
     expect(prefs.output).toEqual(DEFAULT_EXPORT_PREFS.output);
-    expect(prefs.timeline.intro).toEqual({
-      playerCard: { enabled: false, duration: 5000 },
-      beatmapCard: DEFAULT_TIMELINE_RULES.intro.beatmapCard,
-      music: 'none',
-    });
-    expect(prefs.timeline.failure).toEqual({
-      ...DEFAULT_TIMELINE_RULES.failure,
-      style: 'classic',
-    });
     // An accent that is not `#rrggbb` in lower case is not taken.
     expect(prefs.accent).toBe('#7cc4ff');
+  });
+
+  it('takes only what the Settings page edits from the stored new-project rules', () => {
+    // A file written by an earlier build: every rule was stored, with the lengths and styles of
+    // the time, next to the two the page edits.
+    const stored = {
+      intro: {
+        playerCard: { enabled: false, duration: 1000 },
+        beatmapCard: { enabled: true, duration: 9000 },
+        music: 'preview',
+      },
+      outro: { results: { enabled: false, duration: 2000 }, music: 'none' },
+      failure: { style: 'freeze', effectMs: 4000, out: null },
+      transitions: {
+        intro: {
+          in: { kind: 'crossDissolve', durationMs: 1000 },
+          out: { kind: 'crossDissolve', durationMs: 1000 },
+        },
+        results: { in: { kind: 'crossDissolve', durationMs: 1000 }, out: null },
+      },
+      mix: {
+        gameplay: { volumeDb: -3, stems: { musicDb: -2, hitsoundsDb: -2, effectsDb: 6 } },
+        cardMusic: { volumeDb: -6 },
+        master: { volumeDb: 2, normalize: false, targetLufs: -20 },
+      },
+    };
+    expect(parseExportPrefs({ timeline: stored }).timeline).toEqual({
+      ...DEFAULT_TIMELINE_RULES,
+      intro: { ...DEFAULT_TIMELINE_RULES.intro, music: 'preview' },
+      mix: {
+        ...DEFAULT_TIMELINE_RULES.mix,
+        master: { ...DEFAULT_TIMELINE_RULES.mix.master, normalize: false },
+      },
+    });
+    // Without the two fields it is the defaults whole, transitions included.
+    const { music: _music, ...introRest } = stored.intro;
+    const bare = { ...stored, intro: introRest, mix: { ...stored.mix, master: {} } };
+    expect(parseExportPrefs({ timeline: bare }).timeline).toEqual(DEFAULT_TIMELINE_RULES);
+    // A bad value of an editable field is its default alone.
+    const bad = { intro: { music: 'loud' }, mix: { master: { normalize: 1 } } };
+    expect(parseExportPrefs({ timeline: bad }).timeline).toEqual(DEFAULT_TIMELINE_RULES);
+  });
+
+  it('writes only those two fields of the rules, and reads them back', () => {
+    const edited = {
+      ...DEFAULT_PREFS,
+      export: {
+        ...DEFAULT_PREFS.export,
+        timeline: {
+          ...DEFAULT_TIMELINE_RULES,
+          intro: { ...DEFAULT_TIMELINE_RULES.intro, music: 'preview' as const },
+          mix: {
+            ...DEFAULT_TIMELINE_RULES.mix,
+            master: { ...DEFAULT_TIMELINE_RULES.mix.master, normalize: false },
+          },
+        },
+      },
+    };
+    const wanted = { intro: { music: 'preview' }, mix: { master: { normalize: false } } };
+    expect(splitPrefs(edited).portable.export).toMatchObject({ timeline: wanted });
+    const { portable, machine } = changedHalves(edited);
+    expect(portable.export).toEqual({ timeline: wanted });
+    const back = parsePrefs(joinPrefs(JSON.parse(JSON.stringify(portable)), machine));
+    expect(back.export.timeline).toEqual(edited.export.timeline);
+    // Even a rule the page cannot edit that was changed in memory is not written.
+    const failure = { ...DEFAULT_TIMELINE_RULES.failure, style: 'freeze' as const };
+    const odd = {
+      ...DEFAULT_PREFS,
+      export: { ...DEFAULT_PREFS.export, timeline: { ...DEFAULT_TIMELINE_RULES, failure } },
+    };
+    expect(changedHalves(odd).portable).toEqual({});
+    expect(splitPrefs(odd).portable.export).toMatchObject({ timeline: { intro: {}, mix: {} } });
   });
 
   it('falls back to the defaults for anything that is not an object', () => {

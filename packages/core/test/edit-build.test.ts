@@ -75,11 +75,13 @@ describe('buildEditTimeline: the mix and the fades', () => {
     ];
     // The songs follow the transitions of their cards, which do not touch the sound: the first
     // intro card's rises over the dip at its start, the last's falls over the card's fade out, the
-    // results song rises and falls over the results card's two.
+    // results song (which carries on from the play) falls over the results card's last. The play's
+    // sound rises over the card's fade out before it.
     const faded = new Map([
       ['player-card-music', [500, 0]],
-      ['beatmap-card-music', [0, 1000]],
-      ['results-music', [1000, 1000]],
+      ['beatmap-card-music', [0, 500]],
+      ['results-music', [0, 1000]],
+      ['gameplay-audio-1', [500, 0]],
     ]);
     for (const clip of clips) {
       expect([clip.id, clip.fadeInMs, clip.fadeOutMs]).toEqual([
@@ -416,7 +418,8 @@ describe('buildEditTimeline', () => {
         disabled: false,
         name: null,
         gainDb: 0,
-        fadeInMs: 0,
+        // Rises as the intro card fades out before it.
+        fadeInMs: 500,
         fadeOutMs: 0,
         volume: [],
         part: 'play',

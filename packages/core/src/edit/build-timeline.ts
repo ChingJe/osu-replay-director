@@ -27,6 +27,7 @@ import {
   sceneClip,
   songClip,
 } from './media-clips.ts';
+import { setPlaySide } from './play-side.ts';
 import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -227,6 +228,7 @@ export function buildEditTimeline(
             clip.scene,
             { first: at === firstIntro, last: at === lastIntro },
             rules.transitions,
+            rules.outro.music,
           ),
         );
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
@@ -234,7 +236,12 @@ export function buildEditTimeline(
         sound = { id: `${clip.id}-music`, ...songClip(clip.start, from, clip.duration, 'play') };
         Object.assign(
           sound,
-          cardSongFades('results', { first: false, last: false }, rules.transitions),
+          cardSongFades(
+            'results',
+            { first: false, last: false },
+            rules.transitions,
+            rules.outro.music,
+          ),
         );
       }
       // The card, its song and the background under it are one link: what lengthens, moves or
@@ -290,6 +297,9 @@ export function buildEditTimeline(
     failureOut: rules.failure.out,
   });
   const laid = layLayoutPresetTracks(built, input.tracks, facts.appears);
+  // The play's picture and sound follow the cards' transitions: after the tracks are laid, which
+  // are the ones the play's picture is on.
+  setPlaySide(laid.timeline, rules.transitions);
   if (report !== undefined) {
     report.unplaced = laid.unplaced;
     report.dropped = laid.dropped;

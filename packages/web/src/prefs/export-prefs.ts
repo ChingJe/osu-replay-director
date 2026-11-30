@@ -22,19 +22,9 @@ import {
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
 } from '@ord/core';
-import type { EncoderSettings, OutputSettings, VideoSettings } from '@ord/core';
-import {
-  CARD_RULE_LIMITS,
-  DEFAULT_MIX_RULES,
-  DEFAULT_TIMELINE_RULES,
-  FAILURE_STYLES,
-  FAIL_CLIP_LIMITS,
-  TARGET_LUFS_LIMITS,
-  TRANSITION_DEFAULT_MS,
-  TRANSITION_LIMITS,
-  VOLUME_LIMITS,
-} from '@ord/core/edit';
-import type { CardEdgeRules, CardRule, TimelineRules, TransitionSpec } from '@ord/core/edit';
+import type { EncoderSettings, OutputSettings, SettingsObject, VideoSettings } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import type { TimelineRules } from '@ord/core/edit';
 import { optionOr } from './stored-values.ts';
 
 /** The Playback category's defaults for the player. */
@@ -101,7 +91,11 @@ const DEFAULT_ACCENT = CLASSIC_THEME.accent;
 export interface ExportPrefs {
   readonly video: VideoSettings;
   readonly output: OutputSettings;
-  /** The rules a new project's time line is laid out by (the cards, the failure, the music, the mix). */
+  /**
+   * The rules a new project's time line is laid out by (the cards, the failure, the music, the
+   * mix). Only the fields the Settings page edits are kept in the settings file, see
+   * {@link editableTimelineRules}; the rest are the program's defaults.
+   */
   readonly timeline: TimelineRules;
   /** The accent colour of the classic theme the cards and widgets are drawn in, `#rrggbb` (lower case). */
   readonly accent: string;
@@ -230,117 +224,37 @@ function parseOutput(value: unknown): OutputSettings {
   };
 }
 
-function parseCard(value: unknown, fallback: CardRule): CardRule {
-  const source = record(value);
-  return {
-    enabled: flag(source.enabled, fallback.enabled),
-    duration: inRange(
-      source.duration,
-      CARD_RULE_LIMITS.min,
-      CARD_RULE_LIMITS.max,
-      fallback.duration,
-    ),
-  };
-}
-
-/** A fader, dB; the default for a value that is not one within the faders' range. */
-function fader(value: unknown, fallback: number): number {
-  return inRange(value, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max, fallback);
-}
-
-/** A stem, dB: the clips' own range. */
-function stem(value: unknown, fallback: number): number {
-  return inRange(value, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max, fallback);
-}
-
-function parseMix(value: unknown): TimelineRules['mix'] {
-  const source = record(value);
-  const fallback = DEFAULT_MIX_RULES;
-  const gameplay = record(source.gameplay);
-  const stems = record(gameplay.stems);
-  const master = record(source.master);
-  return {
-    gameplay: {
-      volumeDb: fader(gameplay.volumeDb, fallback.gameplay.volumeDb),
-      stems: {
-        musicDb: stem(stems.musicDb, fallback.gameplay.stems.musicDb),
-        hitsoundsDb: stem(stems.hitsoundsDb, fallback.gameplay.stems.hitsoundsDb),
-        effectsDb: stem(stems.effectsDb, fallback.gameplay.stems.effectsDb),
-      },
-    },
-    cardMusic: { volumeDb: fader(record(source.cardMusic).volumeDb, fallback.cardMusic.volumeDb) },
-    master: {
-      volumeDb: fader(master.volumeDb, fallback.master.volumeDb),
-      normalize: flag(master.normalize, fallback.master.normalize),
-      targetLufs: inRange(
-        master.targetLufs,
-        TARGET_LUFS_LIMITS.min,
-        TARGET_LUFS_LIMITS.max,
-        fallback.master.targetLufs,
-      ),
-    },
-  };
-}
-
+/**
+ * Reads the rules new projects are laid out by. Only what the Settings page can change is
+ * taken from the file: the music at the start and whether the mix is normalized. Everything else
+ * is the program's default, whatever an older settings file holds.
+ */
 function parseTimelineRules(value: unknown): ExportPrefs['timeline'] {
   const source = record(value);
   const fallback = DEFAULT_TIMELINE_RULES;
   const intro = record(source.intro);
-  const outro = record(source.outro);
-  const failure = record(source.failure);
-  const parsed: TimelineRules = {
+  const master = record(record(source.mix).master);
+  return {
+    ...fallback,
     intro: {
-      playerCard: parseCard(intro.playerCard, fallback.intro.playerCard),
-      beatmapCard: parseCard(intro.beatmapCard, fallback.intro.beatmapCard),
+      ...fallback.intro,
       music: optionOr(['preview', 'none'] as const, intro.music, fallback.intro.music),
     },
-    outro: {
-      results: parseCard(outro.results, fallback.outro.results),
-      music: optionOr(['continue', 'none'] as const, outro.music, fallback.outro.music),
+    mix: {
+      ...fallback.mix,
+      master: {
+        ...fallback.mix.master,
+        normalize: flag(master.normalize, fallback.mix.master.normalize),
+      },
     },
-    failure: {
-      style: optionOr(FAILURE_STYLES, failure.style, fallback.failure.style),
-      effectMs: inRange(
-        failure.effectMs,
-        FAIL_CLIP_LIMITS.min,
-        FAIL_CLIP_LIMITS.max,
-        fallback.failure.effectMs,
-      ),
-      out: parseSpec(failure.out, fallback.failure.out),
-    },
-    transitions: {
-      intro: parseEdges(record(source.transitions).intro, fallback.transitions.intro),
-      results: parseEdges(record(source.transitions).results, fallback.transitions.results),
-    },
-    mix: parseMix(source.mix),
-  };
-  return parsed;
-}
-
-/** A transition to put on a card: `null` for none; the default for anything that is not one. */
-function parseSpec(value: unknown, fallback: TransitionSpec | null): TransitionSpec | null {
-  if (value === null) return null;
-  const source = record(value);
-  return {
-    kind: optionOr(
-      ['crossDissolve', 'dipToBlack'] as const,
-      source.kind,
-      fallback?.kind ?? 'crossDissolve',
-    ),
-    durationMs: inRange(
-      source.durationMs,
-      TRANSITION_LIMITS.min,
-      TRANSITION_LIMITS.max,
-      fallback?.durationMs ?? TRANSITION_DEFAULT_MS,
-    ),
   };
 }
 
-function parseEdges(value: unknown, fallback: CardEdgeRules): CardEdgeRules {
-  const source = record(value);
+/** The fields of the rules that are kept in the settings file: the ones the Settings page edits. */
+export function editableTimelineRules(rules: TimelineRules): SettingsObject {
   return {
-    in: parseSpec(source.in, fallback.in),
-    out: parseSpec(source.out, fallback.out),
+    intro: { music: rules.intro.music },
+    mix: { master: { normalize: rules.mix.master.normalize } },
   };
 }
 
