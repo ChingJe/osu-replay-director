@@ -393,6 +393,45 @@ export function appliesTo(manifest: StylePackManifest, state: PackState): boolea
   return Object.keys(state.params ?? {}).every((key) => keys.has(key));
 }
 
+/** What a frame of a pack in `state` is made from, as plain data (for a renderer other than the frame tests'). */
+export interface StateInputs {
+  readonly values: Record<string, Value>;
+  /** The option values the state sets, and the leaderboard's list mode the states draw it in. */
+  readonly options: Record<string, string | number | boolean>;
+  readonly time: number;
+  readonly events: Record<string, PackEvent[]>;
+  readonly tracks: Record<string, ValueTrack>;
+  readonly places: readonly (readonly [number, number, boolean])[] | null;
+}
+
+/** The parts of `state`'s frame at a time of the state's or the middle of the play, for `manifest`. */
+export function stateInputs(
+  manifest: StylePackManifest,
+  state: PackState,
+  time: number = state.time ?? TIME,
+): StateInputs {
+  if (typeof state.places === 'function') {
+    throw new Error(`The places of ${state.name} are a function: it has no plain form.`);
+  }
+  const options: StateInputs['options'] = {};
+  if ((manifest.params ?? []).some((param) => param.key === 'listMode')) options.listMode = 'top';
+  for (const [key, value] of Object.entries(state.params ?? {})) {
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+      options[key] = value;
+  }
+  return {
+    values: { ...middle(), ...state.values, time, beatmapTime: time },
+    options,
+    time,
+    events: state.events ?? {},
+    tracks: state.tracks ?? {},
+    places:
+      state.places === undefined
+        ? null
+        : state.places.map(([at, place, known = true]) => [at, place, known] as const),
+  };
+}
+
 /** The frame of `manifest` in `state`, at a time of the state's or the middle of the play. */
 export function frameIn(
   manifest: StylePackManifest,

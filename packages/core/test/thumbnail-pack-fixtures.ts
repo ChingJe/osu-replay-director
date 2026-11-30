@@ -15,11 +15,22 @@ import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
+/** The option values of the style `id` with `change`: its defaults, the accent the tests use. */
+export function optionsOf(
+  id: string,
+  change: Record<string, unknown> = {},
+): Record<string, string | number | boolean> {
+  const all = { ...defaultOptions(BUILTIN_STYLES.get(id)!.options), ...change };
+  return { ...all, ...('accent' in all ? { accent: '#7cc4ff' } : {}) } as Record<
+    string,
+    string | number | boolean
+  >;
+}
+
 /** The parameter values of the style `id` with `change`. */
 function paramsOf(id: string, change: Record<string, unknown> = {}): Record<string, Value> {
-  const all = { ...defaultOptions(BUILTIN_STYLES.get(id)!.options), ...change };
   return Object.fromEntries(
-    Object.entries(all).map(([key, value]) => [
+    Object.entries(optionsOf(id, change)).map(([key, value]) => [
       key,
       key === 'accent'
         ? colourOfHex('#7cc4ff')!
@@ -56,6 +67,19 @@ const FACTS: Facts = {
   status: { rank: 1, topPlay: false, misses: 0, sliderBreaks: 0 },
 };
 
+/** The values a thumbnail style reads for `facts`, and the pictures `images` says there are. */
+export function thumbnailInputs(
+  facts: Facts = FACTS,
+  images: { avatar?: boolean; background?: boolean } = {},
+  fields: ThumbnailDesign['fields'] = {},
+): Record<string, Value> {
+  const values = thumbnailValues(thumbnailData(facts, fields));
+  const picture = (source: 'avatar' | 'beatmap'): Value => ({ kind: 'image', source, id: source });
+  values.set('player.avatar', images.avatar === true ? picture('avatar') : null);
+  values.set('beatmap.background', images.background === true ? picture('beatmap') : null);
+  return Object.fromEntries(values);
+}
+
 /** The frame of `manifest` for `facts` (and the pictures `images` says there are). */
 export function thumbnailFrame(
   manifest: StylePackManifest,
@@ -65,12 +89,8 @@ export function thumbnailFrame(
   fields: ThumbnailDesign['fields'] = {},
   measurer?: TextMeasurer,
 ): FrameNode[] {
-  const values = thumbnailValues(thumbnailData(facts, fields));
-  const picture = (source: 'avatar' | 'beatmap'): Value => ({ kind: 'image', source, id: source });
-  values.set('player.avatar', images.avatar === true ? picture('avatar') : null);
-  values.set('beatmap.background', images.background === true ? picture('beatmap') : null);
   return frameOf(manifest, {
-    values: Object.fromEntries(values),
+    values: thumbnailInputs(facts, images, fields),
     params: paramsOf(manifest.id, change),
     ...(measurer === undefined ? {} : { measurer }),
   });
