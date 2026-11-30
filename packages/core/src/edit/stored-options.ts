@@ -7,32 +7,47 @@
 import { MISSING_LEADERBOARD_ORDER } from '../widgets/leaderboard-order.ts';
 import type { LeaderboardOrder } from '../widgets/widget-data.ts';
 import { acceptsValue, resolveOptions } from '../styles/option-schema.ts';
+import type { OptionValue } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 
 /**
- * `stored` completed with the defaults of `style`'s options, except that a leaderboard of the
- * application's styles stored without a usable `order` (none, or one that is no choice) ranks by
- * score, as it did when it was stored (a new one ranks by pp). The style of an installed pack
- * has the default it declares for both.
+ * The options a look of the application's own styles has when it was stored without them,
+ * where that differs from what a new look has (a style's default): the value the look had
+ * before the option existed, so that a stored look still draws as it did. An option not listed
+ * here takes the style's default.
+ */
+function missingValues(
+  style: Pick<StyleDefinition, 'id' | 'type' | 'options'>,
+): Record<string, OptionValue> {
+  if (!style.id.startsWith('builtin:')) return {};
+  // A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp).
+  if (style.type === 'leaderboard') return { order: MISSING_LEADERBOARD_ORDER };
+  // The results card gained its credit line in 0.2.0; a card stored earlier has none.
+  if (style.type === 'results') return { credit: false };
+  return {};
+}
+
+/**
+ * `stored` completed with the defaults of `style`'s options, except the options of
+ * {@link missingValues} that are not usable in `stored` (none, or no choice of the option): they
+ * take the value the look had when it was stored. The style of an installed pack has the default
+ * it declares for both.
  */
 export function resolveStoredOptions(
   style: Pick<StyleDefinition, 'id' | 'type' | 'options'>,
   stored: unknown,
 ): ReturnType<typeof resolveOptions> {
-  const order =
-    style.type === 'leaderboard' ? style.options.find((spec) => spec.key === 'order') : undefined;
-  const unusable =
-    order !== undefined &&
-    style.id.startsWith('builtin:') &&
-    !(isPlainObject(stored) && Object.hasOwn(stored, 'order') && acceptsValue(order, stored.order));
-  return resolveOptions(
-    style.options,
-    unusable
-      ? { ...(isPlainObject(stored) ? stored : {}), order: MISSING_LEADERBOARD_ORDER }
-      : stored,
-  );
+  const given = isPlainObject(stored) ? stored : {};
+  const filled: Record<string, OptionValue> = {};
+  for (const [key, value] of Object.entries(missingValues(style))) {
+    const spec = style.options.find((entry) => entry.key === key);
+    if (spec !== undefined && !(Object.hasOwn(given, key) && acceptsValue(spec, given[key]))) {
+      filled[key] = value;
+    }
+  }
+  return resolveOptions(style.options, { ...given, ...filled });
 }
 
 /**

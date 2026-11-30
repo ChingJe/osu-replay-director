@@ -213,6 +213,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0
 
 ## with the best scores, 400 (400 ms)
 group#card 0,0 1920x1080
@@ -429,6 +430,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0
 
 ## with the best scores, 800 (800 ms)
 group#card 0,0 1920x1080
@@ -645,6 +647,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0
 
 ## with the best scores, 1500 (1500 ms)
 group#card 0,0 1920x1080
@@ -861,6 +864,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0
 
 ## with the best scores, 1800 (1800 ms)
 group#card 0,0 1920x1080
@@ -1090,6 +1094,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0.7
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0.7
 
 ## with the best scores, 1925 (1925 ms)
 group#card 0,0 1920x1080
@@ -1319,6 +1324,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0.9
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0.9
 
 ## with the best scores, settle (2200 ms)
 group#card 0,0 1920x1080
@@ -1548,6 +1554,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## with the best scores, exit (6800 ms)
 group#card 0,0 1920x1080
@@ -1777,6 +1784,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## with the pictures, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -2007,6 +2015,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## failed, entering (900 ms)
 group#card 0,0 1920x1080
@@ -2220,6 +2229,7 @@ group#card 0,0 1920x1080
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0
 
 ## failed, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -2433,6 +2443,7 @@ group#card 0,0 1920x1080
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "14" numbers 39.39 w300 left/top #f2efe8
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## Auto, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -2563,6 +2574,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## without the osu! API, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -2699,6 +2711,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## without the strain and the pp, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -2897,6 +2910,7 @@ group#card 0,0 1920x1080
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## first place of the best scores, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -3126,6 +3140,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## the hundredth place, inserting (1925 ms)
 group#card 0,0 1920x1080
@@ -3344,6 +3359,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f opacity 0.9
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f opacity 0.9
 
 ## the hundredth place, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -3562,6 +3578,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## failed with a place among the best, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -3789,6 +3806,7 @@ group#card 0,0 1920x1080
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "14" numbers 39.39 w300 left/top #f2efe8
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## Auto with the website data, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -3919,6 +3937,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## failed without the osu! API, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -4051,6 +4070,7 @@ group#card 0,0 1920x1080
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "14" numbers 39.39 w300 left/top #f2efe8
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## no place among the best, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -4266,6 +4286,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## no place on the leaderboard, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -4492,6 +4513,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## the website data without pp, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -4714,6 +4736,7 @@ group#card 0,0 1920x1080
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## a title with braces, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -4943,6 +4966,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## long names, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -5172,6 +5196,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## 32 mods, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -5351,6 +5376,7 @@ group#card 0,0 1920x1080
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## the best scores off, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -5482,8 +5508,239 @@ group#card 0,0 1920x1080
           rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
           text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
           text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
 
 ## a custom accent, settled (2200 ms)
+group#card 0,0 1920x1080
+  group#head 0,0 0x0
+    group#head-title 80,50 0x0
+      text#title 0,0 0x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
+      text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
+    text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
+  group#difficulty 0,0 0x0
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
+    group#diff-cs 1190,54 0x0
+      text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
+      text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
+    rect#diff-cs-track 1190,92 146x10 fill #ff7d7d@0.22
+    rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
+    group#diff-ar 1356,54 0x0
+      text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #a8a59f
+      text#diff-ar-value 34,0 0x0 "10.33" body 26 w700 left/top #f2efe8
+    rect#diff-ar-track 1356,92 146x10 fill #7ee07a@0.22
+    rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
+    group#diff-od 1522,54 0x0
+      text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #a8a59f
+      text#diff-od-value 34,0 0x0 "9.78" body 26 w700 left/top #f2efe8
+    rect#diff-od-track 1522,92 146x10 fill #b98cff@0.22
+    rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
+    group#diff-hp 1688,54 0x0
+      text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #a8a59f
+      text#diff-hp-value 34,0 0x0 "6.0" body 26 w700 left/top #f2efe8
+    rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
+    rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
+  group#player-row 0,200 0x0
+    group#player-picture 80,0 84x84
+      rect#result-avatar-base 0,0 84x84 fill #000000
+      image#result-avatar-picture 0,0 84x84 avatar:4242 cover
+    text#player-name 190,2 0x0 "nightwhisk" display 44 w400 italic left/top #f2efe8
+    text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #a8a59f
+  group#left-scores 0,0 0x0
+    group#left-difficulty 0,0 0x0
+      text#difficulty-title 80,330 0x0 "DIFFICULTY" body 20 w700 left/top #a8a59f
+      group#difficulty-chart 80,372 0x0
+        group#skills-reveal 0,-20 320x190 clip
+          group#skills-series 0,20 320x150
+            polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
+            polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
+            polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
+        rect#skills-axis 0,150 320x1 fill #a8a59f@0.24
+      group#difficulty-legend 80,536 0x0
+        group#legend 0,0 320x20
+          group#legend-aim 92.5,0 49.5x17
+            rect#legend-aim-swatch 0,5 18x10 fill #ff4f1f
+            text#legend-aim-name 24,0 0x0 "aim" body 17 w700 left/top #a8a59f
+          group#legend-speed 156,0 66.5x17
+            rect#legend-speed-swatch 0,5 18x10 fill #f2efe8
+            text#legend-speed-name 24,0 0x0 "speed" body 17 w700 left/top #a8a59f
+          group#legend-reading 236.5,0 83.5x17
+            rect#legend-reading-swatch 0,5 18x10 fill #a8a59f
+            text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a8a59f
+    group#rank-block 0,0 0x0
+      text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #a8a59f
+      text#rank 80,626 0x0 "#1" numbers 96 w300 left/top #f2efe8
+  group#best-scores 446,330 0x0
+    text#best-title 0,0 0x0 "TOP PLAYS" body 20 w700 left/top #a8a59f
+    text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ff4f1f
+    group#best-rows 0,0 0x0
+      group#best-rows-row 0,42 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 146x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "642pp" numbers 26 w300 right/middle #f2efe8
+      group#best-rows-row 0,100 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 137.5x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "611pp" numbers 26 w300 right/middle #f2efe8
+      group#best-rows-row 0,158 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "598pp" numbers 26 w300 right/middle #f2efe8
+      group#best-rows-row 0,274 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 146x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "571pp" numbers 26 w300 right/middle #f2efe8
+      group#best-rows-row 0,332 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 116.5x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "566pp" numbers 26 w300 right/middle #f2efe8
+      group#best-rows-row 0,390 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w400 italic left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "559pp" numbers 26 w300 right/middle #f2efe8
+      group#best-rows-row 0,448 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 137.5x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "552pp" numbers 26 w300 right/middle #f2efe8
+      group#best-rows-row 0,506 368x58 opacity 0
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w400 italic left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #000000
+          text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f2efe8
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #a8a59f
+          text#row-pp 368,29 0x0 "548pp" numbers 26 w300 right/middle #f2efe8
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-bar -28,28 16x2 fill #ff4f1f
+          text#lit-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #000000
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #ff4f1f
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #a8a59f
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w300 right/middle #ff4f1f
+  group#grade-circle 846,296 608x608
+    ellipse#grade-outer 0,0 608x608 fill #000000@0 stroke 1 #a8a59f@0.24
+    group#grade-inside 18,18 572x572 clip
+      rect#grade-base 0,0 572x572 fill #000000
+      rect#grade-cover 0,0 572x572 fill #080a10@0.5
+    ellipse#grade-line 18,18 572x572 fill #000000@0 stroke 1 #f2efe8
+  text#grade-letter 1150,600 0x0 "S" display 388.96 w400 italic center/middle #d5dbe6
+  group#grade-mods 850,848 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 225,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
+      group#result-mods-chip 303,0 72x56
+        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-strut 16,0 0x56 fill none
+        text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
+  group#right 0,0 0x0
+    group#score-block 1490,312 0x0
+      group#score-tag 0,0 77x31
+        rect#score-tag-strut 0,0 0x31 fill none
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+      text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
+    group#combo-row 1490,444 400x50
+      group#combo-line 0,0 0x0
+        text#combo 0,0 0x0 "1,201x" numbers 40 w300 left/top #f2efe8
+        text#combo-full 130,0 0x0 "/ 1,284x" numbers 40 w300 left/top #a8a59f
+    group#pp-row 1490,512 0x0
+      group#pp-line 0,0 0x0
+        group#pp-label 0,0 120x63
+          rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          rect#pp-label-line 0,63 120x3 fill #ff4f1f
+        text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
+    group#accuracy-row 1490,610 0x0
+      text#accuracy 0,0 0x0 "98.71%" numbers 58 w300 left/top #f2efe8
+    group#counts-at 1490,708 0x0
+      group#counts 0,0 400x84
+        group#counts-cell 0,0 100x84
+          text#counts-name 0,0 0x0 "300" body 17 w500 left/top #62b8ff
+          text#counts-count 0,26 0x0 "912" numbers 39.39 w300 left/top #f2efe8
+        group#counts-cell 100,0 100x84
+          rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
+          text#counts-name 16,0 0x0 "100" body 17 w500 left/top #7fdc8a
+          text#counts-count 16,26 0x0 "18" numbers 39.39 w300 left/top #f2efe8
+        group#counts-cell 200,0 100x84
+          rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
+          text#counts-name 16,0 0x0 "50" body 17 w500 left/top #e8c23a
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
+        group#counts-cell 300,0 100x84
+          rect#counts-rule 0,0 1x84 fill #a8a59f@0.24
+          text#counts-name 16,0 0x0 "MISS" body 17 w500 left/top #ff6b6b
+          text#counts-count 16,26 0x0 "0" numbers 39.39 w300 left/top #f2efe8
+    text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w700 right/top #a8a59f
+    text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w700 left/top #a8a59f
+
+## the credit off, settled (2200 ms)
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0

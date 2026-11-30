@@ -57,6 +57,12 @@ judgements too, which osu! normally hides. Those settings are the defaults for t
 projects: a studio project takes them when it is made and from then on keeps its own, which you
 change in the studio's **Project** panel (see [the studio](/guide/studio#skin-gameplay)).
 
+Some beatmaps bring skin elements of their own, which are drawn over the chosen skin. When the
+beatmap has any, **Using beatmap skin** (an exclamation mark icon) appears left of the **Skin** menu
+(on a narrow window only the icon stays; hover over it for the words), and the menu ends with an
+**Ignore beatmap skin** checkbox. Tick it to draw only the chosen skin; in the player it changes the
+same setting as **Settings → Playback**, in the studio the project's own (one step of its history).
+
 For an Auto play, the top bar also changes the cursor style, and the play is worked out again at
 once. With the Natural cursor, **Auto options** opens its panel:
 

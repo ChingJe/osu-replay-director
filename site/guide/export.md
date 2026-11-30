@@ -146,4 +146,6 @@ token to insert it where the caret was in the field you typed in last.
 The counters show YouTube's limits: 100 characters in a title and 5,000 in a description. YouTube
 does not accept `<` or `>` in either. Use **Copy title** and **Copy description**, then paste them
 into YouTube Studio. The templates are kept with each video, carried to the next one, and saved with
-the thumbnail style in a layout preset.
+the thumbnail style in a layout preset. The default description ends with a line linking to the
+project; delete it from the template if you would rather not have it. Templates you already have
+keep what they say.

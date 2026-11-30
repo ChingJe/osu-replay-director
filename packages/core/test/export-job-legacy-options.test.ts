@@ -195,7 +195,8 @@ describe('the options the styles gained', () => {
     }
   });
 
-  it('stand for every style that follows the play', () => {
-    expect(Object.keys(LEGACY_OPTIONS).sort()).toEqual([...SETS].sort());
+  it('stand for every style that follows the play and the four results cards', () => {
+    const results = ['arc', 'block', 'hairline', 'arcade'].map((look) => `builtin:results.${look}`);
+    expect(Object.keys(LEGACY_OPTIONS).sort()).toEqual([...SETS, ...results].sort());
   });
 });

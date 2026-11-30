@@ -23,6 +23,7 @@
  * (`resolveClipLooks`).
  */
 
+import type { SceneKind } from '../scene-kinds.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
 import { SET_ELEMENT_TYPES, SET_LAYOUT_RECTS } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
@@ -69,12 +70,20 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
+/**
+ * The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), with every
+ * option at its default: an option left out would be read as one a stored card lacks, which for
+ * some options means the value the card had before it existed.
+ */
 function cardScenes(look: LookId): Required<LayoutPresetParts>['scenes'] {
+  const card = (kind: SceneKind): { styleId: string; options: OptionValues } => {
+    const styleId = `builtin:${kind}.${look}`;
+    return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options) };
+  };
   return {
-    playerCard: [{ styleId: `builtin:playerCard.${look}`, options: {} }],
-    beatmapCard: [{ styleId: `builtin:beatmapCard.${look}`, options: {} }],
-    results: [{ styleId: `builtin:results.${look}`, options: {} }],
+    playerCard: [card('playerCard')],
+    beatmapCard: [card('beatmapCard')],
+    results: [card('results')],
   };
 }
 

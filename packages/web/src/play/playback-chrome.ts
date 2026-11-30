@@ -28,14 +28,15 @@ export interface PlaybackChrome {
   readonly bottom: HTMLElement;
   readonly queuePanel: QueuePanel;
   readonly exportButton: HTMLElement;
-  /** The element of the skin menu in the top bar (the Auto controls go before it). */
-  readonly skinMenu: HTMLElement;
+  /** The marker of the beatmap's skin, left of the skin menu in the top bar (the Auto controls go before it). */
+  readonly skinMarker: HTMLElement;
 }
 
 export interface ChromeOptions {
   readonly title: string;
   readonly project: ProjectHost;
   readonly skinMenu: HTMLElement;
+  readonly skinMarker: HTMLElement;
   readonly signal: AbortSignal;
   readonly onBack: () => void;
   readonly onExport: () => void;
@@ -83,6 +84,7 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
     exportButton,
     projectMenuButton(options.project),
     queuePanel.button,
+    options.skinMarker,
     options.skinMenu,
     settings,
   ]);
@@ -104,7 +106,7 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
     bottom,
     queuePanel,
     exportButton,
-    skinMenu: options.skinMenu,
+    skinMarker: options.skinMarker,
   };
 }
 

@@ -9,7 +9,7 @@ import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
-import { resolveOptions } from '../styles/option-schema.ts';
+import { resolveStoredOptions } from '../edit/stored-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from './same-data.ts';
@@ -127,7 +127,7 @@ export function layoutPresetChanges(
         const style = registry.get(choice.styleId);
         return style === undefined
           ? choice.options
-          : resolveOptions(style.options, choice.options).values;
+          : resolveStoredOptions(style, choice.options).values;
       };
       // Each card, in time order, against the look applying the layout preset would give it
       // (the n-th look for the n-th card, the last for the cards past it). A kind with no card

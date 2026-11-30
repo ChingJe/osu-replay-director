@@ -6,7 +6,7 @@
  * them.
  */
 
-import { SKIN_STEP } from '../project/skin-gameplay.ts';
+import { SKIN_STEP, SWITCH_ROWS, withSwitch } from '../project/skin-gameplay.ts';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
@@ -129,6 +129,20 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     latest = { ...latest, target: { ...latest.target, skinId } };
     reload(resume);
   };
+  /** In the studio the switch is the project's, a step of its history as in the Project panel; in the player it is the setting. */
+  const ignoreBeatmapSkin = (ignored: boolean, resume: Resume): void => {
+    const state = project.state;
+    if (resume.studio && state !== null) {
+      const row = SWITCH_ROWS.find((candidate) => candidate.key === 'ignoreBeatmapSkin')!;
+      state.commit({ gameplay: withSwitch(state.committed.gameplay, row, ignored) }, row.step);
+      return;
+    }
+    const prefs = loadPrefs();
+    applyPrefs(
+      { ...prefs, playback: { ...prefs.playback, ignoreBeatmapSkin: ignored } },
+      () => resume,
+    );
+  };
   /** Settings a layout preset gives: kept, and shown (loading again when the look changed). */
   const applyPrefs = (next: Prefs, resume: () => Resume): void => {
     options.onPrefsChange(next);
@@ -146,7 +160,16 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     if (JSON.stringify(next.auto.cursor) !== JSON.stringify(before.auto.cursor)) reload(resume());
     else mounted.setPrefs(next.playback, next.volume);
   };
-  const looks: Looks = { project, wanted, wantedLook, repairSkin, reload, chooseSkin, applyPrefs };
+  const looks: Looks = {
+    project,
+    wanted,
+    wantedLook,
+    repairSkin,
+    reload,
+    chooseSkin,
+    ignoreBeatmapSkin,
+    applyPrefs,
+  };
   // Paused at the start of the video, as a studio opened on a loaded playback is.
   const first: Resume | null =
     options.openStudio === true
@@ -180,6 +203,8 @@ interface Looks {
   wanted(studio: boolean): PlaybackOptions;
   /** The skin and gameplay look of `wanted(studio)`, as they are (no round trip through the settings). */
   wantedLook(studio: boolean): LoadLook;
+  /** "Ignore beatmap skin" was changed in the skin menu: the project's look in the studio, else the player's setting. */
+  ignoreBeatmapSkin(ignored: boolean, resume: Resume): void;
   /** Gives a project whose skin is gone the default skin (see `mountPlayback`). */
   repairSkin(): Promise<void>;
   /** Mounts the playback again, where `resume` says. */
@@ -211,6 +236,9 @@ function mountOnce(
       console.error(error);
       showToast(describeError(error), 'error');
     },
+    onIgnoreBeatmapSkin(ignored) {
+      looks.ignoreBeatmapSkin(ignored, ctx.here());
+    },
   });
   const controller: PlayController = new PlaybackController({
     music,
@@ -223,6 +251,7 @@ function mountOnce(
     title: options.title,
     project,
     skinMenu: skinMenu.element,
+    skinMarker: skinMenu.marker,
     signal: lifetime.signal,
     onBack: () => ctx.exit(),
     onExport: () => void exportVideo(),
@@ -293,6 +322,10 @@ function mountOnce(
         return;
       }
       showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
+      skinMenu.setBeatmapSkin({
+        present: loaded.data.hasBeatmapSkin,
+        ignored: options.playback.ignoreBeatmapSkin,
+      });
       follow();
       // A change that came while this mount was loading is not lost.
       syncLook();

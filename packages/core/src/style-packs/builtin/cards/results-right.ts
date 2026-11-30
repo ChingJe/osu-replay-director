@@ -1,7 +1,7 @@
 /**
  * The grade and the right column of the results card: the grade in its frame with the mods on
  * its lower edge, and the score, the combo, the pp (or FAILED), the accuracy and the counts of
- * the judgements, with the pp source in the corner.
+ * the judgements, with the pp source in the corner and the credit line in the opposite one.
  */
 
 import type { StyleNode } from '../../types.ts';
@@ -218,6 +218,21 @@ export function rightColumn(context: PartContext): StyleNode {
       x: 1840,
       y: 1004,
       align: 'right',
+      size: 18,
+      weight: 700,
+      colour: 'theme.muted',
+      flat: true,
+      caption: true,
+      extra: { opacity: motions.progress({ delay: 1600, duration: 600 }) },
+    }),
+    // The source line's twin on the left: the same row, size, colour and fade.
+    cardText(context, {
+      id: 'credit',
+      visible: 'var(--credit)',
+      text: 'made with osu-replay-director',
+      x: 80,
+      y: 1004,
+      align: 'left',
       size: 18,
       weight: 700,
       colour: 'theme.muted',

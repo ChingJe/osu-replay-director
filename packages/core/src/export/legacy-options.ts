@@ -25,6 +25,12 @@ const FOLLOW_LEADERBOARD: Readonly<Record<string, OptionValue>> = {
   scrollTime: 300,
 };
 
+/**
+ * The option the results cards gained with their credit line (the four looks): the jobs written
+ * before it drew no line, so that is what they keep drawing.
+ */
+const RESULTS_CREDIT: Readonly<Record<string, OptionValue>> = { credit: false };
+
 /** The options each style gained, by style id, with the value a job that does not have them has. */
 export const LEGACY_OPTIONS: Readonly<Record<string, Readonly<Record<string, OptionValue>>>> =
   Object.freeze({
@@ -36,11 +42,19 @@ export const LEGACY_OPTIONS: Readonly<Record<string, Readonly<Record<string, Opt
     'builtin:leaderboard.avatar': FOLLOW_LEADERBOARD,
     'builtin:leaderboard.compact': FOLLOW_LEADERBOARD,
     'builtin:leaderboard.card': FOLLOW_LEADERBOARD,
+    'builtin:results.arc': RESULTS_CREDIT,
+    'builtin:results.block': RESULTS_CREDIT,
+    'builtin:results.hairline': RESULTS_CREDIT,
+    'builtin:results.arcade': RESULTS_CREDIT,
   });
 
-/** `clip` with the options its style gained since the job was written (the clip itself when it lacks none). */
+/** `clip` (an element or a card) with the options its style gained since the job was written (the clip itself when it lacks none). */
 function completeClip(clip: unknown): unknown {
-  if (!isPlainObject(clip) || clip.kind !== 'element' || typeof clip.styleId !== 'string') {
+  if (
+    !isPlainObject(clip) ||
+    (clip.kind !== 'element' && clip.kind !== 'scene') ||
+    typeof clip.styleId !== 'string'
+  ) {
     return clip;
   }
   const legacy = Object.hasOwn(LEGACY_OPTIONS, clip.styleId)

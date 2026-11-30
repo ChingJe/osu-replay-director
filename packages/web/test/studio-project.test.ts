@@ -95,7 +95,7 @@ describe('the scenes of a project', () => {
     ]);
     expect(resolveSceneChoice('results', read.scenes.results[0]!, currentStyles()).choice).toEqual({
       styleId: 'builtin:results.arc',
-      options: { accent: 'accent', topPlays: true, ppSource: true },
+      options: { accent: 'accent', topPlays: true, ppSource: true, credit: true },
     });
   });
 

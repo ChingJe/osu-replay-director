@@ -11,6 +11,7 @@
   > .playback-top
   :is(
     [data-select='player-skin'],
+    [data-player='beatmap-skin'],
     [data-select='player-cursor'],
     [data-player='auto-options'],
     [data-player='auto-mods'],

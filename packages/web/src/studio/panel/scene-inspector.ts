@@ -73,12 +73,18 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
   const { state } = ctx;
   const kind = first.scene;
   const styles = currentStyles().stylesOf(kind);
-  const look = commonLook(
-    cards.map((card) => ({ type: card.scene, styleId: card.styleId, options: card.options })),
-    drawnValuesIn(styles),
-  );
+  const drawn = drawnValuesIn(styles);
+  const looks = cards.map((card) => ({
+    type: card.scene,
+    styleId: card.styleId,
+    options: card.options,
+  }));
+  const look = commonLook(looks, drawn);
   const single = cards.length === 1 ? first : null;
-  const options = single === null ? look.options : single.options;
+  // One card shows the values it is drawn with (a card stored before an option existed is drawn
+  // with that option's stored meaning, not its default); a style that is not installed keeps
+  // what the card stores.
+  const options = single === null ? look.options : (drawn(looks[0]!) ?? single.options);
   return styleSection({
     state,
     type: kind,

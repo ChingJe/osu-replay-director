@@ -287,6 +287,7 @@ function resultsStates(): CardState[] {
     at('32 mods, settled', MANY_MODS, {}, 'settle'),
     at('the best scores off, settled', ONLINE, { topPlays: false, ppSource: false }, 'settle'),
     at('a custom accent, settled', ONLINE, { accent: '#ffcc22' }, 'settle'),
+    at('the credit off, settled', ONLINE, { credit: false }, 'settle'),
   ];
 }
 
