@@ -38,13 +38,11 @@ export {
   styledClipsOf,
 } from './card-look.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
-export { DEFAULT_MIX_RULES, DEFAULT_TIMELINE_RULES } from './rules.ts';
+export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export {
   BACKGROUND_LIMITS,
-  CARD_RULE_LIMITS,
   CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
-  FAIL_CLIP_LIMITS,
   MAX_VIDEO_MS,
   MEASURED_MIXES_KEPT,
   MIN_CLIP_MS,
@@ -55,7 +53,6 @@ export {
   VOLUME_LIMITS,
 } from './limits.ts';
 export { CURVE_PRESETS } from './edit-timeline.ts';
-export { FAILURE_STYLES } from './play-facts.ts';
 export { playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { masterGain } from './audio-levels.ts';

@@ -73,7 +73,7 @@ export interface CardEdgeRules {
 }
 
 /** The mix of a new time line: every fader at 0 dB, the master normalised to YouTube's loudness. */
-export const DEFAULT_MIX_RULES: Readonly<TimelineMixRules> = Object.freeze({
+const DEFAULT_MIX_RULES: Readonly<TimelineMixRules> = Object.freeze({
   gameplay: Object.freeze({
     volumeDb: 0,
     stems: Object.freeze({ musicDb: 0, hitsoundsDb: 0, effectsDb: 0 }),
