@@ -8,30 +8,42 @@
 import { allow } from '../test-support/look-allowlist.ts';
 import type { Allowed } from '../test-support/look-allowlist.ts';
 
+/** The reason of 6 entries. */
+const FONT_BOX_TALLER =
+  "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.";
+
+/** The reason of 16 entries. */
+const SQUEEZED_TO_FIT =
+  'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
+
+/** The reason of 3 entries. */
+const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next count in the row.';
+
+/** The reason of 3 entries. */
+const FIGURE_SQUEEZED =
+  'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
+
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   ...allow('builtin:accuracy', ['hairline'], {
     rule: 'outside-pack',
     a: 'grade',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.",
+    reason: FONT_BOX_TALLER,
   }),
   ...allow('builtin:accuracy', ['hairline'], {
     rule: 'outside-pack',
     a: 'percent',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.",
+    reason: FONT_BOX_TALLER,
   }),
   ...allow('builtin:accuracy', ['hairline'], {
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.",
+    reason: FONT_BOX_TALLER,
   }),
   ...allow('builtin:beatmapCard', ['arc'], {
     rule: 'outside-backing',
@@ -46,48 +58,42 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'artist',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'hairline'], {
     rule: 'squashed',
     a: 'creator',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['block'], {
     rule: 'squashed',
     a: 'creator',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'version',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:bpm', ['hairline'], {
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.",
+    reason: FONT_BOX_TALLER,
   }),
   ...allow('builtin:hitError', ['arc', 'arcade', 'block'], {
     rule: 'same-row',
@@ -95,7 +101,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     b: 'miss-label',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:hitError', ['arc', 'arcade', 'block'], {
     rule: 'same-row',
@@ -103,7 +109,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     b: 'break-label',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:hitError', ['arc', 'arcade'], {
     rule: 'same-row',
@@ -111,7 +117,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     b: 'meh-label',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:keys', ['block'], {
     rule: 'outside-backing',
@@ -148,16 +154,14 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'count-1',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.',
+    reason: FIGURE_SQUEEZED,
   }),
   ...allow('builtin:keys', ['hairline'], {
     rule: 'squashed',
     a: 'count-2',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.',
+    reason: FIGURE_SQUEEZED,
   }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'outside-backing',
@@ -196,16 +200,14 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'name',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:leaderboard', ['hairline'], {
     rule: 'squashed',
     a: 'score',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.',
+    reason: FIGURE_SQUEEZED,
   }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'stacked',
@@ -246,24 +248,21 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'name',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'np-artist',
     measurers: ['real-font'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'np-version',
     measurers: ['real-font'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['hairline'], {
     rule: 'outside-backing',
@@ -286,48 +285,42 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'artist',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'lit-title',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'version',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:score', ['hairline'], {
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.",
+    reason: FONT_BOX_TALLER,
   }),
   ...allow('builtin:stars', ['hairline'], {
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.",
+    reason: FONT_BOX_TALLER,
   }),
   ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'outside-pack',
@@ -419,23 +412,20 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'name',
     measurers: ['real-font'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['arcade', 'block'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
 ];

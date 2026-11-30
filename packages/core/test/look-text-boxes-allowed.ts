@@ -11,6 +11,13 @@
 import { allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
+/** The reason of 24 entries. */
+const SQUEEZED_TO_FIT =
+  'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
+
+/** The reason of 5 entries. */
+const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next count in the row.';
+
 export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'clipped',
@@ -49,48 +56,42 @@ export const ALLOWED: readonly Allowed[] = [
     a: 'artist',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'artist',
     measurers: ['pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'creator',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'creator',
     measurers: ['pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'version',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:hitError', ['arc', 'arcade'], {
     rule: 'same-row',
@@ -98,7 +99,7 @@ export const ALLOWED: readonly Allowed[] = [
     b: 'miss-label',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:hitError', ['block'], {
     rule: 'same-row',
@@ -106,7 +107,7 @@ export const ALLOWED: readonly Allowed[] = [
     b: 'miss-label',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:hitError', ['arc', 'arcade', 'block'], {
     rule: 'same-row',
@@ -114,7 +115,7 @@ export const ALLOWED: readonly Allowed[] = [
     b: 'break-label',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:hitError', ['arcade'], {
     rule: 'same-row',
@@ -122,7 +123,7 @@ export const ALLOWED: readonly Allowed[] = [
     b: 'meh-label',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:hitError', ['arc', 'block'], {
     rule: 'same-row',
@@ -130,7 +131,7 @@ export const ALLOWED: readonly Allowed[] = [
     b: 'meh-label',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
-    reason: 'A four-digit count runs into the label of the next count in the row.',
+    reason: FOUR_DIGIT_COUNT,
   }),
   ...allow('builtin:keys', ['block'], {
     rule: 'outside-backing',
@@ -181,16 +182,14 @@ export const ALLOWED: readonly Allowed[] = [
     a: 'count-1',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:keys', ['hairline'], {
     rule: 'squashed',
     a: 'count-2',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:leaderboard', ['arc', 'block'], {
     rule: 'same-row',
@@ -213,8 +212,7 @@ export const ALLOWED: readonly Allowed[] = [
     a: 'score',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['block', 'hairline'], {
     rule: 'same-row',
@@ -237,40 +235,35 @@ export const ALLOWED: readonly Allowed[] = [
     a: 'name',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'block'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'np-artist',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'np-title',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'np-version',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerInfo', ['arc'], {
     rule: 'outside-pack',
@@ -284,8 +277,7 @@ export const ALLOWED: readonly Allowed[] = [
     a: 'global-rank-number',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:pp', ['block'], {
     rule: 'outside-backing',
@@ -383,40 +375,35 @@ export const ALLOWED: readonly Allowed[] = [
     a: 'artist',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'artist',
     measurers: ['pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'lit-title',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'version',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'stacked',
@@ -533,31 +520,27 @@ export const ALLOWED: readonly Allowed[] = [
     a: 'name',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['arcade', 'block'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['pessimistic'],
     tiers: ['ordinary'],
-    reason:
-      'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).',
+    reason: SQUEEZED_TO_FIT,
   }),
 ];

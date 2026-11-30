@@ -10,9 +10,12 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lookCases } from '../packages/core/test/look-cases.ts';
 import type { LookCase } from '../packages/core/test/look-cases.ts';
-import { staleEntries, unlisted } from '../test-support/look-allowlist.ts';
+import { checkTextBoxes } from '../test-support/frame-text-boxes.ts';
+import type { TextBox } from '../test-support/frame-text-boxes.ts';
+import { shapeProblems, staleEntries, unlisted } from '../test-support/look-allowlist.ts';
 import type { Checked } from '../test-support/look-allowlist.ts';
 import type { LookMoment } from '../packages/web/test/card-shot-harness/look-harness.ts';
+import { MEASURER } from '../packages/core/test/style-pack-run-fixtures.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
 import { REAL_FONT_ALLOWED } from './look-text-boxes-allowed.ts';
@@ -36,8 +39,20 @@ async function save(file: string, url: string): Promise<void> {
 }
 
 describe('the text boxes of the built-in styles in the real fonts', () => {
+  /** `base` with `.png`, or with a number before it when another frame has the name. */
+  const uniqueFile = (base: string): string => {
+    let file = `${base}.png`;
+    for (let again = 2; files.has(file); again += 1) file = `${base}-${again}.png`;
+    files.add(file);
+    return file;
+  };
+
   let harness: HarnessPage;
   const checked: Checked[] = [];
+  /** Each frame checked, with the case and the moment it is of. */
+  const frames: { found: LookCase; moment: string; texts: readonly TextBox[] }[] = [];
+  /** The files the frames are saved to, so that two states never share one. */
+  const files = new Set<string>();
   const cases = lookCases();
 
   beforeAll(async () => {
@@ -73,7 +88,13 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
         sheet = key;
       }
       const moments = await draw(found, key);
+      if (moments.map((moment) => moment.name).join() !== found.moments.join()) {
+        throw new Error(
+          `${found.pack} | ${found.where}: the page drew ${moments.map((m) => m.name)}`,
+        );
+      }
       for (const moment of moments) {
+        frames.push({ found, moment: moment.name, texts: moment.report.texts });
         checked.push({
           pack: found.pack,
           where: found.moments.length > 1 ? `${found.where}, ${moment.name}` : found.where,
@@ -86,7 +107,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
           const name =
             found.moments.length > 1 ? `${slug(found.where)}-${moment.name}` : slug(found.where);
           await save(
-            path.join(shotsDir, 'frames', found.look, packName(found.pack), `${name}.png`),
+            uniqueFile(path.join(shotsDir, 'frames', found.look, packName(found.pack), name)),
             moment.png,
           );
         }
@@ -114,7 +135,8 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
 
   it('are checked in every state of every card, set and thumbnail style', () => {
     expect(harness.errors).toEqual([]);
-    expect(checked.length).toBeGreaterThan(cases.length);
+    // Every moment of every case: a case that was not drawn at all would leave a frame out.
+    expect(checked.length).toBe(cases.reduce((total, found) => total + found.moments.length, 0));
     for (const tier of ['ordinary', 'extreme'] as const) {
       expect(
         checked.some((entry) => entry.tier === tier),
@@ -131,6 +153,23 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     }
   });
 
+  it('draw the texts the unit tests find in every frame', () => {
+    // A frame drawn empty, or with a text missing or added, shows here by the case and the moment.
+    const differing = frames.flatMap(({ found, moment, texts }) => {
+      const names = (list: readonly TextBox[]): string[] =>
+        list.map((box) => `${box.id ?? 'text'}:${box.text}`).sort();
+      const real = names(texts);
+      const unit = names(checkTextBoxes(found.frame(MEASURER, moment), found.box).texts);
+      if (real.join('\n') === unit.join('\n')) return [];
+      const unitOnly = unit.filter((name) => !real.includes(name));
+      const realOnly = real.filter((name) => !unit.includes(name));
+      return [
+        `${found.pack} | ${found.where} | ${moment}: ${real.length} texts, the unit frame has ${unit.length}; only in the real fonts [${realOnly}], only in the unit frame [${unitOnly}]`,
+      ];
+    });
+    expect(differing).toEqual([]);
+  });
+
   it('have no overlap, overflow or squeeze that is not on the list of known ones', () => {
     expect(unlisted(checked, REAL_FONT_ALLOWED)).toEqual([]);
   });
@@ -139,11 +178,8 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
     expect(staleEntries(checked, REAL_FONT_ALLOWED, process.platform)).toEqual([]);
   });
 
-  it('give every known one a reason, the real fonts and a tier', () => {
-    for (const entry of REAL_FONT_ALLOWED) {
-      expect(entry.reason.length).toBeGreaterThan(20);
-      expect(entry.measurers).toEqual(['real-font']);
-      expect(entry.tiers.length).toBeGreaterThan(0);
-    }
+  it('give every known one a reason, the real fonts, a tier and a platform that exists', () => {
+    expect(shapeProblems(REAL_FONT_ALLOWED, ['real-font'])).toEqual([]);
+    for (const entry of REAL_FONT_ALLOWED) expect(entry.measurers).toEqual(['real-font']);
   });
 });
