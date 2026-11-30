@@ -3297,7 +3297,7 @@ group#card 0,0 1920x1080
           text#lit-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #000000
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #ff4f1f
-          group#lit-line 116,32 180x17
+          group#lit-line 116,32 180x17 scale 0.92,0.92 origin 0,8.5
             group#lit-modbox-plain 0,0 38x17
               group#lit-mods-plain 0,0 0x20
                 text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
@@ -3516,7 +3516,7 @@ group#card 0,0 1920x1080
           text#lit-grade 0,29 0x0 "S" display 26 w400 italic left/middle #d5dbe6
           rect#lit-blank 40,11 64x36 fill #000000
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #ff4f1f
-          group#lit-line 116,32 180x17
+          group#lit-line 116,32 180x17 scale 0.92,0.92 origin 0,8.5
             group#lit-modbox-plain 0,0 38x17
               group#lit-mods-plain 0,0 0x20
                 text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e

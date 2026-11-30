@@ -12267,7 +12267,7 @@ group#card 0,0 1920x1080
           text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #111111
           rect#lit-blank 40,11 64x36 fill #111111
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #111111
-          group#lit-line 116,32 180x17
+          group#lit-line 116,32 180x17 scale 0.92,0.92 origin 0,8.5
             group#lit-modbox-lit 0,0 38x17
               group#lit-mods-lit 0,0 0x20
                 text#lit-mod-lit 0,0 0x0 "HD" body 17 w900 left/top #111111
@@ -13084,7 +13084,7 @@ group#card 0,0 1920x1080
           text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #111111
           rect#lit-blank 40,11 64x36 fill #111111
           text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #111111
-          group#lit-line 116,32 180x17
+          group#lit-line 116,32 180x17 scale 0.92,0.92 origin 0,8.5
             group#lit-modbox-lit 0,0 38x17
               group#lit-mods-lit 0,0 0x20
                 text#lit-mod-lit 0,0 0x0 "HD" body 17 w900 left/top #111111

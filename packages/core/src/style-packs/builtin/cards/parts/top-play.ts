@@ -19,7 +19,22 @@ export interface TopPlayRowSpec {
 
 const GRADE_WIDTH = 34;
 const THUMB = { width: 64, height: 36 } as const;
+/** What the pp reserves of a row's width: a three-digit pp (`857pp`) and the gap before it. */
 const PP_WIDTH = 86;
+/**
+ * What each character of the pp text beyond three adds to what it reserves: a digit is about 15
+ * units wide at the pp's size and a comma about 7, so a four-digit pp (`1,857pp`, two characters
+ * more) is about 24 units wider than a three-digit one in every look, and a five-digit one about
+ * 40.
+ */
+const PP_CHARACTER_WIDTH = 13;
+
+/**
+ * The width a row's pp reserves, as an expression: {@link PP_WIDTH} for a pp of up to three
+ * digits (and for a score with none), more for each character beyond them, so that the title
+ * and the line under it give way to a pp that is wider.
+ */
+const PP_ROOM = `(item.pp == null ? ${PP_WIDTH} : ${PP_WIDTH} + ${PP_CHARACTER_WIDTH} * max(0, length(thousands(item.pp)) - 3))`;
 
 /** The mods of a row, hugged so that the text after them follows their width. */
 function modBox(
@@ -138,7 +153,7 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   const { id, width, height } = spec;
   const thumbX = GRADE_WIDTH + 6;
   const textX = thumbX + THUMB.width + 12;
-  const textWidth = width - textX - PP_WIDTH;
+  const textWidth = `${num(width - textX)} - ${PP_ROOM}`;
   const thumbY = (height - THUMB.height) / 2;
   const small = cornerRadius(tokens, 5);
   // What the lit row's text is written in, and whether the row is a plate it is written on.
@@ -209,9 +224,12 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
         id: `${id}-line`,
         x: textX,
         y: 32,
-        width: textWidth,
         height: 20,
         hug: true,
+        // Mods and `ago · #rank` are a line of their own width: squeezed, not cut, when the pp
+        // leaves less room than they take.
+        fitWidth: textWidth,
+        origin: [0, '50%'],
         layout: { direction: 'row', gap: 6 },
         children: [
           ...(onPlate
