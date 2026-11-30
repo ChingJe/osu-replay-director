@@ -650,16 +650,16 @@ describe('the results card', () => {
     expect(corner.y + cut).toBe(clip.y + clip.node.height);
   });
 
-  it('prints no pp for a previous first place without one', () => {
-    const noPp = {
-      ...ONLINE,
-      online: {
-        ...ONLINE.online!,
-        previousFirst: { ...ONLINE.online!.previousFirst!, pp: null },
-      },
-    } as SceneData;
-    const line = byId(at(noPp, 2200), 'previous-line')!.node;
-    expect(line.type === 'text' && line.text).toBe('tidepool · 98.12%');
+  it('has no previous first place row, and the rank alone when it is first', () => {
+    const settled = ids(at(ONLINE, 2200));
+    expect(settled.has('rank')).toBe(true);
+    for (const id of ['previous', 'previous-title', 'previous-line']) {
+      expect(settled.has(id), id).toBe(false);
+    }
+    const unplaced = ids(
+      at({ ...ONLINE, online: { ...ONLINE.online!, leaderboardRank: null } } as SceneData, 2200),
+    );
+    expect(unplaced.has('rank')).toBe(false);
   });
 
   it('draws a failed play with where it stopped, FAILED and no pp, and Auto with its own line', () => {

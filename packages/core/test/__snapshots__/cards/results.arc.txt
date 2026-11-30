@@ -57,9 +57,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0 opacity 0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6 opacity 0
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
@@ -276,9 +273,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0 opacity 0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6 opacity 0
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
@@ -495,9 +489,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0 opacity 0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6 opacity 1
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
@@ -714,9 +705,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0 opacity 0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
@@ -933,9 +921,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0 opacity 0.98
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
@@ -1166,9 +1151,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
@@ -1399,9 +1381,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -1632,9 +1611,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -1865,9 +1841,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -2099,9 +2072,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0 opacity 0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     group#best-rows 0,0 0x0
@@ -2315,9 +2285,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     group#best-rows 0,0 0x0
@@ -2776,9 +2743,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -3000,9 +2964,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #1" body 20 w700 right/top #4aa3df
@@ -3233,9 +3194,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #100" body 20 w700 right/top #4aa3df opacity 0
@@ -3455,9 +3413,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #100" body 20 w700 right/top #4aa3df
@@ -3677,9 +3632,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -4170,9 +4122,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     group#best-rows 0,0 0x0
@@ -4329,7 +4278,7 @@ group#card 0,0 1920x1080
           text#counts-count 74,32 0x0 "0" numbers 36 w900 right/top #16181b
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #9aa0a6
 
-## nobody before in first place, settled (2200 ms)
+## no place on the leaderboard, settled (2200 ms)
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
@@ -4385,9 +4334,6 @@ group#card 0,0 1920x1080
           group#legend-reading 236.5,0 83.5x17
             rect#legend-reading-swatch 0,5 18x10 fill #ff6b6b
             text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #9aa0a6
-    group#rank-block 0,0 0x0
-      text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
-      text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -4618,9 +4564,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -4843,9 +4786,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -5076,9 +5016,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
@@ -5619,9 +5556,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
