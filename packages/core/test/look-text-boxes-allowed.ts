@@ -11,11 +11,11 @@
 import { allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
-/** The reason of 24 entries. */
+/** For a long text that is squeezed to fit its box. */
 const SQUEEZED_TO_FIT =
   'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
 
-/** The reason of 5 entries. */
+/** For counts of four digits, which do not fit their slots. */
 const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next count in the row.';
 
 export const ALLOWED: readonly Allowed[] = [
