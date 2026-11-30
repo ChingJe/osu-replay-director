@@ -102,6 +102,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       topPlays: input.topPlays,
       beatmap: input.onlineBeatmap,
       pp,
+      score: input.play.score,
       failed,
       mods,
       client,

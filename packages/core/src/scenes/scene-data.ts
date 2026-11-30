@@ -106,9 +106,15 @@ export interface SceneData {
   };
   /** null without the API. */
   online: {
-    /** Where the play would place on the beatmap's leaderboard (by pp); null when it would not. */
+    /**
+     * Where the play would place on the beatmap's leaderboard as the game lists it: by score,
+     * and only the first 50 places; null beyond them or when the place is not known.
+     */
     leaderboardRank: number | null;
-    /** The score that was first before this one, when this one would be first. */
+    /**
+     * Always null: the leaderboard is read now, not when the play was set, so who held the first
+     * place then cannot be told. Kept so that style packs that read it still load.
+     */
     previousFirst: OsuScore | null;
     /** The player's best scores, best first, and the index this play takes among them (null: none). */
     topPlays: OsuScore[];

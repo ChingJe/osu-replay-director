@@ -48,18 +48,16 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   ),
   'online.previousFirst.name': sceneField(
     'text',
-    'Name of the player whose score this play would take the first place from.',
+    'Not provided any more: the leaderboard is read now, not when the play was set, so no value.',
     { need: 'online' },
   ),
-  'online.previousFirst.pp': sceneField('number', 'The pp of that score; no value for none.', {
+  'online.previousFirst.pp': sceneField('number', 'Not provided any more; no value.', {
     unit: 'pp',
     need: 'online',
   }),
-  'online.previousFirst.accuracy.text': sceneField(
-    'text',
-    'The accuracy of that score as the client writes it (`98.76%`).',
-    { need: 'online' },
-  ),
+  'online.previousFirst.accuracy.text': sceneField('text', 'Not provided any more; no value.', {
+    need: 'online',
+  }),
   'play.grade.colour': sceneField(
     'colour',
     'The colour of the play’s grade (silver and gold SS and S differ).',
@@ -254,7 +252,8 @@ export const SCENE_FIELD_NOTES: Readonly<
   },
   'play.calculator': { description: 'Version of the pp calculator.' },
   'online.leaderboardRank': {
-    description: 'Where the play would place on the beatmap’s leaderboard.',
+    description:
+      'Where the play would place on the beatmap’s leaderboard as the game lists it: by score, places 1 to 50 only; no value beyond them or when not known.',
   },
   'online.totalPp': { description: 'The player’s total pp with this play.', unit: 'pp' },
 };
