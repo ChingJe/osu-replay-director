@@ -623,6 +623,30 @@ describe('a layout preset with tracks applied to a project', () => {
     expect(after.hud).toBe(after.play);
   });
 
+  it('fades the tracks it adds with the cards’ transitions, as the tracks the time line had', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    layoutPreset.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    layoutPreset.parts.timeline.transitions.intro.out = { kind: 'crossDissolve', durationMs: 640 };
+    // A project without the pp track: applying the layout preset puts it back, after the rules.
+    const target = project();
+    target.timeline = structuredClone(target.timeline);
+    target.timeline.video = target.timeline.video.filter((track) => track.id !== 'pp');
+    const next = projectFromParts(
+      layoutPreset.parts,
+      target,
+      DEFAULT_PREFS,
+      newState(target).editContext(),
+    );
+    const added = next.timeline!.video.find((track) => track.id === 'pp')!;
+    expect(added.transitions.map((t) => [t.at.edge, t.kind, t.durationMs])).toEqual([
+      ['start', 'crossDissolve', 640],
+      ['end', 'crossDissolve', 1000],
+    ]);
+    const kept = next.timeline!.video.find((track) => track.id === 'skin-combo')!;
+    expect(kept.transitions.map((t) => t.durationMs)).toEqual([640, 1000]);
+  });
+
   it('changes nothing, and says why in plain words, when the tracks do not fit', () => {
     const base = project();
     const tracks = savedTracks(base);

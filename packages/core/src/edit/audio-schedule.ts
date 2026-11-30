@@ -9,7 +9,7 @@ import { audible } from './audio-context.ts';
 import type { Context } from './audio-context.ts';
 import { collectFailJoins, addFail } from './audio-fail.ts';
 import { addMedia } from './audio-media.ts';
-import { addPlay, playNeighbours } from './audio-play.ts';
+import { addPlay, collectSongStarts, playNeighbours } from './audio-play.ts';
 import { cutSchedule } from './audio-range.ts';
 import { addSong } from './audio-song.ts';
 import { clipPlaces, timelineEnd } from './clips.ts';
@@ -116,7 +116,9 @@ export interface AudioSchedule {
  *   20 ms either side of the cut in equal power otherwise (a side with no sound left is silent
  *   there, with a 10 ms fade). One with no neighbour has 20 ms fades at its ends. The pictures
  *   play no part: what the video shows does not shape the sound.
- * - **Card music**: a song plays as its clip says.
+ * - **Card music**: a song plays as its clip says. A gameplay sound that ends where a song
+ *   (at the play's rate, with no fade in) carries on from where the sound stops ends without a
+ *   fade: the two are one sound, so there is no dip between them.
  * - **Failure**: a gameplay sound that ends where a mixed failure sound (of a known style) starts
  *   flows into it without a gap or a click. `freeze`: it ends without a fade and the failure's
  *   sound, with no fade in, goes on from it (then fades out over 500 ms); `classic`: it plays on
@@ -156,8 +158,10 @@ export function audioSchedule(
     soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),
     failJoins: [],
     playEnds: [],
+    songStarts: [],
   };
   collectFailJoins(ctx);
+  collectSongStarts(ctx);
   const out: AudioSchedule = {
     durationMs: total,
     gameplay: [],

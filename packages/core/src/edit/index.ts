@@ -27,6 +27,7 @@ export type { AppliedTracks } from './preset-tracks-apply.ts';
 export { timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
 export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
+export { withPlaySide } from './play-side.ts';
 export { applyLayoutPresetScenes } from './preset-scenes-apply.ts';
 export {
   cardClipsOf,

@@ -25,6 +25,7 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
+import { playSideSlots } from './play-side.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
 import { playfieldTimeAt } from './replay.ts';
 import type {
@@ -35,7 +36,7 @@ import type {
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
 } from './preset-tracks.ts';
-import { clipsOf } from './settle-transitions.ts';
+import { clipsOf, slotsOf } from './settle-transitions.ts';
 import { replaceableTrack, STRUCTURE_IDS, structureTracks } from './structure-tracks.ts';
 import type { StructureTracks } from './structure-tracks.ts';
 
@@ -94,6 +95,7 @@ export function layoutPresetTracksOf(
   const timingOf = (clip: VideoClip | AudioClip) =>
     anchorsOf(where, { start: clip.start, end: clipEnd(clip, rate) }, frameMs);
   const savedIds = new Set<string>();
+  const followers = playSideSlots(timeline);
 
   const trackOf = <T extends VideoTrack | AudioTrack>(track: T) => ({
     id: track.id,
@@ -157,15 +159,17 @@ export function layoutPresetTracksOf(
         },
       ];
     });
-    // The transitions between saved clips only.
+    // The transitions between saved clips only, and not the play's fades: the rules write those.
     const keptIds = new Set(clips.map((clip) => clip.id));
     const out: LayoutPresetVideoTrack = {
       ...trackOf(track),
       kind: 'video',
       disabled: track.disabled,
       clips,
-      transitions: track.transitions.filter((transition) =>
-        clipsOf(transition.at).every((id) => keptIds.has(id)),
+      transitions: track.transitions.filter(
+        (transition) =>
+          clipsOf(transition.at).every((id) => keptIds.has(id)) &&
+          !slotsOf(transition.at).every((slot) => followers.has(slot)),
       ),
     };
     video.push(out);

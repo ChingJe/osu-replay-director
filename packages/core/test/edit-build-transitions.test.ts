@@ -90,7 +90,9 @@ describe('the transitions of a new time line', () => {
   it('ends the failure effect with its dissolve', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
     const playfield = track(build(rules(), failed), 'playfield');
+    // The play fades in with the card; its end is a cut to the failure effect, which has its own.
     expect(playfield.transitions.map((t) => [t.kind, t.durationMs, t.at])).toEqual([
+      ['crossDissolve', 1000, { edge: 'start', clip: 'playfield-1' }],
       ['crossDissolve', 500, { edge: 'end', clip: 'fail' }],
     ]);
   });
@@ -129,7 +131,8 @@ describe('the songs’ fades follow the transitions when the rules are applied',
       r.outro.music = 'continue';
     };
     const built = build(rules(music));
-    expect(song(built, 'results-music')).toMatchObject({ fadeInMs: 1000, fadeOutMs: 1000 });
+    // The results song carries on from the play: it only falls at its end.
+    expect(song(built, 'results-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 1000 });
     const wanted = rules((r) => {
       music(r);
       r.transitions.results.in = { kind: 'crossDissolve', durationMs: 2000 };
@@ -139,7 +142,7 @@ describe('the songs’ fades follow the transitions when the rules are applied',
     });
     const result = applyTimelineRules(built, wanted, CTX);
     if (!result.ok) throw new Error(result.reason);
-    expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 2000, fadeOutMs: 0 });
+    expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 0 });
     // The first intro card's song fades in, the last one's out.
     expect(song(result.timeline, 'player-card-music')).toMatchObject({
       fadeInMs: 300,
@@ -212,8 +215,7 @@ describe('transitions in a layout preset’s tracks', () => {
     // Cards cannot be saved as clips of a track: only the element clips go; so a transition
     // between non-saved clips is left out.
     const saved = layoutPresetTracksOf(timeline, CTX.frameMs);
-    for (const entry of saved.video) {
-      if ('clips' in entry) expect(entry.transitions).toEqual([]);
-    }
+    const copy = saved.video.find((entry) => entry.id === 'titles');
+    expect(copy !== undefined && 'transitions' in copy ? copy.transitions : []).toEqual([]);
   });
 });

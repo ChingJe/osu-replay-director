@@ -22,6 +22,7 @@ import {
   ruleTransitionsOf,
   setRuleTransitions,
 } from './rule-transitions.ts';
+import { setPlaySide } from './play-side.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
 import { structureTracks } from './structure-tracks.ts';
 
@@ -192,14 +193,16 @@ export function applyTimelineRules(
     results: rules.transitions.results,
     failureOut: rules.failure.out,
   });
-  setCardSongFades(next, rules.transitions);
+  setCardSongFades(next, rules);
+  // The play's picture and sound follow the cards' transitions.
+  setPlaySide(next, rules.transitions);
   return { ok: true, timeline: next, label: 'Apply timeline rules', history: true };
 }
 
 /** Gives each card's song the fades its card's transitions ask for, as a new time line has them. */
 function setCardSongFades(
   timeline: EditTimeline,
-  transitions: Readonly<TimelineRules['transitions']>,
+  rules: Pick<TimelineRules, 'transitions' | 'outro'>,
 ): void {
   const ends = introEnds(timeline);
   const songs = new Map<string, SceneClip>();
@@ -216,7 +219,8 @@ function setCardSongFades(
         cardSongFades(
           card.scene,
           { first: ends?.first.clip.id === card.id, last: ends?.last.clip.id === card.id },
-          transitions,
+          rules.transitions,
+          rules.outro.music,
         ),
       );
       fitFades(clip, clipDuration(clip, timeline.clockRate));

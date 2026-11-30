@@ -520,7 +520,7 @@ describe('audioSchedule: what is mixed', () => {
 });
 
 describe('audioSchedule: a built time line', () => {
-  it('lets the songs follow the transitions of their cards: the first rises, the last falls, the results do both', () => {
+  it('lets the songs follow the transitions of their cards: the first rises, the last falls, the results fall', () => {
     const rules = structuredClone(DEFAULT_TIMELINE_RULES);
     rules.intro.music = 'preview';
     const built = buildEditTimeline({
@@ -548,13 +548,9 @@ describe('audioSchedule: a built time line', () => {
         { at: end, gain: 0 },
       ],
     ]);
-    // The results song rises over the results card's first second and falls over its last.
+    // The results song carries on from the play, so it only falls over the results card's last second.
     const resultsEnd = results!.at + results!.duration;
     expect(results!.level.curves).toEqual([
-      [
-        { at: results!.at, gain: 0 },
-        { at: results!.at + 1000, gain: 1 },
-      ],
       [
         { at: resultsEnd - 1000, gain: 1 },
         { at: resultsEnd, gain: 0 },

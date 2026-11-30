@@ -5,7 +5,7 @@
 
 import { failTailEdge, leadEdge, tailEdge } from './audio-edges.ts';
 import type { Edge, Neighbour } from './audio-edges.ts';
-import { clipLevel, stemsOf } from './audio-context.ts';
+import { audible, clipLevel, stemsOf } from './audio-context.ts';
 import type { Context, PlayAudio } from './audio-context.ts';
 import type { AudioSchedule } from './audio-schedule.ts';
 import { TIME_EPSILON } from './clips.ts';
@@ -64,6 +64,18 @@ export function playNeighbours(
   return result;
 }
 
+/** Finds the mixed songs that start at full level, for the gameplay sound that leads into one. */
+export function collectSongStarts(ctx: Context): void {
+  for (const track of ctx.timeline.audio) {
+    if (!audible(ctx, track)) continue;
+    for (const clip of track.clips) {
+      if (clip.disabled || clip.kind !== 'song' || clip.speed !== 'play' || clip.fadeInMs > 0)
+        continue;
+      ctx.songStarts.push({ at: clip.start, from: clip.inPoint });
+    }
+  }
+}
+
 export function addPlay(
   ctx: Context,
   out: AudioSchedule,
@@ -85,10 +97,17 @@ export function addPlay(
   const soundEnd = over ? clip.start + (replayEnd - clip.inPoint) / rate : end;
   // A failure's sound that starts here carries on from this one (see `failTailEdge`).
   const failing = ctx.failJoins.find((fail) => Math.abs(fail.start - end) <= TIME_EPSILON);
+  // A song that goes on from where this sound stops (the results card's music) carries it on.
+  const carried = ctx.songStarts.some(
+    (song) =>
+      Math.abs(song.at - end) <= TIME_EPSILON &&
+      Math.abs(song.from - clip.outPoint) <= TIME_EPSILON * rate,
+  );
+  const outOf = neighbours.outOf === 'none' && carried ? 'continuous' : neighbours.outOf;
   const tail: Edge = over
     ? tailEdge(soundEnd, soundEnd - clip.start, 'none', 0)
     : failing === undefined
-      ? tailEdge(end, length, neighbours.outOf, roomAfter)
+      ? tailEdge(end, length, outOf, roomAfter)
       : failTailEdge(end, failing.style, failing.edge);
   if (!(tail.at - lead.at > TIME_EPSILON)) return;
   const span = { start: clip.start, end, at: lead.at, last: tail.at };

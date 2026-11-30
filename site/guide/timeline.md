@@ -109,6 +109,18 @@ Click the transition's block to change its type, length and alignment in the ins
 it. A transition never changes the sound: fade a sound clip with its own fade handles, the square
 handles at the top corners of a clip.
 
+### The play fades with the cards
+
+A new project, and applying a [layout preset's](/guide/layout-presets) cards and transitions, put
+Cross Dissolve transitions on the play too: the playfield and the HUD clips that start with the play
+fade in after the card before it fades out, and the ones that end with the play fade out before the
+results card fades in. Each is as long as the card's own transition (a card's Dip to Black becomes a
+Cross Dissolve here: a dip would darken every track under it again and again). The play's sound fades
+in over the same time. A card with no transition, a card that is switched off, and the end of a play
+that failed get no fade. These are ordinary transitions: change or delete them like any other. Change
+the card's transition afterwards and the play's stay as they are until you apply a layout preset again,
+which puts them back. The results card's music, when it carries on from the play, does not fade in.
+
 ## Move around
 
 | Key                                | What it does                                                        |
