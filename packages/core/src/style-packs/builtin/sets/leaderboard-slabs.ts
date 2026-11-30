@@ -3,11 +3,13 @@ import { boardRoot, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
+  NAME_TEXT,
   TOTAL_SCORE,
   TOTAL_SCORE_FORMAT_VERSION,
   boardParams,
   boardRows,
   boardVars,
+  nameFit,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
@@ -100,14 +102,14 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
       },
       text({
         id: 'name',
-        text: '{ellipsis(item.name, 14)}',
+        text: NAME_TEXT,
         x: shape.nameX,
         y: upper,
         size: shape.nameSize,
         weight: 900,
         colour: ink,
-        // The name ends clear of the grade; a longer one is squeezed to fit.
-        maxWidth: `var(--contentWidth) - ${fromRight.grade + 20} - ${shape.nameX}`,
+        // The name ends clear of the grade; a longer one is shrunk to fit.
+        ...nameFit(`var(--contentWidth) - ${fromRight.grade + 20} - ${shape.nameX}`),
       }),
       small({
         id: 'score',
@@ -115,6 +117,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         x: shape.nameX,
         y: lower,
         colour: muted,
+        maxWidth: scoreRoom,
+        shrink: 'both',
       }),
       small({
         id: 'combo',

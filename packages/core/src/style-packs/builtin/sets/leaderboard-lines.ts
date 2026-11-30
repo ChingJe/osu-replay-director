@@ -3,11 +3,14 @@ import { boardRoot, rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
+  NAME_TEXT,
   TOTAL_SCORE,
   TOTAL_SCORE_FORMAT_VERSION,
   boardParams,
   boardRows,
   boardVars,
+  nameFit,
+  ppRoom,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
@@ -31,7 +34,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const detailsGap = 12;
   const texts = shape.detailsWidth - 2 * detailsGap;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
-    setLabel(tokens, { ...spec, colour: spec.colour ?? muted });
+    setLabel(tokens, { ...spec, colour: spec.colour ?? muted, shrink: 'both' });
   return {
     type: 'group',
     id: 'content',
@@ -67,12 +70,16 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
       }),
       setText(tokens, {
         id: 'name',
-        text: '{ellipsis(item.name, 14)}',
+        text: NAME_TEXT,
         x: shape.nameX,
         y: upper,
         size: shape.nameSize,
         weight: shape.nameWeight,
         colour: ink,
+        // The name ends before the pp, which is at most four digits wide.
+        ...nameFit(
+          `var(--contentWidth) - ${shape.fromRight.pp} - ${ppRoom(shape.ppSize, false)} - ${shape.nameX} - 8`,
+        ),
       }),
       {
         type: 'group',
