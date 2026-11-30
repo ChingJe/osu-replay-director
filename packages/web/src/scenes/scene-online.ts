@@ -3,15 +3,26 @@
  * the play would place on the beatmap's leaderboard, the player's best scores with the place
  * this play takes among them, and the player's total pp before and with it.
  *
- * The place on the leaderboard is by pp, as the leaderboard widget ranks by default. The website
- * keeps one score per player and beatmap, gives pp only on ranked and approved beatmaps, and
- * weights a player's best scores by 0.95^n (the best counting fully). A failed play gets no pp
+ * The place on the leaderboard is what the game's own leaderboard shows: by score (the website's
+ * order, the leaderboard widget's `score` order), and only for the first
+ * {@link GAME_LEADERBOARD_PLACES} places, which is as far as the game lists. The website keeps one
+ * score per player and beatmap, gives pp only on ranked and approved beatmaps, and weights a
+ * player's best scores by 0.95^n (the best counting fully). A failed play gets no pp
  * and changes nothing. What is not known (the best scores, the website's beatmap) is never taken
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
-import { TOP_PLAYS_SIZE } from '@ord/core';
-import type { OsuBeatmap, OsuScore, OsuUser, RulesClient, SceneData } from '@ord/core';
+import { TOP_PLAYS_SIZE, livePlace, livePlaceKnown, scoreValue } from '@ord/core';
+import type {
+  LeaderboardSource,
+  OsuBeatmap,
+  OsuScore,
+  OsuUser,
+  RulesClient,
+  SceneData,
+} from '@ord/core';
+/** How many places the game's leaderboard lists; a later place is not shown. */
+const GAME_LEADERBOARD_PLACES = 50;
 /** The weight of each further best score. */
 const WEIGHT = 0.95;
 /**
@@ -38,6 +49,11 @@ export interface SceneOnlineInput {
   beatmap: OsuBeatmap | null;
   /** The play's pp; null when not known. */
   pp: number | null;
+  /**
+   * The play's score at its end, in its client's own total (see the leaderboard widget's `score`
+   * order); null when not known, and then the place on the leaderboard is not either.
+   */
+  score: number | null;
   failed: boolean;
   /** The play's mods, as acronyms. */
   mods: readonly string[];
@@ -68,26 +84,38 @@ export function weightedPp(scores: readonly OsuScore[]): number {
   return total;
 }
 
-function placeOnLeaderboard(input: SceneOnlineInput): {
-  rank: number | null;
-  previousFirst: OsuScore | null;
-} {
-  const none = { rank: null, previousFirst: null };
-  // Without a player (Auto, or no layout preset) there is no one the website would list.
-  if (input.failed || input.pp === null || !input.leaderboard || input.player === null) return none;
+/**
+ * The place the play takes on the leaderboard by score, as the game lists it: 1 to
+ * {@link GAME_LEADERBOARD_PLACES}, else null. It is ranked as the leaderboard widget ranks in its
+ * `score` order (a stable play against stable's totals, a lazer play against the standardised
+ * ones), among the other players' scores: the player's own score on the website is the play's
+ * own earlier upload or a score it replaces, so it does not count. Not known (null): for a failed
+ * play or one without a score, without a player (Auto, or no layout preset) or a leaderboard,
+ * when the leaderboard has scores but none with a total for the play's client, and below a
+ * leaderboard that came back full (unseen scores may rank above).
+ */
+function placeOnLeaderboard(input: SceneOnlineInput): number | null {
+  if (input.failed || input.score === null || !input.leaderboard || input.player === null) {
+    return null;
+  }
   const userId = input.player.userId;
+  const stablePlay = input.client === 'stable';
   const others = input.leaderboard.filter((score) => score.user.userId !== userId);
-  const ranked = others.filter((score) => score.pp !== null);
-  if (others.length > 0 && ranked.length === 0) return none;
-  const pp = input.pp;
-  const rank = 1 + ranked.filter((score) => (score.pp ?? 0) >= pp).length;
-  // Below every score of a leaderboard that came back full (the player's own included), the play
-  // may be below scores the website did not list: its place is not known.
-  const board = input.leaderboard;
-  const amongAll = 1 + board.filter((score) => score.pp !== null && score.pp >= pp).length;
-  if (input.leaderboardLimits.length > 0 && amongAll > board.length) return none;
-  const best = [...ranked].sort((a, b) => (b.pp ?? 0) - (a.pp ?? 0))[0] ?? null;
-  return { rank, previousFirst: rank === 1 ? best : null };
+  if (
+    others.length > 0 &&
+    others.every((score) => scoreValue(score, 'score', stablePlay) === null)
+  ) {
+    return null;
+  }
+  const source: LeaderboardSource = {
+    scores: others,
+    limits: [...input.leaderboardLimits],
+    order: 'score',
+  };
+  const sources = { client: input.client };
+  if (!livePlaceKnown(source, sources, input.score)) return null;
+  const place = livePlace(source, sources, input.score) + 1;
+  return place <= GAME_LEADERBOARD_PLACES ? place : null;
 }
 
 /** Whether the website gives pp for plays of `beatmap`. */
@@ -128,8 +156,8 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
     (same < 0 || uploaded || (before[same]?.pp ?? 0) < input.pp);
   if (!counts || input.pp === null) {
     return {
-      leaderboardRank: place.rank,
-      previousFirst: place.previousFirst,
+      leaderboardRank: place,
+      previousFirst: null,
       topPlays: [...before],
       topPlayIndex: null,
       totalPpBefore,
@@ -153,8 +181,8 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
     totalPpAfter = totalPpBefore - weightedPp(before) + after;
   }
   return {
-    leaderboardRank: place.rank,
-    previousFirst: place.previousFirst,
+    leaderboardRank: place,
+    previousFirst: null,
     topPlays,
     topPlayIndex: fits ? index : null,
     totalPpBefore,

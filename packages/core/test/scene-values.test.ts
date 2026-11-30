@@ -383,11 +383,11 @@ describe('the lists of a card', () => {
     expect(at).toBe(mods.length);
   });
 
-  it('give the score this play would take the first place from', () => {
+  it('give no previous first place (no longer provided) and the place among the best scores', () => {
     const values = valuesOf();
-    expect(values.get('online.previousFirst.name')).toBe('tidepool');
-    expect(values.get('online.previousFirst.pp')).toBe(571.2);
-    expect(values.get('online.previousFirst.accuracy.text')).toBe('98.21%');
+    expect(values.get('online.previousFirst.name')).toBeNull();
+    expect(values.get('online.previousFirst.pp')).toBeNull();
+    expect(values.get('online.previousFirst.accuracy.text')).toBeNull();
     expect(values.get('online.topPlayIndex')).toBe(3);
   });
 

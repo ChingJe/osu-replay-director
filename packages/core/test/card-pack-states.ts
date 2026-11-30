@@ -212,8 +212,8 @@ const FAILED_OFFLINE: SceneData = {
 /** A play that takes no place among the best scores. */
 const NO_PLACE: SceneData = { ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } };
 
-/** A first place on the beatmap with no score before it. */
-const NO_PREVIOUS: SceneData = { ...ONLINE, online: { ...ONLINE.online!, previousFirst: null } };
+/** A play with no place among the first 50 of the beatmap's leaderboard. */
+const NO_RANK: SceneData = { ...ONLINE, online: { ...ONLINE.online!, leaderboardRank: null } };
 
 /** The website's data with a play whose pp was not calculated. */
 const ONLINE_NO_PP: SceneData = {
@@ -280,7 +280,7 @@ function resultsStates(): CardState[] {
     at('Auto with the website data, settled', AUTO_ONLINE, {}, 'settle'),
     at('failed without the osu! API, settled', FAILED_OFFLINE, {}, 'settle'),
     at('no place among the best, settled', NO_PLACE, {}, 'settle'),
-    at('nobody before in first place, settled', NO_PREVIOUS, {}, 'settle'),
+    at('no place on the leaderboard, settled', NO_RANK, {}, 'settle'),
     at('the website data without pp, settled', ONLINE_NO_PP, {}, 'settle'),
     at('a title with braces, settled', BRACES, {}, 'settle'),
     at('long names, settled', LONG_AND_WIDE, {}, 'settle'),

@@ -363,28 +363,6 @@ function leftWithScores(context: PartContext): StyleNode {
             colour: 'theme.text',
             font: 'numbers',
           }),
-          placed(
-            'previous',
-            { x: 0, y: 0 },
-            [
-              caption('previous-title', 'previous #1', 742),
-              cardText(context, {
-                id: 'previous-line',
-                text: "{online.previousFirst.name}{online.previousFirst.pp != null ? ' · ' + thousands(online.previousFirst.pp) + 'pp' : ''} · {online.previousFirst.accuracy.text}",
-                x: 80,
-                y: 768,
-                size: 24,
-                weight: 700,
-                colour: 'theme.muted',
-                fit: 340,
-              }),
-            ],
-            {
-              visible: tests.use(
-                'online.leaderboardRank == 1 and online.previousFirst.name != null',
-              ),
-            },
-          ),
         ],
         {
           visible: 'online.leaderboardRank != null',

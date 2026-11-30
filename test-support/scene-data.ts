@@ -28,11 +28,19 @@ const STATISTICS = {
 /** A website score of the sample player (or another one) on some beatmap. */
 export function sampleScore(
   pp: number,
-  options: { title?: string; userId?: number; username?: string; beatmapId?: number } = {},
+  options: {
+    title?: string;
+    userId?: number;
+    username?: string;
+    beatmapId?: number;
+    totalScore?: number;
+    legacyTotalScore?: number | null;
+    legacyScoreId?: number | null;
+  } = {},
 ): OsuScore {
   return {
     scoreId: 1000 + Math.round(pp),
-    legacyScoreId: null,
+    legacyScoreId: options.legacyScoreId ?? null,
     user: {
       userId: options.userId ?? 4242,
       username: options.username ?? 'Sample Player',
@@ -46,8 +54,8 @@ export function sampleScore(
     accuracy: 0.9821,
     rank: 'SH',
     pp,
-    totalScore: 900_000,
-    legacyTotalScore: null,
+    totalScore: options.totalScore ?? 900_000,
+    legacyTotalScore: options.legacyTotalScore ?? null,
     endedAt: SAMPLE_PLAYED_AT - 90 * 86_400_000,
     passed: true,
     hasReplay: true,
@@ -74,7 +82,6 @@ export function sampleSceneData(options: { online: boolean; failed: boolean }): 
   const data = copy(SAMPLE_SCENE_DATA) as SceneData;
   Object.assign(data.beatmap, BEATMAP_NAMES);
   if (data.beatmap.online) Object.assign(data.beatmap.online, BEATMAP_NAMES);
-  if (data.online?.previousFirst) data.online.previousFirst.user.username = 'tidepool';
   if (options.online) {
     // The tests' sample user has a picture address; the core's, which no picture is fetched for, has none.
     data.player.online = copy(SAMPLE_USER);
@@ -96,7 +103,7 @@ export function sampleSceneData(options: { online: boolean; failed: boolean }): 
       failed: { atMs: 89_880, fraction: 0.7 },
     };
     if (data.online) {
-      data.online = { ...data.online, leaderboardRank: null, previousFirst: null };
+      data.online = { ...data.online, leaderboardRank: null };
       data.online.topPlayIndex = null;
       data.online.totalPpAfter = null;
     }
