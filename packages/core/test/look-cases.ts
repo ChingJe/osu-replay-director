@@ -5,6 +5,7 @@
  * measuring) and the end-to-end checks (the renderer, real fonts) share: a case gives the frame
  * the frame tests resolve, and the request a renderer draws the same case from.
  */
+import { momentsOf } from '../../../test-support/look-request.ts';
 import type { LookRequest, Surface } from '../../../test-support/look-request.ts';
 import type { Tier } from '../../../test-support/look-allowlist.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
@@ -24,11 +25,6 @@ import { PACK_STATES, appliesTo, checkedPacks, frameIn, stateInputs } from './se
 import { optionsOf, thumbnailFrame, thumbnailInputs } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 
-/** The moments a card is looked at, the first being the one the unit tests look at. */
-const CARD_MOMENTS = ['settle', 'before-exit'] as const;
-/** The one moment of a HUD element or a thumbnail. */
-const STILL = ['still'] as const;
-
 /** HUD states that are a moment of an animation (rows pass each other, part of a row is out of view). */
 const MOVING = new Set(['follow-swap']);
 
@@ -44,7 +40,7 @@ export interface LookCase {
   /** The name of the state. */
   readonly where: string;
   readonly tier: Tier;
-  /** The moments of the case, by name; the first is the one the unit tests look at. */
+  /** The moments of the case, by name (those of its request); the first is the one the unit tests look at. */
   readonly moments: readonly string[];
   /** The frame of the case at `moment`, its texts measured by `measurer`. */
   frame(measurer: TextMeasurer, moment: string): FrameNode[];
@@ -60,6 +56,9 @@ const lookOf = (id: string): string => /\.(arc|block|hairline|arcade)$/.exec(id)
 /** Every case, in the order of cards, HUD packs and thumbnails. */
 export function lookCases(): LookCase[] {
   const cases: LookCase[] = [];
+  const add = (request: LookRequest, rest: Omit<LookCase, 'request' | 'moments'>): void => {
+    cases.push({ ...rest, request, moments: momentsOf(request) });
+  };
   for (const manifest of CARD_MANIFESTS) {
     const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
     const timing = sceneTimingOf(
@@ -68,22 +67,13 @@ export function lookCases(): LookCase[] {
     // A card is looked at settled and just before it leaves: what moves in and out is not meant to
     // be overlap-free.
     for (const state of statesOf(manifest).filter((entry) => entry.time === 'settle')) {
+      // The first moment is the one the unit tests look at.
       const times: Record<string, number> = {
         settle: timeOf(state, manifest),
         'before-exit': timing.natural - timing.out - 1,
       };
-      cases.push({
-        surface: 'card',
-        pack: manifest.id,
-        look: lookOf(manifest.id),
-        kind: manifest.type,
-        box: manifest.box,
-        where: state.name,
-        tier: tierOf(state),
-        moments: CARD_MOMENTS,
-        frame: (measurer, moment) =>
-          cardFrame(manifest, state.data, state.options, times[moment]!, theme, measurer),
-        request: {
+      add(
+        {
           surface: 'card',
           pack: manifest.id,
           theme,
@@ -92,7 +82,18 @@ export function lookCases(): LookCase[] {
           times,
           length: timing.natural,
         },
-      });
+        {
+          surface: 'card',
+          pack: manifest.id,
+          look: lookOf(manifest.id),
+          kind: manifest.type,
+          box: manifest.box,
+          where: state.name,
+          tier: tierOf(state),
+          frame: (measurer, moment) =>
+            cardFrame(manifest, state.data, state.options, times[moment]!, theme, measurer),
+        },
+      );
     }
   }
   for (const { manifest, theme } of checkedPacks()) {
@@ -100,17 +101,8 @@ export function lookCases(): LookCase[] {
       (entry) => !MOVING.has(entry.name) && appliesTo(manifest, entry),
     )) {
       const inputs = stateInputs(manifest, state);
-      cases.push({
-        surface: 'hud',
-        pack: manifest.id,
-        look: lookOf(manifest.id),
-        kind: manifest.type,
-        box: manifest.box,
-        where: state.name,
-        tier: tierOf(state),
-        moments: STILL,
-        frame: (measurer) => frameIn(manifest, { ...state, measurer }, theme),
-        request: {
+      add(
+        {
           surface: 'hud',
           pack: manifest.id,
           theme,
@@ -121,29 +113,41 @@ export function lookCases(): LookCase[] {
           tracks: inputs.tracks,
           places: inputs.places,
         },
-      });
+        {
+          surface: 'hud',
+          pack: manifest.id,
+          look: lookOf(manifest.id),
+          kind: manifest.type,
+          box: manifest.box,
+          where: state.name,
+          tier: tierOf(state),
+          frame: (measurer) => frameIn(manifest, { ...state, measurer }, theme),
+        },
+      );
     }
   }
   for (const set of [THUMBNAIL_ARC, THUMBNAIL_BLOCK, THUMBNAIL_HAIRLINE, THUMBNAIL_ARCADE]) {
     for (const state of thumbnailStates()) {
-      cases.push({
-        surface: 'thumbnail',
-        pack: set.id,
-        look: lookOf(set.id),
-        kind: set.type,
-        box: set.box,
-        where: state.name,
-        tier: tierOf(state),
-        moments: STILL,
-        frame: (measurer) => thumbnailFrame(set, {}, state.facts, state.images ?? {}, {}, measurer),
-        request: {
+      add(
+        {
           surface: 'thumbnail',
           pack: set.id,
           theme: CLASSIC_THEME,
           options: optionsOf(set.id),
           values: thumbnailInputs(state.facts, state.images ?? {}),
         },
-      });
+        {
+          surface: 'thumbnail',
+          pack: set.id,
+          look: lookOf(set.id),
+          kind: set.type,
+          box: set.box,
+          where: state.name,
+          tier: tierOf(state),
+          frame: (measurer) =>
+            thumbnailFrame(set, {}, state.facts, state.images ?? {}, {}, measurer),
+        },
+      );
     }
   }
   return cases;

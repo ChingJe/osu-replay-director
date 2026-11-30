@@ -19,6 +19,7 @@ import {
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import { checkTextBoxes } from '../../../../test-support/frame-text-boxes.ts';
 import type { TextReport } from '../../../../test-support/frame-text-boxes.ts';
+import { momentsOf } from '../../../../test-support/look-request.ts';
 import type { LookRequest } from '../../../../test-support/look-request.ts';
 import { loadHudFont } from '../../src/render/hud/font.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
@@ -155,11 +156,6 @@ function fillOf(
     },
     0,
   ];
-}
-
-/** The moments a request is drawn at, by name. */
-function momentsOf(request: LookRequest): string[] {
-  return request.surface === 'card' ? Object.keys(request.times) : ['still'];
 }
 
 let app: Application | null = null;
@@ -374,7 +370,7 @@ window.__lookChecks = {
               found.height,
             );
           keep(options.sheet, {
-            label: `${options.label ?? ''} | ${name === 'still' ? '' : name}`.replace(/ \| $/, ''),
+            label: `${options.label ?? ''}${request.surface === 'card' ? ` | ${name}` : ''}`,
             ground,
             piece,
             x: found.x,

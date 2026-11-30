@@ -53,3 +53,14 @@ export interface ThumbnailRequest extends Common {
 }
 
 export type LookRequest = CardRequest | HudRequest | ThumbnailRequest;
+
+/** The one moment of a HUD element or a thumbnail. */
+const STILL = 'still';
+
+/**
+ * The moments a request is drawn at, by name: a card's own (the keys of its `times`, the first
+ * being the one the unit tests look at), or the one moment of the other surfaces.
+ */
+export function momentsOf(request: LookRequest): string[] {
+  return request.surface === 'card' ? Object.keys(request.times) : [STILL];
+}
