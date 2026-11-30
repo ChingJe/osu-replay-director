@@ -148,6 +148,9 @@ Auto, a title bar with what is being played. The beatmap card shows the CS, AR, 
 white tick marks the value before the replay's mods), the difficulty over time and a row of facts.
 Whatever data is missing is left out and the card closes up around the rest. The results card has
 the same four looks (Arc, Block, Hairline and Arcade), and the project's theme sets its colours.
+Its **Credit** option draws a small "made with osu-replay-director" line in the bottom left corner;
+it is on for new cards, and a card saved before the option existed stays without the line. Switch it
+off in the card's options to leave the line out.
 
 A leaderboard's **Data** section sets how it ranks (PP or Score) and which scores it lists: all of
 them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick

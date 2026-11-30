@@ -10,6 +10,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue, OptionValues } from '../styles/option-schema.ts';
+import { resolveStoredOptions } from '../edit/stored-options.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 
@@ -48,7 +49,11 @@ export function resolveSceneChoice(
 ): { choice: SceneChoice; warning: StyleWarning | null; issues: OptionIssue[] } {
   const { style, warning } = resolveStyle(registry, kind, choice.styleId);
   // Every scene has a built-in style, so `style` is never null.
-  const resolved = resolveOptions(style!.options, warning === null ? choice.options : {});
+  // A style that fell back starts from its defaults: another style's values mean nothing to it.
+  const resolved =
+    warning === null
+      ? resolveStoredOptions(style!, choice.options)
+      : resolveOptions(style!.options, {});
   return {
     choice: { styleId: style!.id, options: resolved.values },
     warning,

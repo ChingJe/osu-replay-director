@@ -315,7 +315,7 @@ describe('the thumbnail workspace', () => {
       /^Hand Typed \| Synthetic Artist - Thumbnail Song \[Short\] \+\S+ [\d.]+% \d*pp FC$/,
     );
     expect((await preview('description')).split('\n').at(-1)).toBe(
-      'Rendered locally with osu-replay-director.',
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
     );
     await page.waitForSelector('[data-yt="brackets"]', { state: 'hidden' });
     await shot('thumbnail-youtube');
@@ -415,7 +415,9 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-yt-copy="description"]');
     await page.waitForSelector('.toast >> text=Description copied');
     expect(await clipboardText()).toBe(await preview('description'));
-    expect(await clipboardText()).toContain('Rendered locally with osu-replay-director.');
+    expect(await clipboardText()).toContain(
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
+    );
 
     // Characters typed one by one are one step of the history.
     await page.focus(TITLE);

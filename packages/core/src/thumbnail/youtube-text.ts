@@ -30,7 +30,7 @@ export const DEFAULT_YOUTUBE_TEMPLATES: Readonly<YoutubeTemplates> = Object.free
     'Mapped by {mapper}',
     'Skin: {skin}',
     '',
-    'Rendered locally with osu-replay-director.',
+    'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
   ].join('\n'),
 });
 
