@@ -150,12 +150,12 @@ export function livePlaceKnown(
 
 /**
  * The rows of the leaderboard with the live row placed: the board's scores (the first `size` the
- * website gave) in the order's value (best first; equal values keep the website's order), the
- * live row above every score lower than its own and below those equal or higher (a tie does not
+ * osu! API gave) in the order's value (best first; equal values keep the API's order), the live
+ * row above every score lower than its own and below those equal or higher (a tie does not
  * overtake). Ranks are 1-based over all rows, except that the live row has none where its place
- * is not known: below every row of a board that came back full (see `isKnown`). The live row has `grade` (the play's, as the widget frame has it); its
- * misses are not known here and read 0. Every row returned is new; the website rows' `mods`
- * arrays are shared between frames.
+ * is not known: below every row of a board that came back full (see `isKnown`). The live row has
+ * `grade` (the play's, as the widget frame has it); its misses are not known here and read 0.
+ * Every row returned is new; the website rows' `mods` arrays are shared between frames.
  */
 export function liveLeaderboard(
   source: LeaderboardSource,

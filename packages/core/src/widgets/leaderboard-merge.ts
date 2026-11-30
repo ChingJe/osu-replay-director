@@ -82,9 +82,10 @@ export function fullBoardLimits(boards: readonly (readonly OsuScore[])[]): OsuSc
  * is left out), a lazer play by the total score. The website cannot filter SD and PF away, so a
  * score with SD (or PF) is dropped here when `keep.sd` (or `keep.pf`) is off, before the best
  * score of each player is chosen: a player whose better score has SD falls back to their other
- * one. CL is never dropped. Each player keeps their best score (the one met first when equal),
- * then the first {@link LEADERBOARD_SIZE} are kept; equal values keep the order in which the
- * kept scores are met in `boards`.
+ * one. CL is never dropped. Each player keeps their best score by `order` (the one met first
+ * when equal); the kept scores are listed by score, as the website lists them, and the first
+ * {@link LEADERBOARD_SIZE} are kept; equal scores keep the order in which they are met in
+ * `boards`.
  */
 export function mergeLeaderboards(
   boards: readonly (readonly OsuScore[])[],
@@ -105,8 +106,17 @@ export function mergeLeaderboards(
     best.delete(score.user.userId);
     best.set(score.user.userId, { score, value });
   }
-  // `Map` keeps the order the kept scores were met in and `sort` is stable: ties stay in it.
-  const sorted = [...best.values()].sort((a, b) => b.value - a.value);
+  // The merged list stands in for the website's own: listed by score, as the website lists a
+  // leaderboard, so that a board of the first N scores (see `LeaderboardSource.size`) is the
+  // first N by score whatever it is ranked by. `Map` keeps the order the kept scores were met in
+  // and `sort` is stable: ties stay in it.
+  // Scores without a total (the board then ranks by pp) are listed as they are ranked.
+  const entries = [...best.values()];
+  const totals = entries.map((entry) => scoreValue(entry.score, 'score', stablePlay));
+  const listed = totals.every((total) => total !== null && Number.isFinite(total))
+    ? entries.map((entry, index) => ({ ...entry, listed: totals[index]! }))
+    : entries.map((entry) => ({ ...entry, listed: entry.value }));
+  const sorted = listed.sort((a, b) => b.listed - a.listed);
   const scores = sorted.slice(0, LEADERBOARD_SIZE).map((entry) => entry.score);
   const limits = fullBoardLimits(boards);
   if (sorted.length > LEADERBOARD_SIZE) limits.push(scores[scores.length - 1]!);
