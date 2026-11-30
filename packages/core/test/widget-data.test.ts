@@ -351,7 +351,10 @@ describe('widgetFrameAt: the live leaderboard', () => {
     const FULL = [SCORES[2]!];
     const frameAt = (limits: typeof SCORES, time: number, scores = SCORES, size?: 50 | 100) =>
       widgetFrameAt(
-        sources({ leaderboard: { scores, limits, order: 'pp', size }, player: PLAYER }),
+        sources({
+          leaderboard: { scores, limits, order: 'pp', ...(size === undefined ? {} : { size }) },
+          player: PLAYER,
+        }),
         LIVE,
         time,
       ).leaderboard!;
@@ -423,7 +426,10 @@ describe('widgetFrameAt: the live leaderboard', () => {
       );
       const rows = (size: 50 | 100 | undefined) =>
         widgetFrameAt(
-          sources({ leaderboard: { scores: many, order: 'pp', size }, player: PLAYER }),
+          sources({
+            leaderboard: { scores: many, order: 'pp', ...(size === undefined ? {} : { size }) },
+            player: PLAYER,
+          }),
           LIVE,
           2000,
         ).leaderboard!.rows;

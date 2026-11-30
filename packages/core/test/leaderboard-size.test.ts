@@ -25,10 +25,9 @@ describe('the leaderboard size option', () => {
   it.each(ids)('is 50 or 100, and 100 for a new %s', (styleId) => {
     const spec = BUILTIN_STYLES.get(styleId)!.options.find((entry) => entry.key === 'boardSize')!;
     expect(spec).toMatchObject({ kind: 'enum', label: 'Leaderboard size', default: '100' });
-    expect((spec as { choices: { value: string }[] }).choices.map((c) => c.value)).toEqual([
-      '50',
-      '100',
-    ]);
+    expect(
+      (spec as unknown as { choices: { value: string }[] }).choices.map((c) => c.value),
+    ).toEqual(['50', '100']);
   });
 
   it('is 100 for the leaderboard a new element has', () => {
@@ -96,7 +95,7 @@ describe('how many scores a stored leaderboard lists', () => {
 describe('changing the style of a leaderboard', () => {
   const optionsOf = (result: ReturnType<typeof ok>) =>
     (result.timeline.video.at(-1)!.clips[0] as { options: Record<string, unknown> }).options;
-  const base = (options: Record<string, unknown>) => {
+  const base = (options: Record<string, string | number>) => {
     const board = element('lb', 'leaderboard', 0, 5000, {
       styleId: 'builtin:leaderboard.classic',
       options,
