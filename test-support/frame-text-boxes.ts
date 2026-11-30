@@ -46,8 +46,12 @@ const WATCH_SHRINK = 0.7;
 const BACKING_SLACK = 2;
 /** How many steps along a text's width the backing is sampled at. */
 const SAMPLES = 24;
-/** The share of a text's box a rectangle must cover to count as what the text is drawn on. */
-const BACKING_MIN_COVER = 0.6;
+/**
+ * A rectangle thinner than this share of the text's height is a rule or a bar under it, not
+ * something it is drawn on. (How much of the text it covers does not matter: a text twice as wide
+ * as its plate is the case to find, not one that has no plate.)
+ */
+const BACKING_MIN_THICKNESS = 0.3;
 
 export type TextRule =
   'same-row' | 'stacked' | 'outside-pack' | 'clipped' | 'outside-backing' | 'squashed';
@@ -109,7 +113,13 @@ interface Walk {
 
 const ANCHOR_Y = { top: 0, middle: 0.5, baseline: 0, bottom: 1 } as const;
 
-/** The box a text's glyphs take, in the text node's own coordinates. */
+/**
+ * The box a text's glyphs take, in the text node's own coordinates. Not the layout box of
+ * `nodeBox` (`frame-fit.ts`): that one is the box a group hugs or centres, which for a text with a
+ * box of its own is the node's whole box. Here the question is where the glyphs are drawn inside
+ * it (`placeText` in the renderer holds them by the node's alignment), which is what can run into
+ * another text.
+ */
 function localBox(node: TextFrame): Edges {
   if (node.lines.length > 0) {
     return {
@@ -261,6 +271,12 @@ function sameDrawing(first: TextBox, second: TextBox): boolean {
   );
 }
 
+function holds(outer: Backing, inner: Backing): boolean {
+  return (
+    outer.x0 <= inner.x0 && outer.x1 >= inner.x1 && outer.y0 <= inner.y0 && outer.y1 >= inner.y1
+  );
+}
+
 /** The rectangles that make up the plate `first` is a part of: those of one paint that touch it, one way or another, and are drawn before the text. */
 function plateOf(first: Backing, backings: readonly Backing[], before: number): Backing[] {
   const parts = [first];
@@ -268,6 +284,8 @@ function plateOf(first: Backing, backings: readonly Backing[], before: number): 
     const part = parts[at]!;
     for (const other of backings) {
       if (parts.includes(other) || other.paint !== first.paint || other.order >= before) continue;
+      // A rectangle behind the plate that holds it whole is a panel, not part of the plate.
+      if (holds(other, first)) continue;
       const touches =
         other.x0 <= part.x1 + TOLERANCE &&
         other.x1 >= part.x0 - TOLERANCE &&
@@ -296,12 +314,14 @@ function reachOutside(box: TextBox, parts: readonly Backing[]): number {
   return worst;
 }
 
-/** The rectangle `box` is drawn on, if any: the smallest one before it that holds its centre. */
+/**
+ * The rectangle `box` is drawn on, if any: the smallest one drawn before it that holds its centre
+ * and is not a hairline, however much of the text it covers.
+ */
 function backingOf(
   box: TextBox & { readonly order: number },
   backings: readonly Backing[],
 ): Backing | null {
-  const width = box.x1 - box.x0;
   const height = box.y1 - box.y0;
   const centreX = (box.x0 + box.x1) / 2;
   const centreY = (box.y0 + box.y1) / 2;
@@ -310,9 +330,8 @@ function backingOf(
     if (backing.order >= box.order) continue;
     if (centreX < backing.x0 || centreX > backing.x1) continue;
     if (centreY < backing.y0 || centreY > backing.y1) continue;
-    const across = Math.min(box.x1, backing.x1) - Math.max(box.x0, backing.x0);
-    const down = Math.min(box.y1, backing.y1) - Math.max(box.y0, backing.y0);
-    if (across * down < width * height * BACKING_MIN_COVER) continue;
+    if (Math.min(backing.x1 - backing.x0, backing.y1 - backing.y0) < height * BACKING_MIN_THICKNESS)
+      continue;
     const area = (backing.x1 - backing.x0) * (backing.y1 - backing.y0);
     if (
       best === null ||

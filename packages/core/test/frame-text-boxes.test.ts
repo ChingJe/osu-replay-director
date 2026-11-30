@@ -195,6 +195,25 @@ describe('the rules', () => {
     expect(rules([{ ...plate, opacity: 0 }, text({ x: 30, y: 5 })])).toEqual([]);
   });
 
+  it('finds a text twice as wide as its plate, and one on a plate that a panel is behind', () => {
+    const plate = rect({ id: 'plate', x: 100, y: 5, width: 50, height: 30 });
+    // 100 wide on a plate of 50: the centre is on the plate, the glyphs are not.
+    expect(rules([plate, text({ x: 75, y: 10 })])).toEqual(['outside-backing']);
+    // A panel of another paint behind the plate does not take the text's part: the plate does.
+    const panel = rect({ x: 0, y: 0, width: 400, height: 100, fill: { ...WHITE, a: 0.5 } });
+    expect(rules([panel, plate, text({ x: 75, y: 10 })])).toEqual(['outside-backing']);
+    // The same, with a panel of the plate's own paint: it is the panel's, not the plate's, edge.
+    const samePaint = rect({ x: 0, y: 0, width: 400, height: 100 });
+    expect(rules([samePaint, plate, text({ x: 75, y: 10 })])).toEqual(['outside-backing']);
+    // A text that fits the plate is fine with or without the panel.
+    expect(rules([panel, plate, text({ x: 110, y: 10 }, 30)])).toEqual([]);
+  });
+
+  it('does not take a thin rule under a text for what it is drawn on', () => {
+    const rule = rect({ x: 0, y: 12, width: 60, height: 2 });
+    expect(rules([rule, text({ x: 0, y: 10 })])).toEqual([]);
+  });
+
   it('holds a text to its own plate', () => {
     const plate = { x: 0, y: 0, width: 90, height: 20, radius: 0, fill: GREY, stroke: null };
     expect(rules([text({ x: 0, y: 0, plate })])).toEqual(['outside-backing']);
