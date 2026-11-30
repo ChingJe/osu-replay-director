@@ -1,7 +1,7 @@
 {
   "name": "@ord/desktop",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "productName": "osu-replay-director",
   "type": "module",
   "main": "dist/main.mjs",
