@@ -46,6 +46,7 @@ describe('the default templates', () => {
       'Skin: Clean',
       '',
       'Rendered locally with osu-replay-director.',
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
     ]);
     expect(filled.title.unknownTokens).toEqual([]);
     expect(filled.description.unknownTokens).toEqual([]);
@@ -59,7 +60,7 @@ describe('the default templates', () => {
       DEFAULT_YOUTUBE_TEMPLATES,
     );
     expect(DEFAULT_YOUTUBE_TEMPLATES.description.split('\n').at(-1)).toBe(
-      'Rendered locally with osu-replay-director.',
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
     );
     expect(youtubeText(DEFAULT_YOUTUBE_TEMPLATES, {}).title.text).toBe(' |  -  [] + % pp ');
     // Nothing of the default needs the osu! API (the leaderboard place would print "#" alone).

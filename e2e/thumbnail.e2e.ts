@@ -315,7 +315,7 @@ describe('the thumbnail workspace', () => {
       /^Hand Typed \| Synthetic Artist - Thumbnail Song \[Short\] \+\S+ [\d.]+% \d*pp FC$/,
     );
     expect((await preview('description')).split('\n').at(-1)).toBe(
-      'Rendered locally with osu-replay-director.',
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
     );
     await page.waitForSelector('[data-yt="brackets"]', { state: 'hidden' });
     await shot('thumbnail-youtube');
