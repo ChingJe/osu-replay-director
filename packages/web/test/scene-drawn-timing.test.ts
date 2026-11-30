@@ -34,7 +34,7 @@ describe('drawnSceneTiming', () => {
       drawnSceneTiming({
         scene: 'results',
         styleId: 'builtin:results.arc',
-        options: { accent: 'accent', topPlays: true, ppSource: true },
+        options: { accent: 'accent', topPlays: true, ppSource: true, credit: true },
       }),
     );
   });

@@ -358,7 +358,7 @@ describe('the studio', () => {
     const results = cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
     expect({ styleId: results.styleId, options: results.options }).toEqual({
       styleId: 'builtin:results.block',
-      options: { accent: 'accent', topPlays: false, ppSource: true },
+      options: { accent: 'accent', topPlays: false, ppSource: true, credit: true },
     });
     expect(project.scenes.results[0]!.styleId).toBe('builtin:results.arc');
     await page.waitForSelector('[data-studio="status"] .studio-modified-badge');

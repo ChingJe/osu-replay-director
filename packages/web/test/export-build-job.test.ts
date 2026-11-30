@@ -200,7 +200,12 @@ describe('buildExportJob', () => {
     );
     const results = cards.find((card) => card.scene === 'results')!;
     expect(results.styleId).toBe('builtin:results.arc');
-    expect(results.options).toEqual({ accent: 'accent', topPlays: true, ppSource: true });
+    expect(results.options).toEqual({
+      accent: 'accent',
+      topPlays: true,
+      ppSource: true,
+      credit: true,
+    });
   });
 
   it('keeps the look each card of one scene has, and the packs and files they need', () => {

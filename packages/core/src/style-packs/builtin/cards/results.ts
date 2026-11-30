@@ -646,6 +646,13 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
         default: true,
         help: 'The version of the pp calculator, in the corner.',
       },
+      {
+        key: 'credit',
+        kind: 'boolean',
+        label: 'Credit',
+        default: true,
+        help: 'A small "made with osu-replay-director" line in the corner.',
+      },
     ],
     natural: 7000,
     centred: false,

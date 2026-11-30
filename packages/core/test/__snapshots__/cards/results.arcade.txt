@@ -815,6 +815,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf opacity 0
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0
 
 ## with the best scores, 400 (400 ms)
 group#card 0,0 1920x1080
@@ -1633,6 +1634,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf opacity 0
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0
 
 ## with the best scores, 800 (800 ms)
 group#card 0,0 1920x1080
@@ -2451,6 +2453,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf opacity 0
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0
 
 ## with the best scores, 1500 (1500 ms)
 group#card 0,0 1920x1080
@@ -3269,6 +3272,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf opacity 0
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0
 
 ## with the best scores, 1800 (1800 ms)
 group#card 0,0 1920x1080
@@ -4100,6 +4104,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf opacity 0.7
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0.7
 
 ## with the best scores, 1925 (1925 ms)
 group#card 0,0 1920x1080
@@ -4931,6 +4936,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf opacity 0.9
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0.9
 
 ## with the best scores, settle (2200 ms)
 group#card 0,0 1920x1080
@@ -5762,6 +5768,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## with the best scores, exit (6800 ms)
 group#card 0,0 1920x1080
@@ -6593,6 +6600,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## with the pictures, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -7425,6 +7433,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## failed, entering (900 ms)
 group#card 0,0 1920x1080
@@ -8240,6 +8249,7 @@ group#card 0,0 1920x1080
           polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0
 
 ## failed, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -9055,6 +9065,7 @@ group#card 0,0 1920x1080
           polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "14" numbers 36 w900 right/top #ffffff
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## Auto, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -9774,6 +9785,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## without the osu! API, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -10501,6 +10513,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## without the strain and the pp, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -10723,6 +10736,7 @@ group#card 0,0 1920x1080
           polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## first place of the best scores, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -11554,6 +11568,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## the hundredth place, inserting (1925 ms)
 group#card 0,0 1920x1080
@@ -12373,6 +12388,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf opacity 0.9
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf opacity 0.9
 
 ## the hundredth place, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -13192,6 +13208,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## failed with a place among the best, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -14021,6 +14038,7 @@ group#card 0,0 1920x1080
           polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "14" numbers 36 w900 right/top #ffffff
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## Auto with the website data, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -14740,6 +14758,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## failed without the osu! API, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -15271,6 +15290,7 @@ group#card 0,0 1920x1080
           polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "14" numbers 36 w900 right/top #ffffff
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## no place among the best, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -16088,6 +16108,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## nobody before in first place, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -16916,6 +16937,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## the website data without pp, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -17736,6 +17758,7 @@ group#card 0,0 1920x1080
           polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## a title with braces, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -18567,6 +18590,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## long names, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -19398,6 +19422,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## 32 mods, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -20179,6 +20204,7 @@ group#card 0,0 1920x1080
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## the best scores off, settled (2200 ms)
 group#card 0,0 1920x1080
@@ -20901,8 +20927,841 @@ group#card 0,0 1920x1080
           polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
           text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
           text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
 
 ## a custom accent, settled (2200 ms)
+group#card 0,0 1920x1080
+  group#head 0,0 0x0
+    group#head-title 80,50 0x0
+      text#title 0,0 0x0 "Velvet Horizon" display 46 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+      text#version 338.24,0 0x0 "[Crimson Insane]" display 46 w900 left/top #c6f432 shadow 3,3 blur 0 #000000
+    text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+  group#difficulty 0,0 0x0
+    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w900 right/top #ffd966
+    group#diff-cs 1190,54 0x0
+      text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#diff-cs-value 38.24,0 0x0 "4.0" body 26 w700 left/top #ffffff shadow 3,3 blur 0 #000000
+    rect#diff-cs-track 1190,92 146x10 fill #ff7d7d@0.22
+    rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
+    group#diff-ar 1356,54 0x0
+      text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#diff-ar-value 38.24,0 0x0 "10.33" body 26 w700 left/top #ffffff shadow 3,3 blur 0 #000000
+    rect#diff-ar-track 1356,92 146x10 fill #7ee07a@0.22
+    rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
+    group#diff-od 1522,54 0x0
+      text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#diff-od-value 38.24,0 0x0 "9.78" body 26 w700 left/top #ffffff shadow 3,3 blur 0 #000000
+    rect#diff-od-track 1522,92 146x10 fill #b98cff@0.22
+    rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
+    group#diff-hp 1688,54 0x0
+      text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#diff-hp-value 38.24,0 0x0 "6.0" body 26 w700 left/top #ffffff shadow 3,3 blur 0 #000000
+    rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
+    rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
+  group#player-row 0,200 0x0
+    group#player-picture 80,0 84x84
+      ellipse#result-avatar-shadow 0,0 92x92 fill #000000
+      ellipse#result-avatar-ring -4,-4 92x92 fill #c6f432
+      ellipse#result-avatar-base 6,6 72x72 fill #111111
+      image#result-avatar-picture 6,6 72x72 avatar:4242 cover
+    text#player-name 190,2 0x0 "nightwhisk" display 44 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+    text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+  group#left-scores 0,0 0x0
+    group#left-difficulty 0,0 0x0
+      text#difficulty-title 80,330 0x0 "Difficulty" body 20 w700 left/top #cfcfcf
+      group#difficulty-chart 80,372 0x0
+        group#skills-reveal 0,-20 320x190 clip
+          group#skills-series 0,20 320x150
+            group#skills-layer1 0,0 0x0
+              group#skills-layer1-column 0,0 0x0
+                rect#skills-layer1-shadow 3,94.8 2x58.2 fill #000000
+                rect#skills-layer1-bar 0,91.8 2x58.2 fill #ff3d3d
+              group#skills-layer1-column 5,0 0x0
+                rect#skills-layer1-shadow 3,92.24 2x60.76 fill #000000
+                rect#skills-layer1-bar 0,89.24 2x60.76 fill #ff3d3d
+              group#skills-layer1-column 10,0 0x0
+                rect#skills-layer1-shadow 3,43.08 2x109.92 fill #000000
+                rect#skills-layer1-bar 0,40.08 2x109.92 fill #ff3d3d
+              group#skills-layer1-column 15,0 0x0
+                rect#skills-layer1-shadow 3,40.36 2x112.64 fill #000000
+                rect#skills-layer1-bar 0,37.36 2x112.64 fill #ff3d3d
+              group#skills-layer1-column 20,0 0x0
+                rect#skills-layer1-shadow 3,48.72 2x104.28 fill #000000
+                rect#skills-layer1-bar 0,45.72 2x104.28 fill #ff3d3d
+              group#skills-layer1-column 25,0 0x0
+                rect#skills-layer1-shadow 3,57.31 2x95.69 fill #000000
+                rect#skills-layer1-bar 0,54.31 2x95.69 fill #ff3d3d
+              group#skills-layer1-column 30,0 0x0
+                rect#skills-layer1-shadow 3,59.07 2x93.93 fill #000000
+                rect#skills-layer1-bar 0,56.07 2x93.93 fill #ff3d3d
+              group#skills-layer1-column 35,0 0x0
+                rect#skills-layer1-shadow 3,58.31 2x94.69 fill #000000
+                rect#skills-layer1-bar 0,55.31 2x94.69 fill #ff3d3d
+              group#skills-layer1-column 40,0 0x0
+                rect#skills-layer1-shadow 3,64.14 2x88.86 fill #000000
+                rect#skills-layer1-bar 0,61.14 2x88.86 fill #ff3d3d
+              group#skills-layer1-column 45,0 0x0
+                rect#skills-layer1-shadow 3,68.18 2x84.82 fill #000000
+                rect#skills-layer1-bar 0,65.18 2x84.82 fill #ff3d3d
+              group#skills-layer1-column 50,0 0x0
+                rect#skills-layer1-shadow 3,76 2x77 fill #000000
+                rect#skills-layer1-bar 0,73 2x77 fill #ff3d3d
+              group#skills-layer1-column 55,0 0x0
+                rect#skills-layer1-shadow 3,82.24 2x70.76 fill #000000
+                rect#skills-layer1-bar 0,79.24 2x70.76 fill #ff3d3d
+              group#skills-layer1-column 60,0 0x0
+                rect#skills-layer1-shadow 3,89.8 2x63.2 fill #000000
+                rect#skills-layer1-bar 0,86.8 2x63.2 fill #ff3d3d
+              group#skills-layer1-column 65,0 0x0
+                rect#skills-layer1-shadow 3,97.9 2x55.1 fill #000000
+                rect#skills-layer1-bar 0,94.9 2x55.1 fill #ff3d3d
+              group#skills-layer1-column 70,0 0x0
+                rect#skills-layer1-shadow 3,97.73 2x55.27 fill #000000
+                rect#skills-layer1-bar 0,94.73 2x55.27 fill #ff3d3d
+              group#skills-layer1-column 75,0 0x0
+                rect#skills-layer1-shadow 3,83.93 2x69.07 fill #000000
+                rect#skills-layer1-bar 0,80.93 2x69.07 fill #ff3d3d
+              group#skills-layer1-column 80,0 0x0
+                rect#skills-layer1-shadow 3,80.91 2x72.09 fill #000000
+                rect#skills-layer1-bar 0,77.91 2x72.09 fill #ff3d3d
+              group#skills-layer1-column 85,0 0x0
+                rect#skills-layer1-shadow 3,72.58 2x80.42 fill #000000
+                rect#skills-layer1-bar 0,69.58 2x80.42 fill #ff3d3d
+              group#skills-layer1-column 90,0 0x0
+                rect#skills-layer1-shadow 3,72.81 2x80.19 fill #000000
+                rect#skills-layer1-bar 0,69.81 2x80.19 fill #ff3d3d
+              group#skills-layer1-column 95,0 0x0
+                rect#skills-layer1-shadow 3,47.62 2x105.38 fill #000000
+                rect#skills-layer1-bar 0,44.62 2x105.38 fill #ff3d3d
+              group#skills-layer1-column 100,0 0x0
+                rect#skills-layer1-shadow 3,46.65 2x106.35 fill #000000
+                rect#skills-layer1-bar 0,43.65 2x106.35 fill #ff3d3d
+              group#skills-layer1-column 105,0 0x0
+                rect#skills-layer1-shadow 3,49.09 2x103.91 fill #000000
+                rect#skills-layer1-bar 0,46.09 2x103.91 fill #ff3d3d
+              group#skills-layer1-column 110,0 0x0
+                rect#skills-layer1-shadow 3,46.08 2x106.92 fill #000000
+                rect#skills-layer1-bar 0,43.08 2x106.92 fill #ff3d3d
+              group#skills-layer1-column 115,0 0x0
+                rect#skills-layer1-shadow 3,32 2x121 fill #000000
+                rect#skills-layer1-bar 0,29 2x121 fill #ff3d3d
+              group#skills-layer1-column 120,0 0x0
+                rect#skills-layer1-shadow 3,18.31 2x134.69 fill #000000
+                rect#skills-layer1-bar 0,15.31 2x134.69 fill #ff3d3d
+              group#skills-layer1-column 125,0 0x0
+                rect#skills-layer1-shadow 3,6.71 2x146.29 fill #000000
+                rect#skills-layer1-bar 0,3.71 2x146.29 fill #ff3d3d
+              group#skills-layer1-column 130,0 0x0
+                rect#skills-layer1-shadow 3,2.4 2x150.6 fill #000000
+                rect#skills-layer1-bar 0,-0.6 2x150.6 fill #ff3d3d
+              group#skills-layer1-column 135,0 0x0
+                rect#skills-layer1-shadow 3,2.3 2x150.7 fill #000000
+                rect#skills-layer1-bar 0,-0.7 2x150.7 fill #ff3d3d
+              group#skills-layer1-column 140,0 0x0
+                rect#skills-layer1-shadow 3,8.83 2x144.17 fill #000000
+                rect#skills-layer1-bar 0,5.83 2x144.17 fill #ff3d3d
+              group#skills-layer1-column 145,0 0x0
+                rect#skills-layer1-shadow 3,39.65 2x113.35 fill #000000
+                rect#skills-layer1-bar 0,36.65 2x113.35 fill #ff3d3d
+              group#skills-layer1-column 150,0 0x0
+                rect#skills-layer1-shadow 3,43.17 2x109.83 fill #000000
+                rect#skills-layer1-bar 0,40.17 2x109.83 fill #ff3d3d
+              group#skills-layer1-column 155,0 0x0
+                rect#skills-layer1-shadow 3,52.65 2x100.35 fill #000000
+                rect#skills-layer1-bar 0,49.65 2x100.35 fill #ff3d3d
+              group#skills-layer1-column 160,0 0x0
+                rect#skills-layer1-shadow 3,43.24 2x109.76 fill #000000
+                rect#skills-layer1-bar 0,40.24 2x109.76 fill #ff3d3d
+              group#skills-layer1-column 165,0 0x0
+                rect#skills-layer1-shadow 3,45.56 2x107.44 fill #000000
+                rect#skills-layer1-bar 0,42.56 2x107.44 fill #ff3d3d
+              group#skills-layer1-column 170,0 0x0
+                rect#skills-layer1-shadow 3,45.44 2x107.56 fill #000000
+                rect#skills-layer1-bar 0,42.44 2x107.56 fill #ff3d3d
+              group#skills-layer1-column 175,0 0x0
+                rect#skills-layer1-shadow 3,51.33 2x101.67 fill #000000
+                rect#skills-layer1-bar 0,48.33 2x101.67 fill #ff3d3d
+              group#skills-layer1-column 180,0 0x0
+                rect#skills-layer1-shadow 3,63.38 2x89.62 fill #000000
+                rect#skills-layer1-bar 0,60.38 2x89.62 fill #ff3d3d
+              group#skills-layer1-column 185,0 0x0
+                rect#skills-layer1-shadow 3,69.65 2x83.35 fill #000000
+                rect#skills-layer1-bar 0,66.65 2x83.35 fill #ff3d3d
+              group#skills-layer1-column 190,0 0x0
+                rect#skills-layer1-shadow 3,77.13 2x75.87 fill #000000
+                rect#skills-layer1-bar 0,74.13 2x75.87 fill #ff3d3d
+              group#skills-layer1-column 195,0 0x0
+                rect#skills-layer1-shadow 3,57.89 2x95.11 fill #000000
+                rect#skills-layer1-bar 0,54.89 2x95.11 fill #ff3d3d
+              group#skills-layer1-column 200,0 0x0
+                rect#skills-layer1-shadow 3,36.19 2x116.81 fill #000000
+                rect#skills-layer1-bar 0,33.19 2x116.81 fill #ff3d3d
+              group#skills-layer1-column 205,0 0x0
+                rect#skills-layer1-shadow 3,26.06 2x126.94 fill #000000
+                rect#skills-layer1-bar 0,23.06 2x126.94 fill #ff3d3d
+              group#skills-layer1-column 210,0 0x0
+                rect#skills-layer1-shadow 3,12.75 2x140.25 fill #000000
+                rect#skills-layer1-bar 0,9.75 2x140.25 fill #ff3d3d
+              group#skills-layer1-column 215,0 0x0
+                rect#skills-layer1-shadow 3,21.35 2x131.65 fill #000000
+                rect#skills-layer1-bar 0,18.35 2x131.65 fill #ff3d3d
+              group#skills-layer1-column 220,0 0x0
+                rect#skills-layer1-shadow 3,21.69 2x131.31 fill #000000
+                rect#skills-layer1-bar 0,18.69 2x131.31 fill #ff3d3d
+              group#skills-layer1-column 225,0 0x0
+                rect#skills-layer1-shadow 3,23.39 2x129.61 fill #000000
+                rect#skills-layer1-bar 0,20.39 2x129.61 fill #ff3d3d
+              group#skills-layer1-column 230,0 0x0
+                rect#skills-layer1-shadow 3,27.68 2x125.32 fill #000000
+                rect#skills-layer1-bar 0,24.68 2x125.32 fill #ff3d3d
+              group#skills-layer1-column 235,0 0x0
+                rect#skills-layer1-shadow 3,35.09 2x117.91 fill #000000
+                rect#skills-layer1-bar 0,32.09 2x117.91 fill #ff3d3d
+              group#skills-layer1-column 240,0 0x0
+                rect#skills-layer1-shadow 3,31.46 2x121.54 fill #000000
+                rect#skills-layer1-bar 0,28.46 2x121.54 fill #ff3d3d
+              group#skills-layer1-column 245,0 0x0
+                rect#skills-layer1-shadow 3,28.55 2x124.45 fill #000000
+                rect#skills-layer1-bar 0,25.55 2x124.45 fill #ff3d3d
+              group#skills-layer1-column 250,0 0x0
+                rect#skills-layer1-shadow 3,25.7 2x127.3 fill #000000
+                rect#skills-layer1-bar 0,22.7 2x127.3 fill #ff3d3d
+              group#skills-layer1-column 255,0 0x0
+                rect#skills-layer1-shadow 3,30.21 2x122.79 fill #000000
+                rect#skills-layer1-bar 0,27.21 2x122.79 fill #ff3d3d
+              group#skills-layer1-column 260,0 0x0
+                rect#skills-layer1-shadow 3,47.06 2x105.94 fill #000000
+                rect#skills-layer1-bar 0,44.06 2x105.94 fill #ff3d3d
+              group#skills-layer1-column 265,0 0x0
+                rect#skills-layer1-shadow 3,49.58 2x103.42 fill #000000
+                rect#skills-layer1-bar 0,46.58 2x103.42 fill #ff3d3d
+              group#skills-layer1-column 270,0 0x0
+                rect#skills-layer1-shadow 3,49.8 2x103.2 fill #000000
+                rect#skills-layer1-bar 0,46.8 2x103.2 fill #ff3d3d
+              group#skills-layer1-column 275,0 0x0
+                rect#skills-layer1-shadow 3,61.08 2x91.92 fill #000000
+                rect#skills-layer1-bar 0,58.08 2x91.92 fill #ff3d3d
+              group#skills-layer1-column 280,0 0x0
+                rect#skills-layer1-shadow 3,63.83 2x89.17 fill #000000
+                rect#skills-layer1-bar 0,60.83 2x89.17 fill #ff3d3d
+              group#skills-layer1-column 285,0 0x0
+                rect#skills-layer1-shadow 3,63.01 2x89.99 fill #000000
+                rect#skills-layer1-bar 0,60.01 2x89.99 fill #ff3d3d
+              group#skills-layer1-column 290,0 0x0
+                rect#skills-layer1-shadow 3,55.18 2x97.82 fill #000000
+                rect#skills-layer1-bar 0,52.18 2x97.82 fill #ff3d3d
+              group#skills-layer1-column 295,0 0x0
+                rect#skills-layer1-shadow 3,51.49 2x101.51 fill #000000
+                rect#skills-layer1-bar 0,48.49 2x101.51 fill #ff3d3d
+              group#skills-layer1-column 300,0 0x0
+                rect#skills-layer1-shadow 3,45.04 2x107.96 fill #000000
+                rect#skills-layer1-bar 0,42.04 2x107.96 fill #ff3d3d
+              group#skills-layer1-column 305,0 0x0
+                rect#skills-layer1-shadow 3,46.66 2x106.34 fill #000000
+                rect#skills-layer1-bar 0,43.66 2x106.34 fill #ff3d3d
+              group#skills-layer1-column 310,0 0x0
+                rect#skills-layer1-shadow 3,69.05 2x83.95 fill #000000
+                rect#skills-layer1-bar 0,66.05 2x83.95 fill #ff3d3d
+              group#skills-layer1-column 315,0 0x0
+                rect#skills-layer1-shadow 3,110.74 2x42.26 fill #000000
+                rect#skills-layer1-bar 0,107.74 2x42.26 fill #ff3d3d
+            group#skills-layer2 0,0 0x0
+              group#skills-layer2-column 0,0 0x0
+                rect#skills-layer2-shadow 3,102.69 2x50.31 fill #000000
+                rect#skills-layer2-bar 0,99.69 2x50.31 fill #c6f432
+              group#skills-layer2-column 5,0 0x0
+                rect#skills-layer2-shadow 3,101.66 2x51.34 fill #000000
+                rect#skills-layer2-bar 0,98.66 2x51.34 fill #c6f432
+              group#skills-layer2-column 10,0 0x0
+                rect#skills-layer2-shadow 3,63.04 2x89.96 fill #000000
+                rect#skills-layer2-bar 0,60.04 2x89.96 fill #c6f432
+              group#skills-layer2-column 15,0 0x0
+                rect#skills-layer2-shadow 3,59.46 2x93.54 fill #000000
+                rect#skills-layer2-bar 0,56.46 2x93.54 fill #c6f432
+              group#skills-layer2-column 20,0 0x0
+                rect#skills-layer2-shadow 3,67.58 2x85.42 fill #000000
+                rect#skills-layer2-bar 0,64.58 2x85.42 fill #c6f432
+              group#skills-layer2-column 25,0 0x0
+                rect#skills-layer2-shadow 3,73.54 2x79.46 fill #000000
+                rect#skills-layer2-bar 0,70.54 2x79.46 fill #c6f432
+              group#skills-layer2-column 30,0 0x0
+                rect#skills-layer2-shadow 3,73.72 2x79.28 fill #000000
+                rect#skills-layer2-bar 0,70.72 2x79.28 fill #c6f432
+              group#skills-layer2-column 35,0 0x0
+                rect#skills-layer2-shadow 3,70.01 2x82.99 fill #000000
+                rect#skills-layer2-bar 0,67.01 2x82.99 fill #c6f432
+              group#skills-layer2-column 40,0 0x0
+                rect#skills-layer2-shadow 3,74.24 2x78.76 fill #000000
+                rect#skills-layer2-bar 0,71.24 2x78.76 fill #c6f432
+              group#skills-layer2-column 45,0 0x0
+                rect#skills-layer2-shadow 3,77.49 2x75.51 fill #000000
+                rect#skills-layer2-bar 0,74.49 2x75.51 fill #c6f432
+              group#skills-layer2-column 50,0 0x0
+                rect#skills-layer2-shadow 3,86.8 2x66.2 fill #000000
+                rect#skills-layer2-bar 0,83.8 2x66.2 fill #c6f432
+              group#skills-layer2-column 55,0 0x0
+                rect#skills-layer2-shadow 3,95.4 2x57.6 fill #000000
+                rect#skills-layer2-bar 0,92.4 2x57.6 fill #c6f432
+              group#skills-layer2-column 60,0 0x0
+                rect#skills-layer2-shadow 3,106.11 2x46.89 fill #000000
+                rect#skills-layer2-bar 0,103.11 2x46.89 fill #c6f432
+              group#skills-layer2-column 65,0 0x0
+                rect#skills-layer2-shadow 3,117.96 2x35.04 fill #000000
+                rect#skills-layer2-bar 0,114.96 2x35.04 fill #c6f432
+              group#skills-layer2-column 70,0 0x0
+                rect#skills-layer2-shadow 3,119.69 2x33.31 fill #000000
+                rect#skills-layer2-bar 0,116.69 2x33.31 fill #c6f432
+              group#skills-layer2-column 75,0 0x0
+                rect#skills-layer2-shadow 3,105.89 2x47.11 fill #000000
+                rect#skills-layer2-bar 0,102.89 2x47.11 fill #c6f432
+              group#skills-layer2-column 80,0 0x0
+                rect#skills-layer2-shadow 3,103 2x50 fill #000000
+                rect#skills-layer2-bar 0,100 2x50 fill #c6f432
+              group#skills-layer2-column 85,0 0x0
+                rect#skills-layer2-shadow 3,95.76 2x57.24 fill #000000
+                rect#skills-layer2-bar 0,92.76 2x57.24 fill #c6f432
+              group#skills-layer2-column 90,0 0x0
+                rect#skills-layer2-shadow 3,92.25 2x60.75 fill #000000
+                rect#skills-layer2-bar 0,89.25 2x60.75 fill #c6f432
+              group#skills-layer2-column 95,0 0x0
+                rect#skills-layer2-shadow 3,65.67 2x87.33 fill #000000
+                rect#skills-layer2-bar 0,62.67 2x87.33 fill #c6f432
+              group#skills-layer2-column 100,0 0x0
+                rect#skills-layer2-shadow 3,63.08 2x89.92 fill #000000
+                rect#skills-layer2-bar 0,60.08 2x89.92 fill #c6f432
+              group#skills-layer2-column 105,0 0x0
+                rect#skills-layer2-shadow 3,64.51 2x88.49 fill #000000
+                rect#skills-layer2-bar 0,61.51 2x88.49 fill #c6f432
+              group#skills-layer2-column 110,0 0x0
+                rect#skills-layer2-shadow 3,57.96 2x95.04 fill #000000
+                rect#skills-layer2-bar 0,54.96 2x95.04 fill #c6f432
+              group#skills-layer2-column 115,0 0x0
+                rect#skills-layer2-shadow 3,44.36 2x108.64 fill #000000
+                rect#skills-layer2-bar 0,41.36 2x108.64 fill #c6f432
+              group#skills-layer2-column 120,0 0x0
+                rect#skills-layer2-shadow 3,31.82 2x121.18 fill #000000
+                rect#skills-layer2-bar 0,28.82 2x121.18 fill #c6f432
+              group#skills-layer2-column 125,0 0x0
+                rect#skills-layer2-shadow 3,23.86 2x129.14 fill #000000
+                rect#skills-layer2-bar 0,20.86 2x129.14 fill #c6f432
+              group#skills-layer2-column 130,0 0x0
+                rect#skills-layer2-shadow 3,21.86 2x131.14 fill #000000
+                rect#skills-layer2-bar 0,18.86 2x131.14 fill #c6f432
+              group#skills-layer2-column 135,0 0x0
+                rect#skills-layer2-shadow 3,23.34 2x129.66 fill #000000
+                rect#skills-layer2-bar 0,20.34 2x129.66 fill #c6f432
+              group#skills-layer2-column 140,0 0x0
+                rect#skills-layer2-shadow 3,33.56 2x119.44 fill #000000
+                rect#skills-layer2-bar 0,30.56 2x119.44 fill #c6f432
+              group#skills-layer2-column 145,0 0x0
+                rect#skills-layer2-shadow 3,65.96 2x87.04 fill #000000
+                rect#skills-layer2-bar 0,62.96 2x87.04 fill #c6f432
+              group#skills-layer2-column 150,0 0x0
+                rect#skills-layer2-shadow 3,69.51 2x83.49 fill #000000
+                rect#skills-layer2-bar 0,66.51 2x83.49 fill #c6f432
+              group#skills-layer2-column 155,0 0x0
+                rect#skills-layer2-shadow 3,77.88 2x75.12 fill #000000
+                rect#skills-layer2-bar 0,74.88 2x75.12 fill #c6f432
+              group#skills-layer2-column 160,0 0x0
+                rect#skills-layer2-shadow 3,79.93 2x73.07 fill #000000
+                rect#skills-layer2-bar 0,76.93 2x73.07 fill #c6f432
+              group#skills-layer2-column 165,0 0x0
+                rect#skills-layer2-shadow 3,80.62 2x72.38 fill #000000
+                rect#skills-layer2-bar 0,77.62 2x72.38 fill #c6f432
+              group#skills-layer2-column 170,0 0x0
+                rect#skills-layer2-shadow 3,77.56 2x75.44 fill #000000
+                rect#skills-layer2-bar 0,74.56 2x75.44 fill #c6f432
+              group#skills-layer2-column 175,0 0x0
+                rect#skills-layer2-shadow 3,82 2x71 fill #000000
+                rect#skills-layer2-bar 0,79 2x71 fill #c6f432
+              group#skills-layer2-column 180,0 0x0
+                rect#skills-layer2-shadow 3,92.49 2x60.51 fill #000000
+                rect#skills-layer2-bar 0,89.49 2x60.51 fill #c6f432
+              group#skills-layer2-column 185,0 0x0
+                rect#skills-layer2-shadow 3,99.79 2x53.21 fill #000000
+                rect#skills-layer2-bar 0,96.79 2x53.21 fill #c6f432
+              group#skills-layer2-column 190,0 0x0
+                rect#skills-layer2-shadow 3,107.11 2x45.89 fill #000000
+                rect#skills-layer2-bar 0,104.11 2x45.89 fill #c6f432
+              group#skills-layer2-column 195,0 0x0
+                rect#skills-layer2-shadow 3,93.02 2x59.98 fill #000000
+                rect#skills-layer2-bar 0,90.02 2x59.98 fill #c6f432
+              group#skills-layer2-column 200,0 0x0
+                rect#skills-layer2-shadow 3,73.27 2x79.73 fill #000000
+                rect#skills-layer2-bar 0,70.27 2x79.73 fill #c6f432
+              group#skills-layer2-column 205,0 0x0
+                rect#skills-layer2-shadow 3,64.82 2x88.18 fill #000000
+                rect#skills-layer2-bar 0,61.82 2x88.18 fill #c6f432
+              group#skills-layer2-column 210,0 0x0
+                rect#skills-layer2-shadow 3,52.69 2x100.31 fill #000000
+                rect#skills-layer2-bar 0,49.69 2x100.31 fill #c6f432
+              group#skills-layer2-column 215,0 0x0
+                rect#skills-layer2-shadow 3,49.47 2x103.53 fill #000000
+                rect#skills-layer2-bar 0,46.47 2x103.53 fill #c6f432
+              group#skills-layer2-column 220,0 0x0
+                rect#skills-layer2-shadow 3,50.02 2x102.98 fill #000000
+                rect#skills-layer2-bar 0,47.02 2x102.98 fill #c6f432
+              group#skills-layer2-column 225,0 0x0
+                rect#skills-layer2-shadow 3,50.8 2x102.2 fill #000000
+                rect#skills-layer2-bar 0,47.8 2x102.2 fill #c6f432
+              group#skills-layer2-column 230,0 0x0
+                rect#skills-layer2-shadow 3,54.71 2x98.29 fill #000000
+                rect#skills-layer2-bar 0,51.71 2x98.29 fill #c6f432
+              group#skills-layer2-column 235,0 0x0
+                rect#skills-layer2-shadow 3,58.37 2x94.63 fill #000000
+                rect#skills-layer2-bar 0,55.37 2x94.63 fill #c6f432
+              group#skills-layer2-column 240,0 0x0
+                rect#skills-layer2-shadow 3,53.16 2x99.84 fill #000000
+                rect#skills-layer2-bar 0,50.16 2x99.84 fill #c6f432
+              group#skills-layer2-column 245,0 0x0
+                rect#skills-layer2-shadow 3,47.86 2x105.14 fill #000000
+                rect#skills-layer2-bar 0,44.86 2x105.14 fill #c6f432
+              group#skills-layer2-column 250,0 0x0
+                rect#skills-layer2-shadow 3,42.63 2x110.37 fill #000000
+                rect#skills-layer2-bar 0,39.63 2x110.37 fill #c6f432
+              group#skills-layer2-column 255,0 0x0
+                rect#skills-layer2-shadow 3,48.58 2x104.42 fill #000000
+                rect#skills-layer2-bar 0,45.58 2x104.42 fill #c6f432
+              group#skills-layer2-column 260,0 0x0
+                rect#skills-layer2-shadow 3,66.53 2x86.47 fill #000000
+                rect#skills-layer2-bar 0,63.53 2x86.47 fill #c6f432
+              group#skills-layer2-column 265,0 0x0
+                rect#skills-layer2-shadow 3,70.24 2x82.76 fill #000000
+                rect#skills-layer2-bar 0,67.24 2x82.76 fill #c6f432
+              group#skills-layer2-column 270,0 0x0
+                rect#skills-layer2-shadow 3,75.17 2x77.83 fill #000000
+                rect#skills-layer2-bar 0,72.17 2x77.83 fill #c6f432
+              group#skills-layer2-column 275,0 0x0
+                rect#skills-layer2-shadow 3,88.23 2x64.77 fill #000000
+                rect#skills-layer2-bar 0,85.23 2x64.77 fill #c6f432
+              group#skills-layer2-column 280,0 0x0
+                rect#skills-layer2-shadow 3,95 2x58 fill #000000
+                rect#skills-layer2-bar 0,92 2x58 fill #c6f432
+              group#skills-layer2-column 285,0 0x0
+                rect#skills-layer2-shadow 3,93.8 2x59.2 fill #000000
+                rect#skills-layer2-bar 0,90.8 2x59.2 fill #c6f432
+              group#skills-layer2-column 290,0 0x0
+                rect#skills-layer2-shadow 3,85.54 2x67.46 fill #000000
+                rect#skills-layer2-bar 0,82.54 2x67.46 fill #c6f432
+              group#skills-layer2-column 295,0 0x0
+                rect#skills-layer2-shadow 3,81 2x72 fill #000000
+                rect#skills-layer2-bar 0,78 2x72 fill #c6f432
+              group#skills-layer2-column 300,0 0x0
+                rect#skills-layer2-shadow 3,73.62 2x79.38 fill #000000
+                rect#skills-layer2-bar 0,70.62 2x79.38 fill #c6f432
+              group#skills-layer2-column 305,0 0x0
+                rect#skills-layer2-shadow 3,72.08 2x80.92 fill #000000
+                rect#skills-layer2-bar 0,69.08 2x80.92 fill #c6f432
+              group#skills-layer2-column 310,0 0x0
+                rect#skills-layer2-shadow 3,88.39 2x64.61 fill #000000
+                rect#skills-layer2-bar 0,85.39 2x64.61 fill #c6f432
+              group#skills-layer2-column 315,0 0x0
+                rect#skills-layer2-shadow 3,121.15 2x31.85 fill #000000
+                rect#skills-layer2-bar 0,118.15 2x31.85 fill #c6f432
+            group#skills-layer3 0,0 0x0
+              group#skills-layer3-column 0,0 0x0
+                rect#skills-layer3-shadow 3,125.1 2x27.9 fill #000000
+                rect#skills-layer3-bar 0,122.1 2x27.9 fill #ffffff
+              group#skills-layer3-column 5,0 0x0
+                rect#skills-layer3-shadow 3,122.34 2x30.66 fill #000000
+                rect#skills-layer3-bar 0,119.34 2x30.66 fill #ffffff
+              group#skills-layer3-column 10,0 0x0
+                rect#skills-layer3-shadow 3,98.86 2x54.14 fill #000000
+                rect#skills-layer3-bar 0,95.86 2x54.14 fill #ffffff
+              group#skills-layer3-column 15,0 0x0
+                rect#skills-layer3-shadow 3,95.75 2x57.25 fill #000000
+                rect#skills-layer3-bar 0,92.75 2x57.25 fill #ffffff
+              group#skills-layer3-column 20,0 0x0
+                rect#skills-layer3-shadow 3,101.54 2x51.46 fill #000000
+                rect#skills-layer3-bar 0,98.54 2x51.46 fill #ffffff
+              group#skills-layer3-column 25,0 0x0
+                rect#skills-layer3-shadow 3,102.92 2x50.08 fill #000000
+                rect#skills-layer3-bar 0,99.92 2x50.08 fill #ffffff
+              group#skills-layer3-column 30,0 0x0
+                rect#skills-layer3-shadow 3,101.85 2x51.15 fill #000000
+                rect#skills-layer3-bar 0,98.85 2x51.15 fill #ffffff
+              group#skills-layer3-column 35,0 0x0
+                rect#skills-layer3-shadow 3,96.19 2x56.81 fill #000000
+                rect#skills-layer3-bar 0,93.19 2x56.81 fill #ffffff
+              group#skills-layer3-column 40,0 0x0
+                rect#skills-layer3-shadow 3,95.31 2x57.69 fill #000000
+                rect#skills-layer3-bar 0,92.31 2x57.69 fill #ffffff
+              group#skills-layer3-column 45,0 0x0
+                rect#skills-layer3-shadow 3,96.01 2x56.99 fill #000000
+                rect#skills-layer3-bar 0,93.01 2x56.99 fill #ffffff
+              group#skills-layer3-column 50,0 0x0
+                rect#skills-layer3-shadow 3,105.04 2x47.96 fill #000000
+                rect#skills-layer3-bar 0,102.04 2x47.96 fill #ffffff
+              group#skills-layer3-column 55,0 0x0
+                rect#skills-layer3-shadow 3,110.79 2x42.21 fill #000000
+                rect#skills-layer3-bar 0,107.79 2x42.21 fill #ffffff
+              group#skills-layer3-column 60,0 0x0
+                rect#skills-layer3-shadow 3,122.73 2x30.27 fill #000000
+                rect#skills-layer3-bar 0,119.73 2x30.27 fill #ffffff
+              group#skills-layer3-column 65,0 0x0
+                rect#skills-layer3-shadow 3,132.21 2x20.79 fill #000000
+                rect#skills-layer3-bar 0,129.21 2x20.79 fill #ffffff
+              group#skills-layer3-column 70,0 0x0
+                rect#skills-layer3-shadow 3,136.69 2x16.31 fill #000000
+                rect#skills-layer3-bar 0,133.69 2x16.31 fill #ffffff
+              group#skills-layer3-column 75,0 0x0
+                rect#skills-layer3-shadow 3,124.17 2x28.83 fill #000000
+                rect#skills-layer3-bar 0,121.17 2x28.83 fill #ffffff
+              group#skills-layer3-column 80,0 0x0
+                rect#skills-layer3-shadow 3,119.39 2x33.61 fill #000000
+                rect#skills-layer3-bar 0,116.39 2x33.61 fill #ffffff
+              group#skills-layer3-column 85,0 0x0
+                rect#skills-layer3-shadow 3,117.35 2x35.65 fill #000000
+                rect#skills-layer3-bar 0,114.35 2x35.65 fill #ffffff
+              group#skills-layer3-column 90,0 0x0
+                rect#skills-layer3-shadow 3,113.42 2x39.58 fill #000000
+                rect#skills-layer3-bar 0,110.42 2x39.58 fill #ffffff
+              group#skills-layer3-column 95,0 0x0
+                rect#skills-layer3-shadow 3,113.64 2x39.36 fill #000000
+                rect#skills-layer3-bar 0,110.64 2x39.36 fill #ffffff
+              group#skills-layer3-column 100,0 0x0
+                rect#skills-layer3-shadow 3,113.48 2x39.52 fill #000000
+                rect#skills-layer3-bar 0,110.48 2x39.52 fill #ffffff
+              group#skills-layer3-column 105,0 0x0
+                rect#skills-layer3-shadow 3,118.08 2x34.92 fill #000000
+                rect#skills-layer3-bar 0,115.08 2x34.92 fill #ffffff
+              group#skills-layer3-column 110,0 0x0
+                rect#skills-layer3-shadow 3,112.75 2x40.25 fill #000000
+                rect#skills-layer3-bar 0,109.75 2x40.25 fill #ffffff
+              group#skills-layer3-column 115,0 0x0
+                rect#skills-layer3-shadow 3,103.94 2x49.06 fill #000000
+                rect#skills-layer3-bar 0,100.94 2x49.06 fill #ffffff
+              group#skills-layer3-column 120,0 0x0
+                rect#skills-layer3-shadow 3,92.73 2x60.27 fill #000000
+                rect#skills-layer3-bar 0,89.73 2x60.27 fill #ffffff
+              group#skills-layer3-column 125,0 0x0
+                rect#skills-layer3-shadow 3,84.46 2x68.54 fill #000000
+                rect#skills-layer3-bar 0,81.46 2x68.54 fill #ffffff
+              group#skills-layer3-column 130,0 0x0
+                rect#skills-layer3-shadow 3,87.01 2x65.99 fill #000000
+                rect#skills-layer3-bar 0,84.01 2x65.99 fill #ffffff
+              group#skills-layer3-column 135,0 0x0
+                rect#skills-layer3-shadow 3,90.11 2x62.89 fill #000000
+                rect#skills-layer3-bar 0,87.11 2x62.89 fill #ffffff
+              group#skills-layer3-column 140,0 0x0
+                rect#skills-layer3-shadow 3,91.92 2x61.08 fill #000000
+                rect#skills-layer3-bar 0,88.92 2x61.08 fill #ffffff
+              group#skills-layer3-column 145,0 0x0
+                rect#skills-layer3-shadow 3,106.79 2x46.21 fill #000000
+                rect#skills-layer3-bar 0,103.79 2x46.21 fill #ffffff
+              group#skills-layer3-column 150,0 0x0
+                rect#skills-layer3-shadow 3,113.24 2x39.76 fill #000000
+                rect#skills-layer3-bar 0,110.24 2x39.76 fill #ffffff
+              group#skills-layer3-column 155,0 0x0
+                rect#skills-layer3-shadow 3,117.16 2x35.84 fill #000000
+                rect#skills-layer3-bar 0,114.16 2x35.84 fill #ffffff
+              group#skills-layer3-column 160,0 0x0
+                rect#skills-layer3-shadow 3,118.59 2x34.41 fill #000000
+                rect#skills-layer3-bar 0,115.59 2x34.41 fill #ffffff
+              group#skills-layer3-column 165,0 0x0
+                rect#skills-layer3-shadow 3,116.3 2x36.7 fill #000000
+                rect#skills-layer3-bar 0,113.3 2x36.7 fill #ffffff
+              group#skills-layer3-column 170,0 0x0
+                rect#skills-layer3-shadow 3,113.24 2x39.76 fill #000000
+                rect#skills-layer3-bar 0,110.24 2x39.76 fill #ffffff
+              group#skills-layer3-column 175,0 0x0
+                rect#skills-layer3-shadow 3,112.37 2x40.63 fill #000000
+                rect#skills-layer3-bar 0,109.37 2x40.63 fill #ffffff
+              group#skills-layer3-column 180,0 0x0
+                rect#skills-layer3-shadow 3,121.54 2x31.46 fill #000000
+                rect#skills-layer3-bar 0,118.54 2x31.46 fill #ffffff
+              group#skills-layer3-column 185,0 0x0
+                rect#skills-layer3-shadow 3,127.04 2x25.96 fill #000000
+                rect#skills-layer3-bar 0,124.04 2x25.96 fill #ffffff
+              group#skills-layer3-column 190,0 0x0
+                rect#skills-layer3-shadow 3,133.27 2x19.73 fill #000000
+                rect#skills-layer3-bar 0,130.27 2x19.73 fill #ffffff
+              group#skills-layer3-column 195,0 0x0
+                rect#skills-layer3-shadow 3,113.99 2x39.01 fill #000000
+                rect#skills-layer3-bar 0,110.99 2x39.01 fill #ffffff
+              group#skills-layer3-column 200,0 0x0
+                rect#skills-layer3-shadow 3,93.57 2x59.43 fill #000000
+                rect#skills-layer3-bar 0,90.57 2x59.43 fill #ffffff
+              group#skills-layer3-column 205,0 0x0
+                rect#skills-layer3-shadow 3,80.91 2x72.09 fill #000000
+                rect#skills-layer3-bar 0,77.91 2x72.09 fill #ffffff
+              group#skills-layer3-column 210,0 0x0
+                rect#skills-layer3-shadow 3,70.7 2x82.3 fill #000000
+                rect#skills-layer3-bar 0,67.7 2x82.3 fill #ffffff
+              group#skills-layer3-column 215,0 0x0
+                rect#skills-layer3-shadow 3,64.93 2x88.07 fill #000000
+                rect#skills-layer3-bar 0,61.93 2x88.07 fill #ffffff
+              group#skills-layer3-column 220,0 0x0
+                rect#skills-layer3-shadow 3,64.05 2x88.95 fill #000000
+                rect#skills-layer3-bar 0,61.05 2x88.95 fill #ffffff
+              group#skills-layer3-column 225,0 0x0
+                rect#skills-layer3-shadow 3,66.82 2x86.18 fill #000000
+                rect#skills-layer3-bar 0,63.82 2x86.18 fill #ffffff
+              group#skills-layer3-column 230,0 0x0
+                rect#skills-layer3-shadow 3,71.07 2x81.93 fill #000000
+                rect#skills-layer3-bar 0,68.07 2x81.93 fill #ffffff
+              group#skills-layer3-column 235,0 0x0
+                rect#skills-layer3-shadow 3,74.85 2x78.15 fill #000000
+                rect#skills-layer3-bar 0,71.85 2x78.15 fill #ffffff
+              group#skills-layer3-column 240,0 0x0
+                rect#skills-layer3-shadow 3,71.66 2x81.34 fill #000000
+                rect#skills-layer3-bar 0,68.66 2x81.34 fill #ffffff
+              group#skills-layer3-column 245,0 0x0
+                rect#skills-layer3-shadow 3,69.88 2x83.12 fill #000000
+                rect#skills-layer3-bar 0,66.88 2x83.12 fill #ffffff
+              group#skills-layer3-column 250,0 0x0
+                rect#skills-layer3-shadow 3,65.51 2x87.49 fill #000000
+                rect#skills-layer3-bar 0,62.51 2x87.49 fill #ffffff
+              group#skills-layer3-column 255,0 0x0
+                rect#skills-layer3-shadow 3,75.25 2x77.75 fill #000000
+                rect#skills-layer3-bar 0,72.25 2x77.75 fill #ffffff
+              group#skills-layer3-column 260,0 0x0
+                rect#skills-layer3-shadow 3,96.73 2x56.27 fill #000000
+                rect#skills-layer3-bar 0,93.73 2x56.27 fill #ffffff
+              group#skills-layer3-column 265,0 0x0
+                rect#skills-layer3-shadow 3,102.47 2x50.53 fill #000000
+                rect#skills-layer3-bar 0,99.47 2x50.53 fill #ffffff
+              group#skills-layer3-column 270,0 0x0
+                rect#skills-layer3-shadow 3,112.99 2x40.01 fill #000000
+                rect#skills-layer3-bar 0,109.99 2x40.01 fill #ffffff
+              group#skills-layer3-column 275,0 0x0
+                rect#skills-layer3-shadow 3,126.37 2x26.63 fill #000000
+                rect#skills-layer3-bar 0,123.37 2x26.63 fill #ffffff
+              group#skills-layer3-column 280,0 0x0
+                rect#skills-layer3-shadow 3,135.96 2x17.04 fill #000000
+                rect#skills-layer3-bar 0,132.96 2x17.04 fill #ffffff
+              group#skills-layer3-column 285,0 0x0
+                rect#skills-layer3-shadow 3,133.9 2x19.1 fill #000000
+                rect#skills-layer3-bar 0,130.9 2x19.1 fill #ffffff
+              group#skills-layer3-column 290,0 0x0
+                rect#skills-layer3-shadow 3,125.66 2x27.34 fill #000000
+                rect#skills-layer3-bar 0,122.66 2x27.34 fill #ffffff
+              group#skills-layer3-column 295,0 0x0
+                rect#skills-layer3-shadow 3,120.58 2x32.42 fill #000000
+                rect#skills-layer3-bar 0,117.58 2x32.42 fill #ffffff
+              group#skills-layer3-column 300,0 0x0
+                rect#skills-layer3-shadow 3,113.35 2x39.65 fill #000000
+                rect#skills-layer3-bar 0,110.35 2x39.65 fill #ffffff
+              group#skills-layer3-column 305,0 0x0
+                rect#skills-layer3-shadow 3,113.19 2x39.81 fill #000000
+                rect#skills-layer3-bar 0,110.19 2x39.81 fill #ffffff
+              group#skills-layer3-column 310,0 0x0
+                rect#skills-layer3-shadow 3,119.48 2x33.52 fill #000000
+                rect#skills-layer3-bar 0,116.48 2x33.52 fill #ffffff
+              group#skills-layer3-column 315,0 0x0
+                rect#skills-layer3-shadow 3,143.19 2x9.81 fill #000000
+                rect#skills-layer3-bar 0,140.19 2x9.81 fill #ffffff
+        rect#skills-axis 0,150 320x1 fill #cfcfcf@0.24
+      group#difficulty-legend 80,536 0x0
+        group#legend 0,0 320x20
+          group#legend-aim 92.5,0 49.5x17
+            rect#legend-aim-swatch 0,5 18x10 fill #ffffff
+            text#legend-aim-name 24,0 0x0 "aim" body 17 w700 left/top #cfcfcf
+          group#legend-speed 156,0 66.5x17
+            rect#legend-speed-swatch 0,5 18x10 fill #c6f432
+            text#legend-speed-name 24,0 0x0 "speed" body 17 w700 left/top #cfcfcf
+          group#legend-reading 236.5,0 83.5x17
+            rect#legend-reading-swatch 0,5 18x10 fill #ff3d3d
+            text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #cfcfcf
+    group#rank-block 0,0 0x0
+      text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #cfcfcf
+      text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+      group#previous 0,0 0x0
+        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #cfcfcf
+        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+  group#best-scores 446,330 0x0
+    text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #cfcfcf
+    text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #c6f432
+    group#best-rows 0,0 0x0
+      group#best-rows-row 0,42 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #ffffff
+          group#row-line 116,32 146x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,100 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #ffffff
+          group#row-line 116,32 137.5x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,158 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #ffffff
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,274 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #ffffff
+          group#row-line 116,32 146x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,332 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #ffffff
+          group#row-line 116,32 116.5x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,390 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #ffffff
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,448 368x58
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #ffffff
+          group#row-line 116,32 137.5x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #ffffff
+      group#best-rows-row 0,506 368x58 opacity 0
+        group#row 0,0 368x58
+          polygon#row-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #111111
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #111111
+          text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #ffffff
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #cfcfcf
+          text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #ffffff
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          polygon#lit-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #c6f432
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #111111
+          rect#lit-blank 40,11 64x36 fill #111111
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #111111
+          group#lit-line 116,32 163x17
+            group#lit-modbox-lit 0,0 38x17
+              group#lit-mods-lit 0,0 0x20
+                text#lit-mod-lit 0,0 0x0 "HD" body 17 w900 left/top #111111
+                text#lit-mod-lit 21,0 0x0 "DT" body 17 w900 left/top #111111
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #111111@0.7
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #111111
+  group#grade-circle 846,296 608x608
+    ellipse#grade-shadow 6,6 608x608 fill #000000
+    ellipse#grade-ring 0,0 608x608 fill #c6f432
+    group#grade-inside 18,18 572x572 clip
+      rect#grade-base 0,0 572x572 fill #111111
+      rect#grade-cover 0,0 572x572 fill #080a10@0.5
+  text#grade-letter 1150,600 0x0 "S" display 388.96 w900 center/middle #d5dbe6 shadow 8,8 blur 0 #000000 rotate -6 origin 0,0
+  group#grade-mods 850,848 600x56
+    group#result-mods 0,0 600x56
+      group#result-mods-chip 229,0 68x56
+        rect#result-mods-strut 14,0 0x56 fill none
+        polygon#result-mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #ffd36e
+        polygon#result-mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #ffd36e
+        text#result-mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414
+      group#result-mods-chip 303,0 68x56
+        rect#result-mods-strut 14,0 0x56 fill none
+        polygon#result-mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #c79cff
+        polygon#result-mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #c79cff
+        text#result-mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
+  group#right 0,0 0x0
+    group#score-block 1490,312 0x0
+      group#score-tag -9,0 77.4x31
+        rect#score-tag-strut 9,0 0x31 fill none
+        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
+        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111
+      text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+    group#combo-row 1490,444 400x50
+      group#combo-line 0,0 0x0
+        text#combo 0,0 0x0 "1,201x" numbers 40 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+        text#combo-full 134.24,0 0x0 "/ 1,284x" numbers 40 w900 left/top #cfcfcf shadow 3,3 blur 0 #000000
+    group#pp-row 1490,512 0x0
+      group#pp-line 0,0 0x0
+        group#pp-label 0,0 158x63
+          rect#pp-label-strut 19,0 0x63 fill none
+          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
+          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0
+          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
+          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0
+          text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111
+        text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+    group#accuracy-row 1490,610 0x0
+      text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+    group#counts-at 1490,708 0x0
+      group#counts 0,0 400x84
+        group#counts-cell 0,0 94x84
+          polygon#counts-shadow 0,0 0x0 4 points 18,4..4,88 #7807c71233 closed fill #000000
+          polygon#counts-plate 0,0 0x0 4 points 14,0..0,84 #10159377d6 closed fill #111111
+          polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #62b8ff
+          text#counts-name 22,12 0x0 "300" body 17 w800 left/top #62b8ff
+          text#counts-count 76,32 0x0 "912" numbers 36 w900 right/top #ffffff
+        group#counts-cell 102,0 94x84
+          polygon#counts-shadow 0,0 0x0 4 points 18,4..4,88 #7807c71233 closed fill #000000
+          polygon#counts-plate 0,0 0x0 4 points 14,0..0,84 #10159377d6 closed fill #111111
+          polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #7fdc8a
+          text#counts-name 22,12 0x0 "100" body 17 w800 left/top #7fdc8a
+          text#counts-count 76,32 0x0 "18" numbers 36 w900 right/top #ffffff
+        group#counts-cell 204,0 94x84
+          polygon#counts-shadow 0,0 0x0 4 points 18,4..4,88 #7807c71233 closed fill #000000
+          polygon#counts-plate 0,0 0x0 4 points 14,0..0,84 #10159377d6 closed fill #111111
+          polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #e8c23a
+          text#counts-name 22,12 0x0 "50" body 17 w800 left/top #e8c23a
+          text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
+        group#counts-cell 306,0 94x84
+          polygon#counts-shadow 0,0 0x0 4 points 18,4..4,88 #7807c71233 closed fill #000000
+          polygon#counts-plate 0,0 0x0 4 points 14,0..0,84 #10159377d6 closed fill #111111
+          polygon#counts-top 0,0 0x0 4 points 16,0..14,8 #08f3bf20a2 closed fill #ff6b6b
+          text#counts-name 22,12 0x0 "Miss" body 17 w800 left/top #ff6b6b
+          text#counts-count 76,32 0x0 "0" numbers 36 w900 right/top #ffffff
+    text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #cfcfcf
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #cfcfcf
+
+## the credit off, settled (2200 ms)
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0

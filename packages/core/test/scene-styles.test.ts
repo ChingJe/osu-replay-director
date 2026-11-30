@@ -60,6 +60,7 @@ describe('scene styles', () => {
         'accent=accent',
         'topPlays=true',
         'ppSource=true',
+        'credit=true',
       ]);
     }
   });
@@ -143,7 +144,13 @@ describe('resolveSceneLooks', () => {
       },
       BUILTIN_STYLES,
     );
-    expect(scenes.results.options).toEqual({ accent: 'accent', topPlays: false, ppSource: true });
+    // The card stored without the credit has none, as it had when it was stored.
+    expect(scenes.results.options).toEqual({
+      accent: 'accent',
+      topPlays: false,
+      ppSource: true,
+      credit: false,
+    });
     expect(warnings).toEqual([]);
   });
 
