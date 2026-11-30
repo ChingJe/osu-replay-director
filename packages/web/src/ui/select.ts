@@ -16,6 +16,17 @@ export interface SelectOption<T extends string> {
   readonly label: string;
 }
 
+/** A checkbox under the options, after a separator (the skin menu's "Ignore beatmap skin"). */
+export interface SelectFooter {
+  readonly label: string;
+  readonly checked: boolean;
+  /** Hover text. */
+  readonly tip?: string;
+  /** Value for automated tests (`data-footer`). */
+  readonly name: string;
+  onToggle(checked: boolean): void;
+}
+
 export interface SelectConfig<T extends string> {
   /** Accessible name of the button. */
   readonly label: string;
@@ -37,6 +48,9 @@ export class Select<T extends string> {
   private readonly list: HTMLElement;
   private readonly items: HTMLButtonElement[] = [];
   private options: readonly SelectOption<T>[] = [];
+  private optionNodes: HTMLElement[] = [];
+  private footer: SelectFooter | null = null;
+  private footerItem: HTMLButtonElement | null = null;
   private current: T | null;
   private readonly onChange: (value: T) => void;
   /** Ends the listeners that close the open list; null while closed. */
@@ -98,28 +112,39 @@ export class Select<T extends string> {
     return this.list.classList.contains('is-open');
   }
 
+  /** Shows a checkbox at the bottom of the list, or none (`null`). */
+  setFooter(footer: SelectFooter | null): void {
+    this.footer = footer;
+    this.fill();
+  }
+
+  /** Every item the keys move over: the options, then the footer's checkbox. */
+  private get navItems(): HTMLButtonElement[] {
+    return this.footerItem === null ? this.items : [...this.items, this.footerItem];
+  }
+
   /** Replaces the options; the value stays when it is still one of them, else the first is taken. */
   setOptions(options: readonly SelectOption<T>[]): void {
     this.options = options;
     this.items.length = 0;
-    this.list.replaceChildren(
-      ...options.map((option) => {
-        const item = el(
-          'button',
-          {
-            class: 'menu__item',
-            attrs: { type: 'button', role: 'option', 'data-value': option.value, tabindex: '-1' },
-          },
-          [icon('check'), el('span', { class: 'menu__label', text: option.label })],
-        );
-        // A label too long for the list is cut short; the whole of it shows on hover.
-        item.dataset.tip = option.label;
-        item.querySelector('svg')?.classList.add('check');
-        item.addEventListener('click', () => this.pick(option.value));
-        this.items.push(item);
-        return item;
-      }),
-    );
+    const children = options.map((option) => {
+      const item = el(
+        'button',
+        {
+          class: 'menu__item',
+          attrs: { type: 'button', role: 'option', 'data-value': option.value, tabindex: '-1' },
+        },
+        [icon('check'), el('span', { class: 'menu__label', text: option.label })],
+      );
+      // A label too long for the list is cut short; the whole of it shows on hover.
+      item.dataset.tip = option.label;
+      item.querySelector('svg')?.classList.add('check');
+      item.addEventListener('click', () => this.pick(option.value));
+      this.items.push(item);
+      return item;
+    });
+    this.optionNodes = children;
+    this.fill();
     if (
       this.current !== null &&
       !options.some((option) => option.value === this.current) &&
@@ -128,6 +153,38 @@ export class Select<T extends string> {
       this.current = options[0].value;
     }
     this.render();
+  }
+
+  /** The list's children: the options, then a separator and the footer's checkbox when there is one. */
+  private fill(): void {
+    this.footerItem = null;
+    const footer = this.footer;
+    const extra: HTMLElement[] = [];
+    if (footer !== null) {
+      const item = el(
+        'button',
+        {
+          class: 'menu__item',
+          attrs: {
+            type: 'button',
+            role: 'menuitemcheckbox',
+            'aria-checked': String(footer.checked),
+            'data-footer': footer.name,
+            tabindex: '-1',
+          },
+        },
+        [icon('check'), el('span', { class: 'menu__label', text: footer.label })],
+      );
+      item.querySelector('svg')?.classList.add('check');
+      if (footer.tip !== undefined) item.dataset.tip = footer.tip;
+      item.addEventListener('click', () => {
+        this.close(true);
+        footer.onToggle(!footer.checked);
+      });
+      this.footerItem = item;
+      extra.push(el('div', { class: 'menu__sep' }), item);
+    }
+    this.list.replaceChildren(...this.optionNodes, ...extra);
   }
 
   /** Sets the value without calling `onChange`. */
@@ -192,7 +249,8 @@ export class Select<T extends string> {
   }
 
   private onListKey(event: KeyboardEvent): void {
-    const focused = this.items.indexOf(document.activeElement as HTMLButtonElement);
+    const nav = this.navItems;
+    const focused = nav.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -200,11 +258,11 @@ export class Select<T extends string> {
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      const next = Math.min(this.items.length - 1, Math.max(0, focused + step));
-      focusItem(this.list, this.items[next]);
+      const next = Math.min(nav.length - 1, Math.max(0, focused + step));
+      focusItem(this.list, nav[next]);
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      focusItem(this.list, this.items[event.key === 'Home' ? 0 : this.items.length - 1]);
+      focusItem(this.list, nav[event.key === 'Home' ? 0 : nav.length - 1]);
     } else if (event.key === 'Tab') {
       this.close(false);
     }

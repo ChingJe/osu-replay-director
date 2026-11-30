@@ -179,23 +179,13 @@ export function createSkinResolver(
   };
 }
 
-/**
- * Fetches the manifest of the selected skin and, when it is a different skin,
- * of the fallback skin, and returns the resolver over both, behind the skin
- * elements of `beatmap`'s folder when it is given.
- *
- * @param fallbackSkinId Id of the fallback skin; null when there is none.
- * @param beatmap The set being played; null when its skin is ignored.
- */
-export async function loadSkin(
+/** The manifest of the selected skin and, when it is a different skin, of the fallback skin. */
+export async function loadSkinManifests(
   skinId: string,
   fallbackSkinId: string | null,
-  beatmap: BeatmapSetManifest | null = null,
-): Promise<SkinResolver> {
+): Promise<[SkinManifest, SkinManifest | null]> {
   const manifest = (id: string) => call('library.skinManifest', { id });
-  if (fallbackSkinId === null || fallbackSkinId === skinId) {
-    return createSkinResolver(await manifest(skinId), null, beatmap);
-  }
+  if (fallbackSkinId === null || fallbackSkinId === skinId) return [await manifest(skinId), null];
   const [selected, fallback] = await Promise.all([manifest(skinId), manifest(fallbackSkinId)]);
-  return createSkinResolver(selected, fallback, beatmap);
+  return [selected, fallback];
 }

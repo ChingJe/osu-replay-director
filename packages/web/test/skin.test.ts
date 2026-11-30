@@ -3,7 +3,7 @@ import { defaultSkinIni, fileIndexKey, lookupFile, parseSkinIni } from '@ord/cor
 import type { BeatmapSetManifest, FileIndex, SkinManifest } from '@ord/core';
 import { beatmapSetFileUrl, beatmapSetFileUrlByName, skinFileUrl } from '../src/library/files.ts';
 import { fontGlyphImages } from '../src/render/skin-textures.ts';
-import { createSkinResolver, loadSkin } from '../src/skin/index.ts';
+import { createSkinResolver, loadSkinManifests } from '../src/skin/index.ts';
 
 /**
  * Builds a manifest the way the server does: NFC + lower-cased key -> actual
@@ -469,7 +469,13 @@ describe('createSkinResolver with the skin elements of a beatmap', () => {
   });
 });
 
-describe('loadSkin', () => {
+/** The resolver over the manifests `loadSkinManifests` fetches. */
+async function loadSkin(skinId: string, fallbackSkinId: string | null) {
+  const [selected, fallback] = await loadSkinManifests(skinId, fallbackSkinId);
+  return createSkinResolver(selected, fallback);
+}
+
+describe('loadSkinManifests', () => {
   const manifests: Record<string, SkinManifest> = {
     [DEFAULT_ID]: DEFAULT_SKIN,
     'imported:other': manifest('other', ['hitcircle@2x.png']),

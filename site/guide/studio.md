@@ -39,6 +39,8 @@ the first section of the inspector's **Project** panel is **Skin & gameplay**:
 - **Skip intro**, which starts the gameplay where the skip button would go.
 - **Ignore beatmap skin**, **Ignore beatmap colours** and **Ignore beatmap hitsounds**, which use the
   skin's images, the skin's colours and the skin's hit sounds instead of the beatmap's own.
+  When the beatmap has skin elements, the top bar's **Skin** menu has the same **Ignore beatmap skin**
+  checkbox, with a **Using beatmap skin** marker beside it while they are drawn.
 
 Hover a row for what it does. Each change is one step of the history (the cursor size when you let
 go of the slider). The **↺** button at the right of the heading sets the whole section back to the
