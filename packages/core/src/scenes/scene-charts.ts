@@ -6,6 +6,7 @@
  * arithmetic, which a card that must look the same either way depends on.
  */
 
+import { normalizeMods } from '../mods.ts';
 import type { OsuScore } from '../api-osu.ts';
 import type { SceneData } from './scene-data.ts';
 import { sceneText } from './scene-data.ts';
@@ -374,7 +375,9 @@ export interface TopPlayRow {
 
 /** The mods of a website score as the scenes write them (`NM` for none). */
 function scoreMods(data: SceneData, score: OsuScore): string[] {
-  const text = sceneText({ ...data, play: { ...data.play, mods: score.mods } }, 'play.mods');
+  // In the game's order whatever order the score was stored in (a saved job keeps the website's).
+  const mods = normalizeMods(score.mods);
+  const text = sceneText({ ...data, play: { ...data.play, mods } }, 'play.mods');
   return (text ?? 'NM').split(' ');
 }
 

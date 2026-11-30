@@ -5,7 +5,13 @@
  * leaves out get their documented defaults (0 counts, null dates).
  */
 
-import { MAX_BADGE_LIST, isReplayRank, isSettingValue, websitePictureKind } from '@ord/core';
+import {
+  MAX_BADGE_LIST,
+  isReplayRank,
+  isSettingValue,
+  normalizeMods,
+  websitePictureKind,
+} from '@ord/core';
 import type { WebsitePictureKind } from '@ord/core';
 import type {
   AppliedMod,
@@ -214,7 +220,21 @@ function mapMods(value: unknown, stable: boolean): AppliedMod[] {
   });
   // A replay of a stable score carries Classic, as osu!lazer's import of one does.
   if (stable && !mods.some((mod) => mod.acronym === 'CL')) mods.push({ acronym: 'CL' });
-  return mods;
+  // The website lists the mods in the order they were picked; the application writes them in
+  // stable's order (Hidden before Hard Rock), as it does for a replay's own mods.
+  return normalizeMods(mods);
+}
+
+/**
+ * `score` with its mods in the application's order: for a score read back from the cache, which
+ * an earlier version stored in the website's order. A score that is in order is returned as is.
+ */
+export function withOrderedMods(score: OsuScore): OsuScore {
+  const mods = normalizeMods(score.mods);
+  const same =
+    mods.length === score.mods.length &&
+    mods.every((mod, at) => mod.acronym === score.mods[at]!.acronym);
+  return same ? score : { ...score, mods };
 }
 
 function mapStatistics(value: unknown): ScoreStatistics {

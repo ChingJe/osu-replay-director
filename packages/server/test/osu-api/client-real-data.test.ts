@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { parseOsr } from '@ord/core';
+import { normalizeMods, parseOsr } from '@ord/core';
 import type { OsuBeatmap, OsuScore, OsuUser, ScoreLink } from '@ord/core';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import {
@@ -111,6 +111,19 @@ interface Manifest {
   requests: RecordedRequest[];
   calls: Call[];
   downloads: Download[];
+}
+
+/**
+ * The expected scores with their mods in the application's order: the recording lists them as
+ * the website gave them, which is the order they were picked in.
+ */
+function inGameOrder<T extends { modAcronyms: string[] }>(scores: T[]): T[] {
+  return scores.map((score) => ({
+    ...score,
+    modAcronyms: normalizeMods(score.modAcronyms.map((acronym) => ({ acronym }))).map(
+      (mod) => mod.acronym,
+    ),
+  }));
 }
 
 function scoreFields(score: OsuScore): ExpectedScore {
@@ -248,7 +261,7 @@ describeWithLocalData(
           case 'userBest': {
             const scores = await client.userBest(entry.args.userId, entry.args.limit);
             expect(scores, what).toHaveLength(entry.expected.count);
-            expect(scores.map(scoreFields), what).toEqual(entry.expected.scores);
+            expect(scores.map(scoreFields), what).toEqual(inGameOrder(entry.expected.scores));
             break;
           }
           case 'leaderboard': {
@@ -257,12 +270,12 @@ describeWithLocalData(
             expect(board.beatmapId, what).toBe(beatmapId);
             expect(board.mods, what).toEqual(mods);
             expect(board.scores, what).toHaveLength(entry.expected.count);
-            expect(board.scores.map(scoreFields), what).toEqual(entry.expected.scores);
+            expect(board.scores.map(scoreFields), what).toEqual(inGameOrder(entry.expected.scores));
             break;
           }
           case 'score': {
             const { score, beatmap } = await client.score(entry.args);
-            expect(scoreFields(score), what).toEqual(entry.expected.score);
+            expect(scoreFields(score), what).toEqual(inGameOrder([entry.expected.score])[0]);
             expect(sameFields(beatmap, entry.expected.beatmap), what).toEqual(
               entry.expected.beatmap,
             );

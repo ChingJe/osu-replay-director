@@ -218,6 +218,56 @@ describe('leaderboards', () => {
   });
 });
 
+describe('the order of the mods of a score', () => {
+  /** The leaderboard's JSON with the first score's mods in the order the website may give them. */
+  function board(): Record<string, unknown> {
+    const json = fixture('leaderboard') as { scores: { mods: unknown[] }[] };
+    json.scores[0]!.mods = [
+      { acronym: 'HR' },
+      { acronym: 'DT', settings: { speed_change: 1.3 } },
+      { acronym: 'HD' },
+    ];
+    return json;
+  }
+
+  it('writes them in the order of the game, with their settings', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /beatmaps/9000001/scores', { json: board() });
+    const { scores } = await client.leaderboard(9000001, [], 50);
+    expect(scores[0]!.mods).toEqual([
+      { acronym: 'HD' },
+      { acronym: 'HR' },
+      { acronym: 'DT', settings: { speed_change: 1.3 } },
+    ]);
+  });
+
+  it('keeps Classic of a stable score after the others', async () => {
+    const { client, website } = setupClient(root);
+    const json = board() as { scores: { legacy_score_id: number | null }[] };
+    json.scores[0]!.legacy_score_id = 4000000009;
+    website.on('GET /beatmaps/9000001/scores', { json });
+    const { scores } = await client.leaderboard(9000001, [], 50);
+    expect(scores[0]!.mods.map((mod) => mod.acronym)).toEqual(['HD', 'HR', 'DT', 'CL']);
+  });
+
+  it('writes the same way what an earlier version kept in the website order', async () => {
+    const { client, cache } = setupClient(root);
+    const acronyms = (score: OsuScore): string[] => score.mods.map((mod) => mod.acronym);
+    const unordered = { ...LAZER_SCORE, mods: [{ acronym: 'HR' }, { acronym: 'HD' }] };
+    await cache.set('leaderboard', '9000001::50', {
+      beatmapId: 9000001,
+      mods: [],
+      scores: [unordered],
+      fetchedAt: 0,
+    });
+    await cache.set('userBest', '6000001:100', [unordered]);
+    const kept = await client.cachedLeaderboard(9000001, [], 50);
+    expect(acronyms(kept!.scores[0]!)).toEqual(['HD', 'HR']);
+    expect(acronyms((await client.leaderboard(9000001, [], 50)).scores[0]!)).toEqual(['HD', 'HR']);
+    expect(acronyms((await client.userBest(6000001, 100))[0]!)).toEqual(['HD', 'HR']);
+  });
+});
+
 describe('players', () => {
   it('reads a layout preset by id', async () => {
     const { client, website, clock } = setupClient(root);

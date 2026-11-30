@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { sceneValues } from '@ord/core';
+import { normalizeMods, sceneValues } from '@ord/core';
 import type { Item, OsuScore, OsuUser, SceneData } from '@ord/core';
 import { beforeAll, expect, it } from 'vitest';
 import {
@@ -150,9 +150,10 @@ describeWithLocalData(
       const mods = list('online.topPlays.mods').map((mod) => mod.acronym);
       scores.forEach((row, at) => {
         // Classic only marks a stable score and is not written; no mods left is NM.
-        const raw = rawBest[at]!.mods.map((mod) => mod.acronym).filter(
-          (acronym) => acronym !== 'CL',
-        );
+        // They are written in the game's order, not in the order the website lists them.
+        const raw = normalizeMods(rawBest[at]!.mods)
+          .map((mod) => mod.acronym)
+          .filter((acronym) => acronym !== 'CL');
         const written = mods.slice(row.modStart as number, row.modEnd as number);
         expect(written).toEqual(raw.length === 0 ? ['NM'] : raw);
       });
