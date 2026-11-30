@@ -428,7 +428,7 @@ describe('resizing a transition by its edge', () => {
     );
     const timeline = await savedWhen(page, (line) =>
       trackOf(line, 'cards').transitions.some(
-        (t) => t.kind === 'crossDissolve' && t.durationMs !== 1000,
+        (t) => t.kind === 'crossDissolve' && t.at.edge === 'start' && t.durationMs === 2500,
       ),
     );
     const results = trackOf(timeline, 'cards').transitions.find(
