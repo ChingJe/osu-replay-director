@@ -154,9 +154,13 @@ Its **Credit** option draws a small "made with osu-replay-director" line in the 
 it is on for new cards, and a card saved before the option existed stays without the line. Switch it
 off in the card's options to leave the line out.
 
-A leaderboard's **Data** section sets how it ranks (PP or Score) and which scores it lists: all of
-them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick
-(Custom). A new leaderboard ranks by PP, which compares scores from stable and from lazer. The
+A leaderboard's **Data** section sets how it ranks (PP or Score), how many scores it lists
+(**Leaderboard size**: the first 50 or the first 100 scores the osu! API gave, 100 by default; the
+website and the game show 50) and which scores it lists: all of them (Global), the ones with the
+replay's mods (Same as replay) or the combinations you pick (Custom). The size, the order and the
+mods are shared: every leaderboard of the project follows the first one. The scores the API gave
+come best score first; the board keeps the first 50 or 100 of them and then sorts those by the
+order you chose. The player's place is its position among them. A new leaderboard ranks by PP, which compares scores from stable and from lazer. The
 website gives no PP on beatmaps that are not ranked or approved (loved and qualified ones): a
 leaderboard of such a beatmap is ranked by score whatever you choose, and so is one for a play
 whose own PP cannot be worked out (the PP calculation is unavailable or failed); the footer says
@@ -167,12 +171,13 @@ takes the place by PP.
 The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
 and the Arc, Block, Hairline and Arcade styles) can follow the player. With **List**
 set to **Follow player** (the default) the leaderboard shows a window of the whole list, up to 100
-scores, and the window scrolls as the player passes scores: the player's row stays at the position
+scores (the **Leaderboard size**), and the window scrolls as the player passes scores: the player's row stays at the position
 you choose (**Player position**: bottom, second from the bottom or middle) while there are scores
 above it, then walks up the window as it nears the top. **Scroll time** is how long a change of a
 few places takes to scroll (300 ms by default; a jump of many places takes up to three times as
-long). Below the lowest score the website lists the player has no rank (`—`), with three dots
-above the player's row. **Fixed top** keeps the first rows of the list, as earlier versions did. A
+long). A player below every score of a full board (one the API gave the whole 50 or 100 of, with
+more below) has no rank (`—`), with three dots above the player's row; a board with fewer scores
+than its size ranks the player after the last one, with no dots. **Fixed top** keeps the first rows of the list, as earlier versions did. A
 project, a layout preset or a queued export made with an earlier version opens with the
 leaderboard following the player, except for a queued export, which draws the first rows as it was
 queued.

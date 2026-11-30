@@ -354,6 +354,7 @@ describe('the leaderboard follows the time line', () => {
   };
   const dt = (extra: Record<string, boolean> = {}): LeaderboardQuery => ({
     order: 'score',
+    size: 100,
     mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT', ...extra }),
   });
   const names = (fed: WidgetFeed): string[] | undefined =>
@@ -426,7 +427,7 @@ describe('the leaderboard follows the time line', () => {
     await fed.current();
     website.hold();
     // Back to the global board: the rival's picture is downloaded again, the player's stays.
-    await fed.reloadLeaderboard({ order: 'score', mods: modsFilterFromOptions({}) });
+    await fed.reloadLeaderboard({ order: 'score', size: 100, mods: modsFilterFromOptions({}) });
     expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual([4242]);
     website.release();
     await fed.current();
@@ -444,7 +445,7 @@ describe('the leaderboard follows the time line', () => {
     const releaseOlder = website.hold();
     await fed.reloadLeaderboard(dt());
     const releaseNewer = website.hold();
-    await fed.reloadLeaderboard({ order: 'score', mods: modsFilterFromOptions({}) });
+    await fed.reloadLeaderboard({ order: 'score', size: 100, mods: modsFilterFromOptions({}) });
     const answeredBefore = website.pictureAnswers();
     releaseNewer();
     await until(() => website.pictureAnswers() === answeredBefore + 1, {
@@ -508,7 +509,11 @@ describe('the leaderboard follows the time line', () => {
       return invoke(channel, request);
     };
     const slow = fed.reloadLeaderboard(dt());
-    const quick = fed.reloadLeaderboard({ order: 'pp', mods: modsFilterFromOptions({}) });
+    const quick = fed.reloadLeaderboard({
+      order: 'pp',
+      size: 100,
+      mods: modsFilterFromOptions({}),
+    });
     await quick;
     releaseOld();
     await slow;
@@ -562,7 +567,7 @@ describe('the leaderboard follows the time line', () => {
     await fed.reloadLeaderboard(dt());
     expect(notice).toHaveBeenCalledOnce();
     // Another board, then the incomplete one again after a complete one: told each time it is new.
-    await fed.reloadLeaderboard({ order: 'pp', mods: modsFilterFromOptions({}) });
+    await fed.reloadLeaderboard({ order: 'pp', size: 100, mods: modsFilterFromOptions({}) });
     await fed.reloadLeaderboard(dt());
     expect(notice).toHaveBeenCalledTimes(2);
     // The same board again (asked for what is shown): nothing more is said.
@@ -578,7 +583,7 @@ describe('the leaderboard follows the time line', () => {
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    expect(fed.waitsFor({ order: 'pp', mods: modsFilterFromOptions({}) })).toBe(false);
+    expect(fed.waitsFor({ order: 'pp', size: 100, mods: modsFilterFromOptions({}) })).toBe(false);
     expect(fed.waitsFor(dt())).toBe(true);
     const waiting = vi.fn();
     await previewOnline(askThrough(website.ord), fed, NO_SCENES, {

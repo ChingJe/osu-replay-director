@@ -1,3 +1,8 @@
+import {
+  DEFAULT_LEADERBOARD_SIZE,
+  LEADERBOARD_SIZES,
+  LEADERBOARD_SIZE_KEY,
+} from '../../widgets/leaderboard-size.ts';
 import type { StyleNode, StyleParam } from '../types.ts';
 
 /** How many rows a leaderboard style shows (the live row is always one of them). */
@@ -19,6 +24,18 @@ export const ORDER_PARAM: StyleParam = {
     { value: 'pp', label: 'pp' },
     { value: 'score', label: 'Score' },
   ],
+};
+
+/**
+ * How many of the scores the osu! API gave the board lists, 50 or 100; every leaderboard follows
+ * the first one's setting. One stored without the option lists 100 (`leaderboardSizeOf`).
+ */
+export const SIZE_PARAM: StyleParam = {
+  key: LEADERBOARD_SIZE_KEY,
+  kind: 'enum',
+  label: 'Leaderboard size',
+  default: String(DEFAULT_LEADERBOARD_SIZE),
+  choices: LEADERBOARD_SIZES.map((size) => ({ value: String(size), label: String(size) })),
 };
 
 /**

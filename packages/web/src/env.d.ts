@@ -81,9 +81,14 @@ interface OrdPlaybackSnapshot {
   readonly avatars: AvatarRef[] | null;
   /**
    * The leaderboard the widgets draw from (`WidgetSources.leaderboard`): its filter text (undefined without one), the order
-   * it is ranked in and its players' names, best first; null until loaded.
+   * it is ranked in, how many of the scores it lists and its players' names, best first; null until loaded.
    */
-  readonly leaderboard: { filter: string | undefined; order: string; players: string[] } | null;
+  readonly leaderboard: {
+    filter: string | undefined;
+    order: string;
+    size: number | undefined;
+    players: string[];
+  } | null;
 }
 
 /** What an export loaded, as the test build's hook reports it (see `export/test-hook.ts`). */

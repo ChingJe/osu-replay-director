@@ -13,6 +13,7 @@ import {
   DEFAULT_MODS_FILTER,
   LEADERBOARD_SIZE,
   DEFAULT_LEADERBOARD_ORDER,
+  DEFAULT_LEADERBOARD_SIZE,
   MAX_PICTURES_PER_REQUEST,
   TOP_PLAYS_SIZE,
   isMd5Hex,
@@ -29,6 +30,7 @@ import type {
   IpcResponse,
   LeaderboardModsFilter,
   LeaderboardOrder,
+  LeaderboardSize,
   LeaderboardSource,
   OrdBridge,
   OsuBeatmap,
@@ -70,12 +72,15 @@ export function askThrough(bridge: Pick<OrdBridge, 'invoke'>): Ask {
 /** Which scores the leaderboard lists and how it ranks them (the layout's leaderboard elements). */
 export interface LeaderboardQuery {
   order: LeaderboardOrder;
+  /** How many of the scores the API gave the board lists. */
+  size: LeaderboardSize;
   mods: LeaderboardModsFilter;
 }
 
 /** The global leaderboard ranked by pp: what a layout without a leaderboard asks for. */
 export const DEFAULT_LEADERBOARD_QUERY: Readonly<LeaderboardQuery> = Object.freeze({
   order: DEFAULT_LEADERBOARD_ORDER,
+  size: DEFAULT_LEADERBOARD_SIZE,
   mods: DEFAULT_MODS_FILTER,
 });
 
@@ -238,13 +243,14 @@ export function leaderboardSource(
   play: RankedPlay,
   filter = '',
   limits: readonly OsuScore[] = [],
+  size: LeaderboardSize = DEFAULT_LEADERBOARD_SIZE,
 ): LeaderboardSource | null {
   if (scores === null) return null;
   const ranked = rankingOrder(scores, order, play.client, play.hasPp);
   // Without pp (a map that is not ranked) the board is by score, which is not a surprise.
   if (ranked !== order && ranked === 'pp')
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');
-  return { scores: [...scores], limits: [...limits], order: ranked, filter };
+  return { scores: [...scores], limits: [...limits], size, order: ranked, filter };
 }
 
 /**

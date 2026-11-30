@@ -226,7 +226,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'progress.intro': general('boolean', 'True before the first object.'),
   'leaderboard.liveRank': general(
     'number',
-    'Rank of the play on the leaderboard right now; no value where it is not known (below every score the website gave of a leaderboard that has more).',
+    'Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more).',
     {
       need: ['online', 'performance'],
     },

@@ -94,6 +94,7 @@ function load(
 
 const custom = (combos: string, order: 'pp' | 'score' = 'score'): LeaderboardQuery => ({
   order,
+  size: 100,
   mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: combos }),
 });
 
@@ -187,7 +188,7 @@ describe('a leaderboard with a mods filter', () => {
       sd: false,
       pf: false,
     };
-    await load(bridge, { order: 'score', mods }, ['HD', 'NC', 'CL']);
+    await load(bridge, { order: 'score', size: 100, mods }, ['HD', 'NC', 'CL']);
     expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual(['DT', 'NC']);
   });
 
@@ -235,7 +236,7 @@ describe('a leaderboard with a mods filter', () => {
       sd: false,
       pf: false,
     };
-    const parts = await load(bridge, { order: 'score', mods });
+    const parts = await load(bridge, { order: 'score', size: 100, mods });
     expect(parts.leaderboard).toHaveLength(1);
     expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual([]);
   });
@@ -254,6 +255,7 @@ describe('SD and PF in a leaderboard with a mods filter', () => {
   };
   const switches = (sd: boolean, pf: boolean): LeaderboardQuery => ({
     order: 'score',
+    size: 100,
     mods: { ...custom('DT').mods, sd, pf },
   });
 

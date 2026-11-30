@@ -5,7 +5,7 @@
  * clips shown, one step of the studio's history.
  */
 
-import { isLeaderboardFilterKey } from '@ord/core';
+import { isLeaderboardDataKey } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { leaderboardDataFollows } from '../../playback/widget-sources.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
@@ -21,7 +21,7 @@ import { styleSection } from './style-section.ts';
  * The style picker and the style's options of `clips`, element clips of one type (one clip, or
  * several selected together: a change is made to all of them in one step; see `commonLook` for what
  * the picker and the fields show when they differ); `folds` keeps what the picker has folded. A
- * leaderboard's data settings (its order and the mods filter) are drawn in a section of their own
+ * leaderboard's data settings (its order, size and the mods filter) are drawn in a section of their own
  * for a single clip (`replayMods`: what "Same as replay" lists). `skipFiles` leaves out the
  * options that choose a file (a clip's panel has its own row for replacing it).
  */
@@ -57,16 +57,11 @@ export function styleRows(
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
       ((skipFiles || single === null) && spec.kind === 'asset') ||
-      (type === 'leaderboard' &&
-        (single === null || ownsData) &&
-        (spec.key === 'order' || isLeaderboardFilterKey(spec.key))),
+      (type === 'leaderboard' && (single === null || ownsData) && isLeaderboardDataKey(spec.key)),
     before: (chosen) => {
       if (!ownsData) return [];
-      const rows = leaderboardDataRows(
-        state,
-        single,
-        replayMods,
-        chosen.options.some((spec) => spec.key === 'order'),
+      const rows = leaderboardDataRows(state, single, replayMods, (key) =>
+        chosen.options.some((spec) => spec.key === key),
       );
       // One leaderboard's data is loaded for all: the first one on the time line says which.
       if (leaderboardDataFollows(state.timeline, single.id)) return rows;

@@ -102,6 +102,7 @@ describe('the Hairline packs', () => {
       'ink',
       'rows',
       'order',
+      'boardSize',
       'listMode',
       'anchor',
       'scrollTime',

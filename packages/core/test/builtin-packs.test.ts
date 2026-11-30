@@ -113,6 +113,16 @@ describe('the built-in style packs', () => {
       ],
     };
     // What a leaderboard that follows the play has after how it is sorted.
+    const boardSize = {
+      key: 'boardSize',
+      kind: 'enum',
+      label: 'Leaderboard size',
+      default: '100',
+      choices: [
+        { value: '50', label: '50' },
+        { value: '100', label: '100' },
+      ],
+    };
     const following = [
       {
         key: 'listMode',
@@ -259,7 +269,7 @@ describe('the built-in style packs', () => {
       'builtin:leaderboard.classic': {
         name: 'Classic',
         needs: ['performance', 'online'],
-        options: [rowsOption(5, 10, 'Rows'), sortBy, ...following],
+        options: [rowsOption(5, 10, 'Rows'), sortBy, boardSize, ...following],
       },
       'builtin:leaderboard.compact': {
         name: 'Compact rows',
@@ -267,6 +277,7 @@ describe('the built-in style packs', () => {
         options: [
           rowsOption(7, 10, 'Rows'),
           sortBy,
+          boardSize,
           ...following,
           { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
         ],
@@ -277,6 +288,7 @@ describe('the built-in style packs', () => {
         options: [
           rowsOption(7, 10, 'Rows'),
           sortBy,
+          boardSize,
           ...following,
           { key: 'avatar', kind: 'boolean', label: 'Avatars', default: true },
           { key: 'stats', kind: 'boolean', label: 'Score and combo line', default: true },
@@ -289,6 +301,7 @@ describe('the built-in style packs', () => {
         options: [
           rowsOption(6, 8, 'Cards'),
           sortBy,
+          boardSize,
           ...following,
           {
             key: 'stagger',

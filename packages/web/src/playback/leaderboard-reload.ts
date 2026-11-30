@@ -1,6 +1,6 @@
 /**
  * Keeps a playback's leaderboard in step with the time line while it plays: when the time line asks
- * for another order or another mods filter, the leaderboard is loaded again without reopening
+ * for another order, size or mods filter, the leaderboard is loaded again without reopening
  * the playback. A load takes a while (a filtered leaderboard is up to thirty requests), so only
  * the newest ask is ever shown: an older, slower load never overwrites a newer one.
  */
@@ -8,9 +8,13 @@
 import { effectiveModsFilter } from '@ord/core';
 import type { LeaderboardQuery } from './online-play.ts';
 
-/** What names a query for the purpose of loading: its order and the part of the filter that counts. */
+/**
+ * What names a query for the purpose of loading: its order, its size and the part of the filter
+ * that counts. (The size does not change what is asked of the website, but the leaderboard shown
+ * is made of it: a load for a new size is answered from what the API client kept.)
+ */
 export function leaderboardQueryKey(query: Readonly<LeaderboardQuery>): string {
-  return JSON.stringify([query.order, effectiveModsFilter(query.mods)]);
+  return JSON.stringify([query.order, query.size, effectiveModsFilter(query.mods)]);
 }
 
 /**
