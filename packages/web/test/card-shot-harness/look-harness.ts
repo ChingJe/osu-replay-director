@@ -16,7 +16,7 @@ import {
   sceneValues,
 } from '@ord/core';
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
-import { PlaceTimeline } from '../../../../core/src/style-packs/run/follow-places.ts';
+import { PlaceTimeline } from '../../../core/src/style-packs/run/follow-places.ts';
 import { checkTextBoxes } from '../../../../test-support/frame-text-boxes.ts';
 import type { TextReport } from '../../../../test-support/frame-text-boxes.ts';
 import { momentsOf } from '../../../../test-support/look-request.ts';
