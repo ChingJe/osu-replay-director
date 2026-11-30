@@ -4,6 +4,8 @@
  * that runs half a stroke outside it. Text is left out: its width is the font's.
  */
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import { IDENTITY, compose, corners, own } from '../../../test-support/frame-affine.ts';
+import type { Map2 } from '../../../test-support/frame-affine.ts';
 
 export interface Bounds {
   readonly id: string | null;
@@ -12,58 +14,6 @@ export interface Bounds {
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
-}
-
-/** A 2-D affine map: x' = a x + c y + e, y' = b x + d y + f. */
-interface Map2 {
-  readonly a: number;
-  readonly b: number;
-  readonly c: number;
-  readonly d: number;
-  readonly e: number;
-  readonly f: number;
-}
-
-const IDENTITY: Map2 = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
-
-/** `outer` after `inner`: the map that applies `inner` first. */
-function compose(outer: Map2, inner: Map2): Map2 {
-  return {
-    a: outer.a * inner.a + outer.c * inner.b,
-    b: outer.b * inner.a + outer.d * inner.b,
-    c: outer.a * inner.c + outer.c * inner.d,
-    d: outer.b * inner.c + outer.d * inner.d,
-    e: outer.a * inner.e + outer.c * inner.f + outer.e,
-    f: outer.b * inner.e + outer.d * inner.f + outer.f,
-  };
-}
-
-/** A node's own map into its parent: the box's origin moves to its place, then turn and scale. */
-function own(node: FrameNode): Map2 {
-  const turn = (node.rotation * Math.PI) / 180;
-  const cos = Math.cos(turn);
-  const sin = Math.sin(turn);
-  const a = cos * node.scaleX;
-  const b = sin * node.scaleX;
-  const c = -sin * node.scaleY;
-  const d = cos * node.scaleY;
-  // The origin stays at (x + originX, y + originY): the map of the rest is about that point.
-  const px = node.x + node.originX;
-  const py = node.y + node.originY;
-  return {
-    a,
-    b,
-    c,
-    d,
-    e: px - a * node.originX - c * node.originY,
-    f: py - b * node.originX - d * node.originY,
-  };
-}
-
-function corners(map: Map2, points: readonly (readonly [number, number])[]): Bounds['x0'][] {
-  const xs = points.map(([x, y]) => map.a * x + map.c * y + map.e);
-  const ys = points.map(([x, y]) => map.b * x + map.d * y + map.f);
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
 /**
@@ -77,7 +27,7 @@ function cutTo(shapes: Bounds[], map: Map2, group: FrameNode): Bounds[] {
     [group.width, 0],
     [group.width, group.height],
     [0, group.height],
-  ]) as [number, number, number, number];
+  ]);
   return shapes.flatMap((shape) => {
     const cut = {
       ...shape,
@@ -121,7 +71,7 @@ export function shapeBounds(nodes: readonly FrameNode[], parent: Map2 = IDENTITY
       ];
     }
     if (points.length === 0) continue;
-    const [x0, y0, x1, y1] = corners(map, points) as [number, number, number, number];
+    const [x0, y0, x1, y1] = corners(map, points);
     found.push({
       id: node.id,
       type: node.type,
