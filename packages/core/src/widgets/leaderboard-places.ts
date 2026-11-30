@@ -19,7 +19,7 @@ export interface LeaderboardPlace {
   readonly time: number;
   /** How many website scores rank above the play's row: its 0-based place. */
   readonly place: number;
-  /** Whether the place is known; see `LeaderboardSource.limits`. */
+  /** Whether the place is known: not below every row of a board that came back full. */
   readonly known: boolean;
 }
 
@@ -33,6 +33,7 @@ export interface PlaceInputs {
   readonly board: object;
   readonly scores: unknown;
   readonly limits: unknown;
+  readonly size: unknown;
   readonly order: string;
   readonly performance: unknown;
   readonly failedAt: number | null;
@@ -47,6 +48,7 @@ export function placeInputs(sources: Readonly<WidgetSources>): PlaceInputs | nul
     board,
     scores: board.scores,
     limits: board.limits,
+    size: board.size,
     order: board.order,
     performance: sources.performance,
     failedAt: sources.markedFailTime,

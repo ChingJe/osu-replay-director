@@ -345,39 +345,41 @@ describe('widgetFrameAt: the live leaderboard', () => {
     expect(after.rows[1]!.pp).toBe(120);
   });
 
-  describe('where a request came back full and more scores may exist below it', () => {
-    // pp of the scores: Bravo 130, Alpha 100, Charlie 60, Delta none (0). The last of a full
-    // request is Charlie, so a place is known only for a pp above 60.
+  describe('where the board came back full and more scores exist below its rows', () => {
+    // pp of the scores: Bravo 130, Alpha 100, Charlie 60, Delta none (0). The play's pp is 0 at
+    // the start, 40 at 2000 and 120 at 3000. A place is unknown only below every row.
     const FULL = [SCORES[2]!];
-    const frameAt = (limits: typeof SCORES, time: number, scores = SCORES) =>
+    const frameAt = (limits: typeof SCORES, time: number, scores = SCORES, size?: 50 | 100) =>
       widgetFrameAt(
-        sources({ leaderboard: { scores, limits, order: 'pp' }, player: PLAYER }),
+        sources({ leaderboard: { scores, limits, order: 'pp', size }, player: PLAYER }),
         LIVE,
         time,
       ).leaderboard!;
 
-    it('gives no rank to the live row at or below the highest of the lasts, and keeps the website ranks', () => {
-      // pp 40 at 2000: below Charlie (60): between Charlie and Delta in the rows, unknown rank.
-      const unknown = frameAt(FULL, 2000);
+    it('gives no rank to the live row below every row, and has no row under it', () => {
+      // pp 0 at the start ties with Delta's 0, which is below it: below every row.
+      const unknown = frameAt(FULL, 0);
       expect(unknown.liveRank).toBeNull();
-      expect(names(unknown.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Player', 'Delta']);
-      expect(unknown.rows.map((row) => row.rank)).toEqual([1, 2, 3, null, 4]);
-      expect(unknown.rows[3]).toMatchObject({ live: true, rank: null });
-      // pp 0 at the start is below everything.
-      expect(frameAt(FULL, 0).liveRank).toBeNull();
+      expect(names(unknown.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Delta', 'Player']);
+      expect(unknown.rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, null]);
+      expect(unknown.rows[4]).toMatchObject({ live: true, rank: null });
     });
 
-    it('knows the rank above that line, with the rows below shifted as usual', () => {
-      const known = frameAt(FULL, 3000);
-      expect(known.liveRank).toBe(2);
+    it('knows the place above a row that has a lower value, whatever the last score was', () => {
+      // pp 40 is under Charlie's 60, the pp of the last score of the request, but above Delta's
+      // 0: a place among the rows, with the rows below it shifted as usual.
+      const known = frameAt(FULL, 2000);
+      expect(known.liveRank).toBe(4);
+      expect(names(known.rows)).toEqual(['Bravo', 'Alpha', 'Charlie', 'Player', 'Delta']);
       expect(known.rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, 5]);
+      expect(frameAt(FULL, 3000).liveRank).toBe(2);
     });
 
-    it('does not know a tie with the last score either: an unseen score of that value ranks above', () => {
+    it('does not know a tie with the lowest row: it does not overtake', () => {
       const tie = widgetFrameAt(
         sources({
           performance: { ...PERFORMANCE, points: [{ time: 0, starRating: 1, pp: 60, fcPp: 60 }] },
-          leaderboard: { scores: SCORES, limits: FULL, order: 'pp' },
+          leaderboard: { scores: SCORES.slice(0, 3), limits: FULL, order: 'pp' },
         }),
         LIVE,
         10,
@@ -385,11 +387,10 @@ describe('widgetFrameAt: the live leaderboard', () => {
       expect(tie.liveRank).toBeNull();
     });
 
-    it('takes the highest of several lasts, as with merged requests', () => {
-      const lasts = [SCORES[2]!, SCORES[0]!];
-      // Alpha, 100 pp, is the highest: pp 120 is above it (known), 40 is not.
-      expect(frameAt(lasts, 3000).liveRank).toBe(2);
-      expect(frameAt(lasts, 2000).liveRank).toBeNull();
+    it('does not read the lasts of the requests for anything but whether the board is full', () => {
+      // A last score with no pp, or none in a stable play'S score, says nothing about the rows.
+      expect(frameAt([SCORES[3]!], 3000).liveRank).toBe(2);
+      expect(frameAt([SCORES[1]!, SCORES[3]!], 2000).liveRank).toBe(4);
     });
 
     it('knows every rank when every request came back short', () => {
@@ -397,42 +398,86 @@ describe('widgetFrameAt: the live leaderboard', () => {
       expect(frameAt([], 2000).liveRank).toBe(4);
     });
 
-    it('reads a last score in the units of the order and the client', () => {
-      // By score on a stable play: Charlie's stable score is 600,000.
-      const byScore = (score: number, limits: typeof SCORES) =>
+    it('reads the rows in the units of the order and the client', () => {
+      // By score on a stable play: Alpha 9,000,000, Charlie 600,000, Delta 500,000 (Bravo has no
+      // stable score).
+      const byScore = (score: number) =>
         widgetFrameAt(
           sources({
             client: 'stable',
-            leaderboard: { scores: SCORES, limits, order: 'score' },
+            leaderboard: { scores: SCORES, limits: FULL, order: 'score' },
             player: PLAYER,
           }),
           { ...LIVE, score },
           2000,
         ).leaderboard!.liveRank;
-      expect(byScore(650_000, [SCORES[2]!])).toBe(2);
-      expect(byScore(550_000, [SCORES[2]!])).toBeNull();
+      expect(byScore(650_000)).toBe(2);
+      expect(byScore(550_000)).toBe(3);
+      expect(byScore(450_000)).toBeNull();
     });
 
-    it('knows no place below a last score that has no value in the order', () => {
-      // Bravo has no stable score (set only in lazer): on a stable play ranked by score nothing is
-      // known of what lies below it, so no place is, however high the play is.
-      const byScore = (limits: typeof SCORES, order: 'pp' | 'score', client: RulesClient) =>
+    it('lists the first `size` scores as the website gave them and sorts those', () => {
+      // The website's order is by score, the first to last; pp rises towards the last score.
+      const many = Array.from({ length: 60 }, (_, i) =>
+        websiteScore(`S${i}`, i, 1_000_000 - i, 1_000_000 - i),
+      );
+      const rows = (size: 50 | 100 | undefined) =>
         widgetFrameAt(
-          sources({
-            client,
-            leaderboard: { scores: SCORES, limits, order },
-            player: PLAYER,
-          }),
-          { ...LIVE, score: 9_500_000 },
-          3000,
-        ).leaderboard!.liveRank;
-      expect(byScore([SCORES[1]!], 'score', 'stable')).toBeNull();
-      // The same last score has a stable-independent value on a lazer play.
-      expect(byScore([SCORES[1]!], 'score', 'lazer')).toBe(1);
-      // A last score without pp, by pp: unknown, not the 0 the row shows for it.
-      expect(byScore([SCORES[3]!], 'pp', 'lazer')).toBeNull();
-      // One such limit among others spoils the rest.
-      expect(byScore([SCORES[2]!, SCORES[3]!], 'pp', 'lazer')).toBeNull();
+          sources({ leaderboard: { scores: many, order: 'pp', size }, player: PLAYER }),
+          LIVE,
+          2000,
+        ).leaderboard!.rows;
+      const fifty = rows(50);
+      expect(fifty).toHaveLength(51);
+      // Rows 51 to 60 were cut before the sort: the best pp is S49's.
+      expect(fifty[0]).toMatchObject({ username: 'S49', rank: 1 });
+      expect(fifty.some((row) => row.username === 'S50')).toBe(false);
+      // The play's 40 pp is above S39 and ties S40 (a tie does not overtake): S40 to S49 are
+      // above it.
+      expect(fifty.findIndex((row) => row.live)).toBe(10);
+      const all = rows(100);
+      expect(all).toHaveLength(61);
+      expect(all[0]).toMatchObject({ username: 'S59', rank: 1 });
+      // Without a size the board lists 100, as one stored without the option does.
+      expect(rows(undefined).map((row) => row.username)).toEqual(all.map((row) => row.username));
+    });
+
+    it('is full where the size cut scores off, even when every request came back short', () => {
+      const many = Array.from({ length: 60 }, (_, i) =>
+        websiteScore(`S${i}`, 100 + i, 1_000_000 - i, 1_000_000 - i),
+      );
+      const at = (size: 50 | 100) =>
+        widgetFrameAt(
+          sources({ leaderboard: { scores: many, order: 'pp', size }, player: PLAYER }),
+          LIVE,
+          2000,
+        ).leaderboard!;
+      // 40 pp is below all 60 and below all of the first 50: unknown on a cut board; on the
+      // whole board, which came back short, it is the 61st.
+      expect(at(50).liveRank).toBeNull();
+      expect(at(50).rows).toHaveLength(51);
+      expect(at(100).liveRank).toBe(61);
+    });
+
+    it('knows the place of a play that is below the old line but above two rows (place 99)', () => {
+      // 100 scores by score; the last by score has 500 pp. By pp the rows end with 500, 200 and
+      // 100: a play with 300 pp is above two rows and has 98 above it.
+      const pps = Array.from({ length: 100 }, (_, i) => 1000 - i);
+      pps[97] = 200;
+      pps[98] = 100;
+      pps[99] = 500;
+      const scores = pps.map((pp, i) => websiteScore(`S${i}`, pp, 2_000_000 - i, 2_000_000 - i));
+      const frame = widgetFrameAt(
+        sources({
+          performance: { ...PERFORMANCE, points: [{ time: 0, starRating: 1, pp: 300, fcPp: 300 }] },
+          leaderboard: { scores, limits: [scores[99]!], order: 'pp' },
+          player: PLAYER,
+        }),
+        LIVE,
+        10,
+      ).leaderboard!;
+      expect(frame.liveRank).toBe(99);
+      expect(frame.rows.map((row) => row.rank).slice(97)).toEqual([98, 99, 100, 101]);
     });
   });
 

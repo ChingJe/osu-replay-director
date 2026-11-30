@@ -74,16 +74,16 @@ describe('the moments the live row changes its place', () => {
     }
   });
 
-  it('include the time the place becomes known, though the row stays where it is', () => {
-    // A full request's last score of 50 pp is not among the rows; the row passes it from 40 to 55
-    // without passing a row (the lowest is 60), so its rank turns from unknown to known there.
+  it('include the time the place becomes known: the row passes the lowest row of a full board', () => {
+    // A full request's last score of 50 pp is not the line: the place is unknown below every row
+    // (the lowest is 60), so the rank turns from unknown to known as the row passes it.
     const limit = score('Echo', 50, 123);
     const crossing = sources({
       performance: {
         ...sources().performance!,
         points: [
           { time: 1000, starRating: 1, pp: 40, fcPp: 120 },
-          { time: 2000, starRating: 1, pp: 55, fcPp: 120 },
+          { time: 2000, starRating: 1, pp: 65, fcPp: 120 },
         ],
       },
       leaderboard: { scores: SCORES, limits: [limit], order: 'pp' },
@@ -92,13 +92,13 @@ describe('the moments the live row changes its place', () => {
       Number.NEGATIVE_INFINITY,
       2000,
     ]);
-    // Reaching exactly the limit's value is not passing it: the rank stays unknown.
+    // Reaching exactly the lowest row's value is not passing it: the rank stays unknown.
     const tied = sources({
       performance: {
         ...sources().performance!,
         points: [
           { time: 1000, starRating: 1, pp: 40, fcPp: 120 },
-          { time: 2000, starRating: 1, pp: 50, fcPp: 120 },
+          { time: 2000, starRating: 1, pp: 60, fcPp: 120 },
         ],
       },
       leaderboard: { scores: SCORES, limits: [limit], order: 'pp' },

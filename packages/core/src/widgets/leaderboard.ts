@@ -5,6 +5,8 @@
 
 import type { OsuScore } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
+import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
+import type { LeaderboardSize } from './leaderboard-size.ts';
 import type {
   LeaderboardOrder,
   LeaderboardRow,
@@ -45,63 +47,57 @@ function websiteRow(score: OsuScore, value: number, stablePlay: boolean): Leader
   };
 }
 
-/** The website's rows sorted for one order and client; see `sortedWebsiteRows`. */
+/** The board's rows sorted for one order, size and client; see `sortedWebsiteRows`. */
 interface SortedRows {
   readonly scores: readonly OsuScore[];
   readonly limits: LeaderboardSource['limits'];
+  readonly size: LeaderboardSize;
   readonly order: LeaderboardSource['order'];
   readonly stablePlay: boolean;
   /** Best first, ranks not set. */
   readonly rows: readonly LeaderboardRow[];
-  /** The place of a value is known only above this one; minus infinity when it always is. */
-  readonly floor: number;
+  /**
+   * Whether the board came back full: more scores exist below the rows (a request that came back
+   * full, or scores the size cut off). A play below every row then has no known place.
+   */
+  readonly full: boolean;
 }
 
 const sortedCache = new WeakMap<LeaderboardSource, SortedRows>();
 
 /**
- * The website's rows in the order's value, best first (equal values keep the website's order).
- * They are fixed for a playback while `widgetFrameAt` asks for them every frame, so they are
- * built and sorted once per leaderboard, order and client.
+ * The board's rows in the order's value, best first (equal values keep the website's order): the
+ * first `size` of the source's scores as they came, sorted. They are fixed for a playback while
+ * `widgetFrameAt` asks for them every frame, so they are built and sorted once per leaderboard,
+ * order, size and client.
  */
 function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): SortedRows {
+  const size = source.size ?? DEFAULT_LEADERBOARD_SIZE;
   const cached = sortedCache.get(source);
   if (
     cached !== undefined &&
     cached.scores === source.scores &&
     cached.order === source.order &&
     cached.limits === source.limits &&
+    cached.size === size &&
     cached.stablePlay === stablePlay
   ) {
     return cached;
   }
-  const rows = source.scores.flatMap((score) => {
+  const rows = source.scores.slice(0, size).flatMap((score) => {
     const value = scoreValue(score, source.order, stablePlay);
     return value === null ? [] : [websiteRow(score, value, stablePlay)];
   });
   // A stable sort: equal values stay in the website's order.
   rows.sort((a, b) => b.score - a.score);
-  // A request that came back full may hold more scores below its last one, so the place of a
-  // value is known only above the highest of those lasts (a tie with it is not: an unseen score
-  // of the same value ranks above). This is exact only in the website's own order, the total
-  // score of the play's client, where the last score is the lowest of the request. By pp, or
-  // for a stable play reading stable's score, an unseen score can have a higher value than the
-  // last one, so the line is a best effort. A last score with no value in the order (no pp, or
-  // a lazer-only score under a stable play) says nothing about what lies below it: no place is
-  // known then.
-  let floor = Number.NEGATIVE_INFINITY;
-  for (const last of source.limits ?? []) {
-    const value = source.order === 'pp' ? last.pp : scoreValue(last, source.order, stablePlay);
-    floor = value === null ? Number.POSITIVE_INFINITY : Math.max(floor, value);
-    if (floor === Number.POSITIVE_INFINITY) break;
-  }
   const sorted: SortedRows = {
     scores: source.scores,
     limits: source.limits,
+    size,
     order: source.order,
     stablePlay,
     rows,
-    floor,
+    full: (source.limits?.length ?? 0) > 0 || source.scores.length > size,
   };
   sortedCache.set(source, sorted);
   return sorted;
@@ -132,28 +128,32 @@ export function livePlace(
   return placeOf(sortedWebsiteRows(source, sources.client === 'stable').rows, value);
 }
 
-/** Whether a value's place is known given the `floor` of its rows (a tie with it is not). */
-function isKnown(value: number, floor: number): boolean {
-  return value > floor;
+/**
+ * Whether a play that has `place` rows above it has a known place: any place among the rows is,
+ * and below every row of a board that came back full it is not (more scores may rank above it;
+ * osu!lazer's gameplay leaderboard shows no place then either). A play that ties with the last
+ * row is below it, as a tie does not overtake.
+ */
+function isKnown(sorted: SortedRows, place: number): boolean {
+  return !sorted.full || place < sorted.rows.length;
 }
 
-/** Whether the place of `value` among the website's scores is known; see `LeaderboardSource.limits`. */
+/** Whether the place of `value` among the board's rows is known; see `LeaderboardSource.limits`. */
 export function livePlaceKnown(
   source: LeaderboardSource,
   sources: Pick<WidgetSources, 'client'>,
   value: number,
 ): boolean {
-  return isKnown(value, sortedWebsiteRows(source, sources.client === 'stable').floor);
+  const sorted = sortedWebsiteRows(source, sources.client === 'stable');
+  return isKnown(sorted, placeOf(sorted.rows, value));
 }
 
 /**
- * The rows of the leaderboard with the live row placed: the website's scores in the order's
- * value (best first; equal values keep the website's order), the live row above every score
- * lower than its own and below those equal or higher (a tie does not overtake). Ranks are
- * 1-based over all rows, except that the live row has none (and the scores below it keep the
- * website's) where its place is not known: below every score of a leaderboard that came back
- * full, more scores may rank above it (osu!lazer's gameplay leaderboard shows no place then
- * either). The live row has `grade` (the play's, as the widget frame has it); its
+ * The rows of the leaderboard with the live row placed: the board's scores (the first `size` the
+ * website gave) in the order's value (best first; equal values keep the website's order), the
+ * live row above every score lower than its own and below those equal or higher (a tie does not
+ * overtake). Ranks are 1-based over all rows, except that the live row has none where its place
+ * is not known: below every row of a board that came back full (see `isKnown`). The live row has `grade` (the play's, as the widget frame has it); its
  * misses are not known here and read 0. Every row returned is new; the website rows' `mods`
  * arrays are shared between frames.
  */
@@ -164,10 +164,11 @@ export function liveLeaderboard(
   pp: number | null,
   grade: ReplayRank,
 ): { rows: LeaderboardRow[]; liveRank: number | null } {
-  const { rows: website, floor } = sortedWebsiteRows(source, sources.client === 'stable');
+  const sorted = sortedWebsiteRows(source, sources.client === 'stable');
+  const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
   const index = placeOf(website, value);
-  const known = isKnown(value, floor);
+  const known = isKnown(sorted, index);
   const rows: LeaderboardRow[] = [];
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({
@@ -184,7 +185,6 @@ export function liveLeaderboard(
     grade,
     live: true,
   });
-  for (let i = index; i < website.length; i++)
-    rows.push({ ...website[i]!, rank: known ? i + 2 : i + 1 });
+  for (let i = index; i < website.length; i++) rows.push({ ...website[i]!, rank: i + 2 });
   return { rows, liveRank: known ? index + 1 : null };
 }
