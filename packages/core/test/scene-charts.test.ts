@@ -286,7 +286,16 @@ describe('the best scores', () => {
     expect(agoText(0, 400 * day)).toBe('1y ago');
   });
 
-  it('makes a row of a score and of the play, and counts ages from when the play was set', () => {
+  it('does not write a time after now as today', () => {
+    const day = 86_400_000;
+    expect(agoText(0, 0)).toBe('today');
+    expect(agoText(0, day - 1)).toBe('today');
+    expect(agoText(0, day)).toBe('1d ago');
+    expect(agoText(1, 0)).toBe('later');
+    expect(agoText(5 * day, 0)).toBe('later');
+  });
+
+  it('makes a row of a score and of the play, and counts ages from when the website was asked', () => {
     const data = sampleSceneData({ online: true, failed: false });
     const [score] = data.online!.topPlays;
     expect(scoreRow(data, score!)).toEqual({
@@ -305,10 +314,40 @@ describe('the best scores', () => {
       pp: 584.3,
       endedAt: null,
     });
-    expect(topPlaysNow(data)).toBe(data.player.playedAt);
-    // Auto has no date: the newest score stands in.
-    const auto = { ...data, player: { ...data.player, playedAt: null } };
-    expect(topPlaysNow(auto)).toBe(Math.max(...data.online!.topPlays.map((s) => s.endedAt)));
+    const newest = Math.max(...data.online!.topPlays.map((s) => s.endedAt));
+    expect(topPlaysNow(data)).toBe(data.player.online!.fetchedAt);
+    // Without a profile the newest score stands in.
+    const bare = { ...data, player: { ...data.player, online: null } };
+    expect(topPlaysNow(bare)).toBe(newest);
+    // A profile from an older answer does not put a newer score in the future.
+    const stale = {
+      ...data,
+      player: { ...data.player, online: { ...data.player.online!, fetchedAt: newest - 1000 } },
+    };
+    expect(topPlaysNow(stale)).toBe(newest);
+  });
+
+  it('counts the ages of an old play from when the best scores were had, not from the play', () => {
+    const day = 86_400_000;
+    const data = sampleSceneData({ online: true, failed: false });
+    const fetchedAt = data.player.playedAt! + 400 * day;
+    const old = {
+      ...data,
+      player: { ...data.player, online: { ...data.player.online!, fetchedAt } },
+      online: {
+        ...data.online!,
+        topPlays: data.online!.topPlays.map((score, at) => ({
+          ...score,
+          // Newer than the play, as most of a player's current best scores are.
+          endedAt: data.player.playedAt! + (at + 1) * 30 * day,
+        })),
+      },
+    };
+    const ages = old.online.topPlays.map((score) => agoText(score.endedAt, topPlaysNow(old)));
+    expect(ages).not.toContain('today');
+    expect(ages).not.toContain('later');
+    expect(ages[0]).toBe('1y ago');
+    expect(ages[7]).toBe('5mo ago');
   });
 
   it('writes no mods as NM', () => {
