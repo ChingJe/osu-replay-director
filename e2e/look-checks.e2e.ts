@@ -154,10 +154,12 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
   });
 
   it('draw the texts the unit tests find in every frame', () => {
-    // A frame drawn empty, or with a text missing or added, shows here by the case and the moment.
+    // A frame drawn empty, or with a text missing or added, shows here by the case and the moment. The
+    // texts are known by their ids: what a text says may differ with the font (a long title is cut
+    // to the width it measures).
     const differing = frames.flatMap(({ found, moment, texts }) => {
       const names = (list: readonly TextBox[]): string[] =>
-        list.map((box) => `${box.id ?? 'text'}:${box.text}`).sort();
+        list.map((box) => box.id ?? 'text').sort();
       const real = names(texts);
       const unit = names(checkTextBoxes(found.frame(MEASURER, moment), found.box).texts);
       if (real.join('\n') === unit.join('\n')) return [];
