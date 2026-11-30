@@ -129,7 +129,7 @@ const BASE: SceneData = {
 
 const WEBSITE: NonNullable<SceneData['online']> = {
   leaderboardRank: 1,
-  previousFirst: sampleScore(571.2, { userId: 77, username: 'Sample Rival', beatmapId: 9001 }),
+  previousFirst: null,
   topPlays: TOP_PLAYS,
   topPlayIndex: 3,
   totalPpBefore: 9872.4,

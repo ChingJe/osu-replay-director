@@ -99,6 +99,8 @@ export async function jobOnline(
           topPlays,
           beatmap: parts.beatmap,
           pp: play.pp,
+          // Only the best scores are read from this; the place on the leaderboard is not.
+          score: null,
           failed: play.failed,
           mods: play.mods,
           client: play.client,

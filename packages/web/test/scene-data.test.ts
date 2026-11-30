@@ -31,6 +31,8 @@ function onlineInput(overrides: Partial<SceneOnlineInput> = {}): SceneOnlineInpu
     topPlays: [642, 611, 598, 571].map((pp, i) => sampleScore(pp, { beatmapId: 8000 + i })),
     beatmap: ONLINE_BEATMAP,
     pp: 584.3,
+    // Above the leaderboard's scores unless a test says otherwise.
+    score: 1_000_000,
     failed: false,
     // The mods the sample scores have.
     mods: ['HD', 'DT'],
@@ -44,47 +46,93 @@ describe('sceneOnline', () => {
     expect(sceneOnline(onlineInput({ player: null, leaderboard: null }))).toBeNull();
   });
 
-  it('places the play on the leaderboard by pp, naming who was first', () => {
-    const online = sceneOnline(onlineInput())!;
-    expect(online.leaderboardRank).toBe(1);
-    expect(online.previousFirst?.user.username).toBe('tidepool');
-    const second = sceneOnline(onlineInput({ pp: 565 }))!;
-    expect(second.leaderboardRank).toBe(2);
-    expect(second.previousFirst).toBeNull();
-    // The player's own score is not counted against the play.
-    const own = sceneOnline(
-      onlineInput({
-        leaderboard: [sampleScore(700, { beatmapId: 9001 }), ...onlineInput().leaderboard!],
-      }),
-    )!;
-    expect(own.leaderboardRank).toBe(1);
-    // Below a leaderboard that came back full the play does not place.
-    const full = Array.from({ length: LEADERBOARD_SIZE }, (_, i) =>
-      sampleScore(900 - i, { userId: 100 + i, beatmapId: 9001 }),
-    );
-    const last = full[full.length - 1]!;
-    const placed = (leaderboard: OsuScore[], limits: OsuScore[], pp: number) =>
-      sceneOnline(onlineInput({ leaderboard, leaderboardLimits: limits, pp }))!.leaderboardRank;
-    expect(placed(full, [last], 100)).toBeNull();
-    // A full leaderboard that lists the player's own score is still full.
-    const withOwn = [...full.slice(0, LEADERBOARD_SIZE - 1), sampleScore(150, { beatmapId: 9001 })];
-    expect(placed(withOwn, [withOwn.at(-1)!], 100)).toBeNull();
-    expect(placed(withOwn, [withOwn.at(-1)!], 200)).toBe(LEADERBOARD_SIZE);
-    // Above the last score the place is known, and below a short leaderboard too.
-    expect(placed(full, [last], 1000)).toBe(1);
-    expect(placed(full.slice(0, 10), [], 100)).toBe(11);
-    // A job made when the application asked for 50 scores lists 50: it came back full for that
-    // request, so the place below it stays unknown whatever number is asked for now.
-    const fifty = full.slice(0, 50);
-    expect(placed(fifty, [fifty[49]!], 100)).toBeNull();
-    expect(placed(fifty, [fifty[49]!], 880)).toBe(22);
-    // 50 scores that came back short (fewer were asked for) are the whole leaderboard.
-    expect(placed(fifty, [], 100)).toBe(51);
-    // Nor does a play without a player (Auto, or no layout preset).
-    expect(sceneOnline(onlineInput({ player: null }))!.leaderboardRank).toBeNull();
-    // A failed play, or one without pp, does not place.
-    expect(sceneOnline(onlineInput({ failed: true }))!.leaderboardRank).toBeNull();
-    expect(sceneOnline(onlineInput({ pp: null }))!.leaderboardRank).toBeNull();
+  describe('the place on the leaderboard, as the game lists it', () => {
+    /** A score of another player with the given total (and a pp that says the opposite order). */
+    const rival = (i: number, totalScore: number, extra: Parameters<typeof sampleScore>[1] = {}) =>
+      sampleScore(1000 - i, { userId: 100 + i, beatmapId: 9001, totalScore, ...extra });
+    /** `count` rivals, the best first, totals counting down from 2,000,000 by 1,000. */
+    const board = (count: number) =>
+      Array.from({ length: count }, (_, i) => rival(i, 2_000_000 - i * 1000));
+    const place = (overrides: Partial<SceneOnlineInput>) =>
+      sceneOnline(onlineInput(overrides))!.leaderboardRank;
+
+    it('ranks by score, not by pp', () => {
+      // Rival A has the higher pp and the lower score: by score the play (1,000,000) is above A
+      // and below B.
+      const leaderboard = [
+        sampleScore(900, { userId: 1, beatmapId: 9001, totalScore: 800_000 }),
+        sampleScore(100, { userId: 2, beatmapId: 9001, totalScore: 1_200_000 }),
+      ];
+      expect(place({ leaderboard, pp: 950, score: 1_000_000 })).toBe(2);
+      // The same pp as the play's pp order would give a different place.
+      expect(place({ leaderboard, pp: 50, score: 1_000_000 })).toBe(2);
+      expect(place({ leaderboard, pp: 950, score: 1_300_000 })).toBe(1);
+      expect(place({ leaderboard, pp: 950, score: 700_000 })).toBe(3);
+    });
+
+    it('does not need the play’s pp', () => {
+      expect(place({ leaderboard: board(3), pp: null, score: 2_500_000 })).toBe(1);
+    });
+
+    it('shows places 1 to 50 and nothing from 51', () => {
+      // 49 scores above the play: it is 50th.
+      const fifty = board(60);
+      expect(place({ leaderboard: fifty, score: 2_000_000 - 48_500 })).toBe(50);
+      // 50 above: 51st, which the game does not list.
+      expect(place({ leaderboard: fifty, score: 2_000_000 - 49_500 })).toBeNull();
+      expect(place({ leaderboard: board(10), score: 1 })).toBe(11);
+      expect(place({ leaderboard: board(50), score: 1 })).toBeNull();
+    });
+
+    it('is not known below a leaderboard that came back full, and is known above its last score', () => {
+      const full = board(LEADERBOARD_SIZE);
+      const last = full.at(-1)!;
+      const placed = (score: number, limits = [last]) =>
+        place({ leaderboard: full, leaderboardLimits: limits, score });
+      expect(placed(1)).toBeNull();
+      expect(placed(2_000_000 + 1)).toBe(1);
+      // Unseen scores may tie with the last one.
+      expect(placed(last.totalScore)).toBeNull();
+      // A request that came back short lists the whole board.
+      expect(placed(1, [])).toBeNull();
+      expect(place({ leaderboard: board(20), leaderboardLimits: [], score: 1 })).toBe(21);
+      // A job made when the application asked for 20: the 20th is its limit.
+      const twenty = board(20);
+      expect(place({ leaderboard: twenty, leaderboardLimits: [twenty[19]!], score: 1 })).toBeNull();
+    });
+
+    it('leaves out the player’s own score, and ranks a stable play by stable’s total', () => {
+      const own = sampleScore(700, { beatmapId: 9001, totalScore: 9_000_000 });
+      expect(place({ leaderboard: [own, ...board(3)], score: 2_500_000 })).toBe(1);
+      expect(place({ leaderboard: [own, ...board(3)], score: 1_999_500 })).toBe(2);
+      // Stable: the legacy total counts; a score set only in lazer (none) is left out.
+      const stable = [
+        rival(0, 5_000_000, { legacyTotalScore: 3_000_000, legacyScoreId: 1 }),
+        rival(1, 5_000_000, { legacyTotalScore: 1_000_000, legacyScoreId: 2 }),
+        rival(2, 9_000_000),
+      ];
+      expect(place({ client: 'stable', leaderboard: stable, score: 2_000_000 })).toBe(2);
+      // The lazer play reads the standardised totals: every one of them is above.
+      expect(place({ client: 'lazer', leaderboard: stable, score: 2_000_000 })).toBe(4);
+    });
+
+    it('is not known without a total to compare with, a score, a player or for a failed play', () => {
+      const lazerOnly = [rival(0, 5_000_000), rival(1, 4_000_000)];
+      // Stable's board has scores, none with a stable total: nothing to rank against.
+      expect(place({ client: 'stable', leaderboard: lazerOnly, score: 100 })).toBeNull();
+      // An empty board has no one above the play.
+      expect(place({ leaderboard: [], score: 100 })).toBe(1);
+      expect(place({ leaderboard: null, score: 100 })).toBeNull();
+      expect(place({ score: null })).toBeNull();
+      expect(place({ player: null })).toBeNull();
+      expect(place({ failed: true })).toBeNull();
+    });
+
+    it('never says who was first before', () => {
+      expect(sceneOnline(onlineInput())!.leaderboardRank).toBe(1);
+      expect(sceneOnline(onlineInput())!.previousFirst).toBeNull();
+      expect(sceneOnline(onlineInput({ leaderboard: [] }))!.previousFirst).toBeNull();
+    });
   });
 
   it('inserts the play among the best scores and works out the total pp', () => {
@@ -158,10 +206,10 @@ describe('sceneOnline', () => {
       expect(online.topPlays.map((score) => score.pp)).toEqual([600, 590, 584.35]);
     });
 
-    it('keeps the place on the leaderboard and who was first before, without the own score', () => {
+    it('keeps the place on the leaderboard, without the own score', () => {
       const online = sceneOnline(uploaded(584.4))!;
       expect(online.leaderboardRank).toBe(1);
-      expect(online.previousFirst?.user.username).toBe('tidepool');
+      expect(online.previousFirst).toBeNull();
     });
 
     it('is another play when the mods or the client differ, or the website has no pp for it', () => {
@@ -290,7 +338,15 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
       calculatorVersion: '2026.718.0',
     },
     leaderboard: {
-      scores: [sampleScore(571.2, { userId: 77, username: 'tidepool', beatmapId: 9001 })],
+      // The sample play is a stable one: it is ranked against stable's totals.
+      scores: [
+        sampleScore(571.2, {
+          userId: 77,
+          username: 'tidepool',
+          beatmapId: 9001,
+          legacyTotalScore: 900_000,
+        }),
+      ],
       order: 'pp',
     },
     player: SAMPLE_USER,
@@ -347,7 +403,7 @@ describe('buildSceneData', () => {
       grade: 'SH',
     });
     expect(data.online?.leaderboardRank).toBe(1);
-    expect(data.online?.previousFirst?.user.username).toBe('tidepool');
+    expect(data.online?.previousFirst).toBeNull();
     expect(data.online?.totalPpBefore).toBe(SAMPLE_USER.pp);
   });
 
@@ -371,16 +427,20 @@ describe('buildSceneData', () => {
 
   it('reads whether the leaderboard came back full from the limits it was kept with', async () => {
     // A job kept while the application asked for 50 scores: 50 listed, the last one its limit.
+    // All of them are above the play's score, so the play is below the whole list.
     const scores = Array.from({ length: 50 }, (_, i) =>
-      sampleScore(900 - i, { userId: 100 + i, beatmapId: 9001 }),
+      sampleScore(900 - i, { userId: 100 + i, beatmapId: 9001, legacyTotalScore: 90_000_000 - i }),
     );
     const limited = widgetSources({
       leaderboard: { scores, limits: [scores[49]!], order: 'pp' },
     });
     expect((await buildSceneData(dataInput(limited))).online?.leaderboardRank).toBeNull();
-    // The same 50 that the website had no more of: the whole leaderboard.
+    // The same scores that the website had no more of: the whole leaderboard, the play 51st: not
+    // shown, as the game lists 50. With 40 of them it is 41st.
     const whole = widgetSources({ leaderboard: { scores, order: 'pp' } });
-    expect((await buildSceneData(dataInput(whole))).online?.leaderboardRank).toBe(51);
+    expect((await buildSceneData(dataInput(whole))).online?.leaderboardRank).toBeNull();
+    const short = widgetSources({ leaderboard: { scores: scores.slice(0, 40), order: 'pp' } });
+    expect((await buildSceneData(dataInput(short))).online?.leaderboardRank).toBe(41);
   });
 
   it('places the play with an empty or missing leaderboard', async () => {

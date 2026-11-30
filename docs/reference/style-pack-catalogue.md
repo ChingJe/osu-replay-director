@@ -403,9 +403,9 @@ text each is written as on the cards is the `<field>.text` below.
 | `scene.length` | `number` | ms | - | How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up). |
 | `scene.online` | `boolean` | - | `online` | True when the osu! API gave data for the play. |
 | `online.topPlayIndex` | `number` | - | `online` | Where this play takes a place among the player’s best scores, from 0; no value when it takes none. |
-| `online.previousFirst.name` | `text` | - | `online` | Name of the player whose score this play would take the first place from. |
-| `online.previousFirst.pp` | `number` | pp | `online` | The pp of that score; no value for none. |
-| `online.previousFirst.accuracy.text` | `text` | - | `online` | The accuracy of that score as the client writes it (`98.76%`). |
+| `online.previousFirst.name` | `text` | - | `online` | Not provided any more: the leaderboard is read now, not when the play was set, so no value. |
+| `online.previousFirst.pp` | `number` | pp | `online` | Not provided any more; no value. |
+| `online.previousFirst.accuracy.text` | `text` | - | `online` | Not provided any more; no value. |
 | `play.grade.colour` | `colour` | - | - | The colour of the play’s grade (silver and gold SS and S differ). |
 | `beatmap.stars.colour` | `colour` | - | `performance` | The colour of the star rating, osu!’s spectrum. |
 | `beatmap.stars.textColour` | `colour` | - | `performance` | The colour of text that stands on `beatmap.stars.colour`. |
@@ -452,7 +452,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `beatmap.status` | `text` | - | `online` | Ranked status of the beatmap on the website. |
 | `beatmap.title` | `text` | - | - | Title of the beatmap. |
 | `beatmap.version` | `text` | - | - | Difficulty name of the beatmap. |
-| `online.leaderboardRank` | `number` | - | `online` | Where the play would place on the beatmap’s leaderboard. |
+| `online.leaderboardRank` | `number` | - | `online` | Where the play would place on the beatmap’s leaderboard as the game lists it: by score, places 1 to 50 only; no value beyond them or when not known. |
 | `online.totalPp` | `number` | pp | `online` | The player’s total pp with this play. |
 | `play.accuracy` | `number` | - | - | Accuracy at the end of the play. |
 | `play.calculator` | `text` | - | `performance` | Version of the pp calculator. |
