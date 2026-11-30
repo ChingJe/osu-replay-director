@@ -14,6 +14,7 @@ import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { createScenePackView } from '../../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource } from '../../src/scenes/scene-pack-view.ts';
 import { loadTexture } from '../../src/scenes/scene-images.ts';
+import './look-harness.ts';
 
 /** The pictures a card shows, as data URLs of images the browser can read (PNG, or SVG). */
 export interface ShotPictures {
