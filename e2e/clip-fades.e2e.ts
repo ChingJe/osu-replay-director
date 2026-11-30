@@ -5,6 +5,7 @@
 // in the middle of a fade as an export does, neither black nor in full. Screenshots go to
 // test-results/e2e.
 import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -48,6 +49,8 @@ function pair(timeline: EditTimeline): { video: PlayfieldClip; audio: AudioClip 
 }
 
 const fades = (clip: VideoClip | AudioClip): [number, number] => [clip.fadeInMs, clip.fadeOutMs];
+/** How long the game sound of a new project rises: the intro card's fade out (a default). */
+const INTRO_FADE_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
 
 /** The link of the clip `id`. */
 const linkOf = (timeline: EditTimeline, id: string) =>
@@ -92,7 +95,9 @@ describe('the fade handles of a playfield clip', () => {
   it('fade the picture and, linked, the game sound with it, as one step', async () => {
     const { video, audio } = pair(await savedTimeline(page));
     expect(fades(video)).toEqual([0, 0]);
-    expect(fades(audio)).toEqual([0, 0]);
+    // The game sound rises with the card before the play, as a new project has it; the picture
+    // fades with a transition, not a fade of its own.
+    expect(fades(audio)).toEqual([INTRO_FADE_MS, 0]);
     expect(await page.locator(`[data-clip="${video.id}"] .tl-fade`).count()).toBe(2);
     await dragHandle(video.id, 'in', 1000);
     const after = pair(await savedWhen(page, (t) => pair(t).video.fadeInMs > 0));
@@ -107,7 +112,7 @@ describe('the fade handles of a playfield clip', () => {
     // One drag, one step for both clips.
     await page.keyboard.press('Control+KeyZ');
     const undone = pair(await savedWhen(page, (t) => pair(t).video.fadeInMs === 0));
-    expect(fades(undone.audio)).toEqual([0, 0]);
+    expect(fades(undone.audio)).toEqual([INTRO_FADE_MS, 0]);
   });
 
   it('change only this clip with Alt, and a double-click on a handle removes its fade', async () => {
@@ -115,7 +120,7 @@ describe('the fade handles of a playfield clip', () => {
     await dragHandle(video.id, 'in', 1000, true);
     const alone = pair(await savedWhen(page, (t) => pair(t).video.fadeInMs > 0));
     expect(alone.video.fadeInMs).toBeGreaterThan(800);
-    expect(fades(alone.audio)).toEqual([0, 0]);
+    expect(fades(alone.audio)).toEqual([INTRO_FADE_MS, 0]);
     await page.locator(`[data-clip="${video.id}"] .tl-fade--in`).dblclick();
     await savedWhen(page, (t) => pair(t).video.fadeInMs === 0);
   });
@@ -174,8 +179,10 @@ describeWithFfmpeg('the fade in the preview and in an export', () => {
       () => undefined,
       (project) => {
         project.inOut = { in: from, out: from + 3000 };
-        // The fades the tests before made are taken off, and the link's fades linked again.
+        // The fades the tests before made are taken off, and the link's fades linked again. The
+        // playfield's transitions go too: its fade is what is looked at here.
         const main = project.timeline.video.find((track) => track.id === 'playfield')!;
+        main.transitions = [];
         const play = main.clips.find((clip) => clip.kind === 'playfield')!;
         const link = project.timeline.links.find((entry) => entry.clips.includes(play.id))!;
         for (const clip of [play, ...project.timeline.audio.flatMap((track) => track.clips)]) {

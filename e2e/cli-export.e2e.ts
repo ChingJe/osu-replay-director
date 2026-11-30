@@ -10,6 +10,13 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import type { LayoutPreset } from '../packages/core/src/index.ts';
+import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
+import {
+  LAYOUT_PRESET_FORMAT,
+  LAYOUT_PRESET_FORMAT_VERSION,
+} from '../packages/core/src/layout-presets/layout-preset.ts';
+import { layoutPresetArchive } from '../test-support/layout-preset-archives.ts';
 import { probe } from './export-run.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
 import { answerImportDialog, appEnvironment, appLaunch, invoke, launchApp } from './launch.ts';
@@ -17,10 +24,41 @@ import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 
+/** A layout preset that has only a time line part: the rules of a new project, with no cards. */
+function layoutPresetWithoutCards(): LayoutPreset {
+  const rules = structuredClone(DEFAULT_TIMELINE_RULES);
+  return {
+    format: LAYOUT_PRESET_FORMAT,
+    version: LAYOUT_PRESET_FORMAT_VERSION,
+    manifest: {
+      name: 'No cards',
+      author: 'Someone',
+      createdAt: '2026-10-29T12:00:00.000Z',
+      appVersion: '0.1.0',
+      description: null,
+      baseLayoutPreset: null,
+    },
+    parts: {
+      timeline: {
+        ...rules,
+        intro: {
+          ...rules.intro,
+          playerCard: { enabled: false, duration: 5000 },
+          beatmapCard: { enabled: false, duration: 5000 },
+        },
+        outro: { ...rules.outro, results: { enabled: false, duration: 9000 } },
+      },
+    },
+    assets: [],
+    stylePacks: [],
+  };
+}
+
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
 let launched: LaunchedApp;
 let replay: string;
+let noCards: string;
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -38,24 +76,20 @@ beforeAll(async () => {
   );
   replay = path.join(picked, 'play.osr');
   await writeFile(replay, syntheticReplayFile(osu));
+  // The settings cannot switch the cards off (a new project's rules are the program's), so the
+  // video without them is asked for with a layout preset whose time line part has none.
+  noCards = path.join(picked, 'no-cards.ordlayout');
+  await writeFile(noCards, layoutPresetArchive(layoutPresetWithoutCards(), new Map()));
   await answerImportDialog(launched.app, [archive]);
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await page.click('#import-button');
   await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
-  // The user's export settings: a file name of their own, no intro cards, no results.
+  // The user's export settings: a file name of their own.
   await invoke(page, 'settings.writePortable', {
     settings: {
       export: {
         output: { fileNameTemplate: 'mine {player}' },
-        timeline: {
-          intro: {
-            playerCard: { enabled: false, duration: 5000 },
-            beatmapCard: { enabled: false, duration: 5000 },
-            music: 'none',
-          },
-          outro: { results: { enabled: false, duration: 9000 }, music: 'none' },
-        },
       },
     },
   });
@@ -107,6 +141,8 @@ describeWithFfmpeg('Exporting from the command line', () => {
       '1280x720',
       '--fps',
       '30',
+      '--layout-preset',
+      noCards,
       replay,
     ]);
     expect(result.stderr).not.toContain('could not');
@@ -117,7 +153,7 @@ describeWithFfmpeg('Exporting from the command line', () => {
     const probed = probe(file);
     expect(probed.video).toMatchObject({ width: 1280, height: 720 });
     expect(probed.audio).toMatchObject({ channels: 2, sampleRate: 48_000 });
-    // No intro cards and no results: about the play's length (under 10 s), not 20 s more.
+    // No intro cards and no results (the layout preset's): about the play's length (under 10 s), not 20 s more.
     expect(probed.durationSeconds).toBeGreaterThan(3);
     expect(probed.durationSeconds).toBeLessThan(12);
     expect(cachedBefore).not.toBeNull();

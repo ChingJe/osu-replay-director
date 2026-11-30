@@ -3,6 +3,7 @@
 // pointer, dropping on a cut's thirds and on a clip's start and end, replacing one, one undo step
 // per drop, and changing a length by dragging the edge of its block (snapping, the frame grid and
 // the longest it can be).
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -213,29 +214,42 @@ describe('dropping a transition', () => {
     }
   }, 600_000);
 
-  it('puts a transition on a clip’s start and end', async () => {
+  it('puts a transition on a clip’s start and end, in place of the ones the play has', async () => {
     await openFresh();
+    const playfield = (line: EditTimeline) =>
+      trackOf(line, 'playfield').transitions.map((t) => [t.kind, t.at.edge, t.durationMs]);
+    // A new project's play fades with the cards: a dissolve on the start and on the end.
+    expect(playfield(await savedTimelineNow())).toEqual([
+      ['crossDissolve', 'start', 500],
+      ['crossDissolve', 'end', 500],
+    ]);
     await startDrag('dipToBlack');
     await hoverPart(zone('playfield', 'start').locator('[data-zone-part]'));
     await page.mouse.up();
-    await savedWhen(page, (line) => trackOf(line, 'playfield').transitions.length === 1);
-    await startDrag('crossDissolve');
+    await savedWhen(
+      page,
+      (line) => trackOf(line, 'playfield').transitions[0]!.kind === 'dipToBlack',
+    );
+    await startDrag('dipToBlack');
     await hoverPart(zone('playfield', 'end').locator('[data-zone-part]'));
     await page.mouse.up();
     const timeline = await savedWhen(
       page,
-      (line) => trackOf(line, 'playfield').transitions.length === 2,
+      (line) => trackOf(line, 'playfield').transitions[1]!.kind === 'dipToBlack',
     );
-    expect(
-      trackOf(timeline, 'playfield').transitions.map((t) => [t.kind, t.at.edge, t.durationMs]),
-    ).toEqual([
+    expect(playfield(timeline)).toEqual([
       ['dipToBlack', 'start', 1000],
-      ['crossDissolve', 'end', 1000],
+      ['dipToBlack', 'end', 1000],
     ]);
     expect(await lane('playfield').locator('.tl-transition').count()).toBe(2);
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
-    await savedWhen(page, (line) => trackOf(line, 'playfield').transitions.length === 0);
+    await savedWhen(
+      page,
+      (line) =>
+        trackOf(line, 'playfield').transitions.every((t) => t.kind === 'crossDissolve') &&
+        trackOf(line, 'playfield').transitions.length === 2,
+    );
   }, 300_000);
 
   it('replaces the transition a place has, and says so while it is hovered', async () => {
@@ -263,6 +277,8 @@ describe('dropping a transition', () => {
 });
 
 describe('resizing a transition by its edge', () => {
+  /** How long the background's first join is in a new project: the intro card's fade out. */
+  const JOIN_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
   const backgroundJoin = () => lane('background').locator('.tl-transition').first();
   const durationOf = async () =>
     trackOf(await savedTimelineNow(), 'background').transitions[0]!.durationMs;
@@ -316,9 +332,9 @@ describe('resizing a transition by its edge', () => {
   it('snaps to the playhead, keeps to the frame grid without Snap, and is one undo step', async () => {
     await openFresh();
     const block = await settledBox(backgroundJoin());
-    // The playhead is 0.4 s into the window (a click on the ruler).
+    // The playhead is a quarter of the window in (a click on the ruler).
     const ruler = await stillBox(lane('ruler'));
-    const markX = block.x + 0.4 * 1000 * (await pxPerMs());
+    const markX = block.x + 0.25 * JOIN_MS * (await pxPerMs());
     await page.mouse.click(markX, ruler.y + ruler.height / 2);
     const playheadX = async () => {
       const box = (await page.locator('.tl-playhead').boundingBox())!;
@@ -332,10 +348,10 @@ describe('resizing a transition by its edge', () => {
     });
     const snapped = await settledBox(backgroundJoin());
     expect(Math.abs(snapped.x - (await playheadX()))).toBeLessThan(1.5);
-    expect(await durationOf()).not.toBe(1000);
+    expect(await durationOf()).not.toBe(JOIN_MS);
     // One drag is one step.
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
     // With Shift it does not snap, and the length is on the frame grid.
     await dragHandle(markX + 3, { shift: true });
     const free = await settledBox(backgroundJoin());
@@ -345,7 +361,7 @@ describe('resizing a transition by its edge', () => {
     const frames = (await durationOf()) / frame;
     expect(Math.abs(frames - Math.round(frames))).toBeLessThan(0.05);
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
   }, 300_000);
 
   it('stops at the longest and the shortest a transition can be', async () => {
@@ -358,13 +374,13 @@ describe('resizing a transition by its edge', () => {
     });
     expect(await durationOf()).toBe(3000);
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
     // Past the cut: the shortest (0.2 s).
     const after = await settledBox(backgroundJoin());
     await dragHandle(after.x + after.width + 40, { shift: true });
     expect(await durationOf()).toBe(200);
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
   }, 300_000);
 
   it('mirrors the two edges of a centered transition', async () => {
@@ -377,15 +393,15 @@ describe('resizing a transition by its edge', () => {
     // The left edge 0.2 s further out: 0.2 s more on each side.
     const before = await settledBox(block);
     await dragHandle(before.x - 0.2 * 1000 * (await pxPerMs()), { shift: true });
-    expect(Math.abs((await durationOf()) - 1400)).toBeLessThan(40);
+    expect(Math.abs((await durationOf()) - (JOIN_MS + 400))).toBeLessThan(40);
     const after = await settledBox(backgroundJoin());
     expect(Math.abs(after.x + after.width / 2 - (before.x + before.width / 2))).toBeLessThan(2);
     // The right edge works the same way, back in.
-    await dragHandle(after.x + after.width - 0.4 * 1000 * (await pxPerMs()), {
+    await dragHandle(after.x + after.width - 0.2 * 1000 * (await pxPerMs()), {
       shift: true,
       side: 'right',
     });
-    expect(Math.abs((await durationOf()) - 600)).toBeLessThan(40);
+    expect(Math.abs((await durationOf()) - JOIN_MS)).toBeLessThan(40);
   }, 300_000);
 
   it('cannot be dragged past what its clips can hold', async () => {
@@ -412,7 +428,7 @@ describe('resizing a transition by its edge', () => {
     );
     const timeline = await savedWhen(page, (line) =>
       trackOf(line, 'cards').transitions.some(
-        (t) => t.kind === 'crossDissolve' && t.durationMs !== 1000,
+        (t) => t.kind === 'crossDissolve' && t.at.edge === 'start' && t.durationMs === 2500,
       ),
     );
     const results = trackOf(timeline, 'cards').transitions.find(

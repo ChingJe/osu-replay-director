@@ -53,6 +53,45 @@ const GIF = makeGif(
   })),
 );
 
+type JobTransition = ExportJob['timeline']['video'][number]['transitions'][number];
+
+/**
+ * The transitions `applied` has on element clips that `saved` does not: each must be the play-side
+ * fade (a 500 ms Cross Dissolve on the start or end of an element clip), and `saved` must keep all
+ * of its own.
+ */
+function playSideFades(saved: ExportJob, applied: ExportJob): JobTransition[] {
+  const fades: JobTransition[] = [];
+  for (const track of applied.timeline.video) {
+    const before = saved.timeline.video.find((entry) => entry.id === track.id)!;
+    const had = new Set(before.transitions.map((transition) => transition.id));
+    expect(track.transitions.map((transition) => transition.id)).toEqual(
+      expect.arrayContaining([...had]),
+    );
+    for (const transition of track.transitions) {
+      if (had.has(transition.id)) continue;
+      const { at } = transition;
+      if (at.edge === 'join') throw new Error('The preset added a join: it should fade an edge');
+      const clip = track.clips.find((entry) => entry.id === at.clip);
+      expect(clip?.kind).toBe('element');
+      expect(transition).toMatchObject({ kind: 'crossDissolve', durationMs: 500 });
+      fades.push(transition);
+    }
+  }
+  return fades;
+}
+
+/** `job` with the transitions of every video track of `other` (the same tracks, by id). */
+function withTransitionsOf(job: ExportJob, other: ExportJob): ExportJob {
+  const copy = structuredClone(job);
+  for (const track of copy.timeline.video) {
+    track.transitions = structuredClone(
+      other.timeline.video.find((entry) => entry.id === track.id)!.transitions,
+    );
+  }
+  return copy;
+}
+
 let launched: LaunchedApp;
 let page: Page;
 let pictures: string;
@@ -290,7 +329,18 @@ describeWithFfmpeg('elements of the user', () => {
         quickJob(theirs, path.join(other.tempDir, 'out'), 'first'),
       );
       expect(item.error).toBeNull();
-      expect(await drawnFrameHashes(other.page, item)).toEqual(drawn);
+      // Applying the layout preset also gave the play-side fade (a Cross Dissolve of the cards'
+      // 500 ms) to the added elements whose clips start or end with the play; the project the
+      // preset was saved from has none, the elements having been added after it was made. The
+      // video of the first library with those fades, and only those, is what must be drawn here.
+      const fades = playSideFades(job, theirs);
+      expect(fades.length).toBeGreaterThan(0);
+      const faded = await runExport(
+        page,
+        quickJob(withTransitionsOf(job, theirs), path.join(launched.tempDir, 'out'), 'faded'),
+      );
+      expect(faded.error).toBeNull();
+      expect(await drawnFrameHashes(other.page, item)).toEqual(await drawnFrameHashes(page, faded));
     } finally {
       await other.close();
     }

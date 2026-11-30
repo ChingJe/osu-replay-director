@@ -7,12 +7,12 @@
 
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type { EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
-import { takenIds, uniqueId } from './ids.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { CardEdgeRules, TimelineRules, TransitionSpec } from './rules.ts';
-import { settleTrackTransitions, slotsOf, touchesNext } from './settle-transitions.ts';
+import { slotsOf, touchesNext } from './settle-transitions.ts';
 import { structureTracks } from './structure-tracks.ts';
+import { transitionWriter } from './transition-writer.ts';
 
 /** The transitions of a time line's rules (the part of `TimelineRules` they are in). */
 export interface RuleTransitions {
@@ -32,7 +32,7 @@ interface Found {
  * The card clips of `scenes`, over every track, in order of start. A card the rules switched off
  * is one of them: it keeps its place (and its time stays blank), so its transitions stay as well.
  */
-function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly string[]): Found[] {
+export function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly string[]): Found[] {
   const found: Found[] = [];
   for (const track of timeline.video) {
     for (const clip of track.clips) {
@@ -59,16 +59,18 @@ export function introEnds(timeline: Readonly<EditTimeline>): { first: Found; las
 /**
  * The fades of a card's song: the picture's transitions do not touch the sound, so the song follows
  * them with fades of its own. The first intro card's song fades in with the picture, the last intro
- * card's out (a card between has neither), and the results card's song fades with both its edges.
+ * card's out (a card between has neither), and the results card's song fades with both its edges
+ * (not in when it carries on from the play, `music` `continue`: the play's sound leads into it).
  */
 export function cardSongFades(
   scene: SceneKind,
   where: { first: boolean; last: boolean },
   transitions: Readonly<TimelineRules['transitions']>,
+  outroMusic: TimelineRules['outro']['music'],
 ): { fadeInMs: number; fadeOutMs: number } {
   if (scene === 'results') {
     return {
-      fadeInMs: transitions.results.in?.durationMs ?? 0,
+      fadeInMs: outroMusic === 'continue' ? 0 : (transitions.results.in?.durationMs ?? 0),
       fadeOutMs: transitions.results.out?.durationMs ?? 0,
     };
   }
@@ -77,19 +79,6 @@ export function cardSongFades(
     fadeInMs: where.first ? (transitions.intro.in?.durationMs ?? 0) : 0,
     fadeOutMs: where.last ? (transitions.intro.out?.durationMs ?? 0) : 0,
   };
-}
-
-/** Whether `clip`'s start (or end) is up against another clip of its track (it is a cut, not an edge). */
-function isCut(
-  track: Readonly<VideoTrack>,
-  clip: Readonly<VideoClip>,
-  side: 'start' | 'end',
-  rate: number,
-) {
-  const index = track.clips.indexOf(clip);
-  return side === 'start'
-    ? index > 0 && touchesNext(track.clips, index - 1, rate)
-    : touchesNext(track.clips, index, rate);
 }
 
 /** The transition on `side` of `clip`, as a spec: on the edge itself or on the cut there. */
@@ -147,38 +136,7 @@ export function ruleTransitionsOf(
  */
 export function setRuleTransitions(timeline: EditTimeline, rules: Readonly<RuleTransitions>): void {
   const rate = timeline.clockRate;
-  const taken = takenIds(timeline);
-  const put = (
-    track: VideoTrack,
-    at: VideoTrack['transitions'][number]['at'],
-    spec: TransitionSpec | null,
-    name: string,
-  ): void => {
-    const slots = slotsOf(at);
-    const cleared = track.transitions.filter((transition) =>
-      slotsOf(transition.at).some((slot) => slots.includes(slot)),
-    );
-    track.transitions = track.transitions.filter((transition) => !cleared.includes(transition));
-    // The ids of what was there are free again, so that putting the same back gives the same ids.
-    for (const transition of cleared) taken.delete(transition.id);
-    if (spec === null) return;
-    track.transitions.push({
-      id: uniqueId(taken, `transition-${name}`),
-      kind: spec.kind,
-      durationMs: spec.durationMs,
-      at,
-    });
-    settleTrackTransitions(track, rate);
-  };
-  const edge = (
-    found: Found,
-    side: 'start' | 'end',
-    spec: TransitionSpec | null,
-    name: string,
-  ): void => {
-    if (isCut(found.track, found.clip, side, rate)) return;
-    put(found.track, { edge: side, clip: found.clip.id }, spec, name);
-  };
+  const { put, edge } = transitionWriter(timeline);
 
   const ends = introEnds(timeline);
   if (ends !== null) {

@@ -26,6 +26,8 @@ export interface Context {
   failJoins: FailJoin[];
   /** Where the mixed gameplay sounds end (video ms): a failure sound that starts there follows one. */
   playEnds: number[];
+  /** The mixed songs that start with no fade in, to carry on a gameplay sound: where, and from where in the beatmap. */
+  songStarts: { at: number; from: number }[];
 }
 
 /** A failure sound that the gameplay sound before it flows into. */

@@ -54,6 +54,9 @@ describe('the fade handles', () => {
       const source = clip() as { outPoint: number; inPoint: number };
       const length = (source.outPoint - source.inPoint) / 1.4;
       expect(Math.abs(length / FRAME - Math.round(length / FRAME))).toBeGreaterThan(0.1);
+      // A new project's game sound already rises with the card before it: the other fade takes
+      // its share of the length.
+      const other = side === 'in' ? clip().fadeOutMs : clip().fadeInMs;
       const drag = fadeDrag(host(0), at(0), GAME_AUDIO, side);
       drag.move(at(10));
       // Far past the clip's end: the limit, which the edit must not refuse.
@@ -61,8 +64,8 @@ describe('the fade handles', () => {
       expect(state.status ?? '').not.toContain('together');
       expect(drag.finish(at(0))).toBe(true);
       const fade = side === 'in' ? clip().fadeInMs : clip().fadeOutMs;
-      expect(fade).toBeLessThanOrEqual(length);
-      expect(fade).toBeGreaterThan(length - FRAME - 1e-6);
+      expect(fade).toBeLessThanOrEqual(length - other);
+      expect(fade).toBeGreaterThan(length - other - FRAME - 1e-6);
     }
   });
 });

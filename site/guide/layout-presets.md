@@ -38,6 +38,11 @@ parts (see [Choose parts…](#choose-parts)).
   cards and your own sound tracks.
 - Every Playfield clip, a cut of the play on a track of its own included, takes the layout preset's
   Playfield position in the same way.
+- Applying a layout preset's cards and transitions also writes the play's fades again: the Cross
+  Dissolves at the start and the end of the playfield and HUD clips, and the fade in of the play's
+  sound, follow the transitions of the cards next to the play (see
+  [The play fades with the cards](/guide/timeline#the-play-fades-with-the-cards)). A transition of
+  your own on those edges is replaced.
 
 ### Cards
 

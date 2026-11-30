@@ -46,6 +46,9 @@ import { FACTS, loadProject, newState, projectMemory, saveProject } from './proj
 
 const SCENES = builtinSceneLooks();
 const FRAME_MS = 1000 / 60;
+/** The default lengths of the card fades the play follows. */
+const INTRO_OUT_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
+const RESULTS_IN_MS = DEFAULT_TIMELINE_RULES.transitions.results.in!.durationMs;
 
 /** The look as it is now as parts, on the 60 fps grid of the test projects. */
 const currentParts = (sources: Omit<LookSources, 'frameMs'>) =>
@@ -621,6 +624,52 @@ describe('a layout preset with tracks applied to a project', () => {
     const after = starts(next.timeline);
     expect(after.play).toBe(before.play + 3000);
     expect(after.hud).toBe(after.play);
+  });
+
+  it('fades the tracks it adds with the cards’ transitions, as the tracks the time line had', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    layoutPreset.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    layoutPreset.parts.timeline.transitions.intro.out = { kind: 'crossDissolve', durationMs: 640 };
+    // A project without the pp track: applying the layout preset puts it back, after the rules.
+    const target = project();
+    target.timeline = structuredClone(target.timeline);
+    target.timeline.video = target.timeline.video.filter((track) => track.id !== 'pp');
+    const next = projectFromParts(
+      layoutPreset.parts,
+      target,
+      DEFAULT_PREFS,
+      newState(target).editContext(),
+    );
+    const added = next.timeline!.video.find((track) => track.id === 'pp')!;
+    expect(added.transitions.map((t) => [t.at.edge, t.kind, t.durationMs])).toEqual([
+      ['start', 'crossDissolve', 640],
+      ['end', 'crossDissolve', RESULTS_IN_MS],
+    ]);
+    const kept = next.timeline!.video.find((track) => track.id === 'skin-combo')!;
+    expect(kept.transitions.map((t) => t.durationMs)).toEqual([640, RESULTS_IN_MS]);
+  });
+
+  it('fades the tracks it adds with the project’s cards when it has no rules of its own', () => {
+    const base = project();
+    const layoutPreset = layoutPresetOf(base, savedTracks(base));
+    delete layoutPreset.parts.timeline;
+    // A project without the pp track: applying the layout preset (tracks only, as the built-in
+    // ones are) puts it back, faded with the transitions the project's cards have.
+    const target = project();
+    target.timeline = structuredClone(target.timeline);
+    target.timeline.video = target.timeline.video.filter((track) => track.id !== 'pp');
+    const next = projectFromParts(
+      layoutPreset.parts,
+      target,
+      DEFAULT_PREFS,
+      newState(target).editContext(),
+    );
+    const added = next.timeline!.video.find((track) => track.id === 'pp')!;
+    expect(added.transitions.map((t) => [t.at.edge, t.kind, t.durationMs])).toEqual([
+      ['start', 'crossDissolve', INTRO_OUT_MS],
+      ['end', 'crossDissolve', RESULTS_IN_MS],
+    ]);
   });
 
   it('changes nothing, and says why in plain words, when the tracks do not fit', () => {

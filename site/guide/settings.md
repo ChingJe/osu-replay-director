@@ -123,6 +123,8 @@ size, frame rate, quality, blur, folder and file name here as the new defaults. 
 | **Output folder**               | Where videos are written. A file that exists is never overwritten.                                                      | `osu-replay-director` in Videos                        |
 | **File name template**          | Click a token such as `{player}` or `{title}` to insert it.                                                             | `{player} - {artist} - {title} [{diff}] {mods} {acc}%` |
 
+Of how a new project's time line is laid out, only the music under the intro cards and the loudness normalisation are kept here; the cards, their lengths and the transitions start as the program has them, and you change them in each project.
+
 ## Performance
 
 What this computer spends memory on for speed. These are kept for this computer and are not part of

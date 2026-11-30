@@ -78,7 +78,7 @@ describe('the settings written', () => {
           ...p.export,
           timeline: {
             ...p.export.timeline,
-            failure: { ...p.export.timeline.failure, style: 'freeze' },
+            intro: { ...p.export.timeline.intro, music: 'none' },
           },
         },
       })),

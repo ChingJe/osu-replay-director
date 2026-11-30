@@ -36,6 +36,7 @@ import {
   applyTimelineRules,
   layoutPresetTracksOf,
   timelineRulesOf,
+  withPlaySide,
 } from '@ord/core/edit';
 import type { AppliedTracks } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
@@ -211,10 +212,15 @@ export function projectFromParts(
 ): Partial<StudioProject> {
   const change: Partial<StudioProject> = lookFromParts(parts, prefs);
   let timeline = project.timeline;
+  let rulesApplied = false;
   if (parts.timeline !== undefined) {
     const applied = applyTimelineRules(timeline, parts.timeline, context);
-    if (applied.ok) timeline = applied.timeline;
-    else warn(`The layout preset's cards and failure screen were not applied: ${applied.reason}`);
+    if (applied.ok) {
+      timeline = applied.timeline;
+      rulesApplied = true;
+    } else {
+      warn(`The layout preset's cards and failure screen were not applied: ${applied.reason}`);
+    }
   }
   if (parts.tracks !== undefined) {
     try {
@@ -222,6 +228,14 @@ export function projectFromParts(
         appears: context.facts.appears,
       });
       timeline = applied.timeline;
+      // The tracks it added follow the cards as the play's picture does: the play's fades are
+      // written again, from the layout preset's rules when they were applied, else from the
+      // transitions the project's cards have now.
+      const transitions =
+        rulesApplied && parts.timeline !== undefined
+          ? parts.timeline.transitions
+          : timelineRulesOf(timeline, prefs.export.timeline).transitions;
+      timeline = withPlaySide(timeline, transitions);
       for (const note of layingNotes(applied)) warn(note);
       for (const note of appliedNotes(applied)) inform(note);
     } catch (error) {

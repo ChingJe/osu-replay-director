@@ -5,7 +5,9 @@ import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { Animated, EditTimeline, ElementClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
+import { withPlaySide } from '../src/edit/play-side.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import type {
   LayoutPresetElementClip,
@@ -562,7 +564,11 @@ describe('applying the tracks a project was made from', () => {
     const presets = all.filter(([name]) => name !== 'test project');
     for (const [from, a] of presets) {
       for (const [to, b] of presets) {
-        const result = apply(projectOf(a), b).timeline;
+        // The play's fades are the rules' to write, as applying a layout preset does after its tracks.
+        const result = withPlaySide(
+          apply(projectOf(a), b).timeline,
+          DEFAULT_TIMELINE_RULES.transitions,
+        );
         const wanted = projectOf(b);
         expect(
           result.video.map((track) => track.id),
