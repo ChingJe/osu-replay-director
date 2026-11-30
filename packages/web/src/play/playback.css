@@ -126,6 +126,40 @@ body[data-manual='open'] .playback {
   min-width: 112px;
 }
 
+/* The beatmap's skin is drawn: a notice left of the skin menu, in the attention colour. */
+.beatmap-skin-mark {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  color: var(--color-warning);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.beatmap-skin-mark[hidden] {
+  display: none;
+}
+.beatmap-skin-mark .icon {
+  flex: none;
+}
+.beatmap-skin-mark__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Narrow bars keep the icon alone (the words are in its tooltip); the studio's bar holds more, so it
+   gives them up earlier. */
+@media (max-width: 1099px) {
+  .beatmap-skin-mark__text {
+    display: none;
+  }
+}
+@media (max-width: 1499px) {
+  .playback[data-studio] .beatmap-skin-mark__text {
+    display: none;
+  }
+}
+
 /* On a very narrow window the project's menu gives way (its export is in the Projects tab too). */
 @media (max-width: 700px) {
   #project-menu-button {

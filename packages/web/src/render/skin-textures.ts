@@ -119,6 +119,21 @@ export function fontGlyphImages(skin: SkinResolver, font: FontName): Map<string,
   return glyphs;
 }
 
+/**
+ * Whether `skin` draws at least one element from the beatmap's folder: an image, an animation
+ * frame or a font glyph the renderer asks for that the folder has (the lookup's own rules: a
+ * high-resolution file never counts, a storyboard image that is no skin element does not).
+ */
+export function usesBeatmapSkin(skin: SkinResolver): boolean {
+  const fromBeatmap = (image: SkinImage | undefined | null): boolean => image?.source === 'beatmap';
+  if (IMAGE_NAMES.some((name) => fromBeatmap(skin.image(name)))) return true;
+  if (ANIMATION_NAMES.some((name) => fromBeatmap(skin.animation(name)[0]))) return true;
+  if (fromBeatmap(skin.animation('sliderb', '')[0])) return true;
+  return (Object.keys(FONT_CHARS) as FontName[]).some((font) =>
+    [...fontGlyphImages(skin, font).values()].some(fromBeatmap),
+  );
+}
+
 /** Glyph textures of one skin font, by character. */
 export type GlyphMap = ReadonlyMap<string, Texture>;
 

@@ -7,7 +7,8 @@ import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../ipc.ts';
 import { playedSkinFolder } from './beatmap-overrides.ts';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
-import { loadSkin } from '../skin/index.ts';
+import { usesBeatmapSkin } from '../render/skin-textures.ts';
+import { createSkinResolver, loadSkinManifests } from '../skin/index.ts';
 import type { SkinResolver } from '../skin/types.ts';
 
 /** A failure with a message meant for the user. */
@@ -29,6 +30,8 @@ export interface PlayData {
   parsed: Beatmap;
   beatmap: ProcessedBeatmap;
   skin: SkinResolver;
+  /** Whether the set's folder has skin elements the renderer would draw, whether or not they are ignored. */
+  hasBeatmapSkin: boolean;
   /** Null when the set has no audio file of that name: the playback is silent then. */
   audioUrl: string | null;
   backgroundUrl: string | null;
@@ -48,12 +51,12 @@ export async function loadPlayData(
   const osuUrl = beatmapSetFileUrlByName(manifest, target.filename);
   if (osuUrl === null) throw new PlayLoadError('The beatmap file of this difficulty is missing.');
 
-  const [osuText, skin] = await Promise.all([
+  const [osuText, [selected, fallback]] = await Promise.all([
     fetchText(osuUrl).catch((error: unknown) => {
       console.error(error);
       throw new PlayLoadError('The beatmap file could not be read.');
     }),
-    loadSkin(target.skinId, DEFAULT_SKIN_ID, playedSkinFolder(manifest, look)),
+    loadSkinManifests(target.skinId, DEFAULT_SKIN_ID),
   ]);
   let parsed: Beatmap;
   try {
@@ -64,6 +67,11 @@ export async function loadPlayData(
     }
     throw error;
   }
+  const played = playedSkinFolder(manifest, look);
+  const skin = createSkinResolver(selected, fallback, played);
+  const hasBeatmapSkin = usesBeatmapSkin(
+    played === null ? createSkinResolver(selected, fallback, manifest) : skin,
+  );
   const beatmap = processBeatmap(parsed, { mods });
   if (beatmap.hitObjects.length === 0) throw new PlayLoadError('This difficulty has no objects.');
 
@@ -72,5 +80,5 @@ export async function loadPlayData(
   const backgroundUrl =
     background === null ? null : beatmapSetFileUrlByName(manifest, background.filename);
 
-  return { manifest, parsed, beatmap, skin, audioUrl, backgroundUrl };
+  return { manifest, parsed, beatmap, skin, hasBeatmapSkin, audioUrl, backgroundUrl };
 }

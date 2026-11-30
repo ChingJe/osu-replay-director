@@ -4,9 +4,13 @@
 // skin" is on; an export draws it, and leaves it out when its job ignores the beatmap's skin.
 // The pictures are written to `test-results/e2e/beatmap-skin` (`ORD_EXPORT_FRAMES_DIR` names
 // another folder).
+// The top bar tells when the beatmap's skin is drawn (a marker left of the Skin menu) and the Skin
+// menu ends with an "Ignore beatmap skin" checkbox, in the player and in the studio, and for a set
+// without skin elements of its own neither is there.
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { osuFile } from '../test-support/osu-file.ts';
 import { editTimelineOf, longPlayFacts } from './edit-timeline.ts';
 import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
@@ -18,6 +22,7 @@ import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { difficultyKey, exportFramesDir, runExport, videoFile } from './export-run.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { saveShot } from './shots.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
@@ -27,6 +32,11 @@ const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].
 const CIRCLES_TIME = 900;
 
 const framesDir = exportFramesDir('beatmap-skin');
+const SKIN_SET = 'imported:Synthetic Artist - Synthetic Song';
+const PLAIN_SET = 'imported:Plain Artist - Plain Song';
+const MARKER = '.playback-top [data-player="beatmap-skin"]';
+const SKIN_MENU = '[data-select="player-skin"]';
+const IGNORE_CHECKBOX = `${SKIN_MENU} [data-footer="ignore-beatmap-skin"]`;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -96,6 +106,28 @@ async function playerColours(name: string): Promise<{ magenta: number; green: nu
   return { magenta: countNear(pixels, MAGENTA), green: countNear(pixels, GREEN) };
 }
 
+/** Plays the set `setId` from the library, paused. */
+async function openPlayer(setId: string): Promise<void> {
+  await page.click(`#beatmap-sets [data-set-id="${setId}"]`);
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+}
+
+/** Waits for the playback to be mounted again after something marked `.playback` as old. */
+async function reloaded(): Promise<void> {
+  await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+    timeout: 60_000,
+  });
+}
+
+/** Ticks or clears the Skin menu's "Ignore beatmap skin" and waits for the playback again. */
+async function clickIgnoreInSkinMenu(): Promise<void> {
+  await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+  await page.click(`${SKIN_MENU} .select__btn`);
+  await page.click(IGNORE_CHECKBOX);
+  await reloaded();
+}
+
 /** Switches "Ignore beatmap skin" in the player's settings and waits for the playback again. */
 async function toggleIgnoreBeatmapSkin(): Promise<void> {
   await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
@@ -125,11 +157,42 @@ beforeAll(async () => {
       { name: 'hitcircleoverlay@2x.png', data: disc(256, GREEN) },
     ]),
   );
-  await answerImportDialog(launched.app, [archive]);
+  // The same map without a skin element of its own, under another name; a PNG that is no skin
+  // element (a storyboard picture) does not count as one.
+  const plainArchive = path.join(launched.tempDir, 'picked', 'Plain Artist - Plain Song.osz');
+  await writeFile(
+    plainArchive,
+    makeZip([
+      {
+        name: 'Plain Artist - Plain Song (Test Mapper) [Auto Test].osu',
+        data: osuFile({
+          general: {
+            AudioFilename: 'click.wav',
+            AudioLeadIn: 0,
+            Mode: 0,
+            StackLeniency: undefined,
+          },
+          metadata: {
+            Title: 'Plain Song',
+            Artist: 'Plain Artist',
+            Creator: 'Test Mapper',
+            Version: 'Auto Test',
+          },
+          difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
+          events: [],
+          timingPoints: ['0,500,4,1,0,70,1,0'],
+          hitObjects: ['100,100,1000,5,0,0:0:0:0:', '220,140,1500,1,2,0:0:0:0:'],
+        }),
+      },
+      { name: 'click.wav', data: clickTrackWav(4000), deflate: true },
+      { name: 'sb/picture.png', data: disc(32, GREEN) },
+    ]),
+  );
+  await answerImportDialog(launched.app, [archive, plainArchive]);
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await page.click('#import-button');
   await page.click('[data-item="import-files"]');
-  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  await page.waitForSelector('#beatmap-sets[data-count="2"]');
   videos = path.join(launched.tempDir, 'out');
 });
 
@@ -137,11 +200,84 @@ afterAll(async () => {
   await launched?.close();
 });
 
+describe("the notice of a beatmap's skin", () => {
+  it('is absent for a set without skin elements, which has no checkbox either', async () => {
+    await openPlayer(PLAIN_SET);
+    expect(await page.locator(MARKER).count()).toBe(1);
+    expect(await page.isVisible(MARKER)).toBe(false);
+    await page.click(`${SKIN_MENU} .select__btn`);
+    expect(await page.locator(IGNORE_CHECKBOX).count()).toBe(0);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
+
+  it("shows in the player, and the Skin menu's checkbox turns it off and on", async () => {
+    await openPlayer(SKIN_SET);
+    await page.waitForSelector(MARKER, { state: 'visible' });
+    expect(await page.textContent(MARKER)).toContain('Using beatmap skin');
+    expect(await page.getAttribute(MARKER, 'data-tip')).toContain('Ignore beatmap skin');
+    await saveShot(page, 'beatmap-skin-notice-player');
+    await page.click(`${SKIN_MENU} .select__btn`);
+    expect(await page.getAttribute(IGNORE_CHECKBOX, 'aria-checked')).toBe('false');
+    await saveShot(page, 'beatmap-skin-notice-menu');
+    await page.keyboard.press('Escape');
+
+    await clickIgnoreInSkinMenu();
+    expect(await page.isVisible(MARKER)).toBe(false);
+    // The Skin menu changed the player's setting: Settings › Playback shows it.
+    await page.click('#player-settings-button');
+    await page.click('[data-category="playback"]');
+    expect(
+      await page.getAttribute(
+        '[data-setting="ignore-beatmap-skin"] [data-switch="ignoreBeatmapSkin"]',
+        'aria-checked',
+      ),
+    ).toBe('true');
+    await page.click('[data-settings="close"]');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    await page.click(`${SKIN_MENU} .select__btn`);
+    expect(await page.getAttribute(IGNORE_CHECKBOX, 'aria-checked')).toBe('true');
+    await page.keyboard.press('Escape');
+
+    await clickIgnoreInSkinMenu();
+    await page.waitForSelector(MARKER, { state: 'visible' });
+  });
+
+  it('shows in the studio, where the checkbox is a step of the project history', async () => {
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.waitForSelector(MARKER, { state: 'visible' });
+    await saveShot(page, 'beatmap-skin-notice-studio');
+    // The bar holds the marker without pushing a control out of it, narrow or wide.
+    for (const width of [1280, 1536, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const fits = await page.$eval('.playback-top', (bar) => bar.scrollWidth <= bar.clientWidth);
+      expect(fits, `top bar at ${width}`).toBe(true);
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    await clickIgnoreInSkinMenu();
+    expect(await page.isVisible(MARKER)).toBe(false);
+    await page.keyboard.press('Control+z');
+    await page.waitForSelector(MARKER, { state: 'visible' });
+    await page.keyboard.press('Control+Shift+z');
+    await page.waitForSelector(MARKER, { state: 'hidden' });
+    await page.keyboard.press('Control+z');
+    await page.waitForSelector(MARKER, { state: 'visible' });
+    // The player's setting was not touched by the project's.
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.waitForSelector(MARKER, { state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  });
+});
+
 describeWithFfmpeg("a beatmap's own skin elements", () => {
   describe('in the player', () => {
     it("are drawn by default, and left out when the beatmap's skin is ignored", async () => {
-      await page.click('#play-button');
-      await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+      await openPlayer(SKIN_SET);
       const started = await waitForPlayback(page, (state) => state.playing);
       await page.keyboard.press('Space');
       await waitForPlayback(page, (state) => !state.playing);

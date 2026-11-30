@@ -359,7 +359,8 @@
   visibility: hidden;
   color: var(--color-accent);
 }
-.menu__item[aria-selected='true'] .check {
+.menu__item[aria-selected='true'] .check,
+.menu__item[aria-checked='true'] .check {
   visibility: visible;
 }
 .menu__sep {

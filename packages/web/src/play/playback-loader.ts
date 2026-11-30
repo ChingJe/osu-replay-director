@@ -283,7 +283,7 @@ export function showLoadedPlayback(
   chrome.bottom.replaceChildren(result.panel.element);
   result.panel.setFullscreen(ctx.fullScreen.isOn);
   if (result.auto) {
-    chrome.skinMenu.before(...result.auto.options.controls);
+    chrome.skinMarker.before(...result.auto.options.controls);
     chrome.screen.append(result.auto.options.host);
   }
   chrome.status.hidden = true;
