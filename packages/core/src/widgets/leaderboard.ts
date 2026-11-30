@@ -3,6 +3,7 @@
  * among them by its value so far.
  */
 
+import { normalizeMods } from '../mods.ts';
 import type { OsuScore } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
@@ -41,7 +42,8 @@ function websiteRow(score: OsuScore, value: number, stablePlay: boolean): Leader
     accuracy: score.accuracy,
     maxCombo: score.maxCombo,
     misses: score.statistics.miss,
-    mods: score.mods.map((mod) => mod.acronym),
+    // In the game's order whatever order the score was stored in (a saved job keeps the website's).
+    mods: normalizeMods(score.mods).map((mod) => mod.acronym),
     grade: score.rank,
     live: false,
   };
