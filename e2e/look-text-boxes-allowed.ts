@@ -335,13 +335,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A difficulty name of eighty wide letters is not shortened and is far wider than the picture.',
   }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'hairline'], {
-    rule: 'outside-pack',
-    a: 'mod-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'The list of every mod, set on one line, is wider than the picture.',
-  }),
   ...allow('builtin:thumbnail', ['arcade'], {
     rule: 'outside-pack',
     a: 'result-text',
@@ -390,15 +383,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'same-row',
     a: 'grade',
     b: 'caption-plain',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'The caption with the list of every mod is wider than the room beside the big grade letter, whose box it shares a row with.',
-  }),
-  ...allow('builtin:thumbnail', ['arcade'], {
-    rule: 'same-row',
-    a: 'grade',
-    b: 'caption-accent',
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason:

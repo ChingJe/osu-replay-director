@@ -294,13 +294,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'A difficulty name of 80 wide letters is wider than the band it is set on.',
   }),
-  ...allow('builtin:thumbnail', ['hairline'], {
-    rule: 'outside-backing',
-    a: 'mod-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A long mod list is wider than the band it is set on.',
-  }),
   ...allow('builtin:thumbnail', ['arcade', 'block', 'hairline'], {
     rule: 'outside-pack',
     a: 'diff-text',
@@ -316,13 +309,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason:
       'A difficulty name of 80 wide letters is not cut or shrunk and leaves the thumbnail on both sides.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'outside-pack',
-    a: 'mod-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A long mod list leaves the thumbnail on the right.',
   }),
   ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'same-row',

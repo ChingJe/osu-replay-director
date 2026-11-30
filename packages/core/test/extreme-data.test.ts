@@ -61,6 +61,7 @@ describe('the extreme data set', () => {
     // Sets of which lazer lets at most one be played (`MultiMod` groups and `IncompatibleMods`).
     const exclusive = [
       ['EZ', 'HR', 'DA'],
+      ['HR', 'MR'],
       ['NF', 'SD', 'PF', 'AC'],
       ['HT', 'DC', 'DT', 'NC'],
       ['HD', 'TC'],

@@ -26,7 +26,7 @@
  * - Mods: a set that lazer allows together. Its incompatibilities are in `OsuRuleset.GetModsFor`
  *   (`MultiMod` groups such as HalfTime/Daycore, SuddenDeath/Perfect, DoubleTime/Nightcore,
  *   Hidden/Traceable, Flashlight/Blinds) and in each mod's `IncompatibleMods` (osu!lazer, MIT):
- *   so no EZ with HR, NF with SD, or two mods of one group.
+ *   so no EZ with HR, HR with Mirror, NF with SD, or two mods of one group.
  */
 import { SAMPLE_SCENE_DATA } from '../packages/core/src/index.ts';
 import type {
@@ -333,8 +333,8 @@ const BIG_NUMBERS = variant(
 /**
  * A heavy set that lazer lets be played together, in a shuffled order, with settings: none of
  * its mods is in a `MultiMod` group or an `IncompatibleMods` list with another (see the header).
- * That leaves DT with HR, HD, FL, Classic, SD, Mirror, Touch Device and Spun Out: nine mods,
- * more than ranked play ever uses (up to about six).
+ * That leaves DT with HR (Mirror excludes it), HD, FL, Classic, SD, Touch Device and Spun Out:
+ * eight mods, more than ranked play ever uses (up to about six).
  */
 const HEAVY_MODS_LIST: AppliedMod[] = [
   { acronym: 'DT', settings: { speed_change: 1.37 } },
@@ -342,7 +342,6 @@ const HEAVY_MODS_LIST: AppliedMod[] = [
   { acronym: 'CL' },
   { acronym: 'FL' },
   { acronym: 'HD' },
-  { acronym: 'MR' },
   { acronym: 'SD' },
   { acronym: 'TD' },
   { acronym: 'SO' },
@@ -350,7 +349,7 @@ const HEAVY_MODS_LIST: AppliedMod[] = [
 
 const HEAVY_MODS = variant(
   'heavy-mods',
-  'a heavy set of nine mods that lazer allows together, in a shuffled order, with settings',
+  'a heavy set of eight mods that lazer allows together, in a shuffled order, with settings',
   scene({
     play: { mods: HEAVY_MODS_LIST },
     online: {
