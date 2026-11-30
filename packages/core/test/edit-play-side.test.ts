@@ -64,7 +64,8 @@ describe('the play follows the cards’ transitions', () => {
     // The playfield and the elements of the default look start and end with the play.
     expect(starts.length).toBeGreaterThan(10);
     const listed = followers(built);
-    for (const clip of starts) expect(listed).toContain(`${clip.id}:start crossDissolve ${START_MS}`);
+    for (const clip of starts)
+      expect(listed).toContain(`${clip.id}:start crossDissolve ${START_MS}`);
     for (const clip of ends) expect(listed).toContain(`${clip.id}:end crossDissolve ${END_MS}`);
     expect(listed).toHaveLength(starts.length + ends.length);
     // Each is one transition on the clip's own track, with an id of its own.
