@@ -76,7 +76,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `k2.pressed` | `boolean` | - | `keys` | True while the second key is down. |
 | `kiai` | `boolean` | - | - | True while the timing point in effect has kiai time on. |
 | `leaderboard.filter` | `text` | - | `online`, `performance` | The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard. |
-| `leaderboard.liveRank` | `number` | - | `online`, `performance` | Rank of the play on the leaderboard right now; no value where it is not known (below every score the website gave of a leaderboard that has more). |
+| `leaderboard.liveRank` | `number` | - | `online`, `performance` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
 | `leaderboard.order` | `text` | - | `online`, `performance` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
 | `play.modList` | `list` | - | - | The mods of the play, one item each. |
 | `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
@@ -112,7 +112,7 @@ Lists and an element’s own layout data, open only to the element named.
 | Name | Element | Type | Unit | Needs | Meaning |
 | --- | --- | --- | --- | --- | --- |
 | `follow.gap.opacity` | `leaderboard` | `number` | - | `online`, `performance` | How visible the break is, from 0 to 1: it appears as the play’s place becomes unknown. |
-| `follow.gap.slot` | `leaderboard` | `number` | rows | `online`, `performance` | Where the break between the last score the website gave and a play of unknown place goes; no value while the place is known. |
+| `follow.gap.slot` | `leaderboard` | `number` | rows | `online`, `performance` | Where the break between the last score the board lists (the first 50 or 100 the osu! API gave) and a play of unknown place goes; no value while the place is known. |
 | `follow.height` | `leaderboard` | `number` | rows | `online`, `performance` | How high the window is: its rows, fewer while the list is shorter; a fraction while it changes. |
 | `follow.liveSlot` | `leaderboard` | `number` | rows | `online`, `performance` | Where the play’s row stands in the window. |
 | `follow.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows in the window right now, the website’s in order and the play’s last: the fields of `leaderboard.rows` (with the place the row shows in `rank` and `rank.text`) and `slot` and `fade`. At most the window’s rows and two more. |

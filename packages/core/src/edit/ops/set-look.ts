@@ -7,11 +7,11 @@
  */
 
 import { resizedInPlace } from '../../styles/reference-frame.ts';
-import { isLeaderboardFilterKey } from '../../style-packs/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import { linkedSoundsOf } from '../element-look.ts';
-import { leaderboardOrderOf } from '../stored-options.ts';
+import { LEADERBOARD_SIZE_KEY } from '../../widgets/leaderboard-size.ts';
+import { isLeaderboardDataKey, leaderboardOrderOf, leaderboardSizeOf } from '../stored-options.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -43,9 +43,9 @@ function subject(clips: readonly LookClip[]): string {
 }
 
 /**
- * The options of a clip drawn in `styleId` with defaults for all of them. A leaderboard's order
- * and mods filter are data, not look: they stay whatever the style does (a new style, and "Reset
- * options" too).
+ * The options of a clip drawn in `styleId` with defaults for all of them. A leaderboard's order,
+ * size and mods filter are data, not look: they stay whatever the style does (a new style, and
+ * "Reset options" too).
  */
 function freshOptions(
   draft: Draft,
@@ -57,12 +57,16 @@ function freshOptions(
   const options: Record<string, OptionValue> = defaultOptions(style.options);
   if (clip.kind === 'element' && clip.type === 'leaderboard') {
     for (const spec of style.options) {
-      // The order the leaderboard ranks by now is the one that stays (by score when it stored none).
+      if (!isLeaderboardDataKey(spec.key)) continue;
+      // The order and size the leaderboard has now are the ones that stay (by score and the
+      // most scores when it stored none).
       const kept =
-        spec.key === 'order' ? leaderboardOrderOf(draft.ctx.styles, clip) : clip.options[spec.key];
-      if ((spec.key === 'order' || isLeaderboardFilterKey(spec.key)) && kept !== undefined) {
-        options[spec.key] = kept;
-      }
+        spec.key === 'order'
+          ? leaderboardOrderOf(draft.ctx.styles, clip)
+          : spec.key === LEADERBOARD_SIZE_KEY
+            ? String(leaderboardSizeOf(draft.ctx.styles, clip))
+            : clip.options[spec.key];
+      if (kept !== undefined) options[spec.key] = kept;
     }
   }
   return options;

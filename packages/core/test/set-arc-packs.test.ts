@@ -73,6 +73,7 @@ describe('the Arc packs', () => {
     expect(defaults('leaderboard')).toEqual({
       rows: 8,
       order: 'pp',
+      boardSize: '100',
       listMode: 'follow',
       anchor: 'bottom',
       scrollTime: 300,

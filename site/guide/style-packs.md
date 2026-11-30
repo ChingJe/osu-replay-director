@@ -131,14 +131,14 @@ scores), and the window moves with the player's row as it climbs past scores.
 `anchor` is one of the three keywords or `var(--key)` of an enum parameter whose choices are them.
 A pack that declares `follow` may read these values, which no other pack can:
 
-| Value                | Meaning                                                                                                                          |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `follow.rows`        | The rows in the window right now: the fields of `leaderboard.rows` and `item.slot` and `item.fade`.                              |
-| `follow.height`      | How high the window is, in rows (fewer than `rows` while the list is shorter).                                                   |
-| `follow.liveSlot`    | Where the player's row stands in the window.                                                                                     |
-| `follow.scrolled`    | From 0 (the first score is at the top) to 1 (a whole row or more is above the window).                                           |
-| `follow.gap.slot`    | Where to draw a break between the last score the website gave and a player whose place is not known; no value while it is known. |
-| `follow.gap.opacity` | How visible that break is, from 0 to 1.                                                                                          |
+| Value                | Meaning                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `follow.rows`        | The rows in the window right now: the fields of `leaderboard.rows` and `item.slot` and `item.fade`.                             |
+| `follow.height`      | How high the window is, in rows (fewer than `rows` while the list is shorter).                                                  |
+| `follow.liveSlot`    | Where the player's row stands in the window.                                                                                    |
+| `follow.scrolled`    | From 0 (the first score is at the top) to 1 (a whole row or more is above the window).                                          |
+| `follow.gap.slot`    | Where to draw a break between the last of the board's scores and a player whose place is not known; no value while it is known. |
+| `follow.gap.opacity` | How visible that break is, from 0 to 1.                                                                                         |
 
 A row's `item.slot` is where its top is in the window, counted in rows from the top, and its
 `item.fade` is how visible it is: rows fade at the bottom of the window and a row that the player's
@@ -147,8 +147,10 @@ to `follow.height` rows (a group with `clip`), so a row that scrolls out at the 
 is cut off. The window has up to `rows + 2` rows at a time (a part of a row at each end, and the
 player's row, which is listed last), so the `max` of a `repeat` over `follow.rows` must be at least
 `rows + 2`: a lower `max` cuts the rows from the end, the player's row first. The rank of a row (`item.rank`, `item.rank.text`) is the place it is shown at, which
-changes as the player passes it. Where the player's place is not known (below the lowest of the
-scores the website gave) the player's rank is `—` and there is no value in `item.rank`.
+changes as the player passes it. The board is the first 50 or 100 scores the osu! API gave (the
+leaderboard's size) and the player's place is its position among them. Where the place is not known (the player is below all of them and the API had more) the
+player's rank is `—` and there is no value in `item.rank`; a board that came back with fewer scores
+than its size gives the player the place after the last one.
 
 The scrolling is worked out from the whole play, so a frame depends only on its time: seeking, the
 preview and an exported video show the same picture at any frame rate. A pack that wants both the

@@ -17,12 +17,14 @@ import type { OptionValue } from '../styles/option-schema.ts';
  * The options the leaderboards gained when they began to follow the play (the four sets and the
  * Classic, Avatar + grade, Compact and Cards styles): the
  * jobs written before drew the first rows of the list, so that is what they keep drawing (a
- * following list would need the scores around the play, which the job holds fewer of).
+ * following list would need the scores around the play, which the job holds fewer of). The board
+ * size came with them: those jobs drew a board of the scores they carry, which is the 100.
  */
 const FOLLOW_LEADERBOARD: Readonly<Record<string, OptionValue>> = {
   listMode: 'top',
   anchor: 'bottom',
   scrollTime: 300,
+  boardSize: '100',
 };
 
 /**

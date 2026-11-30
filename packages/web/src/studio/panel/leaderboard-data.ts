@@ -1,6 +1,7 @@
 /**
- * The inspector's "Data" section of a leaderboard clip: how it ranks the play (Order) and
- * which scores it lists (Mods: all, those with the replay's mods, or the combinations picked),
+ * The inspector's "Data" section of a leaderboard clip: how it ranks the play (Order), how many
+ * of the scores the API gave it lists (Size) and which scores it lists (Mods: all, those with the
+ * replay's mods, or the combinations picked),
  * with the number of requests the osu! website is asked for. The mods filter is stored in the
  * clip's options (`MODS_OPTION_KEYS`), like every other setting of the clip. Every edit is
  * made from the project as it is when it is applied, never from what the panel was drawn with.
@@ -15,13 +16,16 @@ import {
   combinationOf,
   combinationRefusal,
   combinationRequests,
+  LEADERBOARD_SIZES,
+  LEADERBOARD_SIZE_KEY,
   leaderboardOrderOf,
+  leaderboardSizeOf,
   modsFilterFromOptions,
   modsFilterToOptions,
   modsOfCombination,
   requestCount,
 } from '@ord/core';
-import type { LeaderboardModsFilter, LeaderboardModsMode } from '@ord/core';
+import type { LeaderboardModsFilter, LeaderboardModsMode, LeaderboardSize } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -75,14 +79,14 @@ function requestsText(n: number): string {
 
 /**
  * The "Data" section of the leaderboard clip `clip`. `replayMods` are the acronyms of the replay's
- * mods ("Same as replay" lists those); `hasOrder`: the clip's style sorts by an `order`
- * option.
+ * mods ("Same as replay" lists those); `hasOption` tells whether the clip's style has an option
+ * (`order` and the size are not every style's).
  */
 export function leaderboardDataRows(
   state: StudioState,
   clip: ElementClip,
   replayMods: readonly string[],
-  hasOrder: boolean,
+  hasOption: (key: string) => boolean,
 ): HTMLElement[] {
   const filter = modsFilterFromOptions(clip.options);
   // The filter is read from the project again when the edit is applied: two controls used before
@@ -103,7 +107,7 @@ export function leaderboardDataRows(
   };
   const rows: HTMLElement[] = [section('Data')];
 
-  if (hasOrder) {
+  if (hasOption('order')) {
     const order = new Segmented<'score' | 'pp'>({
       label: 'Order',
       name: 'leaderboard-order',
@@ -116,6 +120,30 @@ export function leaderboardDataRows(
         void state.edit({ op: 'setLook', clips: [clip.id], option: { key: 'order', value } }),
     });
     rows.push(formRow('Order', order.element));
+  }
+
+  if (hasOption(LEADERBOARD_SIZE_KEY)) {
+    const size = new Segmented<`${LeaderboardSize}`>({
+      label: 'Leaderboard size',
+      name: 'leaderboard-size',
+      options: LEADERBOARD_SIZES.map((choice) => ({
+        value: `${choice}`,
+        label: `${choice}`,
+      })),
+      value: `${leaderboardSizeOf(currentStyles(), clip)}`,
+      onChange: (value) =>
+        void state.edit({
+          op: 'setLook',
+          clips: [clip.id],
+          option: { key: LEADERBOARD_SIZE_KEY, value },
+        }),
+    });
+    rows.push(
+      withTip(
+        formRow('Leaderboard size', size.element),
+        'How many of the scores the osu! API gave the leaderboard lists. A play below all of them has no place. Shared by every leaderboard of the project.',
+      ),
+    );
   }
 
   const mode = new Segmented<LeaderboardModsMode>({

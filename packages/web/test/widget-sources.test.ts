@@ -65,7 +65,11 @@ const PERFORMANCE: PlayPerformance = {
 const ONLINE_BEATMAP = { beatmapId: 42, status: 'ranked' } as OsuBeatmap;
 const LEADERBOARD = { beatmapId: 42, mods: [], scores: [], fetchedAt: 0 } as OsuLeaderboard;
 /** The query of a leaderboard ranked by `order`, global. */
-const query = (order: 'pp' | 'score'): LeaderboardQuery => ({ order, mods: DEFAULT_MODS_FILTER });
+const query = (order: 'pp' | 'score'): LeaderboardQuery => ({
+  order,
+  size: 100,
+  mods: DEFAULT_MODS_FILTER,
+});
 const USER = { userId: 7, username: 'Someone' } as OsuUser;
 
 type Answers = Partial<Record<IpcChannel, unknown>>;
@@ -370,6 +374,34 @@ describe('loadWidgetSources', () => {
     expect('options' in drawn && drawn.options.order).toBe('score');
   });
 
+  it('reads how many scores the time line’s leaderboard lists, 100 when it stored no size', () => {
+    const { timeline, board } = boards();
+    // A new leaderboard lists 100.
+    expect(leaderboardQuery(timeline).size).toBe(100);
+    board.options = { ...board.options, boardSize: '50' };
+    expect(leaderboardQuery(timeline).size).toBe(50);
+    // One stored before the option existed, or with a value that is no size, lists 100.
+    const { boardSize: _stored, ...without } = board.options;
+    board.options = without;
+    expect(leaderboardQuery(timeline).size).toBe(100);
+    board.options = { ...without, boardSize: '75' };
+    expect(leaderboardQuery(timeline).size).toBe(100);
+    expect(leaderboardQuery({ video: [] }).size).toBe(100);
+  });
+
+  it('follows the first leaderboard’s size and warns that the others differ', () => {
+    const { timeline, board } = boards();
+    board.options = { ...board.options, boardSize: '50' };
+    const other = withCopy(timeline, board, {});
+    other.options = { ...other.options, boardSize: '100' };
+    const { query: read, problems } = readLeaderboardQuery(timeline);
+    expect(read.size).toBe(50);
+    expect(problems).toEqual([expect.stringContaining('different sizes')]);
+    // The same size is nothing to warn about.
+    other.options = { ...other.options, boardSize: '50' };
+    expect(readLeaderboardQuery(timeline).problems).toEqual([]);
+  });
+
   it('takes the first leaderboard clip by start, and at the same start the lower track', () => {
     const { timeline, board } = boards();
     board.options = { ...board.options, order: 'pp' };
@@ -442,7 +474,7 @@ describe('loadWidgetSources', () => {
     };
     const mods: LeaderboardQuery['mods'] = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
     const sources = await loadWidgetSources(
-      input(fakeBridge(answers).bridge, { leaderboard: { order: 'score', mods } }),
+      input(fakeBridge(answers).bridge, { leaderboard: { order: 'score', size: 100, mods } }),
     );
     // The replay's mods are Classic only: they are not asked for, so the combination is NM.
     expect(sources.leaderboard?.filter).toBe('NM');
@@ -571,6 +603,7 @@ describe('the profile pictures of the widgets’ sources', () => {
     expect(sources.leaderboard).toEqual({
       scores: given.leaderboard,
       limits: [],
+      size: 100,
       order: 'score',
       filter: '',
     });

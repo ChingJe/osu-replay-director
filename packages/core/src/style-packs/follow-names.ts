@@ -46,7 +46,7 @@ export const FOLLOW_VALUES: Readonly<Record<string, ValueInfo>> = {
   ),
   'follow.gap.slot': value(
     'number',
-    'Where the break between the last score the website gave and a play of unknown place goes; no value while the place is known.',
+    'Where the break between the last score the board lists (the first 50 or 100 the osu! API gave) and a play of unknown place goes; no value while the place is known.',
     'rows',
   ),
   'follow.gap.opacity': value(

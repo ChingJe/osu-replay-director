@@ -10,6 +10,7 @@ import {
 import {
   BOARD_VARS,
   ORDER_PARAM,
+  SIZE_PARAM,
   SHORT_NAME,
   boardRoot,
   rankRoom,
@@ -106,6 +107,7 @@ export const LEADERBOARD_COMPACT = builtinManifest({
   params: [
     rowsParam(7),
     ORDER_PARAM,
+    SIZE_PARAM,
     ...FOLLOW_PARAMS,
     { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
   ],
