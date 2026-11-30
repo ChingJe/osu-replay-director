@@ -124,3 +124,37 @@ export function staleEntries(
   }
   return stale;
 }
+
+const TIERS: readonly Tier[] = ['ordinary', 'extreme'];
+/** The platforms the checks run on. */
+const PLATFORMS: readonly NodeJS.Platform[] = ['linux', 'win32'];
+
+/**
+ * What is wrong with the shape of the entries of `allowed`, one line each: the reason is not
+ * written out, the pack names a family, the measurers, tiers or platforms are none or are not
+ * among those allowed (`measurers` are the ones the list's layer measures with).
+ */
+export function shapeProblems(
+  allowed: readonly Allowed[],
+  measurers: readonly MeasurerName[],
+): string[] {
+  const problems: string[] = [];
+  for (const entry of allowed) {
+    const name = `${entry.pack} | ${entry.rule} | ${entry.a} | ${entry.b ?? ''}`;
+    if (entry.reason.length <= 20) problems.push(`${name}: the reason is too short`);
+    if (entry.pack.includes('*')) problems.push(`${name}: the pack is a pattern`);
+    if (entry.measurers.length === 0) problems.push(`${name}: no measurer`);
+    if (entry.tiers.length === 0) problems.push(`${name}: no tier`);
+    for (const measurer of entry.measurers) {
+      if (!measurers.includes(measurer)) problems.push(`${name}: unknown measurer ${measurer}`);
+    }
+    for (const tier of entry.tiers) {
+      if (!TIERS.includes(tier)) problems.push(`${name}: unknown tier ${tier}`);
+    }
+    if (entry.platforms?.length === 0) problems.push(`${name}: no platform`);
+    for (const platform of entry.platforms ?? []) {
+      if (!PLATFORMS.includes(platform)) problems.push(`${name}: unknown platform ${platform}`);
+    }
+  }
+  return problems;
+}

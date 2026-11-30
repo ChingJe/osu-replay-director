@@ -8,8 +8,7 @@
  * matches in every place it names, fails.
  */
 import { describe, expect, it } from 'vitest';
-import { staleEntries, unlisted } from '../../../test-support/look-allowlist.ts';
-import type { MeasurerName, Tier } from '../../../test-support/look-allowlist.ts';
+import { shapeProblems, staleEntries, unlisted } from '../../../test-support/look-allowlist.ts';
 import { checkAll } from './look-checks.ts';
 import { ALLOWED } from './look-text-boxes-allowed.ts';
 
@@ -47,15 +46,25 @@ describe('the text boxes of the built-in styles', () => {
   });
 
   it('give every known one a reason, a measurer and a tier', () => {
-    const measurers: MeasurerName[] = ['fixed-width', 'pessimistic'];
-    const tiers: Tier[] = ['ordinary', 'extreme'];
-    for (const entry of ALLOWED) {
-      expect(entry.reason.length).toBeGreaterThan(20);
-      expect(entry.pack).not.toContain('*');
-      expect(entry.measurers.length).toBeGreaterThan(0);
-      expect(entry.tiers.length).toBeGreaterThan(0);
-      for (const measurer of entry.measurers) expect(measurers).toContain(measurer);
-      for (const tier of entry.tiers) expect(tiers).toContain(tier);
-    }
+    expect(shapeProblems(ALLOWED, ['fixed-width', 'pessimistic'])).toEqual([]);
+  });
+
+  it('refuse an entry that has no reason, or a measurer, tier or platform that does not exist', () => {
+    const good = {
+      pack: 'builtin:results.arc',
+      rule: 'squashed',
+      a: 'title',
+      measurers: ['fixed-width'],
+      tiers: ['extreme'],
+      reason: 'A long title is shrunk to fit its box.',
+    } as const;
+    expect(shapeProblems([good], ['fixed-width'])).toEqual([]);
+    expect(shapeProblems([{ ...good, platforms: ['linux', 'win32'] }], ['fixed-width'])).toEqual(
+      [],
+    );
+    expect(shapeProblems([{ ...good, platforms: ['darwin'] }], ['fixed-width'])).toHaveLength(1);
+    expect(shapeProblems([{ ...good, platforms: [] }], ['fixed-width'])).toHaveLength(1);
+    expect(shapeProblems([{ ...good, reason: 'short' }], ['fixed-width'])).toHaveLength(1);
+    expect(shapeProblems([good], ['pessimistic'])).toHaveLength(1);
   });
 });
