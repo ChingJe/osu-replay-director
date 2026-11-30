@@ -13914,9 +13914,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "THIS MAP" body 20 w700 left/top #8d8d93
       text#rank 80,626 0x0 "#1" numbers 96 w800 left/top #f4f4f0
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "PREVIOUS #1" body 20 w700 left/top #8d8d93
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #8d8d93
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "TOP PLAYS" body 20 w700 left/top #8d8d93
     text#best-this 368,0 0x0 "THIS PLAY #4" body 20 w700 right/top #ffd200

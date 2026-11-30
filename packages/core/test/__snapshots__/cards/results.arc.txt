@@ -5814,9 +5814,6 @@ group#card 0,0 1920x1080
     group#rank-block 0,0 0x0
       text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #9aa0a6
       text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-      group#previous 0,0 0x0
-        text#previous-title 80,742 0x0 "previous #1" body 20 w700 left/top #9aa0a6
-        text#previous-line 80,768 0x0 "tidepool · 571pp · 98.12%" body 24 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
   group#best-scores 446,330 0x0
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
