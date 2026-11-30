@@ -37,6 +37,8 @@ export interface Checked {
   readonly where: string;
   readonly measurer: MeasurerName;
   readonly tier: Tier;
+  /** The platform the frame was drawn on, for the checks whose fonts are the system's. */
+  readonly platform?: NodeJS.Platform;
   readonly report: TextReport;
 }
 
@@ -53,6 +55,12 @@ export function allow(
 export function allows(entry: Allowed, found: Checked, violation: Violation): boolean {
   if (entry.pack !== found.pack || entry.rule !== violation.rule) return false;
   if (!entry.measurers.includes(found.measurer) || !entry.tiers.includes(found.tier)) return false;
+  if (
+    entry.platforms !== undefined &&
+    found.platform !== undefined &&
+    !entry.platforms.includes(found.platform)
+  )
+    return false;
   if (entry.b === undefined) return violation.b === null && violation.a === entry.a;
   return (
     violation.b !== null &&
@@ -61,15 +69,27 @@ export function allows(entry: Allowed, found: Checked, violation: Violation): bo
   );
 }
 
-/** The violations of `checked` that no entry of `allowed` lets pass, one line each. */
+/**
+ * The violations of `checked` that no entry of `allowed` lets pass, one line each. A line is an
+ * entry that would let the violation pass, to be pasted into the list (its `reason` to be
+ * written), and after it, as a comment, where the violation was found and the numbers.
+ */
 export function unlisted(checked: readonly Checked[], allowed: readonly Allowed[]): string[] {
   return checked.flatMap((found) =>
     found.report.violations
       .filter((violation) => !allowed.some((entry) => allows(entry, found, violation)))
-      .map(
-        (violation) =>
-          `${found.pack} | ${found.measurer} ${found.tier} | ${found.where} | ${violation.rule} | ${violation.a} | ${violation.b ?? ''} | ${violation.detail}`,
-      ),
+      .map((violation) => {
+        const parts = [
+          `pack: '${found.pack}'`,
+          `rule: '${violation.rule}'`,
+          `a: '${violation.a}'`,
+          ...(violation.b === null ? [] : [`b: '${violation.b}'`]),
+          `measurers: ['${found.measurer}']`,
+          `tiers: ['${found.tier}']`,
+          ...(found.platform === undefined ? [] : [`platforms: ['${found.platform}']`]),
+        ];
+        return `{ ${parts.join(', ')} }, // ${found.where}: ${violation.detail}`;
+      }),
   );
 }
 
