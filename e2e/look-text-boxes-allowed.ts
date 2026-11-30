@@ -8,7 +8,10 @@
 import { allow } from '../test-support/look-allowlist.ts';
 import type { Allowed } from '../test-support/look-allowlist.ts';
 
-/** The reason of 6 entries. */
+/**
+ * The reason of 6 entries. Five of them are for Linux only: the font box of the Windows system
+ * font does not reach past the pack's edge there.
+ */
 const FONT_BOX_TALLER =
   "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.";
 
@@ -23,6 +26,10 @@ const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next cou
 const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
 
+/** The reason of 3 entries that hold on Windows only. */
+const GRADE_BOX_WINDOWS =
+  'Windows fonts: the box of the grade letter, 17 to 18 px high, sticks 2 to 3 px out of the corner badge of the stand-in avatar it is set on.';
+
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   ...allow('builtin:accuracy', ['hairline'], {
     rule: 'outside-pack',
@@ -35,6 +42,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'outside-pack',
     a: 'percent',
     measurers: ['real-font'],
+    platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
@@ -42,6 +50,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
+    platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
@@ -92,6 +101,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
+    platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
@@ -118,6 +128,16 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason: FOUR_DIGIT_COUNT,
+  }),
+  ...allow('builtin:hitError', ['block'], {
+    rule: 'same-row',
+    a: 'ok-value',
+    b: 'meh-label',
+    measurers: ['real-font'],
+    platforms: ['win32'],
+    tiers: ['extreme'],
+    reason:
+      'Windows fonts: a four-digit count is 0.7 px wider than the gap to the label of the next count.',
   }),
   ...allow('builtin:keys', ['block'], {
     rule: 'outside-backing',
@@ -179,6 +199,40 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'The grade letter is about 2.6 px wider, in the real font, than the corner badge of the stand-in avatar it is set on.',
   }),
+  ...allow('builtin:leaderboard', ['block'], {
+    rule: 'outside-backing',
+    a: 'grade',
+    measurers: ['real-font'],
+    platforms: ['win32'],
+    tiers: ['extreme', 'ordinary'],
+    reason: GRADE_BOX_WINDOWS,
+  }),
+  ...allow('builtin:leaderboard', ['block'], {
+    rule: 'outside-backing',
+    a: 'grade-follow',
+    measurers: ['real-font'],
+    platforms: ['win32'],
+    tiers: ['extreme', 'ordinary'],
+    reason: GRADE_BOX_WINDOWS,
+  }),
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'outside-backing',
+    a: 'grade-follow',
+    measurers: ['real-font'],
+    platforms: ['win32'],
+    tiers: ['extreme'],
+    reason: GRADE_BOX_WINDOWS,
+  }),
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'same-row',
+    a: 'initial',
+    b: 'grade',
+    measurers: ['real-font'],
+    platforms: ['win32'],
+    tiers: ['extreme', 'ordinary'],
+    reason:
+      "Windows fonts: the boxes of the stand-in avatar's initial and of the grade letter at its corner overlap by more than half their height, so they count as one row, and by under 3 px across (on Linux they only stack, see the entry for that).",
+  }),
   ...allow('builtin:leaderboard', ['arc', 'block', 'hairline'], {
     rule: 'same-row',
     a: 'name',
@@ -214,6 +268,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     a: 'initial',
     b: 'grade',
     measurers: ['real-font'],
+    platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
@@ -312,6 +367,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
+    platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
@@ -319,6 +375,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'outside-pack',
     a: 'value',
     measurers: ['real-font'],
+    platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
