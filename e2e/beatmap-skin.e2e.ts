@@ -128,6 +128,13 @@ async function clickIgnoreInSkinMenu(): Promise<void> {
   await reloaded();
 }
 
+/** Presses `key` (an undo or a redo of the look) and waits for the playback it reloads. */
+async function pressAndReload(key: string): Promise<void> {
+  await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+  await page.keyboard.press(key);
+  await reloaded();
+}
+
 /** Switches "Ignore beatmap skin" in the player's settings and waits for the playback again. */
 async function toggleIgnoreBeatmapSkin(): Promise<void> {
   await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
@@ -259,7 +266,11 @@ describe("the notice of a beatmap's skin", () => {
 
     await clickIgnoreInSkinMenu();
     expect(await page.isVisible(MARKER)).toBe(false);
-    await page.keyboard.press('Control+z');
+    await pressAndReload('Control+z');
+    await page.waitForSelector(MARKER, { state: 'visible' });
+    await pressAndReload('Control+Shift+z');
+    expect(await page.isVisible(MARKER)).toBe(false);
+    await pressAndReload('Control+z');
     await page.waitForSelector(MARKER, { state: 'visible' });
     // The player's setting was not touched by the project's.
     await page.keyboard.press('KeyE');
