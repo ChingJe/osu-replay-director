@@ -105,6 +105,16 @@ describe('the transitions of a new project', () => {
       ['crossDissolve', 1000, 'join end'],
       ['crossDissolve', 1000, 'join start'],
     ]);
+    // The play fades with the cards: the playfield dissolves in as the card before it fades out
+    // and out as the results card fades in, and so do the elements that start and end with it.
+    expect(summary(trackOf(timeline, 'playfield'))).toEqual([
+      ['crossDissolve', 1000, 'start'],
+      ['crossDissolve', 1000, 'end'],
+    ]);
+    expect(summary(trackOf(timeline, 'skin-score'))).toEqual([
+      ['crossDissolve', 1000, 'start'],
+      ['crossDissolve', 1000, 'end'],
+    ]);
     await page.waitForSelector('.tl-transition');
     expect(await blocks('cards').count()).toBe(4);
     expect(await blocks('background').count()).toBe(2);

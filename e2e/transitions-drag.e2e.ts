@@ -213,29 +213,42 @@ describe('dropping a transition', () => {
     }
   }, 600_000);
 
-  it('puts a transition on a clip’s start and end', async () => {
+  it('puts a transition on a clip’s start and end, in place of the ones the play has', async () => {
     await openFresh();
+    const playfield = (line: EditTimeline) =>
+      trackOf(line, 'playfield').transitions.map((t) => [t.kind, t.at.edge, t.durationMs]);
+    // A new project's play fades with the cards: a dissolve on the start and on the end.
+    expect(playfield(await savedTimelineNow())).toEqual([
+      ['crossDissolve', 'start', 1000],
+      ['crossDissolve', 'end', 1000],
+    ]);
     await startDrag('dipToBlack');
     await hoverPart(zone('playfield', 'start').locator('[data-zone-part]'));
     await page.mouse.up();
-    await savedWhen(page, (line) => trackOf(line, 'playfield').transitions.length === 1);
-    await startDrag('crossDissolve');
+    await savedWhen(
+      page,
+      (line) => trackOf(line, 'playfield').transitions[0]!.kind === 'dipToBlack',
+    );
+    await startDrag('dipToBlack');
     await hoverPart(zone('playfield', 'end').locator('[data-zone-part]'));
     await page.mouse.up();
     const timeline = await savedWhen(
       page,
-      (line) => trackOf(line, 'playfield').transitions.length === 2,
+      (line) => trackOf(line, 'playfield').transitions[1]!.kind === 'dipToBlack',
     );
-    expect(
-      trackOf(timeline, 'playfield').transitions.map((t) => [t.kind, t.at.edge, t.durationMs]),
-    ).toEqual([
+    expect(playfield(timeline)).toEqual([
       ['dipToBlack', 'start', 1000],
-      ['crossDissolve', 'end', 1000],
+      ['dipToBlack', 'end', 1000],
     ]);
     expect(await lane('playfield').locator('.tl-transition').count()).toBe(2);
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
-    await savedWhen(page, (line) => trackOf(line, 'playfield').transitions.length === 0);
+    await savedWhen(
+      page,
+      (line) =>
+        trackOf(line, 'playfield').transitions.every((t) => t.kind === 'crossDissolve') &&
+        trackOf(line, 'playfield').transitions.length === 2,
+    );
   }, 300_000);
 
   it('replaces the transition a place has, and says so while it is hovered', async () => {
