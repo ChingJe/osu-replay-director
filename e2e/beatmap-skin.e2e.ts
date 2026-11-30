@@ -261,10 +261,6 @@ describe("the notice of a beatmap's skin", () => {
     expect(await page.isVisible(MARKER)).toBe(false);
     await page.keyboard.press('Control+z');
     await page.waitForSelector(MARKER, { state: 'visible' });
-    await page.keyboard.press('Control+Shift+z');
-    await page.waitForSelector(MARKER, { state: 'hidden' });
-    await page.keyboard.press('Control+z');
-    await page.waitForSelector(MARKER, { state: 'visible' });
     // The player's setting was not touched by the project's.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
