@@ -48,7 +48,6 @@ export const ARCADE_TOKENS: SetTokens = {
     freeBar: { y: 24, height: 8, unstableRateY: 10 },
     countInk: 'judgement',
     labelInk: 0,
-    countFit: null,
     bar: {
       kind: 'ticks',
       width: 4,
@@ -66,7 +65,7 @@ export const ARCADE_TOKENS: SetTokens = {
     speedRight: 222,
     speedUnit: null,
     bar: null,
-    count: { x: 278, width: 42, size: 14, lift: 0, labelDrop: null, inset: 0, fit: true },
+    count: { x: 278, width: 42, size: 14, lift: 0, labelDrop: null, inset: 0 },
     shape: {
       kind: 'chips',
       lean: 7,

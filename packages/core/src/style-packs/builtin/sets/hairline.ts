@@ -37,7 +37,6 @@ export const HAIRLINE_TOKENS: SetTokens = {
     // 2.7 for the green and the yellow). The share falls to 0 as the ink gets lighter, so the
     // default light ink leaves the labels in the judgement colours.
     labelInk: 0.45,
-    countFit: { label: 0.42, value: 0.46 },
     bar: {
       kind: 'line',
       thickness: 1,
@@ -53,7 +52,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
     speedRight: 230,
     speedUnit: { x: 234 },
     bar: { x: 262, y: 38, width: 58, height: 3 },
-    count: { x: 268, width: 52, size: 30, lift: 5, labelDrop: null, inset: 0, fit: true },
+    count: { x: 268, width: 52, size: 30, lift: 5, labelDrop: null, inset: 0 },
     shape: { kind: 'plain' },
   },
   playerInfo: {

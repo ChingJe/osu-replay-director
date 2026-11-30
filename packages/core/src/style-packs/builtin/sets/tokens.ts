@@ -99,6 +99,10 @@ interface SetTextSpec {
   readonly italic?: boolean;
   readonly uppercase?: boolean;
   readonly maxWidth?: number | string;
+  /** `both`: a text wider than `maxWidth` shrinks evenly (as high as it is wide), not only in width. */
+  readonly shrink?: 'both';
+  /** The least a text shrinks to for `maxWidth` (0–1); the text overflows below it. */
+  readonly minShrink?: number;
   readonly letterSpacing?: number | string;
   /** An expression that gives whether the shadow shows; always when left out; `false`: none (text on a light plate). */
   readonly shadow?: string | false;
@@ -138,6 +142,8 @@ export function setText(tokens: SetTokens, spec: SetTextSpec): StyleNode {
   if (spec.italic === true) node.italic = true;
   if (spec.uppercase === true) node.uppercase = true;
   if (spec.maxWidth !== undefined) node.maxWidth = spec.maxWidth;
+  if (spec.shrink !== undefined) node.shrink = spec.shrink;
+  if (spec.minShrink !== undefined) node.minShrink = spec.minShrink;
   if (spec.letterSpacing !== undefined) node.letterSpacing = spec.letterSpacing;
   if (shadow !== undefined) node.shadow = shadow;
   return node;
@@ -158,6 +164,8 @@ export function setLabel(
     readonly weight?: number;
     readonly italic?: boolean;
     readonly maxWidth?: number | string;
+    readonly shrink?: 'both';
+    readonly minShrink?: number;
   },
 ): StyleNode {
   const size = spec.size ?? tokens.ramp.label;

@@ -34,7 +34,6 @@ export const ARC_TOKENS: SetTokens = {
     freeBar: { y: 24, height: 8, unstableRateY: 10 },
     countInk: 'judgement',
     labelInk: 0,
-    countFit: null,
     bar: { kind: 'bands' },
   },
   keys: {
@@ -45,7 +44,7 @@ export const ARC_TOKENS: SetTokens = {
     speedRight: 266,
     speedUnit: null,
     bar: { x: 272, y: 0, width: 5, height: 48 },
-    count: { x: 282, width: 38, size: 14, lift: 8, labelDrop: 10, inset: 0, fit: false },
+    count: { x: 282, width: 38, size: 14, lift: 8, labelDrop: 10, inset: 0 },
     shape: { kind: 'plain' },
   },
   playerInfo: {
