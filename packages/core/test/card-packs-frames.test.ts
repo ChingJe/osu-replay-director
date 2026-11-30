@@ -15,11 +15,14 @@ describe('the frames of the new cards', () => {
   for (const manifest of CARD_MANIFESTS) {
     const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
     it(`${manifest.id} in its states`, async ({ expect }) => {
-      const sections = statesOf(manifest).map((state) => {
-        const time = timeOf(state, manifest);
-        const frame = cardFrame(manifest, state.data, state.options, time, theme);
-        return `## ${state.name} (${time} ms)\n${outline(frame)}`;
-      });
+      // The extreme data set is read by the text box checks; its trees would add a third to the files.
+      const sections = statesOf(manifest)
+        .filter((state) => state.extreme !== true)
+        .map((state) => {
+          const time = timeOf(state, manifest);
+          const frame = cardFrame(manifest, state.data, state.options, time, theme);
+          return `## ${state.name} (${time} ms)\n${outline(frame)}`;
+        });
       await expect(sections.join('\n')).toMatchFileSnapshot(
         `__snapshots__/cards/${manifest.id.replace('builtin:', '')}.txt`,
       );

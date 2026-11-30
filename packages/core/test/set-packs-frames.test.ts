@@ -12,9 +12,10 @@ import { outline } from './set-pack-outline.ts';
 describe('the frames of the sets of styles', () => {
   for (const { manifest, theme } of checkedPacks()) {
     it(`${manifest.id} in its states`, async ({ expect }) => {
-      const sections = PACK_STATES.filter((state) => appliesTo(manifest, state)).map(
-        (state) => `## ${state.name}\n${outline(frameIn(manifest, state, theme))}`,
-      );
+      // The extreme data set is read by the text box checks; its trees would add a third to the files.
+      const sections = PACK_STATES.filter(
+        (state) => state.extreme !== true && appliesTo(manifest, state),
+      ).map((state) => `## ${state.name}\n${outline(frameIn(manifest, state, theme))}`);
       await expect(sections.join('\n')).toMatchFileSnapshot(
         `__snapshots__/sets/${manifest.id.replace('builtin:', '')}.txt`,
       );

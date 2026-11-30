@@ -9,6 +9,7 @@
 import type { OsuUser } from '../src/api-osu.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { extremeFor } from '../../../test-support/extreme-data.ts';
 import { AUTO, OFFLINE, ONLINE, withoutOnline } from './card-fixtures.ts';
 
 export interface CardState {
@@ -17,6 +18,8 @@ export interface CardState {
   readonly options: Record<string, boolean | string>;
   /** Ms of the card's own time; `settle` and `exit` stand for those of the pack. */
   readonly time: number | 'settle' | 'exit';
+  /** Set for the states of the extreme data set: the checks read them, the snapshots leave them out. */
+  readonly extreme?: true;
 }
 
 const PICTURES = {
@@ -291,12 +294,28 @@ function resultsStates(): CardState[] {
   ];
 }
 
+/** Every variant of the extreme data set, settled: the same for every card. */
+function extremeStates(): CardState[] {
+  return extremeFor('card').map((variant) => ({
+    name: `extreme, ${variant.name}, settled`,
+    data: variant.scene,
+    options: {},
+    time: 'settle',
+    extreme: true,
+  }));
+}
+
 /** The states a pack is checked in; none for a pack that is not a player or a beatmap card. */
 export function statesOf(manifest: StylePackManifest): CardState[] {
-  if (manifest.type === 'playerCard') return playerStates();
-  if (manifest.type === 'beatmapCard') return beatmapStates();
-  if (manifest.type === 'results') return resultsStates();
-  return [];
+  const states =
+    manifest.type === 'playerCard'
+      ? playerStates()
+      : manifest.type === 'beatmapCard'
+        ? beatmapStates()
+        : manifest.type === 'results'
+          ? resultsStates()
+          : [];
+  return states.length === 0 ? [] : [...states, ...extremeStates()];
 }
 
 /** The time of a state in ms of the pack's own time. */

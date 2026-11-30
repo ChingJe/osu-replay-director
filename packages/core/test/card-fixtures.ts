@@ -10,6 +10,7 @@ import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import { themeColour, themeValues } from '../src/style-packs/run/theme-values.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
@@ -63,13 +64,17 @@ export function withoutOnline(parts: {
   };
 }
 
-/** The frame of a card pack at `time` ms of its own time, for a play and a theme. */
+/**
+ * The frame of a card pack at `time` ms of its own time, for a play and a theme, with the texts
+ * measured by `measurer` (the fixed-width one of the fixtures when left out).
+ */
 export function cardFrame(
   manifest: StylePackManifest,
   data: SceneData,
   options: Record<string, boolean | string>,
   time: number,
   theme: Readonly<ComponentTheme>,
+  measurer?: TextMeasurer,
 ): FrameNode[] {
   const values = sceneValues(data);
   values.set('scene.time', time);
@@ -85,6 +90,7 @@ export function cardFrame(
     theme: Object.fromEntries(themeValues(theme)),
     time,
     box: { width: 1920, height: 1080 },
+    ...(measurer === undefined ? {} : { measurer }),
   });
 }
 

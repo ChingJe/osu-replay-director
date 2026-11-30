@@ -185,7 +185,9 @@ describe('the shapes of the packs of the sets', () => {
       it('stay inside it at every point of the beat, in kiai or not, while the animations run', () => {
         // The pulse of a picture and the ring of a kiai section follow the beat's phase, not an
         // event, so each phase is taken in turn, with every event's animation running as well
-        // (the shake of a miss turns the picture while it pulses).
+        // (the shake of a miss turns the picture while it pulses). The extreme data set is left
+        // out of the loops over time: its states only change the numbers, and the first test
+        // above covers its shapes.
         const start = 10_000;
         const events = Object.fromEntries(
           animationEvents(manifest).map((event) => [
@@ -193,7 +195,9 @@ describe('the shapes of the packs of the sets', () => {
             [{ time: start, data: EVENT_DATA[event] ?? {} }],
           ]),
         );
-        for (const state of PACK_STATES.filter((entry) => appliesTo(manifest, entry))) {
+        for (const state of PACK_STATES.filter(
+          (entry) => entry.extreme !== true && appliesTo(manifest, entry),
+        )) {
           for (const kiai of [false, true]) {
             for (let step = 0; step < 20; step++) {
               const phase = step / 20;
@@ -216,7 +220,9 @@ describe('the shapes of the packs of the sets', () => {
         const start = 10_000;
         for (const event of animationEvents(manifest)) {
           const events = { [event]: [{ time: start, data: EVENT_DATA[event] ?? {} }] };
-          for (const state of PACK_STATES.filter((entry) => appliesTo(manifest, entry))) {
+          for (const state of PACK_STATES.filter(
+            (entry) => entry.extreme !== true && appliesTo(manifest, entry),
+          )) {
             for (let after = 0; after <= 1500; after += 10) {
               expect(
                 strays(manifest.box, frameIn(manifest, state, theme, start + after, events)),
