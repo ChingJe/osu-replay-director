@@ -205,8 +205,8 @@ const CJK = variant(
   'cjk',
   'full-width titles in Japanese, Chinese and Korean; a name with spaces and brackets',
   scene({
-    player: { name: 'x_[Mu] -Ku' },
-    user: { username: 'x_[Mu] -Ku' },
+    player: { name: 'zz_[Fake] -Qx' },
+    user: { username: 'zz_[Fake] -Qx' },
     beatmap: {
       title: '夜明けの空に架かる虹の橋を渡って (TV Size) 〜 約束の彼方へ',
       artist: '星河燈火樂團 feat. ダミー太郎',
@@ -215,10 +215,10 @@ const CJK = variant(
     },
   }),
   {
-    'player.name': 'x_[Mu] -Ku',
+    'player.name': 'zz_[Fake] -Qx',
     'leaderboard.rows': [
       row(1, 'a b_[c]-d', 9_100_000, 'HD'),
-      row(2, 'x_[Mu] -Ku', 9_000_000, 'HDDT', true),
+      row(2, 'zz_[Fake] -Qx', 9_000_000, 'HDDT', true),
       row(3, '[x]  [y]', 8_900_000, ''),
       ...board(5, null).slice(3),
     ],
