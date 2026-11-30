@@ -1,7 +1,7 @@
 {
   "name": "osu-replay-director",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A replay video studio for osu!standard.",
   "license": "MIT",
   "repository": {

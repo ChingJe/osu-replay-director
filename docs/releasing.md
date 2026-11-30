@@ -43,8 +43,10 @@ goes up by at least a minor version.
 
 ## How a release is made
 
-1. Bump the version in the package files (`package.json` and `packages/*/package.json`) and merge
-   the change.
+1. Bump the version in the package files (`package.json` and `packages/*/package.json`, with
+   `npm install` updating `package-lock.json`), in the helper's project file
+   (`helpers/ord-helper/src/OrdHelper/OrdHelper.csproj`) and in the helper's handshake test
+   (`HostTests.cs`), and merge the change.
 2. Push the tag (`git tag v0.2.0 && git push origin v0.2.0`).
 3. The `release` workflow (`.github/workflows/release.yml`) then:
    - checks that the tag matches the application's version and that the tag has no published
