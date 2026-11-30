@@ -3,6 +3,7 @@
 // pointer, dropping on a cut's thirds and on a clip's start and end, replacing one, one undo step
 // per drop, and changing a length by dragging the edge of its block (snapping, the frame grid and
 // the longest it can be).
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -276,6 +277,8 @@ describe('dropping a transition', () => {
 });
 
 describe('resizing a transition by its edge', () => {
+  /** How long the background's first join is in a new project: the intro card's fade out. */
+  const JOIN_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
   const backgroundJoin = () => lane('background').locator('.tl-transition').first();
   const durationOf = async () =>
     trackOf(await savedTimelineNow(), 'background').transitions[0]!.durationMs;
@@ -329,9 +332,9 @@ describe('resizing a transition by its edge', () => {
   it('snaps to the playhead, keeps to the frame grid without Snap, and is one undo step', async () => {
     await openFresh();
     const block = await settledBox(backgroundJoin());
-    // The playhead is 0.4 s into the window (a click on the ruler).
+    // The playhead is a quarter of the window in (a click on the ruler).
     const ruler = await stillBox(lane('ruler'));
-    const markX = block.x + 0.4 * 1000 * (await pxPerMs());
+    const markX = block.x + 0.25 * JOIN_MS * (await pxPerMs());
     await page.mouse.click(markX, ruler.y + ruler.height / 2);
     const playheadX = async () => {
       const box = (await page.locator('.tl-playhead').boundingBox())!;
@@ -345,10 +348,10 @@ describe('resizing a transition by its edge', () => {
     });
     const snapped = await settledBox(backgroundJoin());
     expect(Math.abs(snapped.x - (await playheadX()))).toBeLessThan(1.5);
-    expect(await durationOf()).not.toBe(1000);
+    expect(await durationOf()).not.toBe(JOIN_MS);
     // One drag is one step.
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
     // With Shift it does not snap, and the length is on the frame grid.
     await dragHandle(markX + 3, { shift: true });
     const free = await settledBox(backgroundJoin());
@@ -358,7 +361,7 @@ describe('resizing a transition by its edge', () => {
     const frames = (await durationOf()) / frame;
     expect(Math.abs(frames - Math.round(frames))).toBeLessThan(0.05);
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
   }, 300_000);
 
   it('stops at the longest and the shortest a transition can be', async () => {
@@ -371,13 +374,13 @@ describe('resizing a transition by its edge', () => {
     });
     expect(await durationOf()).toBe(3000);
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
     // Past the cut: the shortest (0.2 s).
     const after = await settledBox(backgroundJoin());
     await dragHandle(after.x + after.width + 40, { shift: true });
     expect(await durationOf()).toBe(200);
     await page.keyboard.press('Control+z');
-    await undoTo(1000);
+    await undoTo(JOIN_MS);
   }, 300_000);
 
   it('mirrors the two edges of a centered transition', async () => {
@@ -390,15 +393,15 @@ describe('resizing a transition by its edge', () => {
     // The left edge 0.2 s further out: 0.2 s more on each side.
     const before = await settledBox(block);
     await dragHandle(before.x - 0.2 * 1000 * (await pxPerMs()), { shift: true });
-    expect(Math.abs((await durationOf()) - 1400)).toBeLessThan(40);
+    expect(Math.abs((await durationOf()) - (JOIN_MS + 400))).toBeLessThan(40);
     const after = await settledBox(backgroundJoin());
     expect(Math.abs(after.x + after.width / 2 - (before.x + before.width / 2))).toBeLessThan(2);
     // The right edge works the same way, back in.
-    await dragHandle(after.x + after.width - 0.4 * 1000 * (await pxPerMs()), {
+    await dragHandle(after.x + after.width - 0.2 * 1000 * (await pxPerMs()), {
       shift: true,
       side: 'right',
     });
-    expect(Math.abs((await durationOf()) - 600)).toBeLessThan(40);
+    expect(Math.abs((await durationOf()) - JOIN_MS)).toBeLessThan(40);
   }, 300_000);
 
   it('cannot be dragged past what its clips can hold', async () => {
