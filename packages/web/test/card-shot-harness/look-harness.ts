@@ -26,6 +26,7 @@ import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
 import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
 import { sceneFill } from '../../src/scenes/scene-pack-view.ts';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
+import { addCell, sheetPages } from './look-sheets.ts';
 
 /** What the page tells of one moment of a case. */
 export interface LookMoment {
@@ -59,13 +60,6 @@ useSoftwareTextCanvases();
 
 /** What shows under a card, a HUD element and a thumbnail where they draw nothing. */
 const GROUND = { card: '#0c1220', hud: '#1b1d23', thumbnail: '#000000' } as const;
-/** The width a sheet is laid out in, the most it grows to and the room between the cells, pixels. */
-const SHEET_WIDTH = 1920;
-const SHEET_MAX_HEIGHT = 2600;
-const GAP = 8;
-const LABEL_HEIGHT = 22;
-/** How wide a card's or thumbnail's cell is at most: the picture is cut to what is drawn and shrunk to this. */
-const CELL_WIDTH = 940;
 
 const sceneryCache = new Map<number, Texture>();
 
@@ -178,51 +172,6 @@ async function renderer(): Promise<Application['renderer']> {
   return app.renderer;
 }
 
-/** The part of a picture that has something drawn on it, and the picture cut to it. */
-interface Cell {
-  readonly label: string;
-  readonly ground: string;
-  /** The cut piece, and where it was in the whole picture. */
-  readonly piece: HTMLCanvasElement;
-  readonly x: number;
-  readonly y: number;
-  /** The size of the whole picture. */
-  readonly width: number;
-  readonly height: number;
-  /** How much of the picture's size a cell shows at most, in sheets of this kind. */
-  readonly surface: LookRequest['surface'];
-}
-
-const sheets = new Map<string, Cell[]>();
-
-/** The box of the pixels of `canvas` that are not transparent (the whole of it when it is all clear). */
-function drawnBox(canvas: HTMLCanvasElement): {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-} {
-  const { width, height } = canvas;
-  const { data } = canvas
-    .getContext('2d', { willReadFrequently: true })!
-    .getImageData(0, 0, width, height);
-  let left = width;
-  let top = height;
-  let right = -1;
-  let bottom = -1;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (data[(y * width + x) * 4 + 3]! === 0) continue;
-      if (x < left) left = x;
-      if (x > right) right = x;
-      if (y < top) top = y;
-      bottom = y;
-    }
-  }
-  if (right < 0) return { x: 0, y: 0, width, height };
-  return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
-}
-
 /** Draws `renderer`'s display, on a clear ground, to a canvas of the pack's box. */
 async function picture(
   display: Container,
@@ -248,63 +197,6 @@ function onGround(canvas: HTMLCanvasElement, ground: string): string {
   context.fillRect(0, 0, whole.width, whole.height);
   context.drawImage(canvas, 0, 0);
   return whole.toDataURL('image/png');
-}
-
-function keep(sheet: string, cell: Cell): void {
-  const cells = sheets.get(sheet) ?? [];
-  cells.push(cell);
-  sheets.set(sheet, cells);
-}
-
-/** The cells of `cells` cut to what any of them draws, laid out in pages of up to {@link SHEET_MAX_HEIGHT}. */
-function layOut(cells: readonly Cell[]): HTMLCanvasElement[] {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  for (const cell of cells) {
-    left = Math.min(left, cell.x);
-    top = Math.min(top, cell.y);
-    right = Math.max(right, cell.x + cell.piece.width);
-    bottom = Math.max(bottom, cell.y + cell.piece.height);
-  }
-  const whole = { width: right - left, height: bottom - top };
-  // A HUD element is shown as it is drawn; a card and a thumbnail shrink to a cell's width.
-  const scale = cells[0]!.surface === 'hud' ? 1 : Math.min(1, CELL_WIDTH / whole.width);
-  const cellWidth = Math.ceil(whole.width * scale);
-  const cellHeight = Math.ceil(whole.height * scale) + LABEL_HEIGHT;
-  const columns = Math.max(1, Math.floor((SHEET_WIDTH + GAP) / (cellWidth + GAP)));
-  const rows = Math.max(1, Math.floor((SHEET_MAX_HEIGHT + GAP) / (cellHeight + GAP)));
-  const pages: HTMLCanvasElement[] = [];
-  for (let first = 0; first < cells.length; first += columns * rows) {
-    const here = cells.slice(first, first + columns * rows);
-    const page = document.createElement('canvas');
-    const usedColumns = Math.min(columns, here.length);
-    page.width = usedColumns * (cellWidth + GAP) - GAP;
-    page.height = Math.ceil(here.length / columns) * (cellHeight + GAP) - GAP;
-    const context = page.getContext('2d')!;
-    context.fillStyle = '#6b6f78';
-    context.fillRect(0, 0, page.width, page.height);
-    here.forEach((cell, at) => {
-      const x = (at % columns) * (cellWidth + GAP);
-      const y = Math.floor(at / columns) * (cellHeight + GAP);
-      context.fillStyle = cell.ground;
-      context.fillRect(x, y + LABEL_HEIGHT, cellWidth, cellHeight - LABEL_HEIGHT);
-      context.drawImage(
-        cell.piece,
-        x + (cell.x - left) * scale,
-        y + LABEL_HEIGHT + (cell.y - top) * scale,
-        cell.piece.width * scale,
-        cell.piece.height * scale,
-      );
-      context.fillStyle = '#e9ebf0';
-      context.font = '13px sans-serif';
-      context.textBaseline = 'middle';
-      context.fillText(cell.label, x + 4, y + LABEL_HEIGHT / 2, cellWidth - 8);
-    });
-    pages.push(page);
-  }
-  return pages;
 }
 
 window.__lookChecks = {
@@ -352,33 +244,13 @@ window.__lookChecks = {
         const ground = GROUND[request.surface];
         results.push({ name, report: { ...report, texts }, png: onGround(canvas, ground) });
         if (options.sheet !== undefined) {
-          const found = drawnBox(canvas);
-          const piece = document.createElement('canvas');
-          piece.width = found.width;
-          piece.height = found.height;
-          piece
-            .getContext('2d')!
-            .drawImage(
-              canvas,
-              found.x,
-              found.y,
-              found.width,
-              found.height,
-              0,
-              0,
-              found.width,
-              found.height,
-            );
-          keep(options.sheet, {
-            label: `${options.label ?? ''}${request.surface === 'card' ? ` | ${name}` : ''}`,
+          addCell(
+            options.sheet,
+            canvas,
+            `${options.label ?? ''}${request.surface === 'card' ? ` | ${name}` : ''}`,
             ground,
-            piece,
-            x: found.x,
-            y: found.y,
-            width: canvas.width,
-            height: canvas.height,
-            surface: request.surface,
-          });
+            request.surface,
+          );
         }
       }
     } finally {
@@ -389,9 +261,6 @@ window.__lookChecks = {
   },
 
   async sheet(name) {
-    const cells = sheets.get(name) ?? [];
-    sheets.delete(name);
-    if (cells.length === 0) return [];
-    return layOut(cells).map((page) => page.toDataURL('image/png'));
+    return sheetPages(name);
   },
 };
