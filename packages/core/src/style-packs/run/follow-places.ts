@@ -11,7 +11,7 @@
  * the clock rate.
  */
 
-import { clamp } from '../../math.ts';
+import { clamp, lastIndexAtOrBefore } from '../../math.ts';
 import type { LeaderboardPlace } from '../../widgets/leaderboard-places.ts';
 
 /** How the places are smoothed. */
@@ -37,18 +37,6 @@ export function easeInOutSine(progress: number): number {
   return progress >= 1 ? 1 : progress <= 0 ? 0 : 0.5 - Math.cos(Math.PI * progress) / 2;
 }
 
-/** The index of the last of the ascending `times` that is at or before `time`; -1 for none. */
-function lastAtOrBefore(times: readonly number[], time: number): number {
-  let low = 0;
-  let high = times.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (times[middle]! <= time) low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
-}
-
 export class PlaceTimeline {
   readonly #times: readonly number[];
   readonly #places: readonly number[];
@@ -70,7 +58,7 @@ export class PlaceTimeline {
    * up to outside it. Null without any change.
    */
   smoothed(time: number, smoothing: Smoothing, count: number): SmoothedPlace | null {
-    const last = lastAtOrBefore(this.#times, time);
+    const last = lastIndexAtOrBefore(this.#times, time);
     if (last < 0) return null;
     const { duration } = smoothing;
     if (!(duration > 0)) {
@@ -94,7 +82,7 @@ export class PlaceTimeline {
   #smooth(track: readonly number[], time: number, last: number, smoothing: Smoothing): number {
     const { duration, places, stretch } = smoothing;
     const times = this.#times;
-    const done = Math.max(0, lastAtOrBefore(times, time - duration * stretch));
+    const done = Math.max(0, lastIndexAtOrBefore(times, time - duration * stretch));
     let value = track[done]!;
     for (let i = done + 1; i <= last; i++) {
       const step = track[i]! - track[i - 1]!;

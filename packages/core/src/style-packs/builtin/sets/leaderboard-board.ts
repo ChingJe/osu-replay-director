@@ -1,3 +1,4 @@
+import { FORMAT_VERSION_2 } from '../../types.ts';
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, rowsParam } from '../leaderboard-shared.ts';
 import {
@@ -18,7 +19,7 @@ export const TOTAL_SCORE =
   "{item.score.total == null ? '—' : fixed(item.score.total / 1000000, 1) + 'M'}";
 
 /** The format version of the packs that read `item.score.total`. */
-export const TOTAL_SCORE_FORMAT_VERSION = 2;
+export const TOTAL_SCORE_FORMAT_VERSION = FORMAT_VERSION_2;
 
 /**
  * The options of a set's leaderboard: the rows, the order, how the list follows the play (the
