@@ -1,7 +1,7 @@
 /**
  * What a built-in leaderboard adds to follow the play (`follow` of a style pack): the three
  * options, the window that holds the rows that are in view, the three dots that stand for the
- * scores between the last one the website gave and a player whose place is not known, and how
+ * scores below the last one the board lists and a player whose place is not known, and how
  * the rows fade at the top of the list. The window and the fixed top rows are two lists in one
  * pack, one of them visible: the fixed list is what the pack drew before it could follow.
  */
@@ -103,7 +103,7 @@ function withIdSuffix(node: StyleNode, suffix: string): StyleNode {
 }
 
 /**
- * The three dots that stand for the scores between the last one the website gave and the player,
+ * The three dots that stand for the scores below the last one the board lists, above the player,
  * in a group the size of a row's content (`width` by `height`) at `left` and `top`, which is
  * where the break is in the window (`top` reads `follow.gap.slot`). `x` is the middle of the
  * column they stand in, `colour` an expression; `scale` (an expression) shrinks the group about

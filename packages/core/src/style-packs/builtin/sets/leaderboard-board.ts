@@ -1,6 +1,6 @@
 import { FORMAT_VERSION_2 } from '../../types.ts';
 import type { StyleNode, StyleParam } from '../../types.ts';
-import { BOARD_VARS, ORDER_PARAM, rowsParam } from '../leaderboard-shared.ts';
+import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, rowsParam } from '../leaderboard-shared.ts';
 import {
   FIXED_TOP,
   FOLLOW_PARAMS,
@@ -29,6 +29,7 @@ export function boardParams(pictures: boolean): StyleParam[] {
   return [
     rowsParam(8, 12),
     ORDER_PARAM,
+    SIZE_PARAM,
     ...FOLLOW_PARAMS,
     ...(pictures
       ? [

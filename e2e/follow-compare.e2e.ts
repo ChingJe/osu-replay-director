@@ -9,7 +9,6 @@
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { isLeaderboardFilterKey } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -49,7 +48,7 @@ function follow(project: SavedProjectData, options: Record<string, unknown>): vo
     clip.styleId = FOLLOW.id;
     clip.disabled = false;
     // Every leaderboard also has the options of its mods filter, whatever its style: they stay.
-    const filter = Object.entries(clip.options).filter(([key]) => isLeaderboardFilterKey(key));
+    const filter = Object.entries(clip.options).filter(([key]) => key.startsWith('mods'));
     clip.options = {
       ...Object.fromEntries(filter),
       rows: 8,

@@ -9,6 +9,7 @@ import {
 import {
   BOARD_VARS,
   ORDER_PARAM,
+  SIZE_PARAM,
   SHORT_NAME,
   boardRoot,
   rowsParam,
@@ -158,6 +159,7 @@ export const LEADERBOARD_CARD = builtinManifest({
   params: [
     rowsParam(6, 8, 'Cards'),
     ORDER_PARAM,
+    SIZE_PARAM,
     ...FOLLOW_PARAMS,
     {
       key: 'stagger',

@@ -44,6 +44,15 @@ describe('the board the widgets draw', () => {
   });
 });
 
+describe('how many of the scores the board lists', () => {
+  it('is 100 when nothing says otherwise, and is carried to the widgets as asked', () => {
+    expect(DEFAULT_LEADERBOARD_QUERY.size).toBe(100);
+    const scores = [score(1, 10, 500)];
+    expect(leaderboardSource(scores, 'pp', KNOWN)?.size).toBe(100);
+    expect(leaderboardSource(scores, 'pp', KNOWN, '', [], 50)?.size).toBe(50);
+  });
+});
+
 describe('the board of a play whose own pp is unknown', () => {
   const scores = [score(1, 10, 500), score(2, 40, 900)];
 

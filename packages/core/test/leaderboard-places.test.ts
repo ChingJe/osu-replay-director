@@ -46,20 +46,36 @@ describe('the places of the play’s row', () => {
     expect(leaderboardPlaces(swing, RECORD).length).toBeGreaterThan(count - 2);
   });
 
-  it('mark where the place becomes known with the row staying where it is', () => {
+  it('mark where the place becomes known: the row passes the lowest row of a full board', () => {
+    // A full request's last score is not the line: the place is unknown only below every row.
     const crossing = sources({
       performance: {
         ...sources().performance!,
         points: [
           { time: 1000, starRating: 1, pp: 40, fcPp: 120 },
-          { time: 2000, starRating: 1, pp: 55, fcPp: 120 },
+          { time: 2000, starRating: 1, pp: 65, fcPp: 120 },
         ],
       },
       leaderboard: { scores: SCORES, limits: [score('Echo', 50, 123)], order: 'pp' },
     });
     expect(leaderboardPlaces(crossing, RECORD)).toEqual([
       { time: START, place: 3, known: false },
-      { time: 2000, place: 3, known: true },
+      { time: 2000, place: 2, known: true },
+    ]);
+  });
+
+  it('are found among the rows the size leaves', () => {
+    const many = Array.from({ length: 60 }, (_, i) => score(`S${i}`, 100 + i, 1_000_000 - i));
+    const board = (size: 50 | 100) => sources({ leaderboard: { scores: many, order: 'pp', size } });
+    // The play ends with 120 pp: above S0 to S19 only. Its place is the same either way, but the
+    // 50 rows leave the play below every one of them before it, and the 60 do not.
+    expect(leaderboardPlaces(board(100), RECORD)).toEqual([
+      { time: START, place: 60, known: true },
+      { time: 3000, place: 40, known: true },
+    ]);
+    expect(leaderboardPlaces(board(50), RECORD)).toEqual([
+      { time: START, place: 50, known: false },
+      { time: 3000, place: 30, known: true },
     ]);
   });
 
@@ -149,6 +165,10 @@ describe('the inputs of the places', () => {
     limits: (base) => ({
       ...base,
       leaderboard: Object.assign(base.leaderboard!, { limits: [score('Echo', 50, 123)] }),
+    }),
+    size: (base) => ({
+      ...base,
+      leaderboard: Object.assign(base.leaderboard!, { size: 50 as const }),
     }),
     order: (base) => ({
       ...base,

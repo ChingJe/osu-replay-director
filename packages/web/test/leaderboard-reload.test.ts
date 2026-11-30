@@ -20,10 +20,12 @@ import { newTimeline } from './project-fixtures.ts';
 
 const global = (order: 'score' | 'pp' = 'score'): LeaderboardQuery => ({
   order,
+  size: 100,
   mods: modsFilterFromOptions({}),
 });
 const custom = (combos: string, extra: Record<string, boolean> = {}): LeaderboardQuery => ({
   order: 'score',
+  size: 100,
   mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: combos, ...extra }),
 });
 
@@ -50,21 +52,24 @@ describe('leaderboardQueryKey', () => {
     // A global filter has no use for its switches or combinations.
     const left: LeaderboardQuery = {
       order: 'score',
+      size: 100,
       mods: modsFilterFromOptions({ modsSd: false, modsCombos: 'DT' }),
     };
     expect(leaderboardQueryKey(left)).toBe(leaderboardQueryKey(global()));
     // Same as replay has no use for the combinations.
     const replay = (combos: string): LeaderboardQuery => ({
       order: 'score',
+      size: 100,
       mods: modsFilterFromOptions({ modsMode: 'replay', modsCombos: combos }),
     });
     expect(leaderboardQueryKey(replay('DT'))).toBe(leaderboardQueryKey(replay('')));
   });
 
-  it('differs by order, mode, combinations and the switches that count', () => {
+  it('differs by order, size, mode, combinations and the switches that count', () => {
     const keys = [
       global(),
       global('pp'),
+      { ...global(), size: 50 as const },
       custom('DT'),
       custom('HR'),
       custom('DT', { modsHd: false }),

@@ -45,7 +45,12 @@ describe('a job written by v0.1.0', () => {
       expect('job' in parsed).toBe(true);
       const options = boardOptions((parsed as { job: ExportJob }).job);
       // The three options of the new version are what draws the job as it was made.
-      expect(options).toMatchObject({ listMode: 'top', anchor: 'bottom', scrollTime: 300 });
+      expect(options).toMatchObject({
+        listMode: 'top',
+        anchor: 'bottom',
+        scrollTime: 300,
+        boardSize: '100',
+      });
       // Every option it had is kept as it was, the order included (an older job is mostly by score).
       expect(options).toMatchObject(stored);
       expect(options.order).toBe('score');
@@ -82,6 +87,7 @@ describe('a job written by v0.1.0', () => {
       listMode: 'top',
       anchor: 'bottom',
       scrollTime: 300,
+      boardSize: '100',
     });
   });
 
@@ -101,6 +107,16 @@ describe('a job written by v0.1.0', () => {
       anchor: 'bottom',
       scrollTime: 500,
     });
+  });
+
+  it('completes a job that has the follow options but not the board size, and keeps a size it has', () => {
+    // Written by a test build of the version that added the follow options.
+    const job = sampleJobWithEarlierBoard(SETS[2]!);
+    Object.assign(boardOptions(job), { listMode: 'follow', anchor: 'middle', scrollTime: 500 });
+    const parsed = parseExportJob(job) as { job: ExportJob };
+    expect(boardOptions(parsed.job)).toMatchObject({ anchor: 'middle', boardSize: '100' });
+    Object.assign(boardOptions(job), { boardSize: '50' });
+    expect(boardOptions((parseExportJob(job) as { job: ExportJob }).job).boardSize).toBe('50');
   });
 
   it('does not touch a job of a style that has not gained them', () => {
@@ -150,7 +166,7 @@ describe('a layout preset saved by v0.1.0', () => {
         clip.styleId = styleId;
         clip.options = Object.fromEntries(
           style.options
-            .filter((spec) => !['listMode', 'anchor', 'scrollTime'].includes(spec.key))
+            .filter((spec) => !['listMode', 'anchor', 'scrollTime', 'boardSize'].includes(spec.key))
             // v0.1.0 ranked a new leaderboard by score.
             .map((spec) => [spec.key, spec.key === 'order' ? 'score' : spec.default]),
         );

@@ -9,6 +9,7 @@ import {
 import {
   BOARD_VARS,
   ORDER_PARAM,
+  SIZE_PARAM,
   SHORT_NAME,
   boardRoot,
   rankRoom,
@@ -124,7 +125,7 @@ export const LEADERBOARD_CLASSIC = builtinManifest({
   follow: FOLLOW_DECLARATION,
   box: { width: 280, height: 216 },
   place: { x: 24, y: 290 },
-  params: [rowsParam(5), ORDER_PARAM, ...FOLLOW_PARAMS],
+  params: [rowsParam(5), ORDER_PARAM, SIZE_PARAM, ...FOLLOW_PARAMS],
   vars: BOARD_VARS,
   root: boardRoot([
     {

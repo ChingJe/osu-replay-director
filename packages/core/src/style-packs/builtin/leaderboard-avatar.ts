@@ -10,6 +10,7 @@ import {
 import {
   BOARD_VARS,
   ORDER_PARAM,
+  SIZE_PARAM,
   SHORT_NAME,
   boardRoot,
   rowsParam,
@@ -201,6 +202,7 @@ export const LEADERBOARD_AVATAR = builtinManifest({
   params: [
     rowsParam(7),
     ORDER_PARAM,
+    SIZE_PARAM,
     ...FOLLOW_PARAMS,
     { key: 'avatar', kind: 'boolean', label: 'Avatars', default: true },
     { key: 'stats', kind: 'boolean', label: 'Score and combo line', default: true },

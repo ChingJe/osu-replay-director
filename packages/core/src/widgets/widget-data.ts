@@ -30,6 +30,7 @@ import type { Grade } from '../rules/types.ts';
 import type { TextValues } from '../text-template.ts';
 import type { RulesClient } from '../types.ts';
 import { liveLeaderboard } from './leaderboard.ts';
+import type { LeaderboardSize } from './leaderboard-size.ts';
 import { lastAtOrBefore } from './timed.ts';
 import { judgementSnapshots } from './snapshots.ts';
 
@@ -46,10 +47,15 @@ export interface LeaderboardSource {
   /**
    * The lowest score of every request behind `scores` that came back full, so that more scores
    * may exist below it (the website gives at most `LEADERBOARD_SIZE` per request); empty when
-   * every request came back short. A play's place is known only above the highest of them: below
-   * that line unseen scores may rank above the play.
+   * every request came back short. With `size`, it tells whether the board came back full: when
+   * it did, a play below every row of the board has no known place.
    */
   limits?: OsuScore[];
+  /**
+   * How many of `scores` the board lists: the first `size` as the API gave them (that is, by
+   * score), which are then sorted by `order`. `LEADERBOARD_SIZE` when absent.
+   */
+  size?: LeaderboardSize;
   /**
    * `pp` (default): the player's live pp against the scores' pp, comparable between stable and
    * lazer scores. `score`: the live score against the scores of the play's own client: for a

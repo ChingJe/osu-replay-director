@@ -208,9 +208,19 @@ export { livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts'
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export { DEFAULT_LEADERBOARD_ORDER } from './widgets/leaderboard-order.ts';
-export { leaderboardOrderOf, resolveStoredOptions } from './edit/stored-options.ts';
+export {
+  isLeaderboardDataKey,
+  leaderboardOrderOf,
+  leaderboardSizeOf,
+  resolveStoredOptions,
+} from './edit/stored-options.ts';
+export {
+  DEFAULT_LEADERBOARD_SIZE,
+  LEADERBOARD_SIZES,
+  LEADERBOARD_SIZE_KEY,
+} from './widgets/leaderboard-size.ts';
+export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
-export { isLeaderboardFilterKey } from './style-packs/leaderboard-filter-options.ts';
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export {

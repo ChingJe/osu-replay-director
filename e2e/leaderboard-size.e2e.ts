@@ -1,0 +1,336 @@
+// End-to-end check of how many scores a leaderboard lists (its Leaderboard size, 50 or 100) and of
+// where the play stands among them, with the osu! API answered by made-up data (see
+// fake-online.ts). The play's place is its position among the first N scores the API gave; only a
+// play below every one of them, on a board that came back full, has no rank. The first part reads
+// the values the playback draws (the rows and the play's rank) while the inspector changes the
+// size; the second draws Classic and Arc at three states (below every row, at a place, and a
+// board with fewer scores than its size) in both sizes. The pictures go to `test-results/e2e`
+// (and `ORD_E2E_SHOTS_DIR`).
+import { createHash } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { BUILTIN_STYLES, defaultOptions } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type { ElementClip } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { makePng } from '../test-support/images.ts';
+import { fakeOnlineAnswers } from './fake-online.ts';
+import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
+import { onFrameGrid, playStart, previewPixels, waitForPreview } from './preview-rig.ts';
+import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { savedProject } from './saved.ts';
+import type { SavedProjectData } from './saved.ts';
+import { savedClipIdsOfType, savedElementClips, selectClip } from './studio-elements.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticReplayFile } from './synthetic-replay.ts';
+
+/** Fifty players far above the play and fifty far below its later pp, best first (fictional). */
+const FULL_BOARD: readonly (readonly [string, number])[] = [
+  ...Array.from(
+    { length: 50 },
+    (_, index) => [`Fake Rival ${String(index + 1).padStart(3, '0')}`, 2000 - index] as const,
+  ),
+  ...Array.from(
+    { length: 50 },
+    (_, index) => [`Fake Rival ${String(index + 51).padStart(3, '0')}`, 50 - index] as const,
+  ),
+];
+
+const OSU_TEXT = syntheticOsuFile('click.wav');
+const SIZE = '[data-segmented="leaderboard-size"]';
+
+/** Imports the synthetic set and its replay into the app `launched`, and opens the replay's playback. */
+async function importAndPlay(launched: LaunchedApp): Promise<void> {
+  const { page } = launched;
+  const picked = path.join(launched.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const set = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+  const replay = path.join(picked, 'Synthetic Player - Synthetic Song.osr');
+  await writeFile(
+    set,
+    makeZip([
+      { name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu', data: OSU_TEXT },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await writeFile(replay, syntheticReplayFile(OSU_TEXT));
+  await answerImportDialog(launched.app, [set, replay]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  await page.waitForSelector('#detail [data-replay]');
+}
+
+/** Plays the replay of the library and pauses it where its pp is at least `pp` (0: at once). */
+async function playUntil(page: Page, pp: number): Promise<void> {
+  await page.click('#detail [data-replay] [data-action="play-replay"]');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(page, (now) => now.playing);
+  await waitForPlayback(page, (now) => (now.widgets?.pp.current ?? 0) >= pp);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+}
+
+/** What the paused playback draws of the leaderboard: its rows and the play's rank. */
+async function drawn(page: Page, rows: number) {
+  const state = await waitForPlayback(
+    page,
+    (now) => now.widgets?.leaderboard?.rows.length === rows,
+    30_000,
+  );
+  const frame = state.widgets!;
+  return { board: frame.leaderboard!, pp: frame.pp.current ?? 0 };
+}
+
+/** Opens the studio on the playback and selects the leaderboard's clip. */
+async function openInspector(page: Page): Promise<void> {
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+  await selectClip(page, (await savedClipIdsOfType(page, 'leaderboard'))[0]!);
+}
+
+/** Chooses `size` in the inspector and waits for the playback to list that many scores. */
+async function chooseSize(page: Page, size: 50 | 100): Promise<void> {
+  await page.click(`${SIZE} [data-value="${size}"]`);
+  await waitForPlayback(page, (now) => now.leaderboard?.size === size);
+}
+
+/** Leaves the studio for the library and plays the replay again, paused where its pp is `pp`. */
+async function reopen(page: Page, pp: number): Promise<void> {
+  await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#detail [data-replay] [data-action="play-replay"]');
+  await playUntil(page, pp);
+}
+
+describe('the number of scores a leaderboard lists', () => {
+  let launched: LaunchedApp;
+  let page: Page;
+
+  beforeAll(async () => {
+    launched = await launchApp();
+    page = launched.page;
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await fakeOnlineAnswers(launched, { players: FULL_BOARD });
+    await importAndPlay(launched);
+  }, 180_000);
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  it('lists 100 by default: the play is above the fifty low scores, at place 51 of 101 rows', async () => {
+    await playUntil(page, 60);
+    const { board, pp } = await drawn(page, 101);
+    expect(pp).toBeGreaterThanOrEqual(60);
+    expect(board.liveRank).toBe(51);
+    expect(board.rows.findIndex((row) => row.live)).toBe(50);
+    expect(board.rows.at(-1)!.username).toBe('Fake Rival 100');
+    await openInspector(page);
+    expect(await page.getAttribute(`${SIZE} [data-value="100"]`, 'aria-checked')).toBe('true');
+    expect(
+      await page.$$eval(`${SIZE} [data-value]`, (buttons) =>
+        buttons.map((button) => button.getAttribute('data-value')),
+      ),
+    ).toEqual(['50', '100']);
+  });
+
+  it('lists the first 50 scores in size 50: the play is below all of them and has no rank', async () => {
+    await chooseSize(page, 50);
+    // The choice is kept in the leaderboard's options, and the scores the API gave are all still
+    // there (the size is applied when the board is drawn).
+    const stored = (await savedElementClips(page)).find((clip) => clip.type === 'leaderboard')!;
+    expect(stored.options.boardSize).toBe('50');
+    expect(await page.getAttribute(`${SIZE} [data-value="50"]`, 'aria-checked')).toBe('true');
+    expect((await waitForPlayback(page, (now) => now.leaderboard != null)).leaderboard!.size).toBe(
+      50,
+    );
+    await reopen(page, 60);
+    const { board } = await drawn(page, 51);
+    expect(board.liveRank).toBeNull();
+    // The play's row is last and has no rank; the rows are the first 50 of the API, best first.
+    expect(board.rows.at(-1)).toMatchObject({ live: true, rank: null });
+    expect(board.rows[0]!.username).toBe('Fake Rival 001');
+    expect(board.rows[49]!.username).toBe('Fake Rival 050');
+    expect(board.rows.map((row) => row.rank).slice(0, 50)).toEqual(
+      Array.from({ length: 50 }, (_, index) => index + 1),
+    );
+  });
+
+  it('lists 100 again, with the place back', async () => {
+    await openInspector(page);
+    await chooseSize(page, 100);
+    await reopen(page, 60);
+    expect((await drawn(page, 101)).board.liveRank).toBe(51);
+  });
+
+  it('has no rank at the start of the play, below every score, in both sizes', async () => {
+    await reopen(page, 0);
+    const first = await drawn(page, 101);
+    // The play has no pp yet: below the lowest of the 100 scores (1 pp).
+    expect(first.pp).toBe(0);
+    expect(first.board.liveRank).toBeNull();
+    await openInspector(page);
+    await chooseSize(page, 50);
+    await reopen(page, 0);
+    expect((await drawn(page, 51)).board.liveRank).toBeNull();
+  });
+});
+
+describe('a board with fewer scores than its size', () => {
+  let launched: LaunchedApp;
+  let page: Page;
+
+  beforeAll(async () => {
+    launched = await launchApp();
+    page = launched.page;
+    await page.setViewportSize({ width: 1600, height: 900 });
+    // Thirty scores: fewer than both sizes.
+    await fakeOnlineAnswers(launched, { players: FULL_BOARD.slice(0, 30) });
+    await importAndPlay(launched);
+  }, 180_000);
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  it('ranks the play after the last score, in both sizes', async () => {
+    await playUntil(page, 0);
+    for (const size of [100, 50] as const) {
+      if (size === 50) {
+        await openInspector(page);
+        await chooseSize(page, 50);
+        await reopen(page, 0);
+      }
+      const { board } = await drawn(page, 31);
+      expect(board.liveRank, `size ${size}`).toBe(31);
+      expect(board.rows.at(-1), `size ${size}`).toMatchObject({ live: true, rank: 31 });
+    }
+  });
+});
+
+// ---- the pictures ------------------------------------------------------------------------------
+
+/** The styles drawn: the studio's Classic and one of the sets, Arc. */
+const STYLES = ['classic', 'arc'] as const;
+type StyleName = (typeof STYLES)[number];
+
+/** Where the leaderboard of each style is put in the frame, and how large. */
+const BOXES: Record<StyleName, { x: number; y: number; width: number; height: number }> = {
+  classic: { x: 16, y: 304, width: 280, height: 216 },
+  arc: { x: 16, y: 304, width: 348, height: 400 },
+};
+
+/** A hundred made-up players, best first: from 1500 pp down by 10 pp a place. */
+const HUNDRED = Array.from(
+  { length: 100 },
+  (_, index) => [`Fake Rival ${String(index + 1).padStart(3, '0')}`, 1500 - index * 10] as const,
+);
+
+/** The moments looked at, ms after the play starts (see the follow end-to-end test for the play's pace). */
+const MOMENTS = { unknown: 4000, middle: 21_000, top: 36_300 };
+
+describe.each([
+  { name: 'a full board', players: HUNDRED },
+  { name: 'a board of thirty', players: HUNDRED.slice(0, 30) },
+])('the pictures of $name', ({ players }) => {
+  const short = players.length < 50;
+  let launched: LaunchedApp;
+  let page: Page;
+  let box = BOXES.classic;
+
+  beforeAll(async () => {
+    ({ launched, page } = await launchWithLongMap(async (app) => {
+      await fakeOnlineAnswers(app, { players });
+    }));
+    await openStudioWith(
+      page,
+      true,
+      () => undefined,
+      (project) => setBoard(project, 'classic', '100'),
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+  }, 300_000);
+
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  function setBoard(project: SavedProjectData, style: StyleName, size: string): void {
+    const styleId = `builtin:leaderboard.${style}`;
+    const spec = BUILTIN_STYLES.get(styleId)!;
+    box = BOXES[style];
+    for (const clip of elementClipsOf(project.timeline) as ElementClip[]) {
+      if (clip.type !== 'leaderboard') {
+        clip.disabled = true;
+        continue;
+      }
+      clip.styleId = styleId;
+      clip.disabled = false;
+      clip.options = {
+        ...defaultOptions(spec.options),
+        order: 'pp',
+        boardSize: size,
+      } as never;
+      clip.transform.rect = { ...box };
+    }
+  }
+
+  /** The picture of the board's box at `after` ms into the play, written as `name`. */
+  async function picture(
+    style: StyleName,
+    size: string,
+    after: number,
+    label: string,
+  ): Promise<string> {
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => setBoard(project, style, size),
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    const at = onFrameGrid(playStart((await savedProject(page)).project.timeline) + after);
+    const pixels = await previewPixels(page, at);
+    const crop = Buffer.alloc(box.width * box.height * 4);
+    for (let y = 0; y < box.height; y++) {
+      const start = ((box.y + y) * 1920 + box.x) * 4;
+      pixels.copy(crop, y * box.width * 4, start, start + box.width * 4);
+    }
+    const png = makePng(box.width, box.height, (x, y) => {
+      const i = (y * box.width + x) * 4;
+      return [crop[i]!, crop[i + 1]!, crop[i + 2]!, crop[i + 3]!];
+    });
+    for (const folder of [screenshotDir, process.env.ORD_E2E_SHOTS_DIR]) {
+      if (!folder) continue;
+      await mkdir(folder, { recursive: true });
+      await writeFile(path.join(folder, `board-size-${label}-${style}-n${size}-${after}.png`), png);
+    }
+    return createHash('sha1').update(crop).digest('hex');
+  }
+
+  it.each(STYLES)(
+    'draws %s in both sizes',
+    async (style) => {
+      const label = short ? 'short' : 'full';
+      const moments = short ? [MOMENTS.unknown] : [MOMENTS.unknown, MOMENTS.middle, MOMENTS.top];
+      for (const after of moments) {
+        const hundred = await picture(style, '100', after, label);
+        const fifty = await picture(style, '50', after, label);
+        if (short) {
+          // A board with fewer scores than either size lists them all: the size changes nothing.
+          expect(fifty, `${after} ms`).toBe(hundred);
+        } else if (after !== MOMENTS.top) {
+          // Below the first 50 the play has no place in size 50 and has one in size 100; and the
+          // rows the two sizes list differ.
+          expect(fifty, `${after} ms`).not.toBe(hundred);
+        }
+      }
+    },
+    900_000,
+  );
+});

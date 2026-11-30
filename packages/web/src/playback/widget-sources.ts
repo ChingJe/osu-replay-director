@@ -26,6 +26,7 @@ import {
   sliderBreaksUntilFail,
   widgetFrameAt,
   leaderboardOrderOf,
+  leaderboardSizeOf,
 } from '@ord/core';
 import type {
   AppliedMod,
@@ -113,7 +114,7 @@ interface ReadQuery {
 }
 
 /**
- * What the time line's leaderboard lists and how it ranks the play: the `order` and the mods
+ * What the time line's leaderboard lists and how it ranks the play: the `order`, the size and the mods
  * filter of the first leaderboard clip that is on (enabled, on a track that is on), by start time
  * and, at the same start, the lower track; the global leaderboard by score without one. The
  * widgets share one leaderboard, so leaderboards that disagree are drawn as the first one says
@@ -122,12 +123,16 @@ interface ReadQuery {
 export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): ReadQuery {
   const queries = leaderboardClips(timeline).map(({ clip }): LeaderboardQuery => ({
     order: leaderboardOrderOf(currentStyles(), clip),
+    size: leaderboardSizeOf(currentStyles(), clip),
     mods: modsFilterFromOptions(clip.options),
   }));
   const [query = { ...DEFAULT_LEADERBOARD_QUERY }] = queries;
   const problems: string[] = [];
   if (queries.some((other) => other.order !== query.order)) {
     problems.push(`The leaderboards are sorted differently; all are sorted by ${query.order}.`);
+  }
+  if (queries.some((other) => other.size !== query.size)) {
+    problems.push(`The leaderboards have different sizes; all list ${query.size}.`);
   }
   // Only what decides the scores listed counts: a global filter has no use for its switches.
   const listed = JSON.stringify(effectiveModsFilter(query.mods));
@@ -219,6 +224,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
         mods.map((mod) => mod.acronym),
       ),
       online.leaderboardLimits,
+      query.size,
     ),
     player: online.player,
     playerName: input.playerName,
@@ -448,6 +454,7 @@ export class WidgetFeed {
         { client: this.sources.client, hasPp: this.sources.performance !== null },
         label,
         board.limits,
+        query.size,
       ),
       avatars: avatars.map((avatar) => ({ ...avatar })),
     };

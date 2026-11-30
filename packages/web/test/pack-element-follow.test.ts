@@ -131,7 +131,7 @@ function manifest(): StylePackManifest {
 // ---- the data of the play the pack reads ----------------------------------------------------
 
 const COUNT = 12;
-/** The website's scores: 12 of them, 290 pp down to 180 pp, the lowest of a full request is 100. */
+/** The website's scores: 12 of them, 290 pp down to 180 pp, from a request that came back full. */
 const SCORES = Array.from({ length: COUNT }, (_, i) => ({
   scoreId: i + 1,
   user: { userId: i + 1, username: `Player${i + 1}`, countryCode: 'NZ', avatarUrl: null },
@@ -148,8 +148,8 @@ const SCORES = Array.from({ length: COUNT }, (_, i) => ({
 /** The play's pp at its points: it passes a score or a few at once, falls back, and climbs again. */
 const POINTS = [
   [1000, 40],
-  // Above the lowest score of a full request: the place is known from here, below all 12.
-  [1500, 120],
+  // Above the lowest of the 12 rows: the place is known from here (it is not below all of them).
+  [1500, 183],
   [2000, 185],
   [2150, 205],
   [2700, 225],
@@ -174,7 +174,7 @@ function sourcesOf(avatars: boolean): WidgetSources {
     performance: { points: POINTS, finalPp: 300, fcPp: 320, ssPp: 330, calculatorVersion: 'test' },
     leaderboard: {
       scores: SCORES,
-      limits: [{ ...SCORES[0]!, pp: 100 }],
+      limits: [SCORES[COUNT - 1]!],
       order: 'pp',
     },
     player: null,

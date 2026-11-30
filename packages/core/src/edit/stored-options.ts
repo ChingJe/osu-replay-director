@@ -1,14 +1,22 @@
 /**
  * The options of an element that was stored, made whole (`resolveStoredOptions`): what the
  * project draws, what an export carries and what a layout preset is compared with. Also the one
- * rule for what a stored leaderboard ranks by (`leaderboardOrderOf`).
+ * rule for what a stored leaderboard ranks by (`leaderboardOrderOf`) and how many scores it lists
+ * (`leaderboardSizeOf`).
  */
 
 import { MISSING_LEADERBOARD_ORDER } from '../widgets/leaderboard-order.ts';
+import {
+  DEFAULT_LEADERBOARD_SIZE,
+  LEADERBOARD_SIZE_KEY,
+  leaderboardSizeFrom,
+} from '../widgets/leaderboard-size.ts';
+import type { LeaderboardSize } from '../widgets/leaderboard-size.ts';
 import type { LeaderboardOrder } from '../widgets/widget-data.ts';
 import { acceptsValue, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
+import { isLeaderboardFilterKey } from '../style-packs/leaderboard-filter-options.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 
@@ -65,4 +73,28 @@ export function leaderboardOrderOf(
   if (style === null) return MISSING_LEADERBOARD_ORDER;
   const { order } = resolveStoredOptions(style, warning === null ? look.options : {}).values;
   return order === 'pp' || order === 'score' ? order : MISSING_LEADERBOARD_ORDER;
+}
+
+/**
+ * How many scores the leaderboard element `look` lists, read as {@link leaderboardOrderOf} reads
+ * the order: as the look is drawn, with the style's option. An element stored without the option
+ * (by an earlier version), or in a style that has none, lists the most.
+ */
+export function leaderboardSizeOf(
+  styles: StyleRegistry,
+  look: Readonly<{ styleId: string; options: unknown }>,
+): LeaderboardSize {
+  const { style, warning } = resolveStyle(styles, 'leaderboard', look.styleId);
+  if (style === null) return DEFAULT_LEADERBOARD_SIZE;
+  const values = resolveStoredOptions(style, warning === null ? look.options : {}).values;
+  return leaderboardSizeFrom(values[LEADERBOARD_SIZE_KEY]);
+}
+
+/**
+ * Whether the option `key` is one of a leaderboard's data settings: what it ranks by, how many
+ * scores it lists, and which mods' scores (the filter). They are shared by every leaderboard of a
+ * video, stay when the style changes, and the inspector draws them in a section of their own.
+ */
+export function isLeaderboardDataKey(key: string): boolean {
+  return key === 'order' || key === LEADERBOARD_SIZE_KEY || isLeaderboardFilterKey(key);
 }

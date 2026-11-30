@@ -73,9 +73,10 @@ describe('mergeLeaderboards', () => {
     const byScore = mergeLeaderboards(boards, 'score', 'lazer', ALL);
     expect(users(byScore)).toEqual([1, 2]);
     expect(byScore.scores[0]!.scoreId).toBe(3);
+    // By pp each player keeps their best pp; the list stays by score, as the website's is.
     const byPp = mergeLeaderboards(boards, 'pp', 'lazer', ALL);
-    expect(users(byPp)).toEqual([2, 1]);
-    expect(byPp.scores[1]!.scoreId).toBe(1);
+    expect(users(byPp)).toEqual([1, 2]);
+    expect(byPp.scores[0]!.scoreId).toBe(1);
   });
 
   it('keeps the score met first when a player has two of the same value', () => {
@@ -123,7 +124,7 @@ describe('mergeLeaderboards', () => {
     expect(merged.scores.map((entry) => entry.scoreId)).toEqual([2]);
   });
 
-  it('ranks by pp for every client, a score without pp last', () => {
+  it('ranks by pp for every client, keeping a lazer-only score for a stable play', () => {
     const boards = [
       [
         score({ user: 1, pp: null }),
@@ -132,8 +133,21 @@ describe('mergeLeaderboards', () => {
       ],
     ];
     for (const client of ['stable', 'lazer'] as const) {
-      expect(users(mergeLeaderboards(boards, 'pp', client, ALL))).toEqual([3, 2, 1]);
+      const merged = mergeLeaderboards(boards, 'pp', client, ALL);
+      expect(merged.order).toBe('pp');
+      expect([...users(merged)].sort()).toEqual([1, 2, 3]);
     }
+  });
+
+  it('lists the kept scores by score, so that the first ones of a board are the best by score', () => {
+    const boards = [
+      [
+        score({ user: 1, total: 900, pp: 10 }, 1),
+        score({ user: 2, total: 800, pp: 30 }, 2),
+        score({ user: 3, total: 700, pp: 20 }, 3),
+      ],
+    ];
+    expect(users(mergeLeaderboards(boards, 'pp', 'lazer', ALL))).toEqual([1, 2, 3]);
   });
 
   it('falls back to pp when a score has no total', () => {
