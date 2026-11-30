@@ -4,9 +4,10 @@
  * this play takes among them, and the player's total pp before and with it.
  *
  * The place on the leaderboard is what the game's own leaderboard shows: by score (the website's
- * order, the leaderboard widget's `score` order), and only for the first {@link GAME_LEADERBOARD_PLACES}
- * places, which is as far as the game lists. The website keeps one score per player and beatmap, gives pp only on ranked and approved beatmaps, and
- * weights a player's best scores by 0.95^n (the best counting fully). A failed play gets no pp
+ * order, the leaderboard widget's `score` order), and only for the first
+ * {@link GAME_LEADERBOARD_PLACES} places, which is as far as the game lists. The website keeps one
+ * score per player and beatmap, gives pp only on ranked and approved beatmaps, and weights a
+ * player's best scores by 0.95^n (the best counting fully). A failed play gets no pp
  * and changes nothing. What is not known (the best scores, the website's beatmap) is never taken
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
