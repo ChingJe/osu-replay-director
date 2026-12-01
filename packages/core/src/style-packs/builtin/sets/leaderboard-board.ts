@@ -130,8 +130,6 @@ export function boardParams(
       step: 5,
       unit: '%',
       help: 'How strongly the rows of the other players show; 100% leaves them as they are.',
-      // A leaderboard saved before the option dims as it did, which this does not change.
-      ...(earlierDimming ? { enabledIf: `var(--${OTHER_ROWS_LOOK_KEY}) == 'rows'` } : {}),
     },
     ...(earlierDimming
       ? [
