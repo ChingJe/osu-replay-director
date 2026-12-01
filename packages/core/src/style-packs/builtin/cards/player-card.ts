@@ -13,6 +13,7 @@ import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './
 import {
   avatar,
   banner,
+  baselineAt,
   cardText,
   facts,
   label,
@@ -414,6 +415,8 @@ function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
 /** The card without the API: a title bar, and what is being played in a slim panel. */
 function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
   const { motions } = context;
+  // The caption and the beatmap's names stand on one baseline, however each is shrunk.
+  const nowPlaying = baselineAt(context, 'body', 32);
   const y = 380;
   const height = 236;
   return placed(
@@ -491,7 +494,8 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                     cardText(context, {
                       id: 'now-playing',
                       text: 'now playing',
-                      y: 8,
+                      y: nowPlaying,
+                      valign: 'baseline',
                       size: 22,
                       weight: 700,
                       colour: 'theme.muted',
@@ -502,28 +506,34 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                       id: 'np-title',
                       visible: present('beatmap.title.text'),
                       text: '{beatmap.title.text}',
+                      y: nowPlaying,
+                      valign: 'baseline',
                       size: 32,
                       weight: 700,
                       colour: 'theme.text',
-                      fit: 560,
+                      cut: 560,
                     }),
                     cardText(context, {
                       id: 'np-version',
                       visible: present('beatmap.version.text'),
                       text: '[{beatmap.version.text}]',
+                      y: nowPlaying,
+                      valign: 'baseline',
                       size: 32,
                       weight: 700,
                       colour: ACCENT,
-                      fit: 220,
+                      cut: 220,
                     }),
                     cardText(context, {
                       id: 'np-artist',
                       visible: present('beatmap.artist.text'),
                       text: '{beatmap.artist.text}',
+                      y: nowPlaying,
+                      valign: 'baseline',
                       size: 32,
                       weight: 700,
                       colour: 'theme.muted',
-                      fit: 240,
+                      cut: 240,
                     }),
                   ],
                 },

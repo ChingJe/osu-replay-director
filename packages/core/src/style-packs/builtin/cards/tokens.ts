@@ -207,6 +207,14 @@ export interface CardTokens {
    * its widths measured again.
    */
   readonly figures: FigureWidths;
+  /**
+   * How far the letters of the display and of the body font rise above their baseline, as a
+   * share of the text's size: where the baseline of a text that is placed by it (a row of texts
+   * that shrink by different amounts) stands. Measured as the renderer measures a font, with the
+   * font files the application bundles loaded in Chromium, at the sizes the cards write (22 to
+   * 64 px); the renderer rounds the rise to whole pixels, so another size is good to about 1 px.
+   */
+  readonly ascents: { readonly display: number; readonly body: number };
 }
 
 /** The advance widths a figure is estimated from; see `CardTokens.figures`. */
@@ -252,6 +260,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   captions: false,
   weights: { display: null, numbers: null },
   figures: { digit: 0.6, comma: 0.27 },
+  ascents: { display: 1.02, body: 1 },
 };
 
 /** Block: square black blocks, a heavy frame round the picture and the grade. */
@@ -289,6 +298,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: 800, numbers: 800 },
   figures: { digit: 0.59, comma: 0.29 },
+  ascents: { display: 0.91, body: 0.94 },
 };
 
 /** Hairline: no plates, thin lines and a serif italic for names. */
@@ -326,6 +336,7 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: 400, numbers: 300 },
   figures: { digit: 0.66, comma: 0.27 },
+  ascents: { display: 0.92, body: 1 },
 };
 
 /** Arcade: slanted plates on hard shadows, thick rings and a lime accent. */
@@ -363,6 +374,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: null, numbers: null },
   figures: { digit: 0.6, comma: 0.27 },
+  ascents: { display: 1.02, body: 1 },
 };
 
 /** The looks of the cards, in the order their packs are listed. */

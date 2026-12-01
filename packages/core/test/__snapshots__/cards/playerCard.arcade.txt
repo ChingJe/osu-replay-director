@@ -2054,10 +2054,10 @@ group#card 0,0 1920x1080
         group#now-playing-row 0,0 1320x78 opacity 0
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
-            text#now-playing 0,8 0x0 "now playing" body 22 w700 left/top #cfcfcf
-            text#np-title 144.68,0 0x0 "Velvet Horizon" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
-            text#np-version 386.92,0 0x0 "[Crimson Insane]" body 32 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
-            text#np-artist 620.92,0 0x0 "Lumen Drift" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+            text#now-playing 0,32 0x0 "now playing" body 22 w700 left/baseline #cfcfcf
+            text#np-title 144.68,32 0x0 "Velvet Horizon" body 32 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#np-version 386.92,32 0x0 "[Crimson Insane]" body 32 w700 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            text#np-artist 620.92,32 0x0 "Lumen Drift" body 32 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
 ## without the osu! API, settled (2320 ms)
 group#card 0,0 1920x1080
@@ -2102,10 +2102,10 @@ group#card 0,0 1920x1080
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
-            text#now-playing 0,8 0x0 "now playing" body 22 w700 left/top #cfcfcf
-            text#np-title 144.68,0 0x0 "Velvet Horizon" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
-            text#np-version 386.92,0 0x0 "[Crimson Insane]" body 32 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
-            text#np-artist 620.92,0 0x0 "Lumen Drift" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+            text#now-playing 0,32 0x0 "now playing" body 22 w700 left/baseline #cfcfcf
+            text#np-title 144.68,32 0x0 "Velvet Horizon" body 32 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#np-version 386.92,32 0x0 "[Crimson Insane]" body 32 w700 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            text#np-artist 620.92,32 0x0 "Lumen Drift" body 32 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
 ## without the osu! API, on the way out (4300 ms)
 group#card 0,0 1920x1080
@@ -2150,10 +2150,10 @@ group#card 0,0 1920x1080
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
-            text#now-playing 0,8 0x0 "now playing" body 22 w700 left/top #cfcfcf
-            text#np-title 144.68,0 0x0 "Velvet Horizon" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
-            text#np-version 386.92,0 0x0 "[Crimson Insane]" body 32 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
-            text#np-artist 620.92,0 0x0 "Lumen Drift" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+            text#now-playing 0,32 0x0 "now playing" body 22 w700 left/baseline #cfcfcf
+            text#np-title 144.68,32 0x0 "Velvet Horizon" body 32 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#np-version 386.92,32 0x0 "[Crimson Insane]" body 32 w700 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            text#np-artist 620.92,32 0x0 "Lumen Drift" body 32 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
 ## Auto, settled (2320 ms)
 group#card 0,0 1920x1080
@@ -2196,10 +2196,10 @@ group#card 0,0 1920x1080
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
-            text#now-playing 0,8 0x0 "now playing" body 22 w700 left/top #cfcfcf
-            text#np-title 144.68,0 0x0 "Velvet Horizon" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
-            text#np-version 386.92,0 0x0 "[Crimson Insane]" body 32 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
-            text#np-artist 620.92,0 0x0 "Lumen Drift" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+            text#now-playing 0,32 0x0 "now playing" body 22 w700 left/baseline #cfcfcf
+            text#np-title 144.68,32 0x0 "Velvet Horizon" body 32 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#np-version 386.92,32 0x0 "[Crimson Insane]" body 32 w700 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            text#np-artist 620.92,32 0x0 "Lumen Drift" body 32 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
 ## 32 mods, settled (2320 ms)
 group#card 0,0 1920x1080
@@ -2299,10 +2299,10 @@ group#card 0,0 1920x1080
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
-            text#now-playing 0,8 0x0 "now playing" body 22 w700 left/top #cfcfcf
-            text#np-title 144.68,0 0x0 "Velvet Horizon" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
-            text#np-version 386.92,0 0x0 "[Crimson Insane]" body 32 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
-            text#np-artist 620.92,0 0x0 "Lumen Drift" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+            text#now-playing 0,32 0x0 "now playing" body 22 w700 left/baseline #cfcfcf
+            text#np-title 144.68,32 0x0 "Velvet Horizon" body 32 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#np-version 386.92,32 0x0 "[Crimson Insane]" body 32 w700 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            text#np-artist 620.92,32 0x0 "Lumen Drift" body 32 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
 ## without the cover, the badges and the plays (2320 ms)
 group#card 0,0 1920x1080
@@ -3031,10 +3031,10 @@ group#card 0,0 1920x1080
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
-            text#now-playing 0,8 0x0 "now playing" body 22 w700 left/top #cfcfcf
-            text#np-title 144.68,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
-            text#np-version 718.68,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 32 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
-            text#np-artist 952.68,0 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+            text#now-playing 0,32 0x0 "now playing" body 22 w700 left/baseline #cfcfcf
+            text#np-title 144.68,32 0x0 "A Title So Long That It Has To Be Squeezed To Fi…" body 32 w700 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#np-version 718.68,32 0x0 "[Somebody's Extra…" body 32 w700 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            text#np-artist 952.68,32 0x0 "An Artist With A Nam…" body 32 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
 ## every switch off (2320 ms)
 group#card 0,0 1920x1080

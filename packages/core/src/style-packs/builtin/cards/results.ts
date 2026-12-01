@@ -14,6 +14,7 @@ import { ACCENT, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
   avatar,
+  baselineAt,
   cardText,
   facts,
   legend,
@@ -69,6 +70,8 @@ function titleRoom(context: PartContext, share: number): string {
 
 function title(context: PartContext): StyleNode {
   const { motions } = context;
+  // The title and the version shrink by different amounts: they stand on one baseline.
+  const baseline = baselineAt(context, 'display', 46);
   return placed(
     'head',
     { x: 0, y: 0 },
@@ -87,34 +90,40 @@ function title(context: PartContext): StyleNode {
             // Without a title the version starts where the title would, not after a gap.
             visible: present('beatmap.title.text'),
             text: '{beatmap.title.text}',
+            y: baseline,
+            valign: 'baseline',
             size: 46,
             weight: 900,
             colour: 'theme.text',
             font: 'display',
-            fit: titleRoom(context, 0.62),
+            cut: titleRoom(context, 0.62),
           }),
           cardText(context, {
             id: 'version',
             visible: present('beatmap.version.text'),
             text: '[{beatmap.version.text}]',
+            y: baseline,
+            valign: 'baseline',
             size: 46,
             weight: 900,
             colour: ACCENT,
             font: 'display',
-            fit: titleRoom(context, 0.38),
+            cut: titleRoom(context, 0.38),
           }),
         ],
       },
       cardText(context, {
         id: 'artist',
         // Whichever of the two is missing leaves out its part, and the dot between them.
+        // The creator is part of this one line, so it is cut with the artist; a name that
+        // stands alone (the beatmap card's) is never cut.
         text: `{beatmap.artist.text}{(${present('beatmap.artist.text')} and ${present('beatmap.creator.text')}) ? ' · ' : ''}{${present('beatmap.creator.text')} ? 'mapped by ' + beatmap.creator.text : ''}`,
         x: 80,
         y: 112,
         size: 26,
         weight: 700,
         colour: 'theme.muted',
-        fit: 860,
+        cut: 860,
       }),
     ],
     { motion: motions.from(0, -24, { delay: 0, duration: 520 }) },

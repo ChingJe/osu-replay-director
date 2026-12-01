@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import { ONE_LINE_FLOOR } from '../src/style-packs/builtin/shared.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import type { TextBox } from '../../../test-support/frame-text-boxes.ts';
 import {
@@ -71,12 +72,36 @@ describe('the difficulty label of the sets', () => {
         expect(diff.x1 - diff.x0).toBeLessThanOrEqual(520 - 2 * 20);
       });
 
-      it(`${set.id} (${name}): a name of 80 wide letters is shrunk to its least, not further`, () => {
+      it(`${set.id} (${name}): a name of 80 wide letters is shrunk to its least and ends with an ellipsis`, () => {
         const diff = boxOf(
           boxes(set, measurer, { ...WEBSITE_VALUES, diff: WIDE_NAME }),
           'diff-text',
         );
-        expect(diff.shrink).toBeCloseTo(0.4, 5);
+        expect(diff.text).toMatch(/^W+…$/);
+        expect(diff.text.length).toBeLessThan(WIDE_NAME.length);
+        // Cut where the next letter would not fit at the floor: a little above it, never below.
+        expect(diff.shrink).toBeGreaterThanOrEqual(ONE_LINE_FLOOR - 1e-9);
+        expect(diff.shrink).toBeLessThan(ONE_LINE_FLOOR + 0.15);
+        expect(diff.x1 - diff.x0).toBeLessThanOrEqual(520 - 2 * 20);
+      });
+
+      it(`${set.id} (${name}): a name is shrunk whole until its floor, and cut only beyond it`, () => {
+        let cut = false;
+        let shrunkWhole = false;
+        for (let length = 4; length <= 80; length += 2) {
+          const text = 'Wide Name '.repeat(10).slice(0, length).trim();
+          const diff = boxOf(boxes(set, measurer, { ...WEBSITE_VALUES, diff: text }), 'diff-text');
+          expect(diff.shrink).toBeGreaterThanOrEqual(ONE_LINE_FLOOR - 1e-9);
+          if (diff.text.endsWith('…') && diff.text.length < text.length) cut = true;
+          else {
+            // Some looks write the name in capitals.
+            expect(diff.text.toLowerCase(), `${length}`).toBe(text.toLowerCase());
+            expect(cut, `${length} is whole after a shorter one was cut`).toBe(false);
+            if (diff.shrink < 1) shrunkWhole = true;
+          }
+        }
+        expect(shrunkWhole).toBe(true);
+        expect(cut).toBe(true);
       });
 
       it(`${set.id} (${name}): a short name is drawn at full size, as before`, () => {

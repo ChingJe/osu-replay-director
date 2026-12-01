@@ -8,7 +8,7 @@
  */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { ACCENT_PARAM, builtinManifest } from '../shared.ts';
+import { ACCENT_PARAM, builtinManifest, oneLine } from '../shared.ts';
 import { avatar } from './thumbnail-parts.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { ARC_LOOK, ARCADE_LOOK, BLOCK_LOOK, HAIRLINE_LOOK } from './thumbnail-set-looks.ts';
@@ -22,8 +22,9 @@ const FC_PP_SHARE = 0.46;
 
 /**
  * Where the star rating's number ends at the most (the tab, then a rating of two digits, in the
- * built-in fonts), and the room the pp has between that and the right edge. A pp with more
- * digits than a ranked play has is shrunk to fit it and never runs into the stars.
+ * built-in fonts), and where the right-hand texts end (the pp and the bpm); the pp has the room
+ * between the stars and that edge. A pp with more digits than a ranked play has is shrunk to fit
+ * it and never runs into the stars.
  */
 const STARS_END = 812;
 const PP_RIGHT = 1238;
@@ -34,10 +35,10 @@ const PP_MIN_SHRINK = 0.5;
 /**
  * The room the difficulty label has: it is centred on the thumbnail and this wide with its
  * padding, which leaves the combo label on its left and the BPM label on its right their room.
- * A longer name is shrunk to fit, down to `DIFF_MIN_SHRINK` of its size.
+ * A longer name is shrunk to fit, and cut with an ellipsis where even the least shrink is too
+ * wide.
  */
 const DIFF_ROOM = 520;
-const DIFF_MIN_SHRINK = 0.4;
 
 /** The most badges the mods row shows; with more mods the last place says how many are left. */
 const MOD_PLACES = 6;
@@ -213,7 +214,7 @@ function pp(look: SetLook): StyleNode {
     type: 'group',
     id: 'pp',
     visible: 'token.pp != null',
-    x: 1238 - padX,
+    x: PP_RIGHT - padX,
     y: (plated ? 20 : 22) + padTop,
     hug: true,
     padding: [padTop, padX, plated ? 2 : 0, padX],
@@ -328,13 +329,9 @@ function pills(look: SetLook): StyleNode[] {
       0,
       1280,
       'center',
-      label('diff', '{token.diff}', 'token.diff != null', {
-        maxWidth: DIFF_ROOM - 2 * padX,
-        shrink: 'both',
-        minShrink: DIFF_MIN_SHRINK,
-      }),
+      label('diff', '{token.diff}', 'token.diff != null', oneLine(DIFF_ROOM - 2 * padX)),
     ),
-    row('bpm-row', 0, 1238, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
+    row('bpm-row', 0, PP_RIGHT, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
   ];
 }
 

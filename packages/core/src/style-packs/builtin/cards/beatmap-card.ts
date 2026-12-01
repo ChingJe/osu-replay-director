@@ -11,6 +11,7 @@ import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from 
 import {
   attributeBar,
   banner,
+  baselineAt,
   cardText,
   facts,
   panel,
@@ -260,6 +261,8 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const y = 214;
   const height = 206;
   const radius = cornerRadius(tokens, 10);
+  // The version, "mapped by" and the name stand on one baseline, however each is shrunk.
+  const mapper = baselineAt(context, 'body', 28);
   return [
     banner(context, {
       id: 'banner',
@@ -306,7 +309,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           weight: 900,
           colour: 'theme.text',
           font: 'display',
-          fit: titleRoom(context),
+          cut: titleRoom(context),
         }),
         cardText(context, {
           id: 'artist',
@@ -315,7 +318,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           size: 30,
           weight: 700,
           colour: 'theme.muted',
-          fit: titleRoom(context),
+          cut: titleRoom(context),
         }),
         {
           type: 'group',
@@ -330,15 +333,19 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               id: 'version',
               visible: present('beatmap.version.text'),
               text: '[{beatmap.version.text}]',
+              y: mapper,
+              valign: 'baseline',
               size: 28,
               weight: 700,
               colour: ACCENT,
-              fit: VERSION_ROOM,
+              cut: VERSION_ROOM,
             }),
             cardText(context, {
               id: 'mapped-by',
               visible: present('beatmap.creator.text'),
               text: 'mapped by',
+              y: mapper,
+              valign: 'baseline',
               size: 28,
               weight: 700,
               colour: 'theme.muted',
@@ -347,9 +354,12 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               id: 'creator',
               visible: present('beatmap.creator.text'),
               text: '{beatmap.creator.text}',
+              y: mapper,
+              valign: 'baseline',
               size: 28,
               weight: 700,
               colour: 'theme.text',
+              // A mapper's name is a username: squeezed to its room, never cut.
               fit: CREATOR_ROOM,
             }),
           ],
