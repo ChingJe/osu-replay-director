@@ -53,6 +53,14 @@ class GroupView extends NodeView {
     reconcile(this.content, this.children, node.children, enlarged(context, node));
   }
 
+  /** The views of the children go too: each lets go of the picture it holds. */
+  override destroy(): void {
+    for (const view of this.children.splice(0)) view.destroy();
+    this.mask?.destroy();
+    this.mask = null;
+    super.destroy();
+  }
+
   #clip(node: Extract<FrameNode, { type: 'group' }>): void {
     if (!node.clip) {
       if (this.mask !== null) {

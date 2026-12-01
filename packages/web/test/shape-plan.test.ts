@@ -233,7 +233,7 @@ describe('the picture of a shape at its own size', () => {
     const sharp = planShape(
       rasterPolygon(
         polygon({
-          points: [0, 0, 40, 4, 0, 8],
+          points: [0, 0, 40, 8, 0, 16],
           closed: false,
           fill: null,
           stroke: { width: 6, colour: RED },

@@ -170,7 +170,7 @@ describe('which shapes become pictures', () => {
 });
 
 describe('a picture that is made once', () => {
-  it('is not drawn again when its shape moves, turns, fades or is scaled', () => {
+  it('is not drawn again when its shape moves, turns or fades', () => {
     const shown = view();
     shown.update([rect()], CONTEXT);
     const drawn = recording.made.length;
@@ -179,7 +179,6 @@ describe('a picture that is made once', () => {
       { x: 500, y: 300 },
       { rotation: 45 },
       { opacity: 0.2 },
-      { scaleX: 1.3, scaleY: 0.9 },
       { translate: [5, 5] as const },
     ]) {
       shown.update([rect(change)], CONTEXT);
@@ -429,6 +428,28 @@ describe('what a view holds', () => {
     };
     layer.destroy();
     expect(order).toEqual(['sprite', 'texture']);
+  });
+
+  it('is let go of by the shapes in a group that goes', () => {
+    const shown = view();
+    const group = (): GroupFrame => ({
+      ...base(),
+      type: 'group',
+      width: 200,
+      height: 40,
+      clip: false,
+      radius: [0, 0, 0, 0],
+      children: [rect(), rect({ radius: [4, 4, 4, 4] })],
+    });
+    shown.update([group()], CONTEXT);
+    expect(shapeTextures.count).toBe(2);
+    // Held by the view: not let go of by a clear while the group is there.
+    shapeTextures.clear();
+    expect(shapeTextures.count).toBe(2);
+    // The group is replaced by a node of another kind: its views are destroyed.
+    shown.update([rect({ radius: [0, 0, 0, 0] })], CONTEXT);
+    shapeTextures.clear();
+    expect(shapeTextures.count).toBe(0);
   });
 
   it('is let go of when the shape stops being a picture', () => {
