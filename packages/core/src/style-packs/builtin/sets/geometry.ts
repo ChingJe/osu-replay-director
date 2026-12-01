@@ -50,14 +50,14 @@ export const SET_ELEMENT_TYPES = Object.keys(SET_BOXES) as readonly SetElementTy
  * allows without its text growing or shrinking, and one stored at the old 7/8 scale looks as it
  * did.
  */
-export const FILL_TYPES = [
+const FILL_TYPES = [
   'strainGraph',
   'leaderboard',
   'keys',
 ] as const satisfies readonly SetElementType[];
 
 /** Whether the pack of `type` fills its box. */
-export function fillsBox(type: SetElementType): boolean {
+function fillsBox(type: SetElementType): boolean {
   return (FILL_TYPES as readonly SetElementType[]).includes(type);
 }
 
