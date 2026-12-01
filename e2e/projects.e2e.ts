@@ -250,9 +250,7 @@ describe('projects kept as files', () => {
       // The mark shows, with the reason on it, and stays; no toast says it a second time.
       await page.waitForSelector('[data-save-indicator]:not([hidden])', { timeout: 10_000 });
       expect(await page.locator('.toast--error').count()).toBe(0);
-      expect(await page.textContent('[data-save-indicator]')).toContain(
-        'the library folder cannot be written',
-      );
+      expect(await page.textContent('[data-save-indicator]')).toContain('a file cannot be written');
       await shot('save-failed');
       // Leaving the player asks: the changes would be left behind.
       await page.click('button:has-text("Library")');

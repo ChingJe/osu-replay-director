@@ -255,7 +255,7 @@ describe('writing projects', () => {
     await flushProjects();
     saveProject(ID_A, META, { v: 2 }, false);
     await flushProjects();
-    expect(saveProblem()?.short).toBe('Not saved — the library folder cannot be written.');
+    expect(saveProblem()?.short).toBe('Not saved — a file cannot be written.');
     expect(saveProblem()?.detail).toMatch(/could not be saved \(read-only\)/);
     // Shown for as long as it lasts, and gone once it is written.
     expect(saveProblem()).not.toBeNull();

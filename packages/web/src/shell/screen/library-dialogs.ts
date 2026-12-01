@@ -6,7 +6,7 @@
 
 import type { LibraryLocation, OfferedMoveCheck, PickedFolder } from '@ord/core';
 import { el } from '../../dom.ts';
-import { IpcCallError, call, onEvent } from '../../ipc.ts';
+import { call, onEvent } from '../../ipc.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -180,13 +180,8 @@ export function openMoveDialog(options: MoveDialogOptions): void {
       showToast(`The library is now in ${location.path}.`, 'success');
       options.onFinished(location);
     } catch (error) {
-      const locked = error instanceof IpcCallError && error.code === 'IN_USE';
-      showToast(
-        locked
-          ? 'A file of the library is in use, so nothing was moved. Close what uses it and try again.'
-          : describeError(error),
-        'error',
-      );
+      // The server's sentence for IN_USE says what state the move left (`describeError` keeps it).
+      showToast(describeError(error), 'error');
       console.error(error);
       options.onFinished(null, error);
     } finally {
