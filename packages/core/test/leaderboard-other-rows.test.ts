@@ -8,7 +8,7 @@ import { boardOptionsOf, sampleExportJob } from '../../../test-support/export-jo
 import { resolveStoredOptions } from '../src/edit/stored-options.ts';
 import { parseExportJob } from '../src/export/parse-job.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
 import { CHECKED_SETS } from './set-pack-states.ts';
 
@@ -111,5 +111,86 @@ describe('the Other rows option', () => {
     const dimmed = find<GroupFrame>(rows[0]!.children, 'others')!;
     expect(find(dimmed.children, 'rank')!.opacity).toBe(0.5);
     expect(dimmed.opacity).toBeCloseTo(0.6);
+  });
+});
+
+describe('a leaderboard stored before the option', () => {
+  /** Every node under `nodes`. */
+  const all = (nodes: readonly FrameNode[]): FrameNode[] =>
+    nodes.flatMap((node) => [node, ...(node.type === 'group' ? all(node.children) : [])]);
+
+  /** The rows of a set's leaderboard drawn with the options v0.1.0 stored for it (completed as a stored one is). */
+  function storedRows(id: string): { first: GroupFrame; live: GroupFrame } {
+    const tokens = CHECKED_SETS.find((entry) => entry.tokens.id === id)!.tokens;
+    const style = BUILTIN_STYLES.get(`builtin:leaderboard.${id}`)!;
+    const values = resolveStoredOptions(style, STORED_BY_010[id]).values;
+    const params = Object.fromEntries(
+      Object.entries(values).filter(([key]) => key === 'otherRows' || key === 'otherRowsLook'),
+    );
+    const rows = find<GroupFrame>(
+      setDrawing(tokens).draw('leaderboard', state('normal', { params })),
+      'rows',
+    )!.children as GroupFrame[];
+    // The play's row is the 4th of the standard board.
+    return { first: rows[0]!, live: rows[3]! };
+  }
+
+  it('draws the Arc rows of other players with the name and the pp at 0.82, as it did', () => {
+    const { first, live } = storedRows('arc');
+    const opacity = (row: GroupFrame, id: string): number => find(row.children, id)!.opacity;
+    expect(find<GroupFrame>(first.children, 'others')!.opacity).toBe(1);
+    expect(opacity(first, 'name')).toBeCloseTo(0.82);
+    expect(opacity(first, 'pp')).toBeCloseTo(0.82);
+    for (const id of ['score', 'combo', 'accuracy', 'rank']) expect(opacity(first, id), id).toBe(1);
+    expect(opacity(live, 'name')).toBe(1);
+    expect(opacity(live, 'pp')).toBe(1);
+  });
+
+  it('draws no Arc name or pp dimmed on a leaderboard with the option, only the row', () => {
+    const tokens = CHECKED_SETS.find((entry) => entry.tokens.id === 'arc')!.tokens;
+    const rows = find<GroupFrame>(setDrawing(tokens).draw('leaderboard'), 'rows')!
+      .children as GroupFrame[];
+    expect(find(rows[0]!.children, 'name')!.opacity).toBe(1);
+    expect(find(rows[0]!.children, 'pp')!.opacity).toBe(1);
+  });
+
+  for (const id of ['block', 'hairline', 'arcade']) {
+    it(`draws the ${id} rows of other players as they were: nothing dimmed but the Hairline's rank`, () => {
+      const { first, live } = storedRows(id);
+      for (const node of all(first.children).concat(all(live.children))) {
+        const rank = id === 'hairline' && node.id === 'rank' && node.opacity === 0.5;
+        expect(node.opacity === 1 || rank, `${id} ${String(node.id)}`).toBe(true);
+      }
+      // Only the Hairline's rank was dimmed (to half), and only on rows that are not the play's.
+      if (id === 'hairline') {
+        expect(find(first.children, 'rank')!.opacity).toBe(0.5);
+        expect(find(live.children, 'rank')!.opacity).toBe(1);
+      }
+    });
+  }
+
+  it('is read from an Arc job queued without it with the earlier dimming', () => {
+    const job = sampleExportJob();
+    for (const track of job.timeline.video) {
+      for (const clip of track.clips) {
+        if (clip.kind !== 'element' || clip.type !== 'leaderboard') continue;
+        clip.styleId = 'builtin:leaderboard.arc';
+        clip.options = {
+          ...STORED_BY_010.arc,
+          order: 'pp',
+          modsMode: 'global',
+          modsCombos: '',
+          modsHd: true,
+          modsSd: true,
+          modsPf: true,
+        } as typeof clip.options;
+      }
+    }
+    const parsed = parseExportJob(job);
+    expect('job' in parsed).toBe(true);
+    expect(boardOptionsOf((parsed as { job: typeof job }).job.timeline)).toMatchObject({
+      otherRows: 100,
+      otherRowsLook: 'earlier',
+    });
   });
 });

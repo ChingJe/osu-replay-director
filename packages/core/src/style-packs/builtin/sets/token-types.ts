@@ -415,6 +415,8 @@ export interface LeaderboardPlain extends LeaderboardPictured {
   readonly kind: 'plain';
   readonly mark: number;
   readonly markHeight: number;
+  /** How much of the name and the pp of the other rows showed before the `Other rows` option (0–1). */
+  readonly earlierDimmed: number;
 }
 
 /**
@@ -457,7 +459,7 @@ export interface LeaderboardLines {
  * misses, the combo, the pp, the accuracy and the mods stand `fromRight` px from the content's
  * right edge (the right edge of each text; the mods' is the left edge of their slanted plate,
  * which is `mods.width` by `mods.height` with `mods.lean` of slant, on the score line). The grade
- * is a badge on the ring. The footer is centred.
+ * stands between the ring and the name. The footer is centred.
  */
 export interface LeaderboardSlabs {
   readonly kind: 'slabs';
@@ -485,11 +487,8 @@ export interface LeaderboardSlabs {
     readonly pp: number;
     readonly mods: number;
   };
-  /**
-   * The grade's badge on the ring's lower right corner: its side, its rim (in the slab's colour,
-   * which cuts it out of the ring) and its letter's size.
-   */
-  readonly badge: { readonly side: number; readonly rim: number; readonly size: number };
+  /** The grade's letter: its centre's x (between the ring and the name, on the row's middle line) and size. */
+  readonly grade: { readonly x: number; readonly size: number };
   readonly mods: {
     readonly width: number;
     readonly height: number;

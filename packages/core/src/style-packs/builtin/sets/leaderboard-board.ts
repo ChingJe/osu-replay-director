@@ -14,7 +14,11 @@ import {
   breakDots,
   followWindow,
 } from '../leaderboard-follow.ts';
-import { OTHER_ROWS_KEY } from '../../../widgets/leaderboard-other-rows.ts';
+import {
+  OTHER_ROWS_KEY,
+  OTHER_ROWS_LOOKS,
+  OTHER_ROWS_LOOK_KEY,
+} from '../../../widgets/leaderboard-other-rows.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES } from './geometry.ts';
 import { PP_GLIDE } from './tokens.ts';
@@ -32,6 +36,14 @@ const ROW_OPACITY = `item.live ? 1 : var(--${OTHER_ROWS_KEY}) / 100`;
 /** The board's root, as large as the box is at the pack's scale (see `fit.ts`). */
 export function setBoardRoot(children: readonly StyleNode[]): StyleNode[] {
   return boardRoot(children, { width: FIT_WIDTH, height: HEIGHT });
+}
+
+/**
+ * How much of the name and the pp of a row shows in an Arc leaderboard that dims as the versions
+ * before the `Other rows` option did (`earlier`): the others at `share`, the play's row whole.
+ */
+export function earlierDimming(share: number): string {
+  return `item.live or var(--${OTHER_ROWS_LOOK_KEY}) != '${OTHER_ROWS_LOOKS.earlier}' ? 1 : ${share}`;
 }
 
 /**
@@ -88,7 +100,11 @@ export const TOTAL_SCORE_FORMAT_VERSION = FORMAT_VERSION_2;
  * list, the player's position, the scroll time), the pictures when it has any, how strongly the
  * other players' rows show (`dimmed`, per cent: the set's own default) and the footer.
  */
-export function boardParams(pictures: boolean, dimmed: number): StyleParam[] {
+export function boardParams(
+  pictures: boolean,
+  dimmed: number,
+  earlierDimming = false,
+): StyleParam[] {
   return [
     rowsParam(8, 12),
     ORDER_PARAM,
@@ -114,7 +130,23 @@ export function boardParams(pictures: boolean, dimmed: number): StyleParam[] {
       step: 5,
       unit: '%',
       help: 'How strongly the rows of the other players show; 100% leaves them as they are.',
+      // A leaderboard saved before the option dims as it did, which this does not change.
+      ...(earlierDimming ? { enabledIf: `var(--${OTHER_ROWS_LOOK_KEY}) == 'rows'` } : {}),
     },
+    ...(earlierDimming
+      ? [
+          {
+            key: OTHER_ROWS_LOOK_KEY,
+            kind: 'enum',
+            label: 'Other rows look',
+            default: OTHER_ROWS_LOOKS.rows,
+            choices: [
+              { value: OTHER_ROWS_LOOKS.rows, label: 'Whole row' },
+              { value: OTHER_ROWS_LOOKS.earlier, label: 'As in earlier versions' },
+            ],
+          } satisfies StyleParam,
+        ]
+      : []),
     { key: 'footer', kind: 'boolean', label: 'Sort order footer', default: true },
   ];
 }

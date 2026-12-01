@@ -39,51 +39,6 @@ function rowInk(shape: LeaderboardSlabs): {
   };
 }
 
-/**
- * The row's grade: a letter in its colour on a small round badge at the ring's lower right
- * corner, so that the name and the pp have the line to themselves. The badge is cut out of the
- * ring by a rim in the slab's colour; on the play's row (the accent) the badge is dark and the
- * letter is in the accent.
- */
-function gradeBadge(tokens: SetTokens, shape: LeaderboardSlabs, onAccent: string): StyleNode {
-  const { row } = tokens.leaderboard;
-  const { rank, badge } = shape;
-  // The ring's lower right point at 45 degrees, where the badge's middle is.
-  const reach = (rank.side / 2) * Math.SQRT1_2;
-  const slab = 'item.live ? theme.accent : theme.surface';
-  return {
-    type: 'group',
-    id: 'grade-badge',
-    x: rank.x + reach - badge.side / 2,
-    y: row.height / 2 + reach - badge.side / 2,
-    width: badge.side,
-    height: badge.side,
-    children: [
-      { type: 'ellipse', id: 'grade-rim', width: badge.side, height: badge.side, fill: slab },
-      {
-        type: 'ellipse',
-        id: 'grade-disc',
-        x: badge.rim,
-        y: badge.rim,
-        width: badge.side - 2 * badge.rim,
-        height: badge.side - 2 * badge.rim,
-        fill: `item.live ? ${onAccent} : ${rank.fill}`,
-      },
-      setText(tokens, {
-        id: 'grade',
-        text: '{item.grade}',
-        x: badge.side / 2,
-        y: badge.side / 2 + 0.5,
-        align: 'center',
-        size: badge.size,
-        weight: 900,
-        colour: `item.live ? theme.accent : item.grade.colour`,
-        shadow: false,
-      }),
-    ],
-  };
-}
-
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
@@ -198,7 +153,17 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           // The misses end where the combo's room begins: three digits fit, more are squeezed.
           maxWidth: fromRight.combo - fromRight.miss - 8,
         }),
-        gradeBadge(tokens, shape, onAccent),
+        // The grade stands between the ring and the name, on the row's middle line, clear of both.
+        small({
+          id: 'grade',
+          text: '{item.grade}',
+          x: shape.grade.x,
+          y: row.height / 2,
+          align: 'center',
+          size: shape.grade.size,
+          weight: 900,
+          colour: `item.live ? ${onAccent} : item.grade.colour`,
+        }),
         text({
           id: 'pp',
           // The play's row writes the gliding pp of the pp element.

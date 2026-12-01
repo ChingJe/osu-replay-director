@@ -12,7 +12,12 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
-import { OTHER_ROWS_KEY, OTHER_ROWS_UNDIMMED } from '../widgets/leaderboard-other-rows.ts';
+import {
+  OTHER_ROWS_KEY,
+  OTHER_ROWS_LOOKS,
+  OTHER_ROWS_LOOK_KEY,
+  OTHER_ROWS_UNDIMMED,
+} from '../widgets/leaderboard-other-rows.ts';
 
 /**
  * The options the leaderboards gained when they began to follow the play (the four sets and the
@@ -41,10 +46,19 @@ const RESULTS_CREDIT: Readonly<Record<string, OptionValue>> = { credit: false };
  */
 const OTHER_ROWS: Readonly<Record<string, OptionValue>> = { [OTHER_ROWS_KEY]: OTHER_ROWS_UNDIMMED };
 
+/**
+ * The Arc leaderboard also gained the way its other rows dim: the jobs written before drew only
+ * the name and the pp of those rows at 0.82.
+ */
+const ARC_OTHER_ROWS: Readonly<Record<string, OptionValue>> = {
+  ...OTHER_ROWS,
+  [OTHER_ROWS_LOOK_KEY]: OTHER_ROWS_LOOKS.earlier,
+};
+
 /** The options each style gained, by style id, with the value a job that does not have them has. */
 export const LEGACY_OPTIONS: Readonly<Record<string, Readonly<Record<string, OptionValue>>>> =
   Object.freeze({
-    'builtin:leaderboard.arc': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },
+    'builtin:leaderboard.arc': { ...FOLLOW_LEADERBOARD, ...ARC_OTHER_ROWS },
     'builtin:leaderboard.block': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },
     'builtin:leaderboard.hairline': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },
     'builtin:leaderboard.arcade': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },

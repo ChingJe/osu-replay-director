@@ -9,19 +9,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "1" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "702pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,46 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -29,18 +26,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "2" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "681pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
       group#row 0,92 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -48,18 +42,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "3" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "660pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,138 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #c6f432
@@ -67,19 +58,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #000000
               text#rank 17,17 0x0 "4" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-            text#score 54,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
-            text#combo 152,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #c6f432
-              ellipse#grade-disc 2,2 11x11 fill #000000
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #c6f432
+            text#name 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+            text#score 64,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
+            text#combo 160,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #000000
             text#pp 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
             text#accuracy 292,32 0x0 "97.80%" numbers 13 w800 right/middle #222222
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
       group#row 0,184 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -87,18 +75,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "5" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "618pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.40%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
       group#row 0,230 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -106,13 +91,10 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "6" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "597pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.00%" numbers 13 w800 right/middle #cfcfcf
       group#row 0,276 304x46
@@ -122,19 +104,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "7" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "576pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
       group#row 0,322 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -142,18 +121,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "8" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "555pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## low-health
@@ -167,19 +143,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "1" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "702pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,46 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -187,18 +160,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "2" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "681pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
       group#row 0,92 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -206,18 +176,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "3" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "660pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,138 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #c6f432
@@ -225,19 +192,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #000000
               text#rank 17,17 0x0 "4" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-            text#score 54,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
-            text#combo 152,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #c6f432
-              ellipse#grade-disc 2,2 11x11 fill #000000
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #c6f432
+            text#name 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+            text#score 64,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
+            text#combo 160,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #000000
             text#pp 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
             text#accuracy 292,32 0x0 "97.80%" numbers 13 w800 right/middle #222222
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
       group#row 0,184 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -245,18 +209,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "5" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "618pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.40%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
       group#row 0,230 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -264,13 +225,10 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "6" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "597pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.00%" numbers 13 w800 right/middle #cfcfcf
       group#row 0,276 304x46
@@ -280,19 +238,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "7" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "576pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
       group#row 0,322 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -300,18 +255,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "8" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "555pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## after-break
@@ -325,19 +277,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "1" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "702pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,46 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -345,18 +294,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "2" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "681pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
       group#row 0,92 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -364,18 +310,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "3" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "660pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,138 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #c6f432
@@ -383,19 +326,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #000000
               text#rank 17,17 0x0 "4" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-            text#score 54,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
-            text#combo 152,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #c6f432
-              ellipse#grade-disc 2,2 11x11 fill #000000
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #c6f432
+            text#name 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+            text#score 64,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
+            text#combo 160,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #000000
             text#pp 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
             text#accuracy 292,32 0x0 "97.80%" numbers 13 w800 right/middle #222222
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
       group#row 0,184 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -403,18 +343,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "5" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "618pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.40%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
       group#row 0,230 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -422,13 +359,10 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "6" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "597pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.00%" numbers 13 w800 right/middle #cfcfcf
       group#row 0,276 304x46
@@ -438,19 +372,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "7" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "576pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
       group#row 0,322 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -458,18 +389,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "8" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "555pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## kiai-beat
@@ -483,19 +411,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "1" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "702pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,46 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -503,18 +428,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "2" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "681pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
       group#row 0,92 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -522,18 +444,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "3" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 292,14 0x0 "660pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,138 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #c6f432
@@ -541,19 +460,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #000000
               text#rank 17,17 0x0 "4" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-            text#score 54,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
-            text#combo 152,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #c6f432
-              ellipse#grade-disc 2,2 11x11 fill #000000
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #c6f432
+            text#name 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+            text#score 64,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
+            text#combo 160,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #000000
             text#pp 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
             text#accuracy 292,32 0x0 "97.80%" numbers 13 w800 right/middle #222222
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
       group#row 0,184 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -561,18 +477,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "5" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "618pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.40%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
       group#row 0,230 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -580,13 +493,10 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "6" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "597pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "97.00%" numbers 13 w800 right/middle #cfcfcf
       group#row 0,276 304x46
@@ -596,19 +506,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "7" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "576pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
       group#row 0,322 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -616,18 +523,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "8" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 152,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 160,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 292,14 0x0 "555pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 292,32 0x0 "96.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 196,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 200,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## no-api
@@ -647,19 +551,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "1" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Alder" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 432.43,14 0x0 "702pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,31.33 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -667,18 +568,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "2" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Birch" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "8.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,511x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 432.43,14 0x0 "681pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "98.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
       group#row 0,62.67 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -686,18 +584,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "3" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+            text#name 64,14 0x0 "Cedar" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,474x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
             text#pp 432.43,14 0x0 "660pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,94 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #c6f432
@@ -705,19 +600,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #000000
               text#rank 17,17 0x0 "4" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-            text#score 54,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
-            text#combo 292.43,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
-            text#misses 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #c6f432
-              ellipse#grade-disc 2,2 11x11 fill #000000
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #c6f432
+            text#name 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+            text#score 64,32 0x0 "7.3M" numbers 13 w800 left/middle #222222
+            text#combo 300.43,32 0x0 "1,437x" numbers 13 w800 right/middle #222222
+            text#misses 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #000000
             text#pp 432.43,14 0x0 "515pp" numbers 17 w900 right/middle #000000
             text#accuracy 432.43,32 0x0 "97.80%" numbers 13 w800 right/middle #222222
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
       group#row 0,125.33 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -725,18 +617,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "5" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Elm" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.7M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,400x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "618pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "97.40%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
       group#row 0,156.67 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -744,13 +633,10 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "6" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Fir" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "6.1M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,363x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "597pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "97.00%" numbers 13 w800 right/middle #cfcfcf
       group#row 0,188 304x31.33
@@ -760,19 +646,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "7" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Gorse" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "5.5M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,326x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "576pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "96.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
       group#row 0,219.33 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -780,18 +663,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "8" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Hazel" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "4.9M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,289x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "555pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "96.20%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
       group#row 0,250.67 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -799,18 +679,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "9" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Ivy" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "4.2M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,252x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Ivy" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "4.2M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,252x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "534pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "95.80%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,282 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -818,19 +695,16 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "10" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Juniper" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "3.6M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,215x" numbers 13 w800 right/middle #cfcfcf
-            text#misses 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Juniper" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "3.6M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,215x" numbers 13 w800 right/middle #cfcfcf
+            text#misses 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "513pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "95.40%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
       group#row 0,313.33 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -838,18 +712,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "11" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Larch" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "3.0M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,178x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Larch" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "3.0M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,178x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "492pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "95.00%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
       group#row 0,344.67 304x31.33
         group#content 4,0 440.43x46 scale 0.68,0.68 origin 0,0
           rect#slab 0,2 440.43x42 fill #111111
@@ -857,18 +728,15 @@ group#fit 0,0 0x0
             group#rank-circle 12,6 34x34
               ellipse#rank-ring 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
               text#rank 17,17 0x0 "12" numbers 15 w900 center/middle #ffffff
-            text#name 54,14 0x0 "Maple" numbers 16 w900 left/middle #ffffff
-            text#score 54,32 0x0 "2.4M" numbers 13 w800 left/middle #cfcfcf
-            text#combo 292.43,32 0x0 "1,141x" numbers 13 w800 right/middle #cfcfcf
-            group#grade-badge 33.52,27.52 15x15
-              ellipse#grade-rim 0,0 15x15 fill #111111
-              ellipse#grade-disc 2,2 11x11 fill #2a2a2a
-              text#grade 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+            text#name 64,14 0x0 "Maple" numbers 16 w900 left/middle #ffffff
+            text#score 64,32 0x0 "2.4M" numbers 13 w800 left/middle #cfcfcf
+            text#combo 300.43,32 0x0 "1,141x" numbers 13 w800 right/middle #cfcfcf
+            text#grade 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
             text#pp 432.43,14 0x0 "471pp" numbers 17 w900 right/middle #ffffff
             text#accuracy 432.43,32 0x0 "94.60%" numbers 13 w800 right/middle #cfcfcf
-            group#mods 336.43,23 44x18
-              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-              text#mods-text 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+            group#mods 340.43,23 42x18
+              polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+              text#mods-text 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
     text#footer 152,388 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## follow-top
@@ -883,19 +751,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "1" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 1" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 1" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "702pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,46 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -903,18 +768,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "2" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 2" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,541x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 2" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,541x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "699pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.96%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
         group#row-follow 0,92 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -922,18 +784,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "3" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 3" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "9.0M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,534x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 3" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "9.0M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,534x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "696pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.92%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,184 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -941,19 +800,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "5" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 4" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.9M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,527x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 4" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.9M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,527x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "693pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.88%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,230 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -961,18 +817,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "6" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 5" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.9M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,520x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 5" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.9M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,520x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "690pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.84%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
         group#row-follow 0,276 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -980,13 +833,10 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "7" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 6" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.8M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,513x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 6" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.8M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,513x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "687pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.80%" numbers 13 w800 right/middle #cfcfcf
         group#row-follow 0,322 304x46
@@ -996,19 +846,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "8" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 7" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.8M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,506x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 7" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.8M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,506x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "684pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.76%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
         group#row-follow 0,138 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #c6f432
@@ -1016,19 +863,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #000000
                 text#rank-follow 17,17 0x0 "4" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
-              text#combo-follow 152,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #c6f432
-                ellipse#grade-disc-follow 2,2 11x11 fill #000000
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #c6f432
+              text#name-follow 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
+              text#combo-follow 160,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #000000
               text#pp-follow 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
               text#accuracy-follow 292,32 0x0 "99.00%" numbers 13 w800 right/middle #222222
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## follow-scrolled
@@ -1043,19 +887,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "19" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 19" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,422x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 19" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,422x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "648pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.28%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,46 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1063,18 +904,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "20" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 20" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,415x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 20" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,415x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "645pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.24%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,92 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1082,18 +920,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "21" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 21" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,408x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 21" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,408x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "642pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
         group#row-follow 0,138 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1101,14 +936,11 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "22" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 22" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,401x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 22" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,401x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "639pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.16%" numbers 13 w800 right/middle #cfcfcf
         group#row-follow 0,184 304x46
@@ -1118,18 +950,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "23" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 23" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.8M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,394x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 23" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.8M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,394x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "636pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.12%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
         group#row-follow 0,230 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1137,18 +966,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "24" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 24" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,387x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 24" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,387x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "633pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.08%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,276 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1156,19 +982,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "25" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 25" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,380x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 25" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,380x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "630pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.04%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,322 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #c6f432
@@ -1176,19 +999,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #000000
                 text#rank-follow 17,17 0x0 "26" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
-              text#combo-follow 152,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #c6f432
-                ellipse#grade-disc-follow 2,2 11x11 fill #000000
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #c6f432
+              text#name-follow 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
+              text#combo-follow 160,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #000000
               text#pp-follow 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
               text#accuracy-follow 292,32 0x0 "99.00%" numbers 13 w800 right/middle #222222
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## follow-swap
@@ -1203,19 +1023,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "19" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 19" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,422x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 19" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,422x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "648pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.28%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,23 304x46 opacity 0.73
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1223,18 +1040,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "20" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 20" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,415x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 20" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "8.0M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,415x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "645pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.24%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,69 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1242,18 +1056,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "21" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 21" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,408x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 21" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,408x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "642pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
         group#row-follow 0,115 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1261,14 +1072,11 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "22" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 22" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,401x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 22" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.9M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,401x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "639pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.16%" numbers 13 w800 right/middle #cfcfcf
         group#row-follow 0,161 304x46
@@ -1278,18 +1086,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "23" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 23" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.8M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,394x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 23" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.8M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,394x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "636pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.12%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
         group#row-follow 0,207 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1297,18 +1102,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "24" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 24" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,387x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 24" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,387x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "633pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.08%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,253 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1316,19 +1118,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "25" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 25" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,380x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 25" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.7M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,380x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "630pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.04%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,322 304x46 opacity 0
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1336,18 +1135,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "27" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 26" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "7.6M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,373x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 26" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "7.6M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,373x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "627pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.00%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
         group#row-follow 0,322 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #c6f432
@@ -1355,19 +1151,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #000000
                 text#rank-follow 17,17 0x0 "27" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
-              text#combo-follow 152,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #c6f432
-                ellipse#grade-disc-follow 2,2 11x11 fill #000000
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #c6f432
+              text#name-follow 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
+              text#combo-follow 160,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #000000
               text#pp-follow 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
               text#accuracy-follow 292,32 0x0 "99.00%" numbers 13 w800 right/middle #222222
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## follow-unknown
@@ -1386,18 +1179,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "95" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 95" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.5M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "890x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 95" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.5M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "890x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 292,14 0x0 "420pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "95.24%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
         group#row-follow 0,46 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1405,18 +1195,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "96" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 96" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "883x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 96" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "883x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 292,14 0x0 "417pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "95.20%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,92 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1424,19 +1211,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "97" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 97" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "876x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 97" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "876x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 292,14 0x0 "414pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "95.16%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,138 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1444,18 +1228,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "98" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 98" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.3M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "869x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 98" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.3M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "869x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 292,14 0x0 "411pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "95.12%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
         group#row-follow 0,184 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1463,18 +1244,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "99" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 99" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "862x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 99" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "862x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 292,14 0x0 "408pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "95.08%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,230 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1482,19 +1260,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "100" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 100" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "855x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 100" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "855x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 292,14 0x0 "405pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "95.04%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,322 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #c6f432
@@ -1502,19 +1277,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #000000
                 text#rank-follow 17,17 0x0 "—" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
-              text#combo-follow 152,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #c6f432
-                ellipse#grade-disc-follow 2,2 11x11 fill #000000
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #c6f432
+              text#name-follow 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
+              text#combo-follow 160,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #000000
               text#pp-follow 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
               text#accuracy-follow 292,32 0x0 "99.00%" numbers 13 w800 right/middle #222222
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
     text#footer 152,380 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## follow-last
@@ -1529,18 +1301,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "90" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 90" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.8M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "925x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 90" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.8M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "925x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "435pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.44%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
         group#row-follow 0,31.33 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1548,19 +1317,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "91" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 91" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.7M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "918x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 91" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.7M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "918x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "432pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.40%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,62.67 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1568,18 +1334,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "92" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 92" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.7M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "911x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 92" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.7M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "911x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "429pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.36%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,94 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1587,18 +1350,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "93" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 93" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.6M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "904x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 93" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.6M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "904x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "426pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.32%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "DT" numbers 10 w900 center/middle #000000
         group#row-follow 0,125.33 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1606,14 +1366,11 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "94" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 94" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.5M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "897x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 94" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.5M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "897x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "423pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.28%" numbers 13 w800 right/middle #cfcfcf
         group#row-follow 0,156.67 304x31.33
@@ -1623,18 +1380,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "95" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 95" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.5M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "890x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 95" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.5M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "890x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "420pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.24%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HR" numbers 10 w900 center/middle #000000
         group#row-follow 0,188 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1642,18 +1396,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "96" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 96" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "883x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 96" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "883x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "417pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.20%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,219.33 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1661,19 +1412,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "97" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 97" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "876x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 97" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.4M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "876x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "414pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.16%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,250.67 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1681,18 +1429,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "98" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 98" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.3M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "869x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 98" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.3M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "869x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "411pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.12%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
         group#row-follow 0,282 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1700,18 +1445,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "99" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 99" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "862x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 99" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "862x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "408pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.08%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,313.33 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #111111
@@ -1719,19 +1461,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "100" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 100" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 292.43,32 0x0 "855x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "A" numbers 10 w900 center/middle #6fdc8c
+              text#name-follow 64,14 0x0 "Rival 100" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "3.2M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 300.43,32 0x0 "855x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "A" numbers 15 w900 center/middle #6fdc8c
               text#pp-follow 432.43,14 0x0 "405pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 432.43,32 0x0 "95.04%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDDT" numbers 10 w900 center/middle #000000
         group#row-follow 0,344.67 304x31.33
           group#content-follow 4,0 440.43x46 scale 0.68,0.68 origin 0,0
             rect#slab-follow 0,2 440.43x42 fill #c6f432
@@ -1739,19 +1478,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #000000
                 text#rank-follow 17,17 0x0 "101" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
-              text#combo-follow 292.43,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
-              text#misses-follow 328.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #c6f432
-                ellipse#grade-disc-follow 2,2 11x11 fill #000000
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #c6f432
+              text#name-follow 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
+              text#combo-follow 300.43,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
+              text#misses-follow 332.43,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #000000
               text#pp-follow 432.43,14 0x0 "515pp" numbers 17 w900 right/middle #000000
               text#accuracy-follow 432.43,32 0x0 "99.00%" numbers 13 w800 right/middle #222222
-              group#mods-follow 336.43,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 340.43,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
     text#footer 152,388 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000
 
 ## follow-short
@@ -1766,19 +1502,16 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "1" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 1" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 1" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,548x" numbers 13 w800 right/middle #cfcfcf
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "702pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,46 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1786,18 +1519,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "2" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 2" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,541x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 2" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,541x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "699pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.96%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HDHR" numbers 10 w900 center/middle #000000
         group#row-follow 0,92 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #111111
@@ -1805,18 +1535,15 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #ffffff
                 text#rank-follow 17,17 0x0 "3" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Rival 3" numbers 16 w900 left/middle #ffffff
-              text#score-follow 54,32 0x0 "9.0M" numbers 13 w800 left/middle #cfcfcf
-              text#combo-follow 152,32 0x0 "1,534x" numbers 13 w800 right/middle #cfcfcf
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #111111
-                ellipse#grade-disc-follow 2,2 11x11 fill #2a2a2a
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #f1c94a
+              text#name-follow 64,14 0x0 "Rival 3" numbers 16 w900 left/middle #ffffff
+              text#score-follow 64,32 0x0 "9.0M" numbers 13 w800 left/middle #cfcfcf
+              text#combo-follow 160,32 0x0 "1,534x" numbers 13 w800 right/middle #cfcfcf
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #f1c94a
               text#pp-follow 292,14 0x0 "696pp" numbers 17 w900 right/middle #ffffff
               text#accuracy-follow 292,32 0x0 "98.92%" numbers 13 w800 right/middle #cfcfcf
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
         group#row-follow 0,138 304x46
           group#content-follow 4,0 300x46
             rect#slab-follow 0,2 300x42 fill #c6f432
@@ -1824,17 +1551,14 @@ group#fit 0,0 0x0
               group#rank-circle-follow 12,6 34x34
                 ellipse#rank-ring-follow 0,0 34x34 fill #2a2a2a stroke 3 #000000
                 text#rank-follow 17,17 0x0 "4" numbers 15 w900 center/middle #ffffff
-              text#name-follow 54,14 0x0 "Player" numbers 16 w900 left/middle #000000
-              text#score-follow 54,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
-              text#combo-follow 152,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
-              text#misses-follow 188,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
-              group#grade-badge-follow 33.52,27.52 15x15
-                ellipse#grade-rim-follow 0,0 15x15 fill #c6f432
-                ellipse#grade-disc-follow 2,2 11x11 fill #000000
-                text#grade-follow 7.5,8 0x0 "S" numbers 10 w900 center/middle #c6f432
+              text#name-follow 64,14 0x0 "Player" numbers 16 w900 left/middle #000000
+              text#score-follow 64,32 0x0 "9.1M" numbers 13 w800 left/middle #222222
+              text#combo-follow 160,32 0x0 "1,548x" numbers 13 w800 right/middle #222222
+              text#misses-follow 192,32 0x0 "1" numbers 13 w900 right/middle #ff3d3d
+              text#grade-follow 55,23 0x0 "S" numbers 15 w900 center/middle #000000
               text#pp-follow 292,14 0x0 "515pp" numbers 17 w900 right/middle #000000
               text#accuracy-follow 292,32 0x0 "99.00%" numbers 13 w800 right/middle #222222
-              group#mods-follow 196,23 44x18
-                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #eeff546ebe closed fill #ffffff
-                text#mods-text-follow 22,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
+              group#mods-follow 200,23 42x18
+                polygon#mods-plate-follow 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
+                text#mods-text-follow 21,9.5 0x0 "HD" numbers 10 w900 center/middle #000000
     text#footer 152,196 0x0 "SORTED BY SCORE" body 13 w900 center/middle #cfcfcf shadow 3,3 blur 0 #000000

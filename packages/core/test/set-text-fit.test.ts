@@ -163,16 +163,14 @@ describe('the leaderboard rows of a set with slabs', () => {
       expect(span(more('score'))[1]).toBeLessThan(span(more('combo'))[0]);
     });
 
-    it(`keep a long name clear of the pp and of the grade's badge in the ${tokens.id} set`, () => {
+    it(`keep a long name clear of the pp and of the grade in the ${tokens.id} set`, () => {
       const at = row({ name: 'A name that is much too long' });
       expect(span(at('name'))[1]).toBeLessThan(span(at('pp'))[0]);
-      // The badge sits on the ring's lower right corner, in front of where the name starts.
-      const { rank, badge } = tokens.leaderboard.shape as {
-        rank: { x: number; side: number };
-        badge: { side: number };
-      };
-      const badgeRight = rank.x + (rank.side / 2) * Math.SQRT1_2 + badge.side / 2;
-      expect(badgeRight).toBeLessThan(span(at('name'))[0]);
+      // The grade stands between the ring and the name, clear of both (the ring is `rank.side` wide).
+      const { rank } = tokens.leaderboard.shape as { rank: { x: number; side: number } };
+      const [left, right] = span(at('grade'));
+      expect(left).toBeGreaterThan(rank.x + rank.side / 2);
+      expect(right).toBeLessThan(span(at('name'))[0]);
     });
   }
 });

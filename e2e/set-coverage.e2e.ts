@@ -63,7 +63,8 @@ const REGIONS: readonly {
     y: PLAYFIELD.y,
     width: PLAYFIELD.x,
     height: PLAYFIELD.height,
-    // The strain graph and the leaderboard are drawn at 7/8 of their boxes (49/64 of the area).
+    // The strain graph and the leaderboard are drawn at their natural height, 304 wide; a floor that
+    // the old 7/8 drawing met too, so that it only catches a column that is gone.
     least: 22_000,
   },
   {

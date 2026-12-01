@@ -117,7 +117,13 @@ function setBoard(
     }
     clip.styleId = styleId;
     clip.disabled = false;
-    clip.options = { ...defaultOptions(style.options), order: 'pp', ...options } as never;
+    // The pictures are found by their colours: the other rows are not dimmed, which would change them.
+    clip.options = {
+      ...defaultOptions(style.options),
+      order: 'pp',
+      ...(style.options.some((spec) => spec.key === 'otherRows') ? { otherRows: 100 } : {}),
+      ...options,
+    } as never;
     clip.transform.rect = { ...BOX };
   }
 }
