@@ -123,6 +123,10 @@ function encode(canvas: HTMLCanvasElement, crop: EdgeShot['crop'], density: numb
   const height = Math.round(crop.height * density);
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   const { data } = context.getImageData(x, y, width, height);
+  // Given back at once: the browser caps the memory of canvases and then draws nothing in any
+  // new one, which a long run of 4K frames would reach.
+  canvas.width = 0;
+  canvas.height = 0;
   let text = '';
   for (let at = 0; at < data.length; at += 0x8000) {
     text += String.fromCharCode(...data.subarray(at, at + 0x8000));
@@ -251,8 +255,13 @@ function sideBySide(left: Picture, right: Picture, zoom: number): string {
       picture.width * zoom,
       picture.height * zoom,
     );
+    small.width = 0;
+    small.height = 0;
   });
-  return canvas.toDataURL('image/png');
+  const url = canvas.toDataURL('image/png');
+  canvas.width = 0;
+  canvas.height = 0;
+  return url;
 }
 
 window.__shapeEdges = {

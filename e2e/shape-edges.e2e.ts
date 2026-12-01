@@ -44,12 +44,12 @@ type Json = Record<string, unknown>;
 
 let made = 0;
 
-/** A pack of a thumbnail (1280 × 720) drawing `root`. */
-function thumbnail(root: Json[]): StylePackManifest {
-  const json = {
+/** The json of a pack of a thumbnail (1280 × 720) drawing `root`. */
+function thumbnailJson(id: string, root: Json[]): Json {
+  return {
     format: 'osu-replay-director/style',
     formatVersion: 1,
-    id: `test:thumbnail.edges-${made++}`,
+    id,
     type: 'thumbnail',
     name: 'Edges',
     version: '1.0.0',
@@ -59,20 +59,22 @@ function thumbnail(root: Json[]): StylePackManifest {
     place: { x: 0, y: 0 },
     root,
   };
-  const checked = validateStylePack(JSON.parse(JSON.stringify(json)), []);
-  if (!checked.ok) throw new Error(checked.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
+}
+
+function checked(json: Json, options?: { allowBuiltin: boolean }): StylePackManifest {
+  const result = validateStylePack(JSON.parse(JSON.stringify(json)), [], options);
+  if (!result.ok) throw new Error(result.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
   return json as unknown as StylePackManifest;
+}
+
+/** A pack of a thumbnail drawing `root`, as anyone's pack is checked. */
+function thumbnail(root: Json[]): StylePackManifest {
+  return checked(thumbnailJson(`test:thumbnail.edges-${made++}`, root));
 }
 
 /** A pack of the application's own (it may use `plate.slant`, which is not public yet). */
 function builtinThumbnail(root: Json[]): StylePackManifest {
-  const json = {
-    ...JSON.parse(JSON.stringify(thumbnail(root))),
-    id: `builtin:thumbnail.edges-${made++}`,
-  };
-  const checked = validateStylePack(JSON.parse(JSON.stringify(json)), [], { allowBuiltin: true });
-  if (!checked.ok) throw new Error(checked.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
-  return json as unknown as StylePackManifest;
+  return checked(thumbnailJson(`builtin:thumbnail.edges-${made++}`, root), { allowBuiltin: true });
 }
 
 interface Pixels {
@@ -110,8 +112,14 @@ interface Case {
   readonly opacity?: number;
   /** How far a colour may differ from what Pixi's own drawing gives, 0–255 a channel; 0 when left out. */
   readonly tolerance?: number;
-  /** For a gradient fill: how far a colour inside may differ from Pixi's own gradient, a channel. */
-  readonly gradient?: number;
+  /** For a polygon with a gradient fill: where the gradient is read back (see its test). */
+  readonly gradientRun?: boolean;
+  /**
+   * How far, in output pixels, from the edge a pixel must be to have to equal Pixi's hard
+   * edge's pixel (1.5 when left out): a shape between the pixels has its hard edge moved by up
+   * to a pixel more.
+   */
+  readonly margin?: number;
 }
 
 /** The box round a shape, on whole pixels of the pack (the shape may lie between them). */
@@ -257,6 +265,7 @@ const CASES: Case[] = [
     distance: (x, y) => roundedRectDistance(x, y, 560.37, 240.63, 200.4, 160.3, 40),
     area: 200.4 * 160.3 - (4 - Math.PI) * 40 * 40,
     partly: 0.1,
+    margin: 2.5,
   },
   {
     // A circle at a place and a size that fall between the pixels, at fractional densities.
@@ -267,6 +276,7 @@ const CASES: Case[] = [
     area: Math.PI * 75.25 * 75.25,
     partly: 0.4,
     densities: [1.5, 2.5],
+    margin: 2.5,
   },
   {
     // A fill that lets the background through.
@@ -301,6 +311,7 @@ const CASES: Case[] = [
         y: 480,
         width: 250,
         height: 100,
+        origin: [0, 0],
         scale: 1.5,
         children: [
           { type: 'ellipse', x: 0, y: 0, width: 100, height: 100, fill: '#ffaa22' },
@@ -339,7 +350,7 @@ const CASES: Case[] = [
     crop: CROP(1060, 40, 160, 160),
     partly: 0.1,
     densities: [1, 1.5, 2],
-    gradient: 8,
+    gradientRun: true,
   },
 ];
 
@@ -362,12 +373,16 @@ async function draw(found: Case, density: number): Promise<EdgePictures> {
 const alphaAt = (pixels: Pixels, x: number, y: number): number =>
   pixels.rgba[(y * pixels.width + x) * 4 + 3]!;
 
-/** How many pixels have an alpha strictly between clear and solid. */
-function partial(pixels: Pixels): number {
+/**
+ * How many pixels have an alpha strictly between clear and `full` (255, or the alpha a translucent
+ * fill has inside: a pixel at that alpha, give or take one for rounding, is not partly covered).
+ */
+function partial(pixels: Pixels, full = 255): number {
   let count = 0;
+  const most = full === 255 ? 254 : full - 2;
   for (let at = 3; at < pixels.rgba.length; at += 4) {
     const alpha = pixels.rgba[at]!;
-    if (alpha >= 1 && alpha <= 254) count++;
+    if (alpha >= 1 && alpha <= most) count++;
   }
   return count;
 }
@@ -431,11 +446,12 @@ for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])
         });
 
         it('has pixels between the background and the shape along its edge, which a hard-edged shape has none of', () => {
-          expect(partial(old)).toBe(0);
+          const full = Math.round(255 * (found.opacity ?? 1));
+          expect(partial(old, full)).toBe(0);
           const edge = edgePixels(old).length;
           expect(edge).toBeGreaterThan(20);
           // Pixels on the old hard edge are now partly covered.
-          expect(partial(smooth)).toBeGreaterThan(edge * found.partly);
+          expect(partial(smooth, full)).toBeGreaterThan(edge * found.partly);
         });
 
         it('leaves every pixel more than 1.5 px from the edge as it was', () => {
@@ -444,7 +460,7 @@ for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])
             if (found.distance !== undefined) {
               const px = found.crop.x + (x + 0.5) / density;
               const py = found.crop.y + (y + 0.5) / density;
-              return found.distance(px, py) * density > 1.5;
+              return found.distance(px, py) * density > (found.margin ?? 1.5);
             }
             // For a shape whose edge is not worked out here: 2 px from every pixel on the hard edge.
             return edge.every(([ex, ey]) => Math.hypot(ex - x, ey - y) > 2);
@@ -465,15 +481,12 @@ for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])
           expect(Math.abs(covered / (density * density) / wanted - 1)).toBeLessThan(0.01);
         });
 
-        it('has the colours of Pixi’s own gradient inside, over the box of its points', () => {
-          if (found.gradient === undefined) return;
-          const apart = differing(smooth, old, found.gradient).filter(
-            ([x, y]) => alphaAt(smooth, x, y) === 255 && alphaAt(old, x, y) === 255,
-          );
-          expect(apart).toEqual([]);
-          // And it runs from one end of the points to the other, not of the node's box (the
-          // triangle's points are at 1080–1200, in a box at 1060–1220): red at its left edge,
-          // blue at its tip, across the row of the tip (100).
+        it('has its gradient laid over the box of its points', () => {
+          if (found.gradientRun !== true) return;
+          // (Pixi's own gradient is not a reference here: the page's hard-edged copy of it
+          // comes out one colour, or reversed.) It runs from one end of the points to the
+          // other, not of the node's box (the triangle's points are at 1080–1200, in a box at
+          // 1060–1220): red at its left edge, blue at its tip, across the row of the tip (100).
           const colourAt = (x: number, y: number): number[] => {
             const at =
               (Math.round((y - found.crop.y) * density) * smooth.width +
@@ -514,7 +527,6 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
         y: 300,
         size: 30,
         weight: 700,
-        font: 'body',
         colour: 'alpha(#000000, 0)',
         align: 'left',
         valign: 'middle',
@@ -558,7 +570,6 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
             y: 22,
             size: 30,
             weight: 700,
-            font: 'body',
             colour: 'alpha(#000000, 0)',
             align: 'left',
             valign: 'middle',
