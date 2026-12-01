@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { localUtcOffset, zonedDateToken } from '../src/export/play-file-name.ts';
+import { localUtcOffset } from '../src/export/play-file-name.ts';
+import { zonedDateToken } from '../src/text.ts';
 import { sceneText } from '../src/scenes/scene-data.ts';
 import { formatTemplate } from '../src/text-template.ts';
 import {

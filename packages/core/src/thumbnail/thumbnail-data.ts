@@ -6,7 +6,8 @@
 
 import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
-import { modsToken, zonedDateToken } from '../export/play-file-name.ts';
+import { modsToken } from '../export/play-file-name.ts';
+import { zonedDateToken } from '../text.ts';
 import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import { THREE_LETTER_MODS } from '../mods.ts';
 import type { SceneData } from '../scenes/scene-data.ts';

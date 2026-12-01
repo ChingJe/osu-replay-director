@@ -17,8 +17,7 @@ import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
-import { zonedDateToken } from '../export/play-file-name.ts';
-import { formatClockTime, localDateToken } from '../text.ts';
+import { formatClockTime, localDateToken, zonedDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
 
 // ---------------------------------------------------------------------------

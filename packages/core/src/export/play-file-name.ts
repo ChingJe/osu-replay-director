@@ -8,7 +8,7 @@ import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, replayAccuracy } from '../grades.ts';
-import { localDateToken } from '../text.ts';
+import { zonedDateToken } from '../text.ts';
 import type { FileNameValues } from './file-name.ts';
 
 /**
@@ -19,18 +19,6 @@ import type { FileNameValues } from './file-name.ts';
 export function modsToken(mods: readonly AppliedMod[]): string {
   const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
   return labels.length > 0 ? labels.join('') : 'NM';
-}
-
-const pad = (value: number) => String(value).padStart(2, '0');
-
-/**
- * `YYYY-MM-DD` in the zone `utcOffset` minutes ahead of UTC, so that it is the same on every
- * computer; null: in local time ({@link localDateToken}).
- */
-export function zonedDateToken(timestamp: number, utcOffset: number | null): string {
-  if (utcOffset === null) return localDateToken(timestamp);
-  const date = new Date(timestamp + utcOffset * 60_000);
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 }
 
 /** How many minutes this computer's zone is ahead of UTC at `timestamp` (its summer time too). */
