@@ -131,13 +131,13 @@ describe('the one limit the budgets are taken from', () => {
     const before = mediaMemory.limit;
     try {
       mediaMemory.setLimit(DEFAULT_MEDIA_MEMORY_BYTES);
-      expect(mediaMemory.budget('stills')).toBe(192 * MB);
+      expect(mediaMemory.budget('stills')).toBe(96 * MB);
       let told = 0;
       const off = mediaMemory.onChange(() => told++);
       mediaMemory.setLimit(DEFAULT_MEDIA_MEMORY_BYTES * 2);
       off();
       expect(told).toBe(1);
-      expect(mediaMemory.budget('stills')).toBe(384 * MB);
+      expect(mediaMemory.budget('stills')).toBe(192 * MB);
     } finally {
       mediaMemory.setLimit(before);
     }
@@ -156,6 +156,12 @@ describe('the one limit the budgets are taken from', () => {
         mediaMemory.budget('stills') +
         mediaMemory.budget('shapes');
       expect(Math.abs(total - 1000 * MB)).toBeLessThan(4);
+      // What each takes at the default limit: the video decoders keep a quarter, the smooth
+      // pictures of the shapes an eighth and the style thumbnails a sixteenth.
+      mediaMemory.setLimit(DEFAULT_MEDIA_MEMORY_BYTES);
+      expect(mediaMemory.budget('decoders')).toBe(384 * MB);
+      expect(mediaMemory.budget('shapes')).toBe(192 * MB);
+      expect(mediaMemory.budget('stills')).toBe(96 * MB);
       expect(() => mediaMemory.setLimit(0)).toThrow(RangeError);
     } finally {
       mediaMemory.setLimit(before);

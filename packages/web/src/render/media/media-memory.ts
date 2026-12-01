@@ -23,13 +23,13 @@ const SHARES = {
   /** The bytes of the files read for them, in blocks. */
   blocks: 1 / 16,
   /** The video decoders (the frames they work on and refer back to). */
-  decoders: 3 / 16,
+  decoders: 4 / 16,
   /** The decoded windows of the sound tracks of media files. */
   windows: 3 / 16,
   /** The copies of those windows that the studio's mix worker holds (it mixes from its own). */
   mixWindows: 1 / 16,
-  /** The pictures the style thumbnails keep (RGBA bitmaps, 192 MiB at the default limit). */
-  stills: 1 / 8,
+  /** The pictures the style thumbnails keep (RGBA bitmaps, 96 MiB at the default limit). */
+  stills: 1 / 16,
   /**
    * The smooth pictures of the style packs' rounded and slanted shapes, counted for the texture and
    * the canvas it was drawn on (192 MiB at the default limit). A picture a view shows is kept
