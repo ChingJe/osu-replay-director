@@ -12,6 +12,7 @@ import {
   leaderboardSizeFrom,
 } from '../widgets/leaderboard-size.ts';
 import type { LeaderboardSize } from '../widgets/leaderboard-size.ts';
+import { OTHER_ROWS_KEY, OTHER_ROWS_UNDIMMED } from '../widgets/leaderboard-other-rows.ts';
 import type { LeaderboardOrder } from '../widgets/widget-data.ts';
 import { acceptsValue, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
@@ -30,8 +31,11 @@ function missingValues(
   style: Pick<StyleDefinition, 'id' | 'type' | 'options'>,
 ): Record<string, OptionValue> {
   if (!style.id.startsWith('builtin:')) return {};
-  // A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp).
-  if (style.type === 'leaderboard') return { order: MISSING_LEADERBOARD_ORDER };
+  // A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp), and
+  // before it could dim the other rows it drew them as they were (a new one dims them).
+  if (style.type === 'leaderboard') {
+    return { order: MISSING_LEADERBOARD_ORDER, [OTHER_ROWS_KEY]: OTHER_ROWS_UNDIMMED };
+  }
   // The results card gained its credit line in 0.2.0; a card stored earlier has none.
   if (style.type === 'results') return { credit: false };
   return {};

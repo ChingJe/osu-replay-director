@@ -12,6 +12,7 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
+import { OTHER_ROWS_KEY, OTHER_ROWS_UNDIMMED } from '../widgets/leaderboard-other-rows.ts';
 
 /**
  * The options the leaderboards gained when they began to follow the play (the four sets and the
@@ -33,13 +34,20 @@ const FOLLOW_LEADERBOARD: Readonly<Record<string, OptionValue>> = {
  */
 const RESULTS_CREDIT: Readonly<Record<string, OptionValue>> = { credit: false };
 
+/**
+ * The option the leaderboards of the four sets gained to dim the other players' rows
+ * (`Other rows`): the jobs written before drew them as they were, so that is what they keep
+ * drawing (100 per cent).
+ */
+const OTHER_ROWS: Readonly<Record<string, OptionValue>> = { [OTHER_ROWS_KEY]: OTHER_ROWS_UNDIMMED };
+
 /** The options each style gained, by style id, with the value a job that does not have them has. */
 export const LEGACY_OPTIONS: Readonly<Record<string, Readonly<Record<string, OptionValue>>>> =
   Object.freeze({
-    'builtin:leaderboard.arc': FOLLOW_LEADERBOARD,
-    'builtin:leaderboard.block': FOLLOW_LEADERBOARD,
-    'builtin:leaderboard.hairline': FOLLOW_LEADERBOARD,
-    'builtin:leaderboard.arcade': FOLLOW_LEADERBOARD,
+    'builtin:leaderboard.arc': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },
+    'builtin:leaderboard.block': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },
+    'builtin:leaderboard.hairline': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },
+    'builtin:leaderboard.arcade': { ...FOLLOW_LEADERBOARD, ...OTHER_ROWS },
     'builtin:leaderboard.classic': FOLLOW_LEADERBOARD,
     'builtin:leaderboard.avatar': FOLLOW_LEADERBOARD,
     'builtin:leaderboard.compact': FOLLOW_LEADERBOARD,
