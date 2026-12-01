@@ -102,6 +102,29 @@ describe('the position of a pack text', () => {
   });
 });
 
+describe('the cap edge of a pack text', () => {
+  const edge = { height: 7, shiftX: 1, shiftY: 0.5 };
+
+  it('moves the glyphs by what the frame says, from where the font box puts them', () => {
+    for (const valign of ['top', 'middle', 'bottom', 'baseline'] as const) {
+      const plain = drawn(textFrame({ valign }));
+      const edged = drawn(textFrame({ valign, capEdge: edge }));
+      expect(edged.position.x - plain.position.x).toBeCloseTo(1, 9);
+      expect(edged.position.y - plain.position.y).toBeCloseTo(0.5, 9);
+      expect(edged.anchor.y).toBe(plain.anchor.y);
+    }
+  });
+
+  it('moves the glyphs the same with a shadow, and in a text shrunk in both directions', () => {
+    for (const change of [{ shadow: SHADOW }, { shrink: 0.5, shrinkBoth: true as const }]) {
+      const plain = drawn(textFrame({ valign: 'middle', ...change }));
+      const edged = drawn(textFrame({ valign: 'middle', capEdge: edge, ...change }));
+      expect(edged.position.x - plain.position.x).toBeCloseTo(1, 9);
+      expect(edged.position.y - plain.position.y).toBeCloseTo(0.5, 9);
+    }
+  });
+});
+
 describe('the tint of a pack text', () => {
   it("multiplies the drawn text, and its alpha joins the colour's", () => {
     const plain = drawn(textFrame({}));

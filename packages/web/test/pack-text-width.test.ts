@@ -30,7 +30,11 @@ function standInContext() {
       const width = [...text].length * size * (0.4 + family * 0.1);
       return {
         width,
-        actualBoundingBoxAscent: size * 0.8,
+        // A capital is 0.7 of the size, the tall glyphs the measurer's own string has 0.8; the
+        // ink starts 0.05 of the size in from the origin and ends 0.1 of it short of the advance.
+        actualBoundingBoxAscent: text === 'H' ? size * 0.7 : size * 0.8,
+        actualBoundingBoxLeft: -size * 0.05,
+        actualBoundingBoxRight: width - size * 0.1,
         actualBoundingBoxDescent: size * 0.2,
         fontBoundingBoxAscent: size * 0.8,
         fontBoundingBoxDescent: size * 0.2,
@@ -274,5 +278,28 @@ describe('the width the measurer gives a pack text', () => {
     const shadowed = measurer.measure({ ...base, tabular: false, shadowDistance: 2 });
     expect(shadowed.width - plain.width).toBeCloseTo(2, 9);
     expect(shadowed.ascent).toBe(plain.ascent);
+  });
+
+  it('finds the height of a capital and the room the ink leaves at either end of the text', () => {
+    const base = { font: 'body', size: 20, weight: 400, letterSpacing: 0, tabular: false };
+    const measured = measurer.measure({ ...base, text: 'Score', shadowDistance: 0 });
+    // A capital (the stand-in's `H`) is 0.7 of the size, not the 0.8 the ascent is.
+    expect(measured.capHeight).toBeCloseTo(14, 9);
+    expect(measured.ascent).toBeCloseTo(16, 9);
+    expect(measured.leftBearing).toBeCloseTo(1, 9);
+    expect(measured.rightBearing).toBeCloseTo(2, 9);
+    // Text that breaks into lines is set by the font's box: no bearings.
+    const wrapped = measurer.measure({
+      ...base,
+      text: 'Score board',
+      shadowDistance: 0,
+      wrapWidth: 60,
+    });
+    expect(wrapped).toMatchObject({ leftBearing: 0, rightBearing: 0 });
+    expect(wrapped.capHeight).toBeCloseTo(14, 9);
+    expect(measurer.measure({ ...base, text: '', shadowDistance: 0 })).toMatchObject({
+      leftBearing: 0,
+      rightBearing: 0,
+    });
   });
 });

@@ -227,8 +227,8 @@ export function textNode(
   };
   if (inherited.italic) frame.italic = true;
   if (both && shrink !== 1) frame.shrinkBoth = true;
-  // A text that wraps keeps the font's box (the validator refuses the edge for it; a `wrap` that
-  // is a parameter is only known here).
+  // A text that wraps keeps the font's box: its lines are set by it (the validator refuses the
+  // edge for such a text, so this only guards a frame made without it).
   if (!wrap && keyword<string>(values.get('textEdge'), TEXT_EDGES, 'font') === 'cap') {
     // Squeezed in width only, the glyphs are as much narrower, and so are their bearings.
     frame.capEdge = capEdgeOf(
