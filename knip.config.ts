@@ -18,7 +18,7 @@ const config: KnipConfig = {
         'site/.vitepress/theme/index.ts!',
       ],
       ignoreDependencies: ['electron'],
-      ignoreBinaries: ['reg.exe'],
+      ignoreBinaries: ['reg.exe', 'Xvfb'],
       vitest: {
         config: ['vitest.config.ts', 'vitest.e2e.config.ts'],
       },
