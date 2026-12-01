@@ -30,7 +30,7 @@ const SHARES = {
   mixWindows: 1 / 16,
   /** The pictures the style thumbnails keep (RGBA bitmaps, 192 MiB at the default limit). */
   stills: 1 / 8,
-  /** The smooth pictures of the style packs' rounded and slanted shapes (RGBA, 96 MiB at the default limit). */
+  /** The smooth pictures of the style packs' rounded and slanted shapes (each counted twice: texture and canvas; 96 MiB at the default limit). */
   shapes: 1 / 16,
 } as const;
 

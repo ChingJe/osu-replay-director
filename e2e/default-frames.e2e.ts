@@ -92,7 +92,11 @@ const OVERWRITE = process.env.ORD_FRAME_OVERWRITE === '1';
 const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
 const SHORTER = parseShorter(process.env.ORD_FRAME_SHORTER);
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
-/** Frame numbers whose pictures are kept as well, when they lie in a stretch that differs (ORD_FRAME_PICTURES=9041,9042). */
+/**
+ * Frame numbers whose pictures are kept as well (ORD_FRAME_PICTURES=9041,9042), in a stretch that
+ * differs and in one that does not: the pictures of two builds of the same frames can then be set
+ * side by side.
+ */
 const EXTRA_PICTURES = (process.env.ORD_FRAME_PICTURES ?? '')
   .split(',')
   .map((frame) => Number(frame.trim()))
@@ -508,7 +512,8 @@ async function compare(job: ExportJob, plan: PlanFacts, baseline: CaseBaseline) 
     const { hashes } = await drawWindow(job, window, `${baseline.id}-${window.first}`);
     const difference = compareWindow(recorded, hashes, fps, allowed);
     differences.push(difference);
-    if (difference.frames.length > 0) {
+    const asked = EXTRA_PICTURES.some((frame) => frame >= window.first && frame < window.end);
+    if (difference.frames.length > 0 || asked) {
       await keepPictures(job, window, difference, baseline.id, allowed, fps);
     }
   }

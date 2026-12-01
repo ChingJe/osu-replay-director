@@ -12,6 +12,12 @@ import { mediaMemory } from '../media/media-memory.ts';
 import { rasterise } from './shape-raster.ts';
 import type { TexturePlan } from './shape-plan.ts';
 
+/**
+ * What a texel of a picture costs: RGBA on the GPU and the same on the canvas it was drawn on,
+ * which the texture keeps to upload again after the GPU has lost its context.
+ */
+const BYTES_PER_TEXEL = 8;
+
 interface Entry {
   readonly texture: Texture;
   readonly bytes: number;
@@ -36,7 +42,11 @@ export class ShapeTextures {
   acquire(plan: TexturePlan): Texture {
     let entry = this.entries.get(plan.key);
     if (entry === undefined) {
-      entry = { texture: this.make(plan), bytes: plan.width * plan.height * 4, holders: 0 };
+      entry = {
+        texture: this.make(plan),
+        bytes: plan.width * plan.height * BYTES_PER_TEXEL,
+        holders: 0,
+      };
       this.held += entry.bytes;
     } else {
       // Most recently used goes last.

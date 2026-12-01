@@ -256,7 +256,7 @@ describe('what a view holds', () => {
     const shown = view();
     shown.update([rect()], CONTEXT);
     expect(shapeTextures.count).toBe(1);
-    expect(shapeTextures.bytes).toBe(22 * 22 * 4);
+    expect(shapeTextures.bytes).toBe(22 * 22 * 8);
     for (const made of views.splice(0)) made.destroy();
     // Kept, so that the next view with the shape takes it, until the budget or a clear says no.
     expect(shapeTextures.count).toBe(1);

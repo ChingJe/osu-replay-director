@@ -6,7 +6,7 @@
  * animates from 0) is shown by whichever draws it.
  */
 
-import { Graphics, NineSliceSprite, Sprite } from 'pixi.js';
+import { Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { densityOf, planShape, planSliced, slicedSize } from './shape-plan.ts';
 import type { RasterShape } from './shape-plan.ts';
@@ -31,7 +31,7 @@ export class ShapeLayer {
 
   /** Shows the shape through the graphics (the caller draws it): the picture goes. */
   useGraphics(): void {
-    if (this.raster !== null) this.raster.visible = false;
+    this.#hide();
     this.#letGo();
   }
 
@@ -42,7 +42,7 @@ export class ShapeLayer {
   useRaster(shape: RasterShape, perUnit: number): void {
     this.graphics.clear();
     if (!(shape.width > 0 && shape.height > 0)) {
-      if (this.raster !== null) this.raster.visible = false;
+      this.#hide();
       this.#letGo();
       return;
     }
@@ -62,6 +62,8 @@ export class ShapeLayer {
       } else {
         this.raster = new NineSliceSprite({ texture });
       }
+      // The label tells a shape's picture from a style pack's own pictures.
+      this.raster.label = 'shape';
       this.parent.addChild(this.raster);
     }
     const { raster } = this;
@@ -82,6 +84,13 @@ export class ShapeLayer {
     }
     // The old picture is let go of after the sprite shows the new one.
     if (before !== null) this.textures.release(before);
+  }
+
+  /** Hides the picture, and lets its sprite go of the texture the cache may now destroy. */
+  #hide(): void {
+    if (this.raster === null) return;
+    this.raster.visible = false;
+    this.raster.texture = Texture.EMPTY;
   }
 
   #letGo(): void {

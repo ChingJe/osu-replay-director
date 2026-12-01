@@ -10,7 +10,7 @@ import { ShapeTextures } from '../src/render/pack/shape-textures.ts';
 
 const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
 
-/** A plan of a box `width` wide and 10 high at density 1: `(width + 2) * 12 * 4` bytes. */
+/** A plan of a box `width` wide and 10 high at density 1: `(width + 2) * 12 * 8` bytes. */
 function plan(width: number): TexturePlan {
   const shape: BoxShape = {
     kind: 'box',
@@ -40,7 +40,7 @@ function cache(budget: number) {
   return { textures, made, destroyed };
 }
 
-const BYTES = (width: number): number => (width + 2) * 12 * 4;
+const BYTES = (width: number): number => (width + 2) * 12 * 8;
 
 describe('the pictures of smooth shapes', () => {
   it('makes one picture for a key, however many views show it', () => {

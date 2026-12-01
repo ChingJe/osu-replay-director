@@ -32,6 +32,10 @@ import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { newTimeline } from './project-fixtures.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
+
+// The shapes of the packs are drawn smooth on canvases that only write down what they are asked.
+useRecordingCanvases();
 
 fakeTextMeasuring();
 
