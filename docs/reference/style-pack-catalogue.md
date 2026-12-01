@@ -579,7 +579,7 @@ text typed in the thumbnail’s Data tab reaches the pack.
 | `result.kind` | `text` | - | How the play went: `fc`, `miss` (it has misses) or `sb` (only slider breaks); no value without a result. |
 | `result.text` | `text` | - | The main line of the result: `FC`, the misses (`3x`) or the slider breaks (`2xSB`); no value without a result. |
 | `result.sub` | `text` | - | The second line of the result: the slider breaks (`2xSB`) of a play that also has misses; no value for none. |
-| `play.comboText` | `text` | - | The label of the combo: `9,288x` for a full combo, `2.4K / 9.3K` (reached / possible) for a play that broke; no value without a combo. |
+| `play.comboText` | `text` | - | The label of the combo: `9288x` for a full combo, `2.4K / 9.3K` (reached / possible) for a play that broke; no value without a combo. |
 | `caption.parts` | `list` | - | The caption cut into runs, in order: the words inside `{…}` are accent runs. |
 
 ## Functions
