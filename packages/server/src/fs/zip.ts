@@ -54,7 +54,8 @@ export async function openArchive(file: string, refused: Refuse): Promise<yauzl.
     return await openZip(file);
   } catch (error) {
     throw (
-      filesystemFailure(error, 'nothing was imported') ?? refused('it is not a zip archive', error)
+      filesystemFailure(error, 'nothing was imported', 'read') ??
+      refused('it is not a zip archive', error)
     );
   }
 }
@@ -247,7 +248,22 @@ export async function createArchiveFile(place: string): Promise<FileHandle> {
   try {
     return await open(place, 'wx');
   } catch (error) {
-    throw filesystemFailure(error, 'the file was not written') ?? error;
+    throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
+  }
+}
+
+/**
+ * Removes `file`, a half-written file after a failed write. A failure to remove it is reported
+ * through `warn` and never thrown: the write's own error is the one the user must see.
+ */
+export async function removeFailedWrite(
+  file: string,
+  warn: (message: string, error?: unknown) => void,
+): Promise<void> {
+  try {
+    await rm(file, { force: true });
+  } catch (error) {
+    warn(`The half-written file ${path.basename(file)} could not be removed.`, error);
   }
 }
 
@@ -264,14 +280,15 @@ export async function scratchFile(
 
 /**
  * Throws NOT_FOUND (with the message `missing`) when `file` is not a file; a refused permission
- * is reported as such ({@link filesystemFailure}), not as a missing file.
+ * is reported as such ({@link filesystemFailure}, `done` saying what was left undone), not as a
+ * missing file.
  */
-export async function existingFile(file: string, missing: string): Promise<void> {
+export async function existingFile(file: string, missing: string, done: string): Promise<void> {
   let isFile = false;
   try {
     isFile = (await stat(file)).isFile();
   } catch (error) {
-    throw filesystemFailure(error, 'nothing was read') ?? new OrdError('NOT_FOUND', missing, error);
+    throw filesystemFailure(error, done, 'read') ?? new OrdError('NOT_FOUND', missing, error);
   }
   if (!isFile) throw new OrdError('NOT_FOUND', missing);
 }

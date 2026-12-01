@@ -35,7 +35,7 @@ async function writeFully(handle: FileHandle, position: number, data: Uint8Array
 export function writeFailure(error: unknown): OrdError {
   if (error instanceof OrdError) return error;
   return (
-    filesystemFailure(error, 'the video could not be written') ??
+    filesystemFailure(error, 'the video could not be written', 'write') ??
     new OrdError('INTERNAL', 'The video could not be written.', error)
   );
 }

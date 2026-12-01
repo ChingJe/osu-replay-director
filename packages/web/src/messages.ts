@@ -57,7 +57,7 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, string>> = {
   FFMPEG_UNAVAILABLE: 'No working ffmpeg was found. Choose it in Settings → Video export.',
   ENCODER_UNAVAILABLE: 'The chosen video encoder does not work on this computer.',
   WRITE_FAILED:
-    'A file could not be saved. Check that the library folder can be written to and has free space.',
+    'A file could not be saved. Check that the folder can be written to and has free space.',
   CANCELLED: 'The export was cancelled.',
 };
 

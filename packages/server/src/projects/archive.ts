@@ -15,7 +15,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { rename, rm } from 'node:fs/promises';
+import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
   PROJECT_ARCHIVE_LIMITS,
@@ -39,6 +39,7 @@ import { filesystemFailure } from '../fs/failures.ts';
 import {
   ZipStream,
   createArchiveFile,
+  removeFailedWrite,
   existingFile,
   openArchive,
   readDirectory,
@@ -90,7 +91,7 @@ export async function readProjectArchive(
   targets: ProjectArchiveTargets = NO_TARGETS,
   media: MediaChecks = inProcessChecks,
 ): Promise<ProjectArchive> {
-  await existingFile(file, MISSING);
+  await existingFile(file, MISSING, 'the project file was not opened');
   const zip = await openArchive(file, refused);
   try {
     const { entries, byName } = await readDirectory(zip, 3 + MAX_ASSETS, refused);
@@ -149,7 +150,9 @@ export async function readProjectArchive(
     return archive;
   } catch (error) {
     if (error instanceof OrdError) throw error;
-    throw filesystemFailure(error, 'nothing was imported') ?? refused('it is damaged', error);
+    throw (
+      filesystemFailure(error, 'nothing was imported', 'both') ?? refused('it is damaged', error)
+    );
   } finally {
     zip.close();
   }
@@ -161,6 +164,8 @@ export interface ProjectArchiveSources {
   asset(asset: LayoutPresetAsset): string;
   replay: string | null;
   beatmapSet: string | null;
+  /** Told of a half-written file that could not be removed after a failed write. */
+  warn?(message: string, error?: unknown): void;
 }
 
 /**
@@ -200,7 +205,7 @@ export async function writeProjectArchive(
     await rename(temporary, target);
   } catch (error) {
     await handle.close().catch(() => {});
-    await rm(temporary, { force: true });
-    throw filesystemFailure(error, 'the file was not written') ?? error;
+    await removeFailedWrite(temporary, sources.warn ?? (() => {}));
+    throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
   }
 }

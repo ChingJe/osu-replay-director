@@ -26,6 +26,8 @@ const injected = vi.hoisted(() => ({
   failClose: false,
   /** The files `rm` was asked to remove, to see what a failed write cleans up. */
   removed: [] as string[],
+  /** While true, removing a beatmap set archive is refused, as a locked or read-only file is. */
+  failRm: false,
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -50,6 +52,9 @@ vi.mock('node:fs/promises', async (original) => {
     },
     rm: async (...args: Parameters<typeof actual.rm>) => {
       injected.removed.push(String(args[0]));
+      if (injected.failRm && String(args[0]).endsWith('.osz')) {
+        throw Object.assign(new Error('EPERM: injected'), { code: 'EPERM' });
+      }
       return actual.rm(...args);
     },
   };
@@ -57,6 +62,8 @@ vi.mock('node:fs/promises', async (original) => {
 
 let root: string;
 const services: AppServices[] = [];
+/** What the services warned of. */
+const warnings: string[] = [];
 
 /** Starts services on the folders `name` under the test's root. */
 async function start(name: string): Promise<AppServices> {
@@ -84,7 +91,7 @@ async function start(name: string): Promise<AppServices> {
       throw new Error('No network in tests.');
     },
     emit: () => {},
-    log: { info: () => {}, warn: () => {}, error: () => {} },
+    log: { info: () => {}, warn: (message) => warnings.push(message), error: () => {} },
   });
   services.push(started);
   return started;
@@ -93,6 +100,7 @@ async function start(name: string): Promise<AppServices> {
 beforeEach(async () => {
   injected.failClose = false;
   injected.removed.length = 0;
+  warnings.length = 0;
   root = await makeTempRoot();
 });
 
@@ -627,6 +635,16 @@ describe('a beatmap set that cannot be written into the export', () => {
       message: expect.stringMatching(/ran out of space.*the file was not written/),
     });
     expect(injected.removed.some((file) => file.endsWith('beatmapset.osz'))).toBe(true);
+    // A clean-up that is refused too must not replace the error the user is told.
+    injected.failRm = true;
+    try {
+      await expect(exportProject(a, key, true)).rejects.toMatchObject({ code: 'NO_SPACE' });
+      expect(warnings).toEqual([
+        expect.stringMatching(/half-written file .*\.osz could not be removed/),
+      ]);
+    } finally {
+      injected.failRm = false;
+    }
   });
 });
 

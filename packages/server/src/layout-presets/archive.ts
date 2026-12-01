@@ -24,7 +24,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { rename, rm } from 'node:fs/promises';
+import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_ASSETS,
@@ -48,6 +48,7 @@ import { filesystemFailure } from '../fs/failures.ts';
 import {
   ZipStream,
   createArchiveFile,
+  removeFailedWrite,
   existingFile,
   openArchive,
   readDirectory,
@@ -86,7 +87,7 @@ export async function readLayoutPresetArchive(
   media: MediaChecks = inProcessChecks,
   styleTarget?: StylePackTarget,
 ): Promise<LayoutPreset> {
-  await existingFile(file, MISSING);
+  await existingFile(file, MISSING, 'the layout preset file was not opened');
   const zip = await openArchive(file, refused);
   try {
     const { entries, byName } = await readDirectory(
@@ -142,7 +143,9 @@ export async function readLayoutPresetArchive(
     return layoutPreset;
   } catch (error) {
     if (error instanceof OrdError) throw error;
-    throw filesystemFailure(error, 'nothing was imported') ?? refused('it is damaged', error);
+    throw (
+      filesystemFailure(error, 'nothing was imported', 'both') ?? refused('it is damaged', error)
+    );
   } finally {
     zip.close();
   }
@@ -170,14 +173,15 @@ async function readStylePackFile(
 
 /** The SHA-256 of the whole file `file`, streamed; NOT_FOUND when there is no such file. */
 export async function fileSha256(file: string): Promise<string> {
-  await existingFile(file, MISSING);
+  await existingFile(file, MISSING, 'the layout preset file was not opened');
   return (await hashFile(file)).sha256;
 }
 
 /**
  * Writes `layoutPreset` and the files it packs (`source` names each one's file) as the `.ordlayout`
  * file `file`: streamed to a temporary file beside it, which then takes its place; nothing is left
- * behind on a failure. NOT_FOUND when a file it packs is missing.
+ * behind on a failure (one that cannot be removed is reported through `warn`). NOT_FOUND when a
+ * file it packs is missing.
  */
 export async function writeLayoutPresetArchive(
   file: string,
@@ -186,6 +190,7 @@ export async function writeLayoutPresetArchive(
   styleSource: (pack: LayoutPresetStylePack) => string = (pack) => {
     throw new OrdError('NOT_FOUND', `The style pack ${shownName(pack.id)} is not at hand.`);
   },
+  warn: (message: string, error?: unknown) => void = () => {},
 ): Promise<void> {
   const target = path.resolve(file);
   const temporary = `${target}.ord-tmp-${randomBytes(6).toString('hex')}`;
@@ -225,7 +230,7 @@ export async function writeLayoutPresetArchive(
     await rename(temporary, target);
   } catch (error) {
     await handle.close().catch(() => {});
-    await rm(temporary, { force: true });
-    throw filesystemFailure(error, 'the file was not written') ?? error;
+    await removeFailedWrite(temporary, warn);
+    throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
   }
 }

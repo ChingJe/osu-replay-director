@@ -11,7 +11,7 @@ import { IpcCallError } from './ipc.ts';
 
 /** Why something is not saved: a short line first, the details after. */
 export interface SaveProblem {
-  /** "Not saved — the library folder cannot be written." */
+  /** "Not saved — a file cannot be written." */
   readonly short: string;
   readonly detail: string;
 }
@@ -25,7 +25,7 @@ const listeners = new Set<() => void>();
 /** The reason in a few words, from the failure of a write. */
 function reasonOf(error: unknown): string {
   if (error instanceof IpcCallError) {
-    if (error.code === 'WRITE_FAILED') return 'the library folder cannot be written';
+    if (error.code === 'WRITE_FAILED') return 'a file cannot be written';
     if (error.code === 'NO_SPACE') return 'the drive is full';
     if (error.code === 'LIBRARY_MOVING') return 'the library is being moved';
   }

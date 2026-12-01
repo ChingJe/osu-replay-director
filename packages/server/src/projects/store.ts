@@ -97,7 +97,7 @@ async function readHeader(file: string): Promise<Header | null> {
 
 /** The error a failed write gives: what the page tells the user. */
 function writeError(error: unknown): unknown {
-  return filesystemFailure(error, 'the project was not saved') ?? error;
+  return filesystemFailure(error, 'the project was not saved', 'write') ?? error;
 }
 
 export class ProjectStore {
