@@ -14,7 +14,7 @@
  */
 
 import type { Stats } from 'node:fs';
-import { mkdir, open, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
