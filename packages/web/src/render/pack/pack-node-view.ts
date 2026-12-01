@@ -8,6 +8,7 @@ import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import type { FrameNode, ImageRef } from '@ord/core';
 import type { PackTextMeasurer } from './pack-text.ts';
+import { steppedPerUnit } from './shape-plan.ts';
 
 /** A picture ready to draw, with its nine-slice borders when the pack declared some. */
 export interface DrawablePicture {
@@ -31,6 +32,17 @@ export interface ViewContext {
    * follow the whole chain). Left out: `resolution`.
    */
   readonly pixelsPerUnit?: number;
+  /**
+   * `pixelsPerUnit` before the scale of any group: the density the shapes are drawn at is stepped
+   * from this one (see `steppedPerUnit`). Left out: the node's own `pixelsPerUnit`.
+   */
+  readonly rootPerUnit?: number;
+}
+
+/** The device pixels per pixel a shape at the node's place is drawn at (a step, see `steppedPerUnit`). */
+export function shapePerUnit(context: ViewContext): number {
+  const needed = context.pixelsPerUnit ?? context.resolution;
+  return steppedPerUnit(needed, context.rootPerUnit ?? needed);
 }
 
 const NO_TRANSLATE: readonly [number, number] = [0, 0];

@@ -20,7 +20,7 @@ import type {
   RectFrame,
 } from '@ord/core';
 import { BLUR_QUALITY } from '../background-view.ts';
-import { NodeView } from './pack-node-view.ts';
+import { NodeView, shapePerUnit } from './pack-node-view.ts';
 import type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 import { TextView } from './pack-text-view.ts';
 import type { Made } from './pack-shapes.ts';
@@ -84,10 +84,12 @@ function enlarged(context: ViewContext, group: FrameNode): ViewContext {
   const scale = Math.max(1, Math.abs(group.scaleX), Math.abs(group.scaleY));
   const chain = Math.sqrt(Math.abs(group.scaleX * group.scaleY));
   if (scale === 1 && chain === 1) return context;
+  const perUnit = context.pixelsPerUnit ?? context.resolution;
   return {
     ...context,
     resolution: context.resolution * scale,
-    pixelsPerUnit: (context.pixelsPerUnit ?? context.resolution) * chain,
+    pixelsPerUnit: perUnit * chain,
+    rootPerUnit: context.rootPerUnit ?? perUnit,
   };
 }
 
@@ -191,7 +193,7 @@ class ShapeView extends NodeView {
   update(node: FrameNode, context: ViewContext): void {
     if (node.type !== 'rect' && node.type !== 'ellipse' && node.type !== 'polygon') return;
     this.place(node);
-    const perUnit = context.pixelsPerUnit ?? context.resolution;
+    const perUnit = shapePerUnit(context);
     const density = densityOf(perUnit);
     if (this.last !== null && this.lastDensity === density && sameShape(this.last, node)) return;
     this.last = node;

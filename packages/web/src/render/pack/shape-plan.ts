@@ -93,6 +93,32 @@ export const MAX_TEXTURE_SIDE = 4096;
 /** The pack's own pixels are drawn at density a multiple of this fraction (1 and 2 stay exact). */
 const DENSITY_STEP = 1024;
 
+/**
+ * The density ladder of a shape inside an animated group: the density is the root's times a power
+ * of 2^(1/this), so that a group scale that moves through a range (a pop from 0.86 to 1.2 and
+ * back) shows a few pictures and not a new one every frame.
+ */
+const LADDER_STEPS_PER_OCTAVE = 4;
+
+/** The smallest scale, from the root's density, a shape is drawn at: the ladder stops there. */
+const LADDER_FLOOR = 1 / 64;
+
+/**
+ * The device pixels per pixel of the pack a shape is drawn at, when it needs `needed` (the root's
+ * `root` times the scale of the groups it is in, and its own): `root` times the next step of a
+ * ladder at or above that. A picture drawn a little larger than needed is shown a little smaller
+ * and stays sharp; a picture drawn at the needed density only would be a new picture in every frame
+ * of an animated scale. A shape that is not scaled is drawn at `root` exactly.
+ */
+export function steppedPerUnit(needed: number, root: number): number {
+  const ratio = needed / root;
+  if (!(ratio > 0) || !Number.isFinite(ratio)) return root;
+  const steps = Math.ceil(
+    LADDER_STEPS_PER_OCTAVE * Math.log2(Math.max(ratio, LADDER_FLOOR)) - 1e-6,
+  );
+  return root * 2 ** (steps / LADDER_STEPS_PER_OCTAVE);
+}
+
 /** The density a shape in a node whose pixels are `perUnit` device pixels is drawn at. */
 export function densityOf(perUnit: number): number {
   const stepped = Math.round(perUnit * DENSITY_STEP) / DENSITY_STEP;

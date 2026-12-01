@@ -8,6 +8,7 @@ import type { EllipseFrame, PolygonFrame, RectFrame } from '@ord/core';
 import {
   MAX_TEXTURE_SIDE,
   densityOf,
+  steppedPerUnit,
   fittedRadii,
   planShape,
   planSliced,
@@ -142,6 +143,37 @@ describe('the density', () => {
     expect([densityOf(1), densityOf(2), densityOf(0.5)]).toEqual([1, 2, 0.5]);
     expect(densityOf(4 / 3)).toBeCloseTo(4 / 3, 3);
     expect(densityOf(0)).toBeGreaterThan(0);
+  });
+});
+
+describe('the density of a shape in a scaled group', () => {
+  it('is the root density as it is when nothing is scaled', () => {
+    for (const root of [1, 1.5, 0.37, 2.6666]) expect(steppedPerUnit(root, root)).toBe(root);
+  });
+
+  it('is a step of the ladder at or above what is needed, and exactly 2 and 1/2 where they fall', () => {
+    expect(steppedPerUnit(2, 1)).toBe(2);
+    expect(steppedPerUnit(0.5, 1)).toBe(0.5);
+    for (const ratio of [0.1, 0.3, 0.86, 1.01, 1.2, 1.5, 3.3, 7]) {
+      const stepped = steppedPerUnit(ratio * 1.5, 1.5) / 1.5;
+      expect(stepped).toBeGreaterThanOrEqual(ratio - 1e-9);
+      // No more than a step (2^(1/4)) above what is needed.
+      expect(stepped).toBeLessThan(ratio * 2 ** 0.25 + 1e-9);
+    }
+  });
+
+  it('is a handful of densities over a pop from 0.86 through 1.2 and back', () => {
+    const seen = new Set<number>();
+    const at = (scale: number): void => void seen.add(steppedPerUnit(scale * 2, 2));
+    for (let frame = 0; frame <= 60; frame++) at(0.86 + (1.2 - 0.86) * (frame / 60));
+    for (let frame = 0; frame <= 60; frame++) at(1.2 - 0.2 * (frame / 60));
+    expect(seen.size).toBeLessThanOrEqual(3);
+  });
+
+  it('stays finite for a scale that is nothing or not a number', () => {
+    expect(steppedPerUnit(0, 2)).toBe(2);
+    expect(steppedPerUnit(Number.NaN, 2)).toBe(2);
+    expect(steppedPerUnit(1e-9, 2)).toBeGreaterThan(0);
   });
 });
 

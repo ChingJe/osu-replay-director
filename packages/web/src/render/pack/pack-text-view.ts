@@ -14,7 +14,7 @@ import { CanvasTextMetrics, Container, FillGradient, Text } from 'pixi.js';
 import type { TextStyle } from 'pixi.js';
 import { ALIGN_SHARE, colourNumber, lineShift, radialLayout, stopPositions } from '@ord/core';
 import type { FrameNode, FrameShadow, Gradient, TextFrame } from '@ord/core';
-import { NodeView } from './pack-node-view.ts';
+import { NodeView, shapePerUnit } from './pack-node-view.ts';
 import type { ViewContext } from './pack-node-view.ts';
 import { cssColour, drawPlate } from './pack-shapes.ts';
 import type { Made } from './pack-shapes.ts';
@@ -415,7 +415,7 @@ export class TextView extends NodeView {
       this.plateLayer = new ShapeLayer(this.plate);
       this.display.addChildAt(this.plate, 0);
     }
-    const perUnit = context.pixelsPerUnit ?? context.resolution;
+    const perUnit = shapePerUnit(context);
     const key = `${densityOf(perUnit)}|${JSON.stringify(plate)}`;
     if (key === this.plateKey) return;
     this.plateKey = key;

@@ -8,7 +8,7 @@
 import { NineSliceSprite, Sprite } from 'pixi.js';
 import type { Graphics } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { EllipseFrame, PolygonFrame, RectFrame } from '@ord/core';
+import type { EllipseFrame, GroupFrame, PolygonFrame, RectFrame } from '@ord/core';
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import { shapeTextures } from '../src/render/pack/shape-textures.ts';
@@ -279,6 +279,27 @@ describe('the density', () => {
     const shown = view();
     shown.update([rect()], { ...CONTEXT, resolution: 1, pixelsPerUnit: 1.5 });
     expect(parts(shown).picture!.scale.x).toBeCloseTo(1 / 1.5, 6);
+  });
+
+  it('draws a shape in a group that pops with a few pictures, not one per frame', () => {
+    const shown = view();
+    const group = (scale: number): GroupFrame => ({
+      ...base(),
+      type: 'group',
+      width: 200,
+      height: 40,
+      scaleX: scale,
+      scaleY: scale,
+      clip: false,
+      radius: [0, 0, 0, 0],
+      children: [rect()],
+    });
+    // 0.86 up to 1.2 and back to 1 in 40 frames.
+    for (let frame = 0; frame <= 40; frame++) {
+      const scale = frame <= 20 ? 0.86 + (0.34 * frame) / 20 : 1.2 - (0.2 * (frame - 20)) / 20;
+      shown.update([group(scale)], { ...CONTEXT, resolution: 1 });
+    }
+    expect(recording.made.length).toBeLessThanOrEqual(3);
   });
 
   it('draws the shape again when only the density changes', () => {
