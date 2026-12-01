@@ -16,6 +16,8 @@ const replay = {
   mods: [],
   playerName: 'P',
   client: 'lazer',
+  accuracy: 0.98,
+  counts: { n300: 1, n100: 0, n50: 0, miss: 0 },
 } as unknown as ReplayInfo;
 
 describe('the date of a play', () => {
