@@ -323,6 +323,23 @@ describe('players', () => {
     });
   });
 
+  it('reads a profile without pp or accuracy as having none, not as a zero', async () => {
+    const { client, website } = setupClient(root);
+    const quiet = fixture('user-inactive') as { statistics: Record<string, unknown> };
+    const { pp: _pp, hit_accuracy: _accuracy, ...statistics } = quiet.statistics;
+    website.on('GET /users/6000003/osu', { json: { ...quiet, statistics } });
+    const user = await client.user({ userId: 6000003 });
+    expect(user.pp).toBeNull();
+    expect(user.accuracy).toBeNull();
+    // One the website gave as 0 is a 0.
+    website.on('GET /users/6000004/osu', {
+      json: { ...quiet, id: 6000004, statistics: { ...statistics, pp: 0, hit_accuracy: 0 } },
+    });
+    const zero = await client.user({ userId: 6000004 });
+    expect(zero.pp).toBe(0);
+    expect(zero.accuracy).toBe(0);
+  });
+
   it('keeps no picture address of another host than the image host', async () => {
     const { client, website } = setupClient(root);
     for (const [id, address] of [

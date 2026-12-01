@@ -170,9 +170,10 @@ export interface OsuUser extends OsuUserSummary {
   /** Global and country rank; null for inactive players. */
   globalRank: number | null;
   countryRank: number | null;
-  pp: number;
-  /** 0–1. */
-  accuracy: number;
+  /** The profile's pp; null when the website gave none (not a 0). */
+  pp: number | null;
+  /** 0–1; null when the website gave none (not a 0). */
+  accuracy: number | null;
   playCount: number;
   playTimeSeconds: number;
   /** Level with its progress, e.g. 102.64. */
