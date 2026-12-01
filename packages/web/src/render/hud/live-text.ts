@@ -9,9 +9,33 @@
  * the play's result. A token without a value (the pp without the calculator) writes nothing.
  */
 
-import { formatAccuracy, gradeLetter, statusToken } from '@ord/core';
-import type { TextValues } from '@ord/core';
+import { formatAccuracy, gradeLetter, hasFailedBy, sliderBreaksAt, statusToken } from '@ord/core';
+import type { StatusFacts, TextValues, WidgetFrame, WidgetSources } from '@ord/core';
 import type { HudState } from '../types.ts';
+
+/**
+ * The facts of the status at the frame, judged as the thumbnail judges a finished play: the
+ * misses and the slider breaks so far, and whether the play has failed (`FC` only while the
+ * play still is one). Without the sources the slider breaks are not known, so a play with no
+ * miss is not called a full combo.
+ */
+function liveStatusFacts(
+  state: Readonly<HudState>,
+  sources: Readonly<WidgetSources> | null,
+  frame: Readonly<WidgetFrame> | null,
+): StatusFacts {
+  const misses = state.judgements.countMiss;
+  if (sources === null || frame === null) {
+    return { rank: null, topPlay: null, misses: misses > 0 ? misses : null, sliderBreaks: null };
+  }
+  return {
+    rank: null,
+    topPlay: null,
+    misses,
+    sliderBreaks: sliderBreaksAt(sources, frame.time),
+    failed: hasFailedBy(sources, frame.time),
+  };
+}
 
 /** The values of the text tokens at the frame of `state`. */
 export function liveTextValues(state: Readonly<HudState>): TextValues {
@@ -21,13 +45,7 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
   values.acc = formatAccuracy(state.accuracy, state.client);
   values.combo = String(state.maxCombo ?? state.combo);
   values.misses = String(state.judgements.countMiss);
-  // As the thumbnail's: FC, or the misses so far.
-  values.status = statusToken({
-    rank: null,
-    topPlay: null,
-    misses: state.judgements.countMiss,
-    sliderBreaks: null,
-  });
+  values.status = statusToken(liveStatusFacts(state, sources, frame));
   const maxCombo = sources?.difficulty?.maxCombo;
   if (maxCombo !== undefined) values.maxcombo = String(maxCombo);
   if (frame !== null) {

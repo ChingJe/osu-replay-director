@@ -849,7 +849,7 @@ describe('the information widgets of a session', () => {
     playerName: 'Auto',
     avatars: [],
     markedFailTime: null,
-    sliderBreaks: 0,
+    sliderBreakTimes: [],
   });
 
   it('show nothing until the sources are loaded, then the values at the frame’s time', () => {

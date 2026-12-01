@@ -475,7 +475,12 @@ export {
   statusToken,
   thumbnailData,
 } from './thumbnail/thumbnail-data.ts';
-export type { StatusKind, ThumbnailData, ThumbnailFacts } from './thumbnail/thumbnail-data.ts';
+export type {
+  StatusFacts,
+  StatusKind,
+  ThumbnailData,
+  ThumbnailFacts,
+} from './thumbnail/thumbnail-data.ts';
 export {
   DEFAULT_YOUTUBE_TEMPLATES,
   checkYoutubeTemplates,
