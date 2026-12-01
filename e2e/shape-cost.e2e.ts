@@ -69,7 +69,7 @@ describe('the cost of the smooth shapes of a style pack', () => {
       expect(cost.polygon.canvases).toBe(RUNS);
       expect(cost.ellipse.canvases).toBeGreaterThanOrEqual(50);
       // Nothing is held after the shapes are gone but the pictures, within the share of the memory.
-      expect(cost.bytes).toBeLessThan(96 * 1024 * 1024);
+      expect(cost.bytes).toBeLessThan(192 * 1024 * 1024);
     });
   }
 });

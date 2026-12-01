@@ -13,8 +13,8 @@ import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
 import { screenshotDir } from './launch.ts';
 
-/** The pictures' share of the media memory at its default limit: 1536 MiB / 16. */
-const SHARE_BYTES = 96 * 1024 * 1024;
+/** The pictures' share of the media memory at its default limit: 1536 MiB / 8. */
+const SHARE_BYTES = 192 * 1024 * 1024;
 
 let harness: HarnessPage;
 

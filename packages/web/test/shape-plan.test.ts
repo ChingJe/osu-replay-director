@@ -199,8 +199,9 @@ describe('the picture of a shape at its own size', () => {
       box(),
       box({ width: 41 }),
       box({ radius: [6, 6, 6, 5] }),
-      box({ fill: BLUE }),
+      box({ fill: BLUE, stroke: { width: 2, colour: RED } }),
       box({ stroke: { width: 2, colour: RED } }),
+      box({ stroke: { width: 2, colour: BLUE } }),
       box({ stroke: { width: 2, colour: RED, align: 'outside' } }),
       box({ shadow: { x: 0, y: 2, blur: 4, colour: BLUE } }),
       rasterPolygon(polygon())!,
@@ -257,7 +258,13 @@ describe('the nine-slice of a plain rounded box', () => {
     expect(keys.size).toBe(1);
     // Not for another density or look.
     expect(planSliced(bar(), 2)!.key).not.toBe(planSliced(bar(), 1)!.key);
-    expect(planSliced(bar({ fill: BLUE }), 1)!.key).not.toBe(planSliced(bar(), 1)!.key);
+    // A plain fill is white in the picture: every colour is the one picture, tinted.
+    expect(planSliced(bar({ fill: BLUE }), 1)!.key).toBe(planSliced(bar(), 1)!.key);
+    expect(planSliced(bar({ fill: BLUE }), 1)!.tint).toEqual(BLUE);
+    expect(planSliced(bar({ stroke: { width: 2, colour: RED } }), 1)!.tint).toBeNull();
+    expect(planSliced(bar({ shadow: { x: 0, y: 2, blur: 4, colour: BLUE } }), 1)!.key).not.toBe(
+      planSliced(bar(), 1)!.key,
+    );
     // An axis that is not cut keeps its size in the key.
     expect(planSliced(bar({ height: 20 }), 1)!.key).not.toBe(
       planSliced(bar({ height: 21 }), 1)!.key,

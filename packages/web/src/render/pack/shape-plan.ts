@@ -11,6 +11,7 @@
  */
 
 import type {
+  Colour,
   EllipseFrame,
   FrameShadow,
   FrameStroke,
@@ -59,6 +60,11 @@ export interface TexturePlan {
   readonly key: string;
   /** What is drawn into the picture (a sliced plan draws the box at its smallest size). */
   readonly shape: RasterShape;
+  /**
+   * The colour the picture is shown in, when it is drawn white: a shape that is a plain fill is one
+   * picture for every colour, tinted by its sprite. Null for a picture that has its colours in it.
+   */
+  readonly tint: Colour | null;
   /** Texels per pixel of the pack, a multiple of 1/1024. */
   readonly density: number;
   readonly width: number;
@@ -285,11 +291,27 @@ export function planShape(shape: RasterShape, density: number): TexturePlan {
   return planAt(shape, density, null);
 }
 
+const WHITE: Colour = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 };
+
+/**
+ * `shape` drawn white, with the colour it is to be tinted, when it is nothing but a solid fill (a
+ * stroke or a shadow has colours of its own, a gradient too).
+ */
+function whitened(shape: RasterShape): { shape: RasterShape; tint: Colour | null } {
+  const { fill } = shape;
+  if (fill === null || fill.kind !== 'colour') return { shape, tint: null };
+  if (shape.stroke !== null || (shape.kind === 'box' && shape.shadow !== null)) {
+    return { shape, tint: null };
+  }
+  return { shape: { ...shape, fill: WHITE }, tint: fill };
+}
+
 function planAt(
-  shape: RasterShape,
+  given: RasterShape,
   wantedDensity: number,
   slice: { left: number; top: number; right: number; bottom: number } | null,
 ): TexturePlan {
+  const { shape, tint } = whitened(given);
   const ink = inkBounds(shape);
   let density = wantedDensity;
   const sides = (): { width: number; height: number } => ({
@@ -310,6 +332,7 @@ function planAt(
   return {
     key: keyOf(shape, density, slice !== null),
     shape,
+    tint,
     density,
     width,
     height,

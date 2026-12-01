@@ -173,20 +173,37 @@ describe('a picture that is made once', () => {
   it('is drawn again when what it shows changes', () => {
     const shown = view();
     shown.update([rect()], CONTEXT);
-    shown.update([rect({ fill: { ...RED, g: 255 } })], CONTEXT);
+    shown.update([rect({ stroke: { width: 2, colour: RED } })], CONTEXT);
     shown.update([rect({ radius: [8, 8, 8, 9] })], CONTEXT);
     expect(recording.made).toHaveLength(3);
   });
 
+  it('is one picture for every colour of a plain fill, shown in its colour by the sprite', () => {
+    const shown = view();
+    const green = { kind: 'colour', r: 0, g: 255, b: 0, a: 0.5 } as const;
+    shown.update([rect(), rect({ fill: green, x: 300 })], CONTEXT);
+    expect(recording.made).toHaveLength(1);
+    const [red, other] = shown.display.children.map(
+      (child) => child.children[1] as NineSliceSprite,
+    );
+    expect([red!.tint, red!.alpha]).toEqual([0xff0000, 1]);
+    expect([other!.tint, other!.alpha]).toEqual([0x00ff00, 0.5]);
+    expect(red!.texture).toBe(other!.texture);
+    // The picture is drawn white; a stroke has colours of its own and is drawn in them.
+    expect(recording.made[0]!.painted[0]!.style).toBe('rgba(255, 255, 255, 1)');
+    shown.update([rect({ stroke: { width: 2, colour: RED } })], CONTEXT);
+    expect(red!.tint).toBe(0xffffff);
+  });
+
   it('is the same again when the look comes back, and for a view made later (a seek)', () => {
     const shown = view();
-    shown.update([rect({ fill: RED })], CONTEXT);
+    shown.update([rect({ radius: [5, 5, 5, 5] })], CONTEXT);
     const first = (parts(shown).picture as NineSliceSprite).texture;
-    shown.update([rect({ fill: { ...RED, b: 255 } })], CONTEXT);
-    shown.update([rect({ fill: RED })], CONTEXT);
+    shown.update([rect({ radius: [6, 6, 6, 6] })], CONTEXT);
+    shown.update([rect({ radius: [5, 5, 5, 5] })], CONTEXT);
     expect((parts(shown).picture as NineSliceSprite).texture).toBe(first);
     const later = view();
-    later.update([rect({ fill: RED })], CONTEXT);
+    later.update([rect({ radius: [5, 5, 5, 5] })], CONTEXT);
     expect((parts(later).picture as NineSliceSprite).texture).toBe(first);
     expect(recording.made).toHaveLength(2);
   });

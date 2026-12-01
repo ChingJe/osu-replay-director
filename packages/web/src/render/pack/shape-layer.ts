@@ -7,6 +7,7 @@
  */
 
 import { Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
+import { colourNumber } from '@ord/core';
 import type { Container } from 'pixi.js';
 import { densityOf, planShape, planSliced, slicedSize } from './shape-plan.ts';
 import type { RasterShape } from './shape-plan.ts';
@@ -72,6 +73,9 @@ export class ShapeLayer {
     if (raster.texture !== texture) raster.texture = texture;
     // One texel is one output pixel: the picture is laid at 1 / density, its corner a whole
     // texel before the shape's own.
+    // A white picture is shown in its colour, and as clear as the colour says.
+    raster.tint = plan.tint === null ? 0xffffff : colourNumber(plan.tint);
+    raster.alpha = plan.tint === null ? 1 : plan.tint.a;
     raster.scale.set(1 / plan.density);
     raster.position.set(-plan.originX / plan.density, -plan.originY / plan.density);
     if (raster instanceof NineSliceSprite && plan.slice !== null) {
