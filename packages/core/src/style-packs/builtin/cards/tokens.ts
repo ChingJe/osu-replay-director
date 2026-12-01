@@ -210,9 +210,10 @@ export interface CardTokens {
   /**
    * How far the letters of the display and of the body font rise above their baseline, as a
    * share of the text's size: where the baseline of a text that is placed by it (a row of texts
-   * that shrink by different amounts) stands. Measured as the renderer does, with the font files
-   * the application bundles loaded in Chromium, at the sizes the cards write (22 to 64 px); the
-   * renderer rounds the rise to whole pixels, so the estimate is within about 1.5 px of it.
+   * that shrink by different amounts) stands. Worked out from the font files the application
+   * bundles, loaded in Chromium, at the sizes the cards write (22 to 64 px), and corrected until
+   * a text placed by its baseline is drawn where the same text set from its top was, to the
+   * pixel; the renderer rounds the rise to whole pixels, so another size is good to about 1 px.
    */
   readonly ascents: { readonly display: number; readonly body: number };
 }
@@ -260,7 +261,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   captions: false,
   weights: { display: null, numbers: null },
   figures: { digit: 0.6, comma: 0.27 },
-  ascents: { display: 1.02, body: 1 },
+  ascents: { display: 1, body: 1 },
 };
 
 /** Block: square black blocks, a heavy frame round the picture and the grade. */
@@ -298,7 +299,7 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: 800, numbers: 800 },
   figures: { digit: 0.59, comma: 0.29 },
-  ascents: { display: 0.91, body: 0.94 },
+  ascents: { display: 0.89, body: 0.94 },
 };
 
 /** Hairline: no plates, thin lines and a serif italic for names. */
@@ -374,7 +375,7 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   captions: true,
   weights: { display: null, numbers: null },
   figures: { digit: 0.6, comma: 0.27 },
-  ascents: { display: 1.02, body: 1 },
+  ascents: { display: 1, body: 1 },
 };
 
 /** The looks of the cards, in the order their packs are listed. */
