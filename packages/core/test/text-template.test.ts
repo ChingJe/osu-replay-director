@@ -148,3 +148,47 @@ describe('hasTokens', () => {
     }
   });
 });
+
+describe('optional sections', () => {
+  const fill = (template: string, given: TextValues = values, purpose = 'youtube' as const) =>
+    formatTemplate(template, given, { purpose });
+
+  it('are written when every token in them has a value, and left out when one has none', () => {
+    expect(fill('{acc}%{? {pp}pp?}').text).toBe('98.71% 412pp');
+    expect(fill('{acc}%{? {pp}pp?}', { ...values, pp: '' }).text).toBe('98.71%');
+    expect(fill('{acc}%{? {pp}pp?}', { acc: '98.71' }).text).toBe('98.71%');
+    // One empty token is enough: the section is not half written.
+    expect(fill('{?{pp}pp / {combo}x?}', { pp: '412' }).text).toBe('');
+  });
+
+  it('may hold other sections, and write a section of plain text', () => {
+    expect(fill('{?{player}{? ({stars}★)?}?}', { player: 'A' }).text).toBe('A');
+    expect(fill('{?{player}{? ({stars}★)?}?}', { player: 'A', stars: '5' }).text).toBe('A (5★)');
+    expect(fill('{?{player}{? ({stars}★)?}?}', { stars: '5' }).text).toBe('');
+    expect(fill('a{?b?}c').text).toBe('abc');
+  });
+
+  it('read a section that is not closed, or closed before it is opened, as plain text', () => {
+    expect(fill('{? {pp}pp').text).toBe('{? 412pp');
+    expect(fill('x ?} {pp}').text).toBe('x ?} 412');
+    expect(fill('?}{? {pp}pp').text).toBe('?}{? 412pp');
+  });
+
+  it('still report the unknown tokens inside a section that is left out', () => {
+    const filled = fill('{?{pp} {nope}?}', { pp: '' });
+    expect(filled.text).toBe('');
+    expect(filled.unknownTokens).toEqual(['{nope}']);
+  });
+
+  it('count as a token for hasTokens, and keep braces escaped', () => {
+    expect(hasTokens('{?text?}', 'youtube')).toBe(true);
+    expect(hasTokens('{? open', 'youtube')).toBe(false);
+    expect(fill('{{?{pp}?}}').text).toBe('{?412?}');
+  });
+
+  it('are not part of a file name, which keeps its braces as written', () => {
+    expect(formatTemplate('{? {pp}pp?}', values, { purpose: 'fileName' })).toMatchObject({
+      text: '{? 412pp?}',
+    });
+  });
+});
