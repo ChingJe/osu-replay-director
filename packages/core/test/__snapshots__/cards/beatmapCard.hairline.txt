@@ -11,9 +11,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0 opacity 0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -113,9 +113,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0 opacity 1
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -215,9 +215,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -317,9 +317,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -419,9 +419,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -523,9 +523,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -625,9 +625,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -710,9 +710,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -795,9 +795,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,366 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -882,9 +882,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,366 0x0
     group#rating-row 1142,0 420x0
       group#rating 420,0 0x0
@@ -962,9 +962,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "A Title So Long That It Ha…" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The…" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Somebody's Extra Insane Di…" body 28 w700 left/top #ff4f1f
-      text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 426,0 0x0 "ALongMapperName" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Somebody's Extra Insane Di…" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 290,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 426,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -1064,9 +1064,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "A Title So Long That It…" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of…" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Somebody's Extra Insane Di…" body 28 w700 left/top #ff4f1f
-      text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 426,0 0x0 "ALongMapperName" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Somebody's Extra Insane Di…" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 290,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 426,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 168,0 252x72
@@ -1166,9 +1166,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -1267,9 +1267,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -1368,9 +1368,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -1470,9 +1470,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,390 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
@@ -1529,9 +1529,9 @@ group#card 0,0 1920x1080
     text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
-      text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
-      text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
+      text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #ff4f1f
+      text#mapped-by 234,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
+      text#creator 370,28 0x0 "Kaelin" body 28 w700 left/baseline #f2efe8
   group#stars 0,259 0x0
     group#rating-row 1142,0 420x0
       group#rating 204,0 216x72
