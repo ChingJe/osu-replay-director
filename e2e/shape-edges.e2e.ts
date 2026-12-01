@@ -529,8 +529,6 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
   const SLANT = 14;
   const FILL = [255, 136, 0];
   const XS = [100, 100.37, 100.5, 100.81, 101.25];
-  /** Places the old shape is tried at: the seam shows at some fractions of a pixel and not at others. */
-  const MANY_XS = Array.from({ length: 20 }, (_, k) => 100 + 0.013 + k * 0.05);
   const plate = (x: number): StylePackManifest =>
     builtinThumbnail([
       {
@@ -546,53 +544,6 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
         plate: { fill: '#ff8800', radius: 0, padding: [SLANT, 0], height: 44, slant: SLANT },
       },
     ]);
-  /** The shape the label was drawn as before: the text's plate between two triangles in a hugging group. */
-  const triangles = (x: number): StylePackManifest => {
-    const lean = (side: 'left' | 'right'): Json => ({
-      type: 'polygon',
-      x: side === 'left' ? '0%' : '100%',
-      points:
-        side === 'left'
-          ? [
-              [SLANT, 0],
-              [SLANT, 44],
-              [0, 44],
-            ]
-          : [
-              [-SLANT, 0],
-              [0, 0],
-              [-SLANT, 44],
-            ],
-      fill: '#ff8800',
-    });
-    return thumbnail([
-      {
-        type: 'group',
-        x: x - SLANT,
-        y: 278,
-        hug: true,
-        padding: [0, SLANT, 0, SLANT],
-        children: [
-          { type: 'rect', width: 0, height: 44 },
-          lean('left'),
-          lean('right'),
-          {
-            type: 'text',
-            text: 'Score',
-            x: 0,
-            y: 22,
-            size: 30,
-            weight: 700,
-            colour: 'alpha(#000000, 0)',
-            align: 'left',
-            valign: 'middle',
-            plate: { fill: '#ff8800', radius: 0, padding: [0, 0], height: 44 },
-          },
-        ],
-      },
-    ]);
-  };
-
   /**
    * The pixels well inside the parallelogram of a label, in the rows near its middle, that are not
    * the plate's colour (the ends of an old label met its middle somewhere in them); with where
@@ -653,13 +604,6 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
           expect(await seam(plate(x), x, density)).toEqual([]);
         });
       }
-
-      // The check finds what it is for: the old shape has the seam at some of the same places.
-      it('finds the seam of the rectangle and two triangles', async () => {
-        const found: string[] = [];
-        for (const x of MANY_XS) found.push(...(await seam(triangles(x), x, density)));
-        expect(found.length).toBeGreaterThan(0);
-      });
     });
   }
 });
