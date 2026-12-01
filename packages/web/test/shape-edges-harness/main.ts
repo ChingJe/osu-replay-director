@@ -4,7 +4,7 @@
 // pictures), as Pixi's `Graphics` drew them before (hard edges, for a look at what must stay the
 // same), and through `StillPack`. It is built with Vite and opened in Electron; the test calls
 // `window.__shapeEdges` and gets pixels back as base64.
-import { Application, Container, Graphics, RenderTexture } from 'pixi.js';
+import { Application, Container, DOMAdapter, Graphics, RenderTexture } from 'pixi.js';
 import type { Renderer } from 'pixi.js';
 import { CLASSIC_THEME, REFERENCE_FRAME } from '@ord/core';
 import type { FrameNode, StylePackManifest } from '@ord/core';
@@ -53,6 +53,8 @@ export interface Cost {
   /** The ms of the view's update alone, and of the update with the frame it is in drawn, sorted. */
   readonly update: number[];
   readonly frame: number[];
+  /** How many canvases were made over the run: one for each time a shape was drawn anew. */
+  readonly canvases: number;
 }
 
 declare global {
@@ -73,6 +75,19 @@ declare global {
 }
 
 useSoftwareTextCanvases();
+
+/** How many canvases pixi has asked for (a shape drawn as a picture takes one). */
+let canvasesMade = 0;
+{
+  const adapter = DOMAdapter.get();
+  DOMAdapter.set({
+    ...adapter,
+    createCanvas: (width, height) => {
+      canvasesMade++;
+      return adapter.createCanvas(width, height);
+    },
+  });
+}
 
 let app: Application | null = null;
 
@@ -291,6 +306,7 @@ window.__shapeEdges = {
       holder.addChild(view.display);
       const updates: number[] = [];
       const frames: number[] = [];
+      const canvasesBefore = canvasesMade;
       for (let run = 0; run < runs; run++) {
         const start = performance.now();
         view.update([make(run)], context(density));
@@ -309,6 +325,7 @@ window.__shapeEdges = {
         runs,
         update: updates.sort((a, b) => a - b),
         frame: frames.sort((a, b) => a - b),
+        canvases: canvasesMade - canvasesBefore,
       };
     };
     const bar = (run: number): FrameNode => ({
