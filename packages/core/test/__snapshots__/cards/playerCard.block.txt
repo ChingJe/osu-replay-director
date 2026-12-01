@@ -1436,7 +1436,7 @@ group#card 0,0 1920x1080
             rect#mods-plate 0,0 72x56 fill #c79cff
             rect#mods-strut 16,0 0x56 fill none
             text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
-      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #8d8d93
+      text#client 1584,136 0x0 "Auto" body 30 w700 right/top #8d8d93
     group#panel-offline-clip 300,616 1320x78 clip
       group#panel-offline 0,0 1320x78
         rect#panel-offline-plate 0,0 1320x78 fill #0b0b0c
