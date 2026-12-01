@@ -51,14 +51,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
-  ...allow('builtin:beatmapCard', ['arc'], {
-    rule: 'outside-backing',
-    a: 'bar-ar-figure',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      'Checker limit: the figure is set on the fill of the bar, whose length is the value, not on a plate that the text has to fit in.',
-  }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'artist',
@@ -184,23 +176,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
   }),
-  ...allow('builtin:playerCard', ['hairline'], {
-    rule: 'same-row',
-    a: 'now-playing',
-    b: 'np-title',
-    measurers: ['real-font'],
-    tiers: ['ordinary'],
-    reason:
-      'The caption "now playing", set in capitals with wide letter spacing, is wider in the real font than the room left for it before the title starts.',
-  }),
-  ...allow('builtin:playerCard', ['hairline'], {
-    rule: 'same-row',
-    a: 'now-playing',
-    b: 'np-version',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'With no title the difficulty name starts where the title would, under the caption.',
-  }),
   ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'name',
@@ -221,14 +196,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     measurers: ['real-font'],
     tiers: ['ordinary'],
     reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:results', ['hairline'], {
-    rule: 'outside-backing',
-    a: 'result-mods-text',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      "The mods are set beside the grade picture and the cover rectangle that is drawn under the grade is narrower than they are; the checker takes it for the mods' backing.",
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',

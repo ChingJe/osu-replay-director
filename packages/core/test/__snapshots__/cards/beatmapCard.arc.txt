@@ -34,7 +34,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 0x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff opacity 0
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #f0f0f0 opacity 0
-            text#bar-ar-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0 opacity 0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -42,7 +42,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 0x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff opacity 0
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #f0f0f0 opacity 0
-            text#bar-od-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0 opacity 0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -136,7 +136,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 172.46x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff opacity 0.35
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b opacity 0.35
-            text#bar-ar-figure 512,21 0x0 "3.61" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "3.61" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0 opacity 0.42
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -144,7 +144,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 0x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff opacity 0
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #f0f0f0 opacity 0
-            text#bar-od-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0 opacity 0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -238,7 +238,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -246,7 +246,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -340,7 +340,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -348,7 +348,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -442,7 +442,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -450,7 +450,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -546,7 +546,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -554,7 +554,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -642,7 +642,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -650,7 +650,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -727,7 +727,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -735,7 +735,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -818,7 +818,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -826,7 +826,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -903,7 +903,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -911,7 +911,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -986,7 +986,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -994,7 +994,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1088,7 +1088,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1096,7 +1096,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1190,7 +1190,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 473.4x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "9.9" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 459.4,21 0x0 "9.9" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1198,7 +1198,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 473.4x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.9" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 459.4,21 0x0 "9.9" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1213,7 +1213,7 @@ group#card 0,0 1920x1080
             rect#bar-hp-empty 0,0 526x42 fill #6f9bff@0.22
             rect#bar-hp-fill 0,0 441.84x42 fill #6f9bff
             rect#bar-hp-base 313.6,0 4x42 fill #ffffff
-            text#bar-hp-figure 512,21 0x0 "8.4" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-hp-figure 427.84,21 0x0 "8.4" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
         text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #9aa0a6
@@ -1392,7 +1392,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1400,7 +1400,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1494,7 +1494,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1502,7 +1502,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1553,7 +1553,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 480.11,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1561,7 +1561,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 453.57,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
