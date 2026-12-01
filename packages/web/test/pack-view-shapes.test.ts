@@ -317,8 +317,9 @@ describe('the gradient of a polygon', () => {
   it('is laid over the box of the points, with the line of the node’s own box (as Pixi’s local fill did)', () => {
     // To the right: from the left to the right edge of the points, across their middle.
     // (The angle's direction is a sine and a cosine: the last digit is not exact.)
-    const close = (got: number[], wanted: number[]): void =>
-      wanted.forEach((value, at) => expect(got[at]).toBeCloseTo(value, 9));
+    const close = (got: number[], wanted: number[]): void => {
+      for (const [at, value] of wanted.entries()) expect(got[at]).toBeCloseTo(value, 9);
+    };
     close(shown(90), [20, 30, 60, 30]);
     // Downwards: from the top to the bottom edge of the points.
     close(shown(180), [40, 10, 40, 50]);
