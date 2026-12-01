@@ -4,7 +4,8 @@
  * earlier file was set aside already.
  */
 
-import { rename, stat } from 'node:fs/promises';
+import { readdir, rename, rm, stat } from 'node:fs/promises';
+import path from 'node:path';
 
 /** Renames `file` to the first free `.damaged` name; resolves to that name. */
 export async function setAside(file: string): Promise<string> {
@@ -19,4 +20,57 @@ export async function setAside(file: string): Promise<string> {
       return target;
     }
   }
+}
+
+/** How a set-aside copy of `file` is named: `.damaged` or `.damaged-<n>`; null for any other name. */
+function asideNumber(name: string, base: string): number | null {
+  const prefix = `${base}.damaged`;
+  if (name === prefix) return 1;
+  if (!name.startsWith(`${prefix}-`)) return null;
+  const suffix = name.slice(prefix.length + 1);
+  return /^[1-9]\d*$/.test(suffix) && Number(suffix) >= 2 ? Number(suffix) : null;
+}
+
+/**
+ * Keeps the `keep` most recently set aside copies of `file` and removes the older ones (a file
+ * set aside again and again would otherwise pile up for ever). The newest is the one with the
+ * latest modification time, the higher number on a tie.
+ *
+ * `onError` is called with a copy that could not be removed, after which the others are still
+ * tried; without it the first failure is thrown. Resolves to the number of copies removed.
+ */
+export async function pruneAside(
+  file: string,
+  keep: number,
+  onError?: (copy: string, error: unknown) => void,
+): Promise<number> {
+  const folder = path.dirname(file);
+  const base = path.basename(file);
+  let names: string[];
+  try {
+    names = await readdir(folder);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 0;
+    throw error;
+  }
+  const copies: { name: string; n: number; mtimeMs: number }[] = [];
+  for (const name of names) {
+    const n = asideNumber(name, base);
+    if (n === null) continue;
+    const info = await stat(path.join(folder, name)).catch(() => null);
+    if (info?.isFile() === true) copies.push({ name, n, mtimeMs: info.mtimeMs });
+  }
+  copies.sort((a, b) => b.mtimeMs - a.mtimeMs || b.n - a.n);
+  let removed = 0;
+  for (const copy of copies.slice(Math.max(0, keep))) {
+    const target = path.join(folder, copy.name);
+    try {
+      await rm(target, { force: true });
+      removed++;
+    } catch (error) {
+      if (onError === undefined) throw error;
+      onError(target, error);
+    }
+  }
+  return removed;
 }

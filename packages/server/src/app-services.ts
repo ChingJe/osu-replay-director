@@ -48,6 +48,7 @@ import { assetUsage } from './assets/asset-usage.ts';
 import { LayoutPresetService } from './layout-presets/service.ts';
 import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';
+import { tidySettingsFolder } from './settings/folder-tidy.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
 import { createUpdateService, updateCheckEnabled } from './settings/update-check.ts';
 import type { UpdateService } from './settings/update-check.ts';
@@ -66,6 +67,11 @@ export interface AppServicesOptions {
   cacheDir: string;
   /** The application's settings folder (Electron's `userData`): local sources, ffmpeg, credentials, the queue. */
   settingsDir: string;
+  /**
+   * Names of the files the shell itself writes in `settingsDir`, so that the leftovers of those
+   * writes are tidied too.
+   */
+  shellSettingsFiles?: readonly string[];
   /** The .NET helper's executable; null when there is no build for this platform. */
   helperExecutable: string | null;
   /** The built-in skins' folder. */
@@ -516,6 +522,16 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       if (libraryPerformance) performance.update();
       // The old folder of a library move the application ended in is removed in the background.
       void libraryLocation.removeLeftover();
+      void tidySettingsFolder({
+        folder: settingsDir,
+        files: [
+          ...Object.values(SETTINGS_FILES),
+          APP_SETTINGS_FILE,
+          ...(options.shellSettingsFiles ?? []),
+        ],
+        now: Date.now(),
+        warn: (message, error) => log.warn(message, error),
+      });
       void stylePacks
         .removeStaleTemporaries()
         .catch((error: unknown) => log.warn('The style packs folder could not be tidied.', error));
