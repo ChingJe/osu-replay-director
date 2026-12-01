@@ -40,6 +40,16 @@ afterAll(async () => {
   await harness?.close();
 });
 
+/**
+ * A page that has drawn nothing yet. The frames of a 4K run are large and the browser gives a
+ * page only so much memory for canvases and textures before it draws nothing, so each group of
+ * checks reloads the page for itself.
+ */
+async function freshPage(): Promise<void> {
+  await harness.page.reload();
+  await harness.page.waitForFunction('window.__shapeEdges !== undefined');
+}
+
 type Json = Record<string, unknown>;
 
 let made = 0;
@@ -434,6 +444,7 @@ for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])
   (a, b) => a - b,
 )) {
   describe(`the edges of the shapes of a style pack, ${density} pixel(s) to a pixel of the pack`, () => {
+    beforeAll(freshPage, 120_000);
     for (const found of CASES.filter((entry) => densitiesOf(entry).includes(density))) {
       describe(found.name, () => {
         let pictures: EdgePictures;
@@ -631,17 +642,21 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
   }
 
   for (const density of [1, 1.5, 2]) {
-    for (const x of XS) {
-      it(`at x ${x}, ${density} pixel(s) to a pixel of the pack`, async () => {
-        expect(await seam(plate(x), x, density)).toEqual([]);
-      });
-    }
+    describe(`${density} pixel(s) to a pixel of the pack`, () => {
+      beforeAll(freshPage, 120_000);
 
-    // The check finds what it is for: the old shape has the seam at some of the same places.
-    it(`finds the seam of the rectangle and two triangles at ${density} pixel(s) to a pixel`, async () => {
-      const found: string[] = [];
-      for (const x of XS) found.push(...(await seam(triangles(x), x, density)));
-      expect(found.length).toBeGreaterThan(0);
+      for (const x of XS) {
+        it(`at x ${x}`, async () => {
+          expect(await seam(plate(x), x, density)).toEqual([]);
+        });
+      }
+
+      // The check finds what it is for: the old shape has the seam at some of the same places.
+      it('finds the seam of the rectangle and two triangles', async () => {
+        const found: string[] = [];
+        for (const x of XS) found.push(...(await seam(triangles(x), x, density)));
+        expect(found.length).toBeGreaterThan(0);
+      });
     });
   }
 });
