@@ -229,6 +229,43 @@ describe('the picture of a shape at its own size', () => {
     expect(sharp.width).toBeGreaterThan(40 + 2 + 3 + 3);
   });
 
+  it('is as large as a polygon’s own points, wherever its node’s box lies', () => {
+    // A chart line far from its node's corner: no picture for the empty space between.
+    const far = planShape(
+      rasterPolygon(polygon({ points: [500, 300, 600, 300, 600, 340], width: 700, height: 400 }))!,
+      1,
+    );
+    expect([far.width, far.height]).toEqual([102, 42]);
+    // The shape's own corner is left and above the picture: a negative place in it.
+    expect([far.originX, far.originY]).toEqual([-499, -299]);
+    // With a line: the half width of the stroke is added round the points, and nothing else.
+    const stroked = planShape(
+      rasterPolygon(
+        polygon({
+          points: [500, 300, 600, 300, 600, 340],
+          closed: false,
+          fill: null,
+          stroke: { width: 4, colour: RED },
+        }),
+      )!,
+      1,
+    );
+    expect(stroked.width).toBeLessThan(110);
+    expect(stroked.height).toBeLessThan(50);
+    // A polygon with a line of its own: the points of its fill take no stroke room.
+    const own = planShape(
+      rasterPolygon(
+        polygon({
+          points: [10, 10, 60, 10, 60, 40],
+          linePoints: [10, 10, 60, 10],
+          stroke: { width: 4, colour: RED },
+        }),
+      )!,
+      1,
+    );
+    expect(own.height).toBe(30 + 2 + 2);
+  });
+
   it('is drawn at a lower density when it would not fit in a texture', () => {
     const wide = planShape(box({ width: 9000 }), 1);
     expect(wide.width).toBeLessThanOrEqual(MAX_TEXTURE_SIDE);

@@ -137,6 +137,28 @@ describe('which shapes become pictures', () => {
     expect(recording.made).toHaveLength(1);
   });
 
+  it('puts the picture of a polygon where its points are, not at the corner of its box', () => {
+    const shown = view();
+    shown.update(
+      [
+        {
+          ...base(),
+          type: 'polygon',
+          width: 700,
+          height: 400,
+          points: [500, 300, 600, 300, 600, 340],
+          closed: true,
+          fill: RED,
+          stroke: null,
+        } as PolygonFrame,
+      ],
+      CONTEXT,
+    );
+    const picture = parts(shown).picture as Sprite;
+    expect([picture.x, picture.y]).toEqual([499, 299]);
+    expect(shapeTextures.bytes).toBe(102 * 42 * 8);
+  });
+
   it('shows nothing for a shape that has no size', () => {
     const shown = view();
     shown.update([rect({ width: 0 })], CONTEXT);

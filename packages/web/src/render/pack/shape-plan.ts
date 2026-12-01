@@ -246,8 +246,38 @@ function lineReach(shape: PolygonShape): number {
   return reach;
 }
 
-/** The box the shape's ink may cover, in the shape's own pixels (its own box and what leaves it). */
+/** The box of a polygon's points, grown by `by` (the reach of a stroke that follows them). */
+function pointsBox(
+  points: readonly number[],
+  by: number,
+  into: { x0: number; y0: number; x1: number; y1: number },
+): void {
+  for (let at = 0; at + 1 < points.length; at += 2) {
+    into.x0 = Math.min(into.x0, points[at]! - by);
+    into.y0 = Math.min(into.y0, points[at + 1]! - by);
+    into.x1 = Math.max(into.x1, points[at]! + by);
+    into.y1 = Math.max(into.y1, points[at + 1]! + by);
+  }
+}
+
+/** What a polygon covers: the fill's points, and the line's with the reach of the stroke. */
+function polygonInk(shape: PolygonShape): { x0: number; y0: number; x1: number; y1: number } {
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  // The stroke follows the points themselves unless the polygon has a line of its own.
+  const reach = shape.stroke === null ? 0 : lineReach(shape);
+  pointsBox(shape.points, shape.linePoints === undefined ? reach : 0, box);
+  if (shape.linePoints !== undefined) pointsBox(shape.linePoints, reach, box);
+  return Number.isFinite(box.x0 + box.y0 + box.x1 + box.y1) ? box : { x0: 0, y0: 0, x1: 0, y1: 0 };
+}
+
+/**
+ * The box the shape's ink may cover, in the shape's own pixels. A box and an ellipse cover their
+ * own box and what leaves it (a stroke, a shadow). A polygon covers its own points and the reach
+ * of its stroke, and not the node's box: a chart line whose points lie at the right of its node
+ * is not drawn in a picture that starts at the node's left edge.
+ */
 function inkBounds(shape: RasterShape): { x0: number; y0: number; x1: number; y1: number } {
+  if (shape.kind === 'polygon') return polygonInk(shape);
   const box = { x0: 0, y0: 0, x1: shape.width, y1: shape.height };
   const grow = (x0: number, y0: number, x1: number, y1: number): void => {
     box.x0 = Math.min(box.x0, x0);
@@ -255,20 +285,6 @@ function inkBounds(shape: RasterShape): { x0: number; y0: number; x1: number; y1
     box.x1 = Math.max(box.x1, x1);
     box.y1 = Math.max(box.y1, y1);
   };
-  if (shape.kind === 'polygon') {
-    const reach = lineReach(shape);
-    const points = [...shape.points, ...(shape.linePoints ?? [])];
-    const stroked = shape.stroke === null ? 0 : reach;
-    for (let at = 0; at + 1 < points.length; at += 2) {
-      grow(
-        points[at]! - stroked,
-        points[at + 1]! - stroked,
-        points[at]! + stroked,
-        points[at + 1]! + stroked,
-      );
-    }
-    return box;
-  }
   const reach = strokeReach(shape.stroke);
   grow(-reach, -reach, shape.width + reach, shape.height + reach);
   if (shape.kind === 'box' && shape.shadow !== null) {
