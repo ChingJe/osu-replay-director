@@ -123,14 +123,21 @@ export function badgeText(
   }
 }
 
-/** Mod acronyms written in `value` (`HDDT`, `HD DT`, `+HD,DT`); none for `NM`. */
+/**
+ * Mod acronyms written in `value` (`HDDT`, `HD DT`, `+HD,DT`); none for `NM`. The rate of a
+ * speed mod written after it (`HDDT(1.3x)`) stays with that mod (`DT(1.3x)`).
+ */
 export function modsOf(value: string): string[] {
-  const acronyms: string[] = [];
-  for (const word of value.toUpperCase().split(/[^A-Z0-9]+/)) {
-    for (let index = 0; index + 2 <= word.length; index += 2)
-      acronyms.push(word.slice(index, index + 2));
+  const mods: string[] = [];
+  for (const [, word, rate] of value
+    .toUpperCase()
+    .matchAll(/([A-Z0-9]+)(?:\((\d+(?:\.\d+)?)X\))?/g)) {
+    for (let index = 0; index + 2 <= word!.length; index += 2) {
+      const last = index + 4 > word!.length;
+      mods.push(word!.slice(index, index + 2) + (last && rate !== undefined ? `(${rate}x)` : ''));
+    }
   }
-  return acronyms.filter((acronym) => acronym !== 'NM');
+  return mods.filter((mod) => mod !== 'NM');
 }
 
 /**

@@ -193,6 +193,19 @@ export function musicPitch(mods: Iterable<AppliedMod>): number {
   return 1;
 }
 
+/**
+ * A mod as a text writes it: its acronym, as osu! writes it, and for a speed mod set to a rate
+ * other than its default the rate after it, `DT(1.3x)`. The default rate is not written: `DT` is
+ * 1.5x, `HT` 0.75x, as every player knows them.
+ */
+export function modLabel(mod: AppliedMod): string {
+  const acronym = canonicalAcronym(mod.acronym);
+  const range = SPEED_MODS.get(acronym);
+  if (!range || mod.settings?.speed_change === undefined) return acronym;
+  const rate = normalizeSpeedChange(mod.settings.speed_change, range);
+  return rate === range.fallback ? acronym : `${acronym}(${rate}x)`;
+}
+
 /** The mod `acronym` among `mods` (in any case), or undefined. */
 export function findMod(mods: Iterable<AppliedMod>, acronym: string): AppliedMod | undefined {
   const wanted = canonicalAcronym(acronym);

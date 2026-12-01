@@ -13,6 +13,7 @@ import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
+import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
@@ -379,10 +380,11 @@ function formatBpm(bpm: SceneData['beatmap']['bpm']): string {
 }
 
 /**
- * The acronyms shown for a play's mods: Classic (`CL`), which only marks a stable replay, left
- * out; `NM` when nothing else is left.
+ * The mods shown for a play: their acronyms, with the rate of a speed mod set to one of its own
+ * (see `modLabel`); Classic (`CL`), which only marks a stable replay, left out; `NM` when nothing
+ * else is left.
  */
 function modAcronyms(mods: readonly AppliedMod[]): string[] {
-  const acronyms = mods.map((mod) => mod.acronym.toUpperCase()).filter((a) => a !== 'CL');
-  return acronyms.length > 0 ? acronyms : ['NM'];
+  const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
+  return labels.length > 0 ? labels : ['NM'];
 }

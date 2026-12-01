@@ -5,18 +5,20 @@
  */
 
 import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
+import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, replayAccuracy } from '../grades.ts';
 import { localDateToken } from '../text.ts';
 import type { FileNameValues } from './file-name.ts';
 
 /**
- * The mods as file names show them: acronyms run together, `NM` for none. Classic (`CL`) is
- * left out: it only marks a stable replay.
+ * The mods as file names show them: acronyms run together, `NM` for none, a speed mod with a
+ * rate of its own followed by it (`DT(1.3x)`, see `modLabel`). Classic (`CL`) is left out: it only
+ * marks a stable replay.
  */
 export function modsToken(mods: readonly AppliedMod[]): string {
-  const acronyms = mods.map((mod) => mod.acronym).filter((acronym) => acronym !== 'CL');
-  return acronyms.length > 0 ? acronyms.join('') : 'NM';
+  const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
+  return labels.length > 0 ? labels.join('') : 'NM';
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
