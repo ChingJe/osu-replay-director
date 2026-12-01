@@ -213,7 +213,10 @@ describe('the memory gate of a worker', () => {
 
   it('lets a worker through without looking at the memory when the run has no gate', async () => {
     let reads = 0;
-    await holdUntilMemory({}, () => (reads++, 0));
+    await holdUntilMemory({}, () => {
+      reads++;
+      return 0;
+    });
     expect(reads).toBe(0);
   });
 
@@ -229,9 +232,16 @@ describe('the memory gate of a worker', () => {
     );
     expect(existsSync(gateMarkerPath(runId))).toBe(true);
     let reads = 0;
-    await expect(holdUntilMemory(env, () => (reads++, gb(8)), { intervalMs: 1 })).rejects.toThrow(
-      /run stops here/,
-    );
+    await expect(
+      holdUntilMemory(
+        env,
+        () => {
+          reads++;
+          return gb(8);
+        },
+        { intervalMs: 1 },
+      ),
+    ).rejects.toThrow(/run stops here/);
     expect(reads, 'the second file does not even look').toBe(0);
   });
 });
