@@ -63,8 +63,6 @@ export interface ProjectArchiveTargets {
   replay: string | null;
   /** Where to write the beatmap set's archive (`beatmapset.osz`). */
   beatmapSet: string | null;
-  /** Told of a half-written file that could not be removed after a failed write. */
-  warn?(message: string, error?: unknown): void;
 }
 
 const NO_TARGETS: ProjectArchiveTargets = { asset: () => null, replay: null, beatmapSet: null };
@@ -166,6 +164,8 @@ export interface ProjectArchiveSources {
   asset(asset: LayoutPresetAsset): string;
   replay: string | null;
   beatmapSet: string | null;
+  /** Told of a half-written file that could not be removed after a failed write. */
+  warn?(message: string, error?: unknown): void;
 }
 
 /**
