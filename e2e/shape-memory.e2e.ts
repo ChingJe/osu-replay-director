@@ -20,6 +20,9 @@ import { screenshotDir } from './launch.ts';
  */
 const CARD_CEILING_BYTES = 256 * 1024 * 1024;
 
+/** The most pictures of shapes a card may draw over its entrance (see the check that uses it). */
+const MOST_PICTURES_OF_AN_ENTRANCE = 30;
+
 let harness: HarnessPage;
 
 beforeAll(async () => {
@@ -163,7 +166,18 @@ describe('the pictures of a card while its elements enter', () => {
           .join('; ')}`,
       );
       expect(rows.length).toBeGreaterThan(0);
-      for (const row of rows) expect(row.made, row.look).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.made, row.look).toBeGreaterThan(0);
+        // A card draws the pictures of its distinct shapes once (10 at most in a look, measured)
+        // and a few more for the sizes a popping group passes through (the density ladder: about
+        // three for each). Drawn at the density of every frame instead, one popping shape alone
+        // would be one picture for each of the ~20 frames of a pop, and a card has several: the
+        // bound is three times what is measured, well under that.
+        expect(
+          row.made,
+          `${row.look}: pictures drawn over ${row.frames} frames`,
+        ).toBeLessThanOrEqual(MOST_PICTURES_OF_AN_ENTRANCE);
+      }
     }, 900_000);
   }
 });
