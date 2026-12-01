@@ -6,6 +6,7 @@ import {
   backgroundWindowOptions,
   backgroundWindowsRequested,
   emulateFullScreen,
+  invisibleWindowOptions,
   positionOutside,
 } from '../src/windows/background-windows.ts';
 
@@ -41,6 +42,20 @@ describe('backgroundWindowOptions', () => {
     expect(backgroundWindowOptions(true, displays, 800)).toMatchObject({ skipTaskbar: true });
     expect(backgroundWindowOptions(true, displays, 800).x).toBeLessThan(-800);
     expect(backgroundWindowOptions(false, displays, 800)).toEqual({});
+  });
+
+  it('is fully transparent on Windows only', () => {
+    expect(backgroundWindowOptions(true, displays, 800, 'win32').opacity).toBe(0);
+    expect(backgroundWindowOptions(true, displays, 800, 'linux')).not.toHaveProperty('opacity');
+  });
+});
+
+describe('invisibleWindowOptions', () => {
+  it('makes a window transparent from its creation, only for a background window on Windows', () => {
+    expect(invisibleWindowOptions(true, 'win32')).toEqual({ opacity: 0 });
+    expect(invisibleWindowOptions(false, 'win32')).toEqual({});
+    expect(invisibleWindowOptions(true, 'linux')).toEqual({});
+    expect(invisibleWindowOptions(true, 'darwin')).toEqual({});
   });
 });
 
