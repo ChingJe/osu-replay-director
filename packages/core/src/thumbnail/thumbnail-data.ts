@@ -8,6 +8,7 @@ import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
 import { modsToken, zonedDateToken } from '../export/play-file-name.ts';
 import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
+import { THREE_LETTER_MODS } from '../mods.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';
@@ -136,9 +137,14 @@ export function modsOf(value: string): string[] {
   for (const [, word, rate] of value
     .toUpperCase()
     .matchAll(/([A-Z0-9]+)(?:\((\d+(?:\.\d+)?)X\))?/g)) {
-    for (let index = 0; index + 2 <= word!.length; index += 2) {
-      const last = index + 4 > word!.length;
-      mods.push(word!.slice(index, index + 2) + (last && rate !== undefined ? `(${rate}x)` : ''));
+    // Two letters each, except the acronyms known to have three (`SV2`).
+    for (let index = 0; index + 2 <= word!.length;) {
+      const size = THREE_LETTER_MODS.includes(word!.slice(index, index + 3)) ? 3 : 2;
+      const last = index + size + 2 > word!.length;
+      mods.push(
+        word!.slice(index, index + size) + (last && rate !== undefined ? `(${rate}x)` : ''),
+      );
+      index += size;
     }
   }
   return mods.filter((mod) => mod !== 'NM');
