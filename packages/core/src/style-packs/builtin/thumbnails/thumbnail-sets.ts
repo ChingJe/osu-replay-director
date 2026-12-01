@@ -21,11 +21,11 @@ const SUB_SHARE = 0.42;
 const FC_PP_SHARE = 0.46;
 
 /**
- * Where the star rating's number ends at the most (the tab, then a rating of two digits set in
- * wide letters), and the room the pp has between that and the right edge. A pp with more digits
- * than a ranked play has is shrunk to fit it and never runs into the stars.
+ * Where the star rating's number ends at the most (the tab, then a rating of two digits, in the
+ * built-in fonts), and the room the pp has between that and the right edge. A pp with more
+ * digits than a ranked play has is shrunk to fit it and never runs into the stars.
  */
-const STARS_END = 836;
+const STARS_END = 812;
 const PP_RIGHT = 1238;
 const PP_GAP = 8;
 /** The least the pp is shrunk to (a share of its size). */

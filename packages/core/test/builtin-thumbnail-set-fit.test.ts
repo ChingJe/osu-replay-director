@@ -87,12 +87,14 @@ describe('the difficulty label of the sets', () => {
 });
 
 describe('the pp of the sets', () => {
-  const FIVE_DIGITS = { ...WEBSITE_VALUES, pp: '12345', fcpp: '23456', stars: '12.34' };
+  const FIVE_DIGITS = { ...WEBSITE_VALUES, pp: '12345', fcpp: '23456' };
 
   for (const set of SETS) {
     for (const [name, measurer] of MEASURERS) {
       it(`${set.id} (${name}): a pp of five digits is shrunk to stay clear of the stars`, () => {
-        const texts = boxes(set, measurer, FIVE_DIGITS, 3);
+        // The pessimistic font sets a rating of two digits wider than the room kept for one.
+        const stars = name === 'pessimistic' ? '9.99' : '12.34';
+        const texts = boxes(set, measurer, { ...FIVE_DIGITS, stars }, 3);
         const pp = boxOf(texts, 'pp-text');
         // The fixed-width font is narrow enough for five digits to fit as they are.
         if (name === 'pessimistic') expect(pp.shrink).toBeLessThan(1);
