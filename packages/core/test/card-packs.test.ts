@@ -260,6 +260,35 @@ describe('the beatmap card', () => {
   });
 });
 
+describe('the date of the beatmap card', () => {
+  /** The words drawn in the fact of the ranked date. */
+  const wordsOf = (
+    status: 'ranked' | 'approved' | 'qualified' | 'loved' | 'graveyard',
+  ): string[] => {
+    const data = {
+      ...ONLINE,
+      beatmap: { ...ONLINE.beatmap, online: { ...ONLINE.beatmap.online!, status } },
+    };
+    const found = byId(settled(BEATMAP, data), 'facts-ranked')!.node;
+    const words: string[] = [];
+    const walk = (node: FrameNode): void => {
+      if (node.type === 'text') words.push(node.text);
+      else if (node.type === 'group') node.children.forEach(walk);
+    };
+    walk(found);
+    return words.filter((word) => /^[a-z]+$/.test(word));
+  };
+
+  it('labels the date by the status the map reached, not always ranked', () => {
+    expect(wordsOf('ranked')).toEqual(['ranked']);
+    expect(wordsOf('loved')).toEqual(['loved']);
+    expect(wordsOf('qualified')).toEqual(['qualified']);
+    expect(wordsOf('approved')).toEqual(['approved']);
+    // A map that was ranked and later left the ranking keeps the date it was ranked on.
+    expect(wordsOf('graveyard')).toEqual(['ranked']);
+  });
+});
+
 describe('the room the texts of the cards keep', () => {
   const textRight = (frame: FrameNode[], id: string): number => {
     const found = byId(frame, id)!;

@@ -125,7 +125,13 @@ function fact(
   id: string,
   visible: string,
   value: string,
-  options: { base?: string; label?: string; prefix?: string } = {},
+  options: {
+    base?: string;
+    label?: string;
+    /** Labels that stand in turn, each shown when its condition holds (a label has no condition: always). */
+    labels?: readonly { readonly text: string; readonly visible: string }[];
+    prefix?: string;
+  } = {},
 ): Fact {
   const pieces: Fact['pieces'][number][] = [
     {
@@ -150,8 +156,24 @@ function fact(
   if (options.label !== undefined) {
     pieces.push({ text: options.label, size: 19, weight: 700, colour: 'theme.muted' });
   }
+  for (const label of options.labels ?? []) {
+    pieces.push({
+      text: label.text,
+      size: 19,
+      weight: 700,
+      colour: 'theme.muted',
+      visible: label.visible,
+    });
+  }
   return { id, visible, pieces };
 }
+
+/** The statuses whose date is not the day the map was ranked, with the word that goes with it. */
+const STATUS_DATES: readonly (readonly [status: string, label: string])[] = [
+  ['Loved', 'loved'],
+  ['Qualified', 'qualified'],
+  ['Approved', 'approved'],
+];
 
 const FACTS: readonly Fact[] = [
   fact('bpm', 'beatmap.bpm.text != null', 'beatmap.bpm.text', {
@@ -166,8 +188,19 @@ const FACTS: readonly Fact[] = [
     prefix: '♥ ',
   }),
   fact('plays', 'beatmap.playCount.text != null', 'beatmap.playCount.text', { label: 'plays' }),
+  // The website's date is the day the map reached its status: ranked, approved, qualified or
+  // loved. The label says which, so that a loved map is not said to be ranked.
   fact('ranked', 'beatmap.rankedDate.text != null', 'beatmap.rankedDate.text', {
-    label: 'ranked',
+    labels: [
+      ...STATUS_DATES.map(([status, text]) => ({
+        text,
+        visible: `beatmap.status.text == '${status}'`,
+      })),
+      {
+        text: 'ranked',
+        visible: STATUS_DATES.map(([status]) => `beatmap.status.text != '${status}'`).join(' and '),
+      },
+    ],
   }),
 ];
 
