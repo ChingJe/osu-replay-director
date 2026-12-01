@@ -272,7 +272,7 @@ export function sceneFacts(
     },
     status: {
       rank: place,
-      topPlay: online === null ? null : online.topPlayIndex !== null,
+      topPlay: online === null ? null : online.topPlayIndex !== null && online.topPlayIsNew,
       misses,
       sliderBreaks: play.auto ? 0 : play.sliderBreaks,
       failed: play.failed !== null,

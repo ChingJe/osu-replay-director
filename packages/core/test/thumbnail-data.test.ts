@@ -329,6 +329,18 @@ describe('values typed by the user, in the status', () => {
     expect(filtered.values.caption).not.toContain('#1');
   });
 
+  it('calls a play a new top play only when it is new', () => {
+    const scene = sampleSceneData({ online: true, failed: false });
+    const withNew = (topPlayIsNew: boolean) => ({
+      ...scene,
+      online: { ...scene.online!, topPlayIsNew },
+    });
+    const newer = thumbnailData(sceneFacts(withNew(true), 'Clean', NOW, null), {});
+    expect(newer.status).toContain('NEW TOP PLAY');
+    const older = thumbnailData(sceneFacts(withNew(false), 'Clean', NOW, null), {});
+    expect(older.status).not.toContain('NEW TOP PLAY');
+  });
+
   it('write the star rating as every other text of the same map does', () => {
     // 5.996 is 6.00 as lazer shows it, in the card's text and in the thumbnail's alike.
     const scene = sampleSceneData({ online: true, failed: false });

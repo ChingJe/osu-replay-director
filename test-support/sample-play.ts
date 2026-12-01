@@ -133,6 +133,7 @@ const WEBSITE: NonNullable<SceneData['online']> = {
   previousFirst: null,
   topPlays: TOP_PLAYS,
   topPlayIndex: 3,
+  topPlayIsNew: true,
   totalPpBefore: 9872.4,
   totalPpAfter: 9901.2,
 };

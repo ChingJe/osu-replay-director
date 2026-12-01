@@ -127,6 +127,12 @@ export interface SceneData {
     topPlays: OsuScore[];
     topPlayIndex: number | null;
     /**
+     * Whether this play is a new best score: not one the player had already set. A play the
+     * website already lists (replayed from the player's own history) is new only when it is the
+     * newest of their best scores. Meaningful with `topPlayIndex`; false without one.
+     */
+    topPlayIsNew: boolean;
+    /**
      * The player's total pp before and with this play (the website's weighting: the n-th best
      * score counts 0.95^n). The ranks after are not estimated.
      */

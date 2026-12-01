@@ -170,6 +170,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
       previousFirst: null,
       topPlays: [...before],
       topPlayIndex: null,
+      topPlayIsNew: false,
       totalPpBefore,
       totalPpAfter: null,
     };
@@ -196,6 +197,9 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
     previousFirst: null,
     topPlays,
     topPlayIndex: fits ? index : null,
+    // A play already on the website is new only if it is the newest of the player's best scores.
+    topPlayIsNew:
+      fits && (!uploaded || existing.endedAt >= Math.max(...before.map((score) => score.endedAt))),
     totalPpBefore,
     totalPpAfter,
   };

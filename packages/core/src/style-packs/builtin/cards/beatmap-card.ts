@@ -192,14 +192,14 @@ const FACTS: readonly Fact[] = [
   // loved. The label says which, so that a loved map is not said to be ranked.
   fact('ranked', 'beatmap.rankedDate.text != null', 'beatmap.rankedDate.text', {
     labels: [
-      ...STATUS_DATES.map(([status, text]) => ({
-        text,
-        visible: `beatmap.status.text == '${status}'`,
-      })),
       {
         text: 'ranked',
         visible: STATUS_DATES.map(([status]) => `beatmap.status.text != '${status}'`).join(' and '),
       },
+      ...STATUS_DATES.map(([status, text]) => ({
+        text,
+        visible: `beatmap.status.text == '${status}'`,
+      })),
     ],
   }),
 ];

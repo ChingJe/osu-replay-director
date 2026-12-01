@@ -103,7 +103,13 @@ describe('sceneOnline', () => {
 
     it('says which mods a place is among when the board is filtered', () => {
       const online = (leaderboardFilter?: string) =>
-        sceneOnline(onlineInput({ leaderboard: board(2), score: 1, leaderboardFilter }))!;
+        sceneOnline(
+          onlineInput({
+            leaderboard: board(2),
+            score: 1,
+            ...(leaderboardFilter === undefined ? {} : { leaderboardFilter }),
+          }),
+        )!;
       expect(online().leaderboardFilter).toBeNull();
       expect(online('').leaderboardFilter).toBeNull();
       expect(online('HDDT').leaderboardFilter).toBe('HDDT');
@@ -217,6 +223,47 @@ describe('sceneOnline', () => {
       expect(online.topPlays.some((score) => score.beatmapId === 9001)).toBe(false);
       expect(online.totalPpBefore).toBe(SAMPLE_USER.pp);
       expect(online.totalPpAfter).toBe(SAMPLE_USER.pp);
+    });
+
+    describe('is a new top play', () => {
+      const DAY = 86_400_000;
+      const at = (score: ReturnType<typeof sampleScore>, days: number) => ({
+        ...score,
+        endedAt: 1_700_000_000_000 - days * DAY,
+      });
+      const withAges = (ownDays: number, othersDays: number) => {
+        const input = uploaded(584.4);
+        return onlineInput({
+          ...input,
+          topPlays: input.topPlays!.map((score) =>
+            score.beatmapId === 9001 ? at(score, ownDays) : at(score, othersDays),
+          ),
+        });
+      };
+
+      it('when the play is not on the website yet', () => {
+        const online = sceneOnline(onlineInput({ pp: 700 }))!;
+        expect(online.topPlayIndex).toBe(0);
+        expect(online.topPlayIsNew).toBe(true);
+      });
+
+      it('when the play is already there and is the newest of the best scores', () => {
+        const online = sceneOnline(withAges(1, 30))!;
+        expect(online.topPlayIndex).toBe(3);
+        expect(online.topPlayIsNew).toBe(true);
+      });
+
+      it('not when the play is an older score than another of the best scores', () => {
+        const online = sceneOnline(withAges(400, 30))!;
+        // It still has its place among the best scores, only it is no new one.
+        expect(online.topPlayIndex).toBe(3);
+        expect(online.topPlayIsNew).toBe(false);
+      });
+
+      it('not without a place among the best scores', () => {
+        expect(sceneOnline(onlineInput({ pp: null }))!.topPlayIsNew).toBe(false);
+        expect(sceneOnline(onlineInput({ failed: true }))!.topPlayIsNew).toBe(false);
+      });
     });
 
     it('stays at the uploaded score’s row even when a score just below it ties by rounding', () => {

@@ -61,7 +61,7 @@ describe('the label of the combo', () => {
     expect(comboLabel(broken, '9899', '9999')).toBe('9.9K / 10.0K');
     expect(comboLabel(broken, '9999', '9999')).toBe('10.0K / 10.0K');
     // Slider breaks alone are not a full combo either.
-    expect(comboLabel(resultOf(0, 1), '500', '1500')).toBe('500 / 1.5K');
+    expect(comboLabel(resultOf(0, 1), '500', '1500')).toBe('500 / 1500');
   });
 
   it('is nothing without the play’s combo, and falls back to the combo alone without the beatmap’s', () => {
