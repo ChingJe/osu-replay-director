@@ -306,6 +306,19 @@ describe('the place on the results card', () => {
   });
 });
 
+describe('the client on the offline player card', () => {
+  const clientOf = (data: SceneData): string => {
+    const node = byId(settled(PLAYER, data), 'client')?.node;
+    return node?.type === 'text' ? node.text : '';
+  };
+
+  it('names the client of a play, and Auto as Auto', () => {
+    expect(clientOf(OFFLINE)).toMatch(/^osu!/);
+    expect(clientOf({ ...OFFLINE, play: { ...OFFLINE.play, auto: true } })).toBe('Auto');
+    expect(clientOf({ ...AUTO, player: { ...AUTO.player, online: null } })).toBe('Auto');
+  });
+});
+
 describe('the room the texts of the cards keep', () => {
   const textRight = (frame: FrameNode[], id: string): number => {
     const found = byId(frame, id)!;

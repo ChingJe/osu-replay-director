@@ -454,7 +454,8 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
           },
           cardText(context, {
             id: 'client',
-            text: "{match(client, 'stable', 'osu!stable', 'lazer', 'osu!lazer', client)}",
+            // Auto is not a play of an osu! client.
+            text: "{play.auto ? 'Auto' : match(client, 'stable', 'osu!stable', 'lazer', 'osu!lazer', client)}",
             x: BANNER_RIGHT,
             y: 136,
             align: 'right',
