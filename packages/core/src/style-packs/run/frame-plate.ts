@@ -14,7 +14,8 @@ import type { TextMetrics } from './text-measure.ts';
  * `box`. Its width is the widest line plus the padding either side, and no wider than the node
  * when it has a width (then it is the node's width and starts at the node's left edge); its
  * height is `height`, or the lines' block plus the padding above and below. It is centred on the
- * lines, wherever the alignment put them, and its corners are held to half its short side. Null
+ * lines, wherever the alignment put them, and its corners are held to half its short side. A
+ * `slant` makes it a parallelogram (and its corners square), held to the plate's width. Null
  * where the plate's fill is not a paint.
  */
 export function plateOf(
@@ -25,7 +26,7 @@ export function plateOf(
   box: { readonly width: number; readonly height: number },
 ): TextPlate | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { fill, stroke, radius, padding, height } = raw as Record<string, Raw>;
+  const { fill, stroke, radius, padding, height, slant } = raw as Record<string, Raw>;
   const paint = paintOf(fill);
   const placed = wrappedLines(drawn, align, valign, box);
   if (paint === null || placed.length === 0) return null;
@@ -45,6 +46,8 @@ export function plateOf(
   }
   const tall = number(height, 0);
   const high = tall > 0 ? tall : bottom - top + 2 * side(1);
+  // A slant is no larger than the plate is wide: the two slanted ends then still meet at most.
+  const lean = Math.min(Math.max(0, number(slant, 0)), width);
   return {
     x,
     y: (top + bottom) / 2 - high / 2,
@@ -53,5 +56,6 @@ export function plateOf(
     radius: Math.min(Math.max(0, number(radius, 0)), Math.min(width, high) / 2),
     fill: paint,
     stroke: strokeOf(stroke),
+    ...(lean > 0 ? { slant: lean } : {}),
   };
 }

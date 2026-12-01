@@ -254,9 +254,9 @@ describe('drawing one after another', () => {
     for (let i = 0; i < 10; i++) {
       await still.paint(request({ inputs: { time: i }, size: { ...STILL_MAX } }), target);
     }
-    // The budget is 1/8 of the media memory (192 MiB) and holds 6 of 31.6 MiB: the 4 oldest were
+    // The budget is 1/16 of the media memory (96 MiB) and holds 3 of 31.6 MiB: the 7 oldest were
     // closed, and the newest is open.
-    expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(4);
+    expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(7);
     expect(bitmaps[9]!.closed).toBe(false);
   });
 
@@ -265,14 +265,16 @@ describe('drawing one after another', () => {
     try {
       const still = new StillPack();
       bitmapSize = { ...STILL_MAX };
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 3; i++) {
         await still.paint(request({ inputs: { time: i }, size: { ...STILL_MAX } }), target);
       }
       expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(0);
       mediaMemory.setLimit(before / 2);
-      // 96 MiB holds 3: the oldest went with no further draw.
-      expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(1);
+      // 48 MiB holds 1: the two oldest went with no further draw.
+      expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(2);
       expect(bitmaps[0]!.closed).toBe(true);
+      expect(bitmaps[1]!.closed).toBe(true);
+      expect(bitmaps[2]!.closed).toBe(false);
     } finally {
       mediaMemory.setLimit(before);
     }

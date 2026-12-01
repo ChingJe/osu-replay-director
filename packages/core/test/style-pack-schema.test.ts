@@ -31,12 +31,12 @@ describe('the JSON Schema of style.json', () => {
   });
 
   it('accepts every built-in pack', () => {
-    // The built-in packs use two properties the public format does not have yet: `overflow` ends
-    // a text with an ellipsis, `textEdge` places it by its capital letters. They join the schema
-    // with the next format version.
+    // The built-in packs use three properties the public format does not have yet: `overflow` ends
+    // a text with an ellipsis, `textEdge` places it by its capital letters, and the `slant` of a
+    // plate makes it a parallelogram. They join the schema with the next format version.
     const withoutNewest = (manifest: unknown): unknown =>
       JSON.parse(JSON.stringify(manifest), (key, value: unknown) =>
-        key === 'overflow' || key === 'textEdge' ? undefined : value,
+        key === 'overflow' || key === 'textEdge' || key === 'slant' ? undefined : value,
       );
     for (const { manifest } of BUILTIN_PACKS) {
       expect(schemaAccepts(SCHEMA, SCHEMA, withoutNewest(manifest)), manifest.id).toBe(true);
@@ -46,6 +46,13 @@ describe('the JSON Schema of style.json', () => {
   it('does not list textEdge yet, which only the built-in packs may use', () => {
     const pack = change((p) => {
       p.root = [{ type: 'text', text: 'a', textEdge: 'cap' }];
+    });
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(false);
+  });
+
+  it('does not list the slant of a plate yet, which only the built-in packs may use', () => {
+    const pack = change((p) => {
+      p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', slant: 4 } }];
     });
     expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(false);
   });

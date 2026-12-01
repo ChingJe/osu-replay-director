@@ -23,6 +23,10 @@ import { pictureKey } from '../src/render/media/pictures.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { nextTurn, quietFor, until } from '../../../test-support/timing.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
+
+// The shapes of the packs are drawn smooth on canvases that only write down what they are asked.
+useRecordingCanvases();
 
 fakeTextMeasuring();
 
@@ -172,11 +176,14 @@ function all(node: Container): Container[] {
   return [node, ...node.children.flatMap((child) => all(child as Container))];
 }
 
-/** The pictures drawn (shown sprites with a texture). */
+/** The pictures drawn (shown sprites with a texture, but not the pictures of shapes). */
 function pictures(root: Container): Sprite[] {
   return all(root).filter(
     (node): node is Sprite =>
-      node instanceof Sprite && node.texture !== Texture.EMPTY && shown(node, root),
+      node instanceof Sprite &&
+      node.label !== 'shape' &&
+      node.texture !== Texture.EMPTY &&
+      shown(node, root),
   );
 }
 
