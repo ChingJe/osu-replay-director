@@ -306,9 +306,9 @@ describe('the text the user adds', () => {
     ).toBe('FC');
     // The accuracy is written as the play's client writes it: 98.765% is 98.77 on stable.
     expect(liveTextValues({ ...state, client: 'stable' }).acc).toBe('98.77');
-    // The rating is rounded as lazer rounds it, as every other text of the map writes it.
+    // The rating is cut as lazer cuts it, as every other text of the map writes it.
     const rated = { ...widgets, stars: 5.996 } as unknown as NonNullable<HudState['widgets']>;
-    expect(liveTextValues({ ...state, widgets: rated }).stars).toBe('6.00');
+    expect(liveTextValues({ ...state, widgets: rated }).stars).toBe('5.99');
     // A place that is not known (below every score the website gave) is left out.
     const unknown = {
       ...widgets,

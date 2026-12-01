@@ -342,11 +342,11 @@ describe('values typed by the user, in the status', () => {
   });
 
   it('write the star rating as every other text of the same map does', () => {
-    // 5.996 is 6.00 as lazer shows it, in the card's text and in the thumbnail's alike.
+    // 5.996 is 5.99 as lazer shows it, in the card's text and in the thumbnail's alike.
     const scene = sampleSceneData({ online: true, failed: false });
     const data = { ...scene, beatmap: { ...scene.beatmap, stars: 5.996 } };
-    expect(sceneText(data, 'beatmap.stars')).toBe('6.00');
-    expect(thumbnailData(sceneFacts(data, 'Clean', NOW, null), {}).values.stars).toBe('6.00');
+    expect(sceneText(data, 'beatmap.stars')).toBe('5.99');
+    expect(thumbnailData(sceneFacts(data, 'Clean', NOW, null), {}).values.stars).toBe('5.99');
   });
 
   it('read mods however they are written', () => {

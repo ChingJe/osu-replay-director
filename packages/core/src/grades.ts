@@ -106,18 +106,19 @@ export function formatAccuracy(value: number, client: RulesClient): string {
 }
 
 /**
- * A star rating as osu!lazer shows it: rounded to two decimals (5.996 is 6.00), never below 0.
- * The colour of the rating is taken from this number, so the text and the colour always agree.
+ * A star rating as osu!lazer shows it: rounded down to two decimals (5.999 is 5.99, so a map of
+ * 6.9999 stars never shows 7.00), never below 0. The colour of the rating is taken from this
+ * number, so the text and the colour always agree.
  */
 export function shownStars(stars: number): number {
-  return Number(formatStars(stars));
+  // The small allowance keeps a value like 4.35 (434.999... after scaling) at 4.35.
+  return Math.floor(Math.max(0, stars) * 100 + 1e-7) / 100;
 }
 
 /**
- * A star rating as text with two decimals, rounded as lazer's `0.00` format rounds (the exact
- * value of the number decides, which is also what `toFixed` does). Every text that shows a star
- * rating is written by this, so that one map never shows two ratings.
+ * A star rating as text with two decimals, rounded down (see {@link shownStars}). Every text that
+ * shows a star rating is written by this, so that one map never shows two ratings.
  */
 export function formatStars(stars: number): string {
-  return Math.max(0, stars).toFixed(2);
+  return shownStars(stars).toFixed(2);
 }

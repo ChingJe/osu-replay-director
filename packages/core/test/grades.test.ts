@@ -124,13 +124,23 @@ describe('formatAccuracy', () => {
 });
 
 describe('the shown star rating', () => {
-  it('rounds to two decimals as osu!lazer shows it', () => {
-    expect(formatStars(5.996)).toBe('6.00');
-    expect(formatStars(5.999)).toBe('6.00');
-    expect(formatStars(5.994)).toBe('5.99');
+  it('rounds down to two decimals as osu!lazer shows it', () => {
+    expect(formatStars(5.999)).toBe('5.99');
+    expect(formatStars(5.996)).toBe('5.99');
+    expect(formatStars(6.9999)).toBe('6.99');
     expect(formatStars(4.35)).toBe('4.35');
     expect(formatStars(-1)).toBe('0.00');
-    expect(shownStars(5.999)).toBe(6);
-    expect(shownStars(5.994)).toBe(5.99);
+    expect(shownStars(5.999)).toBe(5.99);
+  });
+
+  it('writes the thousandths of 0.000 to 20.000 as their hundredths, cut and not rounded', () => {
+    for (let thousandths = 0; thousandths <= 20_000; thousandths++) {
+      const stars = thousandths / 1000;
+      // The integer thousandths decide the expected text, whatever the float is.
+      const expected = (Math.floor(thousandths / 10) / 100).toFixed(2);
+      expect(formatStars(stars), String(stars)).toBe(expected);
+      // The colour is taken from the number the text shows.
+      expect(shownStars(stars), String(stars)).toBe(Number(expected));
+    }
   });
 });
