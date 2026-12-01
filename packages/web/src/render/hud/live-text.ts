@@ -9,7 +9,7 @@
  * the play's result. A token without a value (the pp without the calculator) writes nothing.
  */
 
-import { formatAccuracy, gradeLetter, statusToken } from '@ord/core';
+import { formatAccuracy, formatStars, gradeLetter, statusToken } from '@ord/core';
 import type { TextValues } from '@ord/core';
 import type { HudState } from '../types.ts';
 
@@ -31,7 +31,7 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
   const maxCombo = sources?.difficulty?.maxCombo;
   if (maxCombo !== undefined) values.maxcombo = String(maxCombo);
   if (frame !== null) {
-    if (frame.stars !== null) values.stars = frame.stars.toFixed(2);
+    if (frame.stars !== null) values.stars = formatStars(frame.stars);
     if (frame.pp.current !== null) values.pp = String(Math.round(frame.pp.current));
     values.grade = gradeLetter(frame.grade);
     if (frame.leaderboard !== null) {

@@ -14,7 +14,7 @@ import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
 import type { AppliedMod } from '../mods.ts';
-import { formatAccuracy, gradeLetter } from '../grades.ts';
+import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
 import { formatClockTime, localDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
@@ -243,7 +243,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'beatmap.creator':
       return beatmap.creator;
     case 'beatmap.stars':
-      return beatmap.stars === null ? null : beatmap.stars.toFixed(2);
+      return beatmap.stars === null ? null : formatStars(beatmap.stars);
     case 'beatmap.bpm':
       return formatBpm(beatmap.bpm);
     case 'beatmap.length':

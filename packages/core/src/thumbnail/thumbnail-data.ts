@@ -7,7 +7,7 @@
 import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
 import { modsToken, zonedDateToken } from '../export/play-file-name.ts';
-import { formatAccuracy, gradeLetter } from '../grades.ts';
+import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';
@@ -244,7 +244,7 @@ export function sceneFacts(
       title: beatmap.title,
       diff: beatmap.version,
       mapper: beatmap.creator,
-      stars: beatmap.stars === null ? '' : beatmap.stars.toFixed(2),
+      stars: beatmap.stars === null ? '' : formatStars(beatmap.stars),
       mods: modsToken(play.mods),
       acc: formatAccuracy(play.accuracy, play.client),
       pp: play.pp === null ? '' : String(Math.round(play.pp)),
@@ -283,7 +283,7 @@ export function beatmapFacts(
       title: difficulty.title,
       diff: difficulty.version,
       mapper: difficulty.creator,
-      stars: typeof difficulty.starRating === 'number' ? difficulty.starRating.toFixed(2) : '',
+      stars: typeof difficulty.starRating === 'number' ? formatStars(difficulty.starRating) : '',
       skin,
       // The main BPM with no mods: there is no play to put a rate on it.
       bpm: typeof difficulty.bpm === 'number' ? String(Math.round(difficulty.bpm)) : '',

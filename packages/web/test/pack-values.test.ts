@@ -218,19 +218,19 @@ describe('the values a style pack reads of a frame', () => {
     expect(withWidgets.get('leaderboard.liveRank')).toBe(7);
   });
 
-  it('gives the star colour of the rating as it is written, rounded down to two decimals', () => {
+  it('gives the star colour of the rating as it is written, rounded to two decimals', () => {
     const colour = (stars: number) =>
       read(['stars.colour'], { widgets: { stars } as unknown as WidgetFrame }).get('stars.colour');
-    // 4.996 is written 4.99: the colour of 4.99, not of 5.00.
-    expect(colour(4.996)).toEqual(colour(4.99));
-    expect(colour(4.996)).not.toEqual(colour(5));
+    // 4.996 is written 5.00: the colour of 5.00, not of 4.99.
+    expect(colour(4.996)).toEqual(colour(5));
+    expect(colour(4.996)).not.toEqual(colour(4.99));
     expect(read(['stars.colour']).get('stars.colour')).toBeNull();
   });
 
   it('writes the stars as osu! shows them, from the same rounded rating as the colour', () => {
     const text = (stars: number) =>
       read(['stars.text'], { widgets: { stars } as unknown as WidgetFrame }).get('stars.text');
-    expect(text(5.999)).toBe('5.99');
+    expect(text(5.999)).toBe('6.00');
     expect(text(4.35)).toBe('4.35');
     expect(text(-1)).toBe('0.00');
     expect(read(['stars.text']).get('stars.text')).toBeNull();

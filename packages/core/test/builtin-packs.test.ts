@@ -856,7 +856,7 @@ describe('the combo box', () => {
 });
 
 describe('the star rating and the tempo', () => {
-  it('writes the rating rounded down to two decimals, in the rating\u2019s colour', () => {
+  it('writes the rating rounded to two decimals, in the rating\u2019s colour', () => {
     const rating = (stars: number) =>
       textById(
         widgetFrame('builtin:stars.classic', {
@@ -866,7 +866,7 @@ describe('the star rating and the tempo', () => {
         }),
         'value',
       )!;
-    expect(rating(5.999).text).toBe('5.99');
+    expect(rating(5.999).text).toBe('6.00');
     expect(rating(4.35).text).toBe('4.35');
     expect(rating(-1).text).toBe('0.00');
     // The text is white, multiplied by the rating's colour.
@@ -1208,7 +1208,7 @@ describe('the broadcast map info bar', () => {
       'player.globalRank': 1284,
       'leaderboard.liveRank': 3,
     });
-    expect(text(known, 'stars')!.text).toBe('6.99');
+    expect(text(known, 'stars')!.text).toBe('7.00');
     expect(text(known, 'bpm')!.text).toBe('180');
     expect(text(known, 'global')!.text).toBe('#1,284');
     expect(text(known, 'map')!.text).toBe('#3');

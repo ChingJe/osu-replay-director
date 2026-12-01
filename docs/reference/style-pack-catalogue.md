@@ -102,7 +102,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `skip.visible` | `boolean` | - | - | True while the skip button shows. |
 | `stars` | `number` | - | `performance` | Star rating of the beatmap under the play’s mods, so far. |
 | `stars.colour` | `colour` | - | `performance` | The colour of the star rating, from the number `stars.text` shows. |
-| `stars.text` | `text` | - | `performance` | The star rating as written, rounded down to two decimals (`5.99`). |
+| `stars.text` | `text` | - | `performance` | The star rating as written, rounded to two decimals (`6.00` for 5.996). |
 | `time` | `number` | ms | - | Time of the play in real time (the beatmap time divided by the clock rate). |
 
 ### Values of one element
