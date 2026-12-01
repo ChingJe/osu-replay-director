@@ -1,11 +1,20 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+import { laneOf, serialLane } from './test-support/e2e-parallel.ts';
+
+// A run with several workers (`ORD_E2E_WORKERS`, see `scripts/test-e2e.mjs`) takes the files in two
+// passes: the ones that may share the machine, then the ones that run alone.
+const lane = laneOf(process.env);
+const serialFiles = serialLane().map((entry) => entry.file);
 
 // End-to-end tests drive the built Electron app through Playwright.
 // Run them with `npm run test:e2e`, which builds first and provides a display.
 export default defineConfig({
   test: {
-    include: ['e2e/**/*.e2e.ts'],
+    include: lane === 'serial' ? serialFiles : ['e2e/**/*.e2e.ts'],
+    exclude:
+      lane === 'parallel' ? [...configDefaults.exclude, ...serialFiles] : configDefaults.exclude,
     globalSetup: ['test-support/e2e-preflight.ts'],
+    setupFiles: ['test-support/e2e-worker-setup.ts'],
     environment: 'node',
     pool: 'forks',
     fileParallelism: false,

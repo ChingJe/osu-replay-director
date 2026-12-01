@@ -1,0 +1,90 @@
+[
+  {
+    "file": "e2e/preview-loudness.e2e.ts",
+    "why": "plays a long project in real time while the loudness is measured; the measure and the gain depend on the machine's pace"
+  },
+  {
+    "file": "e2e/preview-loudness-edits.e2e.ts",
+    "why": "drags a fader while a real play runs and reads the loudness measured meanwhile"
+  },
+  {
+    "file": "e2e/preview-loudness-pop.e2e.ts",
+    "why": "records the audio output while the preview plays in real time"
+  },
+  {
+    "file": "e2e/preview-loudness-pop-real.e2e.ts",
+    "why": "records the audio output while a real play is previewed in real time"
+  },
+  {
+    "file": "e2e/preview-loudness-wait.e2e.ts",
+    "why": "presses Play while the loudness gain is still being measured; the order of the two is timing"
+  },
+  {
+    "file": "e2e/studio-player-audio.e2e.ts",
+    "why": "records the player's audio output while it plays in real time"
+  },
+  {
+    "file": "e2e/studio-player-audio-real.e2e.ts",
+    "why": "records the player's audio output while a real play runs in real time"
+  },
+  {
+    "file": "e2e/preview.e2e.ts",
+    "why": "plays the preview on the sound's clock and slows its draws down on purpose"
+  },
+  {
+    "file": "e2e/preview-long.e2e.ts",
+    "why": "slows the draws of a long play, and is the second largest app of the suite (3.3 GB at its peak)"
+  },
+  {
+    "file": "e2e/preview-video.e2e.ts",
+    "why": "plays video clips in real time and follows the picture's media time"
+  },
+  {
+    "file": "e2e/preview-video-seek.e2e.ts",
+    "why": "seeks while a video plays and reads the picture many times a second"
+  },
+  {
+    "file": "e2e/preview-transition.e2e.ts",
+    "why": "times the longest stop of the page over a cut; a second app on the GPU would change it"
+  },
+  {
+    "file": "e2e/transport-range.e2e.ts",
+    "why": "plays past the end of the play in real time and slows draws down on purpose"
+  },
+  {
+    "file": "e2e/follow-compare.e2e.ts",
+    "why": "plays a leaderboard in real time and compares the preview with its export"
+  },
+  {
+    "file": "e2e/timeline-follow.e2e.ts",
+    "why": "the playhead follows playback by turning pages; the following is timed"
+  },
+  {
+    "file": "e2e/timeline-audio.e2e.ts",
+    "why": "draws the waveform of a long sound in a worker while the timeline stays usable"
+  },
+  {
+    "file": "e2e/volume-overlay.e2e.ts",
+    "why": "the volume meters show and fade on timers, and the file reads the clock"
+  },
+  {
+    "file": "e2e/studio-save.e2e.ts",
+    "why": "checks save states that last a moment (Saving…, Saved) across five launches"
+  },
+  {
+    "file": "e2e/projects-tab.e2e.ts",
+    "why": "writes several versions of a project and reads the clock; the page's saves are timed"
+  },
+  {
+    "file": "e2e/default-frames.e2e.ts",
+    "why": "compares frame hashes recorded on one renderer, so no second app may share the GPU"
+  },
+  {
+    "file": "e2e/leaderboard-follow.e2e.ts",
+    "why": "the longest file of the suite and its largest app (4 GB at its peak): alone, so that two never peak together"
+  },
+  {
+    "file": "e2e/layout-preset-export.e2e.ts",
+    "why": "seven exports and ffmpeg together peak at 3 GB"
+  }
+]
