@@ -164,7 +164,8 @@ export class ProjectTransfer {
       await handle.close();
     } catch (error) {
       await handle.close().catch(() => {});
-      await rm(target, { force: true });
+      // The write's own failure is the one to report, not one of the clean-up after it.
+      await rm(target, { force: true }).catch(() => {});
       throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
     }
   }

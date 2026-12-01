@@ -202,7 +202,8 @@ export async function writeProjectArchive(
     await rename(temporary, target);
   } catch (error) {
     await handle.close().catch(() => {});
-    await rm(temporary, { force: true });
+    // The write's own failure is the one to report, not one of the clean-up after it.
+    await rm(temporary, { force: true }).catch(() => {});
     throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
   }
 }

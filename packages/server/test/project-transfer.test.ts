@@ -26,6 +26,8 @@ const injected = vi.hoisted(() => ({
   failClose: false,
   /** The files `rm` was asked to remove, to see what a failed write cleans up. */
   removed: [] as string[],
+  /** While true, removing a beatmap set archive is refused, as a locked or read-only file is. */
+  failRm: false,
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -50,6 +52,9 @@ vi.mock('node:fs/promises', async (original) => {
     },
     rm: async (...args: Parameters<typeof actual.rm>) => {
       injected.removed.push(String(args[0]));
+      if (injected.failRm && String(args[0]).endsWith('.osz')) {
+        throw Object.assign(new Error('EPERM: injected'), { code: 'EPERM' });
+      }
       return actual.rm(...args);
     },
   };
@@ -627,6 +632,13 @@ describe('a beatmap set that cannot be written into the export', () => {
       message: expect.stringMatching(/ran out of space.*the file was not written/),
     });
     expect(injected.removed.some((file) => file.endsWith('beatmapset.osz'))).toBe(true);
+    // A clean-up that is refused too must not replace the error the user is told.
+    injected.failRm = true;
+    try {
+      await expect(exportProject(a, key, true)).rejects.toMatchObject({ code: 'NO_SPACE' });
+    } finally {
+      injected.failRm = false;
+    }
   });
 });
 
