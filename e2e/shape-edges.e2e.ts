@@ -529,6 +529,8 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
   const SLANT = 14;
   const FILL = [255, 136, 0];
   const XS = [100, 100.37, 100.5, 100.81, 101.25];
+  /** Places the old shape is tried at: the seam shows at some fractions of a pixel and not at others. */
+  const MANY_XS = Array.from({ length: 20 }, (_, k) => 100 + 0.013 + k * 0.05);
   const plate = (x: number): StylePackManifest =>
     builtinThumbnail([
       {
@@ -655,7 +657,7 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
       // The check finds what it is for: the old shape has the seam at some of the same places.
       it('finds the seam of the rectangle and two triangles', async () => {
         const found: string[] = [];
-        for (const x of XS) found.push(...(await seam(triangles(x), x, density)));
+        for (const x of MANY_XS) found.push(...(await seam(triangles(x), x, density)));
         expect(found.length).toBeGreaterThan(0);
       });
     });
