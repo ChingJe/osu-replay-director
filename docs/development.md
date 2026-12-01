@@ -333,6 +333,12 @@ which has the d3d12 driver) draws on the Windows GPU instead and prints the rend
 start; a few tests keep SwiftShader on purpose, and a few allow slightly different pixels on a
 GPU.
 
+On Linux, `ORD_E2E_WORKERS=2 npm run test:e2e` runs two files at a time, each worker in a
+virtual display of its own, and waits for 3.5 GB of free memory before a worker starts a file.
+The files that time real playback or sound, or are the largest of the suite, are listed with
+the reason in `e2e/serial-lane.json`; they run afterwards, one at a time. Without the variable
+the files run one at a time, as before.
+
 ## Audio capture (test builds)
 
 A build made with `ORD_TEST_HOOKS=1` (for example `ORD_TEST_HOOKS=1 npm run build`, then `npm start`) can record what it plays, to find a
@@ -387,6 +393,7 @@ tests are run on a machine without a spare display or GPU.
 | `ORD_E2E_XVFB`             | `npm run test:e2e`                           | `1` runs the app inside `xvfb-run` even when a display is available (Linux)                                                                                                       |
 | `ORD_E2E_GPU`              | `npm run test:e2e`                           | `1` (WSL only) draws the tests' WebGL on the Windows GPU through Mesa's d3d12 driver instead of SwiftShader; falls back, with a message, when `/dev/dxg` or the driver is missing |
 | `ORD_E2E_GPU_ADAPTER`      | `npm run test:e2e`                           | Part of the name of the GPU `ORD_E2E_GPU` uses (default `NVIDIA`)                                                                                                                 |
+| `ORD_E2E_WORKERS`          | `npm run test:e2e`                           | A number above 1 (Linux, in virtual displays) runs the files that may share the machine on that many workers, then the files of `e2e/serial-lane.json` one at a time; default 1   |
 | `ORD_LOCAL_DATA`           | `npm test`                                   | Folder with the real-world test data (default: `local` next to the repository folder)                                                                                             |
 | `ORD_REQUIRE_LOCAL_DATA`   | `npm test`                                   | `1` makes a missing real-data file a failure instead of a skip                                                                                                                    |
 | `ORD_REQUIRE_HELPER`       | `npm test`                                   | `1` makes a missing helper build a failure instead of a skip                                                                                                                      |
@@ -414,6 +421,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_E2E_ALLOW_DISPLAY`        | `npm run test:e2e`                                    | `1` (WSL only) does not run the app inside `xvfb-run` and does not refuse the real display: windows open on it                                                     |
 | `ORD_POP_LATENCY`              | the loudness pop e2e test                             | The output latency, in seconds, the test fakes for the audio context (default 0)                                                                                   |
 | `ORD_E2E_ALLOW_FOCUS`          | `npm run test:e2e`                                    | `1` (Windows only) lets the pointer-lock check focus the test window, which brings it in front of whoever is at the machine                                        |
+| `ORD_E2E_MEM_GATE_GB`          | `npm run test:e2e`                                    | With several workers: GB of free memory a worker waits for before it starts a test file (default 3.5)                                                              |
 | `ORD_E2E_NO_ZSCALE`            | `npm run test:e2e`                                    | `1` runs the HDR conversion test on an ffmpeg without tone mapping, as on a computer whose ffmpeg lacks `zscale`                                                   |
 | `ORD_FRAME_BASELINE`           | `npm run test:e2e`                                    | `record` or `compare`: draws frames of default projects and stores or checks their hashes (`default-frames.e2e.ts`; without it that suite is skipped)              |
 | `ORD_FRAME_CASES`              | `npm run test:e2e`                                    | Comma-separated ids of the frame baseline cases to run (default: all)                                                                                              |
@@ -447,7 +455,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_SMOKE_TIMEOUT_MS`         | `node scripts/smoke-package.mjs`                      | Milliseconds the whole smoke run may take before it stops the app and fails (default 900000, 15 minutes)                                                           |
 
 The end-to-end tests also read a few variables that the scripts set for
-themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
+themselves (`ORD_E2E_XVFB_ACTIVE`, `ORD_E2E_LANE` and `ORD_E2E_DISPLAYS`, which a run with several workers sets for each pass and for each worker, `ORD_HELPER_FIXTURES`, `ORD_SCENE_HARNESS`,
 `ORD_TEST_COUNT_SERVED`, which makes the app count the bytes `ord://` serves, and
 `ORD_SMOKE_IN_XVFB`, which the smoke script sets when it runs itself in a virtual display),
 and `ORD_E2E_SHOTS_DIR`: a folder that gets a copy of every screenshot the tests
