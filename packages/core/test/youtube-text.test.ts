@@ -9,6 +9,7 @@ import type { TextValues } from '../src/text-template.ts';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
   checkYoutubeTemplates,
+  upgradedYoutubeTemplates,
   youtubeText,
 } from '../src/thumbnail/youtube-text.ts';
 
@@ -75,6 +76,44 @@ describe('the default templates', () => {
   });
 });
 
+describe('the templates of earlier versions', () => {
+  const lines = [
+    '{player} plays {artist} - {title} [{diff}] ({stars}★) +{mods}',
+    '{acc}% · {pp}pp · {combo}/{maxcombo}x · {misses} miss',
+    '',
+    'Beatmap: {beatmap_url}',
+    'Mapped by {mapper}',
+    'Skin: {skin}',
+    '',
+  ];
+  const title = '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}';
+  const credits = [
+    'Rendered locally with osu-replay-director.',
+    'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
+  ];
+
+  it('become today’s default when they are word for word an earlier default', () => {
+    for (const credit of credits) {
+      const description = [...lines, credit].join('\n');
+      expect(upgradedYoutubeTemplates({ title, description })).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
+    }
+    expect(upgradedYoutubeTemplates(DEFAULT_YOUTUBE_TEMPLATES)).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
+  });
+
+  it('stay as typed when they are edited in any way', () => {
+    const description = [...lines, credits[0]!].join('\n');
+    for (const edited of [`${description} `, description.replace('Skin', 'Used skin'), '']) {
+      expect(upgradedYoutubeTemplates({ title: 'x', description: edited })).toEqual({
+        title: 'x',
+        description: edited,
+      });
+    }
+    expect(upgradedYoutubeTemplates({ title: `${title} `, description: 'd' }).title).toBe(
+      `${title} `,
+    );
+  });
+});
+
 describe('the default templates without a value', () => {
   const without = (...keys: string[]): TextValues => {
     const copy: Record<string, string> = { ...values };
@@ -108,6 +147,17 @@ describe('the default templates without a value', () => {
     expect(lines).not.toContain('Beatmap: ');
     expect(play.description.text).not.toMatch(/Beatmap|\(★\)|\/x| {2}|\n\n\n/);
     expect(lines.at(-1)).toContain('Made with');
+  });
+
+  it('keep one blank line, not two, when the lines of the page, mapper and skin are all left out', () => {
+    const play = filled(without('beatmap_url', 'mapper', 'skin'));
+    const lines = play.description.text.split('\n');
+    expect(lines).toEqual([
+      'Sample Player plays Lumen Drift - Velvet Horizon [Insane] (6.84★) +HDDT',
+      '98.71% · 412pp · 1203/1210x · FC',
+      '',
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
+    ]);
   });
 
   it('write nothing but what is known when the scene data failed', () => {

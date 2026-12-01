@@ -205,6 +205,13 @@ export {
 export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
 export { livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
+export {
+  UPLOADED_PP_TOLERANCE,
+  isUploadedScore,
+  sameClient,
+  sameMods,
+} from './widgets/uploaded-score.ts';
+export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export { DEFAULT_LEADERBOARD_ORDER } from './widgets/leaderboard-order.ts';
@@ -480,6 +487,7 @@ export type { StatusKind, ThumbnailData, ThumbnailFacts } from './thumbnail/thum
 export {
   DEFAULT_YOUTUBE_TEMPLATES,
   checkYoutubeTemplates,
+  upgradedYoutubeTemplates,
   youtubeText,
 } from './thumbnail/youtube-text.ts';
 export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';

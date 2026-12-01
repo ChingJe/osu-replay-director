@@ -357,6 +357,37 @@ describe('the YouTube text of a project', () => {
     expect(loadProject('replay:2', CENTRED, store).youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
   });
 
+  it('takes today’s default for a stored default of an earlier version, and keeps an edit', () => {
+    const store = projectMemory();
+    const project = loadProject('replay:1', CENTRED, store);
+    const earlier = {
+      title: '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}',
+      description: [
+        '{player} plays {artist} - {title} [{diff}] ({stars}★) +{mods}',
+        '{acc}% · {pp}pp · {combo}/{maxcombo}x · {misses} miss',
+        '',
+        'Beatmap: {beatmap_url}',
+        'Mapped by {mapper}',
+        'Skin: {skin}',
+        '',
+        'Rendered locally with osu-replay-director.',
+      ].join('\n'),
+    };
+    // A project stored by an earlier version still loads, and its defaults are today's.
+    store.set('replay:1', { ...project, youtube: earlier });
+    expect(loadProject('replay:1', CENTRED, store).youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
+    // A title that is the old default and a description the user wrote: each is judged alone.
+    store.set('replay:1', { ...project, youtube: { ...earlier, description: 'My own' } });
+    expect(loadProject('replay:1', CENTRED, store).youtube).toEqual({
+      title: DEFAULT_YOUTUBE_TEMPLATES.title,
+      description: 'My own',
+    });
+    // An old default with one word changed is the user's and stays.
+    const edited = { ...earlier, title: `${earlier.title}!` };
+    store.set('replay:1', { ...project, youtube: edited });
+    expect(loadProject('replay:1', CENTRED, store).youtube.title).toBe(edited.title);
+  });
+
   it('takes the default templates for stored ones that do not pass, or none', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, projectMemory());

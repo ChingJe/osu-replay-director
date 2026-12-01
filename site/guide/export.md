@@ -155,4 +155,5 @@ does not accept `<` or `>` in either. Use **Copy title** and **Copy description*
 into YouTube Studio. The templates are kept with each video, carried to the next one, and saved with
 the thumbnail style in a layout preset. The default description ends with a line linking to the
 project; delete it from the template if you would rather not have it. Templates you already have
-keep what they say.
+keep what they say, except one that is still an earlier version's default word for word, which
+becomes today's default (a text you edited stays as you wrote it).

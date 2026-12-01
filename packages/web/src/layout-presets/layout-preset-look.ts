@@ -20,6 +20,7 @@ import {
   packStyleIds,
   sameData,
   skinByName,
+  upgradedYoutubeTemplates,
   withoutPlayValues,
 } from '@ord/core';
 import type {
@@ -164,7 +165,7 @@ export function lookFromParts(
   if (parts.thumb !== undefined) {
     look.thumbnail = { ...withoutPlayValues(parts.thumb), fields: structuredClone(fields) };
   }
-  if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
+  if (parts.youtube !== undefined) look.youtube = upgradedYoutubeTemplates(parts.youtube);
   return look;
 }
 
