@@ -128,16 +128,21 @@ function followsAccent(theme: Readonly<ComponentTheme>, accent: string): boolean
 }
 
 /**
- * `parts` as applying them would show the theme: a theme that follows the accent has the
- * settings' accent. For comparing the project's look with the layout preset's.
+ * `parts` as applying them would show the theme and the YouTube text: a theme that follows the
+ * accent has the settings' accent, and a text that is an earlier default is today's. For
+ * comparing the project's look with the layout preset's.
  */
 export function partsAsApplied(
   parts: Readonly<LayoutPresetParts>,
   prefs: Pick<Prefs, 'export'>,
 ): Readonly<LayoutPresetParts> {
-  const { theme } = parts;
-  if (theme === undefined || !followsAccent(theme, prefs.export.accent)) return parts;
-  return { ...parts, theme: classicThemeWithAccent(prefs.export.accent) };
+  const { theme, youtube } = parts;
+  const shown: LayoutPresetParts = { ...parts };
+  if (theme !== undefined && followsAccent(theme, prefs.export.accent)) {
+    shown.theme = classicThemeWithAccent(prefs.export.accent);
+  }
+  if (youtube !== undefined) shown.youtube = upgradedYoutubeTemplates(youtube);
+  return shown;
 }
 
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */

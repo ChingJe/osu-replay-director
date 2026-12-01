@@ -143,6 +143,26 @@ describe('a layout preset applied, and the look saved again', () => {
       });
     });
 
+    it('show no change in the YouTube text right after an old preset is applied', () => {
+      const saved = sampleLayoutPreset().parts;
+      saved.youtube = {
+        title: '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}',
+        description: 'Mine',
+      };
+      const preset = { ...sampleLayoutPreset(), parts: saved };
+      const { project: next, prefs } = applied(preset);
+      const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
+      expect(now.youtube!.title).toBe(DEFAULT_YOUTUBE_TEMPLATES.title);
+      const changes = layoutPresetChanges(partsAsApplied(saved, prefs), now, tracksContext(next));
+      expect(changes.filter((change) => change.part === 'youtube')).toEqual([]);
+      // Compared as stored it would be a change: the upgrade is what makes the two agree.
+      expect(
+        layoutPresetChanges(saved, now, tracksContext(next)).filter(
+          (change) => change.part === 'youtube',
+        ),
+      ).not.toEqual([]);
+    });
+
     it('of an earlier preset are not given to a new project', () => {
       const look = lookFromParts(sampleLayoutPreset().parts, DEFAULT_PREFS);
       expect(look.thumbnail!.fields).toEqual({});
