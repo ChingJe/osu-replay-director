@@ -109,11 +109,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
  * its top would. Texts of a row that shrink by different amounts share a baseline when each is
  * placed this way, where set from the top the smaller one would hang higher than its neighbour.
  */
-export function baselineAt(
-  context: PartContext,
-  font: 'display' | 'body',
-  size: number,
-): number {
+export function baselineAt(context: PartContext, font: 'display' | 'body', size: number): number {
   return Math.round(size * context.tokens.ascents[font]);
 }
 
