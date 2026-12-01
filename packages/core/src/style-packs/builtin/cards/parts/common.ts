@@ -103,6 +103,20 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   return node;
 }
 
+/**
+ * Where the baseline of a text of `size` px stands, measured from the top of the line it is
+ * set in: the `y` of a text with `valign: 'baseline'` that sits where the same text set from
+ * its top would. Texts of a row that shrink by different amounts share a baseline when each is
+ * placed this way, where set from the top the smaller one would hang higher than its neighbour.
+ */
+export function baselineAt(
+  context: PartContext,
+  font: 'display' | 'body',
+  size: number,
+): number {
+  return Math.round(size * context.tokens.ascents[font]);
+}
+
 /** A node that is nothing but a width and a height: a box a hugging group keeps open. */
 export function strut(id: string, width: number | string, height: number | string): StyleNode {
   return { type: 'rect', id, x: 0, y: 0, width, height };

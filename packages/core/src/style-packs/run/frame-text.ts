@@ -72,8 +72,7 @@ function endingAtFloor(
   const letters = graphemes(text);
   const kept = largestFit(
     letters.length,
-    (count) =>
-      count === 0 || widthOf(endWithEllipsis(letters, count)) * floor.minShrink <= floor.limit,
+    (count) => widthOf(endWithEllipsis(letters, count)) * floor.minShrink <= floor.limit,
   );
   return letters.slice(0, kept).join('').trimEnd() === '' ? '' : endWithEllipsis(letters, kept);
 }
@@ -178,11 +177,15 @@ export function textNode(
     }
   } else {
     metrics = measurer.measure(wrap ? { ...line, wrapWidth: Math.max(1, base.width) } : line);
+    // The space at the end of a text is not seen: only what shows decides whether it is cut.
+    const shown = text.trimEnd();
     if (
       !wrap &&
       limit !== null &&
-      metrics.width * minShrink > limit &&
-      keyword<string>(values.get('overflow'), OVERFLOWS, 'clip') === 'ellipsis'
+      keyword<string>(values.get('overflow'), OVERFLOWS, 'clip') === 'ellipsis' &&
+      (shown === text ? metrics.width : measurer.measure({ ...line, text: shown }).width) *
+        minShrink >
+        limit
     ) {
       // Still too wide at its floor: the text is cut to the start of it that fits there.
       text = endingAtFloor(text, (cut) => measurer.measure({ ...line, text: cut }).width, {

@@ -13,13 +13,15 @@ import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 import { CHECKED_LOOKS, OFFLINE, ONLINE, cardFrame, placed } from './card-fixtures.ts';
+import type { Placed } from './card-fixtures.ts';
 
 /** A title of the 80 characters osu! allows (the most a title has), and as wide as it gets. */
 const LONG_TITLE =
   'Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit Sed Do Eiusmod Tempor Inc';
 const LONG_CJK =
   '長い曲名のテストとしてとても長い日本語の文章をここに書いてみましたがまだ終わりません、これは八十文字になるまで続きます。続けます。続けます';
-const NAME = 'FifteenCharName';
+/** The longest name osu! allows (15 characters), and as wide as it gets. */
+const NAME = 'W'.repeat(15);
 
 function dataWith(title: string, offline: boolean): SceneData {
   // The player card shows the beatmap's names (the now-playing row) when it has no website data.
@@ -49,18 +51,63 @@ function dataWith(title: string, offline: boolean): SceneData {
   };
 }
 
-/** The ids of the texts that are cut, by the kind of the card. */
-const CUT: Readonly<Record<string, readonly string[]>> = {
-  beatmapCard: ['title', 'artist', 'version'],
-  results: ['title', 'version', 'artist', 'row-title'],
-  playerCard: ['np-title', 'np-version', 'np-artist'],
+/**
+ * What each card shows in each of its states: the ids of the texts that are cut, of the names
+ * that never are, and of the texts of a row that stands on one baseline. The player card has
+ * its names (and the now-playing row) in different states.
+ */
+const STATES: Readonly<
+  Record<
+    string,
+    readonly {
+      readonly offline: boolean;
+      readonly cut: readonly string[];
+      readonly names: readonly string[];
+      readonly rows: readonly (readonly string[])[];
+    }[]
+  >
+> = {
+  beatmapCard: [
+    {
+      offline: false,
+      cut: ['title', 'artist', 'version'],
+      names: ['creator'],
+      rows: [['version', 'mapped-by', 'creator']],
+    },
+  ],
+  results: [
+    {
+      offline: false,
+      cut: ['title', 'version', 'artist', 'row-title'],
+      names: ['player-name'],
+      rows: [['title', 'version']],
+    },
+  ],
+  playerCard: [
+    { offline: false, cut: [], names: ['name'], rows: [] },
+    {
+      offline: true,
+      cut: ['np-title', 'np-version', 'np-artist'],
+      names: ['off-name'],
+      rows: [['now-playing', 'np-title', 'np-version', 'np-artist']],
+    },
+  ],
 };
-/** The ids of the names. */
-const NAMES: Readonly<Record<string, readonly string[]>> = {
-  beatmapCard: ['creator'],
-  results: ['player-name'],
-  playerCard: ['off-name'],
-};
+
+/** Where the baseline of a drawn text is, in the frame's pixels. */
+function baselineOf(entry: Placed): number {
+  const text = entry.node as TextFrame;
+  switch (text.valign) {
+    case 'top':
+      return entry.y + text.ascent;
+    case 'middle':
+      return entry.y - (text.ascent + text.descent) / 2 + text.ascent;
+    case 'bottom':
+      return entry.y - text.descent;
+    case 'baseline':
+      return entry.y;
+  }
+}
 
 const MEASURERS: readonly [string, TextMeasurer][] = [
   ['fixed-width', MEASURER],
@@ -71,36 +118,68 @@ describe('the long texts of the cards', () => {
   for (const manifest of CARD_MANIFESTS) {
     const { theme } = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!;
     for (const [measurerName, measurer] of MEASURERS) {
-      for (const [what, title] of [
-        ['a Latin title', LONG_TITLE],
-        ['a CJK title', LONG_CJK],
-      ] as const) {
-        it(`${manifest.id}: with ${what} (${measurerName}) end with an ellipsis, names are whole`, () => {
+      for (const state of STATES[manifest.type] ?? []) {
+        const where = `${manifest.id} (${state.offline ? 'offline' : 'online'}, ${measurerName})`;
+        for (const [what, title] of [
+          ['a Latin title', LONG_TITLE],
+          ['a CJK title', LONG_CJK],
+        ] as const) {
+          it(`${where}: with ${what} end with an ellipsis, names are whole`, () => {
+            const frame = cardFrame(
+              manifest,
+              dataWith(title, state.offline),
+              {},
+              manifest.scene!.settle!,
+              theme,
+              measurer,
+            );
+            const texts = placed(frame).filter((entry) => entry.node.type === 'text');
+            const found = (id: string): TextFrame[] =>
+              texts.filter((entry) => entry.node.id === id).map((entry) => entry.node as TextFrame);
+            for (const id of state.cut) {
+              const shown = found(id);
+              expect(shown.length, `${id} is drawn`).toBeGreaterThan(0);
+              for (const text of shown) {
+                expect(text.text, id).toMatch(/…$/);
+                expect(text.shrink, id).toBeGreaterThanOrEqual(ONE_LINE_FLOOR - 1e-9);
+                expect(text.shrink, id).toBeLessThan(1);
+                expect(text.textWidth, id).toBeGreaterThan(0);
+              }
+            }
+            for (const id of state.names) {
+              const shown = found(id);
+              expect(shown.length, `${id} is drawn`).toBeGreaterThan(0);
+              for (const text of shown) expect(text.text, id).toBe(NAME);
+            }
+          });
+        }
+
+        it(`${where}: the texts of a row stand on one baseline`, () => {
           const frame = cardFrame(
             manifest,
-            dataWith(title, manifest.type === 'playerCard'),
+            dataWith(LONG_TITLE, state.offline),
             {},
             manifest.scene!.settle!,
             theme,
             measurer,
           );
           const texts = placed(frame).filter((entry) => entry.node.type === 'text');
-          const found = (id: string): TextFrame[] =>
-            texts.filter((entry) => entry.node.id === id).map((entry) => entry.node as TextFrame);
-          for (const id of CUT[manifest.type] ?? []) {
-            const shown = found(id);
-            expect(shown.length, `${id} is drawn`).toBeGreaterThan(0);
-            for (const text of shown) {
-              expect(text.text, id).toMatch(/…$/);
-              expect(text.shrink, id).toBeGreaterThanOrEqual(ONE_LINE_FLOOR - 1e-9);
-              expect(text.shrink, id).toBeLessThan(1);
-              expect(text.textWidth, id).toBeGreaterThan(0);
-            }
-          }
-          for (const id of NAMES[manifest.type] ?? []) {
-            for (const text of found(id)) {
-              expect(text.text, id).toBe(NAME);
-            }
+          for (const row of state.rows) {
+            const members = row.map((id) => {
+              const found = texts.filter((entry) => entry.node.id === id);
+              expect(found.length, `${id} is drawn`).toBe(1);
+              return found[0]!;
+            });
+            const baselines = members.map(baselineOf);
+            expect(
+              Math.max(...baselines) - Math.min(...baselines),
+              `${row.join(' ')}: ${baselines.join(' ')}`,
+            ).toBeLessThanOrEqual(0.5);
+            // A row of texts that all fit would pass whatever their alignment.
+            expect(
+              members.some((entry) => (entry.node as TextFrame).shrink < 1),
+              `${row.join(' ')} has a shrunk text`,
+            ).toBe(true);
           }
         });
       }

@@ -76,6 +76,13 @@ describe('a one-line text with overflow ellipsis', () => {
     expect(shown(ELLIPSIS, 'abcdef ghij').text).toBe('abcdef…');
   });
 
+  it('is not cut for the space at its end, which is not seen', () => {
+    // 'abcdefgh' fits at the floor (40 px); the three spaces after it are not drawn.
+    expect(shown(ELLIPSIS, 'abcdefgh   ').text).toBe('abcdefgh   ');
+    // The same text with a character more is cut, and the cut does not keep the space either.
+    expect(shown(ELLIPSIS, 'abcdefghi   ').text).toBe('abcdefg…');
+  });
+
   it('is cut by what it measures: a full-width text keeps fewer characters (pessimistic measurer)', () => {
     // Full-width characters are 10 px, Latin ones 6.2 px: 40 px hold 3 full-width and the ellipsis, or 5 Latin and the ellipsis.
     const cjk = shown(ELLIPSIS, '日本語のとても長い曲名です', PESSIMISTIC_MEASURER);
