@@ -10,7 +10,7 @@ export { facts } from './facts.ts';
 export type { Fact } from './facts.ts';
 export { gradeFrame } from './grade-frame.ts';
 export { judgementCells } from './judgements.ts';
-export { label } from './label.ts';
+export { label, labelSide } from './label.ts';
 export { legend } from './legend.ts';
 export { modChips } from './mods.ts';
 export { panel } from './panel.ts';

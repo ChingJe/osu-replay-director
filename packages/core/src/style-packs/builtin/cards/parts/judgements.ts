@@ -47,6 +47,9 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
   const enter = { ...spec.enter, items: cells };
   const motion = context.motions.from(30, 0, enter);
   const progress = context.motions.progress({ ...enter, duration: 640 });
+  // The slanted plates cut the corner the count stands in: at the top of the digits, where the
+  // count starts, the edge has come in by about half its lean.
+  const lean = style.kind === 'slanted' || style.kind === 'shadowed' ? slant : 0;
   const count = (
     x: number | string,
     y: number,
@@ -68,6 +71,9 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
       colour,
       font: 'numbers',
       flat: style.kind === 'slanted' || style.kind === 'shadowed',
+      // The size above is an estimate from the digits; this keeps the count in its cell, clear of
+      // a slanted plate's edge, whatever its width turns out to be.
+      extra: { maxWidth: room - lean / 2, shrink: 'both' },
     });
   const name = (
     x: number | string,
