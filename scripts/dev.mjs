@@ -60,7 +60,8 @@ function startElectron() {
   electron = spawn(electronExecutable(), [...electronArgs, desktopDir], {
     stdio: 'inherit',
     env: electronEnv({ ORD_DEV_SERVER_URL: devServerUrl }),
-    windowsHide: true,
+    // The app's own window must show: windowsHide would hide the first window the app opens.
+    windowsHide: false,
   });
   electron.on('exit', (code) => {
     electron = null;

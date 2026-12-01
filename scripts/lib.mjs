@@ -24,12 +24,14 @@ export function viteBin() {
 }
 
 /**
- * Runs a command to completion with inherited output.
+ * Runs a command to completion with inherited output. A console program opens no window of its
+ * own on Windows; a caller that starts a program with windows of its own (the app) passes
+ * `windowsHide: false`, since the option would also hide that program's first window.
  * @returns {Promise<number>} the exit code (1 when killed by a signal)
  */
 export function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: 'inherit', ...options, windowsHide: true });
+    const child = spawn(command, args, { stdio: 'inherit', windowsHide: true, ...options });
     child.on('error', reject);
     child.on('exit', (code) => resolve(code ?? 1));
   });

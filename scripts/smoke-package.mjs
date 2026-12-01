@@ -202,6 +202,7 @@ const app = spawn(
   {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
+    // The app's window is what the smoke test looks at: windowsHide would hide its first window.
     windowsHide: false,
   },
 );
