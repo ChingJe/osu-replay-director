@@ -112,7 +112,11 @@ class Recorder {
   #gradient(kind: GradientCall['kind'], args: number[]): GradientCall {
     const call: GradientCall = { kind, args, stops: [] };
     return Object.assign(call, {
-      addColorStop: (offset: number, colour: string) => void call.stops.push([offset, colour]),
+      addColorStop: (offset: number, colour: string) => {
+        // What a real canvas does with a stop outside 0–1 (or none): it throws.
+        if (!(offset >= 0 && offset <= 1)) throw new RangeError(`stop at ${offset}`);
+        call.stops.push([offset, colour]);
+      },
     });
   }
   #paint(action: 'fill' | 'stroke', style: string | GradientCall): void {

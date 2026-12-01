@@ -106,8 +106,9 @@ export class ShapeLayer {
   }
 
   destroy(): void {
-    this.#letGo();
+    // The sprite goes before the picture it shows may be destroyed by the cache.
     this.raster?.destroy();
     this.raster = null;
+    this.#letGo();
   }
 }

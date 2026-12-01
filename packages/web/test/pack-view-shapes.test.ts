@@ -5,13 +5,16 @@
  * what a view held is let go of when it goes. What the pixels are is the end-to-end test's
  * (`shape-edges.e2e.ts`); the canvases here only write down what they were asked to draw.
  */
-import { NineSliceSprite, Sprite } from 'pixi.js';
+import { Container, NineSliceSprite, Sprite } from 'pixi.js';
 import type { Graphics } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { EllipseFrame, GroupFrame, PolygonFrame, RectFrame } from '@ord/core';
+import type { EllipseFrame, FrameNode, PolygonFrame, RectFrame } from '@ord/core';
+
+type GroupFrame = Extract<FrameNode, { type: 'group' }>;
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
-import { shapeTextures } from '../src/render/pack/shape-textures.ts';
+import { ShapeLayer } from '../src/render/pack/shape-layer.ts';
+import { ShapeTextures, shapeTextures } from '../src/render/pack/shape-textures.ts';
 import { canvasOf, useRecordingCanvases } from './recording-canvas.ts';
 
 const recording = useRecordingCanvases();
@@ -280,6 +283,33 @@ describe('a plain rounded box that changes size', () => {
   });
 });
 
+describe('a gradient whose stops lie outside 0–100 %', () => {
+  const colour = (r: number) => ({ ...RED, r });
+  const outside = {
+    kind: 'gradient',
+    angle: 90,
+    stops: [
+      { colour: colour(0), at: -0.25 },
+      { colour: colour(100), at: 0.5 },
+      { colour: colour(200), at: 1.5 },
+    ],
+  } as const;
+
+  it('is drawn with the stops held to the ends (a canvas refuses a stop beyond them)', () => {
+    const shown = view();
+    shown.update([rect({ fill: outside, width: 200, height: 40 })], CONTEXT);
+    const painted = canvasOf(parts(shown).shape).painted;
+    const stops = (painted[0]!.style as { stops: [number, string][] }).stops;
+    expect(stops.map(([offset]) => offset)).toEqual([0, 0.5, 1]);
+  });
+
+  it('is so as a round gradient too', () => {
+    const shown = view();
+    shown.update([rect({ fill: { ...outside, radial: true }, width: 200, height: 40 })], CONTEXT);
+    expect(recording.made).toHaveLength(1);
+  });
+});
+
 describe('the density', () => {
   it('makes a texel of every pixel of the output: the pack’s pixels × the scale of the frame', () => {
     const at1 = view();
@@ -367,6 +397,38 @@ describe('what a view holds', () => {
     shapeTextures.clear();
     expect(shapeTextures.count).toBe(0);
     expect(shapeTextures.bytes).toBe(0);
+  });
+
+  it('has its sprite destroyed before the cache may destroy the picture it shows', () => {
+    const parent = new Container();
+    const layer = new ShapeLayer(parent, new ShapeTextures(() => 0));
+    layer.useRaster(
+      {
+        kind: 'box',
+        width: 20,
+        height: 10,
+        radius: [3, 3, 3, 3],
+        fill: RED,
+        stroke: null,
+        shadow: null,
+      },
+      1,
+    );
+    const sprite = parent.children[1] as Sprite;
+    const order: string[] = [];
+    const destroySprite = sprite.destroy.bind(sprite);
+    sprite.destroy = (...args) => {
+      order.push('sprite');
+      destroySprite(...args);
+    };
+    const texture = sprite.texture;
+    const destroyTexture = texture.destroy.bind(texture);
+    texture.destroy = (...args) => {
+      order.push('texture');
+      destroyTexture(...args);
+    };
+    layer.destroy();
+    expect(order).toEqual(['sprite', 'texture']);
   });
 
   it('is let go of when the shape stops being a picture', () => {

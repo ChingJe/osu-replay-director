@@ -125,14 +125,19 @@ export function densityOf(perUnit: number): number {
   return stepped > 0 ? stepped : 1 / DENSITY_STEP;
 }
 
+/** Whether a fill shows nothing: none, or a plain colour that is clear. */
+function clear(fill: Paint | null): boolean {
+  return fill === null || (fill.kind === 'colour' && !(fill.a > 0));
+}
+
 /**
  * The shape a rectangle is drawn as, or null when it stays a plain Graphics: only a rectangle with
  * a rounded corner has a curve to smooth (a square-cornered box's edges are straight and, when it
- * is not turned, on the pixel grid).
+ * is not turned, on the pixel grid), and one that shows nothing has no picture.
  */
 export function rasterRect(node: RectFrame): BoxShape | null {
   if (!node.radius.some((radius) => radius > 0)) return null;
-  if (node.fill === null && node.stroke === null && node.shadow === null) return null;
+  if (clear(node.fill) && node.stroke === null && node.shadow === null) return null;
   return {
     kind: 'box',
     width: node.width,
@@ -175,7 +180,7 @@ export function rasterPlate(plate: TextPlate): BoxShape | PolygonShape | null {
 }
 
 export function rasterEllipse(node: EllipseFrame): EllipseShape | null {
-  if (node.fill === null && node.stroke === null) return null;
+  if (clear(node.fill) && node.stroke === null) return null;
   return {
     kind: 'ellipse',
     width: node.width,
@@ -187,6 +192,8 @@ export function rasterEllipse(node: EllipseFrame): EllipseShape | null {
 
 export function rasterPolygon(node: PolygonFrame): PolygonShape | null {
   if (node.points.length < 4) return null;
+  // A polygon's fill shows only when it is closed.
+  if ((!node.closed || clear(node.fill)) && node.stroke === null) return null;
   return {
     kind: 'polygon',
     width: node.width,

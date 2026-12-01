@@ -20,6 +20,9 @@ import type { PolygonShape, RasterShape, TexturePlan } from './shape-plan.ts';
 
 type Context = CanvasRenderingContext2D;
 
+/** A stop's place held to 0–1: an expression can put it outside, and the canvas refuses that. */
+const unit = (offset: number): number => (offset >= 0 ? Math.min(1, offset) : 0);
+
 /** The paint a fill is made with: its colour, or the gradient over a box of `width`×`height`. */
 function paintOf(
   context: Context,
@@ -39,7 +42,7 @@ function paintOf(
       radius,
     );
     for (const [index, stop] of paint.stops.entries()) {
-      gradient.addColorStop(offsets[index]!, cssColour(stop.colour));
+      gradient.addColorStop(unit(offsets[index]!), cssColour(stop.colour));
     }
     return gradient;
   }
@@ -50,7 +53,7 @@ function paintOf(
     width / 2 + dx * half,
     height / 2 + dy * half,
   );
-  for (const stop of spreadStops(paint)) gradient.addColorStop(stop.offset, stop.color);
+  for (const stop of spreadStops(paint)) gradient.addColorStop(unit(stop.offset), stop.color);
   return gradient;
 }
 
@@ -233,7 +236,6 @@ export function rasterise(plan: TexturePlan): Texture {
     resource: drawPlan(plan),
     scaleMode: 'linear',
     addressMode: 'clamp-to-edge',
-    autoGarbageCollect: false,
   });
   return new Texture({ source, label: plan.key });
 }

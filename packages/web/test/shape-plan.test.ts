@@ -128,6 +128,21 @@ describe('which shapes are drawn smooth', () => {
 
   it('leaves out what draws nothing', () => {
     expect(rasterRect(rect({ fill: null }))).toBeNull();
+    // A clear fill is nothing, with no line and no shadow to show.
+    const clear = { ...RED, a: 0 };
+    expect(rasterRect(rect({ fill: clear }))).toBeNull();
+    expect(rasterRect(rect({ fill: clear, stroke: { width: 2, colour: RED } }))).not.toBeNull();
+    expect(
+      rasterRect(
+        rect({ fill: clear, shadow: { x: 0, y: 2, blur: 4, colour: { ...RED, a: 0.5 } } }),
+      ),
+    ).not.toBeNull();
+    expect(rasterPolygon(polygon({ fill: clear }))).toBeNull();
+    // The fill of a polygon that is not closed is not drawn.
+    expect(rasterPolygon(polygon({ closed: false }))).toBeNull();
+    expect(
+      rasterPolygon(polygon({ closed: false, fill: null, stroke: { width: 2, colour: RED } })),
+    ).not.toBeNull();
     expect(rasterRect(rect({ fill: null, stroke: { width: 2, colour: RED } }))).not.toBeNull();
   });
 
@@ -287,7 +302,7 @@ describe('the picture of a shape at its own size', () => {
       box({ shadow: { x: 0, y: 2, blur: 4, colour: BLUE } }),
       rasterPolygon(polygon())!,
       rasterPolygon(polygon({ points: [0, 50, 50, 0, 50, 49] }))!,
-      rasterPolygon(polygon({ closed: false }))!,
+      rasterPolygon(polygon({ closed: false, fill: null, stroke: { width: 2, colour: RED } }))!,
       rasterPolygon(polygon({ stroke: { width: 2, colour: RED, cap: 'round' } }))!,
       rasterPolygon(polygon({ stroke: { width: 2, colour: RED, join: 'bevel' } }))!,
     ];
