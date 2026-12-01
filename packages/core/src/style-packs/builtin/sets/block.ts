@@ -90,7 +90,7 @@ export const BLOCK_TOKENS: SetTokens = {
       fromRight: { pp: 52, miss: 110, combo: 128, mods: 46 },
       mods: { width: 36, height: 20 },
       rank: { x: 15, size: 18, withAvatarY: 23, withoutY: 23, maxWidth: 28, tightWidth: 24 },
-      grade: { withAvatar: { x: 67, y: 36 }, without: { x: 37.5, y: 23, maxWidth: 17 } },
+      grade: { withAvatar: { x: 67, y: 36 }, without: { x: 38.5, y: 23, maxWidth: 14 } },
       footerItalic: false,
     },
   },

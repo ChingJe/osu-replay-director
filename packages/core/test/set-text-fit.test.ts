@@ -326,6 +326,15 @@ describe('the grade on the corner of a row’s picture', () => {
       avatar: { x: number; side: number };
       grade: { without: { maxWidth: number } };
     };
+    // The frames are in the row content's own pixels, which start at the box's edge here, so
+    // that they compare with the tokens (the picture's place is the content's).
+    it(`has its row content at the origin, at full scale, in the ${tokens.id} set`, () => {
+      expect(tokens.leaderboard.row.left).toBe(0);
+      expect(leaderboardRow(tokens, {})('grade').x).toBeCloseTo(
+        (tokens.leaderboard.shape as { grade: { withAvatar: { x: number } } }).grade.withAvatar.x,
+        9,
+      );
+    });
     // SS is the widest grade of a play and SSH the widest a row can show; wide letters are the worst case.
     for (const grade of ['S', 'SS', 'SSH']) {
       for (const [label, measurer] of [
@@ -347,6 +356,14 @@ describe('the grade on the corner of a row’s picture', () => {
           const frame = at('grade-bare');
           expect(frame.textWidth).toBeLessThanOrEqual(place.without.maxWidth + 1e-6);
           expect(frame.x + frame.textWidth / 2).toBeLessThan(at('name').x);
+          // It clears the rank by 2 px (the widest rank is as wide as its room), or stands on a
+          // line of its own below it.
+          const rankFrame = at('rank');
+          const rankRight =
+            rankFrame.x +
+            (tokens.leaderboard.shape as { rank: { maxWidth: number } }).rank.maxWidth / 2;
+          const clear = frame.x - frame.textWidth / 2 - rankRight;
+          expect(clear >= 2 || frame.y - rankFrame.y >= 12, `clear by ${clear}`).toBe(true);
         });
       }
     }
