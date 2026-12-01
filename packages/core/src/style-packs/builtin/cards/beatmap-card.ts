@@ -6,7 +6,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf, cornerRadius } from './expr.ts';
+import { ACCENT, anyOf, cornerRadius, present } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
 import {
   attributeBar,
@@ -328,6 +328,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           children: [
             cardText(context, {
               id: 'version',
+              visible: present('beatmap.version.text'),
               text: '[{beatmap.version.text}]',
               size: 28,
               weight: 700,
@@ -336,6 +337,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
             }),
             cardText(context, {
               id: 'mapped-by',
+              visible: present('beatmap.creator.text'),
               text: 'mapped by',
               size: 28,
               weight: 700,
@@ -343,6 +345,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
             }),
             cardText(context, {
               id: 'creator',
+              visible: present('beatmap.creator.text'),
               text: '{beatmap.creator.text}',
               size: 28,
               weight: 700,

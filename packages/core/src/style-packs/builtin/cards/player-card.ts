@@ -8,7 +8,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf } from './expr.ts';
+import { ACCENT, anyOf, present } from './expr.ts';
 import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './geometry.ts';
 import {
   avatar,
@@ -477,36 +477,39 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
               'now-playing-row',
               { x: 0, y: 0, width: WIDTH, height: 78 },
               [
-                cardText(context, {
-                  id: 'now-playing',
-                  text: 'now playing',
-                  x: 30,
-                  y: 28,
-                  size: 22,
-                  weight: 700,
-                  colour: 'theme.muted',
-                  flat: true,
-                  caption: true,
-                }),
                 {
+                  // The caption and the beatmap's names in one row, so that the names start
+                  // after the caption's own width, whatever the font makes it.
                   type: 'group',
                   id: 'now-playing-title',
-                  x: 200,
+                  x: 30,
                   y: 20,
                   width: 0,
                   height: 0,
                   layout: { direction: 'row', gap: 14 },
                   children: [
                     cardText(context, {
+                      id: 'now-playing',
+                      text: 'now playing',
+                      y: 8,
+                      size: 22,
+                      weight: 700,
+                      colour: 'theme.muted',
+                      flat: true,
+                      caption: true,
+                    }),
+                    cardText(context, {
                       id: 'np-title',
+                      visible: present('beatmap.title.text'),
                       text: '{beatmap.title.text}',
                       size: 32,
                       weight: 700,
                       colour: 'theme.text',
-                      fit: 560,
+                      fit: 540,
                     }),
                     cardText(context, {
                       id: 'np-version',
+                      visible: present('beatmap.version.text'),
                       text: '[{beatmap.version.text}]',
                       size: 32,
                       weight: 700,
@@ -515,11 +518,12 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                     }),
                     cardText(context, {
                       id: 'np-artist',
+                      visible: present('beatmap.artist.text'),
                       text: '{beatmap.artist.text}',
                       size: 32,
                       weight: 700,
                       colour: 'theme.muted',
-                      fit: 280,
+                      fit: 260,
                     }),
                   ],
                 },
