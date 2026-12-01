@@ -1,0 +1,148 @@
+// Where the ink of a card's labels is on its plate, read from the picture the renderer drew: for
+// each label (a group that hugs its plate, with a text node named `<id>-text`), the box of the
+// label, the box of the pixels that differ from the plate, and how far the centres are apart.
+// `label-centring.e2e.ts` holds the small labels to it.
+import { ALIGN_SHARE } from '@ord/core';
+import type { FrameNode, TextFrame } from '@ord/core';
+import { IDENTITY, compose, corners, own } from '../../../../test-support/frame-affine.ts';
+import type { Map2 } from '../../../../test-support/frame-affine.ts';
+
+/** A box in the frame's pixels. */
+export interface InkBox {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/** One label as drawn. */
+export interface LabelInk {
+  /** The label's id (the group's). */
+  readonly id: string;
+  readonly text: string;
+  readonly size: number;
+  /** The label's plate: the box of the group that hugs it. */
+  readonly plate: InkBox;
+  /** The box of the pixels of the text that are not the plate's, null when there are none. */
+  readonly ink: InkBox | null;
+  /** The same for the text's first glyph alone (a capital or a digit, with no descender). */
+  readonly first: InkBox | null;
+  /** Ink centre less plate centre, px (positive: the ink is right of, or below, the centre). */
+  readonly dx: number;
+  readonly dy: number;
+  /** The same for the first glyph. */
+  readonly firstDy: number;
+}
+
+/** A label of the frame: its group and text, with the map into the frame's pixels. */
+interface Found {
+  readonly group: Extract<FrameNode, { type: 'group' }>;
+  readonly text: TextFrame;
+  readonly map: Map2;
+}
+
+function find(nodes: readonly FrameNode[], parent: Map2, into: Found[]): void {
+  for (const node of nodes) {
+    const map = compose(parent, own(node));
+    if (node.type !== 'group') continue;
+    const text = node.children.find(
+      (child): child is TextFrame =>
+        child.type === 'text' && node.id !== null && child.id === `${node.id}-text`,
+    );
+    if (node.hugged === true && text !== undefined && text.text !== '' && node.opacity > 0.99) {
+      into.push({ group: node, text, map });
+    }
+    find(node.children, map, into);
+  }
+}
+
+/** How far the pixel `at` of `data` is from the colour `ground`, as the largest channel difference. */
+function distance(data: Uint8ClampedArray, at: number, ground: readonly number[]): number {
+  return Math.max(
+    Math.abs(data[at]! - ground[0]!),
+    Math.abs(data[at + 1]! - ground[1]!),
+    Math.abs(data[at + 2]! - ground[2]!),
+  );
+}
+
+/** The box of the pixels of `data` (a `width` by `height` read at `left`, `top`) that are far from `ground`. */
+function inkIn(
+  data: Uint8ClampedArray,
+  size: { readonly width: number; readonly height: number },
+  at: { readonly left: number; readonly top: number },
+  columns: readonly [from: number, to: number],
+  ground: readonly number[],
+  peak: number,
+): InkBox | null {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (let row = 0; row < size.height; row++) {
+    for (let column = columns[0]; column < columns[1]; column++) {
+      // Half way from the plate to the strongest ink is where a glyph's edge is.
+      if (distance(data, (row * size.width + column) * 4, ground) < peak / 2) continue;
+      x0 = Math.min(x0, column);
+      x1 = Math.max(x1, column + 1);
+      y0 = Math.min(y0, row);
+      y1 = Math.max(y1, row + 1);
+    }
+  }
+  return x0 === Infinity
+    ? null
+    : { x0: at.left + x0, y0: at.top + y0, x1: at.left + x1, y1: at.top + y1 };
+}
+
+/** The ink of each label of `nodes` in `canvas` (the frame, on a ground that is opaque). */
+export function labelInks(nodes: readonly FrameNode[], canvas: HTMLCanvasElement): LabelInk[] {
+  const found: Found[] = [];
+  find(nodes, IDENTITY, found);
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const inks: LabelInk[] = [];
+  for (const { group, text, map } of found) {
+    const [x0, y0, x1, y1] = corners(map, [
+      [0, 0],
+      [group.width, 0],
+      [group.width, group.height],
+      [0, group.height],
+    ]);
+    const plate = { x0, y0, x1, y1 };
+    // The text's own box across: what is beside it (the slanted ends of a plate) is not its plate.
+    const [t0, , t1] = corners(compose(map, own(text)), [
+      [-text.textWidth * ALIGN_SHARE[text.align], 0],
+      [text.textWidth * (1 - ALIGN_SHARE[text.align]), 0],
+    ]);
+    const left = Math.floor(t0);
+    const width = Math.ceil(t1) - left;
+    // Keep off the top and bottom edges: an outline label has a hairline round its box.
+    const top = Math.ceil(y0) + 3;
+    const height = Math.floor(y1) - 3 - top;
+    if (width < 2 || height < 2) continue;
+    const { data } = context.getImageData(left, top, width, height);
+    // The plate is what the middle of the label's top edge is.
+    const ground = [0, 1, 2].map((channel) => data[Math.floor(width / 2) * 4 + channel]!);
+    let peak = 0;
+    for (let at = 0; at < data.length; at += 4) peak = Math.max(peak, distance(data, at, ground));
+    const size = { width, height };
+    const at = { left, top };
+    const glyphs = [...text.text].length;
+    const ink = peak < 24 ? null : inkIn(data, size, at, [0, width], ground, peak);
+    const first =
+      peak < 24
+        ? null
+        : inkIn(data, size, at, [0, Math.max(1, Math.round(width / glyphs))], ground, peak);
+    const middle = (y0 + y1) / 2;
+    inks.push({
+      id: group.id!,
+      text: text.text,
+      size: text.size,
+      plate,
+      ink,
+      first,
+      dx: ink === null ? 0 : (ink.x0 + ink.x1) / 2 - (x0 + x1) / 2,
+      dy: ink === null ? 0 : (ink.y0 + ink.y1) / 2 - middle,
+      firstDy: first === null ? 0 : (first.y0 + first.y1) / 2 - middle,
+    });
+  }
+  return inks;
+}

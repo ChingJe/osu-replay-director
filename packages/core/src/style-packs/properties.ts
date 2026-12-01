@@ -402,6 +402,7 @@ const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readonly stri
   join: ['miter', 'round', 'bevel'],
   shrink: ['x', 'both'],
   overflow: ['clip', 'ellipsis'],
+  textEdge: ['font', 'cap'],
   strokeAlign: ['inside', 'center', 'outside', 'inward'],
   anchor: FOLLOW_ANCHORS,
 });

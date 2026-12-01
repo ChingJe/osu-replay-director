@@ -27,6 +27,9 @@ export const MEASURER: TextMeasurer = {
       width: Math.max(...lines.map(widthOf)) + run.shadowDistance,
       ascent: run.size * 0.8,
       descent: run.size * 0.2,
+      capHeight: run.size * 0.7,
+      leftBearing: 0,
+      rightBearing: 0,
       lines: lines.map(widthOf),
       lineHeight: run.size * (run.lineHeight ?? 1),
     };

@@ -7,7 +7,7 @@
  */
 
 import type { FrameNode, TextFrame } from './frame-types.ts';
-import { ALIGN_SHARE } from './text-lines.ts';
+import { ALIGN_SHARE, textHeight } from './text-lines.ts';
 
 export interface Box {
   readonly x: number;
@@ -30,8 +30,10 @@ function textBox(node: TextFrame): Box {
     const bottom = Math.max(...node.lines.map((line) => line.y + line.height));
     return { x, y: node.y + top, width, height: bottom - top };
   }
-  // A line of text has no box height of its own: it hangs from the node's y by its valign.
-  const height = node.ascent + node.descent;
+  // A line of text has no box height of its own: it hangs from the node's y by its valign. The
+  // box of a text with a cap edge is as high as a capital letter, and its baseline is at the
+  // bottom of the box.
+  const height = textHeight(node);
   const above =
     node.valign === 'top'
       ? 0
@@ -39,7 +41,9 @@ function textBox(node: TextFrame): Box {
         ? height / 2
         : node.valign === 'bottom'
           ? height
-          : node.ascent;
+          : node.capEdge === undefined
+            ? node.ascent
+            : height;
   return { x, y: node.y - above, width, height };
 }
 

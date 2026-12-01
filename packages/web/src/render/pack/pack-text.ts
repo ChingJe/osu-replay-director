@@ -5,7 +5,7 @@
  * theme's body font).
  */
 
-import { CanvasTextMetrics, TextStyle } from 'pixi.js';
+import { CanvasTextMetrics, TextStyle, fontStringFromTextStyle } from 'pixi.js';
 import type { ComponentTheme, FontRole, TextMeasurer, TextMetrics, TextRun } from '@ord/core';
 import { FONT_IDS, FONT_ROLES } from '@ord/core';
 import type { FontId } from '@ord/core';
@@ -33,11 +33,44 @@ const CACHE_LIMIT = 4000;
 /** How many text styles are kept. */
 const STYLE_LIMIT = 256;
 
+/** What a font draws of a text's two ends and of a capital letter, without its width and lines. */
+type Ink = Pick<TextMetrics, 'capHeight' | 'leftBearing' | 'rightBearing'>;
+
+/**
+ * Measures the ink of `text` in `style`: the height of a capital letter (that of an `H`) and the
+ * room the first and the last glyph leave between their ink and the text's advance box. Pixi's
+ * own measures are the font's ascent and descent, which are of the tallest and the deepest
+ * glyphs of any text and say little of where a label's capitals are.
+ */
+function inkOf(text: string, style: TextStyle, capHeights: Map<string, number>): Ink {
+  const context = CanvasTextMetrics._context;
+  const font = fontStringFromTextStyle(style);
+  context.font = font;
+  // Pixi sets the letter spacing for each measure it makes; a glyph alone has none.
+  context.letterSpacing = '0px';
+  let capHeight = capHeights.get(font);
+  if (capHeight === undefined) {
+    capHeight = context.measureText('H').actualBoundingBoxAscent ?? 0;
+    capHeights.set(font, capHeight);
+  }
+  const letters = text === '' ? [] : CanvasTextMetrics.graphemeSegmenter(text);
+  if (letters.length === 0) return { capHeight, leftBearing: 0, rightBearing: 0 };
+  const first = context.measureText(letters[0]!);
+  const last = context.measureText(letters[letters.length - 1]!);
+  return {
+    capHeight,
+    leftBearing: -(first.actualBoundingBoxLeft ?? 0),
+    rightBearing: last.width - (last.actualBoundingBoxRight ?? last.width),
+  };
+}
+
 export class PackTextMeasurer implements TextMeasurer {
   readonly #theme: Readonly<ComponentTheme>;
   readonly #resources: PackResources;
   readonly #cache = new Map<string, TextMetrics>();
   readonly #styles = new Map<string, TextStyle>();
+  /** The height of a capital letter of each font, by its CSS font string. */
+  readonly #capHeights = new Map<string, number>();
 
   constructor(theme: Readonly<ComponentTheme>, resources: PackResources) {
     this.#theme = theme;
@@ -92,11 +125,16 @@ export class PackTextMeasurer implements TextMeasurer {
     const key = `${run.font}|${run.size}|${run.weight}|${run.italic === true}|${run.letterSpacing}|${run.shadowDistance}|${run.wrapWidth ?? 0}|${run.lineHeight ?? 0}|${text}`;
     let metrics = this.#cache.get(key);
     if (metrics === undefined) {
-      const measured = CanvasTextMetrics.measureText(text, this.style(run));
+      const style = this.style(run);
+      const measured = CanvasTextMetrics.measureText(text, style);
+      // The lines of a wrapped text are set by the font's box, not by its ink.
+      const wraps = (run.wrapWidth ?? 0) > 0;
+      const ink = inkOf(wraps ? '' : text, style, this.#capHeights);
       metrics = {
         width: measured.width,
         ascent: measured.fontProperties.ascent,
         descent: measured.fontProperties.descent,
+        ...ink,
         lines: measured.lineWidths,
         lineHeight: measured.lineHeight,
       };

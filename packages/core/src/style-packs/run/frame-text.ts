@@ -27,7 +27,7 @@ import {
 import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
 import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
-import { lineBlock, lineUnion, wrappedLines } from './text-lines.ts';
+import { capEdgeOf, lineBlock, lineUnion, wrappedLines } from './text-lines.ts';
 import { endWithEllipsis, graphemes, largestFit } from './text-cut.ts';
 import type { Colour, Gradient } from './values.ts';
 
@@ -35,6 +35,7 @@ const ALIGNS: readonly string[] = ['left', 'center', 'right'];
 const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
 const SHRINKS: readonly string[] = ['x', 'both'];
 const OVERFLOWS: readonly string[] = ['clip', 'ellipsis'];
+const TEXT_EDGES: readonly string[] = ['font', 'cap'];
 
 /** The least a text shrinks to for its `maxHeight` when `minShrink` is lower: below it a text is unreadable. */
 const MIN_HEIGHT_SHRINK = 0.05;
@@ -54,6 +55,9 @@ function shrunk(metrics: TextMetrics, shrink: number): TextMetrics {
         width: metrics.width * shrink,
         ascent: metrics.ascent * shrink,
         descent: metrics.descent * shrink,
+        capHeight: metrics.capHeight * shrink,
+        leftBearing: metrics.leftBearing * shrink,
+        rightBearing: metrics.rightBearing * shrink,
         lines: metrics.lines.map((width) => width * shrink),
         lineHeight: metrics.lineHeight * shrink,
       };
@@ -223,6 +227,21 @@ export function textNode(
   };
   if (inherited.italic) frame.italic = true;
   if (both && shrink !== 1) frame.shrinkBoth = true;
+  // A text that wraps keeps the font's box (the validator refuses the edge for it; a `wrap` that
+  // is a parameter is only known here).
+  if (!wrap && keyword<string>(values.get('textEdge'), TEXT_EDGES, 'font') === 'cap') {
+    // Squeezed in width only, the glyphs are as much narrower, and so are their bearings.
+    frame.capEdge = capEdgeOf(
+      both
+        ? drawn
+        : {
+            ...drawn,
+            leftBearing: drawn.leftBearing * shrink,
+            rightBearing: drawn.rightBearing * shrink,
+          },
+      valign,
+    );
+  }
   if (lineHeight !== undefined) frame.lineHeight = lineHeight;
   const bleed = number(values.get('bleed'), 0);
   if (bleed > 0) frame.bleed = Math.min(STYLE_PACK_LIMITS.textBleed, bleed);
@@ -243,7 +262,14 @@ export function textNode(
     if (inherited.gradient !== null) {
       frame.gradient = inherited.gradient;
       const box = lineUnion(wrappedLines(asDrawn, align, valign, base));
-      if (box !== null) frame.colourBox = box;
+      // The gradient follows the glyphs where the cap edge moved them.
+      if (box !== null) {
+        frame.colourBox = {
+          ...box,
+          x: box.x + (frame.capEdge?.shiftX ?? 0),
+          y: box.y + (frame.capEdge?.shiftY ?? 0),
+        };
+      }
     }
   }
   return frame;

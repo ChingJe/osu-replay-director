@@ -26,6 +26,8 @@ import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
 import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
 import { sceneFill } from '../../src/scenes/scene-pack-view.ts';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
+import { labelInks } from './label-ink.ts';
+import type { LabelInk } from './label-ink.ts';
 import { addCell, sheetPages } from './look-sheets.ts';
 
 /** What the page tells of one moment of a case. */
@@ -35,6 +37,8 @@ export interface LookMoment {
   readonly report: TextReport;
   /** The frame as a PNG data URL, when it was asked for. */
   readonly png?: string;
+  /** Where the ink of each label is on its plate, when it was asked for. */
+  readonly labels?: LabelInk[];
 }
 
 /** What a request asks besides the check. */
@@ -44,6 +48,8 @@ export interface LookOptions {
   /** The sheet the cells go to, and the label of each moment's cell (`label` gets the moment). */
   readonly sheet?: string;
   readonly label?: string;
+  /** Whether to measure the ink of the labels on their plates (this draws the frame too). */
+  readonly labels?: boolean;
 }
 
 declare global {
@@ -187,8 +193,8 @@ async function picture(
   }
 }
 
-/** `canvas` over `ground`, as a PNG data URL. */
-function onGround(canvas: HTMLCanvasElement, ground: string): string {
+/** `canvas` over `ground`, as a canvas. */
+function groundCanvas(canvas: HTMLCanvasElement, ground: string): HTMLCanvasElement {
   const whole = document.createElement('canvas');
   whole.width = canvas.width;
   whole.height = canvas.height;
@@ -196,7 +202,12 @@ function onGround(canvas: HTMLCanvasElement, ground: string): string {
   context.fillStyle = ground;
   context.fillRect(0, 0, whole.width, whole.height);
   context.drawImage(canvas, 0, 0);
-  return whole.toDataURL('image/png');
+  return whole;
+}
+
+/** `canvas` over `ground`, as a PNG data URL. */
+function onGround(canvas: HTMLCanvasElement, ground: string): string {
+  return groundCanvas(canvas, ground).toDataURL('image/png');
 }
 
 window.__lookChecks = {
@@ -236,14 +247,21 @@ window.__lookChecks = {
           y1,
           shrink,
         }));
-        if (!options.pictures) {
+        if (!options.pictures && options.labels !== true) {
           results.push({ name, report: { ...report, texts } });
           continue;
         }
         const canvas = await picture(draw.display, manifest.box);
         const ground = GROUND[request.surface];
-        results.push({ name, report: { ...report, texts }, png: onGround(canvas, ground) });
-        if (options.sheet !== undefined) {
+        const ink =
+          options.labels === true ? labelInks(draw.nodes, groundCanvas(canvas, ground)) : null;
+        results.push({
+          name,
+          report: { ...report, texts },
+          ...(options.pictures ? { png: onGround(canvas, ground) } : {}),
+          ...(ink === null ? {} : { labels: ink }),
+        });
+        if (options.pictures && options.sheet !== undefined) {
           addCell(
             options.sheet,
             canvas,

@@ -176,6 +176,9 @@ describe.each(CHECKED_SETS.map(({ tokens }) => [tokens.id, tokens] as const))(
             width,
             ascent: run.size * 0.8,
             descent: run.size * 0.2,
+            capHeight: run.size * 0.7,
+            leftBearing: 0,
+            rightBearing: 0,
             lines: [width],
             lineHeight: run.size,
           };

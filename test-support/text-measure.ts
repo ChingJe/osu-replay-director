@@ -16,10 +16,14 @@ class MeasuringContext {
 
   measureText(text: string) {
     const size = fontSize(this.font);
+    const width = [...text].length * size * 0.5;
     return {
-      width: [...text].length * size * 0.5,
+      width,
       actualBoundingBoxAscent: size * 0.8,
       actualBoundingBoxDescent: size * 0.2,
+      // Ink that fills the advance box exactly: no side bearings.
+      actualBoundingBoxLeft: 0,
+      actualBoundingBoxRight: width,
     };
   }
 }

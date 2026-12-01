@@ -100,6 +100,7 @@ export function checkText(
     }
   }
   if (Object.hasOwn(node, 'overflow')) checkOverflow(context, node, path, wraps);
+  if (Object.hasOwn(node, 'textEdge')) checkTextEdge(context, node, path, wraps);
   if (Object.hasOwn(node, 'bleed')) {
     checkValue(context, `${path}.bleed`, node.bleed, 'number', scope);
     const room = node.bleed;
@@ -138,6 +139,32 @@ function checkWrapBox(context: PackContext, node: Record<string, unknown>, path:
     context.report(
       `${path}.maxWidth`,
       'cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
+    );
+  }
+}
+
+/**
+ * `textEdge: "cap"`: a one-line text is placed by its capital letters (their top to its baseline)
+ * instead of the font's own box, which a capital label on a plate needs to look centred. The
+ * application's own packs use it; it becomes a property of the public format (and of its schema
+ * and its documentation) with the next format version, so a pack of anyone else is refused it for
+ * now.
+ */
+function checkTextEdge(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  wraps: boolean,
+): void {
+  if (!context.builtin) {
+    context.report(`${path}.textEdge`, 'is not available to style packs yet');
+    return;
+  }
+  checkKeyword(context, `${path}.textEdge`, 'textEdge', node.textEdge);
+  if (node.textEdge === 'cap' && wraps) {
+    context.report(
+      `${path}.textEdge`,
+      "cannot be cap when the text wraps: the lines of a wrapped text are set by the font's own box",
     );
   }
 }
