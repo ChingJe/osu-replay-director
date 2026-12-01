@@ -14,7 +14,7 @@
  */
 
 import type { Stats } from 'node:fs';
-import { mkdir, open, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
+import { mkdir, open, readFile, readdir, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
@@ -28,7 +28,8 @@ import {
 } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary, StoredProject } from '@ord/core';
 import { setAside } from '../fs/aside.ts';
-import { atomicTemporaryTarget, writeFileAtomic } from '../fs/atomic-write.ts';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
@@ -410,21 +411,12 @@ export class ProjectStore {
   }
 
   /** Removes the temporary files of writes that a crash left, when older than `maxAgeMs`. */
-  async removeStaleTemporaries(now: number, maxAgeMs: number): Promise<void> {
-    let names: string[];
-    try {
-      names = await readdir(this.#folder());
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
-      throw error;
-    }
-    for (const name of names) {
-      const target = atomicTemporaryTarget(name);
-      if (target === null || projectIdOfFile(target) === null) continue;
-      const file = path.join(this.#folder(), name);
-      const info = await stat(file).catch(() => null);
-      if (info?.isFile() === true && info.mtimeMs < now - maxAgeMs) await rm(file, { force: true });
-    }
+  removeStaleTemporaries(now: number, maxAgeMs: number): Promise<void> {
+    return removeAtomicTemporaries(this.#folder(), {
+      isTarget: (target) => projectIdOfFile(target) !== null,
+      now,
+      maxAgeMs,
+    });
   }
 
   /** The SHA-256 hashes the file of the project `id` holds; none when the file is gone. */

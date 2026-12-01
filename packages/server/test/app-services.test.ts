@@ -1,4 +1,4 @@
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
@@ -9,6 +9,7 @@ import { dataPaths } from '../src/data-dir.ts';
 import { describeExportJob } from '../src/export/describe-job.ts';
 import { createStorageService } from '../src/storage-usage.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { until } from '../../../test-support/timing.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
 
@@ -216,5 +217,47 @@ describe('createAppServices', () => {
     expect(update).toHaveBeenCalledOnce();
     services.emit('library.changed', { kinds: ['replays'] });
     expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it("tidies the settings folder's leftovers when it starts, and only the application's own", async () => {
+    vi.spyOn(services.local, 'start').mockResolvedValue();
+    vi.spyOn(services.libraryLocation, 'removeLeftover').mockResolvedValue();
+    const folder = path.join(root, 'settings');
+    await mkdir(folder, { recursive: true });
+    const uuid = '0123abcd-0123-4abc-8def-0123456789ab';
+    const leftover = path.join(folder, `export-queue.json.${uuid}.tmp`);
+    const foreign = path.join(folder, `unrelated.json.${uuid}.tmp`);
+    const old = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    for (const file of [leftover, foreign]) {
+      await writeFile(file, '');
+      await utimes(file, old, old);
+    }
+    for (let n = 1; n <= 5; n++) {
+      const copy = path.join(
+        folder,
+        n === 1 ? 'machine-settings.json.damaged' : `machine-settings.json.damaged-${n}`,
+      );
+      await writeFile(copy, '');
+      const time = new Date(Date.now() - (6 - n) * 24 * 60 * 60 * 1000);
+      await utimes(copy, time, time);
+    }
+
+    services.start({ libraryPerformance: false });
+
+    await until(async () => !(await readdir(folder)).includes(path.basename(leftover)), {
+      what: 'the leftover temporary file to be removed',
+    });
+    await until(
+      async () => (await readdir(folder)).filter((name) => name.includes('.damaged')).length === 3,
+      { what: 'the older set-aside copies to be removed' },
+    );
+    expect((await readdir(folder)).sort()).toEqual(
+      [
+        'machine-settings.json.damaged-3',
+        'machine-settings.json.damaged-4',
+        'machine-settings.json.damaged-5',
+        path.basename(foreign),
+      ].sort(),
+    );
   });
 });

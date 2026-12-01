@@ -461,6 +461,7 @@ app
       dataDirFixed: isDataDirFixed(),
       cacheDir,
       settingsDir: app.getPath('userData'),
+      shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE],
       helperExecutable: appPaths.helper,
       builtinSkins: appPaths.builtinSkins,
       webDist: devServer ? null : appPaths.webDist,
