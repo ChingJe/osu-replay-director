@@ -134,6 +134,8 @@ export interface LiveValues {
   accuracy: number;
   combo: number;
   maxCombo: number;
+  /** The misses so far. */
+  misses: number;
   /** 0–1. */
   health: number;
   /** The grade so far, by the play's rules. */

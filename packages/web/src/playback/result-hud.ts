@@ -24,6 +24,7 @@ export function resultHud(
     accuracy: result.accuracy,
     combo: result.combo,
     maxCombo: result.maxCombo,
+    misses: result.counts.countMiss,
     health: result.health,
     grade: result.grade,
   };

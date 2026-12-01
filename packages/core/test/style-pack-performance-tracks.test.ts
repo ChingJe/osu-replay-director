@@ -99,6 +99,7 @@ describe('the pp history', () => {
       accuracy: 1,
       combo: 0,
       maxCombo: 0,
+      misses: 0,
       health: 1,
       grade: 'SS',
     };

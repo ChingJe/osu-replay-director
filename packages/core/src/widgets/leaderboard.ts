@@ -156,7 +156,7 @@ export function livePlaceKnown(
  * row above every score lower than its own and below those equal or higher (a tie does not
  * overtake). Ranks are 1-based over all rows, except that the live row has none where its place
  * is not known: below every row of a board that came back full (see `isKnown`). The live row has
- * `grade` (the play's, as the widget frame has it); its misses are not known here and read 0.
+ * `grade` (the play's, as the widget frame has it) and its misses so far.
  * Every row returned is new; the website rows' `mods` arrays are shared between frames.
  */
 export function liveLeaderboard(
@@ -182,7 +182,7 @@ export function liveLeaderboard(
     total: live.score,
     accuracy: live.accuracy,
     maxCombo: live.maxCombo,
-    misses: 0,
+    misses: live.misses,
     mods: sources.mods.map((mod) => mod.acronym),
     grade,
     live: true,

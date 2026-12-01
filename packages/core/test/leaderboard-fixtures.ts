@@ -85,6 +85,10 @@ export const RECORD = {
     { time: 2000, value: 30 },
     { time: 2500, value: 4 },
   ],
+  counts: [
+    { time: 1500, counts: { count300: 1, count100: 0, count50: 0, countMiss: 0 } },
+    { time: 2500, counts: { count300: 1, count100: 0, count50: 0, countMiss: 2 } },
+  ],
   accuracy: [{ time: 2000, value: 0.9 }],
   initialAccuracy: 1,
   health: [{ time: 2500, value: 0.5 }],

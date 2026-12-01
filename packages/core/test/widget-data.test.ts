@@ -29,6 +29,7 @@ const LIVE: LiveValues = {
   accuracy: 0.97,
   combo: 12,
   maxCombo: 40,
+  misses: 3,
   health: 0.6,
   grade: 'A',
 };
@@ -319,7 +320,8 @@ describe('widgetFrameAt: the live leaderboard', () => {
       total: 500_000,
       accuracy: 0.97,
       maxCombo: 40,
-      misses: 0,
+      // The live row has the misses the play has so far.
+      misses: 3,
       mods: ['HD', 'CL'],
       grade: 'A',
       live: true,

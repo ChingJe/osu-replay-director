@@ -4,6 +4,7 @@
  * `leaderboardPlaces` for what a change is).
  */
 
+import { countsAt } from '../hud/hud-values.ts';
 import type { PlayRecord } from '../hud/play-record.ts';
 import { STYLE_PACK_LIMITS } from '../style-packs/limits.ts';
 import { leaderboardPlaces, valueAt } from './leaderboard-places.ts';
@@ -20,7 +21,7 @@ export interface LeaderboardMoment {
  * The moments the live row of `sources`' leaderboard takes a new place, in time order, the first
  * being the place before anything is judged; none without a leaderboard. At most
  * `STYLE_PACK_LIMITS.historyStates` of them. `live` holds what the
- * record has of the play then (the score, accuracy, combo and health); the grade is not in the
+ * record has of the play then (the score, accuracy, combo, misses and health); the grade is not in the
  * record and reads `A`, so that a row made from it is right in its place and name but not in its
  * grade.
  */
@@ -45,6 +46,7 @@ export function leaderboardMoments(
         accuracy: valueAt(record.accuracy, time, record.initialAccuracy),
         combo: valueAt(record.combos, time, 0),
         maxCombo: highest,
+        misses: countsAt(record, time).countMiss,
         health: valueAt(record.health, time, record.initialHealth),
         grade: 'A',
       },

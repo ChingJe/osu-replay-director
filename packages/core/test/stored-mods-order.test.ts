@@ -17,7 +17,7 @@ describe('stored website scores with their mods in the website order', () => {
       mods: [{ acronym: 'HR' }, { acronym: 'HD' }],
     };
     const board = sources({ leaderboard: { scores: [stored], order: 'pp' } });
-    const live = { score: 1, accuracy: 1, combo: 1, maxCombo: 1, health: 1, grade: 'S' as const };
+    const live = { score: 1, accuracy: 1, combo: 1, maxCombo: 1, misses: 0, health: 1, grade: 'S' as const };
     const { rows } = liveLeaderboard(board.leaderboard!, board, live, 0, 'S');
     expect(rows.find((row) => row.username === 'Alpha')!.mods).toEqual(['HD', 'HR']);
   });
