@@ -87,15 +87,24 @@ export function valueColumn(spec: {
   };
 }
 
-/** The `leaderboard` element's root: nothing shows without the website's leaderboard. */
-export function boardRoot(children: readonly StyleNode[]): StyleNode[] {
+/**
+ * The `leaderboard` element's root: nothing shows without the website's leaderboard. It is as
+ * large as the box, or as `size` says (a pack that is scaled to fit its box).
+ */
+export function boardRoot(
+  children: readonly StyleNode[],
+  size: { readonly width: number | string; readonly height: number | string } = {
+    width: 'box.width',
+    height: 'box.height',
+  },
+): StyleNode[] {
   return [
     {
       type: 'group',
       id: 'board',
       visible: 'leaderboard.rows != null',
-      width: 'box.width',
-      height: 'box.height',
+      width: size.width,
+      height: size.height,
       children: [...children],
     },
   ];

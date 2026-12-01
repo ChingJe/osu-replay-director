@@ -10,14 +10,16 @@
  * the coordinates of the text's own picture.
  */
 
-import { CanvasTextMetrics, FillGradient, Graphics, Text } from 'pixi.js';
+import { CanvasTextMetrics, Container, FillGradient, Text } from 'pixi.js';
 import type { TextStyle } from 'pixi.js';
 import { ALIGN_SHARE, colourNumber, lineShift, radialLayout, stopPositions } from '@ord/core';
 import type { FrameNode, FrameShadow, Gradient, TextFrame } from '@ord/core';
-import { NodeView } from './pack-node-view.ts';
+import { NodeView, shapePerUnit } from './pack-node-view.ts';
 import type { ViewContext } from './pack-node-view.ts';
 import { cssColour, drawPlate } from './pack-shapes.ts';
 import type { Made } from './pack-shapes.ts';
+import { ShapeLayer } from './shape-layer.ts';
+import { densityOf, rasterPlate } from './shape-plan.ts';
 
 /** Where in the text its anchor is, by its alignment (`baseline` is placed by its ascent instead). */
 const ANCHOR_Y = { top: 0, middle: 0.5, baseline: 0, bottom: 1 } as const;
@@ -192,7 +194,8 @@ export class TextView extends NodeView {
   /** The passes under the glyphs, from the back, as many as `layersOf` gives. */
   private layers: TextPass[] = [];
   /** The plate under the text, made when the text has one (it is the first thing drawn). */
-  private plate: Graphics | null = null;
+  private plate: Container | null = null;
+  private plateLayer: ShapeLayer | null = null;
   private plateKey = '';
   private plateMade: Made = null;
   /** The gradient that fills the glyphs, with what it was made from. */
@@ -211,7 +214,7 @@ export class TextView extends NodeView {
   update(node: FrameNode, context: ViewContext): void {
     if (node.type !== 'text') return;
     this.place(node);
-    this.#plate(node);
+    this.#plate(node, context);
     const layers = layersOf(node);
     this.#syncLayers(layers.length);
     const bleed = node.bleed ?? 0;
@@ -393,32 +396,45 @@ export class TextView extends NodeView {
     }
   }
 
-  /** The plate behind the text, drawn again only when it changes. */
-  #plate(node: TextFrame): void {
+  /** The plate behind the text, drawn again only when it changes (or the density it is drawn at does). */
+  #plate(node: TextFrame, context: ViewContext): void {
     const { plate } = node;
     if (plate === undefined) {
       if (this.plate === null) return;
       this.plateMade?.destroy();
       this.plateMade = null;
-      this.plate.destroy();
+      this.plateLayer?.destroy();
+      this.plateLayer = null;
+      this.plate.destroy({ children: true });
       this.plate = null;
       this.plateKey = '';
       return;
     }
     if (this.plate === null) {
-      this.plate = new Graphics();
+      this.plate = new Container();
+      this.plateLayer = new ShapeLayer(this.plate);
       this.display.addChildAt(this.plate, 0);
     }
-    const key = JSON.stringify(plate);
+    const perUnit = shapePerUnit(context, node);
+    const key = `${densityOf(perUnit)}|${JSON.stringify(plate)}`;
     if (key === this.plateKey) return;
     this.plateKey = key;
     this.plate.position.set(plate.x, plate.y);
     this.plateMade?.destroy();
-    this.plateMade = drawPlate(this.plate, plate);
+    this.plateMade = null;
+    const layer = this.plateLayer!;
+    const smooth = rasterPlate(plate);
+    if (smooth !== null) {
+      layer.useRaster(smooth, perUnit);
+      return;
+    }
+    layer.useGraphics();
+    this.plateMade = drawPlate(layer.graphics, plate);
   }
 
   override destroy(): void {
     this.plateMade?.destroy();
+    this.plateLayer?.destroy();
     this.gradient?.destroy();
     super.destroy();
   }

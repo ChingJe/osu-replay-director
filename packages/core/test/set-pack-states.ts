@@ -218,6 +218,8 @@ export interface PackState {
   readonly tracks?: Record<string, ValueTrack>;
   /** What measures the texts; the fixed-width one of the frame tests when left out. */
   readonly measurer?: TextMeasurer;
+  /** The size of the box the pack is drawn in (a pack that fills its box); the pack's own when left out. */
+  readonly box?: { readonly width: number; readonly height: number };
   /**
    * When the play's row takes a place on the leaderboard (beatmap ms, how many scores are above it,
    * whether the place is known; the first is at minus infinity), for a leaderboard that follows.
@@ -447,6 +449,7 @@ export function frameIn(
     theme: themeValues(theme),
     time,
     ...(state.measurer === undefined ? {} : { measurer: state.measurer }),
+    ...(state.box === undefined ? {} : { box: state.box }),
     play: new PackPlayData(
       1,
       new Map(Object.entries(events)),

@@ -1,8 +1,12 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
-import { boxAndPlace } from './geometry.ts';
+import { FIT_WIDTH } from './fit.ts';
+import { SET_BOXES, boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens, StrainBars } from './token-types.ts';
+
+/** The graph's height in the pack's own pixels (see `fit.ts`). */
+const HEIGHT = SET_BOXES.strainGraph.height;
 
 /** The share of the graph's height the reading has to reach somewhere to be outlined (2 to 3 px). */
 const READING_OUTLINE_MIN = 0.02;
@@ -20,15 +24,16 @@ function legendEntry(
       id: `${skill}-swatch`,
       x,
       y: 'var(--graphHeight) + 11',
-      width: 18,
-      height: 8,
+      width: 20,
+      height: 9,
+      radius: 2,
       fill: `var(--${skill})`,
     },
     setText(tokens, {
       id: `${skill}-name`,
       text: label,
-      x: x + 24,
-      y: 'var(--graphHeight) + 15',
+      x: x + 26,
+      y: 'var(--graphHeight) + 15.5',
       size: 14,
       weight: 600,
       font: 'theme.body',
@@ -43,7 +48,7 @@ function barsGraph(
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
   const { inset, gap, title, playhead, plates } = bars;
   const position = '(strains.position ?? 0)';
-  const width = `box.width - ${2 * inset.x}`;
+  const width = `${FIT_WIDTH} - ${2 * inset.x}`;
   return {
     params: [
       {
@@ -77,7 +82,7 @@ function barsGraph(
                 {
                   type: 'rect',
                   id: 'title-block',
-                  width: 'box.width',
+                  width: FIT_WIDTH,
                   height: title.height,
                   fill: 'theme.surface',
                 } satisfies StyleNode,
@@ -94,7 +99,7 @@ function barsGraph(
             type: 'group',
             id: 'title-words',
             x: title.x,
-            width: `box.width - ${title.x}`,
+            width: `${FIT_WIDTH} - ${title.x}`,
             layout: { direction: 'row', gap: 14, align: 'start' },
             children: [
               setText(tokens, {
@@ -123,6 +128,7 @@ function barsGraph(
                 ...setLabel(tokens, {
                   id: 'title-skills',
                   text: "{var(--showReading) ? 'Aim + speed + reading' : 'Aim + speed'}",
+                  size: title.skillsSize,
                   y: title.height / 2 + 0.5,
                 }),
                 // The skills follow the theme's letter case, or are in capitals like the name.
@@ -138,8 +144,8 @@ function barsGraph(
               type: 'rect',
               id: 'chart',
               y: 'var(--top)',
-              width: 'box.width',
-              height: 'box.height - var(--top)',
+              width: FIT_WIDTH,
+              height: `${HEIGHT} - var(--top)`,
               fill: 'theme.surface',
             } satisfies StyleNode,
           ]
@@ -152,9 +158,9 @@ function barsGraph(
         item: {
           type: 'rect',
           x: `${inset.x} + index * var(--slot)`,
-          y: `box.height - ${inset.y} - max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
+          y: `${HEIGHT} - ${inset.y} - max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
           width: `max(1, var(--slot) - ${gap})`,
-          height: `max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
+          height: `max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
           fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? ${bars.fill} : ${bars.unplayed}`,
         },
       },
@@ -169,9 +175,9 @@ function barsGraph(
           type: 'rect',
           visible: 'item.readingPart > 0',
           x: `${inset.x} + index * var(--slot)`,
-          y: `box.height - ${inset.y} - max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
+          y: `${HEIGHT} - ${inset.y} - max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
           width: `max(1, var(--slot) - ${gap})`,
-          height: `min(max(1, item.total * (box.height - var(--top) - ${2 * inset.y})), item.readingPart * (box.height - var(--top) - ${2 * inset.y}))`,
+          height: `min(max(1, item.total * (${HEIGHT} - var(--top) - ${2 * inset.y})), item.readingPart * (${HEIGHT} - var(--top) - ${2 * inset.y}))`,
           fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? var(--reading) : alpha(var(--reading), 0.4)`,
         },
       },
@@ -182,7 +188,7 @@ function barsGraph(
         x: `${inset.x} + ${position} * (${width}) - ${playhead.width / 2}`,
         y: `var(--top) + ${playhead.inset}`,
         width: playhead.width,
-        height: `box.height - var(--top) - ${2 * playhead.inset}`,
+        height: `${HEIGHT} - var(--top) - ${2 * playhead.inset}`,
         fill: bars.playheadFill,
       },
     ],
@@ -207,8 +213,8 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
           type: 'group',
           id: 'known',
           visible: HAS_SECTIONS,
-          width: 'box.width',
-          height: 'box.height',
+          width: FIT_WIDTH,
+          height: HEIGHT,
           children,
         },
       ],
@@ -237,8 +243,8 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
-      graphWidth: 'box.width',
-      graphHeight: `box.height - ${shape.legendHeight}`,
+      graphWidth: FIT_WIDTH,
+      graphHeight: `${HEIGHT} - ${shape.legendHeight}`,
       // The played part and the line move by the half pixel.
       right: 'round((strains.position ?? 0) * var(--graphWidth) * 2) / 2',
     },
@@ -247,8 +253,8 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
         type: 'group',
         id: 'known',
         visible: HAS_SECTIONS,
-        width: 'box.width',
-        height: 'box.height',
+        width: FIT_WIDTH,
+        height: HEIGHT,
         children: [
           area('aim'),
           curveNode({
@@ -302,13 +308,13 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             id: 'legend',
             visible: 'var(--legend)',
             children: [
-              ...legendEntry(tokens, 'aim', 'aim', 14),
-              ...legendEntry(tokens, 'speed', 'speed', 90),
+              ...legendEntry(tokens, 'aim', 'aim', 12),
+              ...legendEntry(tokens, 'speed', 'speed', 96),
               {
                 type: 'group',
                 id: 'reading-legend',
                 visible: 'var(--showReading)',
-                children: legendEntry(tokens, 'reading', 'reading', 166),
+                children: legendEntry(tokens, 'reading', 'reading', 184),
               },
             ],
           },

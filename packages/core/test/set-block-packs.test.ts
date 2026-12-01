@@ -244,10 +244,10 @@ describe('the strain graph', () => {
         'playhead',
         state('normal', { values: { 'strains.position': position } }),
       );
-    expect(line(0.5)).toMatchObject({ x: 10 + 162 - 1, width: 2 });
+    expect(line(0.5)).toMatchObject({ x: 10 + 142 - 1, width: 2 });
     expect(line(0.5).fill).toEqual(hex('#ffd200'));
     expect(line(0).x).toBe(9);
-    expect(line(1).x).toBe(10 + 324 - 1);
+    expect(line(1).x).toBe(10 + 284 - 1);
   });
 });
 
@@ -314,8 +314,8 @@ describe('the leaderboard', () => {
 describe('the keys', () => {
   it('stand the speed and the count on blocks, and light the bar of the key that is down', () => {
     const keys = draw('keys');
-    expect(find<RectFrame>(keys, 'speed-block-1')).toMatchObject({ x: 176, width: 72 });
-    expect(find<RectFrame>(keys, 'count-block-1')).toMatchObject({ x: 254, width: 66 });
+    expect(find<RectFrame>(keys, 'speed-block-1')).toMatchObject({ x: 136, width: 72 });
+    expect(find<RectFrame>(keys, 'count-block-1')).toMatchObject({ x: 214, width: 66 });
     expect(text(keys, 'speed-1')).toBe('180 BPM');
     expect(find<RectFrame>(keys, 'bar-2')!.fill).toEqual(hex('#ffd200'));
     expect(find<RectFrame>(keys, 'bar-1')!.fill).toEqual(hex('#26262a'));

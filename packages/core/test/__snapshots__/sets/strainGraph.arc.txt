@@ -1,163 +1,173 @@
 ## normal
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
-  rect#dim 158,0 186x132 fill #000000@0.55
-  rect#marker 157,0 2x132 fill #eeeeee
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+      polygon#reading-line 0,0 0x0 60 points 2.53,91.87..301.47,105.06 #ad94c20a2b open fill none stroke 1.5 #ff6b6b
+    rect#dim 140,0 164x132 fill #000000@0.55
+    rect#marker 139,0 2x132 fill #eeeeee
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## low-health
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
-  rect#dim 158,0 186x132 fill #000000@0.55
-  rect#marker 157,0 2x132 fill #eeeeee
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+      polygon#reading-line 0,0 0x0 60 points 2.53,91.87..301.47,105.06 #ad94c20a2b open fill none stroke 1.5 #ff6b6b
+    rect#dim 140,0 164x132 fill #000000@0.55
+    rect#marker 139,0 2x132 fill #eeeeee
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## after-break
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
-  rect#dim 158,0 186x132 fill #000000@0.55
-  rect#marker 157,0 2x132 fill #eeeeee
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+      polygon#reading-line 0,0 0x0 60 points 2.53,91.87..301.47,105.06 #ad94c20a2b open fill none stroke 1.5 #ff6b6b
+    rect#dim 140,0 164x132 fill #000000@0.55
+    rect#marker 139,0 2x132 fill #eeeeee
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## kiai-beat
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
-  rect#dim 158,0 186x132 fill #000000@0.55
-  rect#marker 157,0 2x132 fill #eeeeee
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+      polygon#reading-line 0,0 0x0 60 points 2.53,91.87..301.47,105.06 #ad94c20a2b open fill none stroke 1.5 #ff6b6b
+    rect#dim 140,0 164x132 fill #000000@0.55
+    rect#marker 139,0 2x132 fill #eeeeee
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## no-api
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
-  rect#dim 158,0 186x132 fill #000000@0.55
-  rect#marker 157,0 2x132 fill #eeeeee
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+      polygon#reading-line 0,0 0x0 60 points 2.53,91.87..301.47,105.06 #ad94c20a2b open fill none stroke 1.5 #ff6b6b
+    rect#dim 140,0 164x132 fill #000000@0.55
+    rect#marker 139,0 2x132 fill #eeeeee
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## no-performance
+group#fit 0,0 0x0
 
 ## strain-start
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
-  rect#dim 0,0 344x132 fill #000000@0.55
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+      polygon#reading-line 0,0 0x0 60 points 2.53,91.87..301.47,105.06 #ad94c20a2b open fill none stroke 1.5 #ff6b6b
+    rect#dim 0,0 304x132 fill #000000@0.55
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## strain-end
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
-  rect#dim 344,0 0x132 fill #000000@0.55
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+      polygon#reading-line 0,0 0x0 60 points 2.53,91.87..301.47,105.06 #ad94c20a2b open fill none stroke 1.5 #ff6b6b
+    rect#dim 304,0 0x132 fill #000000@0.55
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## reading-off
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  rect#dim 158,0 186x132 fill #000000@0.55
-  rect#marker 157,0 2x132 fill #eeeeee
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    rect#dim 140,0 164x132 fill #000000@0.55
+    rect#marker 139,0 2x132 fill #eeeeee
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
 
 ## reading-tiny
-group#known 0,0 344x162
-  polygon#aim-area 0,0 0x0 64 points 0,132..344,132 #3d02f7fb36 closed fill #46794c@0.85
-  polygon#aim-line 0,0 0x0 60 points 2.87,92..341.13,114.54 #9a4e02e73b open fill none stroke 1.5 #7fdc8a
-  polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
-  group#reading 0,0 0x0
-    polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
-  rect#dim 158,0 186x132 fill #000000@0.55
-  rect#marker 157,0 2x132 fill #eeeeee
-  group#legend 0,0 0x0
-    rect#aim-swatch 14,143 18x8 fill #7fdc8a
-    text#aim-name 38,147 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    rect#speed-swatch 90,143 18x8 fill #c97a6c
-    text#speed-name 114,147 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#reading-legend 0,0 0x0
-      rect#reading-swatch 166,143 18x8 fill #ff6b6b
-      text#reading-name 190,147 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+group#fit 0,0 0x0
+  group#known 0,0 304x162
+    polygon#aim-area 0,0 0x0 64 points 0,132..304,132 #37e4a58dea closed fill #46794c@0.85
+    polygon#aim-line 0,0 0x0 60 points 2.53,92..301.47,114.54 #0a1ea536ad open fill none stroke 1.5 #7fdc8a
+    polygon#speed-area 0,0 0x0 64 points 0,132..304,132 #b2c3057354 closed fill #6f433b@0.85
+    group#reading 0,0 0x0
+      polygon#reading-area 0,0 0x0 64 points 0,132..304,132 #c708ea8bb2 closed fill #8c3b3b@0.85
+    rect#dim 140,0 164x132 fill #000000@0.55
+    rect#marker 139,0 2x132 fill #eeeeee
+    group#legend 0,0 0x0
+      rect#aim-swatch 12,143 20x9 fill #7fdc8a
+      text#aim-name 38,147.5 0x0 "aim" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      rect#speed-swatch 96,143 20x9 fill #c97a6c
+      text#speed-name 122,147.5 0x0 "speed" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+      group#reading-legend 0,0 0x0
+        rect#reading-swatch 184,143 20x9 fill #ff6b6b
+        text#reading-name 210,147.5 0x0 "reading" body 14 w600 left/middle #f0f0f0 shadow 1,2 blur 0 #000000

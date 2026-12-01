@@ -11,6 +11,11 @@ import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import { linkedSoundsOf } from '../element-look.ts';
 import { LEADERBOARD_SIZE_KEY } from '../../widgets/leaderboard-size.ts';
+import {
+  OTHER_ROWS_KEY,
+  OTHER_ROWS_LOOKS,
+  OTHER_ROWS_LOOK_KEY,
+} from '../../widgets/leaderboard-other-rows.ts';
 import { isLeaderboardDataKey, leaderboardOrderOf, leaderboardSizeOf } from '../stored-options.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
@@ -105,7 +110,14 @@ export function setLook(draft: Draft, edit: SetLook): Outcome {
     const spec = draft.ctx.styles.get(clip.styleId)?.options.find((entry) => entry.key === key);
     if (spec === undefined) continue;
     if (!acceptsValue(spec, value)) refuse(`${String(value)} is not a value of option ${key}`);
-    clip.options = { ...clip.options, [key]: value };
+    // Dimming the other rows by the option leaves the way a saved Arc leaderboard dimmed them.
+    const leavesEarlier =
+      key === OTHER_ROWS_KEY && clip.options[OTHER_ROWS_LOOK_KEY] === OTHER_ROWS_LOOKS.earlier;
+    clip.options = {
+      ...clip.options,
+      [key]: value,
+      ...(leavesEarlier ? { [OTHER_ROWS_LOOK_KEY]: OTHER_ROWS_LOOKS.rows } : {}),
+    };
     changed++;
     if (
       clip.kind === 'element' &&

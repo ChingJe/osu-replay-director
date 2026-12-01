@@ -180,7 +180,7 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
     shadow: ['x', 'y', 'blur', 'colour'],
     outline: ['width', 'colour'],
     glow: ['blur', 'colour', 'strength'],
-    plate: ['fill', 'stroke', 'radius', 'padding', 'height'],
+    plate: ['fill', 'stroke', 'radius', 'padding', 'height', 'slant'],
   }),
 );
 

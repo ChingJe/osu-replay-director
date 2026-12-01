@@ -9,7 +9,9 @@
 
 import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
+import type { SetElementType } from './geometry.ts';
 import { builtinManifest } from '../shared.ts';
+import { fitRoot, fitVars } from './fit.ts';
 import type { PlateInk, PlatePalette, SetTokens } from './token-types.ts';
 
 /**
@@ -64,7 +66,8 @@ export function platePalette(tokens: SetTokens): PlatePalette {
 
 /**
  * A manifest of the set: the pack's id and name come from the set, the rest from `spec`. A set
- * with an ink gives each of its packs the `ink` option, before the pack's own.
+ * with an ink gives each of its packs the `ink` option, before the pack's own. A pack that fills
+ * its box is drawn at the scale of the box's height (see `fit.ts`).
  */
 export function setManifest(
   tokens: SetTokens,
@@ -72,9 +75,16 @@ export function setManifest(
   spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
 ): StylePackManifest {
   const params = tokens.ink === null ? spec.params : [INK_PARAM, ...(spec.params ?? [])];
+  const fills = spec.box.resize === 'fill';
   return builtinManifest({
     ...spec,
     ...(params === undefined ? {} : { params }),
+    ...(fills
+      ? {
+          vars: { ...fitVars(type as SetElementType), ...spec.vars },
+          root: fitRoot(type as SetElementType, spec.root),
+        }
+      : {}),
     type,
     styleId: `${type}.${tokens.id}`,
     name: tokens.name,

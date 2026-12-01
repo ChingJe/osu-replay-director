@@ -23,12 +23,17 @@ import type { ElementLook } from '@ord/core/edit';
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
+import type { FillingElement } from '../src/render/hud/hud-styles.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { hudLookOf } from './hud-look.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
+
+// The shapes of the packs are drawn smooth on canvases that only write down what they are asked.
+useRecordingCanvases();
 
 fakeTextMeasuring();
 
@@ -116,20 +121,26 @@ function texts(node: Container): string[] {
 
 function made(element: Look, theme: ComponentTheme = CLASSIC_THEME) {
   const resolved = resolveHudStyle(element);
-  if (!('style' in resolved) || resolved.style.placement !== 'box') throw new Error(element.id);
+  if (!('style' in resolved) || resolved.style.placement === 'anchored')
+    throw new Error(element.id);
   expect(resolved.warning).toBeNull();
-  const part = resolved.style.create(
-    {
-      skin: { textures: NO_TEXTURES, ini: defaultSkinIni() },
-      hitWindows: WINDOWS,
-      theme,
-      colours: { accent: 0, judgement: { 300: 0, 100: 0, 50: 0, miss: 0 } },
-      media: new AssetMedia(),
-      background: () => null,
-    },
-    resolved.options,
-    resolved.style.defaultBox,
-  );
+  const context = {
+    skin: { textures: NO_TEXTURES, ini: defaultSkinIni() },
+    hitWindows: WINDOWS,
+    theme,
+    colours: { accent: 0, judgement: { 300: 0, 100: 0, 50: 0, miss: 0 } },
+    media: new AssetMedia(),
+    background: () => null,
+  };
+  const { style } = resolved;
+  // A style that fills its box is laid out in it, which is its default box here.
+  const part =
+    style.placement === 'fill'
+      ? style.create(context, resolved.options)
+      : style.create(context, resolved.options, style.defaultBox);
+  if (style.placement === 'fill') {
+    (part as FillingElement).resize(style.defaultBox.width, style.defaultBox.height);
+  }
   part.layout(FULL_HD);
   return part;
 }

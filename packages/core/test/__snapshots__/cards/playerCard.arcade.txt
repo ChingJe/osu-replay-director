@@ -17,9 +17,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -302,9 +300,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -587,9 +583,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -872,9 +866,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -1157,9 +1149,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -1443,9 +1433,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -1737,9 +1725,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2037,14 +2023,10 @@ group#card 0,0 1920x1080
         group#mods 0,0 600x56
           group#mods-chip 458,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #ffd36e
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #ffd36e
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
           group#mods-chip 532,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #c79cff
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #c79cff
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x0 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2085,14 +2067,10 @@ group#card 0,0 1920x1080
         group#mods 0,0 600x56
           group#mods-chip 458,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #ffd36e
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #ffd36e
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
           group#mods-chip 532,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #c79cff
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #c79cff
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2133,14 +2111,10 @@ group#card 0,0 1920x1080
         group#mods 0,0 600x56
           group#mods-chip 458,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #ffd36e
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #ffd36e
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
           group#mods-chip 532,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #c79cff
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #c79cff
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2179,14 +2153,10 @@ group#card 0,0 1920x1080
         group#mods 0,0 600x56
           group#mods-chip 458,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #ffd36e
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #ffd36e
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
           group#mods-chip 532,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #c79cff
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #c79cff
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2227,69 +2197,43 @@ group#card 0,0 1920x1080
         group#mods 0,0 600x56
           group#mods-chip 152.3,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MA" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MA" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 187.2,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MB" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MB" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 222.1,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MC" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MC" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 257,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MD" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MD" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 291.9,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "ME" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "ME" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 326.8,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MF" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MF" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 361.7,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MG" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MG" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 396.6,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MH" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MH" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 431.5,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MI" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MI" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 466.4,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MJ" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MJ" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 501.3,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MK" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MK" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 536.2,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "ML" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "ML" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
           group#mods-chip 571.1,16.1 28.9x23.8
             rect#mods-strut 5.95,0 0x23.8 fill none
-            polygon#mods-left 0,0 0x0 3 points 5.95,0..0,23.8 #a4c08f6266 closed fill #b4bccb
-            polygon#mods-right 28.9,0 0x0 3 points -5.95,0..-5.95,23.8 #ee59c3db51 closed fill #b4bccb
-            text#mods-text 5.95,11.9 0x0 "MM" body 17 w900 left/middle #141414
+            text#mods-text 5.95,11.9 0x0 "MM" body 17 w900 left/middle #141414 plate -5.95,-11.9 28.9x23.8 slant 5.95 fill #b4bccb
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -2323,9 +2267,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2377,9 +2319,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2437,9 +2377,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 540,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2722,9 +2660,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 308,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 144.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -3014,14 +2950,10 @@ group#card 0,0 1920x1080
         group#mods 0,0 600x56
           group#mods-chip 458,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #ffd36e
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #ffd36e
-            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "HD" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #ffd36e
           group#mods-chip 532,0 68x56
             rect#mods-strut 14,0 0x56 fill none
-            polygon#mods-left 0,0 0x0 3 points 14,0..0,56 #72f69e5cbb closed fill #c79cff
-            polygon#mods-right 68,0 0x0 3 points -14,0..-14,56 #7346de5c13 closed fill #c79cff
-            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
+            text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414 plate -14,-28 68x56 slant 14 fill #c79cff
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
       rect#panel-offline-plate 0,0 1320x46 fill #111111
@@ -3055,9 +2987,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -3084,9 +3014,7 @@ group#card 0,0 1920x1080
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
         group#country 404.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
-          polygon#country-left 0,0 0x0 3 points 10,0..0,34 #e4949e1d3a closed fill #111111@0.92
-          polygon#country-right 44,0 0x0 3 points -10,0..-10,34 #4be6458766 closed fill #111111@0.92
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000

@@ -8,6 +8,7 @@ import type { Dirent, Stats } from 'node:fs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { workerCount } from './e2e-parallel.ts';
 
 const CACHE_FORMAT = 1;
 
@@ -19,10 +20,18 @@ interface CachedFile {
 
 type CachedFiles = Record<string, CachedFile>;
 
-/** Where the index of `songsDir` is cached unless another file is given. */
-export function defaultCachePath(songsDir: string): string {
+/**
+ * Where the index of `songsDir` is cached unless another file is given. In a run of the
+ * end-to-end tests with several workers each worker has a file of its own, so that two never write
+ * the same one.
+ */
+export function defaultCachePath(
+  songsDir: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string {
   const key = createHash('sha1').update(path.resolve(songsDir)).digest('hex').slice(0, 16);
-  return path.join(os.tmpdir(), 'osu-replay-director', `beatmap-index-${key}.json`);
+  const worker = workerCount(env) > 1 ? `-worker-${env.VITEST_POOL_ID ?? '1'}` : '';
+  return path.join(os.tmpdir(), 'osu-replay-director', `beatmap-index-${key}${worker}.json`);
 }
 
 function readCache(cachePath: string, songsDir: string): CachedFiles {

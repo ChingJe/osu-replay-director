@@ -28,6 +28,7 @@ import { ACCENT_PARAM } from '../src/style-packs/builtin/shared.ts';
 import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { StyleNode } from '../src/style-packs/types.ts';
+import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { ONLINE, byId, cardFrame } from './card-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
@@ -246,8 +247,14 @@ describe('the parts of the cards', () => {
     const tag = byId(frame, 'tag')!;
     // "FI" at 24 px is 24 px wide in the fixtures' font; the ends lean by 8 px each.
     expect(tag.node.width).toBe(24 + 2 * 8);
-    expect(byId(frame, 'tag-left')!.x - tag.x).toBe(0);
-    expect(byId(frame, 'tag-right')!.x - tag.x).toBe(tag.node.width);
+    // The label is the one slanted plate of its text, as wide as the label and at its left edge.
+    const text = byId(frame, 'tag-text')!;
+    const { plate } = text.node as TextFrame;
+    expect(plate).toMatchObject({ width: tag.node.width, slant: 8 });
+    expect(text.x + plate!.x - tag.x).toBe(0);
+    // No triangles at its ends: they left a seam where they met the plate.
+    expect(byId(frame, 'tag-left')).toBeUndefined();
+    expect(byId(frame, 'tag-right')).toBeUndefined();
     // A text with another width gets a plate of its own width.
     const wide = cardFrame(
       partsPack(PARTS.label!),

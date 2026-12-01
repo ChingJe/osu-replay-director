@@ -182,6 +182,13 @@ project, a layout preset or a queued export made with an earlier version opens w
 leaderboard following the player, except for a queued export, which draws the first rows as it was
 queued.
 
+The Arc, Block, Hairline and Arcade leaderboards have an **Other rows** option, how strongly the rows
+of the other players show next to the player's own (100% leaves them as they are). A new leaderboard
+dims them by its style's default; one saved before the option existed keeps showing them as they were.
+The strain graph, the leaderboard and the keys of these styles fill their box: they draw at the
+scale the box's height gives them and spread their columns across its width, so a narrow box keeps
+its text at its size.
+
 ## Layout presets
 
 A **layout preset** saves a whole look: the element and sound tracks with every clip's style,

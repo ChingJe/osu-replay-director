@@ -20,6 +20,10 @@ import { hudLookOf, keyOf, partOf, soloLookOf, withChanges } from './hud-look.ts
 import type { ClipChange } from './hud-look.ts';
 import { editContext, newTimeline } from './project-fixtures.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
+
+// The shapes of the packs are drawn smooth on canvases that only write down what they are asked.
+useRecordingCanvases();
 
 const TEXTURES = {
   image: () => null,
