@@ -720,6 +720,25 @@ describe('the results card', () => {
     expect(auto.has('pp-ss') && auto.has('pp-label')).toBe(true);
   });
 
+  it('writes the player line from the pieces that exist, and names Auto as Auto', () => {
+    const lineOf = (data: SceneData, id: string): string => {
+      const node = byId(at(data, 2200), id)?.node;
+      return node?.type === 'text' ? node.text : '';
+    };
+    const withUser = (change: object) =>
+      ({
+        ...ONLINE,
+        player: { ...ONLINE.player, online: { ...ONLINE.player.online!, ...change } },
+      }) as SceneData;
+    // A player with no rank (inactive) keeps the pp, and a player with no pp the rank.
+    expect(lineOf(ONLINE, 'player-line')).toMatch(/^#[\d,]+ · [\d,]+pp$/);
+    expect(lineOf(withUser({ globalRank: null }), 'player-line')).toMatch(/^[\d,]+pp$/);
+    expect(lineOf(withUser({ pp: null }), 'player-line')).toMatch(/^#[\d,]+$/);
+    // Auto is not a play of a client.
+    expect(lineOf(AUTO, 'player-client')).toMatch(/^Auto · /);
+    expect(lineOf(AUTO, 'player-client')).not.toMatch(/osu!/);
+  });
+
   it('leaves out what has no data: the chart without strain, the pp row without pp', () => {
     const bare = ids(at(NO_PP_OR_STRAIN, 2200));
     expect(bare.has('graph-chart')).toBe(false);
