@@ -15,7 +15,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -103,7 +103,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -191,7 +191,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -279,7 +279,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -367,7 +367,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -456,7 +456,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -553,7 +553,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -891,7 +891,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -939,7 +939,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -993,7 +993,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -1081,7 +1081,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 142,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -1209,7 +1209,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
@@ -1234,7 +1234,7 @@ group#card 0,0 1920x1080
           rect#country-strut 8,0 0x34 fill none
           polygon#country-left 0,0 0x0 3 points 8,0..0,34 #104f9d804c closed fill #16181b@0.92
           polygon#country-right 40,0 0x0 3 points -8,0..-8,34 #827bbc92fa closed fill #16181b@0.92
-          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55

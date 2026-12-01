@@ -10,6 +10,7 @@ import type {
   FrameShadow,
   FrameStroke,
   Paint,
+  TextFrame,
 } from '../src/style-packs/run/frame-types.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 
@@ -38,6 +39,14 @@ function shadow(value: FrameShadow | null): string {
   return value === null
     ? ''
     : ` shadow ${num(value.x)},${num(value.y)} blur ${num(value.blur)} ${hex(value.colour)}`;
+}
+
+/** The cap edge of a text: the height of its box and how far its glyphs are moved. */
+function cap(node: TextFrame): string {
+  const { capEdge } = node;
+  return capEdge === undefined
+    ? ''
+    : ` cap ${num(capEdge.height)} shift ${num(capEdge.shiftX)},${num(capEdge.shiftY)}`;
 }
 
 /** What a node has besides its box, when it is not the default. */
@@ -77,7 +86,7 @@ function line(node: FrameNode): string {
     case 'image':
       return `${head} ${node.src.source}:${node.src.id} ${node.fit}${stroke(node.stroke)}${transform(node)}`;
     case 'text':
-      return `${head} "${node.text}" ${node.font} ${num(node.size)} w${node.weight}${node.italic === true ? ' italic' : ''} ${node.align}/${node.valign} ${hex(node.colour)}${node.tint === null ? '' : ` tint ${hex(node.tint)}`}${shadow(node.shadow)}${transform(node)}`;
+      return `${head} "${node.text}" ${node.font} ${num(node.size)} w${node.weight}${node.italic === true ? ' italic' : ''} ${node.align}/${node.valign} ${hex(node.colour)}${node.tint === null ? '' : ` tint ${hex(node.tint)}`}${shadow(node.shadow)}${cap(node)}${transform(node)}`;
   }
 }
 
