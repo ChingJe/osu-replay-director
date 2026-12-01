@@ -282,6 +282,49 @@ describe('a plain rounded box that changes size', () => {
   });
 });
 
+describe('the gradient of a polygon', () => {
+  const gradient = (angle: number) =>
+    ({
+      kind: 'gradient',
+      angle,
+      stops: [
+        { colour: RED, at: null },
+        { colour: { ...RED, r: 0 }, at: null },
+      ],
+    }) as const;
+  const shown = (angle: number): [number, number, number, number] => {
+    const view_ = view();
+    // The points lie in the middle of a larger box: they do not fill it.
+    view_.update(
+      [
+        {
+          ...base(),
+          type: 'polygon',
+          width: 100,
+          height: 100,
+          points: [20, 10, 60, 10, 60, 50],
+          closed: true,
+          fill: gradient(angle),
+          stroke: null,
+        } as PolygonFrame,
+      ],
+      CONTEXT,
+    );
+    const painted = canvasOf(parts(view_).shape).painted[0]!;
+    return (painted.style as { args: [number, number, number, number] }).args;
+  };
+
+  it('is laid over the box of the points, with the line of the node’s own box (as Pixi’s local fill did)', () => {
+    // To the right: from the left to the right edge of the points, across their middle.
+    // (The angle's direction is a sine and a cosine: the last digit is not exact.)
+    const close = (got: number[], wanted: number[]): void =>
+      wanted.forEach((value, at) => expect(got[at]).toBeCloseTo(value, 9));
+    close(shown(90), [20, 30, 60, 30]);
+    // Downwards: from the top to the bottom edge of the points.
+    close(shown(180), [40, 10, 40, 50]);
+  });
+});
+
 describe('a gradient whose stops lie outside 0–100 %', () => {
   const colour = (r: number) => ({ ...RED, r });
   const outside = {

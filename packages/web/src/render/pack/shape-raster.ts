@@ -20,15 +20,27 @@ import type { PolygonShape, RasterShape, TexturePlan } from './shape-plan.ts';
 
 type Context = CanvasRenderingContext2D;
 
+interface Box {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** A stop's place held to 0–1: an expression can put it outside, and the canvas refuses that. */
 const unit = (offset: number): number => (offset >= 0 ? Math.min(1, offset) : 0);
 
-/** The paint a fill is made with: its colour, or the gradient over a box of `width`×`height`. */
+/**
+ * The paint a fill is made with: its colour, or the gradient over a box of `width`×`height`. A
+ * linear gradient is laid over `over` (the box itself when left out), as the same line scaled to
+ * it: a polygon's gradient is laid over the box of its points, which need not be the node's box.
+ */
 function paintOf(
   context: Context,
   paint: Paint,
   width: number,
   height: number,
+  over: Box = { x: 0, y: 0, width, height },
 ): string | CanvasGradient {
   if (paint.kind === 'colour') return cssColour(paint);
   if (paint.radial === true) {
@@ -47,20 +59,22 @@ function paintOf(
     return gradient;
   }
   const { dx, dy, half } = gradientAxis(paint, width, height);
+  const along = (share: number, at: number, size: number, extent: number): number =>
+    at + extent * (0.5 + (share * half) / size);
   const gradient = context.createLinearGradient(
-    width / 2 - dx * half,
-    height / 2 - dy * half,
-    width / 2 + dx * half,
-    height / 2 + dy * half,
+    along(-dx, over.x, width, over.width),
+    along(-dy, over.y, height, over.height),
+    along(dx, over.x, width, over.width),
+    along(dy, over.y, height, over.height),
   );
   for (const stop of spreadStops(paint)) gradient.addColorStop(unit(stop.offset), stop.color);
   return gradient;
 }
 
-/** Fills the current path with `paint` over a box of `width`×`height`. */
-function fillPath(context: Context, paint: Paint, width: number, height: number): void {
+/** Fills the current path with `paint` over a box of `width`×`height` (see `paintOf` for `over`). */
+function fillPath(context: Context, paint: Paint, width: number, height: number, over?: Box): void {
   if (paint.kind === 'colour' ? !(paint.a > 0) : width <= 0 || height <= 0) return;
-  context.fillStyle = paintOf(context, paint, width, height);
+  context.fillStyle = paintOf(context, paint, width, height, over);
   context.fill();
 }
 
@@ -193,11 +207,28 @@ function polygonPath(context: Context, points: readonly number[], closed: boolea
   if (closed) context.closePath();
 }
 
+/** The box of a polygon's points: what the gradient of its fill is laid over. */
+function pointsBox(points: readonly number[]): Box {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (let at = 0; at + 1 < points.length; at += 2) {
+    x0 = Math.min(x0, points[at]!);
+    y0 = Math.min(y0, points[at + 1]!);
+    x1 = Math.max(x1, points[at]!);
+    y1 = Math.max(y1, points[at + 1]!);
+  }
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
 function drawPolygon(context: Context, shape: PolygonShape): void {
   if (shape.points.length < 4) return;
   if (shape.fill !== null && shape.closed) {
     polygonPath(context, shape.points, true);
-    fillPath(context, shape.fill, shape.width, shape.height);
+    // A linear gradient follows the box of the points (as Pixi's `local` texture space does,
+    // which drew this fill before); its line is the node's own, so that its angle is the same.
+    fillPath(context, shape.fill, shape.width, shape.height, pointsBox(shape.points));
   }
   const { stroke } = shape;
   if (stroke !== null) {
