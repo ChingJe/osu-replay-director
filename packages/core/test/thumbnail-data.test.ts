@@ -43,6 +43,7 @@ describe('the status of a play', () => {
     expect(statusKind('FC')).toBe('fc');
     expect(statusKind('2 MISSES')).toBe('miss');
     expect(statusKind('1 MISS')).toBe('miss');
+    expect(statusKind('FAILED')).toBe('miss');
     expect(statusKind('MISSING')).toBeNull();
     expect(statusKind('GG')).toBeNull();
   });
@@ -95,7 +96,9 @@ describe('the data of the project’s own play', () => {
     expect(data.values.beatmap_url).toBe('');
     expect(data.values.pp).toBe('');
     expect(data.values.grade).toBe('F');
-    expect(data.status).toEqual(['8 MISSES']);
+    // A failed play says it failed; its misses stay what the miss badge says.
+    expect(data.status).toEqual(['FAILED']);
+    expect(data.values.status).toBe('FAILED');
     expect(data.misses).toBe('8 MISSES');
   });
 });
@@ -195,8 +198,9 @@ describe('the status with slider breaks', () => {
     const facts = { values: { grade: 'F', mods: 'HD' }, status: status(0, 0, { failed: true }) };
     const data = thumbnailData(facts, {});
     expect(data.result).toBeNull();
-    expect(data.status).toEqual([]);
-    expect(data.values.status).toBe('');
+    // It says that it failed, and nothing of how it went.
+    expect(data.status).toEqual(['FAILED']);
+    expect(data.values.status).toBe('FAILED');
     expect(data.misses).toBe('');
     expect(data.values.caption).toBe('{HD}');
     // With a miss or a slider break it is told as for any play.

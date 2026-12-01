@@ -74,14 +74,15 @@ function outcomeText(facts: Readonly<StatusFacts>): string | null {
 /**
  * The facts of a play's status, most notable first: `#1` when it is first on the beatmap's
  * leaderboard, `NEW TOP PLAY` when it is among the player's best scores, then the outcome:
- * the misses (`2 MISSES`), else the slider breaks (`1 SLIDER BREAK`), else `FC`; without what the
- * data does not tell.
+ * the misses (`2 MISSES`), else the slider breaks (`1 SLIDER BREAK`), else `FC`; `FAILED` for a
+ * play that failed; without what the data does not tell.
  */
 export function statusTokens(facts: Readonly<StatusFacts>): string[] {
   const tokens: string[] = [];
   if (facts.rank === 1) tokens.push('#1');
   if (facts.topPlay === true) tokens.push('NEW TOP PLAY');
-  const outcome = outcomeText(facts);
+  // A failed play says it failed: that is the outcome, whatever it missed before.
+  const outcome = facts.failed === true ? 'FAILED' : outcomeText(facts);
   if (outcome !== null) tokens.push(outcome);
   return tokens;
 }
@@ -99,7 +100,7 @@ export function statusKind(text: string): StatusKind | null {
   if (text === '#1') return 'first';
   if (text === 'NEW TOP PLAY') return 'topPlay';
   if (text === 'FC') return 'fc';
-  return /\b(MISS(ES)?|SLIDER BREAKS?)\b/.test(text) ? 'miss' : null;
+  return /\b(MISS(ES)?|SLIDER BREAKS?|FAILED)\b/.test(text) ? 'miss' : null;
 }
 
 /** What a badge of `source` says (a custom badge's text is filled in by the caller). */

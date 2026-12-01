@@ -39,7 +39,7 @@ describe('the default templates', () => {
     );
     expect(filled.description.text.split('\n')).toEqual([
       'Sample Player plays Lumen Drift - Velvet Horizon [Insane] (6.84★) +HDDT',
-      '98.71% · 412pp · 1203/1210x · 0 miss',
+      '98.71% · 412pp · 1203/1210x · FC',
       '',
       'Beatmap: https://osu.ppy.sh/beatmapsets/1#osu/2',
       'Mapped by Some Mapper',
@@ -67,11 +67,55 @@ describe('the default templates', () => {
     expect(DEFAULT_YOUTUBE_TEMPLATES.description.split('\n').at(-1)).toBe(
       'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
     );
-    expect(youtubeText(DEFAULT_YOUTUBE_TEMPLATES, {}).title.text).toBe(' |  -  [] + % pp ');
+    expect(youtubeText(DEFAULT_YOUTUBE_TEMPLATES, {}).title.text).toBe('');
     // Nothing of the default needs the osu! API (the leaderboard place would print "#" alone).
     expect(
       `${DEFAULT_YOUTUBE_TEMPLATES.title}${DEFAULT_YOUTUBE_TEMPLATES.description}`,
     ).not.toMatch(/\{rank\}/);
+  });
+});
+
+describe('the default templates without a value', () => {
+  const without = (...keys: string[]): TextValues => {
+    const copy: Record<string, string> = { ...values };
+    for (const key of keys) delete copy[key];
+    return copy;
+  };
+  const filled = (given: TextValues) => youtubeText(DEFAULT_YOUTUBE_TEMPLATES, given);
+
+  it('leave out the pp, with its unit, of a play that has none', () => {
+    const play = filled({ ...without('pp'), pp: '' });
+    expect(play.title.text).toBe(
+      'Sample Player | Lumen Drift - Velvet Horizon [Insane] +HDDT 98.71% FC',
+    );
+    expect(play.description.text.split('\n')[1]).toBe('98.71% · 1203/1210x · FC');
+  });
+
+  it('say that a failed play failed, with no pp and no trailing space', () => {
+    const play = filled({ ...without('pp'), status: 'FAILED' });
+    expect(play.title.text).toBe(
+      'Sample Player | Lumen Drift - Velvet Horizon [Insane] +HDDT 98.71% FAILED',
+    );
+    expect(play.title.text.endsWith(' ')).toBe(false);
+    expect(play.description.text.split('\n')[1]).toBe('98.71% · 1203/1210x · FAILED');
+  });
+
+  it('leave out the stars, the combo and the page of the beatmap when they are not known', () => {
+    const play = filled({ ...without('stars', 'maxcombo', 'beatmap_url') });
+    const lines = play.description.text.split('\n');
+    expect(lines[0]).toBe('Sample Player plays Lumen Drift - Velvet Horizon [Insane] +HDDT');
+    expect(lines[1]).toBe('98.71% · 412pp · FC');
+    expect(lines).not.toContain('Beatmap: ');
+    expect(play.description.text).not.toMatch(/Beatmap|\(★\)|\/x| {2}|\n\n\n/);
+    expect(lines.at(-1)).toContain('Made with');
+  });
+
+  it('write nothing but what is known when the scene data failed', () => {
+    const play = filled({});
+    expect(play.title.text).toBe('');
+    expect(play.description.text).toBe(
+      'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
+    );
   });
 });
 

@@ -143,6 +143,11 @@ The **YouTube** tab writes the video's title and description from templates. Tok
 `{player}`, `{title}`, `{acc}` and `{pp}`, are filled in with the same data as the thumbnail; click a
 token to insert it where the caret was in the field you typed in last.
 
+A piece of text that depends on a value that may not be known can be wrapped in `{?` and `?}`: it is
+written only when every token inside it has a value. The default title writes `{? {pp}pp?}`, so a
+play with no pp (a failed play, or a calculator that is not available) has no stray `pp` in its
+title. `{status}` says `FC`, the misses (`2 MISSES`), or `FAILED`.
+
 The counters show YouTube's limits: 100 characters in a title and 5,000 in a description. YouTube
 does not accept `<` or `>` in either. Use **Copy title** and **Copy description**, then paste them
 into YouTube Studio. The templates are kept with each video, carried to the next one, and saved with

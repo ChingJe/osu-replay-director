@@ -18,18 +18,22 @@ export interface YoutubeTemplates {
   description: string;
 }
 
-/** The templates a project starts with. */
+/**
+ * The templates a project starts with. Each piece that stands on a value that may not be known
+ * (the pp of a failed play, the stars before they are computed, the website's page) is an optional
+ * section (`{?`…`?}`): it is left out with its unit and its separator when the value is empty,
+ * so that no `pp`, `(★)` or `Beatmap:` is left standing alone.
+ */
 export const DEFAULT_YOUTUBE_TEMPLATES: Readonly<YoutubeTemplates> = Object.freeze({
-  title: '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}',
+  title:
+    '{?{player} | ?}{?{artist} - {title} [{diff}]?}{? +{mods}?}{? {acc}%?}{? {pp}pp?}{? {status}?}',
   description: [
-    '{player} plays {artist} - {title} [{diff}] ({stars}★) +{mods}',
-    // Only values every play has: the leaderboard place ({rank}) needs the osu! API.
-    '{acc}% · {pp}pp · {combo}/{maxcombo}x · {misses} miss',
+    '{?{player} plays {artist} - {title} [{diff}]?}{? ({stars}★)?}{? +{mods}?}',
+    // Only values every play has: the leaderboard place ({rank}) needs the osu! API. The
+    // status says FC, the misses ("2 MISSES") or that the play failed.
+    '{?{acc}%?}{? · {pp}pp?}{? · {combo}/{maxcombo}x?}{? · {status}?}',
     '',
-    'Beatmap: {beatmap_url}',
-    'Mapped by {mapper}',
-    'Skin: {skin}',
-    '',
+    '{?Beatmap: {beatmap_url}\n?}{?Mapped by {mapper}\n?}{?Skin: {skin}\n?}',
     'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
   ].join('\n'),
 });
@@ -88,7 +92,10 @@ export interface YoutubeText {
 }
 
 function fill(template: string, values: TextValues, limit: number): YoutubeField {
-  const { text, unknownTokens } = formatTemplate(template, values, { purpose: 'youtube' });
+  const filled = formatTemplate(template, values, { purpose: 'youtube' });
+  // YouTube trims what is entered, so the space a left-out section leaves at an end is not counted.
+  const text = filled.text.trim();
+  const { unknownTokens } = filled;
   const length = codePointLength(text);
   return { text, length, limit, over: length > limit, unknownTokens };
 }
