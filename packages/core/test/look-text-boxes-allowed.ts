@@ -129,7 +129,7 @@ export const ALLOWED: readonly Allowed[] = [
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason:
-      'A four-digit pp and its full-combo pp do not both fit the column beside the label; the full-combo one is shrunk to end at the card margin.',
+      'A five-digit pp and its full-combo pp do not both fit the column beside the label; the full-combo one is shrunk to end at the card margin.',
   }),
   ...allow('builtin:results', ['hairline'], {
     rule: 'same-row',
