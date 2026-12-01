@@ -37,11 +37,12 @@ export class ShapeLayer {
 
   /**
    * Shows `shape` as a smooth picture, `perUnit` device pixels to a pixel of the pack, in place of
-   * what the graphics drew. A shape of no size shows nothing.
+   * what the graphics drew. A box or ellipse of no size shows nothing (a polygon's size is not
+   * what it covers: its points are).
    */
   useRaster(shape: RasterShape, perUnit: number): void {
     this.graphics.clear();
-    if (!(shape.width > 0 && shape.height > 0)) {
+    if (shape.kind !== 'polygon' && !(shape.width > 0 && shape.height > 0)) {
       this.#hide();
       this.#letGo();
       return;

@@ -116,6 +116,27 @@ describe('which shapes become pictures', () => {
     expect(graphics.context.instructions.length).toBeGreaterThan(0);
   });
 
+  it('shows a polygon whose box has no size (a pack gives its points alone)', () => {
+    const shown = view();
+    shown.update(
+      [
+        {
+          ...base(),
+          type: 'polygon',
+          width: 0,
+          height: 0,
+          points: [10, 10, 50, 10, 50, 40],
+          closed: true,
+          fill: RED,
+          stroke: null,
+        } as PolygonFrame,
+      ],
+      CONTEXT,
+    );
+    expect(parts(shown).picture!.visible).toBe(true);
+    expect(recording.made).toHaveLength(1);
+  });
+
   it('shows nothing for a shape that has no size', () => {
     const shown = view();
     shown.update([rect({ width: 0 })], CONTEXT);

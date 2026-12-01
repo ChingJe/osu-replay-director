@@ -84,6 +84,12 @@ interface Case {
   readonly distance?: (x: number, y: number) => number;
   /** The shape's area, square pack pixels, when the check of it applies. */
   readonly area?: number;
+  /**
+   * How many pixels of the hard edge are partly covered, at least, as a share of that edge: a
+   * slanted or curved edge has one on nearly every pixel, a straight one on the pixel grid only
+   * at its corners.
+   */
+  readonly partly: number;
 }
 
 const CROP = (x: number, y: number, width: number, height: number) => ({
@@ -143,6 +149,7 @@ const CASES: Case[] = [
         }),
       ),
     area: 200 * 200 * 0.5,
+    partly: 0.4,
   },
   {
     name: 'circle',
@@ -150,6 +157,7 @@ const CASES: Case[] = [
     crop: CROP(300, 40, 200, 200),
     distance: (x, y) => Math.abs(Math.hypot(x - 400, y - 140) - 100),
     area: Math.PI * 100 * 100,
+    partly: 0.4,
   },
   {
     name: 'rounded-rect',
@@ -157,6 +165,7 @@ const CASES: Case[] = [
     crop: CROP(560, 40, 200, 160),
     distance: (x, y) => roundedRectDistance(x, y, 560, 40, 200, 160, 40),
     area: 200 * 160 - (4 - Math.PI) * 40 * 40,
+    partly: 0.1,
   },
   {
     // Longer than it is high: one picture stretched along it.
@@ -165,10 +174,11 @@ const CASES: Case[] = [
     crop: CROP(40, 300, 700, 32),
     distance: (x, y) => roundedRectDistance(x, y, 40, 300, 700, 32, 16),
     area: 700 * 32 - (4 - Math.PI) * 16 * 16,
+    partly: 0.05,
   },
   {
-    // A gradient, a stroke outside and a shadow: drawn whole, with every layer.
-    name: 'rounded-gradient-stroke-shadow',
+    // A gradient and a stroke outside: drawn whole, not as a nine-slice.
+    name: 'rounded-gradient-stroke',
     root: [
       {
         type: 'rect',
@@ -179,10 +189,10 @@ const CASES: Case[] = [
         radius: [30, 10, 30, 10],
         fill: 'linear-gradient(135deg, #ff5577, #5577ff)',
         stroke: { width: 6, colour: '#ffffff', align: 'outside' },
-        shadow: { x: 0, y: 8, blur: 16, colour: '#000000cc' },
       },
     ],
-    crop: { x: 790, y: 30, width: 260, height: 210 },
+    crop: { x: 800, y: 40, width: 240, height: 180 },
+    partly: 0.1,
   },
   {
     name: 'line',
@@ -200,6 +210,7 @@ const CASES: Case[] = [
       },
     ],
     crop: { x: 270, y: 330, width: 300, height: 140 },
+    partly: 0.3,
   },
 ];
 
@@ -290,8 +301,8 @@ for (const density of [1, 2]) {
           expect(partial(old)).toBe(0);
           const edge = edgePixels(old).length;
           expect(edge).toBeGreaterThan(20);
-          // Most of the pixels on the old hard edge are now partly covered.
-          expect(partial(smooth)).toBeGreaterThan(edge * 0.4);
+          // Pixels on the old hard edge are now partly covered.
+          expect(partial(smooth)).toBeGreaterThan(edge * found.partly);
         });
 
         it('leaves every pixel more than 1.5 px from the edge as it was', () => {

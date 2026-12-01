@@ -210,6 +210,15 @@ function sideBySide(left: Picture, right: Picture, zoom: number): string {
     small.width = picture.width;
     small.height = picture.height;
     const bytes = Uint8ClampedArray.from(atob(picture.data), (char) => char.charCodeAt(0));
+    // The renderer's pixels are premultiplied (colour already times alpha): over the grey, a pixel
+    // is its colour plus what the grey lets through.
+    for (let at = 0; at < bytes.length; at += 4) {
+      const through = 1 - bytes[at + 3]! / 255;
+      for (let channel = 0; channel < 3; channel++) {
+        bytes[at + channel] = bytes[at + channel]! + 128 * through;
+      }
+      bytes[at + 3] = 255;
+    }
     small.getContext('2d')!.putImageData(new ImageData(bytes, picture.width, picture.height), 0, 0);
     context.drawImage(
       small,
