@@ -12,11 +12,40 @@ import { PP_GLIDE } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
 /**
- * A row's total score in millions, whatever the board is sorted by (`—` when the row has none).
- * Reads `item.score.total`, so the packs that use it are of format version 2.
+ * A row's total score as the rows write it, whatever the board is sorted by (`—` when the row has
+ * none): `99.9M` below 100 million, `215M` from there and `2.15B` from a billion, so that the
+ * largest a score can be (2,147,483,647) is five characters, like the usual ones. Reads
+ * `item.score.total`, so the packs that use it are of format version 2.
  */
 export const TOTAL_SCORE =
-  "{item.score.total == null ? '—' : fixed(item.score.total / 1000000, 1) + 'M'}";
+  "{item.score.total == null ? '—' : item.score.total >= 999500000 ? fixed(item.score.total / 1000000000, 2) + 'B' : item.score.total >= 99950000 ? fixed(item.score.total / 1000000, 0) + 'M' : fixed(item.score.total / 1000000, 1) + 'M'}";
+
+/**
+ * A name as the rows write it. Usernames have at most 15 characters and are fitted by width (see
+ * `nameFit`), so only a longer name (a player of a local replay) is cut, with an ellipsis.
+ */
+export const NAME_TEXT = '{ellipsis(item.name, 16)}';
+
+/**
+ * How a name is fitted into `room` px (a number or an expression): shrunk evenly, as far as 0.4,
+ * so that a name of wide letters ends before the pp instead of running into it, and a name that
+ * fits is written whole.
+ */
+export function nameFit(room: number | string): {
+  readonly maxWidth: number | string;
+  readonly shrink: 'both';
+  readonly minShrink: number;
+} {
+  return { maxWidth: room, shrink: 'both', minShrink: 0.4 };
+}
+
+/**
+ * The room a pp of at most four digits takes, whose text is `size` px high (with its `pp` unit
+ * when `unit`), so that a name before it can be fitted to what is left.
+ */
+export function ppRoom(size: number, unit: boolean): number {
+  return Math.ceil(size * (unit ? 4 : 2.6));
+}
 
 /** The format version of the packs that read `item.score.total`. */
 export const TOTAL_SCORE_FORMAT_VERSION = FORMAT_VERSION_2;

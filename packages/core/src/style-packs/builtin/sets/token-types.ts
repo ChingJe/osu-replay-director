@@ -148,12 +148,6 @@ export interface HitErrorTokens {
    * they are. 0 keeps the judgement colours with any ink. Only a set with an ink can mix them.
    */
   readonly labelInk: number;
-  /**
-   * The shares of a count cell's width that the name and the number of a count may take (with
-   * 6 px between them); they are squeezed to them when a count has too many digits. Null: no
-   * limit.
-   */
-  readonly countFit: { readonly label: number; readonly value: number } | null;
   /** How the bar shows the hit windows. */
   readonly bar: HitErrorBands | HitErrorLine | HitErrorTicks;
 }
@@ -203,8 +197,6 @@ export interface KeysTokens {
     readonly labelDrop: number | null;
     /** How far the count's right edge is from the column's. */
     readonly inset: number;
-    /** Whether a count wider than the column (minus the inset) is squeezed into it. */
-    readonly fit: boolean;
   };
   readonly shape: KeysPlain | KeysBlocks | KeysChips;
 }

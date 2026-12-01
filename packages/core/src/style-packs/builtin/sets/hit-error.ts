@@ -17,6 +17,9 @@ function labelColour(tokens: SetTokens, colour: string): string {
   return `mix(${colour}, ${ink}, ${labelInk} * clamp(1 - 2 * luma(${ink}), 0, 1))`;
 }
 
+/** The gap between the name and the number of a count, px. */
+const COUNT_GAP = 6;
+
 /** A cell of the count row: its name and its number in `colour`, centred in the cell. */
 function countCell(
   tokens: SetTokens,
@@ -27,19 +30,23 @@ function countCell(
     readonly value: string;
     readonly colour: string;
     readonly visible?: string;
+    /** How wide the name is, in em of its size (a little more than its widest letters take). */
+    readonly labelEm: number;
   },
 ): StyleNode {
   const { secondary, label } = tokens.ramp;
-  const { countFit } = tokens.hitError;
+  // The name keeps what it needs and the number the rest of the cell, so that each is shrunk by
+  // about the same share when a count has more digits than the cell has room for.
+  const labelRoom = Math.ceil(label * spec.labelEm);
   return {
     type: 'group',
     id: spec.id,
     ...(spec.visible === undefined ? {} : { visible: spec.visible }),
     x: `var(--x0) + ${index} * var(--cellWidth)`,
     width: 'var(--cellWidth)',
-    layout: { direction: 'row', gap: 6, align: 'center' },
+    layout: { direction: 'row', gap: COUNT_GAP, align: 'center' },
     children: [
-      // The name and the number share the cell (with the 6 px between them); both are squeezed
+      // The name and the number share the cell (with the gap between them); both shrink evenly
       // when a count has more digits than the cell has room for, so that it does not cross
       // the line to the next cell.
       setLabel(tokens, {
@@ -47,7 +54,8 @@ function countCell(
         text: spec.label,
         y: tokens.hitError.countY + baselineDrop(secondary, label),
         colour: spec.colour,
-        ...(countFit === null ? {} : { maxWidth: `var(--cellWidth) * ${countFit.label}` }),
+        maxWidth: labelRoom,
+        shrink: 'both',
       }),
       setText(tokens, {
         id: `${spec.id}-value`,
@@ -57,7 +65,8 @@ function countCell(
         weight: tokens.numberWeight,
         colour: tokens.hitError.countInk === 'judgement' ? spec.colour : inkText(tokens),
         tabular: true,
-        ...(countFit === null ? {} : { maxWidth: `var(--cellWidth) * ${countFit.value}` }),
+        maxWidth: `var(--cellWidth) - ${COUNT_GAP} - ${labelRoom}`,
+        shrink: 'both',
       }),
     ],
   };
@@ -327,24 +336,28 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
               countCell(tokens, 0, {
                 id: 'ok',
                 label: '100',
+                labelEm: 2.1,
                 value: 'count.ok',
                 colour: labelColour(tokens, 'theme.judgement.ok'),
               }),
               countCell(tokens, 1, {
                 id: 'meh',
                 label: '50',
+                labelEm: 1.5,
                 value: 'count.meh',
                 colour: labelColour(tokens, 'theme.judgement.meh'),
               }),
               countCell(tokens, 2, {
                 id: 'miss',
                 label: 'Miss',
+                labelEm: 2.8,
                 value: 'count.miss',
                 colour: labelColour(tokens, 'theme.judgement.miss'),
               }),
               countCell(tokens, 3, {
                 id: 'break',
                 label: 'SB',
+                labelEm: 1.7,
                 value: 'count.sliderBreak',
                 colour: tokens.palette.neutral,
                 visible: 'var(--sliderBreaks)',

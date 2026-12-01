@@ -104,6 +104,9 @@ function plainRanks(tokens: SetTokens, shape: PlayerPlain, frame: Frame): StyleN
           align: 'right',
           size: tokens.ramp.secondary,
           weight: tokens.numberWeight,
+          // What lies left of the tag, less a margin at the box's edge.
+          maxWidth: left - shape.tag.width - 6 - 4,
+          shrink: 'both',
         }),
         countryTag(tokens, shape),
       ],
@@ -121,6 +124,9 @@ function plainRanks(tokens: SetTokens, shape: PlayerPlain, frame: Frame): StyleN
           y: rankY,
           size: tokens.ramp.secondary,
           weight: tokens.numberWeight,
+          // What lies right of the globe mark, less a margin at the box's edge.
+          maxWidth: boxAndPlace('playerInfo').box.width - (right + 28) - 4,
+          shrink: 'both',
         }),
       ],
     },
@@ -176,6 +182,7 @@ function rankBlock(
             size: secondary,
             weight: tokens.numberWeight,
             maxWidth: numberWidth,
+            shrink: 'both',
           }),
           setLabel(tokens, {
             id: `${spec.id}-label`,
@@ -250,6 +257,7 @@ function stackedRank(
         size: shape.numberSize,
         weight: tokens.numberWeight,
         maxWidth: room,
+        shrink: 'both',
       }),
     ],
   };
@@ -314,6 +322,7 @@ function ringRank(
         weight: 900,
         colour: platePalette(tokens).onLight,
         maxWidth: width - 2 * lean - 6,
+        shrink: 'both',
         shadow: false,
       }),
     ],

@@ -4,11 +4,14 @@ import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
+  NAME_TEXT,
   TOTAL_SCORE,
   TOTAL_SCORE_FORMAT_VERSION,
   boardParams,
   boardRows,
   boardVars,
+  nameFit,
+  ppRoom,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { leaderboardLines } from './leaderboard-lines.ts';
@@ -141,12 +144,16 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
       }),
       cell(tokens, shape, {
         id: 'name',
-        text: '{ellipsis(item.name, 14)}',
+        text: NAME_TEXT,
         x: 'var(--nameX)',
         y: upper,
         size: 17,
         weight: 700,
         colour: text,
+        // The name ends before the pp, which is at most four digits wide.
+        ...nameFit(
+          `var(--contentWidth) - ${fromRight.pp} - ${ppRoom(18, true)} - var(--nameX) - 8`,
+        ),
         ...(tokens.capitals ? { uppercase: true } : {}),
         muted: true,
       }),
@@ -158,6 +165,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: 14,
         colour: muted,
         tabular: true,
+        // The score ends before the combo, which is at most five digits wide.
+        maxWidth: `var(--contentWidth) - ${fromRight.combo} - var(--nameX) - ${Math.ceil(14 * 4.2)} - 8`,
+        shrink: 'both',
       }),
       cell(tokens, shape, {
         id: 'combo',

@@ -203,8 +203,9 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         size: count.size,
         weight: tokens.numberWeight,
         tabular: true,
-        // A long count (five digits) is squeezed into its column instead of running into the speed.
-        ...(count.fit ? { maxWidth: count.width - count.inset } : {}),
+        // A long count (five digits) shrinks evenly into its column instead of running into the speed.
+        maxWidth: count.width - count.inset,
+        shrink: 'both',
       }),
       ...(count.labelDrop === null
         ? []
