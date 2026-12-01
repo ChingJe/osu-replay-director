@@ -33,20 +33,24 @@ afterAll(async () => {
   await harness?.close();
 });
 
-/** Every look's first ordinary card case, drawn over its whole length frame by frame (60 a second). */
+/** Every card pack's first ordinary case, drawn over its whole length frame by frame (60 a second). */
 function entranceRequests(): { look: string; where: string; request: CardRequest }[] {
   const seen = new Set<string>();
   const found: { look: string; where: string; request: CardRequest }[] = [];
   for (const entry of lookCases()) {
-    if (entry.surface !== 'card' || entry.tier !== 'ordinary' || seen.has(entry.look)) continue;
-    seen.add(entry.look);
+    if (entry.surface !== 'card' || entry.tier !== 'ordinary' || seen.has(entry.pack)) continue;
+    seen.add(entry.pack);
     const { request } = entry;
     if (request.surface !== 'card') continue;
     const times: Record<string, number> = {};
     for (let at = 0, frame = 0; at <= request.length; at = (++frame * 1000) / 60) {
       times[`frame-${frame}`] = at;
     }
-    found.push({ look: entry.look, where: entry.where, request: { ...request, times } });
+    found.push({
+      look: entry.pack.replace('builtin:', ''),
+      where: entry.where,
+      request: { ...request, times },
+    });
   }
   return found;
 }
