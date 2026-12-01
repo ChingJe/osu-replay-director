@@ -83,6 +83,21 @@ describe('formatFileName', () => {
     expect(formatFileName('{title} {range}', values).name).toBe('Velvet Horizon');
   });
 
+  it('leaves no separator standing where a token has no value', () => {
+    const none = { ...values, range: '', pp: '' };
+    expect(formatFileName('{player} - {title} - {range}', none).name).toBe(
+      'Sample Player - Velvet Horizon',
+    );
+    expect(formatFileName('{range} - {title}', none).name).toBe('Velvet Horizon');
+    expect(formatFileName('{title} - {pp} - {mods}', none).name).toBe('Velvet Horizon - HDDT');
+    expect(formatFileName('{title}_{range}_', none).name).toBe('Velvet Horizon');
+    expect(formatFileName('{title} – {pp} – {range}', none).name).toBe('Velvet Horizon');
+    // A dash inside a word, or between values that are there, is part of the name.
+    expect(formatFileName('{title}-{mods}', none).name).toBe('Velvet Horizon-HDDT');
+    expect(formatFileName('{title} - {mods}', none).name).toBe('Velvet Horizon - HDDT');
+    expect(formatFileName('{pp}{range}', none).name).toBe('video');
+  });
+
   it('fills in the tokens', () => {
     expect(formatFileName('{player} - {artist} - {title} [{diff}] {mods} {acc}%', values)).toEqual({
       name: 'Sample Player - Lumen Drift - Velvet Horizon [Crimson Insane] HDDT 98.71%',
