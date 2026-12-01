@@ -205,6 +205,68 @@ export function appEnvironment(
   return x11Environment(appEnv);
 }
 
+/**
+ * How long a launched window may take to draw its first frame before the launch is given up, ms.
+ * An ordinary launch has drawn it within a second, even on a busy machine.
+ */
+const FIRST_FRAME_TIMEOUT_MS = 20_000;
+
+/** How many times a launch is made when its window never draws a frame. */
+const LAUNCH_ATTEMPTS = 3;
+
+/**
+ * Starts an app with `launch` and gives its first window once that has drawn a frame. About one
+ * launch in 300 on Windows (several apps starting at once) ends with a window that never draws:
+ * Chromium's compositor of the new window never makes a first frame, so the page's animation
+ * frames never come, the window's `ready-to-show` never fires, and nothing done to the window
+ * afterwards (showing it, resizing it, repainting it) wakes it. Playwright's actions wait for
+ * animation frames (a click is not made before the element has been stable for two), so such a
+ * window shows as a 30 second timeout at the first click of a test. The only way out is another
+ * launch: the app has done nothing yet, so it is closed and started again, up to
+ * `LAUNCH_ATTEMPTS` times in all.
+ */
+export async function launchDrawing(
+  launch: () => Promise<ElectronApplication>,
+): Promise<{ app: ElectronApplication; page: Page }> {
+  for (let attempt = 1; ; attempt += 1) {
+    const app = await launch();
+    const page = await app.firstWindow();
+    const drawn = await page
+      .waitForFunction(frameHasPassed, undefined, { timeout: FIRST_FRAME_TIMEOUT_MS })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (drawn) return { app, page };
+    await app.close().catch(() => {});
+    if (attempt >= LAUNCH_ATTEMPTS) {
+      throw new Error(
+        `The app's window drew no frame in ${FIRST_FRAME_TIMEOUT_MS} ms, in each of ${LAUNCH_ATTEMPTS} launches.`,
+      );
+    }
+    console.warn(
+      `The app's window drew no frame in ${FIRST_FRAME_TIMEOUT_MS} ms; launching again.`,
+    );
+  }
+}
+
+/**
+ * Runs in the page (it must not use anything outside itself): asks for an animation frame the
+ * first time it is called, and answers whether that frame has come. `waitForFunction` calls it
+ * once at once and then again at each frame, so it answers false before the first frame and
+ * true after it, and never at all when no frame comes.
+ */
+export function frameHasPassed(): boolean {
+  const state = globalThis as unknown as { __frameAsked?: boolean; __framePassed?: boolean };
+  if (state.__frameAsked !== true) {
+    state.__frameAsked = true;
+    requestAnimationFrame(() => {
+      state.__framePassed = true;
+    });
+  }
+  return state.__framePassed === true;
+}
+
 /** Starts the app on the folders of `tempDir`. */
 async function start(
   tempDir: string,
@@ -215,13 +277,14 @@ async function start(
   const { executablePath } = appLaunch;
   const appEnv = appEnvironment(tempDir, env({ tempDir, dataDir }));
 
-  const app = await electron.launch({
-    executablePath,
-    args: [...displaySwitches(), ...AUDIO_SWITCHES, ...extraArgs, desktopDir],
-    env: appEnv,
-    cwd: root,
-  });
-  const page = await app.firstWindow();
+  const { app, page } = await launchDrawing(() =>
+    electron.launch({
+      executablePath,
+      args: [...displaySwitches(), ...AUDIO_SWITCHES, ...extraArgs, desktopDir],
+      env: appEnv,
+      cwd: root,
+    }),
+  );
   const launched: LaunchedApp = {
     app,
     page,

@@ -10,8 +10,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
-import type { ElectronApplication, Page } from 'playwright';
+import type { Page } from 'playwright';
 import { build } from 'vite';
+import { launchDrawing } from './launch.ts';
 import { backgroundSwitches } from '../packages/desktop/src/windows/background-windows.ts';
 import {
   assertSafeDisplay,
@@ -85,19 +86,20 @@ export async function openHarness(folder: string, ready: string): Promise<Harnes
       ? backgroundSwitches('').map(([name, value]) => (value ? `--${name}=${value}` : `--${name}`))
       : [];
   assertSafeDisplay();
-  const app: ElectronApplication = await electron.launch({
-    executablePath,
-    // The pixel comparisons here are tuned on SwiftShader, so ORD_E2E_GPU does not apply.
-    args: [
-      ...displaySwitches({ ...process.env, [GPU_REQUEST]: '0' }),
-      ...GPU_ARGS,
-      ...backgroundArgs,
-      mainScript,
-    ],
-    env: x11Environment(env),
-    cwd: root,
-  });
-  const page = await app.firstWindow();
+  const { app, page } = await launchDrawing(() =>
+    electron.launch({
+      executablePath,
+      // The pixel comparisons here are tuned on SwiftShader, so ORD_E2E_GPU does not apply.
+      args: [
+        ...displaySwitches({ ...process.env, [GPU_REQUEST]: '0' }),
+        ...GPU_ARGS,
+        ...backgroundArgs,
+        mainScript,
+      ],
+      env: x11Environment(env),
+      cwd: root,
+    }),
+  );
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
