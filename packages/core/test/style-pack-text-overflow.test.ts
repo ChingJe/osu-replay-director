@@ -151,7 +151,9 @@ describe('overflow in a pack', () => {
       id: options.id ?? 'builtin:score.run',
       root: [{ type: 'text', text: 'a', ...node }],
     };
-    const result = validateStylePack(json, ['style.json'], { allowBuiltin: options.allowBuiltin });
+    const result = validateStylePack(json, ['style.json'], {
+      ...(options.allowBuiltin === undefined ? {} : { allowBuiltin: options.allowBuiltin }),
+    });
     return result.ok ? [] : result.errors.map(formatStylePackError);
   }
 
