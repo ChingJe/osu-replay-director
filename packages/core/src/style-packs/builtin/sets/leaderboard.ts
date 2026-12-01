@@ -34,6 +34,30 @@ function cell(
   return setText(tokens, { ...spec, weight: spec.weight ?? 600 });
 }
 
+/** The grade of a row: its colour, at the place and the width the caller gives. */
+function gradeCell(
+  tokens: SetTokens,
+  spec: {
+    readonly id: string;
+    readonly visible: string;
+    readonly x: number;
+    readonly y: number;
+    readonly align: 'right' | 'center';
+    readonly maxWidth: number;
+  },
+): StyleNode {
+  return cell(tokens, {
+    ...spec,
+    text: '{item.grade}',
+    size: 14,
+    weight: 900,
+    colour: '#ffffff',
+    tint: 'item.grade.colour',
+    shrink: 'both',
+    minShrink: 0.4,
+  });
+}
+
 /** The row's picture: a stand-in on a tone of the name, its initial, and the profile picture. */
 function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
   const { row } = tokens.leaderboard;
@@ -127,16 +151,24 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
         }),
         pictureNodes(tokens, shape),
-        cell(tokens, {
+        // On the picture's corner the grade ends at its right edge and is squeezed to the picture's
+        // width, so that the widest one stays on the picture; without pictures it sits under the
+        // rank, squeezed to the rank's room.
+        gradeCell(tokens, {
           id: 'grade',
-          text: '{item.grade}',
-          x: 'var(--gradeX)',
-          y: 'var(--gradeY)',
+          visible: 'var(--avatars)',
+          x: shape.grade.withAvatar.x,
+          y: shape.grade.withAvatar.y,
+          align: 'right',
+          maxWidth: shape.avatar.side - 8,
+        }),
+        gradeCell(tokens, {
+          id: 'grade-bare',
+          visible: 'not var(--avatars)',
+          x: shape.grade.without.x,
+          y: shape.grade.without.y,
           align: 'center',
-          size: 14,
-          weight: 900,
-          colour: '#ffffff',
-          tint: 'item.grade.colour',
+          maxWidth: shape.grade.without.maxWidth,
         }),
         cell(tokens, {
           id: 'name',
@@ -257,10 +289,8 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     vars: {
       ...boardVars(tokens),
       nameX: `var(--avatars) ? ${nameX.withAvatar} : ${nameX.without}`,
-      // Without pictures the grade sits under the rank instead of on the picture.
+      // Without pictures the rank moves up and the grade sits under it.
       rankY: `var(--avatars) ? ${rank.withAvatarY} : ${rank.withoutY}`,
-      gradeX: `var(--avatars) ? ${grade.withAvatar.x} : ${grade.without.x}`,
-      gradeY: `var(--avatars) ? ${grade.withAvatar.y} : ${grade.without.y}`,
     },
     root: setBoardRoot([
       ...boardRows(

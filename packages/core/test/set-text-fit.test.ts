@@ -190,10 +190,16 @@ describe('the leaderboard rows of a set with slabs', () => {
 });
 
 /** The one row a leaderboard with `over` set on the live row's values shows, whatever the set. */
-function leaderboardRow(tokens: SetTokens, over: Record<string, unknown>, measurer?: TextMeasurer) {
+function leaderboardRow(
+  tokens: SetTokens,
+  over: Record<string, unknown>,
+  measurer?: TextMeasurer,
+  params: Record<string, boolean> = {},
+) {
   const { draw } = setDrawing(tokens);
   const board = state('normal', {
     ...(measurer === undefined ? {} : { measurer }),
+    params,
     values: {
       'leaderboard.rows': [
         {
@@ -309,5 +315,40 @@ describe('the names of a leaderboard row', () => {
     it(`keep a name that fits at its full size in the ${tokens.id} set`, () => {
       expect(leaderboardRow(tokens, { name: 'Alder' })('name').shrink).toBe(1);
     });
+  }
+});
+
+describe('the grade on the corner of a row’s picture', () => {
+  for (const { tokens } of CHECKED_SETS.filter(({ tokens }) =>
+    ['plain', 'blocks'].includes(tokens.leaderboard.shape.kind),
+  )) {
+    const { avatar, grade: place } = tokens.leaderboard.shape as {
+      avatar: { x: number; side: number };
+      grade: { without: { maxWidth: number } };
+    };
+    // SS is the widest grade of a play and SSH the widest a row can show; wide letters are the worst case.
+    for (const grade of ['S', 'SS', 'SSH']) {
+      for (const [label, measurer] of [
+        ['fixed-width', undefined],
+        ['pessimistic', PESSIMISTIC_MEASURER],
+      ] as const) {
+        it(`keeps ${grade} on the picture and clear of the name in the ${tokens.id} set, ${label}`, () => {
+          const at = leaderboardRow(tokens, { grade, name: 'Alder' }, measurer);
+          const frame = at('grade');
+          expect(frame.text).toBe(grade);
+          // It ends at the picture's right edge (the row's content starts at 0 here).
+          expect(frame.x).toBeLessThanOrEqual(avatar.x + avatar.side);
+          expect(frame.x - frame.textWidth).toBeGreaterThanOrEqual(avatar.x);
+          expect(frame.x).toBeLessThan(at('name').x);
+        });
+
+        it(`keeps ${grade} under the rank without pictures in the ${tokens.id} set, ${label}`, () => {
+          const at = leaderboardRow(tokens, { grade }, measurer, { avatars: false });
+          const frame = at('grade-bare');
+          expect(frame.textWidth).toBeLessThanOrEqual(place.without.maxWidth + 1e-6);
+          expect(frame.x + frame.textWidth / 2).toBeLessThan(at('name').x);
+        });
+      }
+    }
   }
 });

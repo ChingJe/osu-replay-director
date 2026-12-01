@@ -11,7 +11,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
@@ -30,7 +30,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
@@ -48,7 +48,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
@@ -66,7 +66,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
             text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
             text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
@@ -85,7 +85,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
@@ -103,7 +103,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
@@ -118,7 +118,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
@@ -137,7 +137,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
@@ -162,7 +162,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
@@ -181,7 +181,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
@@ -199,7 +199,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
@@ -217,7 +217,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
             text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
             text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
@@ -236,7 +236,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
@@ -254,7 +254,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
@@ -269,7 +269,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
@@ -288,7 +288,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
@@ -313,7 +313,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
@@ -332,7 +332,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
@@ -350,7 +350,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
@@ -368,7 +368,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
             text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
             text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
@@ -387,7 +387,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
@@ -405,7 +405,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
@@ -420,7 +420,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
@@ -439,7 +439,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
@@ -464,7 +464,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
@@ -483,7 +483,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
@@ -501,7 +501,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
@@ -519,7 +519,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
             text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
             text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
@@ -538,7 +538,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
@@ -556,7 +556,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
@@ -571,7 +571,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
@@ -590,7 +590,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
@@ -621,7 +621,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
@@ -640,7 +640,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #4f6a8a
               text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
@@ -658,7 +658,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
             text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
@@ -676,7 +676,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
             text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
             text#combo 318.3,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
@@ -695,7 +695,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
@@ -713,7 +713,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a845a
               text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
@@ -728,7 +728,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a6a4f
               text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
@@ -747,7 +747,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #76608a
               text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
@@ -765,7 +765,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "I" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "IVY" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "4.2M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,252x" numbers 14 w600 right/middle #8d8d93
@@ -783,7 +783,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "J" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "JUNIPER" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "3.6M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,215x" numbers 14 w600 right/middle #8d8d93
@@ -802,7 +802,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "L" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "LARCH" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "3.0M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,178x" numbers 14 w600 right/middle #8d8d93
@@ -820,7 +820,7 @@ group#fit 0,0 0x0
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #8a5a68
               text#initial 17,17 0x0 "M" numbers 17 w800 center/middle #f4f4f0
-            text#grade 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
             text#name 72,14 0x0 "MAPLE" numbers 17 w700 left/middle #f4f4f0
             text#score 72,33 0x0 "2.4M" numbers 14 w600 left/middle #8d8d93
             text#combo 318.3,33 0x0 "1,141x" numbers 14 w600 right/middle #8d8d93
@@ -846,7 +846,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a7a62
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 1" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
@@ -865,7 +865,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #76608a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 2" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,541x" numbers 14 w600 right/middle #8d8d93
@@ -883,7 +883,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 3" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "9.0M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,534x" numbers 14 w600 right/middle #8d8d93
@@ -901,7 +901,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a845a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 4" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.9M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,527x" numbers 14 w600 right/middle #8d8d93
@@ -920,7 +920,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #4f6a8a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 5" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.9M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,520x" numbers 14 w600 right/middle #8d8d93
@@ -938,7 +938,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a7a62
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 6" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.8M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,513x" numbers 14 w600 right/middle #8d8d93
@@ -953,7 +953,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 7" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.8M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,506x" numbers 14 w600 right/middle #8d8d93
@@ -972,7 +972,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
               text#combo-follow 176,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
@@ -999,7 +999,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 19" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,422x" numbers 14 w600 right/middle #8d8d93
@@ -1018,7 +1018,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 20" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,415x" numbers 14 w600 right/middle #8d8d93
@@ -1036,7 +1036,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a6a4f
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 21" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,408x" numbers 14 w600 right/middle #8d8d93
@@ -1054,7 +1054,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #4f6a8a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 22" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,401x" numbers 14 w600 right/middle #8d8d93
@@ -1070,7 +1070,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #76608a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 23" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.8M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,394x" numbers 14 w600 right/middle #8d8d93
@@ -1088,7 +1088,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 24" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,387x" numbers 14 w600 right/middle #8d8d93
@@ -1106,7 +1106,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a845a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 25" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,380x" numbers 14 w600 right/middle #8d8d93
@@ -1125,7 +1125,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
               text#combo-follow 176,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
@@ -1152,7 +1152,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 19" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,422x" numbers 14 w600 right/middle #8d8d93
@@ -1171,7 +1171,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 20" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "8.0M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,415x" numbers 14 w600 right/middle #8d8d93
@@ -1189,7 +1189,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a6a4f
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 21" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,408x" numbers 14 w600 right/middle #8d8d93
@@ -1207,7 +1207,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #4f6a8a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 22" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,401x" numbers 14 w600 right/middle #8d8d93
@@ -1223,7 +1223,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #76608a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 23" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.8M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,394x" numbers 14 w600 right/middle #8d8d93
@@ -1241,7 +1241,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 24" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,387x" numbers 14 w600 right/middle #8d8d93
@@ -1259,7 +1259,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a845a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 25" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.7M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,380x" numbers 14 w600 right/middle #8d8d93
@@ -1278,7 +1278,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a6a4f
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 26" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "7.6M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,373x" numbers 14 w600 right/middle #8d8d93
@@ -1296,7 +1296,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
               text#combo-follow 176,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
@@ -1327,7 +1327,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #4f6a8a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 95" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.5M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "890x" numbers 14 w600 right/middle #8d8d93
@@ -1345,7 +1345,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a845a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 96" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "883x" numbers 14 w600 right/middle #8d8d93
@@ -1363,7 +1363,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 97" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "876x" numbers 14 w600 right/middle #8d8d93
@@ -1382,7 +1382,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a845a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 98" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.3M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "869x" numbers 14 w600 right/middle #8d8d93
@@ -1400,7 +1400,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 99" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "862x" numbers 14 w600 right/middle #8d8d93
@@ -1418,7 +1418,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a7a62
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 100" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "855x" numbers 14 w600 right/middle #8d8d93
@@ -1437,7 +1437,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
               text#combo-follow 176,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
@@ -1464,7 +1464,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 90" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.8M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "925x" numbers 14 w600 right/middle #8d8d93
@@ -1482,7 +1482,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a7a62
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 91" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.7M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "918x" numbers 14 w600 right/middle #8d8d93
@@ -1501,7 +1501,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a6a4f
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 92" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.7M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "911x" numbers 14 w600 right/middle #8d8d93
@@ -1519,7 +1519,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 93" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.6M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "904x" numbers 14 w600 right/middle #8d8d93
@@ -1537,7 +1537,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #76608a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 94" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.5M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "897x" numbers 14 w600 right/middle #8d8d93
@@ -1553,7 +1553,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #4f6a8a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 95" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.5M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "890x" numbers 14 w600 right/middle #8d8d93
@@ -1571,7 +1571,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a845a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 96" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "883x" numbers 14 w600 right/middle #8d8d93
@@ -1589,7 +1589,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 97" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.4M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "876x" numbers 14 w600 right/middle #8d8d93
@@ -1608,7 +1608,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a845a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 98" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.3M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "869x" numbers 14 w600 right/middle #8d8d93
@@ -1626,7 +1626,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #8a5a68
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 99" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "862x" numbers 14 w600 right/middle #8d8d93
@@ -1644,7 +1644,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a7a62
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "A" numbers 14 w900 center/middle #ffffff tint #6fdc8c
+              text#grade-follow 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
               text#name-follow 72,14 0x0 "RIVAL 100" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "3.2M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 318.3,33 0x0 "855x" numbers 14 w600 right/middle #8d8d93
@@ -1663,7 +1663,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
               text#combo-follow 318.3,33 0x0 "1,548x" numbers 14 w600 right/middle #555555
@@ -1690,7 +1690,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a7a62
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 1" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
@@ -1709,7 +1709,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #76608a
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 2" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,541x" numbers 14 w600 right/middle #8d8d93
@@ -1727,7 +1727,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "R" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "RIVAL 3" numbers 17 w700 left/middle #f4f4f0
               text#score-follow 72,33 0x0 "9.0M" numbers 14 w600 left/middle #8d8d93
               text#combo-follow 176,33 0x0 "1,534x" numbers 14 w600 right/middle #8d8d93
@@ -1745,7 +1745,7 @@ group#fit 0,0 0x0
               group#picture-follow 34,6 34x34
                 rect#stand-in-follow 0,0 34x34 fill #5a8580
                 text#initial-follow 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
-              text#grade-follow 64,36 0x0 "S" numbers 14 w900 center/middle #ffffff tint #f1c94a
+              text#grade-follow 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
               text#name-follow 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
               text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #555555
               text#combo-follow 176,33 0x0 "1,548x" numbers 14 w600 right/middle #555555

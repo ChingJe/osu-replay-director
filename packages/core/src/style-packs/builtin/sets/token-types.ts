@@ -398,10 +398,13 @@ interface LeaderboardPictured {
     readonly maxWidth: number;
     readonly tightWidth: number;
   };
-  /** The grade's place with a picture (on its corner) and without (under the rank). */
+  /**
+   * The grade's place with a picture (its right edge's x, on the picture's corner) and without
+   * (its centre's x, under the rank, and the width it is squeezed to).
+   */
   readonly grade: {
     readonly withAvatar: { readonly x: number; readonly y: number };
-    readonly without: { readonly x: number; readonly y: number };
+    readonly without: { readonly x: number; readonly y: number; readonly maxWidth: number };
   };
   /** Whether the footer's words are slanted. */
   readonly footerItalic: boolean;
