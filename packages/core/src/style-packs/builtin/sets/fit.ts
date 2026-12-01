@@ -18,12 +18,23 @@ export const FIT_WIDTH = 'var(--fitWidth)';
  */
 export const FIT_SHIFT = 'var(--fitShift)';
 
+/**
+ * The narrowest a pack lays its columns out, in its own pixels, however narrow its box is (a
+ * classic style's narrow box kept when the style changes, say): below this the texts would run
+ * into each other, so the pack keeps its width and the rest hangs out of the box to the right.
+ */
+const MIN_FIT_WIDTH: Partial<Record<SetElementType, number>> = {
+  strainGraph: 260,
+  leaderboard: 304,
+  keys: 240,
+};
+
 /** The variables of a pack that fills its box: the scale and the width and shift it implies. */
 export function fitVars(type: SetElementType): Record<string, string> {
   const { width, height } = SET_BOXES[type];
   return {
     fitScale: `box.height / ${height}`,
-    fitWidth: 'box.width / var(--fitScale)',
+    fitWidth: `max(${MIN_FIT_WIDTH[type] ?? 0}, box.width / var(--fitScale))`,
     fitShift: `var(--fitWidth) - ${width}`,
   };
 }

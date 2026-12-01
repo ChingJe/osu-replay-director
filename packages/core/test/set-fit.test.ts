@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
 
 /** The three packs, with the id of the group that is as wide as the box is at the pack's scale. */
@@ -16,6 +18,9 @@ const FILLING = [
   { type: 'leaderboard', across: 'board' },
   { type: 'keys', across: 'row-1' },
 ] as const;
+
+/** The narrowest each pack lays its columns out in, in its own pixels. */
+const MIN_WIDTH = { strainGraph: 260, leaderboard: 304, keys: 240 } as const;
 
 /** The natural boxes of the side blocks before they were put at their own height (7/8 of these). */
 const OLD_NATURAL = {
@@ -57,6 +62,33 @@ describe('a pack that fills its box', () => {
         expect(fit.scaleX).toBe(1.5);
         expect(fit.scaleY).toBe(1.5);
         expect(wide(fit)).toBeCloseTo((natural.width * 2) / 1.5, 9);
+      });
+
+      it(`${tokens.id} ${type}: keeps its columns apart in a narrow, tall box`, () => {
+        // A narrow box of another style kept when the style changes (a key overlay's 72 by 160).
+        const narrow = { width: 72, height: 160 };
+        const problems = (
+          box: { width: number; height: number },
+          measurer?: typeof PESSIMISTIC_MEASURER,
+        ) => {
+          const nodes = frameIn(
+            pack(type),
+            state('normal', { box, ...(measurer === undefined ? {} : { measurer }) }),
+            tokens.theme,
+          );
+          return checkTextBoxes(nodes, box).violations.filter(
+            (found) => found.rule === 'same-row' || found.rule === 'stacked',
+          );
+        };
+        for (const measurer of [undefined, PESSIMISTIC_MEASURER]) {
+          const natural = SET_BOXES[type];
+          expect(problems(narrow, measurer)).toEqual(
+            problems({ width: natural.width, height: (natural.height * 160) / 160 }, measurer),
+          );
+        }
+        const fit = draw(type, narrow);
+        // The pack keeps a width its texts fit in, not the 47 px the box leaves at this scale.
+        expect(wide(fit)).toBeGreaterThanOrEqual(MIN_WIDTH[type]);
       });
 
       it(`${tokens.id} ${type}: draws a box stored at 7/8 of the old size at 7/8, across the old width`, () => {
