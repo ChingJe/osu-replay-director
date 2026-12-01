@@ -28,6 +28,16 @@ const GRADE_BOX_WINDOWS =
   'Windows fonts: the box of the grade letter, 17 to 18 px high, sticks 2 to 3 px out of the corner badge of the stand-in avatar it is set on.';
 
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'arcade'], {
+    rule: 'same-row',
+    a: 'grade',
+    b: 'caption-accent',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    platforms: ['linux', 'win32'],
+    reason:
+      'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
+  }),
   ...allow('builtin:accuracy', ['hairline'], {
     rule: 'outside-pack',
     a: 'grade',

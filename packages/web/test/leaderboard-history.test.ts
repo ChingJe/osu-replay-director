@@ -75,6 +75,7 @@ function sources(change: Partial<WidgetSources> = {}): WidgetSources {
 const RECORD = {
   scores: [],
   combos: [],
+  counts: [],
   accuracy: [],
   initialAccuracy: 1,
   health: [],

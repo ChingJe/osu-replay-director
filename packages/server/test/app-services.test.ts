@@ -115,7 +115,12 @@ describe('describeExportJob', () => {
     const now = new Date(2026, 9, 22, 12).getTime();
     const { title, fileNameValues } = await describeExportJob(services.library, auto, now);
     expect(title).toBe('Auto – Test Song [Easy]');
-    expect(fileNameValues).toMatchObject({ mods: 'DT', acc: '100.00', pp: '', date: '2026-10-22' });
+    expect(fileNameValues).toMatchObject({
+      mods: 'DT(1.2x)',
+      acc: '100.00',
+      pp: '',
+      date: '2026-10-22',
+    });
   });
 
   it('rejects a job whose beatmap, replay or skin is missing', async () => {

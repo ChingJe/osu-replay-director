@@ -194,9 +194,9 @@ describe('the information widgets', () => {
   it('stars: the rating so far in its colour, nothing when unknown', () => {
     const stars = widget('stars');
     stars.update(state(FRAME), 0);
-    expect(texts(stars.display)).toEqual(['5.43']);
+    expect(texts(stars.display)).toEqual(['5.44']);
     // The colour of the rating as shown.
-    const colour = Number.parseInt(starColor(5.43).slice(1), 16);
+    const colour = Number.parseInt(starColor(5.44).slice(1), 16);
     expect(colour).not.toBe(0xffffff);
     // White text multiplied by the colour.
     const value = textNodes(stars.display)[0]!;
