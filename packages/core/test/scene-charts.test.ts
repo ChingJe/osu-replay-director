@@ -286,6 +286,24 @@ describe('the best scores', () => {
     expect(agoText(0, 400 * day)).toBe('1y ago');
   });
 
+  it('never writes a zero unit, and the age only grows, day by day', () => {
+    const day = 86_400_000;
+    // The 365th day was `0y ago`.
+    expect(agoText(0, 365 * day)).toBe('1y ago');
+    const rank = (text: string): number => {
+      const [, count, unit] = /^(\d+)(d|mo|y) ago$/.exec(text) ?? [];
+      return Number(count) * { d: 1, mo: 30.44, y: 365.25 }[unit as 'd' | 'mo' | 'y'];
+    };
+    let before = 0;
+    for (let days = 1; days <= 4000; days++) {
+      const text = agoText(0, days * day);
+      expect(text, String(days)).not.toMatch(/^0/);
+      const age = rank(text);
+      expect(age, String(days)).toBeGreaterThanOrEqual(before);
+      before = age;
+    }
+  });
+
   it('does not write a time after now as today', () => {
     const day = 86_400_000;
     expect(agoText(0, 0)).toBe('today');
