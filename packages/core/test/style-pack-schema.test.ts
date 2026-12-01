@@ -31,9 +31,22 @@ describe('the JSON Schema of style.json', () => {
   });
 
   it('accepts every built-in pack', () => {
+    // The built-in packs use one property the public format does not have yet: `overflow` ends
+    // a text with an ellipsis. It joins the schema with the next format version.
+    const withoutOverflow = (manifest: unknown): unknown =>
+      JSON.parse(JSON.stringify(manifest), (key, value: unknown) =>
+        key === 'overflow' ? undefined : value,
+      );
     for (const { manifest } of BUILTIN_PACKS) {
-      expect(schemaAccepts(SCHEMA, SCHEMA, manifest), manifest.id).toBe(true);
+      expect(schemaAccepts(SCHEMA, SCHEMA, withoutOverflow(manifest)), manifest.id).toBe(true);
     }
+  });
+
+  it('does not list overflow yet, which only the built-in packs may use', () => {
+    const pack = change((p) => {
+      p.root = [{ type: 'text', text: 'a', maxWidth: 50, minShrink: 0.5, overflow: 'ellipsis' }];
+    });
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(false);
   });
 
   it('accepts the scene of a scene’s pack, and refuses a scene it would not read', () => {
