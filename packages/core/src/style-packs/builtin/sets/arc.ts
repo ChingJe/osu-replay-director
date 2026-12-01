@@ -77,7 +77,7 @@ export const ARC_TOKENS: SetTokens = {
       fromRight: { pp: 36, miss: 94, combo: 116, mods: 32 },
       mods: { width: 32, height: 18 },
       rank: { x: 17, size: 16, withAvatarY: 23.5, withoutY: 15, maxWidth: 23, tightWidth: 18 },
-      grade: { withAvatar: { x: 65, y: 34 }, without: { x: 17, y: 33, maxWidth: 23 } },
+      grade: { withAvatar: { x: 66, y: 34 }, without: { x: 17, y: 33, maxWidth: 23 } },
       footerItalic: true,
     },
   },

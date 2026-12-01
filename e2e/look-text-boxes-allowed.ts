@@ -98,12 +98,14 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason: GRADE_BOX_WINDOWS,
   }),
   ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'outside-backing',
-    a: 'grade-follow',
+    rule: 'same-row',
+    a: 'initial-follow',
+    b: 'grade-follow',
     measurers: ['real-font'],
     platforms: ['win32'],
-    tiers: ['extreme'],
-    reason: GRADE_BOX_WINDOWS,
+    tiers: ['extreme', 'ordinary'],
+    reason:
+      "Windows fonts: the boxes of the stand-in avatar's initial and of the grade letter at its corner, which ends at the picture's edge, overlap by more than half their height, so they count as one row, and by about 1 to 3.5 px across (the letters themselves keep their side bearings).",
   }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'same-row',
@@ -167,7 +169,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     b: 'grade-follow',
     measurers: ['real-font'],
     platforms: ['linux'],
-    tiers: ['extreme', 'ordinary'],
+    tiers: ['ordinary'],
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
   }),
