@@ -188,7 +188,7 @@ export function leaderboardQuery(
 }
 
 /** The play's total score at the end of the events, in its client's own units (the HUD's score). */
-export function finalScore(events: readonly GameEvent[]): number | null {
+function finalScore(events: readonly GameEvent[]): number | null {
   return recordValues(events).scores.at(-1)?.value ?? null;
 }
 
