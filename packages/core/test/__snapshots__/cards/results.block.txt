@@ -2,8 +2,8 @@
 group#card 0,0 1920x1080
   group#head 0,0 0x0 opacity 0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0 opacity 0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -514,8 +514,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0 opacity 0.99
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0 opacity 0.99
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -1026,8 +1026,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -1538,8 +1538,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -2050,8 +2050,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -2575,8 +2575,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -3100,8 +3100,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -3625,8 +3625,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -4150,8 +4150,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -4676,8 +4676,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -5185,8 +5185,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -5694,8 +5694,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -6111,8 +6111,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -6535,8 +6535,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     group#diff-cs 1190,54 0x0
@@ -6743,8 +6743,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -7268,8 +7268,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -7781,8 +7781,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -8294,8 +8294,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -8817,8 +8817,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -9234,8 +9234,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -9558,8 +9558,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -10069,8 +10069,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -10591,8 +10591,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -11109,8 +11109,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Song {x} Mix" display 46 w800 left/baseline #f4f4f0
-      text#version 288,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Song {x} Mix" display 46 w800 left/baseline #f4f4f0
+      text#version 288,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -11634,8 +11634,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "A Title So Long That It Has To…" display 46 w800 left/baseline #f4f4f0
-      text#version 514.47,41 0x0 "[Somebody's Extra…" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "A Title So Long That It Has To…" display 46 w800 left/baseline #f4f4f0
+      text#version 514.47,42 0x0 "[Somebody's Extra…" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself · mapped by ALongMapperN…" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 10.23" numbers 38 w800 right/top #ffd966
@@ -12159,8 +12159,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -12626,8 +12626,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -13045,8 +13045,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
@@ -13570,8 +13570,8 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,41 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
-      text#version 334,41 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
+      text#title 0,42 0x0 "Velvet Horizon" display 46 w800 left/baseline #f4f4f0
+      text#version 334,42 0x0 "[Crimson Insane]" display 46 w800 left/baseline #ffd200
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w800 right/top #ffd966
