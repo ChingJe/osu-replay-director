@@ -35,7 +35,8 @@ const TOKEN_NOTES: Readonly<Record<string, string>> = {
   country: 'The player’s country code (`NO`).',
   caption:
     'The sentence at the bottom of a thumbnail: place, mods and result unless it was typed; words in `{…}` are the accent colour.',
-  status: 'The least notable fact of the play’s status (`FC`, `FAILED` or the misses), or what was typed.',
+  status:
+    'The least notable fact of the play’s status (`FC`, `FAILED` or the misses), or what was typed.',
   grade: 'Grade letter (`SS`, `S`, `A`…).',
   skin: 'The skin’s name.',
   date: 'Date of the play, `YYYY-MM-DD`.',

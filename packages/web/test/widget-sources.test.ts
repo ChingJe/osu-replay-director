@@ -625,7 +625,15 @@ describe('the profile pictures of the widgets’ sources', () => {
 });
 
 describe('applyWidgetFrame', () => {
-  const live = { score: 0, accuracy: 1, combo: 0, maxCombo: 0, misses: 0, health: 1, grade: 'SS' as const };
+  const live = {
+    score: 0,
+    accuracy: 1,
+    combo: 0,
+    maxCombo: 0,
+    misses: 0,
+    health: 1,
+    grade: 'SS' as const,
+  };
 
   it('leaves the widgets empty until the sources are there', () => {
     const hud: Pick<HudState, 'widgets' | 'widgetSources'> = {};
