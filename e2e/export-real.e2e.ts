@@ -173,7 +173,7 @@ describeWithLocalData(
                     '-c',
                     'copy',
                   ].concat(['-f', 'md5', '-']),
-                  { encoding: 'utf8' },
+                  { encoding: 'utf8', windowsHide: true },
                 ).stdout,
             );
           const [video, audio] = streams(first);
@@ -262,7 +262,7 @@ describeWithLocalData(
               ],
               ...['-lavfi', 'psnr', '-f', 'null', '-'],
             ],
-            { encoding: 'utf8' },
+            { encoding: 'utf8', windowsHide: true },
           );
           const average = /average:(\d+(?:\.\d+)?|inf)/.exec(compared.stderr)?.[1];
           console.info(

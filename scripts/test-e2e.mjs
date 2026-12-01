@@ -129,7 +129,7 @@ async function startDisplays(count) {
           'tcp',
           '-noreset',
         ],
-        { stdio: ['ignore', 'ignore', 'ignore', 'pipe'] },
+        { stdio: ['ignore', 'ignore', 'ignore', 'pipe'], windowsHide: true },
       );
       if (await isReady(server)) {
         servers.push(server);
@@ -167,6 +167,7 @@ function filesInLane(lane, args, env) {
     cwd: root,
     env: { ...env, ORD_E2E_LANE: lane },
     encoding: 'utf8',
+    windowsHide: true,
   });
   return listed.status === 0 ? filesOfList(listed.stdout).length : null;
 }
@@ -266,7 +267,7 @@ if (buildCode !== 0) {
     );
   }
   env.ORD_E2E_WORKERS = String(workers);
-  if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore' }).error) {
+  if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore', windowsHide: true }).error) {
     console.error(
       'No display is available (or WSL is in use) and xvfb-run is not installed (install the "xvfb" package).',
     );

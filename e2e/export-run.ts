@@ -231,7 +231,7 @@ export function probe(file: string): ProbedVideo {
   const result = spawnSync(
     FFPROBE,
     ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', file],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffprobe failed: ${result.stderr}`);
   const parsed = JSON.parse(result.stdout) as {
@@ -277,7 +277,7 @@ export function frameHashes(file: string): string[] {
   const result = spawnSync(
     FFMPEG,
     ['-v', 'error', '-i', file, '-map', '0:v:0', '-f', 'framemd5', '-'],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
   return result.stdout
@@ -305,7 +305,7 @@ export function greyFrame(file: string, seconds: number): Buffer {
       'gray',
       '-',
     ],
-    { maxBuffer: 64 * 1024 * 1024 },
+    { maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
   return result.stdout;
@@ -335,7 +335,7 @@ export function extractFrame(file: string, seconds: number, png: string): void {
   const result = spawnSync(
     FFMPEG,
     ['-v', 'error', '-y', '-ss', String(seconds), '-i', file, '-frames:v', '1', png],
-    { encoding: 'utf8' },
+    { encoding: 'utf8', windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
 }

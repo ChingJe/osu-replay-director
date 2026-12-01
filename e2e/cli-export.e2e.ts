@@ -110,6 +110,7 @@ function runCli(args: string[]): Promise<{ code: number | null; stdout: string; 
       {
         cwd: appLaunch.cwd,
         env: appEnvironment(launched.tempDir, {}),
+        windowsHide: true,
       },
     );
     let stdout = '';

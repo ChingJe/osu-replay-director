@@ -48,6 +48,7 @@ function run(program, args, input) {
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
     input,
+    windowsHide: true,
   });
   if (result.error) throw new Error(`${program} could not run: ${result.error.message}`);
   if (result.status !== 0) {

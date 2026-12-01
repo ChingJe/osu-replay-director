@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import type { ChildProcess } from 'node:child_process';
+import type { ChildProcess, SpawnOptions } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -427,8 +427,8 @@ describe('HelperClient', () => {
       const client = fakeClient(
         { record },
         {
-          spawnProcess: ((...args: Parameters<typeof spawn>) => {
-            child = spawn(...args);
+          spawnProcess: ((command: string, args: readonly string[], options: SpawnOptions) => {
+            child = spawn(command, args, { ...options, windowsHide: true });
             return child;
           }) as typeof spawn,
         },

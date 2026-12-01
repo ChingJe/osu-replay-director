@@ -66,7 +66,7 @@ export function convertSound(wav: Buffer, to: Conversion): Buffer {
     const result = spawnSync(
       FFMPEG,
       ['-hide_banner', '-loglevel', 'error', '-y', '-i', input, ...CONVERSIONS[to], output],
-      { encoding: 'utf8', timeout: 60_000 },
+      { encoding: 'utf8', timeout: 60_000, windowsHide: true },
     );
     if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
     return readFileSync(output);

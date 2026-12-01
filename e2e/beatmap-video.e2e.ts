@@ -361,7 +361,7 @@ describeWithFfmpeg('the beatmap video', () => {
     const decoded = spawnSync(
       FFMPEG,
       ['-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
-      { input: png, maxBuffer: 256 * 1024 * 1024 },
+      { input: png, maxBuffer: 256 * 1024 * 1024, windowsHide: true },
     );
     expect(decoded.status).toBe(0);
     expect(decoded.stdout.length).toBe(width * height * 4);

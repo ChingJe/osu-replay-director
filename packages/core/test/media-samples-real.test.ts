@@ -439,7 +439,7 @@ describeWithFfmpeg('the recordings the user made', () => {
             'json',
             recording,
           ],
-          { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+          { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
         );
         const probe = { ...(JSON.parse(answered.stdout) as Omit<Probe, 'lastEnd'>), lastEnd: null };
         // The MP4 of a screen recorder has a timecode track besides: it is passed over.

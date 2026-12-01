@@ -31,7 +31,10 @@ const GENERATOR = fileURLToPath(
 );
 
 function check(...args: string[]) {
-  return spawnSync(process.execPath, [GENERATOR, '--check', ...args], { encoding: 'utf8' });
+  return spawnSync(process.execPath, [GENERATOR, '--check', ...args], {
+    encoding: 'utf8',
+    windowsHide: true,
+  });
 }
 
 describe('the generated catalogue reference', () => {

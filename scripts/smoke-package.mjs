@@ -65,7 +65,7 @@ if (process.platform === 'linux' && process.env.ORD_SMOKE_IN_XVFB !== '1') {
       fileURLToPath(import.meta.url),
       ...process.argv.slice(2),
     ],
-    { stdio: 'inherit', env },
+    { stdio: 'inherit', env, windowsHide: true },
   );
   if (again.error) {
     console.error('xvfb-run is needed to run the smoke check on Linux (the "xvfb" package).');
@@ -202,6 +202,7 @@ const app = spawn(
   {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
+    // The app's window is what the smoke test looks at: windowsHide would hide its first window.
     windowsHide: false,
   },
 );
@@ -213,7 +214,11 @@ const exited = new Promise((resolve) => app.on('exit', (code) => resolve(code)))
 /** Ends the app and what it started. */
 async function stop() {
   if (app.exitCode !== null) return;
-  if (windows) spawnSync('taskkill', ['/pid', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+  if (windows)
+    spawnSync('taskkill', ['/pid', String(app.pid), '/T', '/F'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
   else app.kill('SIGTERM');
   const gone = await Promise.race([
     exited,
@@ -279,7 +284,8 @@ async function until(what, read, timeout = 30_000) {
 /** The path of the first `name` on PATH (or the one `variable` names), or null. */
 function findProgram(variable, name) {
   const probeProgram = (file) =>
-    spawnSync(file, ['-version'], { stdio: 'ignore', timeout: 10_000 }).status === 0;
+    spawnSync(file, ['-version'], { stdio: 'ignore', timeout: 10_000, windowsHide: true })
+      .status === 0;
   const chosen = process.env[variable];
   if (chosen) return probeProgram(chosen) ? chosen : null;
   return probeProgram(name) ? name : null;
@@ -290,7 +296,7 @@ function probeVideo(ffprobe, file) {
   const result = spawnSync(
     ffprobe,
     ['-v', 'error', '-count_frames', '-show_streams', '-show_format', '-of', 'json', file],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffprobe failed: ${result.stderr}`);
   const parsed = JSON.parse(result.stdout);

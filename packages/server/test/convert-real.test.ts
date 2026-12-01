@@ -109,6 +109,7 @@ function make(name: string, args: string[]): string {
   const file = path.join(root, name);
   const result = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args, file], {
     timeout: 120_000,
+    windowsHide: true,
   });
   if (result.status !== 0) throw new Error(`ffmpeg failed making ${name}: ${result.stderr}`);
   return file;

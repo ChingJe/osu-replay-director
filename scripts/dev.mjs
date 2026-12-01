@@ -24,6 +24,7 @@ const vite = spawn(process.execPath, [viteBin()], {
   cwd: webDir,
   stdio: 'inherit',
   env: { ...process.env, ORD_WEB_PORT: String(port) },
+  windowsHide: true,
 });
 vite.on('exit', (code) => stop(code ?? 0));
 
@@ -59,6 +60,8 @@ function startElectron() {
   electron = spawn(electronExecutable(), [...electronArgs, desktopDir], {
     stdio: 'inherit',
     env: electronEnv({ ORD_DEV_SERVER_URL: devServerUrl }),
+    // The app's own window must show: windowsHide would hide the first window the app opens.
+    windowsHide: false,
   });
   electron.on('exit', (code) => {
     electron = null;

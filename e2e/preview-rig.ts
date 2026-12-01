@@ -226,7 +226,7 @@ export function rgba(png: Buffer): Buffer {
   const result = spawnSync(
     FFMPEG,
     ['-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
-    { input: png, maxBuffer: 256 * 1024 * 1024 },
+    { input: png, maxBuffer: 256 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
   return result.stdout;

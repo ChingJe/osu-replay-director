@@ -151,7 +151,7 @@ describe('the files a branch changed', () => {
     const done = spawnSync(
       'git',
       ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args],
-      { cwd, encoding: 'utf8' },
+      { cwd, encoding: 'utf8', windowsHide: true },
     );
     if (done.status !== 0) throw new Error(`git ${args.join(' ')}: ${done.stderr}`);
   };

@@ -39,6 +39,7 @@ describe('pull request title check', () => {
       spawnSync(process.execPath, [script], {
         env: { ...process.env, PR_TITLE: title },
         encoding: 'utf8',
+        windowsHide: true,
       });
     expect(run('fix(web): keep the volume').status).toBe(0);
     const bad = run('fix: $(touch /tmp/pr-title-injected) `id`');

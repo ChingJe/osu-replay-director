@@ -15,9 +15,11 @@ import { makeMp4 } from '../../../test-support/videos.ts';
 let folder: string;
 beforeAll(async () => {
   folder = await mkdtemp(path.join(tmpdir(), 'ord-worker-bundle-'));
-  await promisify(execFile)(process.execPath, [
-    fileURLToPath(new URL('../build.mjs', import.meta.url)),
-  ]);
+  await promisify(execFile)(
+    process.execPath,
+    [fileURLToPath(new URL('../build.mjs', import.meta.url))],
+    { windowsHide: true },
+  );
   // Three esbuild bundles, with other test files running beside: more than the default 10 s.
 }, 120_000);
 afterAll(() => rm(folder, { recursive: true, force: true }));

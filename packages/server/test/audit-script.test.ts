@@ -222,6 +222,7 @@ describe('scripts/audit.mjs', () => {
     return spawnSync(process.execPath, [entry], {
       encoding: 'utf8',
       env: withNpmExecpath(fake),
+      windowsHide: true,
     });
   }
 
@@ -240,6 +241,7 @@ describe('scripts/audit.mjs', () => {
     const slow = spawnSync(process.execPath, [script], {
       encoding: 'utf8',
       env: { ...withNpmExecpath(fake), ORD_AUDIT_TIMEOUT_MS: '300' },
+      windowsHide: true,
     });
     expect(slow.status).toBe(0);
     expect(slow.stderr).toContain('no answer');
@@ -252,6 +254,7 @@ describe('scripts/audit.mjs', () => {
     const slow = spawnSync(process.execPath, [script], {
       encoding: 'utf8',
       env: { ...withNpmExecpath(fake), ORD_AUDIT_TIMEOUT_MS: '300', ORD_REQUIRE_AUDIT: '1' },
+      windowsHide: true,
     });
     expect(slow.status).toBe(1);
     expect(slow.stderr).toContain('required');
@@ -267,6 +270,7 @@ describe('scripts/audit.mjs', () => {
     const asked = spawnSync(process.execPath, [script], {
       encoding: 'utf8',
       env: withNpmExecpath(fake),
+      windowsHide: true,
     });
     expect(asked.stderr).toContain('audit --audit-level=high --json --fetch-retries=1');
   });

@@ -15,6 +15,7 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { root } from './lib.mjs';
+import { blanked, closing } from './source-text.mjs';
 
 const ADVICE =
   'Wait for the thing itself with `until`, let the event loop turn with `nextTurn`, or use `quietFor` for a time in which nothing may happen (all in test-support/timing.ts). In e2e/, wait with Playwright (`expect.poll`, `waitForFunction`, `waitFor`), `until` from e2e/launch.ts or `waitForStableLayout`; real time only through the helpers of e2e/timing.ts.';
@@ -26,16 +27,6 @@ const TIMER_FILES = new Set([
   'e2e/launch.ts',
   'e2e/layout.ts',
 ]);
-
-/** Position of the `)` that closes the `(` at `open`, or the end of `text`. Strings are not parsed. */
-function closing(text, open) {
-  let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    if (text[i] === '(') depth++;
-    else if (text[i] === ')' && --depth === 0) return i;
-  }
-  return text.length;
-}
 
 /** Position of the `(` of `new Promise<...>(`, after the type arguments when there are any; -1 if none. */
 function openOfConstructor(text, from) {
@@ -54,44 +45,6 @@ function openOfConstructor(text, from) {
     while (/\s/.test(text[i] ?? '')) i++;
   }
   return text[i] === '(' ? i : -1;
-}
-
-/** `text` with the contents of comments and string literals blanked (line breaks kept). */
-function blanked(text) {
-  let out = '';
-  for (let i = 0; i < text.length;) {
-    const here = text[i];
-    const pair = text.slice(i, i + 2);
-    let end = -1;
-    if (pair === '//') {
-      end = text.indexOf('\n', i);
-      end = end === -1 ? text.length : end;
-    } else if (pair === '/*') {
-      end = text.indexOf('*/', i + 2);
-      end = end === -1 ? text.length : end + 2;
-    } else if (here === "'" || here === '"' || here === '`') {
-      // Plain strings end at the line's end, so a stray quote costs one line at most.
-      let j = i + 1;
-      while (j < text.length && text[j] !== here && (here === '`' || text[j] !== '\n')) {
-        j += text[j] === '\\' ? 2 : 1;
-      }
-      end = Math.min(j + 1, text.length);
-      out +=
-        here +
-        text.slice(i + 1, end - 1).replace(/[^\n]/g, ' ') +
-        (text[end - 1] === here ? here : '');
-      i = end;
-      continue;
-    }
-    if (end === -1) {
-      out += here;
-      i++;
-    } else {
-      out += text.slice(i, end).replace(/[^\n]/g, ' ');
-      i = end;
-    }
-  }
-  return out;
 }
 
 /**

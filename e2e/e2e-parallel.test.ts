@@ -58,7 +58,7 @@ describe('the lanes of the configuration', () => {
     const result = spawnSync(
       process.execPath,
       [vitest, 'list', '--config', 'vitest.e2e.config.ts', '--filesOnly'],
-      { cwd: root, env, encoding: 'utf8' },
+      { cwd: root, env, encoding: 'utf8', windowsHide: true },
     );
     expect(result.status, result.stderr).toBe(0);
     return filesOfList(result.stdout);

@@ -19,6 +19,7 @@ export function ffmpeg(args: readonly string[]): void {
   const result = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
     encoding: 'utf8',
     timeout: 120_000,
+    windowsHide: true,
   });
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr}`);
 }
@@ -104,7 +105,7 @@ export function pixelAt(
       'rgb24',
       '-',
     ],
-    { maxBuffer: 64 * 1024 * 1024 },
+    { maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
   const at = (y * 1280 + x) * 3;
@@ -134,7 +135,7 @@ export function decodeAudio(file: string): Float32Array {
   const run = spawnSync(
     FFMPEG,
     ['-v', 'error', '-i', file, '-map', '0:a:0', '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'],
-    { maxBuffer: 1 << 30 },
+    { maxBuffer: 1 << 30, windowsHide: true },
   );
   if (run.status !== 0) throw new Error(`ffmpeg failed: ${run.stderr}`);
   const bytes = run.stdout as Buffer;
