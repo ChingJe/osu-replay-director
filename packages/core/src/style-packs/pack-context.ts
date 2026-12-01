@@ -49,9 +49,16 @@ export class PackContext {
   readonly elementType: StyledType;
   /** Whether the pack declares `follow`, which opens the `follow.…` values. */
   follow = false;
+  /**
+   * Whether the pack is one of the application's own (`builtin:` id, validated with
+   * `allowBuiltin`): the few properties that are not part of the public format yet are open to
+   * those only.
+   */
+  readonly builtin: boolean;
 
-  constructor(elementType: StyledType) {
+  constructor(elementType: StyledType, builtin = false) {
     this.elementType = elementType;
+    this.builtin = builtin;
   }
 
   report(path: string, message: string): void {

@@ -404,7 +404,9 @@ export function validateStylePack(
     };
   }
   const elementType = typeof json.type === 'string' ? (json.type as StyledType) : 'text';
-  const context = new PackContext(elementType);
+  const builtin =
+    options.allowBuiltin === true && typeof json.id === 'string' && json.id.startsWith('builtin:');
+  const context = new PackContext(elementType, builtin);
   for (const key of Object.keys(json)) {
     if (!TOP_KEYS.includes(key)) context.report(key, 'is not a property of a style pack');
   }
