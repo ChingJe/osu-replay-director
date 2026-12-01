@@ -106,6 +106,7 @@ describe('the Hairline packs', () => {
       'listMode',
       'anchor',
       'scrollTime',
+      'otherRows',
       'footer',
     ]);
   });
@@ -412,7 +413,7 @@ describe('the strain graph', () => {
       );
     expect(line(0.5).fill).toEqual(hex('#ff4f1f'));
     expect(line(0).x).toBe(0);
-    expect(line(1).x + line(1).width).toBe(344);
+    expect(line(1).x + line(1).width).toBe(304);
   });
 });
 
@@ -449,9 +450,9 @@ describe('the leaderboard', () => {
     expect(text(row.children, 'pp')).toBe('702');
     expect(text(row.children, 'accuracy')).toBe('99.00%');
     expect(text(row.children, 'mods')).toBe('HD');
-    // The pp and accuracy end 58 px from the content's right edge, the mods at the edge.
-    expect(find<TextFrame>(row.children, 'pp')!.x).toBe(334 - 58);
-    expect(find<TextFrame>(row.children, 'mods')!.x).toBe(334);
+    // The pp and accuracy end 50 px from the content's right edge, the mods at the edge.
+    expect(find<TextFrame>(row.children, 'pp')!.x).toBe(290 - 50);
+    expect(find<TextFrame>(row.children, 'mods')!.x).toBe(290);
   });
 
   it('writes the footer as a slanted lower-case line at the left, and no footer block', () => {
@@ -506,7 +507,7 @@ describe('the keys', () => {
     expect(find(keys, 'speed-block-1')).toBeUndefined();
     expect(find(keys, 'count-block-1')).toBeUndefined();
     expect(find(keys, 'label-1')).toBeUndefined();
-    expect(find<RectFrame>(keys, 'bar-2')).toMatchObject({ x: 262, y: 38, width: 58, height: 3 });
+    expect(find<RectFrame>(keys, 'bar-2')).toMatchObject({ x: 222, y: 38, width: 58, height: 3 });
     expect(find<RectFrame>(keys, 'bar-2')!.fill).toEqual(hex('#ff4f1f'));
     // At rest the line is not drawn in any colour.
     expect(find<RectFrame>(keys, 'bar-1')!.fill).toMatchObject({ a: 0 });

@@ -278,9 +278,9 @@ describe('the keys trail', () => {
         block.points[0]!,
       );
     }
-    // At 600 px/s the block's right edge is 7 px (a lean) from the trail's left end 222 ms after the release.
-    expect(blockAt(220)).toBeDefined();
-    expect(blockAt(232)).toBeUndefined();
+    // At 600 px/s the block's right edge is 7 px (a lean) from the trail's left end 168 ms after the release.
+    expect(blockAt(164)).toBeDefined();
+    expect(blockAt(172)).toBeUndefined();
   });
 });
 

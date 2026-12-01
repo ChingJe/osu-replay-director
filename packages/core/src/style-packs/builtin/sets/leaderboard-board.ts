@@ -1,6 +1,12 @@
 import { FORMAT_VERSION_2 } from '../../types.ts';
 import type { StyleNode, StyleParam } from '../../types.ts';
-import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, rowsParam } from '../leaderboard-shared.ts';
+import {
+  BOARD_VARS,
+  ORDER_PARAM,
+  SIZE_PARAM,
+  boardRoot,
+  rowsParam,
+} from '../leaderboard-shared.ts';
 import {
   FIXED_TOP,
   FOLLOW_PARAMS,
@@ -8,8 +14,33 @@ import {
   breakDots,
   followWindow,
 } from '../leaderboard-follow.ts';
+import { OTHER_ROWS_KEY } from '../../../widgets/leaderboard-other-rows.ts';
+import { FIT_WIDTH } from './fit.ts';
+import { SET_BOXES } from './geometry.ts';
 import { PP_GLIDE } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
+
+/** The board's height in the pack's own pixels (see `fit.ts`). */
+const HEIGHT = SET_BOXES.leaderboard.height;
+
+/**
+ * How much of a row shows (0–1): the play's row whole, the others as the `Other rows` option
+ * says. Written on the part of the row that dims (the whole row, or its text and pictures).
+ */
+const ROW_OPACITY = `item.live ? 1 : var(--${OTHER_ROWS_KEY}) / 100`;
+
+/** The board's root, as large as the box is at the pack's scale (see `fit.ts`). */
+export function setBoardRoot(children: readonly StyleNode[]): StyleNode[] {
+  return boardRoot(children, { width: FIT_WIDTH, height: HEIGHT });
+}
+
+/**
+ * `children` as the part of a row that the `Other rows` option dims, one group so that the row's
+ * plates, which stay solid, can stand outside it.
+ */
+export function dimmedPart(children: readonly StyleNode[]): StyleNode {
+  return { type: 'group', id: 'others', opacity: ROW_OPACITY, children: [...children] };
+}
 
 /**
  * A row's total score as the rows write it, whatever the board is sorted by (`—` when the row has
@@ -40,11 +71,13 @@ export function nameFit(room: number | string): {
 }
 
 /**
- * The room a pp of at most four digits takes, whose text is `size` px high (with its `pp` unit
- * when `unit`), so that a name before it can be fitted to what is left.
+ * The room a pp of at most four digits takes (with the thousands separator), whose text is `size`
+ * px high (with its `pp` unit when `unit`), so that a name before it can be fitted to what is
+ * left. A wide font's digits take about 2.9 times the size, so that is what a pp without its
+ * unit reserves.
  */
 export function ppRoom(size: number, unit: boolean): number {
-  return Math.ceil(size * (unit ? 4 : 2.6));
+  return Math.ceil(size * (unit ? 4 : 2.9));
 }
 
 /** The format version of the packs that read `item.score.total`. */
@@ -52,9 +85,10 @@ export const TOTAL_SCORE_FORMAT_VERSION = FORMAT_VERSION_2;
 
 /**
  * The options of a set's leaderboard: the rows, the order, how the list follows the play (the
- * list, the player's position, the scroll time), the pictures when it has any, the footer.
+ * list, the player's position, the scroll time), the pictures when it has any, how strongly the
+ * other players' rows show (`dimmed`, per cent: the set's own default) and the footer.
  */
-export function boardParams(pictures: boolean): StyleParam[] {
+export function boardParams(pictures: boolean, dimmed: number): StyleParam[] {
   return [
     rowsParam(8, 12),
     ORDER_PARAM,
@@ -70,6 +104,17 @@ export function boardParams(pictures: boolean): StyleParam[] {
           } satisfies StyleParam,
         ]
       : []),
+    {
+      key: OTHER_ROWS_KEY,
+      kind: 'number',
+      label: 'Other rows',
+      default: dimmed,
+      min: 20,
+      max: 100,
+      step: 5,
+      unit: '%',
+      help: 'How strongly the rows of the other players show; 100% leaves them as they are.',
+    },
     { key: 'footer', kind: 'boolean', label: 'Sort order footer', default: true },
   ];
 }
@@ -87,9 +132,10 @@ export function boardVars(tokens: SetTokens): Record<string, string> {
     glide: PP_GLIDE,
     footerHeight: `var(--footer) ? ${footer} : 0`,
     // A row is as high as it is at full size, or less when the rows would not fit the box.
-    rowHeight: `min(${row.height}, (box.height - var(--footerHeight)) / var(--rows))`,
+    rowHeight: `min(${row.height}, (${HEIGHT} - var(--footerHeight)) / var(--rows))`,
     shrink: `min(1, var(--rowHeight) / ${row.height})`,
-    contentWidth: `${row.width} / var(--shrink)`,
+    // The content has the box's width less the margins the tokens leave, whatever the box's width.
+    contentWidth: `(${FIT_WIDTH} - ${SET_BOXES.leaderboard.width - row.width}) / var(--shrink)`,
     contentTop: `(var(--rowHeight) - ${row.height} * var(--shrink)) / 2`,
   };
 }
@@ -121,16 +167,16 @@ export function boardRows(
         type: 'group',
         id: 'row',
         y: 'slot * var(--rowHeight)',
-        width: 'box.width',
+        width: FIT_WIDTH,
         height: 'var(--rowHeight)',
         children: [...rowChildren],
       },
     },
     followWindow({
-      window: { width: 'box.width', height: 'follow.height * var(--rowHeight)' },
+      window: { width: FIT_WIDTH, height: 'follow.height * var(--rowHeight)' },
       row: {
         y: 'item.slot * var(--rowHeight)',
-        width: 'box.width',
+        width: FIT_WIDTH,
         height: 'var(--rowHeight)',
       },
       rowChildren,

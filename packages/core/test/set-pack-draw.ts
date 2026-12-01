@@ -29,8 +29,20 @@ export function setDrawing(tokens: SetTokens): {
   const pack = (type: string): StylePackManifest => packs.get(`builtin:${type}.${tokens.id}`)!;
   return {
     pack,
-    draw: (type, at = state('normal'), time) => frameIn(pack(type), at, tokens.theme, time),
+    draw: (type, at = state('normal'), time) =>
+      unfitted(frameIn(pack(type), at, tokens.theme, time)),
   };
+}
+
+/**
+ * What a pack that fills its box draws inside the group that scales it to the box's height
+ * (`fit`): the tests look at the pack's own frame, and check the scale where it matters.
+ */
+function unfitted(nodes: FrameNode[]): FrameNode[] {
+  const [only] = nodes;
+  return nodes.length === 1 && only!.type === 'group' && only!.id === 'fit'
+    ? [...only!.children]
+    : nodes;
 }
 
 /** The node `id` among `nodes` or in the groups under them. */

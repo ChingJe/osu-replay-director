@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { BuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { SET_BOXES, SET_LAYOUT_RECTS } from '../src/style-packs/builtin/sets/geometry.ts';
+import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-packs/types.ts';
 import { strays } from './set-pack-bounds.ts';
@@ -37,11 +37,13 @@ function presetElements(preset: Readonly<BuiltinLayoutPreset>) {
 }
 
 describe('the layout presets of the sets', () => {
-  it('give each element its pack’s box, the side blocks scaled to the frame’s edges', () => {
+  it('give each element its pack’s box, the side blocks at the frame’s edges and at their natural height', () => {
     const boxes = Object.fromEntries(
       Object.entries(SET_BOXES).map(([type, box]) => [type, [box.x, box.y, box.width, box.height]]),
     );
     // The boxes of the design, written out once more here: a change to one is a change to a set.
+    // The side blocks are as wide as the playfield's circles allow (at CS 4 they cover x 302–1618):
+    // the left column flush left from x 200 down, the keys ending at the right edge.
     expect(boxes).toEqual({
       health: [460, 0, 1000, 64],
       stars: [470, 38, 140, 36],
@@ -49,26 +51,12 @@ describe('the layout presets of the sets', () => {
       playerInfo: [770, 0, 380, 124],
       score: [1156, 38, 160, 36],
       accuracy: [1320, 38, 130, 36],
-      strainGraph: [20, 136, 344, 162],
-      leaderboard: [16, 304, 348, 400],
-      keys: [1560, 396, 320, 104],
+      strainGraph: [0, 200, 304, 162],
+      leaderboard: [0, 374, 304, 400],
+      keys: [1620, 396, 280, 104],
       combo: [560, 1000, 240, 56],
       hitError: [816, 1000, 288, 56],
       pp: [1120, 1000, 240, 56],
-    });
-    // The side blocks at 7/8, the column flush left and the keys 20 px from the right edge.
-    const sides = ['strainGraph', 'leaderboard', 'keys'] as const;
-    expect(
-      Object.fromEntries(
-        sides.map((type) => {
-          const { x, y, width, height } = SET_LAYOUT_RECTS[type];
-          return [type, [x, y, width, height]];
-        }),
-      ),
-    ).toEqual({
-      strainGraph: [0, 200, 301, 141.75],
-      leaderboard: [0, 347, 304.5, 350],
-      keys: [1620, 403, 280, 91],
     });
     const packs = new Map(checkedPacks().map((entry) => [entry.manifest.id, entry.manifest]));
     for (const id of PRESET_IDS) {
@@ -78,16 +66,21 @@ describe('the layout presets of the sets', () => {
         if (GAME_ELEMENTS.has(element.id)) continue;
         const pack = packs.get(`builtin:${element.type}.${set}`)!;
         expect(element.styleId, element.id).toBe(pack.id);
-        const side = (sides as readonly string[]).includes(element.type);
-        const scale = side ? 0.875 : 1;
-        const place = side ? SET_LAYOUT_RECTS[element.type as (typeof sides)[number]] : pack.place;
         expect(element.rect, element.id).toEqual({
-          x: place.x,
-          y: place.y,
-          width: pack.box.width * scale,
-          height: pack.box.height * scale,
+          x: pack.place.x,
+          y: pack.place.y,
+          width: pack.box.width,
+          height: pack.box.height,
         });
       }
+    }
+  });
+
+  it('draw the side blocks at the scale their height gives them, the other elements at their own', () => {
+    for (const { manifest } of checkedPacks()) {
+      const type = manifest.type;
+      const fills = ['strainGraph', 'leaderboard', 'keys'].includes(type);
+      expect(manifest.box.resize === 'fill', manifest.id).toBe(fills);
     }
   });
 

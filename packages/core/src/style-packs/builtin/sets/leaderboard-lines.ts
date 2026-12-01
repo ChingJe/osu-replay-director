@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { boardRoot, rankRoom } from '../leaderboard-shared.ts';
+import { rankRoom } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
@@ -9,7 +9,9 @@ import {
   boardParams,
   boardRows,
   boardVars,
+  dimmedPart,
   nameFit,
+  setBoardRoot,
   ppRoom,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
@@ -45,100 +47,102 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
     scale: 'var(--shrink)',
     origin: [0, 0],
     children: [
-      {
-        type: 'rect',
-        id: 'mark',
-        visible: 'item.live',
-        x: shape.dash.x,
-        y: (row.height - shape.dash.height) / 2,
-        width: shape.dash.width,
-        height: shape.dash.height,
-        fill: 'theme.accent',
-      },
-      setText(tokens, {
-        id: 'rank',
-        text: '{item.rank.text}',
-        x: shape.rank.x,
-        y: row.height / 2,
-        align: 'center',
-        size: shape.rank.size,
-        weight: 400,
-        colour: ink,
-        opacity: 'item.live ? 1 : 0.5',
-        maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
-        ...displayFace(tokens),
-      }),
-      setText(tokens, {
-        id: 'name',
-        text: NAME_TEXT,
-        x: shape.nameX,
-        y: upper,
-        size: shape.nameSize,
-        weight: shape.nameWeight,
-        colour: ink,
-        // The name ends before the pp, which is at most four digits wide.
-        ...nameFit(
-          `var(--contentWidth) - ${shape.fromRight.pp} - ${ppRoom(shape.ppSize, false)} - ${shape.nameX} - 8`,
-        ),
-      }),
-      {
-        type: 'group',
-        id: 'details',
-        x: shape.nameX,
-        width: `var(--contentWidth) - ${shape.nameX}`,
-        layout: { direction: 'row', gap: detailsGap, align: 'start' },
-        children: [
-          small({
-            id: 'score',
-            text: TOTAL_SCORE,
-            y: lower,
-            maxWidth: texts * 0.25,
-          }),
-          small({
-            id: 'combo',
-            text: "{thousands(item.combo.max) + 'x'}",
-            y: lower,
-            maxWidth: texts * 0.38,
-          }),
-          small({
-            id: 'misses',
-            visible: 'item.count.miss > 0',
-            text: '{item.count.miss} miss',
-            y: lower,
-            colour: 'theme.accent',
-            maxWidth: texts * 0.37,
-          }),
-        ],
-      },
-      setText(tokens, {
-        id: 'pp',
-        // The play's row writes the gliding pp of the pp element.
-        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
-        x: right(shape.fromRight.pp),
-        y: upper,
-        align: 'right',
-        size: shape.ppSize,
-        weight: tokens.numberWeight,
-        colour: ink,
-        tabular: true,
-      }),
-      small({
-        id: 'accuracy',
-        text: '{item.accuracy.text}%',
-        x: right(shape.fromRight.pp),
-        y: lower,
-        align: 'right',
-      }),
-      small({
-        id: 'mods',
-        visible: "item.mods != ''",
-        text: '{slice(item.mods, 0, 6)}',
-        x: right(shape.fromRight.mods),
-        y: row.height / 2,
-        align: 'right',
-        // The mods stand between the pp column's right edge and the content's, squeezed to fit.
-        maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
-      }),
+      dimmedPart([
+        {
+          type: 'rect',
+          id: 'mark',
+          visible: 'item.live',
+          x: shape.dash.x,
+          y: (row.height - shape.dash.height) / 2,
+          width: shape.dash.width,
+          height: shape.dash.height,
+          fill: 'theme.accent',
+        },
+        setText(tokens, {
+          id: 'rank',
+          text: '{item.rank.text}',
+          x: shape.rank.x,
+          y: row.height / 2,
+          align: 'center',
+          size: shape.rank.size,
+          weight: 400,
+          colour: ink,
+          opacity: 'item.live ? 1 : 0.5',
+          maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
+          ...displayFace(tokens),
+        }),
+        setText(tokens, {
+          id: 'name',
+          text: NAME_TEXT,
+          x: shape.nameX,
+          y: upper,
+          size: shape.nameSize,
+          weight: shape.nameWeight,
+          colour: ink,
+          // The name ends before the pp, which is at most four digits wide.
+          ...nameFit(
+            `var(--contentWidth) - ${shape.fromRight.pp} - ${ppRoom(shape.ppSize, false)} - ${shape.nameX} - 8`,
+          ),
+        }),
+        {
+          type: 'group',
+          id: 'details',
+          x: shape.nameX,
+          width: `var(--contentWidth) - ${shape.nameX}`,
+          layout: { direction: 'row', gap: detailsGap, align: 'start' },
+          children: [
+            small({
+              id: 'score',
+              text: TOTAL_SCORE,
+              y: lower,
+              maxWidth: texts * 0.25,
+            }),
+            small({
+              id: 'combo',
+              text: "{thousands(item.combo.max) + 'x'}",
+              y: lower,
+              maxWidth: texts * 0.38,
+            }),
+            small({
+              id: 'misses',
+              visible: 'item.count.miss > 0',
+              text: '{item.count.miss} miss',
+              y: lower,
+              colour: 'theme.accent',
+              maxWidth: texts * 0.37,
+            }),
+          ],
+        },
+        setText(tokens, {
+          id: 'pp',
+          // The play's row writes the gliding pp of the pp element.
+          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
+          x: right(shape.fromRight.pp),
+          y: upper,
+          align: 'right',
+          size: shape.ppSize,
+          weight: tokens.numberWeight,
+          colour: ink,
+          tabular: true,
+        }),
+        small({
+          id: 'accuracy',
+          text: '{item.accuracy.text}%',
+          x: right(shape.fromRight.pp),
+          y: lower,
+          align: 'right',
+        }),
+        small({
+          id: 'mods',
+          visible: "item.mods != ''",
+          text: '{slice(item.mods, 0, 6)}',
+          x: right(shape.fromRight.mods),
+          y: row.height / 2,
+          align: 'right',
+          // The mods stand between the pp column's right edge and the content's, squeezed to fit.
+          maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
+        }),
+      ]),
     ],
   };
 }
@@ -156,9 +160,9 @@ export function leaderboardLines(tokens: SetTokens, shape: LeaderboardLines): St
     follow: FOLLOW_DECLARATION,
     description: 'Rows of text with the rank, the name, the pp and the accuracy, on nothing.',
     ...boxAndPlace('leaderboard'),
-    params: boardParams(false),
+    params: boardParams(false, tokens.leaderboard.otherRows),
     vars: boardVars(tokens),
-    root: boardRoot([
+    root: setBoardRoot([
       ...boardRows([content(tokens, shape)], {
         left: row.left,
         height: row.height,

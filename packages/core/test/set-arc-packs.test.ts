@@ -78,6 +78,7 @@ describe('the Arc packs', () => {
       anchor: 'bottom',
       scrollTime: 300,
       avatars: true,
+      otherRows: 55,
       footer: true,
     });
     expect(defaults('keys')).toMatchObject({ bpm: true, bpmUnit: 'half', trail: true });
@@ -344,8 +345,9 @@ describe('the leaderboard', () => {
     expect(text(first!.children, 'score')).toBe('5.0M');
     expect(text(first!.children, 'pp')).toBe('600pp');
     expect(text(first!.children, 'accuracy')).toBe('97.00%');
-    expect(find<TextFrame>(first!.children, 'name')!.opacity).toBeCloseTo(0.82);
-    expect(find<TextFrame>(rowsOf(8)[3]!.children, 'name')!.opacity).toBe(1);
+    // The whole row of another player is at the option's share, the play's row is whole.
+    expect(find<GroupFrame>(first!.children, 'others')!.opacity).toBeCloseTo(0.55);
+    expect(find<GroupFrame>(rowsOf(8)[3]!.children, 'others')!.opacity).toBe(1);
     // The sixth player has no mods: no tag.
     expect(find(rowsOf(8)[5]!.children, 'mods')).toBeUndefined();
     expect(find(first!.children, 'mods')).toBeDefined();
@@ -515,10 +517,10 @@ describe('the counters', () => {
 describe('the strain graph', () => {
   it('dims what is not played yet, and marks where the play is', () => {
     const nodes = draw('strainGraph');
-    // The graph is 132 high (the legend takes 30 of the 162) and 344 wide; the play is 0.46 along.
-    // The position is held to the half pixel: 0.46 of 344 is 158.24, drawn at 158.
-    expect(find<RectFrame>(nodes, 'dim')).toMatchObject({ x: 158, width: 186, height: 132 });
-    expect(find<RectFrame>(nodes, 'marker')!.x).toBe(157);
+    // The graph is 132 high (the legend takes 30 of the 162) and 304 wide; the play is 0.46 along.
+    // The position is held to the half pixel: 0.46 of 304 is 139.84, drawn at 140.
+    expect(find<RectFrame>(nodes, 'dim')).toMatchObject({ x: 140, width: 164, height: 132 });
+    expect(find<RectFrame>(nodes, 'marker')!.x).toBe(139);
     const plain = draw('strainGraph', state('normal', { params: { dim: false, legend: false } }));
     expect(find(plain, 'dim')).toBeUndefined();
     expect(find(plain, 'legend')).toBeUndefined();

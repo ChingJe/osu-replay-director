@@ -1,7 +1,17 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import { baselineDrop, plateInk, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { KeysChips, SetTokens } from './token-types.ts';
+
+/**
+ * A place `x` px from the box's left edge in the natural box, as it is in the box that is drawn:
+ * everything but the trail keeps its distance from the right edge, so that a narrower box has a
+ * shorter trail.
+ */
+function fromLeft(x: number): string {
+  return `${x} + ${FIT_SHIFT}`;
+}
 
 /** One block of a key's trail: a rectangle, or a slanted plate when the shape leans. */
 function trailBlock(
@@ -58,7 +68,7 @@ function speedPlate(tokens: SetTokens, shape: KeysChips, index: number): StyleNo
       fill: 'theme.surface',
       lean,
     }),
-    x,
+    x: fromLeft(x),
     y,
   };
 }
@@ -73,7 +83,7 @@ function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNod
   return {
     type: 'group',
     id: `button-${index}`,
-    x,
+    x: fromLeft(x),
     y: (tokens.keys.row.height - side) / 2,
     width: side,
     height: side,
@@ -115,18 +125,18 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
           {
             type: 'rect',
             id,
-            x: place.x,
+            x: fromLeft(place.x),
             width: place.width,
             height: size.height,
             fill: shape.fill,
           },
         ];
   // Where a press's block ends on the trail (the right edge is now) and where it starts.
-  const right = `${trail.width} - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
-  const start = `max(0, ${trail.width} - (beatmapTime - item.beatmapStart) * var(--pxPerMs))`;
+  const right = `var(--trailWidth) - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
+  const start = `max(0, var(--trailWidth) - (beatmapTime - item.beatmapStart) * var(--pxPerMs))`;
   const left = `max(0, min(${start}, ${right} - ${trail.minimum}))`;
   // The block fades out with its distance from the right edge, by the share the tokens give.
-  const fade = `1 - ${trail.fade} * (${trail.width} - (${right})) / ${trail.width}`;
+  const fade = `1 - ${trail.fade} * (var(--trailWidth) - (${right})) / var(--trailWidth)`;
   const held = `k${index}.pressed`;
   const middle = size.height / 2;
   // A slanted block narrower than its lean would cross itself: it is gone before that.
@@ -135,7 +145,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
     type: 'group',
     id: `row-${index}`,
     y: (index - 1) * (size.height + size.gap),
-    width: 'box.width',
+    width: FIT_WIDTH,
     height: size.height,
     children: [
       {
@@ -159,7 +169,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         id: `speed-${index}`,
         visible: 'var(--bpm)',
         text: `{round(k${index}.bpm / var(--divisor))}${tokens.units.bpm}`,
-        x: shape.kind === 'chips' ? shape.speed.x + shape.speed.width / 2 : speedRight,
+        x: fromLeft(shape.kind === 'chips' ? shape.speed.x + shape.speed.width / 2 : speedRight),
         y: shape.kind === 'chips' ? shape.speed.y + shape.speed.height / 2 : middle,
         align: shape.kind === 'chips' ? 'center' : 'right',
         size: tokens.keys.speedSize,
@@ -173,7 +183,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
               id: `speed-unit-${index}`,
               visible: 'var(--bpm)',
               text: 'bpm',
-              x: tokens.keys.speedUnit.x,
+              x: fromLeft(tokens.keys.speedUnit.x),
               y: middle + baselineDrop(tokens.keys.speedSize, tokens.ramp.label),
             }),
           ]),
@@ -185,7 +195,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
             {
               type: 'rect',
               id: `bar-${index}`,
-              x: bar.x,
+              x: fromLeft(bar.x),
               // A bar at the row's top has no `y`, as it was written before the bar had a token.
               ...(bar.y === 0 ? {} : { y: bar.y }),
               width: bar.width,
@@ -197,7 +207,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
       setText(tokens, {
         id: `count-${index}`,
         text: `{k${index}.count}`,
-        x: count.x + count.width - count.inset,
+        x: fromLeft(count.x + count.width - count.inset),
         y: middle - count.lift,
         align: 'right',
         size: count.size,
@@ -213,7 +223,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
             setLabel(tokens, {
               id: `label-${index}`,
               text: `{k${index}.label}`,
-              x: count.x + count.width - count.inset,
+              x: fromLeft(count.x + count.width - count.inset),
               y: middle + count.labelDrop,
               align: 'right',
               size: tokens.ramp.label,
@@ -229,6 +239,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
  * pressed, a bar that lights while the key is down and the key's press count.
  */
 export function keysSet(tokens: SetTokens): StylePackManifest {
+  const { trail } = tokens.keys;
   return setManifest(tokens, 'keys', {
     description: 'A row for each key: a trail of its presses, its speed and its count.',
     ...boxAndPlace('keys'),
@@ -262,6 +273,9 @@ export function keysSet(tokens: SetTokens): StylePackManifest {
       shown: 'slice(keys.presses, -200)',
       // The trail drifts over beatmap time and its speed is in pixels per real second.
       pxPerMs: 'var(--speed) / 1000 / rate',
+      // The trail has what the box has left of the columns that keep their distance from the
+      // right edge.
+      trailWidth: `max(1, ${trail.width} + ${FIT_SHIFT})`,
       // A speed in 1/4 notes is half the speed in 1/2 notes.
       divisor: "var(--bpmUnit) == 'quarter' ? 2 : 1",
     },
