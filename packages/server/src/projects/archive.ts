@@ -90,7 +90,7 @@ export async function readProjectArchive(
   targets: ProjectArchiveTargets = NO_TARGETS,
   media: MediaChecks = inProcessChecks,
 ): Promise<ProjectArchive> {
-  await existingFile(file, MISSING);
+  await existingFile(file, MISSING, 'the project file was not opened');
   const zip = await openArchive(file, refused);
   try {
     const { entries, byName } = await readDirectory(zip, 3 + MAX_ASSETS, refused);
@@ -149,7 +149,9 @@ export async function readProjectArchive(
     return archive;
   } catch (error) {
     if (error instanceof OrdError) throw error;
-    throw filesystemFailure(error, 'nothing was imported') ?? refused('it is damaged', error);
+    throw (
+      filesystemFailure(error, 'nothing was imported', 'both') ?? refused('it is damaged', error)
+    );
   } finally {
     zip.close();
   }
@@ -201,6 +203,6 @@ export async function writeProjectArchive(
   } catch (error) {
     await handle.close().catch(() => {});
     await rm(temporary, { force: true });
-    throw filesystemFailure(error, 'the file was not written') ?? error;
+    throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
   }
 }

@@ -12,7 +12,7 @@ const errno = (code: string): Error => Object.assign(new Error(`${code}: injecte
 describe('filesystemFailure', () => {
   it('tells a full drive, with what was left undone', () => {
     const cause = errno('ENOSPC');
-    const failure = filesystemFailure(cause, 'nothing was moved');
+    const failure = filesystemFailure(cause, 'nothing was moved', 'both');
     expect(failure).toBeInstanceOf(OrdError);
     expect(failure).toMatchObject({
       code: 'NO_SPACE',
@@ -21,18 +21,33 @@ describe('filesystemFailure', () => {
     });
   });
 
-  it.each(['EACCES', 'EPERM', 'EROFS'])('tells a refused permission for %s', (code) => {
-    expect(filesystemFailure(errno(code), 'nothing was imported')).toMatchObject({
+  const REFUSED = [
+    ['read', 'A file could not be read (permission denied); nothing was imported.'],
+    [
+      'write',
+      'A file could not be written (permission denied or a read-only folder); nothing was imported.',
+    ],
+    [
+      'both',
+      'A file could not be read or written (permission denied or a read-only folder); nothing was imported.',
+    ],
+  ] as const;
+
+  it.each(
+    REFUSED.flatMap(([access, message]) =>
+      ['EACCES', 'EPERM', 'EROFS'].map((code) => [code, access, message] as const),
+    ),
+  )('tells a refused permission for %s of an action that does %s', (code, access, message) => {
+    expect(filesystemFailure(errno(code), 'nothing was imported', access)).toMatchObject({
       code: 'WRITE_FAILED',
-      message:
-        'A file could not be read or written (permission denied or a read-only folder); nothing was imported.',
+      message,
     });
   });
 
   it.each([errno('ENOENT'), errno('EIO'), new Error('plain'), null, undefined, 'ENOSPC'])(
     'leaves any other failure to the caller (%s)',
     (error) => {
-      expect(filesystemFailure(error, 'nothing was done')).toBeNull();
+      expect(filesystemFailure(error, 'nothing was done', 'both')).toBeNull();
     },
   );
 });

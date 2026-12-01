@@ -86,7 +86,7 @@ export async function readLayoutPresetArchive(
   media: MediaChecks = inProcessChecks,
   styleTarget?: StylePackTarget,
 ): Promise<LayoutPreset> {
-  await existingFile(file, MISSING);
+  await existingFile(file, MISSING, 'the layout preset file was not opened');
   const zip = await openArchive(file, refused);
   try {
     const { entries, byName } = await readDirectory(
@@ -142,7 +142,9 @@ export async function readLayoutPresetArchive(
     return layoutPreset;
   } catch (error) {
     if (error instanceof OrdError) throw error;
-    throw filesystemFailure(error, 'nothing was imported') ?? refused('it is damaged', error);
+    throw (
+      filesystemFailure(error, 'nothing was imported', 'both') ?? refused('it is damaged', error)
+    );
   } finally {
     zip.close();
   }
@@ -170,7 +172,7 @@ async function readStylePackFile(
 
 /** The SHA-256 of the whole file `file`, streamed; NOT_FOUND when there is no such file. */
 export async function fileSha256(file: string): Promise<string> {
-  await existingFile(file, MISSING);
+  await existingFile(file, MISSING, 'the layout preset file was not opened');
   return (await hashFile(file)).sha256;
 }
 
@@ -226,6 +228,6 @@ export async function writeLayoutPresetArchive(
   } catch (error) {
     await handle.close().catch(() => {});
     await rm(temporary, { force: true });
-    throw filesystemFailure(error, 'the file was not written') ?? error;
+    throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
   }
 }

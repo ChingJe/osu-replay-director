@@ -165,7 +165,7 @@ export class ProjectTransfer {
     } catch (error) {
       await handle.close().catch(() => {});
       await rm(target, { force: true });
-      throw filesystemFailure(error, 'the file was not written') ?? error;
+      throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
     }
   }
 

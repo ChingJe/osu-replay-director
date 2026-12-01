@@ -22,6 +22,7 @@ import type { BeatmapVideos } from './beatmap-videos.ts';
 import type { ImportLimits } from '../model/limits.ts';
 import { moveWithRetry } from './move.ts';
 import { parseReplay, readReplayFile, replayTooLarge } from '../model/replay-file.ts';
+import { filesystemFailure } from '../fs/failures.ts';
 import { isLockError } from '../fs/file-locks.ts';
 import { sameFiles } from './same-files.ts';
 import { nameVariants, newWorkDir, parkedPath } from './scratch.ts';
@@ -120,10 +121,7 @@ async function checkSourceFile(filePath: string): Promise<void> {
     const code = (err as NodeJS.ErrnoException).code;
     if (code === 'ENOENT' || code === 'ENOTDIR')
       throw new OrdError('NOT_FOUND', 'The file does not exist.', err);
-    if (code === 'EACCES' || code === 'EPERM') {
-      throw new OrdError('BAD_REQUEST', 'The file cannot be read (permission denied).', err);
-    }
-    throw err;
+    throw filesystemFailure(err, 'nothing was imported', 'read') ?? err;
   }
   if (!info.isFile()) throw new OrdError('BAD_REQUEST', 'Only files can be imported, not folders.');
 }

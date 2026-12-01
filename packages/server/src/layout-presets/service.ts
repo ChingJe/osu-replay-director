@@ -292,7 +292,7 @@ export class LayoutPresetService {
     try {
       return await this.#preview(file, scratch);
     } catch (error) {
-      throw filesystemFailure(error, 'nothing was imported') ?? error;
+      throw filesystemFailure(error, 'nothing was imported', 'both') ?? error;
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
@@ -448,7 +448,7 @@ export class LayoutPresetService {
     try {
       return await this.#import(file, sha256, parts, newName, stylePacks, scratch);
     } catch (error) {
-      throw filesystemFailure(error, 'nothing was imported') ?? error;
+      throw filesystemFailure(error, 'nothing was imported', 'both') ?? error;
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }

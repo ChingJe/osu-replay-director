@@ -259,7 +259,7 @@ export class StylePackService {
   install(file: string, sha256: string, replace: boolean): Promise<InstalledStylePack> {
     return this.#serial(() =>
       this.#install(file, sha256, replace).catch((error: unknown) => {
-        throw filesystemFailure(error, 'nothing was installed') ?? error;
+        throw filesystemFailure(error, 'nothing was installed', 'both') ?? error;
       }),
     );
   }

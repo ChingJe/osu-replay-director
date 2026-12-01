@@ -79,6 +79,13 @@ describe('a layout preset archive', () => {
     await expect(readLayoutPresetArchive(file)).rejects.toMatchObject(DENIED);
   });
 
+  posixIt('words a refusal of the archive as a read, not as a write', async () => {
+    const file = await unreadable('a2.ordlayout', bytes);
+    await expect(readLayoutPresetArchive(file)).rejects.toMatchObject({
+      message: expect.stringMatching(/^A file could not be read \(permission denied\); /),
+    });
+  });
+
   it('says the drive is full when a file taken out of it cannot be written', async () => {
     const pack = stylePackZip(exampleManifest('combo-pop', '1.0.0'));
     const preset = layoutPresetWithPack({
@@ -175,12 +182,14 @@ describe('a style pack archive', () => {
   });
 
   posixIt(
-    'says a preview left nothing read, and an install that nothing was installed',
+    'says a refused read of a preview left the pack unpreviewed, and of an install that nothing was installed',
     async () => {
       const file = await unreadable('e.ordstyle', pack);
       await expect(readStylePackArchive(file, null)).rejects.toMatchObject({
         ...DENIED,
-        message: expect.stringMatching(/nothing was read\./),
+        message: expect.stringMatching(
+          /could not be read \(permission denied\); the style pack was not previewed\./,
+        ),
       });
       const stage = path.join(root, 'stage-e');
       await mkdir(stage);

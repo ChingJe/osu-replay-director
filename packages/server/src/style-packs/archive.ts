@@ -34,6 +34,7 @@ import { checkImage } from '../assets/image-check.ts';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import type { FileAccess } from '../fs/failures.ts';
 import { existingFile, openZip, readDirectory, streamEntry, utf8Strict } from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
@@ -77,9 +78,12 @@ export async function readStylePackArchive(
   file: string,
   stage: string | null,
 ): Promise<StyleArchiveRead> {
-  await existingFile(file, MISSING);
+  await existingFile(file, MISSING, 'the style pack file was not opened');
   // Reading for a preview writes nothing; only the install stages files.
-  const notDone = stage === null ? 'nothing was read' : 'nothing was installed';
+  const [notDone, access]: [string, FileAccess] =
+    stage === null
+      ? ['the style pack was not previewed', 'read']
+      : ['nothing was installed', 'both'];
   let size: number;
   let hashed: { sha256: string; bytes: number };
   try {
@@ -90,14 +94,14 @@ export async function readStylePackArchive(
     }
     hashed = await hashFile(file);
   } catch (error) {
-    throw filesystemFailure(error, notDone) ?? error;
+    throw filesystemFailure(error, notDone, access) ?? error;
   }
   const { sha256, bytes } = hashed;
   let zip: yauzl.ZipFile;
   try {
     zip = await openZip(file);
   } catch (error) {
-    const failure = filesystemFailure(error, notDone);
+    const failure = filesystemFailure(error, notDone, access);
     if (failure !== null) throw failure;
     return archiveError('it is not a zip archive');
   }
@@ -109,7 +113,7 @@ export async function readStylePackArchive(
       return archiveError(error.message);
     }
     // A drive that is full or a refused permission is not a damaged file.
-    const failure = filesystemFailure(error, notDone);
+    const failure = filesystemFailure(error, notDone, access);
     if (failure !== null) throw failure;
     return archiveError('it is damaged');
   } finally {
