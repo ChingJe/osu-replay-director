@@ -81,22 +81,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: FIGURE_SQUEEZED,
   }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'outside-backing',
-    a: 'grade',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      'The grade letter is about 2.6 px wider, in the real font, than the corner badge of the stand-in avatar it is set on.',
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'outside-backing',
-    a: 'grade-follow',
-    measurers: ['real-font'],
-    tiers: ['ordinary'],
-    reason:
-      'The grade letter is about 2.6 px wider, in the real font, than the corner badge of the stand-in avatar it is set on.',
-  }),
   ...allow('builtin:leaderboard', ['block'], {
     rule: 'outside-backing',
     a: 'grade',
@@ -151,6 +135,36 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'stacked',
     a: 'initial',
     b: 'grade',
+    measurers: ['real-font'],
+    platforms: ['linux'],
+    tiers: ['extreme', 'ordinary'],
+    reason:
+      "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
+  }),
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'same-row',
+    a: 'initial',
+    b: 'grade',
+    measurers: ['real-font'],
+    platforms: ['linux'],
+    tiers: ['ordinary'],
+    reason:
+      "The stand-in avatar's initial and the grade letter at its corner, which ends at the picture's edge, overlap by about 2 px across in the real font (they count as one row there).",
+  }),
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'same-row',
+    a: 'initial-follow',
+    b: 'grade-follow',
+    measurers: ['real-font'],
+    platforms: ['linux'],
+    tiers: ['ordinary'],
+    reason:
+      "The stand-in avatar's initial and the grade letter at its corner, which ends at the picture's edge, overlap by about 2 px across in the real font (they count as one row there).",
+  }),
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'stacked',
+    a: 'initial-follow',
+    b: 'grade-follow',
     measurers: ['real-font'],
     platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
