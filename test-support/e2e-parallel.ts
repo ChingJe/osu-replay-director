@@ -2,10 +2,11 @@
 // test:e2e`, see `scripts/test-e2e.mjs`): which files must run alone, which virtual display a
 // worker uses, and a wait for free memory before a worker starts a file. A run with one worker
 // uses none of it.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gateMarkerPath } from '../scripts/e2e-workers.mjs';
 import { until } from './timing.ts';
 
 /** How many workers the run asked for (`ORD_E2E_WORKERS`; 1 when it is not set or not a count). */
@@ -105,5 +106,35 @@ export function availableMemoryKb(): number | null {
     return memAvailableKb(readFileSync('/proc/meminfo', 'utf8'));
   } catch {
     return null;
+  }
+}
+
+/**
+ * The gate a worker passes before it starts a test file in a run with several workers
+ * (`ORD_E2E_MEM_GATE_GB`, set by `scripts/test-e2e.mjs` for those only): it waits, up to
+ * `ORD_E2E_MEM_GATE_MINUTES` (20 by default), until that much memory is available. It protects
+ * the start of a file only; the workers do not coordinate, and two that start together may both
+ * see the same free memory. When the wait runs out, the run stops there: the worker leaves a
+ * marker, and every file after it fails at once with the same message, instead of each waiting as
+ * long again.
+ */
+export async function holdUntilMemory(
+  env: Readonly<Record<string, string | undefined>>,
+  available: () => number | null = availableMemoryKb,
+  options: { intervalMs?: number } = {},
+): Promise<void> {
+  const gb = Number(env.ORD_E2E_MEM_GATE_GB);
+  if (!(gb > 0)) return;
+  const marker = env.ORD_E2E_RUN_ID ? gateMarkerPath(env.ORD_E2E_RUN_ID) : null;
+  if (marker !== null && existsSync(marker)) throw new Error(readFileSync(marker, 'utf8'));
+  const minutes = Number(env.ORD_E2E_MEM_GATE_MINUTES);
+  const timeoutMs = (minutes > 0 ? minutes : 20) * 60_000;
+  try {
+    await waitForMemory(gb, available, { timeoutMs, ...options });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const message = `${reason}. The run stops here: the files after this one fail at once.`;
+    if (marker !== null) writeFileSync(marker, message);
+    throw new Error(message, { cause: error });
   }
 }

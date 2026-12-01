@@ -1,14 +1,24 @@
 // Checks of what a run of the end-to-end tests with several workers relies on (see
 // `test-support/e2e-parallel.ts`): the serial lane's list, a display for each worker, the wait for
 // free memory and the worker's own cache of the beatmap index.
-import { existsSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  MAX_WORKERS,
+  filesOfList,
+  gateMarkerPath,
+  lanesToRun,
+  listArgs,
+  workersAsked,
+} from '../scripts/e2e-workers.mjs';
 import { defaultCachePath } from '../test-support/beatmap-index.ts';
 import {
   availableMemoryKb,
   displayOfWorker,
+  holdUntilMemory,
   laneOf,
   memAvailableKb,
   serialLane,
@@ -35,6 +45,78 @@ describe('the serial lane', () => {
       expect(existsSync(path.join(root, entry.file)), `${entry.file} exists`).toBe(true);
       expect(entry.why.length, `why ${entry.file} runs alone`).toBeGreaterThan(20);
     }
+  });
+});
+
+describe('the lanes of the configuration', () => {
+  /** The files Vitest lists for the configuration in `lane` (every file without one). */
+  function listed(lane: string | null): string[] {
+    const vitest = path.join(root, 'node_modules', 'vitest', 'vitest.mjs');
+    const env = { ...process.env };
+    delete env.ORD_E2E_LANE;
+    if (lane !== null) env.ORD_E2E_LANE = lane;
+    const result = spawnSync(
+      process.execPath,
+      [vitest, 'list', '--config', 'vitest.e2e.config.ts', '--filesOnly'],
+      { cwd: root, env, encoding: 'utf8' },
+    );
+    expect(result.status, result.stderr).toBe(0);
+    return filesOfList(result.stdout);
+  }
+
+  it('together take every end-to-end file once', () => {
+    const all = listed(null);
+    const parallel = listed('parallel');
+    const serial = listed('serial');
+    expect(all.length).toBeGreaterThan(100);
+    expect([...parallel, ...serial].sort()).toEqual([...all].sort());
+    expect(serial.sort()).toEqual(
+      serialLane()
+        .map((entry) => entry.file)
+        .sort(),
+    );
+  });
+});
+
+describe('the arguments of a run with several workers', () => {
+  it('asks for a number of workers, at most the most there are', () => {
+    expect(workersAsked('2')).toEqual({ count: 2, capped: false });
+    expect(workersAsked(String(MAX_WORKERS + 3))).toEqual({ count: MAX_WORKERS, capped: true });
+    for (const asked of [undefined, '', '1', '0', '-2', 'many']) {
+      expect(workersAsked(asked), `asked ${String(asked)}`).toEqual({ count: 1, capped: false });
+    }
+  });
+
+  it('lists the files of the arguments of the run as they are, whatever the form of the options', () => {
+    const run = ['vitest.mjs', 'run', '--config', 'c.ts'];
+    for (const options of [
+      ['--reporter', 'dot', '--retry', '2', '--bail=1', '--testTimeout', '5000'],
+      ['--reporter=default', '--reporter=/x/reporter.mjs'],
+      [],
+    ]) {
+      for (const filters of [[], ['e2e/hud.e2e.ts', 'e2e/preview']]) {
+        const args = [...run, ...options, ...filters];
+        expect(listArgs(args)).toEqual(['vitest.mjs', 'list', '--filesOnly', ...args.slice(2)]);
+      }
+    }
+  });
+
+  it('reads the files from what the listing prints, and nothing else', () => {
+    expect(
+      filesOfList(
+        'Some notice\r\ne2e\\a-b.e2e.ts\r\n  e2e/c.e2e.ts  \n\ndot\nnot e2e/d.e2e.ts\ne2e/e.test.ts\n',
+      ),
+    ).toEqual(['e2e/a-b.e2e.ts', 'e2e/c.e2e.ts']);
+  });
+
+  it('never leaves a lane out because of a count it could not read, or when every lane is empty', () => {
+    expect(lanesToRun([140, 22])).toEqual([0, 1]);
+    expect(lanesToRun([0, 3])).toEqual([1]);
+    expect(lanesToRun([3, 0])).toEqual([0]);
+    expect(lanesToRun([0, 0])).toEqual([0]);
+    expect(lanesToRun([null, null])).toEqual([0, 1]);
+    expect(lanesToRun([0, null])).toEqual([1]);
+    expect(lanesToRun([null, 0])).toEqual([0]);
   });
 });
 
@@ -121,6 +203,36 @@ describe('the wait for free memory', () => {
       123456,
     );
     expect(memAvailableKb('MemTotal: 1 kB\n')).toBeNull();
+  });
+});
+
+describe('the memory gate of a worker', () => {
+  const gb = (count: number): number => count * 1024 * 1024;
+  const runId = `test-${process.pid}-${Date.now()}`;
+  afterAll(() => rmSync(gateMarkerPath(runId), { force: true }));
+
+  it('lets a worker through without looking at the memory when the run has no gate', async () => {
+    let reads = 0;
+    await holdUntilMemory({}, () => (reads++, 0));
+    expect(reads).toBe(0);
+  });
+
+  it('stops the whole run when one worker has waited for nothing: the next files fail at once', async () => {
+    // 0.0005 minutes: 30 ms.
+    const env = {
+      ORD_E2E_MEM_GATE_GB: '3.5',
+      ORD_E2E_MEM_GATE_MINUTES: '0.0005',
+      ORD_E2E_RUN_ID: runId,
+    };
+    await expect(holdUntilMemory(env, () => gb(1), { intervalMs: 1 })).rejects.toThrow(
+      /3\.5 GB of free memory.*1\.0 GB were available.*run stops here/,
+    );
+    expect(existsSync(gateMarkerPath(runId))).toBe(true);
+    let reads = 0;
+    await expect(holdUntilMemory(env, () => (reads++, gb(8)), { intervalMs: 1 })).rejects.toThrow(
+      /run stops here/,
+    );
+    expect(reads, 'the second file does not even look').toBe(0);
   });
 });
 
