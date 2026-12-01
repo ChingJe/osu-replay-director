@@ -29,6 +29,7 @@ function build(out: string, testHooks: boolean): void {
     cwd: path.join(repo, 'packages', 'desktop'),
     env,
     encoding: 'utf8',
+    windowsHide: true,
   });
   expect(result.stderr).toBe('');
   expect(result.status).toBe(0);
@@ -66,6 +67,7 @@ describe('npm run dist', () => {
       env: { ...process.env, ORD_DESKTOP_DIST: out },
       encoding: 'utf8',
       timeout: 60_000,
+      windowsHide: true,
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('Refusing to package');

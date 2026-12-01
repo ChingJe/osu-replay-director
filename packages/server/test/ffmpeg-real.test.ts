@@ -64,10 +64,14 @@ describeWithFfmpeg('ffmpeg export arguments with the real ffmpeg', () => {
     }
     await encoder.finish();
 
-    const { stdout } = await promisify(execFile)(FFPROBE, [
-      ...['-v', 'error', '-count_frames', '-show_streams', '-show_format'],
-      ...['-of', 'json', outputFile],
-    ]);
+    const { stdout } = await promisify(execFile)(
+      FFPROBE,
+      [
+        ...['-v', 'error', '-count_frames', '-show_streams', '-show_format'],
+        ...['-of', 'json', outputFile],
+      ],
+      { windowsHide: true },
+    );
     const probed = JSON.parse(stdout) as {
       streams: ProbedStream[];
       format: { format_name: string };
@@ -122,7 +126,7 @@ describeWithFfmpeg('ffmpeg export arguments with the real ffmpeg', () => {
     const result = spawnSync(
       FFMPEG,
       ['-v', 'error', '-i', file, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', format, 'pipe:1'],
-      { maxBuffer: 1 << 28 },
+      { maxBuffer: 1 << 28, windowsHide: true },
     );
     expect(result.status).toBe(0);
     expect(result.stdout.length).toBe(rawFrameBytes({ ...size, pixelFormat: format }));
@@ -130,9 +134,11 @@ describeWithFfmpeg('ffmpeg export arguments with the real ffmpeg', () => {
   }
 
   async function probe(file: string): Promise<ProbedStream> {
-    const { stdout } = await promisify(execFile)(FFPROBE, [
-      ...['-v', 'error', '-select_streams', 'v:0', '-show_streams', '-of', 'json', file],
-    ]);
+    const { stdout } = await promisify(execFile)(
+      FFPROBE,
+      [...['-v', 'error', '-select_streams', 'v:0', '-show_streams', '-of', 'json', file]],
+      { windowsHide: true },
+    );
     return (JSON.parse(stdout) as { streams: ProbedStream[] }).streams[0]!;
   }
 
@@ -222,10 +228,14 @@ describeWithFfmpeg('ffmpeg export arguments with the real ffmpeg', () => {
       );
       const probed = JSON.parse(
         (
-          await promisify(execFile)(FFPROBE, [
-            ...['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_streams'],
-            ...['-of', 'json', file],
-          ])
+          await promisify(execFile)(
+            FFPROBE,
+            [
+              ...['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_streams'],
+              ...['-of', 'json', file],
+            ],
+            { windowsHide: true },
+          )
         ).stdout,
       ) as { streams: ProbedStream[] };
       written[pixelFormat] = Number(probed.streams[0]?.nb_frames);

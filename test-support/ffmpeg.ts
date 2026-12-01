@@ -34,7 +34,11 @@ export const FFPROBE = program('ORD_FFPROBE_PATH', 'ffprobe');
 
 function answers(file: string): boolean {
   if (!path.isAbsolute(file)) return false;
-  const result = spawnSync(file, ['-version'], { stdio: 'ignore', timeout: 10_000 });
+  const result = spawnSync(file, ['-version'], {
+    stdio: 'ignore',
+    timeout: 10_000,
+    windowsHide: true,
+  });
   return result.error === undefined && result.status === 0;
 }
 

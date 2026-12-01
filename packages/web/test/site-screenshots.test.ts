@@ -21,6 +21,7 @@ interface Shot {
 const shots = JSON.parse(
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/site-shots.mjs'), '--list'], {
     encoding: 'utf8',
+    windowsHide: true,
   }),
 ) as Shot[];
 

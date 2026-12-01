@@ -205,7 +205,7 @@ describeWithFfmpeg('a Vorbis stream made by an encoder', () => {
           '64k',
           file,
         ],
-        { encoding: 'utf8' },
+        { encoding: 'utf8', windowsHide: true },
       );
       expect(made.status, made.stderr).toBe(0);
       const bytes = new Uint8Array(readFileSync(file));
@@ -222,7 +222,7 @@ describeWithFfmpeg('a Vorbis stream made by an encoder', () => {
       const decoded = spawnSync(
         FFMPEG,
         ['-v', 'error', '-i', file, '-vn', '-map', '0:a:0', '-ac', '1', '-f', 'f32le', '-'],
-        { maxBuffer: 256 * 1024 * 1024 },
+        { maxBuffer: 256 * 1024 * 1024, windowsHide: true },
       );
       expect(decoded.status).toBe(0);
       // The same number of samples, to the few the end of the stream may differ by.

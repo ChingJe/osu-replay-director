@@ -29,7 +29,7 @@ export function viteBin() {
  */
 export function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: 'inherit', ...options });
+    const child = spawn(command, args, { stdio: 'inherit', ...options, windowsHide: true });
     child.on('error', reject);
     child.on('exit', (code) => resolve(code ?? 1));
   });
@@ -61,6 +61,7 @@ export function captureNpm(args, { cwd = root, timeoutMs = 0 } = {}) {
       ...started.options,
       cwd,
       stdio: ['ignore', 'pipe', 'inherit'],
+      windowsHide: true,
     });
     const chunks = [];
     let timedOut = false;

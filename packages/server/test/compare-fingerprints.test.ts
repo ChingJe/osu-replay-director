@@ -65,6 +65,7 @@ function folder(stage: string, channels: Float32Array[]): string {
 function compare(baseline: string, fresh: string, ...options: string[]) {
   const result = spawnSync(process.execPath, [SCRIPT, baseline, fresh, ...options], {
     encoding: 'utf8',
+    windowsHide: true,
   });
   return { code: result.status, output: result.stdout };
 }

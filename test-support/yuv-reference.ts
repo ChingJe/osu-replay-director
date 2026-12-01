@@ -152,7 +152,7 @@ function ffmpegConvert(
       ...['-s', `${size.width}x${size.height}`, '-i', 'pipe:0', '-vf', filter],
       ...['-f', 'rawvideo', '-pix_fmt', outputFormat, 'pipe:1'],
     ],
-    { input, maxBuffer: 1 << 28 },
+    { input, maxBuffer: 1 << 28, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
   return new Uint8Array(result.stdout);

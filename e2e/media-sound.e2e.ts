@@ -103,7 +103,7 @@ function reference(file: string, rate: number): Float32Array {
       'f32le',
       '-',
     ],
-    { maxBuffer: 512 * 1024 * 1024 },
+    { maxBuffer: 512 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
   const bytes = result.stdout;

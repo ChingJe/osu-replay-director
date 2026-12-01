@@ -19,7 +19,7 @@ export function loudness(file: string): { lufs: number; peakDbfs: number } {
       'null',
       '-',
     ],
-    { encoding: 'utf8', maxBuffer: 1 << 28 },
+    { encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true },
   );
   if (run.status !== 0) throw new Error(`ffmpeg ebur128 failed: ${run.stderr}`);
   const lines = run.stdout.trim().split('\n');

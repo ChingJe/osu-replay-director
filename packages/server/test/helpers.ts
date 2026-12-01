@@ -97,7 +97,7 @@ export async function listTree(dir: string): Promise<string[]> {
 
 /** The id of a process that has already exited. */
 export async function deadProcessId(): Promise<number> {
-  const child = spawn(process.execPath, ['-e', '']);
+  const child = spawn(process.execPath, ['-e', ''], { windowsHide: true });
   await once(child, 'exit');
   return child.pid!;
 }

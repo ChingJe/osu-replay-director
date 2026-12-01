@@ -74,7 +74,7 @@ function rgbPixels(file: string, seconds: number | null): Buffer {
       'rgb24',
       '-',
     ],
-    { maxBuffer: 64 * 1024 * 1024 },
+    { maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${String(result.stderr)}`);
   return result.stdout;
@@ -342,18 +342,22 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
       const file = videoFile(videos, item);
       const seconds = (CIRCLES_TIME - 600) / 1000;
       const pixels = rgbPixels(file, seconds);
-      spawnSync(FFMPEG, [
-        '-v',
-        'error',
-        '-y',
-        '-ss',
-        String(seconds),
-        '-i',
-        file,
-        '-frames:v',
-        '1',
-        path.join(framesDir, `${job.output.fileNameTemplate}.png`),
-      ]);
+      spawnSync(
+        FFMPEG,
+        [
+          '-v',
+          'error',
+          '-y',
+          '-ss',
+          String(seconds),
+          '-i',
+          file,
+          '-frames:v',
+          '1',
+          path.join(framesDir, `${job.output.fileNameTemplate}.png`),
+        ],
+        { windowsHide: true },
+      );
       return { magenta: countNear(pixels, MAGENTA), green: countNear(pixels, GREEN) };
     }
 

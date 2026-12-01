@@ -160,6 +160,7 @@ function ffprobeJson(args: string[]): unknown {
   const run = spawnSync(FFPROBE, ['-v', 'error', ...args, '-of', 'json'], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    windowsHide: true,
   });
   if (run.status !== 0) throw new Error(`ffprobe failed: ${run.stderr}`);
   return JSON.parse(run.stdout);
@@ -203,7 +204,7 @@ function decodeAudio(file: string): Float32Array {
       'f32le',
       '-',
     ],
-    { maxBuffer: 1 << 30 },
+    { maxBuffer: 1 << 30, windowsHide: true },
   );
   if (run.status !== 0) throw new Error(`ffmpeg failed: ${run.stderr}`);
   const bytes = run.stdout as Buffer;

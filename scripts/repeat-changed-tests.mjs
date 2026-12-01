@@ -106,7 +106,7 @@ export async function repeat({ runOnce, runs, budgetMs, now, log }) {
 
 /** The files `base` and HEAD differ in since their merge base (added, copied, modified, renamed). */
 export function changedFiles(base, cwd = root) {
-  const git = (args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const git = (args) => spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
   const mergeBase = git(['merge-base', base, 'HEAD']);
   if (mergeBase.status !== 0) {
     throw new Error(

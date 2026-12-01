@@ -204,7 +204,7 @@ function magentaBox(
       'rgb24',
       '-',
     ],
-    { maxBuffer: 64 * 1024 * 1024 },
+    { maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
   const pixels = result.stdout;

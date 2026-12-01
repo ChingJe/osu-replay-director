@@ -22,7 +22,7 @@ export function traceHeaders(nals: readonly Uint8Array[]): Map<string, number[]>
       'null',
       '-',
     ],
-    { input: stream, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    { input: stream, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
   );
   const values = new Map<string, number[]>();
   for (const line of result.stderr.split('\n')) {

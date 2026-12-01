@@ -120,6 +120,7 @@ function windowsScratchParent(): string | null {
   const temp = spawnSync('cmd.exe', ['/d', '/c', 'echo %TEMP%'], {
     cwd: '/mnt/c',
     encoding: 'utf8',
+    windowsHide: true,
   });
   if (temp.status !== 0) return null;
   // C:\Users\me\AppData\Local\Temp → /mnt/c/Users/me/AppData/Local/Temp

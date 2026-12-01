@@ -46,7 +46,11 @@ const CASES = [
 ] as const;
 
 function run(program: string, args: readonly string[]): string {
-  const result = spawnSync(program, args, { encoding: 'utf8', timeout: 120_000 });
+  const result = spawnSync(program, args, {
+    encoding: 'utf8',
+    timeout: 120_000,
+    windowsHide: true,
+  });
   if (result.status !== 0) throw new Error(`${program} failed: ${result.stderr}`);
   return result.stdout;
 }

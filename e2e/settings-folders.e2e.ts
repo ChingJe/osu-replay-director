@@ -36,7 +36,7 @@ function registryKnowsStable(): boolean {
   if (!onWindows) return false;
   return REGISTRY_KEYS.some((key) => {
     try {
-      execFileSync('reg.exe', ['query', key, '/ve'], { stdio: 'ignore' });
+      execFileSync('reg.exe', ['query', key, '/ve'], { stdio: 'ignore', windowsHide: true });
       return true;
     } catch {
       return false;

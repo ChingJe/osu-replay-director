@@ -95,7 +95,7 @@ if (buildCode !== 0) {
     (!hasDisplay ||
       process.env.ORD_E2E_XVFB === '1' ||
       (onWsl && process.env.ORD_E2E_ALLOW_DISPLAY !== '1'));
-  if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore' }).error) {
+  if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore', windowsHide: true }).error) {
     console.error(
       'No display is available (or WSL is in use) and xvfb-run is not installed (install the "xvfb" package).',
     );

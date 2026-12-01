@@ -80,12 +80,16 @@ export function identityRefusal({ name, email }) {
 }
 
 function gitConfig(key) {
-  const result = spawnSync('git', ['config', key], { cwd: root, encoding: 'utf8' });
+  const result = spawnSync('git', ['config', key], {
+    cwd: root,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
   return result.status === 0 ? result.stdout.trim() : '';
 }
 
 function git(args, cwd) {
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true });
   if (result.status !== 0) {
     throw new Error(
       `git ${args[0]} failed: ${withoutCredentials((result.stderr || result.stdout).trim())}`,
@@ -144,6 +148,7 @@ async function main() {
   const shots = spawnSync(process.execPath, [path.join(root, 'scripts', 'site-shots.mjs')], {
     cwd: root,
     encoding: 'utf8',
+    windowsHide: true,
   });
   const refusal = picturesRefusal({ code: shots.status, output: shots.stdout ?? '' });
   if (refusal !== null) {
