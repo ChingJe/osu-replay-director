@@ -19,9 +19,6 @@ const FONT_BOX_TALLER =
 const SQUEEZED_TO_FIT =
   'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
 
-/** For counts of four digits, which do not fit their slots. */
-const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next count in the row.';
-
 /** For a long figure that is squeezed to fit the space the pack leaves for it. */
 const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
@@ -98,40 +95,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
-  ...allow('builtin:hitError', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'meh-value',
-    b: 'miss-label',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
-  ...allow('builtin:hitError', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'miss-value',
-    b: 'break-label',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
-  ...allow('builtin:hitError', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'ok-value',
-    b: 'meh-label',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: FOUR_DIGIT_COUNT,
-  }),
-  ...allow('builtin:hitError', ['block'], {
-    rule: 'same-row',
-    a: 'ok-value',
-    b: 'meh-label',
-    measurers: ['real-font'],
-    platforms: ['win32'],
-    tiers: ['extreme'],
-    reason:
-      'Windows fonts: a four-digit count is 0.7 px wider than the gap to the label of the next count.',
-  }),
   ...allow('builtin:keys', ['hairline'], {
     rule: 'squashed',
     a: 'count-1',
@@ -196,21 +159,13 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       "Windows fonts: the boxes of the stand-in avatar's initial and of the grade letter at its corner overlap by more than half their height, so they count as one row, and by under 3 px across (on Linux they only stack, see the entry for that).",
   }),
-  ...allow('builtin:leaderboard', ['arc', 'block', 'hairline'], {
-    rule: 'same-row',
+  ...allow('builtin:leaderboard', ['arc'], {
+    rule: 'squashed',
     a: 'name',
-    b: 'pp',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason: 'A long name (fifteen wide letters) runs into the pp figure on its row.',
-  }),
-  ...allow('builtin:leaderboard', ['arcade'], {
-    rule: 'same-row',
-    a: 'score',
-    b: 'combo',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'A score of ten characters runs into the combo beside it on the row.',
+    reason:
+      'A name of fifteen of the widest letters is shrunk to half its size to end before the pp; names that fit are not shrunk.',
   }),
   ...allow('builtin:leaderboard', ['arcade'], {
     rule: 'squashed',
@@ -228,14 +183,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
-  }),
-  ...allow('builtin:leaderboard', ['arc'], {
-    rule: 'stacked',
-    a: 'name',
-    b: 'mods-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'A long name runs into the mods under it on the next line.',
   }),
   ...allow('builtin:playerCard', ['hairline'], {
     rule: 'same-row',
