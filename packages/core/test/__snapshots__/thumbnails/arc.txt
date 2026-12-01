@@ -60,15 +60,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,8.6 0x30 "DT" nunito 30 w800 left/middle #16181b
 group#caption-row 0,636.5 1280x0
-  group#caption 471.5,-38.28 337x66
+  group#caption 488,-38.28 304x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 101x66
+      group#caption-part 0,-38.28 68x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 101,-38.28 151x66
+        text#caption-plain 0,0 0x66 "#3" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 252,-38.28 85x66
+      group#caption-part 219,-38.28 85x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-plain 17,0 0x66 "FC" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
@@ -200,15 +200,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,8.6 0x30 "DT" nunito 30 w800 left/middle #16181b
 group#caption-row 0,636.5 1280x0
-  group#caption 471.5,-38.28 337x66
+  group#caption 488,-38.28 304x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 101x66
+      group#caption-part 0,-38.28 68x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 101,-38.28 151x66
+        text#caption-plain 0,0 0x66 "#3" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 252,-38.28 85x66
+      group#caption-part 219,-38.28 85x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-plain 17,0 0x66 "3x" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
@@ -342,15 +342,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,8.6 0x30 "DT" nunito 30 w800 left/middle #16181b
 group#caption-row 0,636.5 1280x0
-  group#caption 471.5,-38.28 337x66
+  group#caption 488,-38.28 304x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 101x66
+      group#caption-part 0,-38.28 68x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 101,-38.28 151x66
+        text#caption-plain 0,0 0x66 "#3" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 252,-38.28 85x66
+      group#caption-part 219,-38.28 85x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-plain 17,0 0x66 "3x" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
@@ -484,15 +484,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,8.6 0x30 "DT" nunito 30 w800 left/middle #16181b
 group#caption-row 0,636.5 1280x0
-  group#caption 438.5,-38.28 403x66
+  group#caption 455,-38.28 370x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 101x66
+      group#caption-part 0,-38.28 68x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 101,-38.28 151x66
+        text#caption-plain 0,0 0x66 "#3" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 252,-38.28 151x66
+      group#caption-part 219,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-plain 17,0 0x66 "1xSB" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
@@ -653,15 +653,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,8.6 0x30 "DT" nunito 30 w800 left/middle #16181b
 group#caption-row 0,636.5 1280x0
-  group#caption 471.5,-38.28 337x66
+  group#caption 488,-38.28 304x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 101x66
+      group#caption-part 0,-38.28 68x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 101,-38.28 151x66
+        text#caption-plain 0,0 0x66 "#3" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 252,-38.28 85x66
+      group#caption-part 219,-38.28 85x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-plain 17,0 0x66 "8x" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
@@ -712,11 +712,11 @@ rect#name-bar 718,398 6x72 fill #7cc4ff
 text#name 746,407.32 0x46 "Auto" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 group#mods 718,490 520x52
 group#caption-row 0,636.5 1280x0
-  group#caption 540,-38.28 200x66
+  group#caption 556.5,-38.28 167x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 200x66
+      group#caption-part 0,-38.28 167x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd FC" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+        text#caption-plain 0,0 0x66 "#3 FC" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
 ## no picture of the player
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -781,15 +781,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,8.6 0x30 "DT" nunito 30 w800 left/middle #16181b
 group#caption-row 0,636.5 1280x0
-  group#caption 471.5,-38.28 337x66
+  group#caption 488,-38.28 304x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 101x66
+      group#caption-part 0,-38.28 68x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 101,-38.28 151x66
+        text#caption-plain 0,0 0x66 "#3" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 252,-38.28 85x66
+      group#caption-part 219,-38.28 85x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-plain 17,0 0x66 "FC" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
@@ -846,11 +846,11 @@ rect#name-bar 718,398 6x72 fill #7cc4ff
 text#name 746,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 group#mods 718,490 520x52
 group#caption-row 0,636.5 1280x0
-  group#caption 540,-38.28 200x66
+  group#caption 556.5,-38.28 167x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 200x66
+      group#caption-part 0,-38.28 167x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd FC" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+        text#caption-plain 0,0 0x66 "#3 FC" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 
 ## a very long title and name
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -916,14 +916,14 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,8.6 0x30 "DT" nunito 30 w800 left/middle #16181b
 group#caption-row 0,636.5 1280x0
-  group#caption 471.5,-38.28 337x66
+  group#caption 488,-38.28 304x66
     group#caption-parts 0,38.28 0x0
-      group#caption-part 0,-38.28 101x66
+      group#caption-part 0,-38.28 68x66
         rect#caption-space 0,38.28 0x1 fill none
-        text#caption-plain 0,0 0x66 "3rd" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 101,-38.28 151x66
+        text#caption-plain 0,0 0x66 "#3" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
+      group#caption-part 68,-38.28 151x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-accent 17,0 0x66 "HDDT" nunito 66 w600 left/middle #7cc4ff shadow 0,2 blur 12 #000000@0.6
-      group#caption-part 252,-38.28 85x66
+      group#caption-part 219,-38.28 85x66
         rect#caption-space 0,38.28 17x1 fill none
         text#caption-plain 17,0 0x66 "3x" nunito 66 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6

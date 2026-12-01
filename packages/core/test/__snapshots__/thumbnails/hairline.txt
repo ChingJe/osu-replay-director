@@ -55,15 +55,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
 group#caption-row 0,628.5 1280x0
-  group#caption 428.5,-36.3 423x69.3
+  group#caption 451.6,-36.3 376.8x69.3
     group#caption-parts 0,36.3 0x0
-      group#caption-part 0,-33 138.6x66
+      group#caption-part 0,-33 92.4x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
-      group#caption-part 138.6,-36.3 162x66
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 92.4,-36.3 162x66
         rect#caption-space 0,36.3 30x1 fill none
         text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
-      group#caption-part 300.6,-33 122.4x66
+      group#caption-part 254.4,-33 122.4x66
         rect#caption-space 0,33 30x1 fill none
         text#caption-plain 30,0 0x66 "FC" outfit 66 w300 left/middle #f2efe8
 
@@ -186,15 +186,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
 group#caption-row 0,628.5 1280x0
-  group#caption 428.5,-36.3 423x69.3
+  group#caption 451.6,-36.3 376.8x69.3
     group#caption-parts 0,36.3 0x0
-      group#caption-part 0,-33 138.6x66
+      group#caption-part 0,-33 92.4x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
-      group#caption-part 138.6,-36.3 162x66
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 92.4,-36.3 162x66
         rect#caption-space 0,36.3 30x1 fill none
         text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
-      group#caption-part 300.6,-33 122.4x66
+      group#caption-part 254.4,-33 122.4x66
         rect#caption-space 0,33 30x1 fill none
         text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8
 
@@ -319,15 +319,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
 group#caption-row 0,628.5 1280x0
-  group#caption 428.5,-36.3 423x69.3
+  group#caption 451.6,-36.3 376.8x69.3
     group#caption-parts 0,36.3 0x0
-      group#caption-part 0,-33 138.6x66
+      group#caption-part 0,-33 92.4x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
-      group#caption-part 138.6,-36.3 162x66
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 92.4,-36.3 162x66
         rect#caption-space 0,36.3 30x1 fill none
         text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
-      group#caption-part 300.6,-33 122.4x66
+      group#caption-part 254.4,-33 122.4x66
         rect#caption-space 0,33 30x1 fill none
         text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8
 
@@ -452,15 +452,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
 group#caption-row 0,628.5 1280x0
-  group#caption 382.3,-36.3 515.4x69.3
+  group#caption 405.4,-36.3 469.2x69.3
     group#caption-parts 0,36.3 0x0
-      group#caption-part 0,-33 138.6x66
+      group#caption-part 0,-33 92.4x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
-      group#caption-part 138.6,-36.3 162x66
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 92.4,-36.3 162x66
         rect#caption-space 0,36.3 30x1 fill none
         text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
-      group#caption-part 300.6,-33 214.8x66
+      group#caption-part 254.4,-33 214.8x66
         rect#caption-space 0,33 30x1 fill none
         text#caption-plain 30,0 0x66 "1XSB" outfit 66 w300 left/middle #f2efe8
 
@@ -609,15 +609,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
 group#caption-row 0,628.5 1280x0
-  group#caption 428.5,-36.3 423x69.3
+  group#caption 451.6,-36.3 376.8x69.3
     group#caption-parts 0,36.3 0x0
-      group#caption-part 0,-33 138.6x66
+      group#caption-part 0,-33 92.4x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
-      group#caption-part 138.6,-36.3 162x66
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 92.4,-36.3 162x66
         rect#caption-space 0,36.3 30x1 fill none
         text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
-      group#caption-part 300.6,-33 122.4x66
+      group#caption-part 254.4,-33 122.4x66
         rect#caption-space 0,33 30x1 fill none
         text#caption-plain 30,0 0x66 "8X" outfit 66 w300 left/middle #f2efe8
 
@@ -664,11 +664,11 @@ rect#name-bar 718,398 1x72 fill #7cc4ff
 text#name 741,408.7 0x46 "Auto" newsreader 46 w400 italic left/middle #f2efe8
 group#mods 718,490 520x52
 group#caption-row 0,628.5 1280x0
-  group#caption 501.4,-33 277.2x66
+  group#caption 524.5,-33 231x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 277.2x66
+      group#caption-part 0,-33 231x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD FC" outfit 66 w300 left/middle #f2efe8
+        text#caption-plain 0,0 0x66 "#3 FC" outfit 66 w300 left/middle #f2efe8
 
 ## no picture of the player
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -728,15 +728,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
 group#caption-row 0,628.5 1280x0
-  group#caption 428.5,-36.3 423x69.3
+  group#caption 451.6,-36.3 376.8x69.3
     group#caption-parts 0,36.3 0x0
-      group#caption-part 0,-33 138.6x66
+      group#caption-part 0,-33 92.4x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
-      group#caption-part 138.6,-36.3 162x66
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 92.4,-36.3 162x66
         rect#caption-space 0,36.3 30x1 fill none
         text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
-      group#caption-part 300.6,-33 122.4x66
+      group#caption-part 254.4,-33 122.4x66
         rect#caption-space 0,33 30x1 fill none
         text#caption-plain 30,0 0x66 "FC" outfit 66 w300 left/middle #f2efe8
 
@@ -788,11 +788,11 @@ rect#name-bar 718,398 1x72 fill #7cc4ff
 text#name 741,408.7 0x46 "Sample Player" newsreader 46 w400 italic left/middle #f2efe8
 group#mods 718,490 520x52
 group#caption-row 0,628.5 1280x0
-  group#caption 501.4,-33 277.2x66
+  group#caption 524.5,-33 231x66
     group#caption-parts 0,33 0x0
-      group#caption-part 0,-33 277.2x66
+      group#caption-part 0,-33 231x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD FC" outfit 66 w300 left/middle #f2efe8
+        text#caption-plain 0,0 0x66 "#3 FC" outfit 66 w300 left/middle #f2efe8
 
 ## a very long title and name
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -853,14 +853,14 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,11 0x30 "DT" outfit 30 w800 left/middle #f2efe8
 group#caption-row 0,628.5 1280x0
-  group#caption 428.5,-36.3 423x69.3
+  group#caption 451.6,-36.3 376.8x69.3
     group#caption-parts 0,36.3 0x0
-      group#caption-part 0,-33 138.6x66
+      group#caption-part 0,-33 92.4x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" outfit 66 w300 left/middle #f2efe8
-      group#caption-part 138.6,-36.3 162x66
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w300 left/middle #f2efe8
+      group#caption-part 92.4,-36.3 162x66
         rect#caption-space 0,36.3 30x1 fill none
         text#caption-accent 30,0 0x66 "HDDT" newsreader 66 w300 italic left/middle #7cc4ff
-      group#caption-part 300.6,-33 122.4x66
+      group#caption-part 254.4,-33 122.4x66
         rect#caption-space 0,33 30x1 fill none
         text#caption-plain 30,0 0x66 "3X" outfit 66 w300 left/middle #f2efe8

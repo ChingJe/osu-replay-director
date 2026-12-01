@@ -111,7 +111,7 @@ describe('the result of the project’s own play', () => {
   it('is a full combo without misses and slider breaks, and its caption says so', () => {
     const data = sample({ sliderBreaks: 0 });
     expect(data.result).toEqual({ kind: 'fc', text: 'FC', sub: null });
-    expect(data.values.caption).toBe('1st {HDDT} FC');
+    expect(data.values.caption).toBe('#1 {HDDT} FC');
     expect(data.comboLabel).toBe('1201x');
   });
 
@@ -271,7 +271,7 @@ describe('values typed by the user', () => {
       mods: { kind: 'manual', value: 'FL' },
       misses: { kind: 'manual', value: '1' },
     });
-    expect(data.values.caption).toBe('12th {FL} 1x');
+    expect(data.values.caption).toBe('#12 {FL} 1x');
   });
 });
 

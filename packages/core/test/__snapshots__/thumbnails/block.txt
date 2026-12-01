@@ -65,15 +65,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
 group#caption-row 0,636.5 1280x0
-  group#caption 452.68,-33.79 374.64x66
+  group#caption 471.16,-33.79 337.68x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 110.88x66
+      group#caption-part 0,-33.79 73.92x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
-      group#caption-part 110.88,-33.79 168.84x66
+        text#caption-plain 0,0 0x66 "#3" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 73.92,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
-      group#caption-part 279.72,-33.79 94.92x66
+      group#caption-part 242.76,-33.79 94.92x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-plain 21,0 0x66 "FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
@@ -214,15 +214,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
 group#caption-row 0,636.5 1280x0
-  group#caption 452.68,-33.79 374.64x66
+  group#caption 471.16,-33.79 337.68x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 110.88x66
+      group#caption-part 0,-33.79 73.92x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
-      group#caption-part 110.88,-33.79 168.84x66
+        text#caption-plain 0,0 0x66 "#3" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 73.92,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
-      group#caption-part 279.72,-33.79 94.92x66
+      group#caption-part 242.76,-33.79 94.92x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
@@ -365,15 +365,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
 group#caption-row 0,636.5 1280x0
-  group#caption 452.68,-33.79 374.64x66
+  group#caption 471.16,-33.79 337.68x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 110.88x66
+      group#caption-part 0,-33.79 73.92x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
-      group#caption-part 110.88,-33.79 168.84x66
+        text#caption-plain 0,0 0x66 "#3" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 73.92,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
-      group#caption-part 279.72,-33.79 94.92x66
+      group#caption-part 242.76,-33.79 94.92x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
@@ -516,15 +516,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
 group#caption-row 0,636.5 1280x0
-  group#caption 415.72,-33.79 448.56x66
+  group#caption 434.2,-33.79 411.6x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 110.88x66
+      group#caption-part 0,-33.79 73.92x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
-      group#caption-part 110.88,-33.79 168.84x66
+        text#caption-plain 0,0 0x66 "#3" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 73.92,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
-      group#caption-part 279.72,-33.79 168.84x66
+      group#caption-part 242.76,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-plain 21,0 0x66 "1XSB" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
@@ -694,15 +694,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
 group#caption-row 0,636.5 1280x0
-  group#caption 452.68,-33.79 374.64x66
+  group#caption 471.16,-33.79 337.68x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 110.88x66
+      group#caption-part 0,-33.79 73.92x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
-      group#caption-part 110.88,-33.79 168.84x66
+        text#caption-plain 0,0 0x66 "#3" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 73.92,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
-      group#caption-part 279.72,-33.79 94.92x66
+      group#caption-part 242.76,-33.79 94.92x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-plain 21,0 0x66 "8X" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
@@ -757,11 +757,11 @@ rect#name-bar 718,398 10x72 fill #7cc4ff
 text#name 750,410.45 0x46 "Auto" saira-semi-condensed 46 w600 left/middle #f4f4f0
 group#mods 718,490 520x52
 group#caption-row 0,636.5 1280x0
-  group#caption 529.12,-33.79 221.76x66
+  group#caption 547.6,-33.79 184.8x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 221.76x66
+      group#caption-part 0,-33.79 184.8x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
+        text#caption-plain 0,0 0x66 "#3 FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
 ## no picture of the player
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -831,15 +831,15 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
 group#caption-row 0,636.5 1280x0
-  group#caption 452.68,-33.79 374.64x66
+  group#caption 471.16,-33.79 337.68x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 110.88x66
+      group#caption-part 0,-33.79 73.92x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
-      group#caption-part 110.88,-33.79 168.84x66
+        text#caption-plain 0,0 0x66 "#3" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 73.92,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
-      group#caption-part 279.72,-33.79 94.92x66
+      group#caption-part 242.76,-33.79 94.92x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-plain 21,0 0x66 "FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
@@ -901,11 +901,11 @@ rect#name-bar 718,398 10x72 fill #7cc4ff
 text#name 750,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
 group#mods 718,490 520x52
 group#caption-row 0,636.5 1280x0
-  group#caption 529.12,-33.79 221.76x66
+  group#caption 547.6,-33.79 184.8x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 221.76x66
+      group#caption-part 0,-33.79 184.8x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
+        text#caption-plain 0,0 0x66 "#3 FC" saira-semi-condensed 66 w700 left/middle #f4f4f0
 
 ## a very long title and name
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -976,14 +976,14 @@ group#mods 718,490 520x52
     rect#mod-rule 14,0 0x52 fill none
     text#mod-text 14,10.64 0x30 "DT" saira-semi-condensed 30 w800 left/middle #0b0b0c
 group#caption-row 0,636.5 1280x0
-  group#caption 452.68,-33.79 374.64x66
+  group#caption 471.16,-33.79 337.68x66
     group#caption-parts 0,33.79 0x0
-      group#caption-part 0,-33.79 110.88x66
+      group#caption-part 0,-33.79 73.92x66
         rect#caption-space 0,33.79 0x1 fill none
-        text#caption-plain 0,0 0x66 "3RD" saira-semi-condensed 66 w700 left/middle #f4f4f0
-      group#caption-part 110.88,-33.79 168.84x66
+        text#caption-plain 0,0 0x66 "#3" saira-semi-condensed 66 w700 left/middle #f4f4f0
+      group#caption-part 73.92,-33.79 168.84x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-accent 21,0 0x66 "HDDT" saira-semi-condensed 66 w700 left/middle #7cc4ff
-      group#caption-part 279.72,-33.79 94.92x66
+      group#caption-part 242.76,-33.79 94.92x66
         rect#caption-space 0,33.79 21x1 fill none
         text#caption-plain 21,0 0x66 "3X" saira-semi-condensed 66 w700 left/middle #f4f4f0

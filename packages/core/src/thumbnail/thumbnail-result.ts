@@ -76,17 +76,9 @@ export function comboLabel(
   return `${shortCombo(reached)} / ${shortCombo(possible)}`;
 }
 
-/** `1st`, `2nd`, `3rd`, `4th`, `11th`, `21st`. */
-export function ordinal(place: number): string {
-  const lastTwo = place % 100;
-  if (lastTwo >= 11 && lastTwo <= 13) return `${place}th`;
-  const suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[place % 10] ?? 'th';
-  return `${place}${suffix}`;
-}
-
 /**
  * The caption a thumbnail starts with: the place on the leaderboard, the mods in the accent
- * (`{HDDT}`) and the result, each left out when the data lacks it (`2nd {FL} FC`, `{HDDT} 3x`);
+ * (`{HDDT}`) and the result, each left out when the data lacks it (`#2 {FL} FC`, `{HDDT} 3x`);
  * empty when it has none of them.
  */
 export function defaultCaption(
@@ -95,7 +87,7 @@ export function defaultCaption(
   result: ThumbnailResult | null,
 ): string {
   return [
-    rank === null ? '' : ordinal(rank),
+    rank === null ? '' : `#${rank}`,
     mods.length === 0 ? '' : `{${mods.join('')}}`,
     result?.text ?? '',
   ]

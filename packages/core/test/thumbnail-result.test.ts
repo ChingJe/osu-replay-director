@@ -8,7 +8,6 @@ import {
   comboLabel,
   countOf,
   defaultCaption,
-  ordinal,
   resultOf,
   shortCombo,
 } from '../src/thumbnail/thumbnail-result.ts';
@@ -98,34 +97,28 @@ describe('the label of the combo', () => {
 
 describe('the default caption', () => {
   it('is the place, the mods in the accent and the result, each only when there', () => {
-    expect(defaultCaption(2, ['FL'], resultOf(0, 0))).toBe('2nd {FL} FC');
+    expect(defaultCaption(2, ['FL'], resultOf(0, 0))).toBe('#2 {FL} FC');
     expect(defaultCaption(null, ['HD', 'DT'], resultOf(3, 0))).toBe('{HDDT} 3x');
-    expect(defaultCaption(1, [], resultOf(0, 2))).toBe('1st 2xSB');
+    expect(defaultCaption(1, [], resultOf(0, 2))).toBe('#1 2xSB');
     expect(defaultCaption(null, [], null)).toBe('');
   });
 
-  it('writes the ordinal of any place', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map((place) => ordinal(place))).toEqual([
-      '1st',
-      '2nd',
-      '3rd',
-      '4th',
-      '11th',
-      '12th',
-      '13th',
-      '21st',
-      '22nd',
-      '23rd',
-      '101st',
-      '111th',
+  it('writes the place as a number after a hash, never as an ordinal', () => {
+    expect([1, 2, 3, 11, 21, 101].map((place) => defaultCaption(place, [], null))).toEqual([
+      '#1',
+      '#2',
+      '#3',
+      '#11',
+      '#21',
+      '#101',
     ]);
   });
 });
 
 describe('the caption’s runs', () => {
   it('puts the words in braces in the accent and drops the braces', () => {
-    expect(captionParts('2nd {FL} FC')).toEqual([
-      { text: '2nd', accent: false, space: false },
+    expect(captionParts('#2 {FL} FC')).toEqual([
+      { text: '#2', accent: false, space: false },
       { text: 'FL', accent: true, space: true },
       { text: 'FC', accent: false, space: true },
     ]);
