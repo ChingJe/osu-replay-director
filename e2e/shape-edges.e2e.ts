@@ -504,6 +504,7 @@ for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])
 describe('the slanted plate of a label has no seam where its ends were', () => {
   const SLANT = 14;
   const FILL = [255, 136, 0];
+  const XS = [100, 100.37, 100.5, 100.81, 101.25];
   const plate = (x: number): StylePackManifest =>
     builtinThumbnail([
       {
@@ -520,54 +521,116 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
         plate: { fill: '#ff8800', radius: 0, padding: [SLANT, 0], height: 44, slant: SLANT },
       },
     ]);
+  /** The shape the label was drawn as before: the text's plate between two triangles in a hugging group. */
+  const triangles = (x: number): StylePackManifest => {
+    const lean = (side: 'left' | 'right'): Json => ({
+      type: 'polygon',
+      x: side === 'left' ? '0%' : '100%',
+      points:
+        side === 'left'
+          ? [
+              [SLANT, 0],
+              [SLANT, 44],
+              [0, 44],
+            ]
+          : [
+              [-SLANT, 0],
+              [0, 0],
+              [-SLANT, 44],
+            ],
+      fill: '#ff8800',
+    });
+    return thumbnail([
+      {
+        type: 'group',
+        x: x - SLANT,
+        y: 278,
+        hug: true,
+        padding: [0, SLANT, 0, SLANT],
+        children: [
+          { type: 'rect', width: 0, height: 44 },
+          lean('left'),
+          lean('right'),
+          {
+            type: 'text',
+            text: 'Score',
+            x: 0,
+            y: 22,
+            size: 30,
+            weight: 700,
+            font: 'body',
+            colour: 'alpha(#000000, 0)',
+            align: 'left',
+            valign: 'middle',
+            plate: { fill: '#ff8800', radius: 0, padding: [0, 0], height: 44 },
+          },
+        ],
+      },
+    ]);
+  };
 
-  for (const density of [1, 1.5, 2]) {
-    for (const x of [100, 100.37, 100.5, 100.81, 101.25]) {
-      it(`at x ${x}, ${density} pixel(s) to a pixel of the pack`, async () => {
-        const crop = { x: 60, y: 270, width: 240, height: 60 };
-        const pictures = await harness.page.evaluate((shot) => window.__shapeEdges!.draw(shot), {
-          manifest: plate(x),
-          density,
-          crop,
-        });
-        const pixels = decode(pictures.smooth);
-        const at = (px: number, py: number): number =>
-          (Math.round(py * density) * pixels.width + Math.round(px * density)) * 4;
-        const colour = (px: number, py: number): number[] => [
-          ...pixels.rgba.subarray(at(px, py), at(px, py) + 4),
-        ];
-        // The plate's rows: those of the column well inside it, which are solid.
-        const inside = x - crop.x + 8;
-        const solid = [...Array(crop.height).keys()].filter(
-          (row) => colour(inside, row + 0.5)[3] === 255,
-        );
-        expect(solid.length, 'the plate is drawn').toBeGreaterThan(30);
-        const [top, bottom] = [solid[0]!, solid[solid.length - 1]! + 1];
-        expect(bottom - top).toBeCloseTo(44, 0);
-        const middle = (top + bottom) / 2;
-        const interior = colour(inside, middle);
-        expect(interior.slice(0, 3)).toEqual(FILL);
-        // Where the two ends met the middle: the left one at the text's left edge, the right one
-        // 28 px (two slants) in from the plate's far end. Rows from a quarter to three quarters down
-        // are inside the parallelogram a pixel either side of that column.
-        let right = crop.width - 1;
-        while (right > 0 && colour(right, middle)[3] === 0) right--;
-        const columns = [x - crop.x, right + 1 - SLANT / 2];
-        for (const column of columns) {
-          for (
-            let row = top + 0.25 * (bottom - top);
-            row <= top + 0.75 * (bottom - top);
-            row += 1 / density
-          ) {
-            for (let across = -1; across <= 1; across += 1 / density) {
-              expect(
-                colour(column + across, row),
-                `at column ${column} + ${across}, row ${row}`,
-              ).toEqual(interior);
-            }
+  /**
+   * The pixels in the two columns (a pixel either side) where a label's ends meet its middle, in
+   * the rows well inside the parallelogram, that are not the plate's colour; with where they are.
+   */
+  async function seam(manifest: StylePackManifest, x: number, density: number): Promise<string[]> {
+    const crop = { x: 60, y: 270, width: 240, height: 60 };
+    const pictures = await harness.page.evaluate((shot) => window.__shapeEdges!.draw(shot), {
+      manifest,
+      density,
+      crop,
+    });
+    const pixels = decode(pictures.smooth);
+    const at = (px: number, py: number): number =>
+      (Math.round(py * density) * pixels.width + Math.round(px * density)) * 4;
+    const colour = (px: number, py: number): number[] => [
+      ...pixels.rgba.subarray(at(px, py), at(px, py) + 4),
+    ];
+    // The plate's rows: those of the column well inside it, which are solid.
+    const inside = x - crop.x + 8;
+    const solid = [...Array(crop.height).keys()].filter(
+      (row) => colour(inside, row + 0.5)[3] === 255,
+    );
+    expect(solid.length, 'the plate is drawn').toBeGreaterThan(30);
+    const [top, bottom] = [solid[0]!, solid[solid.length - 1]! + 1];
+    expect(bottom - top).toBeCloseTo(44, 0);
+    const middle = (top + bottom) / 2;
+    const interior = colour(inside, middle);
+    expect(interior.slice(0, 3)).toEqual(FILL);
+    // Where the two ends met the middle: the left one at the text's left edge, the right one
+    // 28 px (two slants) in from the plate's far end. Rows from a quarter to three quarters down
+    // are inside the parallelogram a pixel either side of that column.
+    let right = crop.width - 1;
+    while (right > 0 && colour(right, middle)[3] === 0) right--;
+    const found: string[] = [];
+    for (const column of [x - crop.x, right + 1 - SLANT / 2]) {
+      for (
+        let row = top + 0.25 * (bottom - top);
+        row <= top + 0.75 * (bottom - top);
+        row += 1 / density
+      ) {
+        for (let across = -1; across <= 1; across += 1 / density) {
+          if (colour(column + across, row).join() !== interior.join()) {
+            found.push(`column ${column} + ${across}, row ${row}: ${colour(column + across, row)}`);
           }
         }
+      }
+    }
+    return found;
+  }
+
+  for (const density of [1, 1.5, 2]) {
+    for (const x of XS) {
+      it(`at x ${x}, ${density} pixel(s) to a pixel of the pack`, async () => {
+        expect(await seam(plate(x), x, density)).toEqual([]);
       });
     }
+
+    // The check finds what it is for: the old shape has the seam at some of the same places.
+    it(`finds the seam of the rectangle and two triangles at ${density} pixel(s) to a pixel`, async () => {
+      const found: string[] = [];
+      for (const x of XS) found.push(...(await seam(triangles(x), x, density)));
+      expect(found.length).toBeGreaterThan(0);
+    });
   }
 });
