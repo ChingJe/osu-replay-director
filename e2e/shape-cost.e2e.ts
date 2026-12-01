@@ -1,8 +1,9 @@
 // What drawing the smooth shapes of a style pack costs per frame, on a real renderer (the page of
 // `packages/web/test/shape-edges-harness/`), at 1080p and 4K: a plain rounded bar whose width
-// changes every frame, the same with a gradient fill, a polygon whose points change every frame
-// and an ellipse whose width changes. The checks that do not depend on timing are the counts: the bar is
-// one picture however its width changes (a nine-slice) and the others are drawn anew each frame.
+// changes every frame, the same with a gradient fill, a polygon whose points change every frame,
+// an ellipse whose width changes, and a large rounded panel whose gradient turns. The checks that
+// do not depend on timing are the counts: the bar is one picture however its width changes (a
+// nine-slice) and the others are drawn anew each frame.
 // The milliseconds of every frame are written to test-results/e2e/shape-cost.json (and to
 // ORD_LOOK_SHOTS_DIR) for a look at the 95th percentile.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -57,6 +58,7 @@ describe('the cost of the smooth shapes of a style pack', () => {
       results[name] = {
         bar: summary(cost.bar),
         gradient: summary(cost.gradient),
+        panel: summary(cost.panel),
         polygon: summary(cost.polygon),
         ellipse: summary(cost.ellipse),
         kept: { bytes: cost.bytes },
@@ -66,6 +68,8 @@ describe('the cost of the smooth shapes of a style pack', () => {
       expect(cost.bar.canvases).toBeLessThanOrEqual(2);
       // The others are a new picture each frame (the ellipse's width repeats every 50 frames).
       expect(cost.gradient.canvases).toBeGreaterThan(RUNS * 0.9);
+      // A large panel whose gradient turns is a new, large picture each frame.
+      expect(cost.panel.canvases).toBe(RUNS);
       expect(cost.polygon.canvases).toBe(RUNS);
       expect(cost.ellipse.canvases).toBeGreaterThanOrEqual(50);
       // Nothing is held after the shapes are gone but the pictures, within the share of the memory.

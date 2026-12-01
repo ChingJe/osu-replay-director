@@ -11,7 +11,10 @@
 // - draw the same pixels when the frame is drawn twice, after a frame that moved and resized the
 //   shapes with every picture of a shape let go of (what a seek leaves), and through `StillPack`.
 //
-// This runs at 1 and 2 pixels to the pack's pixel (1080p and 4K). Pictures of the old and the new
+// This runs at 1 and 2 pixels to the pack's pixel (1080p and 4K), and the shapes at a fractional
+// place, a group scaled up, a translucent fill and a polygon with a gradient also at 1.5 and 2.5.
+// A slanted plate (a label) is read back along the column where its two ends met, which had a
+// seam when it was a rectangle and two triangles. Pictures of the old and the new
 // edges, each enlarged, are kept in test-results/e2e/shape-edges (and in ORD_LOOK_SHOTS_DIR).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -61,6 +64,17 @@ function thumbnail(root: Json[]): StylePackManifest {
   return json as unknown as StylePackManifest;
 }
 
+/** A pack of the application's own (it may use `plate.slant`, which is not public yet). */
+function builtinThumbnail(root: Json[]): StylePackManifest {
+  const json = {
+    ...JSON.parse(JSON.stringify(thumbnail(root))),
+    id: `builtin:thumbnail.edges-${made++}`,
+  };
+  const checked = validateStylePack(JSON.parse(JSON.stringify(json)), [], { allowBuiltin: true });
+  if (!checked.ok) throw new Error(checked.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
+  return json as unknown as StylePackManifest;
+}
+
 interface Pixels {
   readonly width: number;
   readonly height: number;
@@ -90,14 +104,27 @@ interface Case {
    * corners of the pixels one in a row, a straight edge on the pixel grid only at its corners.
    */
   readonly partly: number;
+  /** The densities to draw at (1 and 2 when left out). */
+  readonly densities?: readonly number[];
+  /** The most the shape covers of a pixel (a translucent fill covers its opacity); 1 when left out. */
+  readonly opacity?: number;
+  /** How far a colour may differ from what Pixi's own drawing gives, 0–255 a channel; 0 when left out. */
+  readonly tolerance?: number;
+  /** For a gradient fill: how far a colour inside may differ from Pixi's own gradient, a channel. */
+  readonly gradient?: number;
 }
 
-const CROP = (x: number, y: number, width: number, height: number) => ({
-  x: x - 10,
-  y: y - 10,
-  width: width + 20,
-  height: height + 20,
-});
+/** The box round a shape, on whole pixels of the pack (the shape may lie between them). */
+const CROP = (x: number, y: number, width: number, height: number) => {
+  const left = Math.floor(x - 10);
+  const top = Math.floor(y - 10);
+  return {
+    x: left,
+    y: top,
+    width: Math.ceil(x + width + 10) - left,
+    height: Math.ceil(y + height + 10) - top,
+  };
+};
 
 /** The distance from (`px`, `py`) to the segment from (`ax`, `ay`) to (`bx`, `by`). */
 function segmentDistance(
@@ -212,6 +239,108 @@ const CASES: Case[] = [
     crop: { x: 270, y: 330, width: 300, height: 140 },
     partly: 0.3,
   },
+  {
+    // Between the pixels of the output, in both directions.
+    name: 'rounded-rect-between-pixels',
+    root: [
+      {
+        type: 'rect',
+        x: 560.37,
+        y: 240.63,
+        width: 200.4,
+        height: 160.3,
+        radius: 40,
+        fill: '#33cc66',
+      },
+    ],
+    crop: CROP(560.37, 240.63, 200.4, 160.3),
+    distance: (x, y) => roundedRectDistance(x, y, 560.37, 240.63, 200.4, 160.3, 40),
+    area: 200.4 * 160.3 - (4 - Math.PI) * 40 * 40,
+    partly: 0.1,
+  },
+  {
+    // A circle at a place and a size that fall between the pixels, at fractional densities.
+    name: 'circle-fractional-density',
+    root: [{ type: 'ellipse', x: 300.3, y: 240.7, width: 150.5, height: 150.5, fill: '#3388ff' }],
+    crop: CROP(300.3, 240.7, 150.5, 150.5),
+    distance: (x, y) => Math.abs(Math.hypot(x - 375.55, y - 315.95) - 75.25),
+    area: Math.PI * 75.25 * 75.25,
+    partly: 0.4,
+    densities: [1.5, 2.5],
+  },
+  {
+    // A fill that lets the background through.
+    name: 'rounded-rect-translucent',
+    root: [
+      {
+        type: 'rect',
+        x: 800,
+        y: 240,
+        width: 200,
+        height: 120,
+        radius: 36,
+        fill: 'alpha(#3388ff, 0.5)',
+      },
+    ],
+    crop: CROP(800, 240, 200, 120),
+    distance: (x, y) => roundedRectDistance(x, y, 800, 240, 200, 120, 36),
+    area: 200 * 120 - (4 - Math.PI) * 36 * 36,
+    partly: 0.1,
+    opacity: 0.5,
+    // The two draw the colour times its opacity in whole numbers: they may differ by one in a channel.
+    tolerance: 2,
+    densities: [1, 1.5, 2],
+  },
+  {
+    // A group scaled up by 1.5: its shapes are drawn finer, so that they are as sharp as at 1.
+    name: 'scaled-group',
+    root: [
+      {
+        type: 'group',
+        x: 60,
+        y: 480,
+        width: 250,
+        height: 100,
+        scale: 1.5,
+        children: [
+          { type: 'ellipse', x: 0, y: 0, width: 100, height: 100, fill: '#ffaa22' },
+          { type: 'rect', x: 120, y: 10, width: 130, height: 60, radius: 20, fill: '#aa55ff' },
+        ],
+      },
+    ],
+    crop: CROP(60, 480, 375, 150),
+    distance: (x, y) =>
+      Math.min(
+        Math.abs(Math.hypot(x - 135, y - 555) - 75),
+        roundedRectDistance(x, y, 240, 495, 195, 90, 30),
+      ),
+    area: Math.PI * 75 * 75 + 195 * 90 - (4 - Math.PI) * 30 * 30,
+    partly: 0.1,
+    densities: [1, 1.5, 2],
+  },
+  {
+    // The points do not fill the box of the node: the gradient lies over the points.
+    name: 'polygon-gradient-in-a-box',
+    root: [
+      {
+        type: 'polygon',
+        x: 1060,
+        y: 40,
+        width: 160,
+        height: 160,
+        points: [
+          [20, 20],
+          [140, 60],
+          [20, 100],
+        ],
+        fill: 'linear-gradient(90deg, #ff0000, #0000ff)',
+      },
+    ],
+    crop: CROP(1060, 40, 160, 160),
+    partly: 0.1,
+    densities: [1, 1.5, 2],
+    gradient: 8,
+  },
 ];
 
 async function draw(found: Case, density: number): Promise<EdgePictures> {
@@ -267,15 +396,14 @@ function edgePixels(pixels: Pixels): [number, number][] {
   return found;
 }
 
-/** The pixels where `a` and `b` differ at all, as [x, y]. */
-function differing(a: Pixels, b: Pixels): [number, number][] {
+/** The pixels where `a` and `b` differ by more than `tolerance` in a channel, as [x, y]. */
+function differing(a: Pixels, b: Pixels, tolerance = 0): [number, number][] {
   const found: [number, number][] = [];
   for (let at = 0; at < a.rgba.length; at += 4) {
     if (
-      a.rgba[at] !== b.rgba[at] ||
-      a.rgba[at + 1] !== b.rgba[at + 1] ||
-      a.rgba[at + 2] !== b.rgba[at + 2] ||
-      a.rgba[at + 3] !== b.rgba[at + 3]
+      [0, 1, 2, 3].some(
+        (channel) => Math.abs(a.rgba[at + channel]! - b.rgba[at + channel]!) > tolerance,
+      )
     ) {
       const index = at / 4;
       found.push([index % a.width, Math.floor(index / a.width)]);
@@ -284,9 +412,12 @@ function differing(a: Pixels, b: Pixels): [number, number][] {
   return found;
 }
 
-for (const density of [1, 2]) {
+const DENSITIES = [1, 2];
+const densitiesOf = (found: Case): readonly number[] => found.densities ?? DENSITIES;
+
+for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])].sort()) {
   describe(`the edges of the shapes of a style pack, ${density} pixel(s) to a pixel of the pack`, () => {
-    for (const found of CASES) {
+    for (const found of CASES.filter((entry) => densitiesOf(entry).includes(density))) {
       describe(found.name, () => {
         let pictures: EdgePictures;
         let smooth: Pixels;
@@ -307,7 +438,7 @@ for (const density of [1, 2]) {
 
         it('leaves every pixel more than 1.5 px from the edge as it was', () => {
           const edge = edgePixels(old);
-          const apart = differing(smooth, old).filter(([x, y]) => {
+          const apart = differing(smooth, old, found.tolerance).filter(([x, y]) => {
             if (found.distance !== undefined) {
               const px = found.crop.x + (x + 0.5) / density;
               const py = found.crop.y + (y + 0.5) / density;
@@ -328,7 +459,31 @@ for (const density of [1, 2]) {
           if (found.area === undefined) return;
           let covered = 0;
           for (let at = 3; at < smooth.rgba.length; at += 4) covered += smooth.rgba[at]! / 255;
-          expect(Math.abs(covered / (density * density) / found.area - 1)).toBeLessThan(0.01);
+          const wanted = found.area * (found.opacity ?? 1);
+          expect(Math.abs(covered / (density * density) / wanted - 1)).toBeLessThan(0.01);
+        });
+
+        it('has the colours of Pixi’s own gradient inside, over the box of its points', () => {
+          if (found.gradient === undefined) return;
+          const apart = differing(smooth, old, found.gradient).filter(
+            ([x, y]) => alphaAt(smooth, x, y) === 255 && alphaAt(old, x, y) === 255,
+          );
+          expect(apart).toEqual([]);
+          // And it runs from one end of the points to the other, not of the node's box (the
+          // triangle's points are at 1080–1200, in a box at 1060–1220): red at its left edge,
+          // blue at its tip, across the row of the tip (100).
+          const colourAt = (x: number, y: number): number[] => {
+            const at =
+              (Math.round((y - found.crop.y) * density) * smooth.width +
+                Math.round((x - found.crop.x) * density)) *
+              4;
+            return [...smooth.rgba.subarray(at, at + 4)];
+          };
+          const [nearLeft, nearTip] = [colourAt(1084, 100), colourAt(1196, 100)];
+          expect(nearLeft[0]).toBeGreaterThan(235);
+          expect(nearLeft[2]).toBeLessThan(20);
+          expect(nearTip[2]).toBeGreaterThan(220);
+          expect(nearTip[0]).toBeLessThan(35);
         });
 
         it('draws the same pixels again, after a seek and through StillPack', () => {
@@ -340,3 +495,77 @@ for (const density of [1, 2]) {
     }
   });
 }
+
+// A label of the Arcade look is a parallelogram: one plate with a slant. Drawn as a rectangle
+// between two triangles, the antialiased edges of the three met at the column where the
+// triangles ended and left a light or dark line there when that column was not on a pixel's edge.
+describe('the slanted plate of a label has no seam where its ends were', () => {
+  const SLANT = 14;
+  const FILL = [255, 136, 0];
+  const plate = (x: number): StylePackManifest =>
+    builtinThumbnail([
+      {
+        type: 'text',
+        text: 'Score',
+        x,
+        y: 300,
+        size: 30,
+        weight: 700,
+        font: 'body',
+        colour: 'alpha(#000000, 0)',
+        align: 'left',
+        valign: 'middle',
+        plate: { fill: '#ff8800', radius: 0, padding: [SLANT, 0], height: 44, slant: SLANT },
+      },
+    ]);
+
+  for (const density of [1, 1.5, 2]) {
+    for (const x of [100, 100.37, 100.5, 100.81, 101.25]) {
+      it(`at x ${x}, ${density} pixel(s) to a pixel of the pack`, async () => {
+        const crop = { x: 60, y: 270, width: 240, height: 60 };
+        const pictures = await harness.page.evaluate((shot) => window.__shapeEdges!.draw(shot), {
+          manifest: plate(x),
+          density,
+          crop,
+        });
+        const pixels = decode(pictures.smooth);
+        const at = (px: number, py: number): number =>
+          (Math.round(py * density) * pixels.width + Math.round(px * density)) * 4;
+        const colour = (px: number, py: number): number[] => [
+          ...pixels.rgba.subarray(at(px, py), at(px, py) + 4),
+        ];
+        // The plate's rows: those of the column well inside it, which are solid.
+        const inside = x - crop.x + 8;
+        const solid = [...Array(crop.height).keys()].filter(
+          (row) => colour(inside, row + 0.5)[3] === 255,
+        );
+        expect(solid.length, 'the plate is drawn').toBeGreaterThan(30);
+        const [top, bottom] = [solid[0]!, solid[solid.length - 1]! + 1];
+        expect(bottom - top).toBeCloseTo(44, 0);
+        const middle = (top + bottom) / 2;
+        const interior = colour(inside, middle);
+        expect(interior.slice(0, 3)).toEqual(FILL);
+        // Where the two ends met the middle: the left one at the text's left edge, the right one
+        // 28 px (two slants) in from the plate's far end. Rows from a quarter to three quarters down
+        // are inside the parallelogram a pixel either side of that column.
+        let right = crop.width - 1;
+        while (right > 0 && colour(right, middle)[3] === 0) right--;
+        const columns = [x - crop.x, right + 1 - SLANT / 2];
+        for (const column of columns) {
+          for (
+            let row = top + 0.25 * (bottom - top);
+            row <= top + 0.75 * (bottom - top);
+            row += 1 / density
+          ) {
+            for (let across = -1; across <= 1; across += 1 / density) {
+              expect(
+                colour(column + across, row),
+                `at column ${column} + ${across}, row ${row}`,
+              ).toEqual(interior);
+            }
+          }
+        }
+      });
+    }
+  }
+});

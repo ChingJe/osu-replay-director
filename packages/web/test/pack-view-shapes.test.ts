@@ -311,7 +311,7 @@ describe('the gradient of a polygon', () => {
       CONTEXT,
     );
     const painted = canvasOf(parts(view_).shape).painted[0]!;
-    return (painted.style as { args: [number, number, number, number] }).args;
+    return (painted.style as unknown as { args: [number, number, number, number] }).args;
   };
 
   it('is laid over the box of the points, with the line of the node’s own box (as Pixi’s local fill did)', () => {

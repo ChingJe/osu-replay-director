@@ -64,12 +64,20 @@ declare global {
       /**
        * The ms one update of a plain rounded bar takes while its width changes every frame
        * (`widths` runs), of a gradient-filled one (drawn again each frame), and of a polygon whose
-       * points change each frame, at `density`; and the bytes the pictures take after.
+       * points change each frame, of a large rounded panel whose gradient turns every frame, at
+       * `density`; and the bytes the pictures take after.
        */
       cost(
         density: number,
         runs: number,
-      ): Promise<{ bar: Cost; gradient: Cost; polygon: Cost; ellipse: Cost; bytes: number }>;
+      ): Promise<{
+        bar: Cost;
+        gradient: Cost;
+        panel: Cost;
+        polygon: Cost;
+        ellipse: Cost;
+        bytes: number;
+      }>;
     };
   }
 }
@@ -170,17 +178,33 @@ async function packOf(manifest: StylePackManifest, density: number): Promise<Pac
   return pack;
 }
 
-/** The nodes of a frame as Pixi's `Graphics` draw them (every node a top-level shape). */
+/**
+ * The nodes of a frame as Pixi's `Graphics` draw them: every shape a hard-edged Graphics, in the
+ * groups (their place, turn and scale) the frame has them in.
+ */
 function hardEdged(nodes: readonly FrameNode[]): Container {
   const holder = new Container();
   for (const node of nodes) {
-    if (node.type !== 'rect' && node.type !== 'ellipse' && node.type !== 'polygon') continue;
-    const graphics = new Graphics();
-    if (node.type === 'rect') drawRect(graphics, node);
-    else if (node.type === 'ellipse') drawEllipse(graphics, node);
-    else drawPolygon(graphics, node);
-    graphics.position.set(node.x, node.y);
-    holder.addChild(graphics);
+    let shown: Container;
+    if (node.type === 'group') {
+      shown = hardEdged(node.children);
+    } else if (node.type === 'rect' || node.type === 'ellipse' || node.type === 'polygon') {
+      const graphics = new Graphics();
+      if (node.type === 'rect') drawRect(graphics, node);
+      else if (node.type === 'ellipse') drawEllipse(graphics, node);
+      else drawPolygon(graphics, node);
+      shown = graphics;
+    } else {
+      continue;
+    }
+    // The place of a node, as the views put it.
+    const [moveX, moveY] = node.translate ?? [0, 0];
+    shown.position.set(node.x + node.originX + moveX, node.y + node.originY + moveY);
+    shown.pivot.set(node.originX, node.originY);
+    shown.rotation = (node.rotation * Math.PI) / 180;
+    shown.scale.set(node.scaleX, node.scaleY);
+    shown.alpha = node.opacity;
+    holder.addChild(shown);
   }
   return holder;
 }
@@ -354,6 +378,18 @@ window.__shapeEdges = {
     shapeTextures.clear();
     const grad = measure((run) => ({ ...bar(run), fill: gradient }) as FrameNode);
     shapeTextures.clear();
+    // A large panel (not a bar, and not cut into nine as a plain fill is) whose gradient turns.
+    const panel = measure((run) => ({
+      ...base,
+      type: 'rect',
+      width: 1200,
+      height: 340,
+      radius: [28, 28, 28, 28],
+      fill: { ...gradient, angle: run * 1.7 },
+      stroke: null,
+      shadow: null,
+    }));
+    shapeTextures.clear();
     const polygon = measure((run) => {
       const points: number[] = [];
       for (let at = 0; at <= 120; at++) points.push(at * 10, 100 + 60 * Math.sin((at + run) / 7));
@@ -381,6 +417,6 @@ window.__shapeEdges = {
     const bytes = shapeTextures.bytes;
     shapeTextures.clear();
     target.destroy(true);
-    return { bar: sizes, gradient: grad, polygon, ellipse, bytes };
+    return { bar: sizes, gradient: grad, panel, polygon, ellipse, bytes };
   },
 };
