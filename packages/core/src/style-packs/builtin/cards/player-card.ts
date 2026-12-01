@@ -505,7 +505,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                       size: 32,
                       weight: 700,
                       colour: 'theme.text',
-                      fit: 540,
+                      fit: 560,
                     }),
                     cardText(context, {
                       id: 'np-version',
@@ -523,7 +523,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                       size: 32,
                       weight: 700,
                       colour: 'theme.muted',
-                      fit: 260,
+                      fit: 240,
                     }),
                   ],
                 },
