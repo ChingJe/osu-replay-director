@@ -241,14 +241,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'outside-pack',
-    a: 'diff-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'A difficulty name of eighty wide letters is not shortened and is far wider than the picture.',
-  }),
   ...allow('builtin:thumbnail', ['arcade'], {
     rule: 'outside-pack',
     a: 'result-text',
@@ -266,33 +258,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       "Checker limit: the box of the big grade letter (the font's ascent and descent at a very large size) reaches up past the rule that carries the combo; the drawn letter does not touch it.",
   }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'same-row',
-    a: 'combo-text',
-    b: 'diff-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'The difficulty name of eighty wide letters, not shortened, runs across the rule over the combo.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'same-row',
-    a: 'diff-text',
-    b: 'bpm-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'The difficulty name of eighty wide letters, not shortened, runs across the rule over the bpm.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'diff-text',
-    b: 'grade',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'The difficulty name of eighty wide letters, not shortened, runs across the rule and the big grade letter.',
-  }),
   ...allow('builtin:thumbnail', ['arc', 'arcade', 'hairline'], {
     rule: 'same-row',
     a: 'grade',
@@ -301,6 +266,13 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason:
       'The caption with the list of every mod is wider than the room beside the big grade letter, whose box it shares a row with.',
+  }),
+  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
+    rule: 'squashed',
+    a: 'diff-text',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',

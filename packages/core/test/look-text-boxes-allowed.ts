@@ -168,44 +168,12 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['block'], {
-    rule: 'outside-backing',
-    a: 'diff-text',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A difficulty name of 80 wide letters is wider than the band it is set on.',
-  }),
-  ...allow('builtin:thumbnail', ['arcade', 'block', 'hairline'], {
-    rule: 'outside-pack',
-    a: 'diff-text',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A difficulty name of 80 wide letters is not cut or shrunk and leaves the thumbnail on both sides.',
-  }),
-  ...allow('builtin:thumbnail', ['arc'], {
-    rule: 'outside-pack',
-    a: 'diff-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A difficulty name of 80 wide letters is not cut or shrunk and leaves the thumbnail on both sides.',
-  }),
   ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'same-row',
-    a: 'combo-text',
-    b: 'diff-text',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A difficulty name of 80 wide letters runs into the combo and the BPM beside it.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'same-row',
+    rule: 'squashed',
     a: 'diff-text',
-    b: 'bpm-text',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
-    reason: 'A difficulty name of 80 wide letters runs into the combo and the BPM beside it.',
+    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['hairline'], {
     rule: 'same-row',
@@ -214,14 +182,6 @@ export const ALLOWED: readonly Allowed[] = [
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: 'The grade runs into the caption beside it when the caption is a long mod list.',
-  }),
-  ...allow('builtin:thumbnail', ['arcade', 'block'], {
-    rule: 'same-row',
-    a: 'stars-value',
-    b: 'pp-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A two-digit star rating runs into the pp beside it when the pp has five digits.',
   }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
