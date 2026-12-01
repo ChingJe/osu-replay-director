@@ -13,6 +13,7 @@ export const PARAMETRIC_KEYWORDS: readonly string[] = [
   'cap',
   'join',
   'shrink',
+  'overflow',
   'strokeAlign',
   'anchor',
 ];

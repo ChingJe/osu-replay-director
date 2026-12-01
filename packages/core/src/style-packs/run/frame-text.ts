@@ -28,11 +28,13 @@ import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
 import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
 import { lineBlock, lineUnion, wrappedLines } from './text-lines.ts';
+import { endWithEllipsis, graphemes, largestFit } from './text-cut.ts';
 import type { Colour, Gradient } from './values.ts';
 
 const ALIGNS: readonly string[] = ['left', 'center', 'right'];
 const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
 const SHRINKS: readonly string[] = ['x', 'both'];
+const OVERFLOWS: readonly string[] = ['clip', 'ellipsis'];
 
 /** The least a text shrinks to for its `maxHeight` when `minShrink` is lower: below it a text is unreadable. */
 const MIN_HEIGHT_SHRINK = 0.05;
@@ -55,6 +57,25 @@ function shrunk(metrics: TextMetrics, shrink: number): TextMetrics {
         lines: metrics.lines.map((width) => width * shrink),
         lineHeight: metrics.lineHeight * shrink,
       };
+}
+
+/**
+ * `text` cut to the longest start of it that, with an ellipsis, is no wider than `limit` once
+ * shrunk to `minShrink`. When not even one character and the ellipsis fit, nothing is left: a
+ * lone ellipsis would say less than an empty box.
+ */
+function endingAtFloor(
+  text: string,
+  widthOf: (text: string) => number,
+  floor: { readonly limit: number; readonly minShrink: number },
+): string {
+  const letters = graphemes(text);
+  const kept = largestFit(
+    letters.length,
+    (count) =>
+      count === 0 || widthOf(endWithEllipsis(letters, count)) * floor.minShrink <= floor.limit,
+  );
+  return letters.slice(0, kept).join('').trimEnd() === '' ? '' : endWithEllipsis(letters, kept);
 }
 
 /** The text properties a node passes to the nodes under it. */
@@ -146,25 +167,31 @@ export function textNode(
         // Not even the least shrink makes it fit: the text ends with an ellipsis where it does.
         shrink = Math.min(shrink, floor);
         const letters = [...text];
-        const cut = (count: number): string => `${letters.slice(0, count).join('').trimEnd()}…`;
-        const fitsCut = (count: number): boolean => {
-          line.text = cut(count);
+        const kept = largestFit(letters.length, (count) => {
+          line.text = endWithEllipsis(letters, count);
           return fits(shrink);
-        };
-        let low = 0;
-        let high = letters.length;
-        while (low < high) {
-          const middle = Math.ceil((low + high) / 2);
-          if (fitsCut(middle)) low = middle;
-          else high = middle - 1;
-        }
-        text = cut(low);
+        });
+        text = endWithEllipsis(letters, kept);
         line.text = text;
       }
       metrics = broken(shrink);
     }
   } else {
     metrics = measurer.measure(wrap ? { ...line, wrapWidth: Math.max(1, base.width) } : line);
+    if (
+      !wrap &&
+      limit !== null &&
+      metrics.width * minShrink > limit &&
+      keyword<string>(values.get('overflow'), OVERFLOWS, 'clip') === 'ellipsis'
+    ) {
+      // Still too wide at its floor: the text is cut to the start of it that fits there.
+      text = endingAtFloor(text, (cut) => measurer.measure({ ...line, text: cut }).width, {
+        limit,
+        minShrink,
+      });
+      line.text = text;
+      metrics = measurer.measure(line);
+    }
     shrink = shrinkFor(metrics.width, limit, minShrink);
   }
   // Shrunk in both directions, the text is that much lower and its lines closer too.

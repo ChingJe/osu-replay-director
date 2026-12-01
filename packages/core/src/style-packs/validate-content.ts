@@ -99,6 +99,7 @@ export function checkText(
       context.report(`${path}.minShrink`, `${least} is outside 0–1`);
     }
   }
+  if (Object.hasOwn(node, 'overflow')) checkOverflow(context, node, path, wraps);
   if (Object.hasOwn(node, 'bleed')) {
     checkValue(context, `${path}.bleed`, node.bleed, 'number', scope);
     const room = node.bleed;
@@ -137,6 +138,37 @@ function checkWrapBox(context: PackContext, node: Record<string, unknown>, path:
     context.report(
       `${path}.maxWidth`,
       'cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
+    );
+  }
+}
+
+/**
+ * `overflow: "ellipsis"`: a one-line text that is still too wide at its `minShrink` ends with an
+ * ellipsis. The application's own packs use it; it becomes a property of the public format (and
+ * of its schema and documentation) with the next format version, so a pack of anyone else is
+ * refused it for now.
+ */
+function checkOverflow(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  wraps: boolean,
+): void {
+  if (!context.builtin) {
+    context.report(`${path}.overflow`, 'is not available to style packs yet');
+    return;
+  }
+  checkKeyword(context, `${path}.overflow`, 'overflow', node.overflow);
+  if (node.overflow !== 'ellipsis') return;
+  if (wraps) {
+    context.report(
+      `${path}.overflow`,
+      'cannot be used when the text wraps: a wrapped text already ends with an ellipsis where its maxHeight cuts it',
+    );
+  } else if (!Object.hasOwn(node, 'maxWidth') || !Object.hasOwn(node, 'minShrink')) {
+    context.report(
+      `${path}.overflow`,
+      'needs maxWidth and minShrink: the ellipsis ends a text that is too wide at its least shrink',
     );
   }
 }
