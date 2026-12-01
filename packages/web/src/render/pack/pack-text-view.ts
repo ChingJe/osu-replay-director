@@ -174,14 +174,16 @@ function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: numbe
   const line = node.lineHeight === undefined ? font : node.lineHeight * node.size;
   const taller = Math.max(line, font + strokeWidth) - Math.max(line, font);
   const half = strokeWidth / 2;
+  // A cap edge moves the glyphs from where the font's box holds them; core works out how far.
+  const edge = node.capEdge ?? { shiftX: 0, shiftY: 0 };
   text.position.set(
-    node.width * ax + grow * ax + (strokeWidth * ax - half) * node.shrink,
-    node.valign === 'baseline'
+    node.width * ax + grow * ax + (strokeWidth * ax - half) * node.shrink + edge.shiftX,
+    (node.valign === 'baseline'
       ? node.height -
-          node.ascent -
-          lineShift(lineHeight, node.ascent, node.descent) -
-          half * shrinkY
-      : node.height * ay + grow * ay + (taller * ay - half) * shrinkY,
+        node.ascent -
+        lineShift(lineHeight, node.ascent, node.descent) -
+        half * shrinkY
+      : node.height * ay + grow * ay + (taller * ay - half) * shrinkY) + edge.shiftY,
   );
 }
 

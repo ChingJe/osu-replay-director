@@ -15,7 +15,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -255,7 +255,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -495,7 +495,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -735,7 +735,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -975,7 +975,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -1216,7 +1216,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -1465,7 +1465,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -1960,7 +1960,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -2008,7 +2008,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -2062,7 +2062,7 @@ group#card 0,0 1920x1080
         group#country 524.48,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -2302,7 +2302,7 @@ group#card 0,0 1920x1080
         group#country 228.8,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f2efe8
         text#country-name 140,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -2583,7 +2583,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
@@ -2608,7 +2608,7 @@ group#card 0,0 1920x1080
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
-          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8
+          text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f

@@ -14,6 +14,7 @@ export const PARAMETRIC_KEYWORDS: readonly string[] = [
   'join',
   'shrink',
   'overflow',
+  'textEdge',
   'strokeAlign',
   'anchor',
 ];

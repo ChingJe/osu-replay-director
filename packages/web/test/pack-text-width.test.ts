@@ -16,6 +16,9 @@ import type { PackResources } from '../src/render/pack/pack-resources.ts';
 
 const adapter = DOMAdapter.get();
 
+/** The `font` and the text of every call of the stand-in's `measureText`, to see what is asked. */
+const MEASURED: { font: string; text: string }[] = [];
+
 /** A context that measures a text as 0.4 to 0.7 of its font size per character, by the family. */
 function standInContext() {
   const context: Record<string, unknown> = {
@@ -25,12 +28,17 @@ function standInContext() {
     fillStyle: '',
     measureText(text: string) {
       const font = String(context.font);
+      MEASURED.push({ font, text });
       const size = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 10);
       const family = [...font].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4;
       const width = [...text].length * size * (0.4 + family * 0.1);
       return {
         width,
-        actualBoundingBoxAscent: size * 0.8,
+        // A capital is 0.7 of the size, the tall glyphs the measurer's own string has 0.8; the
+        // ink starts 0.05 of the size in from the origin and ends 0.1 of it short of the advance.
+        actualBoundingBoxAscent: text === 'H' ? size * 0.7 : size * 0.8,
+        actualBoundingBoxLeft: -size * 0.05,
+        actualBoundingBoxRight: width - size * 0.1,
         actualBoundingBoxDescent: size * 0.2,
         fontBoundingBoxAscent: size * 0.8,
         fontBoundingBoxDescent: size * 0.2,
@@ -274,5 +282,56 @@ describe('the width the measurer gives a pack text', () => {
     const shadowed = measurer.measure({ ...base, tabular: false, shadowDistance: 2 });
     expect(shadowed.width - plain.width).toBeCloseTo(2, 9);
     expect(shadowed.ascent).toBe(plain.ascent);
+  });
+
+  it('finds the height of a capital and the room the ink leaves at either end of the text', () => {
+    const base = { font: 'body', size: 20, weight: 400, letterSpacing: 0, tabular: false };
+    const measured = measurer.measure({ ...base, text: 'Score', shadowDistance: 0 });
+    // A capital (the stand-in's `H`) is 0.7 of the size, not the 0.8 the ascent is.
+    expect(measured.capHeight).toBeCloseTo(14, 9);
+    expect(measured.ascent).toBeCloseTo(16, 9);
+    expect(measured.leftBearing).toBeCloseTo(1, 9);
+    expect(measured.rightBearing).toBeCloseTo(2, 9);
+    // Text that breaks into lines is set by the font's box: no bearings.
+    const wrapped = measurer.measure({
+      ...base,
+      text: 'Score board',
+      shadowDistance: 0,
+      wrapWidth: 60,
+    });
+    expect(wrapped).toMatchObject({ leftBearing: 0, rightBearing: 0 });
+    expect(wrapped.capHeight).toBeCloseTo(14, 9);
+    expect(measurer.measure({ ...base, text: '', shadowDistance: 0 })).toMatchObject({
+      leftBearing: 0,
+      rightBearing: 0,
+    });
+  });
+
+  it('leaves the spaces at the ends of a text out of the ink, and counts their width', () => {
+    const base = { font: 'body', size: 20, weight: 400, letterSpacing: 0, tabular: false };
+    const measured = (text: string) => measurer.measure({ ...base, text, shadowDistance: 0 });
+    const plain = measured('AB');
+    const space = measured(' ').width;
+    // The stand-in draws every glyph 0.05 of the size in and 0.1 of it short of its advance.
+    expect(measured('  AB').leftBearing).toBeCloseTo(plain.leftBearing + 2 * space, 9);
+    expect(measured('  AB').rightBearing).toBeCloseTo(plain.rightBearing, 9);
+    expect(measured('AB   ').leftBearing).toBeCloseTo(plain.leftBearing, 9);
+    expect(measured('AB   ').rightBearing).toBeCloseTo(plain.rightBearing + 3 * space, 9);
+    expect(measured(' \u00a0A\t').leftBearing).toBeGreaterThan(plain.leftBearing);
+    // Spaces alone have no ink to centre.
+    expect(measured('   ')).toMatchObject({ leftBearing: 0, rightBearing: 0 });
+  });
+
+  it('measures a capital again after the styles it kept started over, not before', () => {
+    const base = { font: 'body', weight: 400, letterSpacing: 0, tabular: false, shadowDistance: 0 };
+    const own = new PackTextMeasurer(CLASSIC_THEME, RESOURCES);
+    MEASURED.length = 0;
+    // Animated sizes make a style (and a font) of each; more than the measurer keeps of them.
+    for (let size = 1; size <= 300; size++) own.measure({ ...base, size, text: 'A' });
+    const first = MEASURED.find((call) => call.text === 'H')!.font;
+    const capitals = () => MEASURED.filter((call) => call.text === 'H' && call.font === first);
+    expect(capitals()).toHaveLength(1);
+    own.measure({ ...base, size: 1, text: 'B' });
+    expect(capitals()).toHaveLength(2);
   });
 });

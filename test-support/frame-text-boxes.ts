@@ -131,11 +131,13 @@ function localBox(node: TextFrame): Edges {
   }
   const across = ALIGN_SHARE[node.align];
   const height = node.ascent + node.descent;
-  const x0 = (node.width - node.textWidth) * across;
+  // A cap edge moves the glyphs from where the font's box holds them.
+  const x0 = (node.width - node.textWidth) * across + (node.capEdge?.shiftX ?? 0);
   const y0 =
-    node.valign === 'baseline'
+    (node.valign === 'baseline'
       ? node.height - node.ascent
-      : node.height * ANCHOR_Y[node.valign] - height * ANCHOR_Y[node.valign];
+      : node.height * ANCHOR_Y[node.valign] - height * ANCHOR_Y[node.valign]) +
+    (node.capEdge?.shiftY ?? 0);
   return { x0, y0, x1: x0 + node.textWidth, y1: y0 + height };
 }
 

@@ -70,6 +70,9 @@ export const PESSIMISTIC_MEASURER: TextMeasurer = {
       width: Math.max(...lines.map(lineWidth)) + run.shadowDistance,
       ascent: run.size * 0.8,
       descent: run.size * 0.2,
+      capHeight: run.size * 0.7,
+      leftBearing: 0,
+      rightBearing: 0,
       lines: lines.map(lineWidth),
       lineHeight: run.size * (run.lineHeight ?? 1),
     };

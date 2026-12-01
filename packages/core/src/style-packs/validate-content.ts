@@ -4,6 +4,7 @@
  */
 
 import type { ExprScope } from './check-scope.ts';
+import { PARAMETER_REFERENCE } from './keyword-parameters.ts';
 import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
 import {
@@ -100,6 +101,7 @@ export function checkText(
     }
   }
   if (Object.hasOwn(node, 'overflow')) checkOverflow(context, node, path, wraps);
+  if (Object.hasOwn(node, 'textEdge')) checkTextEdge(context, node, path, wraps);
   if (Object.hasOwn(node, 'bleed')) {
     checkValue(context, `${path}.bleed`, node.bleed, 'number', scope);
     const room = node.bleed;
@@ -140,6 +142,54 @@ function checkWrapBox(context: PackContext, node: Record<string, unknown>, path:
       'cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
     );
   }
+}
+
+/**
+ * `textEdge: "cap"`: a one-line text is placed by its capital letters (their top to its baseline)
+ * instead of the font's own box, which a capital label on a plate needs to look centred. The
+ * application's own packs use it; it becomes a property of the public format (and of its schema
+ * and its documentation) with the next format version, so a pack of anyone else is refused it for
+ * now.
+ */
+function checkTextEdge(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  wraps: boolean,
+): void {
+  if (!context.builtin) {
+    context.report(`${path}.textEdge`, 'is not available to style packs yet');
+    return;
+  }
+  checkKeyword(context, `${path}.textEdge`, 'textEdge', node.textEdge);
+  const edges = valuesOf(context, node.textEdge, 'font');
+  if (!edges.includes('cap')) return;
+  if (wraps) {
+    context.report(
+      `${path}.textEdge`,
+      "cannot be cap when the text wraps: the lines of a wrapped text are set by the font's own box",
+    );
+  }
+  // The plate is set by the font's own box, and only a middle or a baseline keeps the glyphs and
+  // the plate where a label needs them: at the top or the bottom the glyphs would leave the plate.
+  const aligns = valuesOf(context, node.valign, 'top');
+  if (aligns.some((align) => align !== 'middle' && align !== 'baseline')) {
+    context.report(
+      `${path}.textEdge`,
+      "cannot be cap unless valign is middle or baseline: a plate is set by the font's own box and would leave the glyphs",
+    );
+  }
+}
+
+/**
+ * Every keyword a keyword property can take: its own, the choices of the enum parameter it reads,
+ * or `fallback` when it is left out.
+ */
+function valuesOf(context: PackContext, value: unknown, fallback: string): readonly string[] {
+  if (value === undefined) return [fallback];
+  if (typeof value !== 'string') return [];
+  const reference = PARAMETER_REFERENCE.exec(value);
+  return reference === null ? [value] : (context.enumChoices.get(reference[1]!) ?? []);
 }
 
 /**

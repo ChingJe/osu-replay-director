@@ -179,7 +179,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0 opacity 0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "0" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50 opacity 0
       group#combo-line 0,0 0x0
@@ -189,8 +189,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0 opacity 0
@@ -396,7 +396,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0 opacity 0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "0" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50 opacity 0
       group#combo-line 0,0 0x0
@@ -406,8 +406,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0 opacity 0
@@ -613,7 +613,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0 opacity 1
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "35,692,716" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50 opacity 0.96
       group#combo-line 0,0 0x0
@@ -623,8 +623,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "225pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "225pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0 opacity 0.47
@@ -830,7 +830,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,365,852" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -840,8 +840,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "573pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "573pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -1060,7 +1060,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -1070,8 +1070,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -1290,7 +1290,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -1300,8 +1300,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -1520,7 +1520,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -1530,8 +1530,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -1750,7 +1750,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -1760,8 +1760,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -1981,7 +1981,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -1991,8 +1991,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -2197,7 +2197,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "41,095,924" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50 opacity 1
       group#combo-line 0,0 0x0
@@ -2207,7 +2207,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 144x63
           rect#failed-label-strut 0,0 0x63 fill none
-          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b
+          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b cap 33.6 shift 0,2.4
           rect#failed-label-line 0,63 144x3 fill #ff6b6b
         text#failed-at 166,10 0x0 "at 0:58" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0 opacity 0.81
@@ -2411,7 +2411,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -2421,7 +2421,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 144x63
           rect#failed-label-strut 0,0 0x63 fill none
-          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b
+          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b cap 33.6 shift 0,2.4
           rect#failed-label-line 0,63 144x3 fill #ff6b6b
         text#failed-at 166,10 0x0 "at 0:58" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -2540,7 +2540,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -2550,8 +2550,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-ss 142,10 0x0 "SS pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -2677,7 +2677,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -2687,8 +2687,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -2884,7 +2884,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -3106,7 +3106,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -3116,8 +3116,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -3325,7 +3325,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -3335,8 +3335,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -3544,7 +3544,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -3554,8 +3554,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -3774,7 +3774,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -3784,7 +3784,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 144x63
           rect#failed-label-strut 0,0 0x63 fill none
-          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b
+          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b cap 33.6 shift 0,2.4
           rect#failed-label-line 0,63 144x3 fill #ff6b6b
         text#failed-at 166,10 0x0 "at 0:58" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -3903,7 +3903,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -3913,8 +3913,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-ss 142,10 0x0 "SS pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -4038,7 +4038,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -4048,7 +4048,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 144x63
           rect#failed-label-strut 0,0 0x63 fill none
-          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b
+          text#failed-label-text 0,31.5 0x0 "FAILED" numbers 48 w300 left/middle #ff6b6b cap 33.6 shift 0,2.4
           rect#failed-label-line 0,63 144x3 fill #ff6b6b
         text#failed-at 166,10 0x0 "at 0:58" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -4252,7 +4252,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -4262,8 +4262,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -4479,7 +4479,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -4489,8 +4489,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -4709,7 +4709,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -4932,7 +4932,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -4942,8 +4942,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -5162,7 +5162,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -5172,8 +5172,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -5342,7 +5342,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -5352,8 +5352,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -5475,7 +5475,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -5485,8 +5485,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -5704,7 +5704,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -5714,8 +5714,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0
@@ -5934,7 +5934,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag 0,0 77x31
         rect#score-tag-strut 0,0 0x31 fill none
-        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f
+        text#score-tag-text 0,15.5 0x0 "SCORE" body 22 w800 left/middle #a8a59f cap 15.4 shift 0,1.1
       text#score 0,40 0x0 "52,418,270" numbers 64 w300 left/top #f2efe8
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -5944,8 +5944,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
-          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
-          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f cap 33.6 shift 0,2.4
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0

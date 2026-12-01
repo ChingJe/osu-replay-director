@@ -155,6 +155,22 @@ export interface TextPlate {
   readonly stroke: FrameStroke | null;
 }
 
+/**
+ * A text placed by its cap edge instead of the font's own box: its box is as high as a capital
+ * letter (from the cap line to the baseline), and its ink is centred across the text's width.
+ */
+export interface CapEdge {
+  /** The height of the text's box: that of a capital letter, as drawn. */
+  readonly height: number;
+  /**
+   * How far, in the node's pixels, the glyphs are moved from where the font's box (the node's
+   * `valign`) holds them: down, so that the capitals are held where the box says, and right,
+   * so that the ink is as far from the box's left edge as from its right.
+   */
+  readonly shiftX: number;
+  readonly shiftY: number;
+}
+
 export interface TextFrame extends FrameBase {
   readonly type: 'text';
   readonly text: string;
@@ -205,6 +221,8 @@ export interface TextFrame extends FrameBase {
   readonly shrinkBoth?: true;
   /** The distance from one line to the next, in sizes of the font; left out for the font's own. */
   readonly lineHeight?: number;
+  /** Set when the text is placed by its cap edge (`textEdge: "cap"`); left out otherwise. */
+  readonly capEdge?: CapEdge;
   /** Room kept round the glyphs for the shadow's blur, px; left out when none. */
   readonly bleed?: number;
   /** The plate behind the text; left out without one. */

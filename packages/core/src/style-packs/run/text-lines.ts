@@ -4,7 +4,7 @@
  * text by.
  */
 
-import type { TextAlign, TextLine, TextVAlign } from './frame-types.ts';
+import type { CapEdge, TextAlign, TextLine, TextVAlign } from './frame-types.ts';
 
 /** How far along a box (or a slot, or a block of lines) the point a text is held by is. */
 export const ALIGN_SHARE = { left: 0, center: 0.5, right: 1 } as const;
@@ -88,4 +88,48 @@ export function lineUnion(lines: readonly TextLine[]): TextLine | null {
   const right = Math.max(...lines.map((line) => line.x + line.width));
   const bottom = Math.max(...lines.map((line) => line.y + line.height));
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/** What `capEdgeOf` needs of a text as drawn. */
+interface EdgeMetrics {
+  readonly ascent: number;
+  readonly descent: number;
+  readonly capHeight: number;
+  readonly leftBearing: number;
+  readonly rightBearing: number;
+}
+
+/**
+ * The cap edge of a one-line text whose `valign` is `valign`. The font's box runs from `ascent`
+ * above the baseline to `descent` below it; the cap box from `capHeight` above to the baseline.
+ * The renderer holds the font's box by its `valign`, so the glyphs move down by the difference of
+ * where the baseline is in the two boxes: the cap box's top is the font box's top (`capHeight`
+ * for `ascent`), its middle is its middle, its bottom is the baseline instead of `descent` below
+ * it, and a baseline stays. Across, the ink is centred by moving it half the difference of the
+ * bearings.
+ */
+export function capEdgeOf(metrics: EdgeMetrics, valign: TextVAlign): CapEdge {
+  const { ascent, descent, capHeight } = metrics;
+  const shiftY =
+    valign === 'top'
+      ? capHeight - ascent
+      : valign === 'middle'
+        ? (capHeight - ascent + descent) / 2
+        : valign === 'bottom'
+          ? descent
+          : 0;
+  return {
+    height: capHeight,
+    shiftX: (metrics.rightBearing - metrics.leftBearing) / 2,
+    shiftY,
+  };
+}
+
+/** The height of a line of text as a box: the font's, or a capital letter's with a cap edge. */
+export function textHeight(node: {
+  readonly ascent: number;
+  readonly descent: number;
+  readonly capEdge?: CapEdge;
+}): number {
+  return node.capEdge === undefined ? node.ascent + node.descent : node.capEdge.height;
 }

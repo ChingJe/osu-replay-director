@@ -39,7 +39,11 @@ export interface LabelSpec {
   readonly scoreTag?: boolean;
 }
 
-/** The text of a label, with its plate when it has one. */
+/**
+ * The text of a label, with its plate when it has one. A label is set in capitals (or digits), so
+ * it is centred on its plate by the height of a capital letter and by its ink, not by the font's
+ * own box (whose ascent and descent are those of the tallest and the deepest glyphs of the font).
+ */
 function labelText(
   context: PartContext,
   spec: LabelSpec,
@@ -59,9 +63,12 @@ function labelText(
     font: spec.font ?? 'body',
     flat: spec.shadow !== true,
     ...(spec.caption === true ? { caption: true } : {}),
-    ...(options.plate === true
-      ? { extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } } }
-      : {}),
+    extra: {
+      textEdge: 'cap',
+      ...(options.plate === true
+        ? { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } }
+        : {}),
+    },
   });
 }
 
@@ -161,7 +168,10 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
                     colour: 'alpha(#000000, 0)',
                     font: spec.font ?? 'body',
                     flat: true,
-                    extra: { plate: { fill: '#000000', radius: 0, padding: [0, 0], height } },
+                    extra: {
+                      textEdge: 'cap',
+                      plate: { fill: '#000000', radius: 0, padding: [0, 0], height },
+                    },
                   }),
                   translate: [shadow, shadow],
                 },

@@ -33,6 +33,14 @@ export interface TextMetrics {
   readonly width: number;
   readonly ascent: number;
   readonly descent: number;
+  /** How high a capital letter stands above the baseline in the font. */
+  readonly capHeight: number;
+  /**
+   * The room between the text's advance box and its ink at the left (the first glyph's side
+   * bearing) and at the right (the last glyph's), negative where the ink reaches out of the box.
+   */
+  readonly leftBearing: number;
+  readonly rightBearing: number;
   /** The width of each line of the text as drawn (one for a text that does not wrap). */
   readonly lines: readonly number[];
   /** The distance from one line to the next. */

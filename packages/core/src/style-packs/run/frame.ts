@@ -44,7 +44,7 @@ import {
 } from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
-import { ALIGN_SHARE } from './text-lines.ts';
+import { ALIGN_SHARE, textHeight } from './text-lines.ts';
 import { isGradient, isImage } from './values.ts';
 import type { Colour, Item } from './values.ts';
 
@@ -517,13 +517,7 @@ class FrameBuilder {
     const row = layout.direction === 'row';
     const sizes = children.map((child) => {
       const text = child.type === 'text';
-      return row
-        ? text
-          ? child.textWidth
-          : child.width
-        : text
-          ? child.ascent + child.descent
-          : child.height;
+      return row ? (text ? child.textWidth : child.width) : text ? textHeight(child) : child.height;
     });
     const total = sizes.reduce((sum, size) => sum + size, 0) + layout.gap * (sizes.length - 1);
     const slack = length - total;
