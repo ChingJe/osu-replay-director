@@ -59,9 +59,9 @@ export function countOf(value: string | undefined): number | null {
 /**
  * The label on the left of the thumbnail's middle line. A full combo writes its combo as it is,
  * with no separator between the thousands, like every number on a thumbnail (`9288x`); a play
- * that broke writes how far it got (`2.4K / 9.3K`, `842 / 950`, and in whole numbers, `9990 /
- * 9999`, where the thousands would round to the same figure or only one of the two has them). Null when the highest combo is not
- * known.
+ * that broke writes how far it got (`2.4K / 9.3K`, `842 / 950`). It writes whole numbers
+ * (`9990 / 9999`) where the thousands would round to the same figure, or only one of the two has
+ * them. Null when the highest combo is not known.
  */
 export function comboLabel(
   result: ThumbnailResult | null,

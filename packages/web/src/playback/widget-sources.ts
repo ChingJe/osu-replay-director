@@ -37,6 +37,9 @@ import type {
   OrdBridge,
   OsuBeatmap,
   OsuScore,
+  OsuUser,
+  PlayIdentity,
+  PlayPerformance,
   ProcessedBeatmap,
   Replay,
   RuleSet,
@@ -183,6 +186,25 @@ export function leaderboardQuery(
   return query;
 }
 
+/**
+ * Who the play is, for taking its own uploaded score off the leaderboard (see `RankedPlay`): its
+ * player, its final pp (none for a play that failed, which the website gives none) and its mods.
+ */
+function uploadedPlay(
+  player: Pick<OsuUser, 'userId'> | null,
+  performance: Pick<PlayPerformance, 'finalPp'> | null,
+  failedAt: number | null,
+  mods: readonly AppliedMod[],
+  client: RulesClient,
+): PlayIdentity {
+  return {
+    userId: player?.userId ?? null,
+    pp: failedAt === null ? (performance?.finalPp ?? null) : null,
+    mods: mods.map((mod) => mod.acronym),
+    client,
+  };
+}
+
 export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
   const { beatmap } = input;
   const ask = askThrough(input.bridge);
@@ -218,7 +240,17 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     leaderboard: leaderboardSource(
       online.leaderboard,
       query.order,
-      { client: input.client, hasPp: performance !== null },
+      {
+        client: input.client,
+        hasPp: performance !== null,
+        uploaded: uploadedPlay(
+          online.player,
+          performance,
+          markedFailTime(input.events),
+          mods,
+          input.client,
+        ),
+      },
       modsFilterLabel(
         query.mods,
         mods.map((mod) => mod.acronym),
@@ -451,7 +483,17 @@ export class WidgetFeed {
       leaderboard: leaderboardSource(
         board.scores,
         query.order,
-        { client: this.sources.client, hasPp: this.sources.performance !== null },
+        {
+          client: this.sources.client,
+          hasPp: this.sources.performance !== null,
+          uploaded: uploadedPlay(
+            this.online.player,
+            this.sources.performance,
+            this.sources.markedFailTime,
+            this.sources.mods,
+            this.sources.client,
+          ),
+        },
         label,
         board.limits,
         query.size,

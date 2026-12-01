@@ -17,6 +17,7 @@ import {
   MAX_PICTURES_PER_REQUEST,
   TOP_PLAYS_SIZE,
   isMd5Hex,
+  isUploadedScore,
   leaderboardRequests,
   fullBoardLimits,
   mergeLeaderboards,
@@ -37,6 +38,7 @@ import type {
   OsuRankStatus,
   OsuScore,
   OsuUser,
+  PlayIdentity,
   RulesClient,
 } from '@ord/core';
 
@@ -227,6 +229,12 @@ export interface RankedPlay {
    * cannot be placed among scores ranked by pp, so the board is ranked by score.
    */
   hasPp: boolean;
+  /**
+   * Who the play is and its pp and mods, so that the player's own score on the website that is
+   * this very play is left off the board: the play takes its place instead of ranking beside
+   * itself. Absent: the board keeps every score.
+   */
+  uploaded?: PlayIdentity;
 }
 
 /**
@@ -250,7 +258,10 @@ export function leaderboardSource(
   // Without pp (a map that is not ranked) the board is by score, which is not a surprise.
   if (ranked !== order && ranked === 'pp')
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');
-  return { scores: [...scores], limits: [...limits], size, order: ranked, filter };
+  const own = play.uploaded;
+  const listed =
+    own === undefined ? scores : scores.filter((score) => !isUploadedScore(score, own));
+  return { scores: [...listed], limits: [...limits], size, order: ranked, filter };
 }
 
 /**
