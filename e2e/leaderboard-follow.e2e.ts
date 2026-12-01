@@ -302,6 +302,14 @@ async function showBoard(
   const styleId = `builtin:leaderboard.${style}`;
   const board = await liveBoard();
   BOX = BOXES[style];
+  // The pictures are found by their colours, so the other rows are not dimmed (as `setBoard` has it):
+  // changing the look brings back the style's own dimming, which is put to none after it.
+  const asked: Record<string, unknown> = {
+    ...(BUILTIN_STYLES.get(styleId)!.options.some((spec) => spec.key === 'otherRows')
+      ? { otherRows: 100 }
+      : {}),
+    ...options,
+  };
   // A new style brings its defaults; the same style is put back to them. The order the list is
   // ranked by (pp) is data, which both keep.
   await applyEdit(
@@ -309,7 +317,7 @@ async function showBoard(
       ? { op: 'setLook', clips: [board.id], resetOptions: true }
       : { op: 'setLook', clips: [board.id], styleId },
   );
-  for (const [key, value] of Object.entries(options)) {
+  for (const [key, value] of Object.entries(asked)) {
     await applyEdit({
       op: 'setLook',
       clips: [board.id],
@@ -323,7 +331,7 @@ async function showBoard(
   expect(shown.options).toEqual({
     ...defaultOptions(BUILTIN_STYLES.get(styleId)!.options),
     order: 'pp',
-    ...options,
+    ...asked,
   });
   expect(shown.transform.rect, 'the clip has no box of its own').toBeNull();
   await afterEdit(shown);
