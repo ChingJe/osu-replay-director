@@ -17,7 +17,10 @@ export function fileNameValues(
   const difficulty = jobDifficulty(job, sets);
   if (!difficulty) return null;
   const { source } = job;
-  if (source.kind === 'auto') return playFileNameValues(difficulty, { autoMods: source.mods, now });
+  const { utcOffset } = source;
+  if (source.kind === 'auto') {
+    return playFileNameValues(difficulty, { autoMods: source.mods, now, utcOffset });
+  }
   const replay = jobReplay(job, replays);
-  return replay ? playFileNameValues(difficulty, { replay }) : null;
+  return replay ? playFileNameValues(difficulty, { replay, utcOffset }) : null;
 }

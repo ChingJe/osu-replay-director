@@ -42,9 +42,13 @@ export async function describeExportJob(
     const replays = await library.listReplays(source.beatmap.md5);
     const replay = jobReplay(job, replays);
     if (!replay) throw new NotInLibraryError('replay');
-    fileNameValues = playFileNameValues(difficulty, { replay });
+    fileNameValues = playFileNameValues(difficulty, { replay, utcOffset: source.utcOffset });
   } else {
-    fileNameValues = playFileNameValues(difficulty, { autoMods: source.mods, now });
+    fileNameValues = playFileNameValues(difficulty, {
+      autoMods: source.mods,
+      now,
+      utcOffset: source.utcOffset,
+    });
   }
   return {
     title: `${fileNameValues.player} – ${difficulty.title} [${difficulty.version}]`,

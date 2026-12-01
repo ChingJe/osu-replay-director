@@ -282,6 +282,7 @@ async function loadExportParts(
     scenes = await buildSceneData({
       widgets,
       ...playSceneInput(play),
+      utcOffset: job.source.utcOffset,
       onlineBeatmap: online.beatmap,
       topPlays: online.topPlays,
       pictures: online.pictures,

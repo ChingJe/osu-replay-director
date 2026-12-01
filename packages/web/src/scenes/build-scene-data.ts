@@ -27,6 +27,8 @@ export interface SceneDataInput {
   play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator' | 'failed' | 'sliderBreaks'>;
   beatmap: Omit<SceneData['beatmap'], 'stars' | 'maxCombo' | 'strains' | 'online'>;
   playedAt: number | null;
+  /** The zone the play's date is written in (an export job's `utcOffset`); local time when null. */
+  utcOffset?: number | null;
   /**
    * The website's beatmap (`osuApi.beatmap`): its favourites, plays and ranked date, and the id
    * the player's best scores are matched by. Null without the API or when the website does not
@@ -78,7 +80,12 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
   const performance = widgets.performance;
   const leaderboard = widgets.leaderboard?.scores ?? null;
   return Promise.resolve({
-    player: { name: widgets.playerName, playedAt: input.playedAt, online: widgets.player },
+    player: {
+      name: widgets.playerName,
+      playedAt: input.playedAt,
+      ...(input.utcOffset === undefined ? {} : { utcOffset: input.utcOffset }),
+      online: widgets.player,
+    },
     beatmap: {
       ...input.beatmap,
       stars: difficulty?.starRating ?? null,
