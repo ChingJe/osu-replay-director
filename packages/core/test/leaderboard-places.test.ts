@@ -174,6 +174,10 @@ describe('the inputs of the places', () => {
       ...base,
       leaderboard: Object.assign(base.leaderboard!, { order: 'score' as const }),
     }),
+    knownFrom: (base) => ({
+      ...base,
+      leaderboard: Object.assign(base.leaderboard!, { knownFrom: 80 }),
+    }),
     performance: (base) => ({ ...base, performance: { ...base.performance! } }),
     failedAt: (base) => ({ ...base, markedFailTime: 2700 }),
     client: (base) => ({ ...base, client: 'stable' }),

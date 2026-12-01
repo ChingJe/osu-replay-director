@@ -748,6 +748,71 @@ describe('the play’s own uploaded score on the leaderboard', () => {
     ).toBe(2);
   });
 
+  describe('on a board that came back full', () => {
+    // 100 scores of other players, the best first, and the player's own as the last of them.
+    const full = (ownPp: number): OsuScore[] => [
+      ...Array.from({ length: LEADERBOARD_SIZE - 1 }, (_, i) =>
+        sampleScore(900 - i, { userId: 100 + i, username: `rival ${i}`, beatmapId: 9001 }),
+      ),
+      sampleScore(ownPp, { beatmapId: 9001 }),
+    ];
+    const replay = (scores: OsuScore[], pp: number, uploaded: boolean) => {
+      const last = scores.at(-1)!;
+      const source = leaderboardSource(scores, 'pp', {
+        client: 'lazer',
+        hasPp: true,
+        ...(uploaded ? { uploaded: identity(pp) } : {}),
+        // The website's request came back full: its last score is the board's limit.
+      }, '', [last])!;
+      const card = sceneOnline(
+        onlineInput({
+          leaderboard: source.scores,
+          leaderboardLimits: source.limits ?? [],
+          leaderboardOrder: 'pp',
+          ...(source.knownFrom === undefined ? {} : { leaderboardKnownFrom: source.knownFrom }),
+          pp,
+          score: 1,
+          client: 'lazer',
+        }),
+      )!.leaderboardRank;
+      const sources = widgetSources({
+        client: 'lazer',
+        leaderboard: source,
+        player: SAMPLE_USER,
+        performance: {
+          points: [{ time: 0, starRating: 7, pp, fcPp: pp }],
+          finalPp: pp,
+          fcPp: pp,
+          ssPp: pp,
+          calculatorVersion: 'x',
+        },
+      });
+      const live = { score: 1, accuracy: 1, combo: 1, maxCombo: 1, misses: 0, health: 1, grade: 'S' as const };
+      return { card, element: widgetFrameAt(sources, live, 10).leaderboard!.liveRank };
+    };
+
+    it('gives the replay of the last listed score that last place, on the card and in the element', () => {
+      for (const pp of [500, 500.3, 499.8]) {
+        const found = replay(full(500), pp, true);
+        expect(found.card, String(pp)).toBe(LEADERBOARD_SIZE);
+        expect(found.element, String(pp)).toBe(LEADERBOARD_SIZE);
+      }
+    });
+
+    it('leaves a play below the whole full board without a place, as it was', () => {
+      const found = replay(full(500), 100, true);
+      expect(found.card).toBeNull();
+      expect(found.element).toBeNull();
+      // The same board with no score of the play on it: a play of the last score's pp is unknown.
+      const rivals = full(500).map((score, i) =>
+        i === LEADERBOARD_SIZE - 1 ? { ...score, user: { ...score.user, userId: 5 } } : score,
+      );
+      const kept = replay(rivals, 500, true);
+      expect(kept.card).toBeNull();
+      expect(kept.element).toBeNull();
+    });
+  });
+
   it('allows the pp of the website and the calculator to differ by a share of the pp', () => {
     const kept = (ownPp: number, pp: number) =>
       leaderboardSource([sampleScore(ownPp, { beatmapId: 9001 })], 'pp', {

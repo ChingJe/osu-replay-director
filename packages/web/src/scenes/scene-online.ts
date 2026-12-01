@@ -42,6 +42,8 @@ export interface SceneOnlineInput {
   leaderboardSize?: LeaderboardSource['size'];
   /** The mods the element filters by (`LeaderboardSource.filter`): empty or absent for none. */
   leaderboardFilter?: string;
+  /** From where a place on a full board is known (`LeaderboardSource.knownFrom`). */
+  leaderboardKnownFrom?: number;
   /** The player's best scores, best first; null when not known (an empty list: none). */
   topPlays: readonly OsuScore[] | null;
   /** The website's beatmap (its id and rank status); null when not known. */
@@ -92,6 +94,7 @@ function placeOnLeaderboard(input: SceneOnlineInput): number | null {
     limits: [...input.leaderboardLimits],
     order,
     ...(input.leaderboardSize === undefined ? {} : { size: input.leaderboardSize }),
+    ...(input.leaderboardKnownFrom === undefined ? {} : { knownFrom: input.leaderboardKnownFrom }),
   };
   if (
     source.scores.length > 0 &&

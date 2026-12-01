@@ -134,10 +134,19 @@ export function livePlace(
  * Whether a play that has `place` rows above it has a known place: any place among the rows is,
  * and below every row of a board that came back full it is not (more scores may rank above it;
  * osu!lazer's gameplay leaderboard shows no place then either). A play that ties with the last
- * row is below it, as a tie does not overtake.
+ * row is below it, as a tie does not overtake. The one exception is `knownFrom`: the board left a
+ * score of the play itself off (see `LeaderboardSource.knownFrom`), and a value from there up
+ * is above every score that was not listed.
  */
-function isKnown(sorted: SortedRows, place: number): boolean {
-  return !sorted.full || place < sorted.rows.length;
+function isKnown(
+  sorted: SortedRows,
+  place: number,
+  value: number,
+  knownFrom: number | undefined,
+): boolean {
+  return (
+    !sorted.full || place < sorted.rows.length || (knownFrom !== undefined && value >= knownFrom)
+  );
 }
 
 /** Whether the place of `value` among the board's rows is known; see `LeaderboardSource.limits`. */
@@ -147,7 +156,7 @@ export function livePlaceKnown(
   value: number,
 ): boolean {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
-  return isKnown(sorted, placeOf(sorted.rows, value));
+  return isKnown(sorted, placeOf(sorted.rows, value), value, source.knownFrom);
 }
 
 /**
@@ -170,7 +179,7 @@ export function liveLeaderboard(
   const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
   const index = placeOf(website, value);
-  const known = isKnown(sorted, index);
+  const known = isKnown(sorted, index, value, source.knownFrom);
   const rows: LeaderboardRow[] = [];
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({

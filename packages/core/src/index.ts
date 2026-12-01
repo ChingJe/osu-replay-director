@@ -206,7 +206,7 @@ export {
 export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
 export { livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
-export { isSamePlay, isUploadedScore } from './widgets/uploaded-score.ts';
+export { isSamePlay, isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';

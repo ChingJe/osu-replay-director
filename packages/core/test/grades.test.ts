@@ -131,7 +131,6 @@ describe('the shown star rating', () => {
     // A figure just under a hundredth is not taken for it.
     expect(formatStars(6.999999999)).toBe('6.99');
     expect(formatStars(4.35)).toBe('4.35');
-    expect(formatStars(4.35)).toBe('4.35');
     expect(formatStars(-1)).toBe('0.00');
     expect(shownStars(5.999)).toBe(5.99);
   });

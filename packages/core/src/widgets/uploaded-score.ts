@@ -8,6 +8,7 @@
 
 import type { OsuScore } from '../api-osu.ts';
 import type { RulesClient } from '../types.ts';
+import type { LeaderboardOrder } from './widget-data.ts';
 import { scoreValue } from './leaderboard.ts';
 
 /**
@@ -60,6 +61,21 @@ export function isSamePlay(score: OsuScore, play: Readonly<PlayFacts>): boolean 
   }
   const total = scoreValue(score, 'score', play.client === 'stable');
   return play.score !== null && total !== null && total === play.score;
+}
+
+/**
+ * The value, in the board's `order`, from which the play that is `score` ranks: the score's own
+ * value, less what a play of that score may differ by in pp. Null where the board's units hold no
+ * value for it. Used to know the place of the play when its score was the last one the board
+ * listed and was taken off it.
+ */
+export function uploadedValueFloor(
+  score: OsuScore,
+  play: Readonly<PlayFacts>,
+  order: LeaderboardOrder,
+): number | null {
+  if (order === 'pp') return score.pp === null ? null : score.pp - ppTolerance(play.pp ?? score.pp);
+  return scoreValue(score, 'score', play.client === 'stable');
 }
 
 /** Whether `score` is `play` itself, uploaded: set by the play's player and {@link isSamePlay}. */

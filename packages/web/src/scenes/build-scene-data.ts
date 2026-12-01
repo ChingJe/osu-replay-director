@@ -103,6 +103,9 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       ...(widgets.leaderboard?.size === undefined
         ? {}
         : { leaderboardSize: widgets.leaderboard.size }),
+      ...(widgets.leaderboard?.knownFrom === undefined
+        ? {}
+        : { leaderboardKnownFrom: widgets.leaderboard.knownFrom }),
       ...(widgets.leaderboard?.filter === undefined
         ? {}
         : { leaderboardFilter: widgets.leaderboard.filter }),

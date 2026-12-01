@@ -22,6 +22,7 @@ import {
   fullBoardLimits,
   mergeLeaderboards,
   rankingOrder,
+  uploadedValueFloor,
 } from '@ord/core';
 import type {
   AvatarRef,
@@ -259,9 +260,21 @@ export function leaderboardSource(
   if (ranked !== order && ranked === 'pp')
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');
   const own = play.uploaded;
-  const listed =
-    own === undefined ? scores : scores.filter((score) => !isUploadedScore(score, own));
-  return { scores: [...listed], limits: [...limits], size, order: ranked, filter };
+  const taken = own === undefined ? [] : scores.filter((score) => isUploadedScore(score, own));
+  const listed = scores.filter((score) => !taken.includes(score));
+  // A score of the play taken off the board that was the lowest one listed (the limit of a full
+  // board): the play takes that place, which is known from there up (see `knownFrom`).
+  const last = taken.find((score) => limits.some((limit) => limit.scoreId === score.scoreId));
+  const floor =
+    last === undefined || own === undefined ? null : uploadedValueFloor(last, own, ranked);
+  return {
+    scores: [...listed],
+    limits: [...limits],
+    size,
+    order: ranked,
+    filter,
+    ...(floor === null ? {} : { knownFrom: floor }),
+  };
 }
 
 /**
