@@ -51,6 +51,14 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
+  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'hairline'], {
+    rule: 'squashed',
+    a: 'creator',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason:
+      "A mapper's name is never cut: fifteen of the widest letters are squeezed to their room, past the least squeeze that stays readable, rather than shortened.",
+  }),
   ...allow('builtin:bpm', ['hairline'], {
     rule: 'outside-pack',
     a: 'value',
