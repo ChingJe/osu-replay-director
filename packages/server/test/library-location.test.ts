@@ -664,6 +664,36 @@ describe('library.move', () => {
     expect(await readLibrarySettings(settingsFile)).toEqual({ dir: target, movedFrom: null });
   });
 
+  it.each([
+    [
+      'ENOSPC',
+      'NO_SPACE',
+      /ran out of space; the move was not finished \(a complete copy .* restart the application\)\./,
+    ],
+    [
+      'EBUSY',
+      'IN_USE',
+      /in use, so the move was not finished \(a complete copy .* restart the application\)\./,
+    ],
+  ])(
+    'does not say nothing was moved when the move had to be completed and could not be (%s)',
+    async (code, expected, message) => {
+      const target = path.join(root, 'target');
+      const failing = service({
+        beforeStep: (step) => {
+          if (step === 'reopen') {
+            throw Object.assign(new Error('reopen failed'), { code });
+          }
+          failAt(['restore', 'forward'])(step);
+        },
+      });
+      const error = await failing.move(target).catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ code: expected, message: expect.stringMatching(message) });
+      expect((error as Error).message).toContain(target);
+      expect((error as Error).message).not.toContain('nothing was moved');
+    },
+  );
+
   it('keeps the move when old files cannot be removed, and says so in the log', async () => {
     const target = path.join(root, 'target');
     const location = await service({

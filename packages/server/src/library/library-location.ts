@@ -85,17 +85,22 @@ function problemError(problem: MoveProblem): OrdError {
   }
 }
 
-/** What a failure of a move step means for the user. */
-function moveError(error: unknown): unknown {
+/**
+ * What a failure of a move step means for the user. `unfinished` is for a move that went too
+ * far to be undone: it says what state that leaves instead of "nothing was moved".
+ */
+function moveError(error: unknown, unfinished?: string): unknown {
   if (error instanceof OrdError) return error;
   if (isLockError(error)) {
     return new OrdError(
       'IN_USE',
-      'A file of the library is in use, so nothing was moved. Close what uses it and try again.',
+      unfinished === undefined
+        ? 'A file of the library is in use, so nothing was moved. Close what uses it and try again.'
+        : `A file of the library is in use, so ${unfinished}.`,
       error,
     );
   }
-  return filesystemFailure(error, 'nothing was moved') ?? error;
+  return filesystemFailure(error, unfinished ?? 'nothing was moved', 'both') ?? error;
 }
 
 /** The steps of a move, for {@link LibraryLocationOptions.beforeStep}. */
@@ -538,7 +543,10 @@ export class LibraryLocationService {
       // The library's folder is gone (set aside): nothing may change it, or create it anew,
       // until the next start opens the folder the setting names.
       library.halt();
-      throw moveError(cause);
+      throw moveError(
+        cause,
+        `the move was not finished (a complete copy of the library is in ${to}; restart the application)`,
+      );
     }
     warn(
       'A step of the library move failed and could not be undone; the move was completed.',
