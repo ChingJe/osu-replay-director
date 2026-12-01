@@ -36,11 +36,22 @@ const STYLE_LIMIT = 256;
 /** What a font draws of a text's two ends and of a capital letter, without its width and lines. */
 type Ink = Pick<TextMetrics, 'capHeight' | 'leftBearing' | 'rightBearing'>;
 
+/** Whether a grapheme is white space, which leaves no ink. */
+const WHITE_SPACE = /^\s+$/u;
+
 /**
  * Measures the ink of `text` in `style`: the height of a capital letter (that of an `H`) and the
- * room the first and the last glyph leave between their ink and the text's advance box. Pixi's
- * own measures are the font's ascent and descent, which are of the tallest and the deepest
- * glyphs of any text and say little of where a label's capitals are.
+ * room the first and the last glyph that leave ink (not a space) have between their ink and the
+ * text's advance box, counting the spaces before and after them. Pixi's own measures are the
+ * font's ascent and descent, which are of the tallest and the deepest glyphs of any text and say
+ * little of where a label's capitals are.
+ *
+ * Pixi offers no public way to measure a glyph's ink, so this uses the 2D context its own text
+ * measuring draws with (`CanvasTextMetrics._context`, not part of its documented API). That
+ * context is the one whose fonts and canvas adapter the page set up for Pixi, which a context of
+ * our own would have to repeat. On a Pixi upgrade check that the member is still there and still
+ * a context that `measureText` answers with `actualBoundingBox*`; the unit test that measures a
+ * capital and the bearings fails if not.
  */
 function inkOf(text: string, style: TextStyle, capHeights: Map<string, number>): Ink {
   const context = CanvasTextMetrics._context;
@@ -54,13 +65,18 @@ function inkOf(text: string, style: TextStyle, capHeights: Map<string, number>):
     capHeights.set(font, capHeight);
   }
   const letters = text === '' ? [] : CanvasTextMetrics.graphemeSegmenter(text);
-  if (letters.length === 0) return { capHeight, leftBearing: 0, rightBearing: 0 };
-  const first = context.measureText(letters[0]!);
-  const last = context.measureText(letters[letters.length - 1]!);
+  const firstInk = letters.findIndex((letter) => !WHITE_SPACE.test(letter));
+  // A text of spaces alone has no ink to centre.
+  if (firstInk < 0) return { capHeight, leftBearing: 0, rightBearing: 0 };
+  const lastInk = letters.findLastIndex((letter) => !WHITE_SPACE.test(letter));
+  const first = context.measureText(letters[firstInk]!);
+  const last = context.measureText(letters[lastInk]!);
+  const before = context.measureText(letters.slice(0, firstInk).join('')).width;
+  const after = context.measureText(letters.slice(lastInk + 1).join('')).width;
   return {
     capHeight,
-    leftBearing: -(first.actualBoundingBoxLeft ?? 0),
-    rightBearing: last.width - (last.actualBoundingBoxRight ?? last.width),
+    leftBearing: before - (first.actualBoundingBoxLeft ?? 0),
+    rightBearing: after + last.width - (last.actualBoundingBoxRight ?? last.width),
   };
 }
 
@@ -69,7 +85,7 @@ export class PackTextMeasurer implements TextMeasurer {
   readonly #resources: PackResources;
   readonly #cache = new Map<string, TextMetrics>();
   readonly #styles = new Map<string, TextStyle>();
-  /** The height of a capital letter of each font, by its CSS font string. */
+  /** The height of a capital letter of each font, by its CSS font string (bounded like the styles). */
   readonly #capHeights = new Map<string, number>();
 
   constructor(theme: Readonly<ComponentTheme>, resources: PackResources) {
@@ -110,7 +126,11 @@ export class PackTextMeasurer implements TextMeasurer {
           distance > 0 ? { color: 0x000000, alpha: 0, blur: 0, distance, angle: 0 } : false,
       });
       // Sizes and spacings may animate: the styles kept are bounded, like the measured texts.
-      if (this.#styles.size >= STYLE_LIMIT) this.#styles.clear();
+      if (this.#styles.size >= STYLE_LIMIT) {
+        this.#styles.clear();
+        // The fonts measured come from the styles: they start over with them.
+        this.#capHeights.clear();
+      }
       this.#styles.set(key, style);
     }
     return style;
