@@ -186,6 +186,12 @@ export async function runExport(
   return exportEnd(page, queued.id, timeoutMs);
 }
 
+/**
+ * How often the queue is read while a job is waited for, ms. Short, because the test waits for each
+ * job and a short job (a second or two) would otherwise end up to a poll late; a read is a cheap call.
+ */
+const EXPORT_POLL_MS = 100;
+
 /** Waits for the queued job `id` to end; resolves to its finished queue item. */
 export async function exportEnd(
   page: Page,
@@ -202,7 +208,7 @@ export async function exportEnd(
       return found;
     },
     (found) => found.state === 'done' || found.state === 'failed' || found.state === 'cancelled',
-    { timeoutMs, intervalMs: 500 },
+    { timeoutMs, intervalMs: EXPORT_POLL_MS },
   ).catch((error: unknown) => {
     if (error instanceof Error && error.message.startsWith('Never matched')) {
       throw new Error(`The export did not end in time (${last})`, { cause: error });
