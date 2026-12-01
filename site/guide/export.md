@@ -119,7 +119,7 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 The four styles write how the play went in the top left corner (`FC`, the misses as
 `3x`, and the slider breaks as `2xSB`; a miss count and a slider break count typed in the **Data**
 tab change it too) and a sentence at the foot, the `{caption}`. The caption starts as the place on
-the leaderboard, the mods and the result (`2nd {FL} FC`); type your own in **Data**. Words inside
+the leaderboard, the mods and the result (`#2 {FL} FC`); type your own in **Data**. Words inside
 `{…}` are drawn in the accent colour, and the braces themselves are not drawn. A brace without a
 partner stays as you typed it, and an empty caption is not drawn.
 

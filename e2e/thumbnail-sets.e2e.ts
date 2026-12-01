@@ -91,10 +91,10 @@ describe('the thumbnail styles of the sets', () => {
   it('shows what is typed as the caption, and nothing for an empty caption', async () => {
     await chooseSet(page, 'arc');
     const generated = await canvasPicture();
-    await typeToken(page, 'caption', '2nd {FL} FC');
+    await typeToken(page, 'caption', '#2 {FL} FC');
     const typed = await changedFrom(generated);
     // Another caption, another picture; none, another again.
-    await typeToken(page, 'caption', '1st {HDDT} 3x');
+    await typeToken(page, 'caption', '#1 {HDDT} 3x');
     const other = await changedFrom(typed);
     await typeToken(page, 'caption', '');
     const empty = await changedFrom(other);

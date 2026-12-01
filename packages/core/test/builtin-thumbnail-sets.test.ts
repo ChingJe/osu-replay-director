@@ -230,8 +230,8 @@ describe('what each set writes of how the play went', () => {
           return nodes;
         });
       // Typed text replaces the generated one; `{…}` runs are the accent's (some sets write capitals).
-      expect(runs('2nd {FL} FC')).toEqual([
-        'caption-plain:2nd',
+      expect(runs('#2 {FL} FC')).toEqual([
+        'caption-plain:#2',
         'caption-plain:fc',
         'caption-accent:fl',
       ]);
@@ -250,7 +250,7 @@ describe('what each set writes of how the play went', () => {
         ) as { width: number; scaleX: number };
         return row.width * row.scaleX;
       };
-      expect(widest('2nd {FL} FC'), set.id).toBeLessThan(1200);
+      expect(widest('#2 {FL} FC'), set.id).toBeLessThan(1200);
       expect(widest('a {very} long sentence '.repeat(4)), set.id).toBeCloseTo(1200, 3);
     }
   });
