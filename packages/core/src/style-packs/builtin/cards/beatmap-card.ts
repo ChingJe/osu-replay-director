@@ -306,7 +306,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           weight: 900,
           colour: 'theme.text',
           font: 'display',
-          fit: titleRoom(context),
+          cut: titleRoom(context),
         }),
         cardText(context, {
           id: 'artist',
@@ -315,7 +315,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           size: 30,
           weight: 700,
           colour: 'theme.muted',
-          fit: titleRoom(context),
+          cut: titleRoom(context),
         }),
         {
           type: 'group',
@@ -333,7 +333,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               size: 28,
               weight: 700,
               colour: ACCENT,
-              fit: VERSION_ROOM,
+              cut: VERSION_ROOM,
             }),
             cardText(context, {
               id: 'mapped-by',
@@ -350,7 +350,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               size: 28,
               weight: 700,
               colour: 'theme.text',
-              fit: CREATOR_ROOM,
+              cut: CREATOR_ROOM,
             }),
           ],
         },

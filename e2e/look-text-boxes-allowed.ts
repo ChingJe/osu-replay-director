@@ -27,10 +27,6 @@ const FIGURE_SQUEEZED =
 const GRADE_BOX_WINDOWS =
   'Windows fonts: the box of the grade letter, 17 to 18 px high, sticks 2 to 3 px out of the corner badge of the stand-in avatar it is set on.';
 
-/** For the difficulty name of eighty wide letters, which the label shrinks to its least and no further. */
-const WIDE_NAME_AT_ITS_LEAST =
-  'The difficulty name of eighty wide letters is shrunk to its least size and is still wider than the room between the combo and the BPM; it wants an ellipsis.';
-
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   ...allow('builtin:accuracy', ['hairline'], {
     rule: 'outside-pack',
@@ -54,34 +50,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
-  }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'artist',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'hairline'], {
-    rule: 'squashed',
-    a: 'creator',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'title',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'version',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:bpm', ['hairline'], {
     rule: 'outside-pack',
@@ -187,48 +155,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'np-artist',
-    measurers: ['real-font'],
-    tiers: ['ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'np-version',
-    measurers: ['real-font'],
-    tiers: ['ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'artist',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'lit-title',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'title',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'version',
-    measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
   ...allow('builtin:score', ['hairline'], {
     rule: 'outside-pack',
     a: 'value',
@@ -270,37 +196,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason:
       'The caption with the list of every mod is wider than the room beside the big grade letter, whose box it shares a row with.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'hairline'], {
-    rule: 'same-row',
-    a: 'combo-text',
-    b: 'diff-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: WIDE_NAME_AT_ITS_LEAST,
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'same-row',
-    a: 'diff-text',
-    b: 'bpm-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: WIDE_NAME_AT_ITS_LEAST,
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'diff-text',
-    b: 'grade',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: WIDE_NAME_AT_ITS_LEAST,
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'diff-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',

@@ -215,7 +215,7 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
         size: 22,
         weight: 800,
         colour: text('theme.text'),
-        fit: textWidth,
+        cut: textWidth,
         flat: true,
       }),
       {

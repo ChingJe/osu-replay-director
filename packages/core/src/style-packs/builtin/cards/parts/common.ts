@@ -5,6 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
+import { oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import type { Motions } from '../motion.ts';
 import type { Tests } from '../tests.ts';
@@ -38,8 +39,13 @@ export interface CardTextSpec {
   /** A label above a value: in the theme's letter spacing and capitals. */
   readonly caption?: boolean;
   readonly italic?: boolean;
-  /** Squeezed to fit this width (`shrink: x`). */
+  /** Squeezed to fit this width (`shrink: x`); for a name, which is never cut. */
   readonly fit?: number | string;
+  /**
+   * Shrunk evenly to fit this width and, below the floor, cut and ended with an ellipsis: for a
+   * title, a version, an artist.
+   */
+  readonly cut?: number | string;
   /** No shadow: for text that stands on a plate of its own and the small text of a chart. */
   readonly flat?: boolean;
   /** A hard shadow of this text's own, in place of the look's. */
@@ -82,6 +88,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
         }
       : {}),
     ...(spec.fit === undefined ? {} : { maxWidth: spec.fit, shrink: 'x' }),
+    ...(spec.cut === undefined ? {} : oneLine(spec.cut)),
     ...spec.extra,
   };
   if (shadow !== null) {

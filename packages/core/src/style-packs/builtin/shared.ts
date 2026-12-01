@@ -14,6 +14,30 @@ export const WIDGET_TEXT_SHADOW = { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)'
  */
 const SHADOW_DISTANCE = 2;
 
+/**
+ * The least a one-line text of a card or a thumbnail shrinks to before it is cut (a share of its
+ * size). Below 0.7 a long title is a smear: past it the end is cut and marked with an ellipsis,
+ * so that what is shown stays readable at the size a card is looked at.
+ */
+export const ONE_LINE_FLOOR = 0.7;
+
+/**
+ * The properties of a text that fits one line in `room` (px): shrunk evenly down to `floor`,
+ * and, where it is still too wide, cut and ended with an ellipsis. For titles, versions and
+ * the like; a player's name is never cut, it is squeezed in width only.
+ */
+export function oneLine(
+  room: number | string,
+  floor: number = ONE_LINE_FLOOR,
+): {
+  readonly maxWidth: number | string;
+  readonly shrink: 'both';
+  readonly minShrink: number;
+  readonly overflow: 'ellipsis';
+} {
+  return { maxWidth: room, shrink: 'both', minShrink: floor, overflow: 'ellipsis' };
+}
+
 /** A text of the built-in info packs: Inter, white, in the soft shadow. */
 interface WidgetTextSpec {
   readonly id: string;

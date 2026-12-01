@@ -8,7 +8,7 @@
  */
 
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { ACCENT_PARAM, builtinManifest } from '../shared.ts';
+import { ACCENT_PARAM, builtinManifest, oneLine } from '../shared.ts';
 import { avatar } from './thumbnail-parts.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { ARC_LOOK, ARCADE_LOOK, BLOCK_LOOK, HAIRLINE_LOOK } from './thumbnail-set-looks.ts';
@@ -35,10 +35,10 @@ const PP_MIN_SHRINK = 0.5;
 /**
  * The room the difficulty label has: it is centred on the thumbnail and this wide with its
  * padding, which leaves the combo label on its left and the BPM label on its right their room.
- * A longer name is shrunk to fit, down to `DIFF_MIN_SHRINK` of its size.
+ * A longer name is shrunk to fit, and cut with an ellipsis where even the least shrink is too
+ * wide.
  */
 const DIFF_ROOM = 520;
-const DIFF_MIN_SHRINK = 0.4;
 
 /** The most badges the mods row shows; with more mods the last place says how many are left. */
 const MOD_PLACES = 6;
@@ -329,11 +329,7 @@ function pills(look: SetLook): StyleNode[] {
       0,
       1280,
       'center',
-      label('diff', '{token.diff}', 'token.diff != null', {
-        maxWidth: DIFF_ROOM - 2 * padX,
-        shrink: 'both',
-        minShrink: DIFF_MIN_SHRINK,
-      }),
+      label('diff', '{token.diff}', 'token.diff != null', oneLine(DIFF_ROOM - 2 * padX)),
     ),
     row('bpm-row', 0, PP_RIGHT, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
   ];
