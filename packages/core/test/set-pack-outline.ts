@@ -49,6 +49,13 @@ function cap(node: TextFrame): string {
     : ` cap ${num(capEdge.height)} shift ${num(capEdge.shiftX)},${num(capEdge.shiftY)}`;
 }
 
+/** The plate of a text that leans (a parallelogram); the plates with square or round corners are left out. */
+function slanted(node: TextFrame): string {
+  const { plate } = node;
+  if (plate?.slant === undefined) return '';
+  return ` plate ${num(plate.x)},${num(plate.y)} ${num(plate.width)}x${num(plate.height)} slant ${num(plate.slant)} fill ${paint(plate.fill)}${stroke(plate.stroke)}`;
+}
+
 /** What a node has besides its box, when it is not the default. */
 function transform(node: FrameNode): string {
   let text = '';
@@ -86,7 +93,7 @@ function line(node: FrameNode): string {
     case 'image':
       return `${head} ${node.src.source}:${node.src.id} ${node.fit}${stroke(node.stroke)}${transform(node)}`;
     case 'text':
-      return `${head} "${node.text}" ${node.font} ${num(node.size)} w${node.weight}${node.italic === true ? ' italic' : ''} ${node.align}/${node.valign} ${hex(node.colour)}${node.tint === null ? '' : ` tint ${hex(node.tint)}`}${shadow(node.shadow)}${cap(node)}${transform(node)}`;
+      return `${head} "${node.text}" ${node.font} ${num(node.size)} w${node.weight}${node.italic === true ? ' italic' : ''} ${node.align}/${node.valign} ${hex(node.colour)}${node.tint === null ? '' : ` tint ${hex(node.tint)}`}${shadow(node.shadow)}${cap(node)}${slanted(node)}${transform(node)}`;
   }
 }
 

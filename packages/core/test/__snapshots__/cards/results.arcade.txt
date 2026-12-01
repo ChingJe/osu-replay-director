@@ -763,9 +763,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0 opacity 0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "0" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50 opacity 0
       group#combo-line 0,0 0x0
@@ -775,12 +773,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "0pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0 opacity 0
@@ -1579,9 +1573,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0 opacity 0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "0" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50 opacity 0
       group#combo-line 0,0 0x0
@@ -1591,12 +1583,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "0pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0 opacity 0
@@ -2395,9 +2383,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0 opacity 1
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "35,692,716" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50 opacity 0.96
       group#combo-line 0,0 0x0
@@ -2407,12 +2393,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "225pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0 opacity 0.47
@@ -3211,9 +3193,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,365,852" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -3223,12 +3203,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "573pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -4040,9 +4016,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -4052,12 +4026,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -4869,9 +4839,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -4881,12 +4849,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -5698,9 +5662,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -5710,12 +5672,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -6527,9 +6485,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -6539,12 +6495,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -7357,9 +7309,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -7369,12 +7319,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -8172,9 +8118,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "41,095,924" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50 opacity 1
       group#combo-line 0,0 0x0
@@ -8184,12 +8128,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 182x63
           rect#failed-label-strut 19,0 0x63 fill none
-          polygon#failed-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#failed-label-right-shadow 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#failed-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #ff6b6b
-          polygon#failed-label-right 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #ff6b6b
-          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
+          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #000000
+          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #ff6b6b
         text#failed-at 204,10 0x0 "at 0:58" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0 opacity 0.81
       text#accuracy 0,0 0x0 "38.09%" numbers 58 w900 left/top #ffffff shadow 3,3 blur 0 #000000
@@ -8985,9 +8925,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -8997,12 +8935,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 182x63
           rect#failed-label-strut 19,0 0x63 fill none
-          polygon#failed-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#failed-label-right-shadow 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#failed-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #ff6b6b
-          polygon#failed-label-right 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #ff6b6b
-          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
+          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #000000
+          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #ff6b6b
         text#failed-at 204,10 0x0 "at 0:58" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #ffffff shadow 3,3 blur 0 #000000
@@ -9703,9 +9637,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -9715,12 +9647,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-ss 180,10 0x0 "SS pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -10431,9 +10359,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -10443,12 +10369,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -10663,9 +10585,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -11480,9 +11400,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -11492,12 +11410,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -12297,9 +12211,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -12309,12 +12221,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -13114,9 +13022,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -13126,12 +13032,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -13943,9 +13845,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -13955,12 +13855,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 182x63
           rect#failed-label-strut 19,0 0x63 fill none
-          polygon#failed-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#failed-label-right-shadow 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#failed-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #ff6b6b
-          polygon#failed-label-right 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #ff6b6b
-          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
+          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #000000
+          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #ff6b6b
         text#failed-at 204,10 0x0 "at 0:58" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #ffffff shadow 3,3 blur 0 #000000
@@ -14661,9 +14557,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -14673,12 +14567,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-ss 180,10 0x0 "SS pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -15195,9 +15085,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -15207,12 +15095,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#failed-label 0,0 182x63
           rect#failed-label-strut 19,0 0x63 fill none
-          polygon#failed-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#failed-label-right-shadow 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#failed-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #ff6b6b
-          polygon#failed-label-right 182,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #ff6b6b
-          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
+          text#failed-label-shadow-plate 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #000000
+          text#failed-label-text 19,31.5 0x0 "FAILED" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4 plate -19,-31.5 182x63 slant 19 fill #ff6b6b
         text#failed-at 204,10 0x0 "at 0:58" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #ffffff shadow 3,3 blur 0 #000000
@@ -16008,9 +15892,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -16020,12 +15902,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -16834,9 +16712,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -16846,12 +16722,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -17663,9 +17535,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -18481,9 +18351,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -18493,12 +18361,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -19310,9 +19174,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -19322,12 +19184,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -20092,9 +19950,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -20104,12 +19960,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -20816,9 +20668,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -20828,12 +20678,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -21644,9 +21490,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -21656,12 +21500,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
@@ -22473,9 +22313,7 @@ group#card 0,0 1920x1080
     group#score-block 1490,312 0x0
       group#score-tag -9,0 77.4x31
         rect#score-tag-strut 9,0 0x31 fill none
-        polygon#score-tag-left 0,0 0x0 3 points 9,0..0,31 #dba77d5cfe closed fill #ffffff
-        polygon#score-tag-right 77.4,0 0x0 3 points -9,0..-9,31 #2153566a28 closed fill #ffffff
-        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1
+        text#score-tag-text 9,15.5 0x0 "Score" body 22 w800 left/middle #111111 cap 15.4 shift 0,1.1 plate -9,-15.5 77.4x31 slant 9 fill #ffffff
       text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #ffffff shadow 3,3 blur 0 #000000
     group#combo-row 1490,444 400x50
       group#combo-line 0,0 0x0
@@ -22485,12 +22323,8 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 158x63
           rect#pp-label-strut 19,0 0x63 fill none
-          polygon#pp-label-left-shadow 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #000000
-          polygon#pp-label-right-shadow 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #000000
-          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
-          polygon#pp-label-left 0,0 0x0 3 points 19,0..0,63 #078d3e4f50 closed fill #c6f432
-          polygon#pp-label-right 158,0 0x0 3 points -19,0..-19,63 #78503e416c closed fill #c6f432
-          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4
+          text#pp-label-shadow-plate 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #000000
+          text#pp-label-sizer 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -19,-31.5 158x63 slant 19 fill #c6f432
           text#pp-label-text 19,31.5 0x0 "584pp" numbers 48 w900 left/middle #111111 cap 33.6 shift 0,2.4
         text#pp-fc 180,10 0x0 "FC 597pp" body 30 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#accuracy-row 1490,610 0x0
