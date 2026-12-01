@@ -139,12 +139,13 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters is shrunk to half its size to end before the pp; names that fit are not shrunk.',
   }),
-  ...allow('builtin:leaderboard', ['arcade'], {
+  ...allow('builtin:leaderboard', ['block', 'hairline'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
     tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
+    reason:
+      'A name of fifteen of the widest letters is shrunk to about half its size to end before the pp, above the least a name is shrunk to; names that fit are not shrunk.',
   }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'stacked',

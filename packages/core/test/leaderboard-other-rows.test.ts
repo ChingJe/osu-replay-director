@@ -1,0 +1,115 @@
+/**
+ * The `Other rows` option of the sets' leaderboards: how strongly the rows of the other players
+ * show. A new leaderboard has its set's default; one stored before the option existed (a project,
+ * a layout preset, a queued job) has no dimming, as it drew then.
+ */
+import { describe, expect, it } from 'vitest';
+import { boardOptionsOf, sampleExportJob } from '../../../test-support/export-job.ts';
+import { resolveStoredOptions } from '../src/edit/stored-options.ts';
+import { parseExportJob } from '../src/export/parse-job.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
+import { find, setDrawing, state } from './set-pack-draw.ts';
+import { CHECKED_SETS } from './set-pack-states.ts';
+
+/** What each set dims the other rows to by default, per cent, and what stays solid when it does. */
+const DEFAULTS = {
+  arc: 55,
+  block: 60,
+  hairline: 60,
+  arcade: 65,
+} as const;
+
+const OLD_OPTIONS = { rows: 8, footer: true };
+
+/** What v0.1.0 stored of each set's leaderboard (its options besides the order and the mods filter). */
+const STORED_BY_010: Record<string, Record<string, unknown>> = {
+  arc: { rows: 8, avatars: true, footer: true },
+  block: { rows: 8, avatars: true, footer: true },
+  hairline: { ink: 'text', rows: 8, footer: true },
+  arcade: { rows: 8, footer: true },
+};
+
+describe('the Other rows option', () => {
+  for (const { tokens } of CHECKED_SETS) {
+    const styleId = `builtin:leaderboard.${tokens.id}`;
+    const style = BUILTIN_STYLES.get(styleId)!;
+    const spec = style.options.find((entry) => entry.key === 'otherRows');
+
+    it(`is ${DEFAULTS[tokens.id as keyof typeof DEFAULTS]}% for a new ${tokens.id} leaderboard`, () => {
+      expect(spec).toMatchObject({ kind: 'number', unit: '%', max: 100 });
+      expect(spec!.default).toBe(DEFAULTS[tokens.id as keyof typeof DEFAULTS]);
+      expect(resolveStoredOptions(style, {}).values).toMatchObject({ rows: 8 });
+    });
+
+    it(`is no dimming for a ${tokens.id} leaderboard stored without it, and what was stored otherwise`, () => {
+      expect(resolveStoredOptions(style, OLD_OPTIONS).values.otherRows).toBe(100);
+      expect(resolveStoredOptions(style, {}).values.otherRows).toBe(100);
+      expect(resolveStoredOptions(style, { otherRows: 70 }).values.otherRows).toBe(70);
+      // A value that is not one of the option's is no value: the leaderboard stays as it was.
+      expect(resolveStoredOptions(style, { otherRows: 250 }).values.otherRows).toBe(100);
+      expect(resolveStoredOptions(style, { otherRows: 'dim' }).values.otherRows).toBe(100);
+    });
+
+    it(`is read from a job queued without it as no dimming, in the ${tokens.id} set`, () => {
+      const job = sampleExportJob();
+      for (const track of job.timeline.video) {
+        for (const clip of track.clips) {
+          if (clip.kind !== 'element' || clip.type !== 'leaderboard') continue;
+          clip.styleId = styleId;
+          clip.options = {
+            ...STORED_BY_010[tokens.id],
+            order: 'pp',
+            modsMode: 'global',
+            modsCombos: '',
+            modsHd: true,
+            modsSd: true,
+            modsPf: true,
+          } as typeof clip.options;
+        }
+      }
+      const parsed = parseExportJob(job);
+      expect('job' in parsed).toBe(true);
+      expect(boardOptionsOf((parsed as { job: typeof job }).job.timeline).otherRows).toBe(100);
+    });
+
+    it(`dims the other rows of the ${tokens.id} set by the option and leaves the play's row whole`, () => {
+      const { draw } = setDrawing(tokens);
+      const rowOf = (otherRows: number | undefined, live: boolean): GroupFrame => {
+        const params = otherRows === undefined ? {} : { otherRows };
+        const rows = find<GroupFrame>(draw('leaderboard', state('normal', { params })), 'rows')!;
+        // The play's row is the 4th of the standard board.
+        return (rows.children as GroupFrame[])[live ? 3 : 0]!;
+      };
+      const share = DEFAULTS[tokens.id as keyof typeof DEFAULTS] / 100;
+      const others = (row: GroupFrame): number => find<GroupFrame>(row.children, 'others')!.opacity;
+      expect(others(rowOf(undefined, false))).toBeCloseTo(share);
+      expect(others(rowOf(undefined, true))).toBe(1);
+      expect(others(rowOf(100, false))).toBe(1);
+      expect(others(rowOf(30, false))).toBeCloseTo(0.3);
+    });
+  }
+
+  it('leaves the plates of the Block and Arcade rows solid, and dims the whole Arc row', () => {
+    const solid = (id: string, plate: string): void => {
+      const tokens = CHECKED_SETS.find((entry) => entry.tokens.id === id)!.tokens;
+      const { draw } = setDrawing(tokens);
+      const rows = find<GroupFrame>(draw('leaderboard'), 'rows')!.children as GroupFrame[];
+      const dimmed = find<GroupFrame>(rows[0]!.children, 'others')!;
+      expect(find(dimmed.children, plate), `${id} ${plate} is not dimmed`).toBeUndefined();
+      expect(find(rows[0]!.children, plate), `${id} ${plate} is drawn`).toBeDefined();
+    };
+    solid('block', 'rank-block');
+    solid('block', 'body-block');
+    solid('arcade', 'slab');
+  });
+
+  it('keeps the rank of a Hairline row at half of the row’s own share', () => {
+    const tokens = CHECKED_SETS.find((entry) => entry.tokens.id === 'hairline')!.tokens;
+    const rows = find<GroupFrame>(setDrawing(tokens).draw('leaderboard'), 'rows')!
+      .children as GroupFrame[];
+    const dimmed = find<GroupFrame>(rows[0]!.children, 'others')!;
+    expect(find(dimmed.children, 'rank')!.opacity).toBe(0.5);
+    expect(dimmed.opacity).toBeCloseTo(0.6);
+  });
+});

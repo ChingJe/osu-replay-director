@@ -32,6 +32,14 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: 'A long name of the mapper runs into the ranked date on the same line.',
   }),
+  ...allow('builtin:strainGraph', ['hairline'], {
+    rule: 'outside-pack',
+    a: 'title-skills',
+    measurers: ['pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason:
+      'The skills after the title end about 10 px past the box when measured wide (wide letters with the label spacing); in the real font they end well inside it.',
+  }),
   ...allow('builtin:keys', ['block'], {
     rule: 'outside-backing',
     a: 'speed-1',

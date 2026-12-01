@@ -9,6 +9,8 @@ import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.t
 import { find, setDrawing, state } from './set-pack-draw.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { CHECKED_SETS } from './set-pack-states.ts';
+import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 
 describe('the keys', () => {
@@ -176,9 +178,10 @@ describe('the leaderboard rows of a set with slabs', () => {
 });
 
 /** The one row a leaderboard with `over` set on the live row's values shows, whatever the set. */
-function leaderboardRow(tokens: SetTokens, over: Record<string, unknown>) {
+function leaderboardRow(tokens: SetTokens, over: Record<string, unknown>, measurer?: TextMeasurer) {
   const { draw } = setDrawing(tokens);
   const board = state('normal', {
+    ...(measurer === undefined ? {} : { measurer }),
     values: {
       'leaderboard.rows': [
         {
@@ -243,6 +246,12 @@ describe('the total score of a leaderboard row', () => {
   }
 });
 
+/**
+ * The least room, in px, a name has in each set before its pp: the Arcade's names are not
+ * squeezed into what is left between the rank, a grade and the pp (they have at least 140).
+ */
+const ROOM = { arc: 112, block: 96, hairline: 120, arcade: 140 } as const;
+
 describe('the names of a leaderboard row', () => {
   for (const { tokens } of CHECKED_SETS) {
     it(`write a name of fifteen letters whole and clear of the pp in the ${tokens.id} set`, () => {
@@ -253,6 +262,20 @@ describe('the names of a leaderboard row', () => {
         expect(frame.shrink, name).toBeGreaterThanOrEqual(0.4);
         expect(edges(frame)[1], name).toBeLessThan(edges(at('pp'))[0]);
       }
+    });
+
+    it(`give a name of fifteen letters its room, clear of the pp, in the ${tokens.id} set`, () => {
+      // Measured with wide letters the name fills its room, whatever its letters: the room before
+      // the pp.
+      const room = ROOM[tokens.id as keyof typeof ROOM];
+      const frame = leaderboardRow(
+        tokens,
+        { name: 'WWWWWWWWWWWWWWW' },
+        PESSIMISTIC_MEASURER,
+      )('name');
+      // The room is a sum of tokens; the width is its product with a shrink: float noise only.
+      expect(frame.textWidth).toBeGreaterThanOrEqual(room - 1e-6);
+      expect(frame.shrink).toBeGreaterThanOrEqual(0.4);
     });
 
     it(`keep a name that fits at its full size in the ${tokens.id} set`, () => {
