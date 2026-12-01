@@ -45,7 +45,13 @@ const FAILS = Symbol('fails');
  * A bridge with the website's answers for the play; the pictures come when `release` is called.
  * `asked` lists the channels asked, in order.
  */
-function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknown } = {}) {
+function bridge(
+  options: {
+    leaderboard?: (request: { mods: string[] }) => unknown;
+    /** More answers (the pp calculator's, say). */
+    more?: Partial<Record<IpcChannel, (request: never) => unknown>>;
+  } = {},
+) {
   const asked: { channel: IpcChannel; request: unknown }[] = [];
   let release = () => {};
   let answered = 0;
@@ -65,6 +71,7 @@ function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknow
     'osuApi.user': () => PLAYER,
     'osuApi.userBest': () => TOP,
     'library.listSkins': () => [],
+    ...options.more,
   };
   const ord: Pick<OrdBridge, 'invoke'> = {
     invoke: async <C extends IpcChannel>(channel: C, request: IpcRequest<C>) => {
@@ -109,12 +116,16 @@ function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknow
 }
 
 /** Feeds a play of the made-up player into a new feed. */
-function feed(ord: Pick<OrdBridge, 'invoke'>, notice?: (message: string) => void): WidgetFeed {
+function feed(
+  ord: Pick<OrdBridge, 'invoke'>,
+  notice?: (message: string) => void,
+  events: Parameters<typeof feedWidgets>[1] = [],
+): WidgetFeed {
   vi.stubGlobal('window', { ord });
   const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
   const rules = createRules({ client: 'stable', mods: [] });
   const fed = new WidgetFeed(notice);
-  feedWidgets(fed, [], {
+  feedWidgets(fed, events, {
     data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) } as PlayData,
     rules,
     target: { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' },
@@ -359,6 +370,66 @@ describe('the leaderboard follows the time line', () => {
   });
   const names = (fed: WidgetFeed): string[] | undefined =>
     fed.sources?.leaderboard?.scores.map((score) => score.user.username);
+
+  describe('the player’s own uploaded score', () => {
+    /** The play's own score on the website: a stable play without mods, of the calculator's pp. */
+    const OWN: OsuScore = {
+      ...sampleScore(40.2, { beatmapId: 9001 }),
+      mods: [],
+      legacyScoreId: 5,
+      legacyTotalScore: 123,
+    };
+    const calculator = {
+      'pp.difficulty': () => ({
+        starRating: 3,
+        maxCombo: 1,
+        ssPp: 50,
+        timedStars: [],
+        strains: { sectionMs: 400, startTime: 0, skills: {} },
+        calculatorVersion: '1',
+      }),
+      'pp.play': () => ({ points: [], finalPp: 40, fcPp: 45, ssPp: 50, calculatorVersion: '1' }),
+    };
+    const board = (request: { mods: string[] }) => ({
+      beatmapId: 9001,
+      mods: request.mods,
+      scores: [RIVAL, OWN],
+      fetchedAt: 0,
+    });
+    const pp = (): LeaderboardQuery => ({
+      order: 'pp',
+      size: 100,
+      mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT' }),
+    });
+    const players = (fed: WidgetFeed): string[] | undefined =>
+      fed.sources?.leaderboard?.scores.map((score) => score.user.username);
+
+    it('is left off the board when the board is loaded and loaded again for another filter', async () => {
+      const website = bridge({ leaderboard: board, more: calculator });
+      website.release();
+      const fed = feed(website.ord);
+      await fed.settled;
+      expect(players(fed)).toEqual(['Fake Rival']);
+      await fed.reloadLeaderboard(pp());
+      expect(players(fed)).toEqual(['Fake Rival']);
+      expect(fed.sources?.leaderboard?.filter).toBe('DT');
+      // A job keeps the website's board as it came; its sources leave the play off again.
+      expect(fed.online?.leaderboard?.map((score) => score.user.username)).toEqual([
+        'Fake Rival',
+        'Sample Player',
+      ]);
+    });
+
+    it('stays on the board of a play that failed, which is not that score', async () => {
+      const website = bridge({ leaderboard: board, more: calculator });
+      website.release();
+      const fed = feed(website.ord, undefined, [{ type: 'failed', time: 1 }]);
+      await fed.settled;
+      expect(players(fed)).toEqual(['Fake Rival', 'Sample Player']);
+      await fed.reloadLeaderboard(pp());
+      expect(players(fed)).toContain('Sample Player');
+    });
+  });
 
   it('loads the leaderboard again for another filter, with its filter text and pictures', async () => {
     const website = bridge({

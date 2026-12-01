@@ -624,9 +624,10 @@ describe('the play’s own uploaded score on the leaderboard', () => {
     sampleScore(ownPp, { beatmapId: 9001 }),
     sampleScore(500, { userId: 2, username: 'below', beatmapId: 9001 }),
   ];
-  const identity = (pp: number | null): PlayIdentity => ({
+  const identity = (pp: number | null, score: number | null = null): PlayIdentity => ({
     userId: SAMPLE_USER.userId,
     pp,
+    score,
     mods: MODS,
     client: 'lazer',
   });
@@ -704,6 +705,61 @@ describe('the play’s own uploaded score on the leaderboard', () => {
     const otherMods = places(584.3, 584.3, board(584.3), ['HD']);
     expect(otherMods.rows.filter((name) => name === SAMPLE_USER.username)).toHaveLength(2);
     expect(otherMods.card).toBe(otherMods.element);
+  });
+
+  it('is told by the total score where there is no pp to compare, on any board ranked by score', () => {
+    const noPp = (total: number, own = 9_000_000): OsuScore[] => [
+      {
+        ...sampleScore(0, { userId: 1, username: 'above', beatmapId: 9001 }),
+        pp: null,
+        totalScore: 12_000_000,
+      },
+      { ...sampleScore(0, { beatmapId: 9001 }), pp: null, totalScore: own },
+      {
+        ...sampleScore(0, { userId: 2, username: 'below', beatmapId: 9001 }),
+        pp: null,
+        totalScore: total,
+      },
+    ];
+    const kept = (play: PlayIdentity, scores: OsuScore[]) =>
+      leaderboardSource(scores, 'score', {
+        client: 'lazer',
+        hasPp: false,
+        uploaded: play,
+      })!.scores.map((score) => score.user.username);
+    // A loved or unranked-mods score has no pp on either side: the same total is the same play.
+    expect(kept(identity(null, 9_000_000), noPp(5_000_000))).toEqual(['above', 'below']);
+    // Another total is another play of the same player, which keeps its row.
+    expect(kept(identity(null, 9_000_001), noPp(5_000_000))).toHaveLength(3);
+    // No total known either: it cannot be told.
+    expect(kept(identity(null, null), noPp(5_000_000))).toHaveLength(3);
+    // A pp on the play but none on the website's score falls back to the total as well.
+    expect(kept(identity(584.3, 9_000_000), noPp(5_000_000))).toHaveLength(2);
+    // The same on the card: the place is among the scores that are left.
+    const left = leaderboardSource(noPp(5_000_000), 'score', {
+      client: 'lazer',
+      hasPp: false,
+      uploaded: identity(null, 9_000_000),
+    })!;
+    expect(
+      sceneOnline(
+        onlineInput({ leaderboard: left.scores, pp: null, score: 9_000_000, client: 'lazer' }),
+      )!.leaderboardRank,
+    ).toBe(2);
+  });
+
+  it('allows the pp of the website and the calculator to differ by a share of the pp', () => {
+    const kept = (ownPp: number, pp: number) =>
+      leaderboardSource([sampleScore(ownPp, { beatmapId: 9001 })], 'pp', {
+        client: 'lazer',
+        hasPp: true,
+        uploaded: identity(pp),
+      })!.scores.length;
+    // A play of 100 pp: half a pp. One of 1,000 pp: two.
+    expect(kept(100, 100.4)).toBe(0);
+    expect(kept(100, 100.6)).toBe(1);
+    expect(kept(1000, 1001.5)).toBe(0);
+    expect(kept(1000, 1002.5)).toBe(1);
   });
 
   it('cannot be told without a pp, a player or for a failed play: the board is kept as it is', () => {

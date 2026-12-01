@@ -13,7 +13,7 @@
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
-import { TOP_PLAYS_SIZE, isUploadedScore, livePlace, livePlaceKnown, scoreValue } from '@ord/core';
+import { TOP_PLAYS_SIZE, isSamePlay, livePlace, livePlaceKnown, scoreValue } from '@ord/core';
 import type {
   LeaderboardSource,
   OsuBeatmap,
@@ -75,7 +75,8 @@ export function weightedPp(scores: readonly OsuScore[]): number {
  * The place the play takes on the leaderboard as the leaderboard element places its row at the
  * end of the play: 1-based among the board's rows, which are ranked in the board's order (a
  * stable play against stable's totals, a lazer play against the standardised ones) and, as in the
- * element, include the player's own earlier score; a tie does not overtake. Not known (null):
+ * element, keep the player's own earlier scores except the play itself uploaded (taken off the
+ * board when it was made, see `leaderboardSource`); a tie does not overtake. Not known (null):
  * for a failed play or one without a score, without a player (Auto, or no layout preset) or a
  * leaderboard, when the leaderboard has scores but none with a total for the play's client, and
  * below a leaderboard that came back full (unseen scores may rank above).
@@ -131,12 +132,12 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   // by the lit row at the same place, and the total pp does not change.
   const same = beatmap === null ? -1 : before.findIndex((s) => s.beatmapId === beatmap.beatmapId);
   const existing = same < 0 ? null : (before[same] ?? null);
-  // The best scores are the player's own: the score's player is the play's.
+  // The best scores are the player's own, so the player need not be compared.
   const uploaded =
     existing !== null &&
-    isUploadedScore(existing, {
-      userId: existing.user.userId,
+    isSamePlay(existing, {
       pp: input.pp,
+      score: input.score,
       mods: input.mods,
       client: input.client,
     });
