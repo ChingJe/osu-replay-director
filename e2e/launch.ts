@@ -11,6 +11,7 @@ import { _electron as electron } from 'playwright';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
+import { closeOrKill } from '../test-support/close-app.ts';
 import {
   assertSafeDisplay,
   displaySwitches,
@@ -230,15 +231,27 @@ export async function launchDrawing(
 ): Promise<{ app: ElectronApplication; page: Page }> {
   for (let attempt = 1; ; attempt += 1) {
     const app = await launch();
-    const page = await app.firstWindow();
-    const drawn = await page
-      .waitForFunction(frameHasPassed, undefined, { timeout: FIRST_FRAME_TIMEOUT_MS })
-      .then(
-        () => true,
-        () => false,
-      );
-    if (drawn) return { app, page };
-    await app.close().catch(() => {});
+    let kept = false;
+    try {
+      // A window that cannot even be found is not the fault described above: it is not made
+      // again (the same launch would fail the same way and a retry would only hide why), so
+      // its error goes up, after the app is gone.
+      const page = await app.firstWindow();
+      const drawn = await page
+        .waitForFunction(frameHasPassed, undefined, { timeout: FIRST_FRAME_TIMEOUT_MS })
+        .then(
+          () => true,
+          () => false,
+        );
+      if (drawn) {
+        kept = true;
+        return { app, page };
+      }
+    } finally {
+      // The old process must be gone before the next launch: a live one holds the app's
+      // single-instance lock, and the new app would quit at once.
+      if (!kept) await closeOrKill(app);
+    }
     if (attempt >= LAUNCH_ATTEMPTS) {
       throw new Error(
         `The app's window drew no frame in ${FIRST_FRAME_TIMEOUT_MS} ms, in each of ${LAUNCH_ATTEMPTS} launches.`,
