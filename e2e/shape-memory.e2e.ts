@@ -33,6 +33,7 @@ interface Row {
   readonly where: string;
   readonly bytes: number;
   readonly count: number;
+  readonly largest: { readonly key: string; readonly bytes: number }[];
 }
 
 describe('the memory of the smooth shapes of the built-in styles', () => {
@@ -54,6 +55,9 @@ describe('the memory of the smooth shapes of the built-in styles', () => {
           where: found.where,
           bytes: Math.max(...moments.map((moment) => moment.shapes.bytes)),
           count: Math.max(...moments.map((moment) => moment.shapes.count)),
+          largest: moments.reduce((most, moment) =>
+            moment.shapes.bytes > most.shapes.bytes ? moment : most,
+          ).shapes.largest,
         });
       }
       const peak = (surface: string): Row =>

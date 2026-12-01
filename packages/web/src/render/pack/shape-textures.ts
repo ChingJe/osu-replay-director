@@ -79,6 +79,14 @@ export class ShapeTextures {
     }
   }
 
+  /** The `count` pictures that take most, largest first (for a look at what a style spends on). */
+  largest(count: number): { key: string; bytes: number }[] {
+    return [...this.entries]
+      .map(([key, entry]) => ({ key, bytes: entry.bytes }))
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, count);
+  }
+
   /** What the pictures take, bytes. */
   get bytes(): number {
     return this.held;

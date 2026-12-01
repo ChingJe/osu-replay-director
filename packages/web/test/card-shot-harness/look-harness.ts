@@ -39,7 +39,12 @@ export interface LookMoment {
   /** The frame as a PNG data URL, when it was asked for. */
   readonly png?: string;
   /** What the pictures of the smooth shapes take once the moment is drawn, bytes, and how many there are. */
-  readonly shapes: { readonly bytes: number; readonly count: number };
+  readonly shapes: {
+    readonly bytes: number;
+    readonly count: number;
+    /** The pictures that take most, largest first: what they are, and their size in texels. */
+    readonly largest: { readonly key: string; readonly bytes: number }[];
+  };
   /** Where the ink of each label is on its plate, when it was asked for. */
   readonly labels?: LabelInk[];
 }
@@ -247,7 +252,11 @@ window.__lookChecks = {
         const [fill, pictureTime] = fillOf(request, manifest, name);
         draw.frame(fill, pictureTime);
         if (warnings.length > 0) throw new Error(warnings.join('\n'));
-        const shapes = { bytes: shapeTextures.bytes, count: shapeTextures.count };
+        const shapes = {
+          bytes: shapeTextures.bytes,
+          count: shapeTextures.count,
+          largest: shapeTextures.largest(6),
+        };
         const report = checkTextBoxes(draw.nodes, manifest.box);
         const texts = report.texts.map(({ id, text, x0, y0, x1, y1, shrink }) => ({
           id,

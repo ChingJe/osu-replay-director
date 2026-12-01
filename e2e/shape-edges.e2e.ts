@@ -85,9 +85,9 @@ interface Case {
   /** The shape's area, square pack pixels, when the check of it applies. */
   readonly area?: number;
   /**
-   * How many pixels of the hard edge are partly covered, at least, as a share of that edge: a
-   * slanted or curved edge has one on nearly every pixel, a straight one on the pixel grid only
-   * at its corners.
+   * How many pixels are partly covered, at least, as a share of the pixels on the hard edge (which
+   * has two to a row on a slant): a curve has one for most of them, a 45 degree edge through the
+   * corners of the pixels one in a row, a straight edge on the pixel grid only at its corners.
    */
   readonly partly: number;
 }
@@ -149,7 +149,7 @@ const CASES: Case[] = [
         }),
       ),
     area: 200 * 200 * 0.5,
-    partly: 0.4,
+    partly: 0.1,
   },
   {
     name: 'circle',
@@ -174,7 +174,7 @@ const CASES: Case[] = [
     crop: CROP(40, 300, 700, 32),
     distance: (x, y) => roundedRectDistance(x, y, 40, 300, 700, 32, 16),
     area: 700 * 32 - (4 - Math.PI) * 16 * 16,
-    partly: 0.05,
+    partly: 0.03,
   },
   {
     // A gradient and a stroke outside: drawn whole, not as a nine-slice.
