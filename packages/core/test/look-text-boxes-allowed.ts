@@ -15,9 +15,9 @@ import type { Allowed } from '../../../test-support/look-allowlist.ts';
 const SQUEEZED_TO_FIT =
   'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
 
-/** For the mods of a row of an extreme combination (sixteen mods), which are written whole. */
+/** For the mods of a row of an extreme combination (eight mods, sixteen characters), which are written whole. */
 const MODS_SHRUNK_TO_FIT =
-  'A combination of sixteen mods is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
+  'A combination of eight mods (sixteen characters) is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
 
 export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:leaderboard', ['arc', 'arcade', 'block'], {

@@ -27,9 +27,9 @@ const FIGURE_SQUEEZED =
 const GRADE_BOX_WINDOWS =
   'Windows fonts: the box of the grade letter, 17 to 18 px high, sticks 2 to 3 px out of the corner badge of the stand-in avatar it is set on.';
 
-/** For the mods of a row of an extreme combination (sixteen mods), which are written whole. */
+/** For the mods of a row of an extreme combination (eight mods, sixteen characters), which are written whole. */
 const MODS_SHRUNK_TO_FIT =
-  'A combination of sixteen mods is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
+  'A combination of eight mods (sixteen characters) is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
 
 export const REAL_FONT_ALLOWED: readonly Allowed[] = [
   ...allow('builtin:leaderboard', ['arc', 'arcade', 'block'], {

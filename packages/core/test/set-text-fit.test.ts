@@ -371,7 +371,7 @@ describe('the grade on the corner of a row’s picture', () => {
 });
 
 describe('the mods of a leaderboard row', () => {
-  // The most a row can plausibly carry: ten mods, as stable writes them.
+  // The most a row can plausibly carry: six mods (twelve characters), more than a play has.
   const LONG = 'HDHRDTFLSOPF';
   /** The width the mods have in their plate or between the columns, by the set's row shape. */
   function room(tokens: SetTokens): number {
