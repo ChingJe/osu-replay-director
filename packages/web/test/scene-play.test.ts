@@ -34,7 +34,7 @@ const GAME = {
   grade: 'S',
 } as unknown as Game;
 
-function input(mods: readonly AppliedMod[], replay: Replay | null) {
+function input(mods: readonly AppliedMod[], replay: Replay | null, utcOffset?: number | null) {
   const rules = createRules({ client: 'stable', mods });
   const play = {
     data: {
@@ -45,7 +45,7 @@ function input(mods: readonly AppliedMod[], replay: Replay | null) {
     rules,
     replay,
   } as unknown as ExportPlay['play'];
-  return playSceneInput({ play, result: GAME });
+  return playSceneInput({ play, result: GAME }, utcOffset);
 }
 
 const REPLAY = { timestamp: 1_700_000_000_000 } as Replay;
@@ -97,5 +97,13 @@ describe('whether a play is Auto’s', () => {
     expect(input([], null).play.auto).toBe(true);
     expect(input([], REPLAY).play.auto).toBe(false);
     expect(input([], { ...REPLAY, playerName: 'Auto' } as Replay).play.auto).toBe(false);
+  });
+});
+
+describe('the zone of a play’s date in its scene data', () => {
+  it('is the job’s, and local time when there is none', () => {
+    expect(input([], REPLAY, 540).utcOffset).toBe(540);
+    expect(input([], REPLAY, -300).utcOffset).toBe(-300);
+    expect(input([], REPLAY).utcOffset).toBeNull();
   });
 });

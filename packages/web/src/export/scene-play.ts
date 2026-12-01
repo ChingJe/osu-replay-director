@@ -17,10 +17,14 @@ import type { SceneDataInput } from '../scenes/build-scene-data.ts';
 import type { ExportPlay } from './export-play.ts';
 
 /** The play and beatmap parts of a play's scene data, and when it was set. */
-export function playSceneInput(loaded: {
-  readonly play: Pick<ExportPlay['play'], 'data' | 'rules' | 'replay'>;
-  readonly result: ExportPlay['result'];
-}): Pick<SceneDataInput, 'play' | 'beatmap' | 'playedAt'> {
+export function playSceneInput(
+  loaded: {
+    readonly play: Pick<ExportPlay['play'], 'data' | 'rules' | 'replay'>;
+    readonly result: ExportPlay['result'];
+  },
+  /** The zone the play's date is written in (the export job's); local time when null. */
+  utcOffset: number | null = null,
+): Pick<SceneDataInput, 'play' | 'beatmap' | 'playedAt' | 'utcOffset'> {
   const { play, result } = loaded;
   const { data, rules, replay } = play;
   const { beatmap, parsed } = data;
@@ -36,6 +40,7 @@ export function playSceneInput(loaded: {
   const file = beatmap.baseDifficulty;
   return {
     playedAt: replay?.timestamp ?? null,
+    utcOffset,
     beatmap: {
       title: parsed.metadata.title,
       artist: parsed.metadata.artist,

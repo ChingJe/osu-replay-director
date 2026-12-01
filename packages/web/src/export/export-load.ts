@@ -281,8 +281,7 @@ async function loadExportParts(
     avatarUrl = avatar === null ? null : pictureUrl(avatar);
     scenes = await buildSceneData({
       widgets,
-      ...playSceneInput(play),
-      utcOffset: job.source.utcOffset,
+      ...playSceneInput(play, job.source.utcOffset),
       onlineBeatmap: online.beatmap,
       topPlays: online.topPlays,
       pictures: online.pictures,
