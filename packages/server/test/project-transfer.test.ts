@@ -62,6 +62,8 @@ vi.mock('node:fs/promises', async (original) => {
 
 let root: string;
 const services: AppServices[] = [];
+/** What the services warned of. */
+const warnings: string[] = [];
 
 /** Starts services on the folders `name` under the test's root. */
 async function start(name: string): Promise<AppServices> {
@@ -89,7 +91,7 @@ async function start(name: string): Promise<AppServices> {
       throw new Error('No network in tests.');
     },
     emit: () => {},
-    log: { info: () => {}, warn: () => {}, error: () => {} },
+    log: { info: () => {}, warn: (message) => warnings.push(message), error: () => {} },
   });
   services.push(started);
   return started;
@@ -98,6 +100,7 @@ async function start(name: string): Promise<AppServices> {
 beforeEach(async () => {
   injected.failClose = false;
   injected.removed.length = 0;
+  warnings.length = 0;
   root = await makeTempRoot();
 });
 
@@ -636,6 +639,9 @@ describe('a beatmap set that cannot be written into the export', () => {
     injected.failRm = true;
     try {
       await expect(exportProject(a, key, true)).rejects.toMatchObject({ code: 'NO_SPACE' });
+      expect(warnings).toEqual([
+        expect.stringMatching(/half-written file .*\.osz could not be removed/),
+      ]);
     } finally {
       injected.failRm = false;
     }

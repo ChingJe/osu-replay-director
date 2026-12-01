@@ -7,7 +7,11 @@ import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
-import { layoutPresetWithPack, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import {
+  layoutPresetWithAsset,
+  layoutPresetWithPack,
+  sampleLayoutPreset,
+} from '../../../test-support/layout-presets.ts';
 import { exampleManifest, stylePackZip } from '../../../test-support/style-packs.ts';
 import { StylePackService } from '../src/index.ts';
 import {
@@ -24,6 +28,8 @@ const injected = vi.hoisted(() => ({
   copyFile: null as null | { code: string },
   /** Like `open`, for the calls that write a whole file at once. */
   writeFile: null as null | { code: string; match: RegExp },
+  /** Like `open`, for removing a file. */
+  rm: null as null | { code: string; match: RegExp },
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -42,6 +48,11 @@ vi.mock('node:fs/promises', async (original) => {
       if (plan?.match.test(String(args[0]))) throw failure(plan.code);
       return actual.writeFile(...args);
     },
+    rm: async (...args: Parameters<typeof actual.rm>) => {
+      const plan = injected.rm;
+      if (plan?.match.test(String(args[0]))) throw failure(plan.code);
+      return actual.rm(...args);
+    },
     copyFile: async (...args: Parameters<typeof actual.copyFile>) => {
       if (injected.copyFile !== null) throw failure(injected.copyFile.code);
       return actual.copyFile(...args);
@@ -54,6 +65,7 @@ beforeEach(async () => {
   injected.open = null;
   injected.copyFile = null;
   injected.writeFile = null;
+  injected.rm = null;
   root = await makeTempRoot();
 });
 afterEach(() => removeTempRoot(root));
@@ -109,6 +121,23 @@ describe('a layout preset archive', () => {
     await expect(
       writeLayoutPresetArchive(path.join(root, 'out.ordlayout'), sampleLayoutPreset(), () => ''),
     ).rejects.toMatchObject(NO_SPACE);
+  });
+
+  it('tells the failed write, and warns of a half-written file it cannot remove', async () => {
+    injected.rm = { code: 'EPERM', match: /\.ord-tmp-/ };
+    const warnings: string[] = [];
+    await expect(
+      writeLayoutPresetArchive(
+        path.join(root, 'out.ordlayout'),
+        layoutPresetWithAsset(),
+        () => path.join(root, 'missing.png'),
+        undefined,
+        (message) => warnings.push(message),
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(warnings).toEqual([
+      expect.stringMatching(/half-written file out\.ordlayout\.ord-tmp-.* could not be removed/),
+    ]);
   });
 
   it('still says a damaged file is damaged, or not an archive', async () => {
@@ -211,6 +240,26 @@ describe('a style pack archive', () => {
 });
 
 describe('a project archive', () => {
+  it('tells the failed write, and warns of a half-written file it cannot remove', async () => {
+    injected.rm = { code: 'EPERM', match: /\.ord-tmp-/ };
+    const warnings: string[] = [];
+    await expect(
+      writeProjectArchive(
+        path.join(root, 'out.ordproject'),
+        { assets: [], replay: { bytes: 1, sha256: '' }, beatmapSet: null } as never,
+        {
+          asset: () => '',
+          replay: null,
+          beatmapSet: null,
+          warn: (message) => warnings.push(message),
+        },
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(warnings).toEqual([
+      expect.stringMatching(/half-written file out\.ordproject\.ord-tmp-.* could not be removed/),
+    ]);
+  });
+
   posixIt('says a refused permission when it cannot be opened', async () => {
     const file = await unreadable('a.ordproject', layoutPresetArchive(sampleLayoutPreset()));
     await expect(readProjectArchive(file)).rejects.toMatchObject(DENIED);

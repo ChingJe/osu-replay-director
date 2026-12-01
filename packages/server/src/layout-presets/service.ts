@@ -283,6 +283,7 @@ export class LayoutPresetService {
       chosen,
       (asset) => this.#assets.files.file(asset),
       (pack) => this.#options.stylePacks.archiveFile(pack.sha256),
+      (message, error) => this.#options.warn(message, error),
     );
   }
 

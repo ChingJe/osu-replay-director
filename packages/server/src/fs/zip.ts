@@ -252,6 +252,21 @@ export async function createArchiveFile(place: string): Promise<FileHandle> {
   }
 }
 
+/**
+ * Removes `file`, a half-written file after a failed write. A failure to remove it is reported
+ * through `warn` and never thrown: the write's own error is the one the user must see.
+ */
+export async function removeFailedWrite(
+  file: string,
+  warn: (message: string, error?: unknown) => void,
+): Promise<void> {
+  try {
+    await rm(file, { force: true });
+  } catch (error) {
+    warn(`The half-written file ${path.basename(file)} could not be removed.`, error);
+  }
+}
+
 /** A file of its own in a new folder (named from `prefix`) of the system's temporary folder, and its removal. */
 export async function scratchFile(
   prefix: string,

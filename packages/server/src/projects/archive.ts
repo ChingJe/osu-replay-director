@@ -15,7 +15,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { rename, rm } from 'node:fs/promises';
+import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
   PROJECT_ARCHIVE_LIMITS,
@@ -39,6 +39,7 @@ import { filesystemFailure } from '../fs/failures.ts';
 import {
   ZipStream,
   createArchiveFile,
+  removeFailedWrite,
   existingFile,
   openArchive,
   readDirectory,
@@ -62,6 +63,8 @@ export interface ProjectArchiveTargets {
   replay: string | null;
   /** Where to write the beatmap set's archive (`beatmapset.osz`). */
   beatmapSet: string | null;
+  /** Told of a half-written file that could not be removed after a failed write. */
+  warn?(message: string, error?: unknown): void;
 }
 
 const NO_TARGETS: ProjectArchiveTargets = { asset: () => null, replay: null, beatmapSet: null };
@@ -202,8 +205,7 @@ export async function writeProjectArchive(
     await rename(temporary, target);
   } catch (error) {
     await handle.close().catch(() => {});
-    // The write's own failure is the one to report, not one of the clean-up after it.
-    await rm(temporary, { force: true }).catch(() => {});
+    await removeFailedWrite(temporary, sources.warn ?? (() => {}));
     throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
   }
 }

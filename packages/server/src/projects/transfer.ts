@@ -50,7 +50,7 @@ import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
-import { ZipStream, createArchiveFile } from '../fs/zip.ts';
+import { ZipStream, createArchiveFile, removeFailedWrite } from '../fs/zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
@@ -164,8 +164,7 @@ export class ProjectTransfer {
       await handle.close();
     } catch (error) {
       await handle.close().catch(() => {});
-      // The write's own failure is the one to report, not one of the clean-up after it.
-      await rm(target, { force: true }).catch(() => {});
+      await removeFailedWrite(target, this.#options.warn);
       throw filesystemFailure(error, 'the file was not written', 'write') ?? error;
     }
   }
@@ -293,6 +292,7 @@ export class ProjectTransfer {
         asset: (asset) => assets.files.file(asset),
         replay: replay?.file ?? null,
         beatmapSet,
+        warn: this.#options.warn,
       });
       return {
         fileName: path.basename(file),
