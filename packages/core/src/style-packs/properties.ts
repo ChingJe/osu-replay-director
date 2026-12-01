@@ -355,6 +355,11 @@ export function checkPlate(
       context.report(`${path}.slant`, 'is not available to style packs yet');
       return;
     }
+    // A stroke of a rectangular plate is drawn inside it; the outline of a parallelogram is drawn
+    // as a path, centred on its edge. Until the two agree, the two are not used together.
+    if (Object.hasOwn(value, 'stroke')) {
+      context.report(`${path}.slant`, 'cannot be used with a stroke yet');
+    }
     checkValue(context, `${path}.slant`, value.slant, 'number', scope);
     if (finite(value.slant) && value.slant < 0)
       context.report(`${path}.slant`, `${value.slant} is below 0`);

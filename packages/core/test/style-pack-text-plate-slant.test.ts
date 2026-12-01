@@ -97,6 +97,14 @@ describe('the slant of a plate in the validator', () => {
     ]);
   });
 
+  it('is refused with a stroke, which a parallelogram would draw on its edge and not inside', () => {
+    const stroke = { width: 2, colour: '#000' };
+    expect(problems({ slant: 4, stroke }, { allowBuiltin: true })).toEqual([
+      'root[0].plate.slant: cannot be used with a stroke yet',
+    ]);
+    expect(problems({ stroke }, { allowBuiltin: true })).toEqual([]);
+  });
+
   it('is not below 0', () => {
     expect(problems({ slant: -1 }, { allowBuiltin: true })).toEqual([
       'root[0].plate.slant: -1 is below 0',
