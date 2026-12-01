@@ -262,7 +262,10 @@ export function judgedTime(failedAt: number | null, time: number): number {
 }
 
 /** How many of the play's slider breaks (`sliderBreakTimes`) have happened by `time`. */
-export function sliderBreaksAt(sources: Pick<WidgetSources, 'sliderBreakTimes'>, time: number): number {
+export function sliderBreaksAt(
+  sources: Pick<WidgetSources, 'sliderBreakTimes'>,
+  time: number,
+): number {
   let count = 0;
   for (const at of sources.sliderBreakTimes) if (at <= time) count++;
   return count;
