@@ -23,6 +23,7 @@ import { momentsOf } from '../../../../test-support/look-request.ts';
 import type { LookRequest } from '../../../../test-support/look-request.ts';
 import { loadHudFont } from '../../src/render/hud/font.ts';
 import { PackRenderer } from '../../src/render/pack/pack-renderer.ts';
+import { shapeTextures } from '../../src/render/pack/shape-textures.ts';
 import type { DrawablePicture } from '../../src/render/pack/pack-view.ts';
 import { sceneFill } from '../../src/scenes/scene-pack-view.ts';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
@@ -37,6 +38,8 @@ export interface LookMoment {
   readonly report: TextReport;
   /** The frame as a PNG data URL, when it was asked for. */
   readonly png?: string;
+  /** What the pictures of the smooth shapes take once the moment is drawn, bytes, and how many there are. */
+  readonly shapes: { readonly bytes: number; readonly count: number };
   /** Where the ink of each label is on its plate, when it was asked for. */
   readonly labels?: LabelInk[];
 }
@@ -48,6 +51,8 @@ export interface LookOptions {
   /** The sheet the cells go to, and the label of each moment's cell (`label` gets the moment). */
   readonly sheet?: string;
   readonly label?: string;
+  /** Output pixels to a pixel of the pack (1 by default; 2 is 4K): the shapes are drawn at it. */
+  readonly density?: number;
   /** Whether to measure the ink of the labels on their plates (this draws the frame too). */
   readonly labels?: boolean;
   /** With `labels`: whether each label is returned enlarged, a PNG data URL. */
@@ -232,13 +237,17 @@ window.__lookChecks = {
       onReady: () => {},
     });
     const results: LookMoment[] = [];
+    const density = options.density ?? 1;
+    // Every case starts with no picture of a shape kept, so that what it takes is its own.
+    shapeTextures.clear();
     try {
       await draw.ready;
-      draw.layout({ height: REFERENCE_FRAME.height }, 1);
+      draw.layout({ height: REFERENCE_FRAME.height * density }, 1);
       for (const name of momentsOf(request)) {
         const [fill, pictureTime] = fillOf(request, manifest, name);
         draw.frame(fill, pictureTime);
         if (warnings.length > 0) throw new Error(warnings.join('\n'));
+        const shapes = { bytes: shapeTextures.bytes, count: shapeTextures.count };
         const report = checkTextBoxes(draw.nodes, manifest.box);
         const texts = report.texts.map(({ id, text, x0, y0, x1, y1, shrink }) => ({
           id,
@@ -250,7 +259,7 @@ window.__lookChecks = {
           shrink,
         }));
         if (!options.pictures && options.labels !== true) {
-          results.push({ name, report: { ...report, texts } });
+          results.push({ name, report: { ...report, texts }, shapes });
           continue;
         }
         const canvas = await picture(draw.display, manifest.box);
@@ -262,6 +271,7 @@ window.__lookChecks = {
         results.push({
           name,
           report: { ...report, texts },
+          shapes,
           ...(options.pictures ? { png: onGround(canvas, ground) } : {}),
           ...(ink === null ? {} : { labels: ink }),
         });
