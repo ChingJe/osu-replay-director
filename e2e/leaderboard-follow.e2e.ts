@@ -7,21 +7,28 @@
 // export draws what the preview does, frame by frame, including one that starts in the middle of a
 // swap; and the options (the list, the player's position, the scroll time) change what is drawn.
 // The pictures of the window go to `test-results/e2e` (and `ORD_E2E_SHOTS_DIR`).
+//
+// The studio is opened once. Each case changes the style, the options and the marks of the open
+// studio, with the edits the user's own controls make (and the playhead's keys), as opening it
+// again for every case would take most of the file's time; one test opens it again, from the
+// project saved, and compares what that draws with what the edits drew.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_STYLES, defaultOptions } from '@ord/core';
+import type { OptionValue } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
-import type { ElementClip } from '@ord/core/edit';
+import type { EditTimeline, ElementClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makePng, solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
 import { PLAYER_ID, avatarAddress, fakeImageHost, fakeOnlineAnswers } from './fake-online.ts';
-import { screenshotDir } from './launch.ts';
+import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
+  FRAME_MS,
   comparePreviewWithExport,
   onFrameGrid,
   playStart,
@@ -97,7 +104,7 @@ const BOXES: Record<StyleName, { x: number; y: number; width: number; height: nu
   card: { x: 16, y: 304, width: 420, height: 420 },
 };
 
-/** The box of the leaderboard being looked at (set by `openWith`). */
+/** The box of the leaderboard being looked at (set by `showBoard`). */
 let BOX = BOXES.arc;
 
 /** The leaderboard clips of `project` in the style of `style`, with these values of its options over the defaults. */
@@ -119,26 +126,170 @@ function setBoard(
     clip.disabled = false;
     clip.options = { ...defaultOptions(style.options), order: 'pp', ...options } as never;
     clip.transform.rect = { ...BOX };
+    // In its box, not moved from it (the studio's edits may have moved the clip).
+    clip.transform.position.value = [0, 0];
   }
 }
 
-/** Opens the studio with the leaderboard of `style` as `options` say, the marks In at `from` and Out after `span`. */
-async function openWith(
+/** Waits for the preview to show the exact frame it is at. */
+const waitForExact = (): Promise<unknown> =>
+  waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+
+/**
+ * Opens the studio again, from the project saved, with the leaderboard of `style` as `options`
+ * say (the project is patched before it is opened).
+ */
+async function reopenWith(style: StyleName, options: Record<string, unknown>): Promise<void> {
+  await openStudioWith(
+    page,
+    false,
+    () => undefined,
+    (project) => setBoard(project, style, options),
+  );
+  await waitForExact();
+}
+
+/** The leaderboard clip of the project as the open studio has it now. */
+async function liveBoard(): Promise<ElementClip> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  const { timeline } = live!.project as { timeline: EditTimeline };
+  const boards = (elementClipsOf(timeline) as ElementClip[]).filter(
+    (clip) => clip.type === 'leaderboard' && !clip.disabled,
+  );
+  expect(boards, 'the enabled leaderboards of the project').toHaveLength(1);
+  return boards[0]!;
+}
+
+/** Applies `edit` to the open studio, as the user's controls do; fails when it is refused. */
+async function applyEdit(edit: TimelineEdit): Promise<void> {
+  const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied), edit);
+  if (refused !== null) throw new Error(`The edit ${edit.op} was refused: ${refused}`);
+}
+
+/**
+ * Waits until the preview has taken up an edit just made: it follows the project from the next
+ * animation frame, so two frames later the picture it has is no longer the one before the edit.
+ */
+async function afterEdit(): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+}
+
+/** The In and Out marks the open studio has (null for none). */
+async function marksOf(): Promise<{ in: number | null; out: number | null }> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  return (live!.project as { inOut: { in: number | null; out: number | null } }).inOut;
+}
+
+/**
+ * Puts the play's In and Out marks at `from` and `from + span` with the playhead and the keys of
+ * the marks, or clears them. The old marks go first: an In after the Out of the old range is refused.
+ */
+async function markRange(range: { from: number; span: number } | undefined): Promise<void> {
+  const old = await marksOf();
+  if (old.in !== null || old.out !== null) {
+    await page.click('[data-studio="io-clear"]');
+    await until(marksOf, (now) => now.in === null && now.out === null);
+  }
+  if (range === undefined) return;
+  for (const [key, ms] of [
+    ['KeyI', range.from],
+    ['KeyO', range.from + range.span],
+  ] as const) {
+    await page.evaluate(
+      (frame) => window.__ordTestPreview!.seekFrame(frame),
+      Math.round(ms / FRAME_MS),
+    );
+    await page.keyboard.press(key);
+  }
+  // On the frame grid, as the playhead is: within a thousandth of a millisecond of what was asked.
+  await until(
+    marksOf,
+    (now) =>
+      Math.abs((now.in ?? NaN) - range.from) < 1e-3 &&
+      Math.abs((now.out ?? NaN) - (range.from + range.span)) < 1e-3,
+  );
+}
+
+/** Where each style puts its leaderboard when the clip has no box of its own (reference pixels), as the preview draws it. */
+const ownPlace = new Map<StyleName, { x: number; y: number; width: number; height: number }>();
+
+/**
+ * Puts the leaderboard clip in the box looked at (`BOXES`), as a project patched before it is
+ * opened has it (`setBoard`): the clip's transform is put back to the style's own box, and the clip
+ * is moved from there to the box by the Inspector's Position, as a user moves a box. The place a
+ * style gives its board is read from the preview once.
+ */
+async function placeBoard(style: StyleName, id: string): Promise<void> {
+  await applyEdit({ op: 'resetTransform', clips: [id] });
+  let own = ownPlace.get(style);
+  if (own === undefined) {
+    await afterEdit();
+    await waitForExact();
+    // The boxes are named by the look of the element, which starts with its type.
+    const boxes = Object.entries(await page.evaluate(() => window.__ordTestPreview!.rects()));
+    const boards = boxes.filter(([key]) => key.startsWith('["leaderboard",'));
+    expect(boards, `the boxes of the ${style} leaderboards`).toHaveLength(1);
+    own = boards[0]![1];
+    ownPlace.set(style, own);
+  }
+  // The crop of the tests is the style's size: only the corner can differ.
+  expect({ width: own.width, height: own.height }, `the size of the ${style} board`).toEqual({
+    width: BOX.width,
+    height: BOX.height,
+  });
+  const offset: [number, number] = [BOX.x - own.x, BOX.y - own.y];
+  if (offset[0] !== 0 || offset[1] !== 0) {
+    await applyEdit({ op: 'setProperty', clip: id, property: 'position', at: null, value: offset });
+  }
+}
+
+/**
+ * Shows the leaderboard of `style` as `options` say over the defaults, in the studio that is
+ * open: the style and options are changed with the edits of the Inspector, and the marks In at
+ * `from` and Out after `span` are set with the playhead and its keys (cleared without `from`).
+ * The result is the one a project patched before it is opened has (`setBoard`), which is checked:
+ * the clip has the style and exactly these options, and it is drawn in the box looked at.
+ */
+async function showBoard(
   style: StyleName,
   options: Record<string, unknown>,
   from?: number,
   span = 0,
 ): Promise<void> {
-  await openStudioWith(
-    page,
-    false,
-    () => undefined,
-    (project) => {
-      setBoard(project, style, options);
-      if (from !== undefined) project.inOut = { in: from, out: from + span };
-    },
+  const styleId = `builtin:leaderboard.${style}`;
+  const board = await liveBoard();
+  BOX = BOXES[style];
+  // A new style brings its defaults; the same style is put back to them. The order the list is
+  // ranked by (pp) is data, which both keep.
+  await applyEdit(
+    board.styleId === styleId
+      ? { op: 'setLook', clips: [board.id], resetOptions: true }
+      : { op: 'setLook', clips: [board.id], styleId },
   );
-  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+  for (const [key, value] of Object.entries(options)) {
+    await applyEdit({
+      op: 'setLook',
+      clips: [board.id],
+      option: { key, value: value as OptionValue },
+    });
+  }
+  await placeBoard(style, board.id);
+  await markRange(from === undefined ? undefined : { from, span });
+  const shown = await liveBoard();
+  expect(shown.styleId).toBe(styleId);
+  expect(shown.options).toEqual({
+    ...defaultOptions(BUILTIN_STYLES.get(styleId)!.options),
+    order: 'pp',
+    ...options,
+  });
+  expect(shown.transform.rect, 'the clip has no box of its own').toBeNull();
+  await afterEdit();
+  await waitForExact();
 }
 
 /** A moment of the play on the frame grid, `after` ms from the start of its clip. */
@@ -218,7 +369,7 @@ const MOMENTS = {
 
 describe.each(STYLES)('the %s leaderboard following the play', (style) => {
   it('draws the list below the last known score with a break and no rank, then at its place', async () => {
-    await openWith(style, {});
+    await showBoard(style, {});
     const frames = new Map<number, Buffer>();
     const all = [
       MOMENTS.unknown,
@@ -254,7 +405,7 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
       (spec) => spec.key === 'avatar' || spec.key === 'avatars',
     );
     // The project is opened and the playhead taken straight to a scrolled list, paused.
-    await openWith(style, {});
+    await showBoard(style, {});
     const pixels = await previewPixels(page, await moment(MOMENTS.rest));
     await writePicture(`${style}-pictures-${MOMENTS.rest}`, pixels);
     const rivals = colourCounts(pixels, RIVAL_COLOURS);
@@ -279,12 +430,12 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
   }, 900_000);
 
   it('draws the first rows as before when the list is asked to stay at the top', async () => {
-    await openWith(style, { listMode: 'top' });
+    await showBoard(style, { listMode: 'top' });
     const at = await moment(MOMENTS.rest);
     const pixels = await previewPixels(page, at);
     await writePicture(`${style}-top-mode-${MOMENTS.rest}`, pixels);
     const following = digestOf(pixels);
-    await openWith(style, {});
+    await showBoard(style, {});
     expect(digestOf(await previewPixels(page, at))).not.toBe(following);
   }, 900_000);
 
@@ -292,7 +443,7 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
     const at = await moment(MOMENTS.rest);
     const digests: string[] = [];
     for (const options of [{ anchor: 'bottom' }, { anchor: 'second' }, { anchor: 'middle' }]) {
-      await openWith(style, options);
+      await showBoard(style, options);
       const pixels = await previewPixels(page, at);
       await writePicture(`${style}-${String(options.anchor)}-${MOMENTS.rest}`, pixels);
       digests.push(digestOf(pixels));
@@ -300,10 +451,48 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
     expect(new Set(digests).size).toBe(3);
     // In the middle of a swap a longer scroll time has gone less far.
     const swap = await moment(MOMENTS.resume[2]!);
-    await openWith(style, { scrollTime: 300 });
+    await showBoard(style, { scrollTime: 300 });
     const quick = digestOf(await previewPixels(page, swap));
-    await openWith(style, { scrollTime: 1000 });
+    await showBoard(style, { scrollTime: 1000 });
     expect(digestOf(await previewPixels(page, swap))).not.toBe(quick);
+  }, 900_000);
+});
+
+describe('the leaderboard in a studio opened again', () => {
+  it('draws what the edits of the open studio drew, from the project saved with them and from one patched before it is opened', async () => {
+    const style = 'avatar';
+    const options = { anchor: 'second', scrollTime: 300 };
+    // At rest, and in the middle of a swap (where the scroll time shows).
+    const moments = [MOMENTS.rest, MOMENTS.resume[2]!];
+    const drawn = async (): Promise<string[]> => {
+      const digests: string[] = [];
+      for (const after of moments) {
+        digests.push(digestOf(await previewPixels(page, await moment(after))));
+      }
+      return digests;
+    };
+    await showBoard(style, options);
+    const edited = await drawn();
+    expect(new Set(edited).size, 'the two moments look alike').toBe(moments.length);
+    // What the studio saved of the edits (the project is read after the page has written it).
+    const saved = elementClipsOf((await savedProject(page)).project.timeline).find(
+      (clip) => clip.type === 'leaderboard' && !clip.disabled,
+    )!;
+    expect(saved.styleId).toBe(`builtin:leaderboard.${style}`);
+    expect(saved.options).toMatchObject(options);
+    // The play opened again from that project, unpatched.
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      () => undefined,
+    );
+    await waitForExact();
+    expect(await drawn(), 'opened again from the saved project').toEqual(edited);
+    // And from a project made the other way, patched.
+    await reopenWith(style, options);
+    expect(await drawn(), 'opened again from a patched project').toEqual(edited);
+    expect(render.errors).toEqual([]);
   }, 900_000);
 });
 
@@ -321,7 +510,7 @@ describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
       // The play passes places at the first objects after the break: start in the middle of one.
       const from = await moment(MOMENTS.resume[2]!);
       const span = 3900;
-      await openWith(style, { scrollTime: 600 }, from, span);
+      await showBoard(style, { scrollTime: 600 }, from, span);
       // A style with pictures draws them in the frame the export is compared with.
       const shown = BUILTIN_STYLES.get(`builtin:leaderboard.${style}`)!.options.some(
         (spec) => spec.key === 'avatar' || spec.key === 'avatars',
@@ -349,7 +538,7 @@ describeWithFfmpeg('an export of a leaderboard that follows the play', () => {
     async (style) => {
       const from = await moment(MOMENTS.top[0]!);
       const span = 3900;
-      await openWith(style, { anchor: 'middle' }, from, span);
+      await showBoard(style, { anchor: 'middle' }, from, span);
       const { unequal, identical } = await comparePreviewWithExport(page, from, {
         span,
         scenarios: scenarios(span),
