@@ -620,15 +620,16 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
     const interior = colour(inside, middle);
     expect(interior.slice(0, 3)).toEqual(FILL);
     // Where the two ends met the middle: the left one at the text's left edge, the right one
-    // 28 px (two slants) in from the plate's far end. Rows from a quarter to three quarters down
-    // are inside the parallelogram a pixel either side of that column.
+    // a slant (14 px) in from the plate's far end. Rows from 30 to 50 % down are inside the
+    // parallelogram a pixel either side of that column, even when the right column, found from the
+    // edge of the pixels, is a pixel out.
     let right = crop.width - 1;
     while (right > 0 && colour(right, middle)[3] === 0) right--;
     const found: string[] = [];
     for (const column of [x - crop.x, right + 1 - SLANT / 2]) {
       for (
-        let row = top + 0.25 * (bottom - top);
-        row <= top + 0.75 * (bottom - top);
+        let row = top + 0.3 * (bottom - top);
+        row <= top + 0.5 * (bottom - top);
         row += 1 / density
       ) {
         for (let across = -1; across <= 1; across += 1 / density) {
