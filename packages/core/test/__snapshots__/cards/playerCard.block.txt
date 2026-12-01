@@ -2032,9 +2032,9 @@ group#card 0,0 1920x1080
           rect#now-playing-row-strut 0,0 1320x78 fill none
           group#now-playing-title 30,20 0x0
             text#now-playing 0,8 0x0 "NOW PLAYING" body 22 w700 left/top #8d8d93
-            text#np-title 164.04,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" body 32 w700 left/top #f4f4f0
-            text#np-version 738.04,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 32 w700 left/top #ffd200
-            text#np-artist 972.04,0 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 32 w700 left/top #8d8d93
+            text#np-title 164.04,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit…" body 32 w700 left/top #f4f4f0
+            text#np-version 738.04,0 0x0 "[Somebody's Extra…" body 32 w700 left/top #ffd200
+            text#np-artist 972.04,0 0x0 "An Artist With A Nam…" body 32 w700 left/top #8d8d93
 
 ## every switch off (2320 ms)
 group#card 0,0 1920x1080

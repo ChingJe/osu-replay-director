@@ -1756,10 +1756,10 @@ group#card 0,0 1920x1080
   group#thumb 328,239 250x152
     rect#thumb-base 0,0 250x152 fill #0b0b0c shadow 0,3 blur 0 #000000@0.45
   group#titles 612,238 0x0
-    text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w800 left/top #f4f4f0
-    text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 30 w700 left/top #8d8d93
+    text#title 0,0 0x0 "A Title So Long That It Ha…" display 64 w800 left/top #f4f4f0
+    text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The…" body 30 w700 left/top #8d8d93
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #ffd200
+      text#version 0,0 0x0 "[Somebody's Extra Insane Di…" body 28 w700 left/top #ffd200
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #8d8d93
       text#creator 426,0 0x0 "ALongMapperName" body 28 w700 left/top #f4f4f0
   group#stars 0,252 0x0
@@ -1957,10 +1957,10 @@ group#card 0,0 1920x1080
   group#thumb 328,239 250x152
     rect#thumb-base 0,0 250x152 fill #0b0b0c shadow 0,3 blur 0 #000000@0.45
   group#titles 612,238 0x0
-    text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w800 left/top #f4f4f0
-    text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 30 w700 left/top #8d8d93
+    text#title 0,0 0x0 "A Title So Long That It…" display 64 w800 left/top #f4f4f0
+    text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of…" body 30 w700 left/top #8d8d93
     group#mapper-row 0,120 0x0
-      text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #ffd200
+      text#version 0,0 0x0 "[Somebody's Extra Insane Di…" body 28 w700 left/top #ffd200
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #8d8d93
       text#creator 426,0 0x0 "ALongMapperName" body 28 w700 left/top #f4f4f0
   group#stars 0,252 0x0

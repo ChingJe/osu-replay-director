@@ -18536,9 +18536,9 @@ group#card 0,0 1920x1080
 group#card 0,0 1920x1080
   group#head 0,0 0x0
     group#head-title 80,50 0x0
-      text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 46 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-      text#version 514.47,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" display 46 w900 left/top #c6f432 shadow 3,3 blur 0 #000000
-    text#artist 80,112 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself · mapped by ALongMapperName" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#title 0,0 0x0 "A Title So Long That It Has To…" display 46 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+      text#version 514.47,0 0x0 "[Somebody's Extra…" display 46 w900 left/top #c6f432 shadow 3,3 blur 0 #000000
+    text#artist 80,112 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself · mapped by ALongMapperN…" body 26 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 10.23" numbers 38 w900 right/top #ffd966
     group#diff-cs 1190,54 0x0
@@ -19279,7 +19279,7 @@ group#card 0,0 1920x1080
           polygon#lit-plate -8,0 0x0 4 points 10,0..0,52 #d461158d9e closed fill #c6f432
           text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #111111
           rect#lit-blank 40,11 64x36 fill #111111
-          text#lit-title 116,4 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" body 22 w800 left/top #111111
+          text#lit-title 116,4 0x0 "A Title So Long That…" body 22 w800 left/top #111111
           group#lit-line 116,32 163x17
             group#lit-modbox-lit 0,0 38x17
               group#lit-mods-lit 0,0 0x20
