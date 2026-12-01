@@ -172,11 +172,11 @@ describe('the pictures of a card while its elements enter', () => {
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
         expect(row.made, row.look).toBeGreaterThan(0);
-        // A card draws the pictures of its distinct shapes once (10 at most in a look, measured)
-        // and a few more for the sizes a popping group passes through (the density ladder: about
-        // three for each). Drawn at the density of every frame instead, one popping shape alone
-        // would be one picture for each of the ~20 frames of a pop, and a card has several: the
-        // bound is three times what is measured, well under that.
+        // A card draws the pictures of its distinct shapes once and a few more for the sizes a
+        // popping group passes through (the density ladder: about three each). Measured: 1 to 23
+        // pictures, the results cards (whose grade circle pops) the most. Drawn at the density of
+        // every frame instead, the results cards made 67 to 101 (the other cards are the same as
+        // now), so the bound sits between the two.
         expect(
           row.made,
           `${row.look}: pictures drawn over ${row.frames} frames`,
