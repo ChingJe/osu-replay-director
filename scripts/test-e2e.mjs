@@ -12,10 +12,18 @@
 // `runWithWorkers`. On Linux each worker has a virtual display of its own; on Windows the windows
 // of the tests are shown without the focus and off the screens, so the workers share the desktop.
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { desktopDir, root, resolveFrom, run, runNpm, webDir } from './lib.mjs';
+import {
+  MAX_WORKERS,
+  filesOfList,
+  gateMarkerPath,
+  lanesToRun,
+  listArgs,
+  workersAsked,
+} from './e2e-workers.mjs';
 import { testHookBuilds } from './test-hooks-marker.mjs';
 
 /**
@@ -31,11 +39,12 @@ const PAGES = ['index.html', 'export.html'];
 const DISPLAY_START_MS = 15_000;
 
 /**
- * The first display number the workers' virtual displays try, and how many numbers they try: above
- * the 99 and up `xvfb-run` takes, so that the two do not look for the same one.
+ * The first display number the workers' virtual displays try (above the 99 and up `xvfb-run`
+ * takes, so that the two do not look for the same one), and how many numbers beyond one per worker
+ * they may try when some are taken.
  */
 const FIRST_DISPLAY = 200;
-const DISPLAY_TRIES = 20;
+const SPARE_DISPLAYS = 20;
 
 /** Whether the kernel is WSL's (its version string names Microsoft). */
 function isWsl() {
@@ -95,10 +104,18 @@ async function startDisplays(count) {
     for (const server of servers) server.kill('SIGTERM');
   };
   process.once('exit', stop);
+  // A stop signal ends this script without its `exit` event: the servers are stopped first.
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.once(signal, () => {
+      stop();
+      process.exit(128 + (signal === 'SIGINT' ? 2 : 15));
+    });
+  }
   try {
     const displays = [];
     for (let number = FIRST_DISPLAY; displays.length < count; number++) {
-      if (number >= FIRST_DISPLAY + DISPLAY_TRIES) throw new Error('No free virtual display');
+      if (number >= FIRST_DISPLAY + count + SPARE_DISPLAYS)
+        throw new Error('No free virtual display');
       const server = spawn(
         'Xvfb',
         [
@@ -145,14 +162,13 @@ function isReady(server) {
 
 /** How many test files `lane` has for these arguments (null when Vitest could not say). */
 function filesInLane(lane, args, env) {
-  const [vitest, , ...rest] = args;
-  const listed = spawnSync(
-    process.execPath,
-    [vitest, 'list', '--filesOnly', ...rest.filter((arg) => !arg.startsWith('--reporter'))],
-    { cwd: root, env: { ...env, ORD_E2E_LANE: lane }, encoding: 'utf8' },
-  );
-  if (listed.status !== 0) return null;
-  return listed.stdout.split('\n').filter((line) => line.trim() !== '').length;
+  const [program, ...rest] = listArgs(args);
+  const listed = spawnSync(process.execPath, [program, ...rest], {
+    cwd: root,
+    env: { ...env, ORD_E2E_LANE: lane },
+    encoding: 'utf8',
+  });
+  return listed.status === 0 ? filesOfList(listed.stdout).length : null;
 }
 
 /**
@@ -163,6 +179,8 @@ function filesInLane(lane, args, env) {
  * that is not 0.
  */
 async function runWithWorkers(workers, args, env, virtualDisplays) {
+  // Names the files this run leaves for its workers (see the memory gate in test-support).
+  const runId = `${process.pid}-${Date.now()}`;
   const { displays, stop } = virtualDisplays
     ? await startDisplays(workers)
     : { displays: [], stop: () => {} };
@@ -179,16 +197,16 @@ async function runWithWorkers(workers, args, env, virtualDisplays) {
           ...shared,
           VITEST_MAX_WORKERS: String(workers),
           ORD_E2E_MEM_GATE_GB: env.ORD_E2E_MEM_GATE_GB ?? '3.5',
+          ORD_E2E_RUN_ID: runId,
         },
       },
       { lane: 'serial', env: { ...shared, VITEST_MAX_WORKERS: '1' } },
     ];
     const counts = passes.map((pass) => filesInLane(pass.lane, args, pass.env));
     let exitCode = 0;
+    const toRun = lanesToRun(counts);
     for (const [index, pass] of passes.entries()) {
-      // A lane with no file (a filter that names none of them) is not run; when every lane is
-      // empty the first runs, so that Vitest says there is nothing to run.
-      if (counts[index] === 0 && (index > 0 || counts[1] !== 0)) continue;
+      if (!toRun.includes(index)) continue;
       console.log(
         `\n[test:e2e] ${pass.lane} lane: ${counts[index] ?? 'some'} file(s), ${pass.env.VITEST_MAX_WORKERS} worker(s)`,
       );
@@ -201,6 +219,7 @@ async function runWithWorkers(workers, args, env, virtualDisplays) {
     return exitCode;
   } finally {
     stop();
+    rmSync(gateMarkerPath(runId), { force: true });
   }
 }
 
@@ -238,9 +257,10 @@ if (buildCode !== 0) {
   // More than one worker where the apps do not share a focus: on Linux each has a virtual display
   // (Xvfb), on Windows the windows of the tests never take the focus. Nowhere else (the user's own
   // Linux desktop is one display for every window).
-  const asked = Math.floor(Number(process.env.ORD_E2E_WORKERS));
-  const workers = asked > 1 && (wantXvfb || process.platform === 'win32') ? asked : 1;
-  if (asked > 1 && workers === 1) {
+  const asked = workersAsked(process.env.ORD_E2E_WORKERS);
+  if (asked.capped) console.warn(`ORD_E2E_WORKERS is capped at ${MAX_WORKERS}.`);
+  const workers = asked.count > 1 && (wantXvfb || process.platform === 'win32') ? asked.count : 1;
+  if (asked.count > 1 && workers === 1) {
     console.warn(
       'ORD_E2E_WORKERS needs Windows, or Linux with a virtual display: running with one worker.',
     );
@@ -258,16 +278,23 @@ if (buildCode !== 0) {
       delete env.WAYLAND_DISPLAY;
       if (env.XDG_SESSION_TYPE === 'wayland') delete env.XDG_SESSION_TYPE;
     }
-    if (workers > 1) {
-      process.exitCode = await runWithWorkers(workers, args, env, wantXvfb);
-    } else if (wantXvfb) {
-      process.exitCode = await run(
-        'xvfb-run',
-        ['--auto-servernum', '--server-args=-screen 0 1920x1080x24', process.execPath, ...args],
-        { cwd: root, env },
-      );
-    } else {
-      process.exitCode = await run(process.execPath, args, { cwd: root, env });
+    // Whatever goes wrong in a run (no virtual display, a program that does not start) must still
+    // leave the normal build behind, which the rebuild below does.
+    try {
+      if (workers > 1) {
+        process.exitCode = await runWithWorkers(workers, args, env, wantXvfb);
+      } else if (wantXvfb) {
+        process.exitCode = await run(
+          'xvfb-run',
+          ['--auto-servernum', '--server-args=-screen 0 1920x1080x24', process.execPath, ...args],
+          { cwd: root, env },
+        );
+      } else {
+        process.exitCode = await run(process.execPath, args, { cwd: root, env });
+      }
+    } catch (error) {
+      console.error(error);
+      process.exitCode = 1;
     }
   }
 }

@@ -98,5 +98,9 @@
   {
     "file": "e2e/single-instance.e2e.ts",
     "why": "a second process asks the first to bring its window forward and restore it: a check of which window has the focus"
+  },
+  {
+    "file": "e2e/audio-capture.e2e.ts",
+    "why": "writes what the preview and the player played in real time (the audio capture the audio files use)"
   }
 ]
