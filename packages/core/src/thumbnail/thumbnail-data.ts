@@ -44,7 +44,7 @@ export interface ThumbnailData {
   misses: string;
   /** How the play went (FC, its misses or its slider breaks); null when the data does not tell. */
   result: ThumbnailResult | null;
-  /** The label of the combo on the middle line (`9,288x`, `2.4K / 9.3K`); null without a combo. */
+  /** The label of the combo on the middle line (`9288x`, `2.4K / 9.3K`); null without a combo. */
   comboLabel: string | null;
 }
 

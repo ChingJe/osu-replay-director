@@ -18,10 +18,10 @@ group#pp 974,22 264x110
   text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
 rect#rule 18,264 1244x1 fill #f2efe8@0.55
 group#combo-row 42,240 600x52
-  group#combo 0,0 176.4x52
-    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+  group#combo 0,0 154x52
+    rect#combo-plate 0,0 154x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#combo-rule 21,0 0x52 fill none
-    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+    text#combo-text 21,10 0x32 "1201X" outfit 32 w400 left/middle #f2efe8
 group#diff-row 0,240 1280x52
   group#diff 462.2,0 355.6x52
     rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
@@ -87,10 +87,10 @@ group#pp 974,22 264x110
   text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
 rect#rule 18,264 1244x1 fill #f2efe8@0.55
 group#combo-row 42,240 600x52
-  group#combo 0,0 176.4x52
-    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+  group#combo 0,0 154x52
+    rect#combo-plate 0,0 154x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#combo-rule 21,0 0x52 fill none
-    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+    text#combo-text 21,10 0x32 "1201X" outfit 32 w400 left/middle #f2efe8
 group#diff-row 0,240 1280x52
   group#diff 462.2,0 355.6x52
     rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
@@ -641,10 +641,10 @@ group#pp 974,22 264x110
   text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
 rect#rule 18,264 1244x1 fill #f2efe8@0.55
 group#combo-row 42,240 600x52
-  group#combo 0,0 176.4x52
-    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+  group#combo 0,0 154x52
+    rect#combo-plate 0,0 154x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#combo-rule 21,0 0x52 fill none
-    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+    text#combo-text 21,10 0x32 "1201X" outfit 32 w400 left/middle #f2efe8
 group#diff-row 0,240 1280x52
   group#diff 462.2,0 355.6x52
     rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
@@ -690,10 +690,10 @@ group#pp 974,22 264x110
   text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
 rect#rule 18,264 1244x1 fill #f2efe8@0.55
 group#combo-row 42,240 600x52
-  group#combo 0,0 176.4x52
-    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+  group#combo 0,0 154x52
+    rect#combo-plate 0,0 154x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#combo-rule 21,0 0x52 fill none
-    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+    text#combo-text 21,10 0x32 "1201X" outfit 32 w400 left/middle #f2efe8
 group#diff-row 0,240 1280x52
   group#diff 462.2,0 355.6x52
     rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55
@@ -758,10 +758,10 @@ group#pp 974,22 264x110
   text#pp-text 264,0 0x110 "584PP" outfit 110 w300 right/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
 rect#rule 18,264 1244x1 fill #f2efe8@0.55
 group#combo-row 42,240 600x52
-  group#combo 0,0 176.4x52
-    rect#combo-plate 0,0 176.4x52 fill #000000 stroke 1 #f2efe8@0.55
+  group#combo 0,0 154x52
+    rect#combo-plate 0,0 154x52 fill #000000 stroke 1 #f2efe8@0.55
     rect#combo-rule 21,0 0x52 fill none
-    text#combo-text 21,10 0x32 "1,201X" outfit 32 w400 left/middle #f2efe8
+    text#combo-text 21,10 0x32 "1201X" outfit 32 w400 left/middle #f2efe8
 group#diff-row 0,240 1280x52
   group#diff 462.2,0 355.6x52
     rect#diff-plate 0,0 355.6x52 fill #000000 stroke 1 #f2efe8@0.55

@@ -23,10 +23,10 @@ group#pp 927,18.68 311x119.32
   text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
 rect#rule 18,264 1244x10 fill #0b0b0c
 group#combo-row 42,240 600x52
-  group#combo 0,0 147.52x52
-    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+  group#combo 0,0 129.6x52
+    rect#combo-plate 0,0 129.6x52 fill #0b0b0c
     rect#combo-rule 20,0 0x52 fill none
-    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+    text#combo-text 20,9.62 0x32 "1201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
 group#diff-row 0,240 1280x52
   group#diff 494.56,0 290.88x52
     rect#diff-plate 0,0 290.88x52 fill #0b0b0c
@@ -102,10 +102,10 @@ group#pp 927,18.68 311x119.32
   text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
 rect#rule 18,264 1244x10 fill #0b0b0c
 group#combo-row 42,240 600x52
-  group#combo 0,0 147.52x52
-    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+  group#combo 0,0 129.6x52
+    rect#combo-plate 0,0 129.6x52 fill #0b0b0c
     rect#combo-rule 20,0 0x52 fill none
-    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+    text#combo-text 20,9.62 0x32 "1201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
 group#diff-row 0,240 1280x52
   group#diff 494.56,0 290.88x52
     rect#diff-plate 0,0 290.88x52 fill #0b0b0c
@@ -731,10 +731,10 @@ group#pp 927,18.68 311x119.32
   text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
 rect#rule 18,264 1244x10 fill #0b0b0c
 group#combo-row 42,240 600x52
-  group#combo 0,0 147.52x52
-    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+  group#combo 0,0 129.6x52
+    rect#combo-plate 0,0 129.6x52 fill #0b0b0c
     rect#combo-rule 20,0 0x52 fill none
-    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+    text#combo-text 20,9.62 0x32 "1201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
 group#diff-row 0,240 1280x52
   group#diff 494.56,0 290.88x52
     rect#diff-plate 0,0 290.88x52 fill #0b0b0c
@@ -788,10 +788,10 @@ group#pp 927,18.68 311x119.32
   text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
 rect#rule 18,264 1244x10 fill #0b0b0c
 group#combo-row 42,240 600x52
-  group#combo 0,0 147.52x52
-    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+  group#combo 0,0 129.6x52
+    rect#combo-plate 0,0 129.6x52 fill #0b0b0c
     rect#combo-rule 20,0 0x52 fill none
-    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+    text#combo-text 20,9.62 0x32 "1201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
 group#diff-row 0,240 1280x52
   group#diff 494.56,0 290.88x52
     rect#diff-plate 0,0 290.88x52 fill #0b0b0c
@@ -866,10 +866,10 @@ group#pp 927,18.68 311x119.32
   text#pp-text 293,6 0x110 "584PP" saira-semi-condensed 110 w600 right/middle #f4f4f0
 rect#rule 18,264 1244x10 fill #0b0b0c
 group#combo-row 42,240 600x52
-  group#combo 0,0 147.52x52
-    rect#combo-plate 0,0 147.52x52 fill #0b0b0c
+  group#combo 0,0 129.6x52
+    rect#combo-plate 0,0 129.6x52 fill #0b0b0c
     rect#combo-rule 20,0 0x52 fill none
-    text#combo-text 20,9.62 0x32 "1,201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
+    text#combo-text 20,9.62 0x32 "1201X" saira-semi-condensed 32 w600 left/middle #f4f4f0
 group#diff-row 0,240 1280x52
   group#diff 494.56,0 290.88x52
     rect#diff-plate 0,0 290.88x52 fill #0b0b0c

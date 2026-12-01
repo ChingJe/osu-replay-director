@@ -20,6 +20,31 @@ const PARAMS: StyleParam[] = [ACCENT_PARAM];
 const SUB_SHARE = 0.42;
 const FC_PP_SHARE = 0.46;
 
+/**
+ * Where the star rating's number ends at the most (the tab, then a rating of two digits, in the
+ * built-in fonts), and the room the pp has between that and the right edge. A pp with more
+ * digits than a ranked play has is shrunk to fit it and never runs into the stars.
+ */
+const STARS_END = 812;
+const PP_RIGHT = 1238;
+const PP_GAP = 8;
+/** The least the pp is shrunk to (a share of its size). */
+const PP_MIN_SHRINK = 0.5;
+
+/**
+ * The room the difficulty label has: it is centred on the thumbnail and this wide with its
+ * padding, which leaves the combo label on its left and the BPM label on its right their room.
+ * A longer name is shrunk to fit, down to `DIFF_MIN_SHRINK` of its size.
+ */
+const DIFF_ROOM = 520;
+const DIFF_MIN_SHRINK = 0.4;
+
+/** The most badges the mods row shows; with more mods the last place says how many are left. */
+const MOD_PLACES = 6;
+
+/** Whether the last place of the mods row is the "+N" plate: there are more mods than places. */
+const MORE_MODS = `index == ${MOD_PLACES - 1} and length(play.modList) > ${MOD_PLACES}`;
+
 /** `match` on the kind of result: the colour of a full combo, a miss and slider breaks only. */
 function byKind(fc: string, miss: string, sliderBreak: string): string {
   return `match(result.kind, 'miss', ${miss}, 'sb', ${sliderBreak}, ${fc})`;
@@ -182,6 +207,8 @@ function pp(look: SetLook): StyleNode {
   const padTop = plated ? 6 : 0;
   const showFc = "result.kind != null and result.kind != 'fc' and token.fcpp != null";
   const fcSize = Math.round(110 * FC_PP_SHARE * 10) / 10;
+  const room = PP_RIGHT - padX - STARS_END - PP_GAP - padX;
+  const fit = { maxWidth: room, shrink: 'both', minShrink: PP_MIN_SHRINK };
   return {
     type: 'group',
     id: 'pp',
@@ -221,6 +248,7 @@ function pp(look: SetLook): StyleNode {
         align: 'right',
         spacing: look.bigSpacing,
         shadow: look.numberShadow,
+        extra: fit,
       }),
       setText(look, {
         id: 'pp-fc',
@@ -234,6 +262,7 @@ function pp(look: SetLook): StyleNode {
         align: 'right',
         spacing: look.bigSpacing,
         shadow: look.numberShadow,
+        extra: fit,
       }),
     ],
   };
@@ -243,7 +272,12 @@ function pp(look: SetLook): StyleNode {
 function pills(look: SetLook): StyleNode[] {
   const { pill } = look;
   const padX = 20 + (pill.border?.width ?? 0);
-  const label = (id: string, expression: string, visible: string): StyleNode =>
+  const label = (
+    id: string,
+    expression: string,
+    visible: string,
+    extra?: Record<string, unknown>,
+  ): StyleNode =>
     plateOf({
       id,
       visible,
@@ -261,6 +295,7 @@ function pills(look: SetLook): StyleNode[] {
           colour: pill.ink,
           spacing: look.spacing,
           upper: look.upper,
+          ...(extra === undefined ? {} : { extra }),
         }),
       ],
     });
@@ -288,7 +323,17 @@ function pills(look: SetLook): StyleNode[] {
       'start',
       label('combo', '{play.comboText}', 'play.comboText != null'),
     ),
-    row('diff-row', 0, 1280, 'center', label('diff', '{token.diff}', 'token.diff != null')),
+    row(
+      'diff-row',
+      0,
+      1280,
+      'center',
+      label('diff', '{token.diff}', 'token.diff != null', {
+        maxWidth: DIFF_ROOM - 2 * padX,
+        shrink: 'both',
+        minShrink: DIFF_MIN_SHRINK,
+      }),
+    ),
     row('bpm-row', 0, 1238, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
   ];
 }
@@ -555,7 +600,7 @@ function player(look: SetLook): StyleNode[] {
       type: 'repeat',
       id: 'mods',
       each: 'play.modList',
-      max: 8,
+      max: MOD_PLACES,
       x: 718,
       y: 490,
       width: 520,
@@ -569,7 +614,7 @@ function player(look: SetLook): StyleNode[] {
         children: [
           setText(look, {
             id: 'mod-text',
-            text: '{item.acronym}',
+            text: `{${MORE_MODS} ? '+' + fixed(length(play.modList) - ${MOD_PLACES - 1}, 0) : item.acronym}`,
             x: 0,
             y: 26,
             size: 30,

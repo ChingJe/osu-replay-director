@@ -54,6 +54,12 @@ describe('the default templates', () => {
     expect(filled.description).toMatchObject({ limit: 5000, over: false });
   });
 
+  it('write four-digit numbers as they are, with no separator between thousands', () => {
+    const big = youtubeText(DEFAULT_YOUTUBE_TEMPLATES, { ...values, pp: '1229', combo: '9288' });
+    expect(big.title.text).toContain('1229pp');
+    expect(big.description.text).toContain('1229pp · 9288/1210x');
+  });
+
   it('pass the check, and write nothing for values a source does not have', () => {
     expect(checkYoutubeTemplates(DEFAULT_YOUTUBE_TEMPLATES, 'youtube')).toEqual(
       DEFAULT_YOUTUBE_TEMPLATES,

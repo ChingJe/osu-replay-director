@@ -44,11 +44,11 @@ describe('the result of a play', () => {
 });
 
 describe('the label of the combo', () => {
-  it('writes a full combo as it is, with thousands separated', () => {
+  it('writes a full combo as it is, with no separator between thousands', () => {
     const fc = resultOf(0, 0);
-    expect(comboLabel(fc, '9288', '9288')).toBe('9,288x');
+    expect(comboLabel(fc, '9288', '9288')).toBe('9288x');
     expect(comboLabel(fc, '842', '842')).toBe('842x');
-    expect(comboLabel(fc, '1,234', undefined)).toBe('1,234x');
+    expect(comboLabel(fc, '1,234', undefined)).toBe('1234x');
   });
 
   it('writes how far a play got in thousands with one decimal, and small numbers as they are', () => {
@@ -62,8 +62,8 @@ describe('the label of the combo', () => {
 
   it('is nothing without the play’s combo, and falls back to the combo alone without the beatmap’s', () => {
     expect(comboLabel(resultOf(0, 0), undefined, '9288')).toBeNull();
-    expect(comboLabel(resultOf(2, 0), '2400', undefined)).toBe('2,400x');
-    expect(comboLabel(null, '2400', '9288')).toBe('2,400x');
+    expect(comboLabel(resultOf(2, 0), '2400', undefined)).toBe('2400x');
+    expect(comboLabel(null, '2400', '9288')).toBe('2400x');
   });
 
   it('shortens a thousand and more only, to the nearest tenth of a thousand', () => {
@@ -80,7 +80,7 @@ describe('the label of the combo', () => {
     const broken = resultOf(3, 0);
     expect(comboLabel(broken, '1,000', '2,000')).toBe('1.0K / 2.0K');
     expect(comboLabel(broken, '1.2K', '9.3k')).toBe('1.2K / 9.3K');
-    expect(comboLabel(resultOf(0, 0), '1.2K', undefined)).toBe('1,200x');
+    expect(comboLabel(resultOf(0, 0), '1.2K', undefined)).toBe('1200x');
   });
 
   it('reads a K as a thousand only right after the number', () => {
