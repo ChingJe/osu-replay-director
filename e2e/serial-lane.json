@@ -81,10 +81,22 @@
   },
   {
     "file": "e2e/leaderboard-follow.e2e.ts",
-    "why": "the longest file of the suite and its largest app (4 GB at its peak): alone, so that two never peak together"
+    "why": "the longest file of the suite and, with its studio opened many times, the largest app (about 4 GB at its peak): alone, so that two never peak together"
   },
   {
     "file": "e2e/layout-preset-export.e2e.ts",
     "why": "seven exports and ffmpeg together peak at 3 GB"
+  },
+  {
+    "file": "e2e/studio-fields.e2e.ts",
+    "why": "locks the pointer on a field, which needs the window to have the focus (on Windows it runs only with ORD_E2E_ALLOW_FOCUS=1)"
+  },
+  {
+    "file": "e2e/background-windows.e2e.ts",
+    "why": "checks that a window is shown without the focus and off the screens, which a second app's windows could confuse"
+  },
+  {
+    "file": "e2e/single-instance.e2e.ts",
+    "why": "a second process asks the first to bring its window forward and restore it: a check of which window has the focus"
   }
 ]

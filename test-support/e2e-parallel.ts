@@ -3,6 +3,7 @@
 // worker uses, and a wait for free memory before a worker starts a file. A run with one worker
 // uses none of it.
 import { readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { until } from './timing.ts';
@@ -90,8 +91,16 @@ export async function waitForMemory(
   }
 }
 
-/** The kB of memory available now, from `/proc/meminfo` (null off Linux). */
+/**
+ * The kB of memory available now: `MemAvailable` on Linux; elsewhere what the system says is
+ * available (on Windows the available physical memory, standby pages included). Null when it
+ * cannot be read, which does not hold a worker back.
+ */
 export function availableMemoryKb(): number | null {
+  if (process.platform !== 'linux') {
+    const bytes = os.freemem();
+    return bytes > 0 ? Math.floor(bytes / 1024) : null;
+  }
   try {
     return memAvailableKb(readFileSync('/proc/meminfo', 'utf8'));
   } catch {

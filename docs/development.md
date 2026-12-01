@@ -333,9 +333,12 @@ which has the d3d12 driver) draws on the Windows GPU instead and prints the rend
 start; a few tests keep SwiftShader on purpose, and a few allow slightly different pixels on a
 GPU.
 
-On Linux, `ORD_E2E_WORKERS=2 npm run test:e2e` runs two files at a time, each worker in a
-virtual display of its own, and waits for 3.5 GB of free memory before a worker starts a file.
-The files that time real playback or sound, or are the largest of the suite, are listed with
+`ORD_E2E_WORKERS=2 npm run test:e2e` runs two files at a time, on Linux and on Windows. On Linux
+each worker draws in a virtual display of its own; on Windows the windows of the tests are shown
+without the focus and off the screens, so the workers share the desktop. A worker waits for
+`ORD_E2E_MEM_GATE_GB` GB (default 3.5, the same on both systems) of available memory (`MemAvailable`
+on Linux, the available physical memory on Windows) before it starts a file. The files that time
+real playback or sound, need the window's focus, or are the largest of the suite are listed with
 the reason in `e2e/serial-lane.json`; they run afterwards, one at a time. Without the variable
 the files run one at a time, as before.
 

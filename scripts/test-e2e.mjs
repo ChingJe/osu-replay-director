@@ -7,9 +7,10 @@
 // first; afterwards it and the main process are built again without, so that `dist` is left as a
 // normal build, which is checked to contain no trace of the hook.
 //
-// One worker, one file at a time, is the default. `ORD_E2E_WORKERS=2` (Linux, on virtual displays)
-// runs the files that may share the machine on that many workers, each on a display of its own,
-// and then the files of `e2e/serial-lane.json` alone; see `runWithWorkers`.
+// One worker, one file at a time, is the default. `ORD_E2E_WORKERS=2` runs the files that may
+// share the machine on that many workers, and then the files of `e2e/serial-lane.json` alone; see
+// `runWithWorkers`. On Linux each worker has a virtual display of its own; on Windows the windows
+// of the tests are shown without the focus and off the screens, so the workers share the desktop.
 import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -156,20 +157,21 @@ function filesInLane(lane, args, env) {
 
 /**
  * Runs the tests on `workers` workers: first the files that may share the machine, each worker
- * on its own display and starting a file only when memory is free (`ORD_E2E_MEM_GATE_GB`, 3.5 GB
- * by default), then the files of the serial lane on one worker. Both passes run whatever the
+ * on its own virtual display (Linux) and starting a file only when memory is free
+ * (`ORD_E2E_MEM_GATE_GB`, 3.5 GB by default), then the files of the serial lane on one worker. Both passes run whatever the
  * first one's result, so that one run says everything that failed. The exit code is the first
  * that is not 0.
  */
-async function runWithWorkers(workers, args, env) {
-  const { displays, stop } = await startDisplays(workers);
+async function runWithWorkers(workers, args, env, virtualDisplays) {
+  const { displays, stop } = virtualDisplays
+    ? await startDisplays(workers)
+    : { displays: [], stop: () => {} };
   try {
-    const shared = {
-      ...env,
-      ORD_E2E_WORKERS: String(workers),
-      ORD_E2E_DISPLAYS: displays.join(','),
-      DISPLAY: displays[0],
-    };
+    const shared = { ...env, ORD_E2E_WORKERS: String(workers) };
+    if (virtualDisplays) {
+      shared.ORD_E2E_DISPLAYS = displays.join(',');
+      shared.DISPLAY = displays[0];
+    }
     const passes = [
       {
         lane: 'parallel',
@@ -233,12 +235,15 @@ if (buildCode !== 0) {
     (!hasDisplay ||
       process.env.ORD_E2E_XVFB === '1' ||
       (onWsl && process.env.ORD_E2E_ALLOW_DISPLAY !== '1'));
-  // More than one worker only where each app can have a virtual display of its own: on Linux under
-  // Xvfb. The user's desktop, and Windows, are one display for every window.
+  // More than one worker where the apps do not share a focus: on Linux each has a virtual display
+  // (Xvfb), on Windows the windows of the tests never take the focus. Nowhere else (the user's own
+  // Linux desktop is one display for every window).
   const asked = Math.floor(Number(process.env.ORD_E2E_WORKERS));
-  const workers = asked > 1 && wantXvfb ? asked : 1;
+  const workers = asked > 1 && (wantXvfb || process.platform === 'win32') ? asked : 1;
   if (asked > 1 && workers === 1) {
-    console.warn('ORD_E2E_WORKERS needs Linux and a virtual display: running with one worker.');
+    console.warn(
+      'ORD_E2E_WORKERS needs Windows, or Linux with a virtual display: running with one worker.',
+    );
   }
   env.ORD_E2E_WORKERS = String(workers);
   if (wantXvfb && spawnSync('xvfb-run', ['--help'], { stdio: 'ignore' }).error) {
@@ -246,21 +251,24 @@ if (buildCode !== 0) {
       'No display is available (or WSL is in use) and xvfb-run is not installed (install the "xvfb" package).',
     );
     process.exitCode = 1;
-  } else if (wantXvfb) {
-    env.ORD_E2E_XVFB_ACTIVE = '1';
-    // Chromium would choose Wayland, and the desktop, over the virtual X server.
-    delete env.WAYLAND_DISPLAY;
-    if (env.XDG_SESSION_TYPE === 'wayland') delete env.XDG_SESSION_TYPE;
-    process.exitCode =
-      workers > 1
-        ? await runWithWorkers(workers, args, env)
-        : await run(
-            'xvfb-run',
-            ['--auto-servernum', '--server-args=-screen 0 1920x1080x24', process.execPath, ...args],
-            { cwd: root, env },
-          );
   } else {
-    process.exitCode = await run(process.execPath, args, { cwd: root, env });
+    if (wantXvfb) {
+      env.ORD_E2E_XVFB_ACTIVE = '1';
+      // Chromium would choose Wayland, and the desktop, over the virtual X server.
+      delete env.WAYLAND_DISPLAY;
+      if (env.XDG_SESSION_TYPE === 'wayland') delete env.XDG_SESSION_TYPE;
+    }
+    if (workers > 1) {
+      process.exitCode = await runWithWorkers(workers, args, env, wantXvfb);
+    } else if (wantXvfb) {
+      process.exitCode = await run(
+        'xvfb-run',
+        ['--auto-servernum', '--server-args=-screen 0 1920x1080x24', process.execPath, ...args],
+        { cwd: root, env },
+      );
+    } else {
+      process.exitCode = await run(process.execPath, args, { cwd: root, env });
+    }
   }
 }
 const rebuildCode = await rebuildWithoutHook();

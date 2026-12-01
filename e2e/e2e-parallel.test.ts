@@ -2,10 +2,12 @@
 // `test-support/e2e-parallel.ts`): the serial lane's list, a display for each worker, the wait for
 // free memory and the worker's own cache of the beatmap index.
 import { existsSync, readdirSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { defaultCachePath } from '../test-support/beatmap-index.ts';
 import {
+  availableMemoryKb,
   displayOfWorker,
   laneOf,
   memAvailableKb,
@@ -104,6 +106,14 @@ describe('the wait for free memory', () => {
       /3\.5 GB of free memory.*2\.0 GB were available/,
     );
     expect(memory.reads()).toBeGreaterThan(1);
+  });
+
+  it('reads the memory available here', () => {
+    // Linux and Windows both say; a number of kB, not the bytes of os.freemem.
+    const kb = availableMemoryKb();
+    expect(kb).not.toBeNull();
+    expect(kb!).toBeGreaterThan(64 * 1024);
+    expect(kb!).toBeLessThan(os.totalmem() / 1024 + 1);
   });
 
   it('reads MemAvailable from the lines of /proc/meminfo', () => {
