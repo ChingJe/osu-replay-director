@@ -87,10 +87,10 @@ function colourCounts(pixels: Buffer, colours: readonly Rgba[]): number[] {
 
 /** Where the leaderboard of each style is put in the frame, and how large (its own size, see the sets' `geometry.ts`). */
 const BOXES: Record<StyleName, { x: number; y: number; width: number; height: number }> = {
-  arc: { x: 16, y: 304, width: 348, height: 400 },
-  block: { x: 16, y: 304, width: 348, height: 400 },
-  hairline: { x: 16, y: 304, width: 348, height: 400 },
-  arcade: { x: 16, y: 304, width: 348, height: 400 },
+  arc: { x: 0, y: 374, width: 304, height: 400 },
+  block: { x: 0, y: 374, width: 304, height: 400 },
+  hairline: { x: 0, y: 374, width: 304, height: 400 },
+  arcade: { x: 0, y: 374, width: 304, height: 400 },
   classic: { x: 16, y: 304, width: 280, height: 216 },
   compact: { x: 16, y: 304, width: 300, height: 230 },
   avatar: { x: 16, y: 304, width: 340, height: 440 },
