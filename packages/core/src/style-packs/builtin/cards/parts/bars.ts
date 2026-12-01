@@ -33,10 +33,14 @@ export interface BarSpec {
 
 /** How far the fill must reach for the text at the left to stand on it. */
 const DETAIL_REACH = 120;
-/** The figure's distance from the end of the track, and from the end of the fill it stands on. */
+/** The figure's distance from the end of the track. */
 const FIGURE_MARGIN = 14;
-/** The room the figure takes, widest, at the end of the track: a fill that ends in it has the figure move onto the fill. */
-const FIGURE_SPAN = 80;
+/** How wide a glyph of the figure is at most, as px at its size, and the padding of its plate. */
+const FIGURE_GLYPH = 15;
+const FIGURE_PADDING = 8;
+/** The plate of the figure keeps this far from the top and the bottom of the track, so the base tick shows above and below it. */
+const PLATE_INSET = 5;
+const PLATE_ALPHA = 0.82;
 
 /** A difference in the base value that is more than rounding. */
 const SHOWN_DIFFERENCE = 0.005;
@@ -94,12 +98,12 @@ function fillBar({
   const { tokens, motions } = context;
   const track = spec.width - style.labelWidth;
   const fillWidth = `${num(track)} * ${share(spec.value)} * ${progress}`;
-  // The figure stands at the end of the track. Where the finished fill ends under it (a high
-  // value), its right end moves onto the fill instead, so that it is never half on the bright
-  // fill and half on the dim track; it takes the dark ink once the fill has come under it.
-  const settled = `${num(track)} * ${share(spec.value)}`;
+  // The figure always stands at the same place, the end of the track, so the four bars line up.
+  // It sits on a plate of the card's surface, drawn over the fill, the dim remainder and the base
+  // tick alike, so that it reads whatever lies under it.
   const atEnd = num(track - FIGURE_MARGIN);
-  const figureX = `${settled} > ${num(track - FIGURE_MARGIN - FIGURE_SPAN)} ? min(${atEnd}, ${settled} - ${FIGURE_MARGIN}) : ${atEnd}`;
+  const plateWidth = `length(${spec.text} ?? '') * ${FIGURE_GLYPH} + ${2 * FIGURE_PADDING}`;
+  const plateHeight = height - 2 * PLATE_INSET;
   return [
     cardText(context, {
       id: `${spec.id}-name`,
@@ -155,18 +159,28 @@ function fillBar({
                 extra: { opacity: progress },
               }),
             ]),
+        {
+          type: 'rect',
+          id: `${spec.id}-figure-plate`,
+          x: `${atEnd} + ${FIGURE_PADDING} - (${plateWidth})`,
+          y: PLATE_INSET,
+          width: plateWidth,
+          height: plateHeight,
+          radius: cornerRadius(tokens, Math.min(style.radiusCap, plateHeight / 2)),
+          fill: `alpha(theme.surfaceSolid, ${PLATE_ALPHA})`,
+        },
         cardText(context, {
           id: `${spec.id}-figure`,
           text: motions.count(spec.text, spec.fill),
-          x: figureX,
+          x: atEnd,
           y: num(height / 2),
           align: 'right',
           valign: 'middle',
           size: 24,
           weight: 900,
-          // Dark once the fill has come under the whole figure, white on the dim track.
-          colour: `${fillWidth} > (${figureX}) + 6 ? (${inkOn(spec.colour)}) : #ffffff`,
+          colour: 'theme.text',
           font: 'numbers',
+          flat: true,
         }),
       ],
     },
