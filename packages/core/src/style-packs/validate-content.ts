@@ -4,6 +4,7 @@
  */
 
 import type { ExprScope } from './check-scope.ts';
+import { PARAMETER_REFERENCE } from './keyword-parameters.ts';
 import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
 import {
@@ -161,12 +162,34 @@ function checkTextEdge(
     return;
   }
   checkKeyword(context, `${path}.textEdge`, 'textEdge', node.textEdge);
-  if (node.textEdge === 'cap' && wraps) {
+  const edges = valuesOf(context, node.textEdge, 'font');
+  if (!edges.includes('cap')) return;
+  if (wraps) {
     context.report(
       `${path}.textEdge`,
       "cannot be cap when the text wraps: the lines of a wrapped text are set by the font's own box",
     );
   }
+  // The plate is set by the font's own box, and only a middle or a baseline keeps the glyphs and
+  // the plate where a label needs them: at the top or the bottom the glyphs would leave the plate.
+  const aligns = valuesOf(context, node.valign, 'top');
+  if (aligns.some((align) => align !== 'middle' && align !== 'baseline')) {
+    context.report(
+      `${path}.textEdge`,
+      "cannot be cap unless valign is middle or baseline: a plate is set by the font's own box and would leave the glyphs",
+    );
+  }
+}
+
+/**
+ * Every keyword a keyword property can take: its own, the choices of the enum parameter it reads,
+ * or `fallback` when it is left out.
+ */
+function valuesOf(context: PackContext, value: unknown, fallback: string): readonly string[] {
+  if (value === undefined) return [fallback];
+  if (typeof value !== 'string') return [];
+  const reference = PARAMETER_REFERENCE.exec(value);
+  return reference === null ? [value] : (context.enumChoices.get(reference[1]!) ?? []);
 }
 
 /**

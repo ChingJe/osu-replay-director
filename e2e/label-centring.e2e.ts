@@ -15,12 +15,14 @@ import type { HarnessPage } from './harness-page.ts';
 const shotsDir = process.env.ORD_LOOK_SHOTS_DIR;
 
 /**
- * How far, px, the ink of a small label may be from the middle of its plate down (round letters
- * overshoot a hair, and the ink's edges are read to a whole pixel, so a half pixel is nothing),
- * and along (a country code's ink sits at the ends of its letters, which a pixel reading is not
- * finer than).
+ * How far, px, the ink of a label may be from the middle of its plate down and along. The ink's
+ * edges are read to a whole pixel, so its centre moves in steps of half a pixel, and a pixel more
+ * or less in how a font or Pixi rasterises (another platform, a newer Pixi) moves it by one more
+ * such step: half a pixel would fail on that alone. Round letters overshoot a hair, too, and a
+ * country code's ink sits at the ends of its letters. A pixel is still well under what the font's
+ * own box leaves off (1.5 to 2.5 px in the arc and arcade looks).
  */
-const SMALL_TOLERANCE = 0.5;
+const DOWN_TOLERANCE = 1;
 const ACROSS_TOLERANCE = 1;
 
 /** The country codes the player card is drawn with. */
@@ -125,7 +127,7 @@ describe('the labels of the cards', () => {
   it('have their small labels centred on their plates', () => {
     const off = measured
       .filter(
-        (label) => isSmall(label) && label.ink !== null && Math.abs(label.dy) > SMALL_TOLERANCE,
+        (label) => isSmall(label) && label.ink !== null && Math.abs(label.dy) > DOWN_TOLERANCE,
       )
       .map(
         (label) =>
@@ -152,7 +154,7 @@ describe('the labels of the cards', () => {
     const off = measured
       .filter(
         (label) =>
-          !isSmall(label) && label.ink !== null && Math.abs(label.firstDy) > SMALL_TOLERANCE,
+          !isSmall(label) && label.ink !== null && Math.abs(label.firstDy) > DOWN_TOLERANCE,
       )
       .map(
         (label) =>

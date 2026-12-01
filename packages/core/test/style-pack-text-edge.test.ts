@@ -63,20 +63,12 @@ describe('the cap edge of a text', () => {
 });
 
 describe('a text with textEdge cap', () => {
-  it('has the box of its capitals, held by its valign', () => {
+  it('has the box of its capitals, held by its valign (a middle or a baseline)', () => {
     // At y 50: the capitals are 7 high; the font's box is 10 high.
     const middle = shown({ y: 50, valign: 'middle', textEdge: 'cap' });
     expect(middle.capEdge).toEqual({ height: 7, shiftX: 0, shiftY: 0.5 });
     expect(nodeBox(middle)).toMatchObject({ y: 46.5, height: 7 });
     expect(nodeBox(shown({ y: 50, valign: 'middle' }))).toMatchObject({ y: 45, height: 10 });
-    expect(nodeBox(shown({ y: 50, valign: 'top', textEdge: 'cap' }))).toMatchObject({
-      y: 50,
-      height: 7,
-    });
-    expect(nodeBox(shown({ y: 50, valign: 'bottom', textEdge: 'cap' }))).toMatchObject({
-      y: 43,
-      height: 7,
-    });
     // A baseline is where it was: the capitals stand on it.
     expect(nodeBox(shown({ y: 50, valign: 'baseline', textEdge: 'cap' }))).toMatchObject({
       y: 43,
@@ -129,7 +121,7 @@ describe('a text with textEdge cap', () => {
 
   it('can be switched on by an enum parameter', () => {
     const manifest = builtinPack(
-      [{ type: 'text', text: 'AB', size: 10, textEdge: 'var(--edge)' }],
+      [{ type: 'text', text: 'AB', size: 10, textEdge: 'var(--edge)', valign: 'middle' }],
       {
         params: [
           {
@@ -179,17 +171,73 @@ describe('textEdge in a pack', () => {
   });
 
   it('is accepted in the application’s own packs', () => {
-    expect(problems({ textEdge: 'cap' }, { allowBuiltin: true })).toEqual([]);
+    expect(problems({ valign: 'middle', textEdge: 'cap' }, { allowBuiltin: true })).toEqual([]);
     expect(problems({ textEdge: 'font' }, { allowBuiltin: true })).toEqual([]);
   });
 
   it('is refused cap for a text that wraps', () => {
     const wrapped = { wrap: true, width: 40 };
-    expect(problems({ ...wrapped, textEdge: 'cap' }, { allowBuiltin: true })).toEqual([
-      expect.stringContaining('root[0].textEdge: cannot be cap when the text wraps'),
-    ]);
+    expect(
+      problems({ ...wrapped, valign: 'middle', textEdge: 'cap' }, { allowBuiltin: true }),
+    ).toEqual([expect.stringContaining('root[0].textEdge: cannot be cap when the text wraps')]);
     expect(problems({ ...wrapped, textEdge: 'font' }, { allowBuiltin: true })).toEqual([]);
-    expect(problems({ wrap: false, textEdge: 'cap' }, { allowBuiltin: true })).toEqual([]);
+    expect(
+      problems({ wrap: false, valign: 'middle', textEdge: 'cap' }, { allowBuiltin: true }),
+    ).toEqual([]);
+  });
+
+  it('is refused cap unless the text is held by its middle or its baseline', () => {
+    const builtin = { allowBuiltin: true };
+    const refused = [expect.stringContaining('root[0].textEdge: cannot be cap unless valign is')];
+    for (const valign of ['top', 'bottom']) {
+      expect(problems({ valign, textEdge: 'cap' }, builtin)).toEqual(refused);
+      expect(problems({ valign, textEdge: 'font' }, builtin)).toEqual([]);
+    }
+    // A text with no valign is held by its top.
+    expect(problems({ textEdge: 'cap' }, builtin)).toEqual(refused);
+    for (const valign of ['middle', 'baseline']) {
+      expect(problems({ valign, textEdge: 'cap' }, builtin)).toEqual([]);
+    }
+  });
+
+  it('is refused cap where an enum parameter could make either hold the text by its top', () => {
+    const choices = (values: string[]) =>
+      values.map((value) => ({ value, label: value.toUpperCase() }));
+    const check = (edge: string, valign: string, holds: string[]): string[] => {
+      const result = validateStylePack(
+        {
+          ...minimalPack(),
+          id: 'builtin:score.run',
+          params: [
+            {
+              key: 'edge',
+              kind: 'enum',
+              label: 'Edge',
+              default: 'font',
+              choices: choices(['font', 'cap']),
+            },
+            {
+              key: 'hold',
+              kind: 'enum',
+              label: 'Hold',
+              default: holds[0],
+              choices: choices(holds),
+            },
+          ],
+          root: [{ type: 'text', text: 'a', valign, textEdge: edge }],
+        },
+        ['style.json'],
+        { allowBuiltin: true },
+      );
+      return result.ok ? [] : result.errors.map(formatStylePackError);
+    };
+    const refused = [expect.stringContaining('cannot be cap unless valign is')];
+    expect(check('cap', 'var(--hold)', ['middle', 'top'])).toEqual(refused);
+    expect(check('var(--edge)', 'top', ['middle', 'baseline'])).toEqual(refused);
+    expect(check('var(--edge)', 'var(--hold)', ['middle', 'bottom'])).toEqual(refused);
+    expect(check('cap', 'var(--hold)', ['middle', 'baseline'])).toEqual([]);
+    // Never cap: the valign does not matter.
+    expect(check('font', 'var(--hold)', ['top', 'bottom'])).toEqual([]);
   });
 
   it('is one of its keywords', () => {
