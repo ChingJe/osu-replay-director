@@ -4062,7 +4062,7 @@ group#card 0,0 1920x1080
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-      text#creator 430.24,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #ffffff shadow 3,3 blur 0 #000000
+      text#creator 430.24,0 0x0 "ALongMapperName" body 28 w700 left/top #ffffff shadow 3,3 blur 0 #000000
   group#stars 0,252 0x0
     text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
@@ -4512,7 +4512,7 @@ group#card 0,0 1920x1080
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #c6f432 shadow 3,3 blur 0 #000000
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
-      text#creator 430.24,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #ffffff shadow 3,3 blur 0 #000000
+      text#creator 430.24,0 0x0 "ALongMapperName" body 28 w700 left/top #ffffff shadow 3,3 blur 0 #000000
   group#stars 0,252 0x0
     text#stars-plate 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #ffd966
@@ -5372,27 +5372,25 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 135.92x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
-              text#facts-bpm-1 51.24,20.8 0x0 "(180)" numbers 17 w900 left/baseline #ffffff opacity 0.6
-              text#facts-bpm-2 105.14,20.8 0x0 "bpm" body 19 w700 left/baseline #cfcfcf
-            text#facts-line1 153.92,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-length 189.17,5.2 119.32x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
-              text#facts-length-1 64.24,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #ffffff opacity 0.6
-            text#facts-line2 326.49,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-combo 361.73,5.2 141.54x26
+            group#facts-bpm 0,5.2 82.02x26
+              text#facts-bpm-0 0,20.8 0x0 "180" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+              text#facts-bpm-2 51.24,20.8 0x0 "bpm" body 19 w700 left/baseline #cfcfcf
+            text#facts-line1 100.02,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-length 135.27,5.2 56.24x26
+              text#facts-length-0 0,20.8 0x0 "3:12" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#facts-line2 209.51,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-combo 244.75,5.2 141.54x26
               text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
               text#facts-combo-1 90.24,20.8 0x0 "combo" body 19 w700 left/baseline #cfcfcf
-            text#facts-line3 521.27,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-favourites 556.52,5.2 95.24x26
+            text#facts-line3 404.29,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-favourites 439.54,5.2 95.24x26
               text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
-            text#facts-line4 669.76,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-plays 705,5.2 180.54x26
+            text#facts-line4 552.78,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-plays 588.02,5.2 180.54x26
               text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
               text#facts-plays-1 129.24,20.8 0x0 "plays" body 19 w700 left/baseline #cfcfcf
-            text#facts-line5 903.54,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-ranked 938.79,5.2 203.8x26
+            text#facts-line5 786.56,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-ranked 821.81,5.2 203.8x26
               text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
               text#facts-ranked-1 142.24,20.8 0x0 "ranked" body 19 w700 left/baseline #cfcfcf
 
@@ -5822,27 +5820,25 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 135.92x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
-              text#facts-bpm-1 51.24,20.8 0x0 "(180)" numbers 17 w900 left/baseline #ffffff opacity 0.6
-              text#facts-bpm-2 105.14,20.8 0x0 "bpm" body 19 w700 left/baseline #cfcfcf
-            text#facts-line1 153.92,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-length 189.17,5.2 119.32x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
-              text#facts-length-1 64.24,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #ffffff opacity 0.6
-            text#facts-line2 326.49,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-combo 361.73,5.2 141.54x26
+            group#facts-bpm 0,5.2 82.02x26
+              text#facts-bpm-0 0,20.8 0x0 "180" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+              text#facts-bpm-2 51.24,20.8 0x0 "bpm" body 19 w700 left/baseline #cfcfcf
+            text#facts-line1 100.02,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-length 135.27,5.2 56.24x26
+              text#facts-length-0 0,20.8 0x0 "3:12" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+            text#facts-line2 209.51,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-combo 244.75,5.2 141.54x26
               text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
               text#facts-combo-1 90.24,20.8 0x0 "combo" body 19 w700 left/baseline #cfcfcf
-            text#facts-line3 521.27,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-favourites 556.52,5.2 95.24x26
+            text#facts-line3 404.29,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-favourites 439.54,5.2 95.24x26
               text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
-            text#facts-line4 669.76,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-plays 705,5.2 180.54x26
+            text#facts-line4 552.78,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-plays 588.02,5.2 180.54x26
               text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
               text#facts-plays-1 129.24,20.8 0x0 "plays" body 19 w700 left/baseline #cfcfcf
-            text#facts-line5 903.54,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
-            group#facts-ranked 938.79,5.2 203.8x26
+            text#facts-line5 786.56,26 0x0 "/" display 26 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+            group#facts-ranked 821.81,5.2 203.8x26
               text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
               text#facts-ranked-1 142.24,20.8 0x0 "ranked" body 19 w700 left/baseline #cfcfcf
 

@@ -948,7 +948,7 @@ group#bpm-row 0,240 1238x52
     rect#bpm-plate 0,0 147.52x52 fill #0b0b0c
     rect#bpm-rule 20,0 0x52 fill none
     text#bpm-text 20,9.62 0x32 "270BPM" saira-semi-condensed 32 w600 left/middle #f4f4f0
-text#title 300,306 680x0 "AN EXTRAORDINARILY LONG TITLE THAT GOES ON AND ON AND ON PAST EVERY REASONABLE LIMIT" saira-semi-condensed 58 w700 center/top #f4f4f0
+text#title 300,306 680x0 "AN EXTRAORDINARILY LONG TITLE THAT GOES ON AND ON PAST EVERY REASONABLE LIMIT" saira-semi-condensed 58 w700 center/top #f4f4f0
 rect#grade-plate 40,322 250x290 fill #f4f4f0
 text#grade 165,333.88 0x260 "S" saira-semi-condensed 260 w600 center/middle #0b0b0c
 text#acc 520,408.68 0x52 "98.71%" saira-semi-condensed 52 w600 right/middle #f4f4f0
@@ -965,7 +965,7 @@ group#country 584,528 44.64x34
   text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
 rect#name-plate 718,398 470x72 fill #0b0b0c
 rect#name-bar 718,398 10x72 fill #7cc4ff
-text#name 750,410.45 0x46 "A Player With An Unreasonably Long Name Indeed" saira-semi-condensed 46 w600 left/middle #f4f4f0
+text#name 750,410.45 0x46 "AVeryLongNameOk" saira-semi-condensed 46 w600 left/middle #f4f4f0
 group#mods 718,490 520x52
   group#mod 0,0 58x52
     rect#mod-plate 0,0 58x52 fill #f4f4f0

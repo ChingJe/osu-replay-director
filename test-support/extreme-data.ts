@@ -9,6 +9,24 @@
  * `hud` for the values of a set of styles during a play (they replace the middle of a play's),
  * and `thumbnail` for the thumbnail styles. Every name, number and title is invented; none
  * belongs to a real player, beatmap or score.
+ *
+ * The extremes stay within what real data can hold, so that a finding here is a problem a user
+ * can meet, not an impossible value. The limits, and where they come from (all public):
+ * - Player names: 3 to 15 characters (osu-web `UsernameValidation`, `LENGTH_MAX`); the mapper of
+ *   a ranked map is a player, so also at most 15.
+ * - Title, artist and difficulty names: at most 80 characters (osu-web database columns
+ *   `osu_beatmapsets.title`/`artist` and `osu_beatmaps.version`, `varchar(80)`).
+ * - Score: at most 2,147,483,647, the int32 of the `.osr` header and of the website's
+ *   `legacy_total_score`.
+ * - pp of a play: four digits (ranked records stay under about 1,400); the best scores of a
+ *   player stay under about 1,500. Total pp may have five digits.
+ * - Key counts: at most 99,999 (about one per object, split over two keys); play count at most
+ *   999,999. Combo and the 300 count may have five digits (marathons); misses and slider breaks
+ *   at most 999, the 100 count four digits.
+ * - Mods: a set that lazer allows together. Its incompatibilities are in `OsuRuleset.GetModsFor`
+ *   (`MultiMod` groups such as HalfTime/Daycore, SuddenDeath/Perfect, DoubleTime/Nightcore,
+ *   Hidden/Traceable, Flashlight/Blinds) and in each mod's `IncompatibleMods` (osu!lazer, MIT):
+ *   so no EZ with HR, HR with Mirror, NF with SD, or two mods of one group.
  */
 import { SAMPLE_SCENE_DATA } from '../packages/core/src/index.ts';
 import type {
@@ -159,18 +177,18 @@ function variant(
 // The variants
 // ---------------------------------------------------------------------------
 
-/** osu!'s limits on the texts, then past them: a title of 120 characters, a name of 15. */
+/** osu!'s limits on the texts: 80 characters for a title, 15 for a name. */
 const LONG_LATIN = variant(
   'long-latin',
-  'title 120, artist 80, difficulty 80, mapper 30 and player 15 characters, all wide letters',
+  'title, artist and difficulty of 80, mapper and player of 15 characters, all wide letters',
   scene({
     player: { name: many('W', 15) },
     user: { username: many('W', 15) },
     beatmap: {
-      title: many('W', 120),
+      title: many('W', 80),
       artist: many('W', 80),
       version: many('W', 80),
-      creator: many('W', 30),
+      creator: many('W', 15),
     },
     play: { mods: mods('HD', 'DT', 'HR') },
   }),
@@ -188,7 +206,7 @@ const NARROW = variant(
     player: { name: many('i', 15) },
     user: { username: many('i', 15) },
     beatmap: {
-      title: many('i', 90),
+      title: many('i', 80),
       artist: many('l', 60),
       version: many('1', 40),
       creator: many('l', 15),
@@ -228,13 +246,13 @@ const CJK = variant(
 /** The widest numbers every field of a play can hold. */
 const BIG_NUMBERS = variant(
   'big-numbers',
-  'pp of five digits, score of ten, combo 99,999x, ranks of seven digits, stars 15.99',
+  'pp of four digits, score of ten, combo 99,999x, ranks of seven digits, stars 15.99',
   scene({
     user: {
       globalRank: 9_999_999,
       countryRank: 999_999,
       pp: 25_678.9,
-      playCount: 9_999_999,
+      playCount: 999_999,
       playTimeSeconds: 99_999_999,
       level: 128.99,
     },
@@ -252,20 +270,20 @@ const BIG_NUMBERS = variant(
       lengthMs: 3_725_000,
     },
     play: {
-      score: 9_999_999_999,
+      score: 2_147_483_647,
       maxCombo: 99_999,
-      pp: 12_345.67,
-      fcPp: 12_999.99,
-      ssPp: 13_999.99,
+      pp: 1_234.56,
+      fcPp: 1_299.99,
+      ssPp: 1_399.99,
       accuracy: 1,
-      counts: { count300: 99_999, count100: 9_999, count50: 999, countMiss: 9_999 },
+      counts: { count300: 99_999, count100: 9_999, count50: 999, countMiss: 999 },
     },
     online: {
       leaderboardRank: 1,
       topPlays: [
-        bestScore(0, { pp: 12_345.67 }),
+        bestScore(0, { pp: 1_499.5 }),
         bestScore(1, { pp: 1234.5 }),
-        bestScore(2, { pp: 9876.54 }),
+        bestScore(2, { pp: 1_234.56 }),
         bestScore(3, { pp: 1234 }),
         bestScore(4, { pp: 1234 }),
         bestScore(5, { pp: 999.99 }),
@@ -278,12 +296,12 @@ const BIG_NUMBERS = variant(
     },
   }),
   {
-    score: 9_999_999_999,
+    score: 2_147_483_647,
     combo: 99_999,
     'combo.max': 99_999,
-    pp: 12_345.67,
-    'pp.fcNow': 12_999.99,
-    'pp.ss': 13_999.99,
+    pp: 1_234.56,
+    'pp.fcNow': 1_299.99,
+    'pp.ss': 1_399.99,
     stars: 15.99,
     'stars.text': '15.99',
     'beatmap.bpm': 999,
@@ -295,69 +313,59 @@ const BIG_NUMBERS = variant(
     'count.great': 99_999,
     'count.ok': 9_999,
     'count.meh': 999,
-    'count.miss': 9_999,
-    'count.sliderBreak': 9_999,
+    'count.miss': 999,
+    'count.sliderBreak': 999,
     'player.globalRank': 9_999_999,
     'player.countryRank': 999_999,
-    'k1.count': 9_999_999,
-    'k2.count': 9_999_999,
+    'k1.count': 99_999,
+    'k2.count': 99_999,
     'k1.bpm': 999,
     'k2.bpm': 999,
     'hitError.unstableRate': 999.99,
-    'leaderboard.rows': board(8, 3, many('W', 15), 9_999_999_999).map((entry, index) => ({
+    'leaderboard.rows': board(8, 3, many('W', 15), 2_147_483_647).map((entry, index) => ({
       ...entry,
-      pp: 12_345.67 - index * 1000,
+      pp: 1_399.99 - index * 100,
       'combo.max': 99_999,
     })),
   },
 );
 
-/** Every mod there is, in a shuffled order, with settings. */
-const ALL_MODS_LIST: AppliedMod[] = [
+/**
+ * A heavy set that lazer lets be played together, in a shuffled order, with settings: none of
+ * its mods is in a `MultiMod` group or an `IncompatibleMods` list with another (see the header).
+ * That leaves DT with HR (Mirror excludes it), HD, FL, Classic, SD, Touch Device and Spun Out:
+ * eight mods, more than ranked play ever uses (up to about six).
+ */
+const HEAVY_MODS_LIST: AppliedMod[] = [
   { acronym: 'DT', settings: { speed_change: 1.37 } },
   { acronym: 'HR' },
   { acronym: 'CL' },
-  { acronym: 'TC' },
-  { acronym: 'BL' },
-  { acronym: 'HD' },
-  { acronym: 'DA', settings: { circle_size: 5.5, approach_rate: 9.3, overall_difficulty: 8 } },
   { acronym: 'FL' },
-  { acronym: 'SO' },
-  { acronym: 'NF' },
-  { acronym: 'EZ' },
+  { acronym: 'HD' },
   { acronym: 'SD' },
-  { acronym: 'PF' },
   { acronym: 'TD' },
-  { acronym: 'RX' },
-  { acronym: 'AP' },
-  { acronym: 'ST' },
-  { acronym: 'AC' },
-  { acronym: 'MR' },
-  { acronym: 'RD' },
-  { acronym: 'TP' },
-  { acronym: 'SG' },
-  { acronym: 'AL' },
-  { acronym: 'CN' },
+  { acronym: 'SO' },
 ];
 
-const ALL_MODS = variant(
-  'all-mods',
-  'every osu! and lazer mod in a shuffled order, with settings',
+const HEAVY_MODS = variant(
+  'heavy-mods',
+  'a heavy set of eight mods that lazer allows together, in a shuffled order, with settings',
   scene({
-    play: { mods: ALL_MODS_LIST },
+    play: { mods: HEAVY_MODS_LIST },
     online: {
+      // The best scores of a player seldom carry more than six mods.
       topPlays: BASE_SCORES.map((score, at) => ({
         ...score,
-        mods: [...ALL_MODS_LIST].reverse().slice(0, 4 + at),
+        mods: [...HEAVY_MODS_LIST].reverse().slice(0, Math.min(4 + at, 6)),
       })),
     },
   }),
   {
-    'play.mods': ALL_MODS_LIST.map((mod) => mod.acronym).join(''),
-    'play.modList': ALL_MODS_LIST.map((mod) => ({ acronym: mod.acronym })),
+    'play.mods': HEAVY_MODS_LIST.map((mod) => mod.acronym).join(''),
+    'play.modList': HEAVY_MODS_LIST.map((mod) => ({ acronym: mod.acronym })),
     'leaderboard.rows': board(8, 3).map((entry) => ({
       ...entry,
-      mods: ALL_MODS_LIST.map((mod) => mod.acronym).join(''),
+      mods: HEAVY_MODS_LIST.map((mod) => mod.acronym).join(''),
     })),
   },
 );
@@ -477,7 +485,7 @@ const BOARD_VARIANTS: readonly ExtremeVariant[] = [
   boardVariant(
     'board-wide-rows',
     'ten-digit scores beside names of fifteen characters',
-    board(8, 3, many('W', 15), 9_999_999_999),
+    board(8, 3, many('W', 15), 2_147_483_647),
     { surfaces: ['hud'] },
   ),
 ];
@@ -524,7 +532,7 @@ export const EXTREME_VARIANTS: readonly ExtremeVariant[] = [
   NARROW,
   CJK,
   BIG_NUMBERS,
-  ALL_MODS,
+  HEAVY_MODS,
   OLD_REPLAY,
   EMPTY,
   ...BOARD_VARIANTS,

@@ -11,11 +11,11 @@
 import { allow } from '../../../test-support/look-allowlist.ts';
 import type { Allowed } from '../../../test-support/look-allowlist.ts';
 
-/** The reason of 24 entries. */
+/** For a long text that is squeezed to fit its box. */
 const SQUEEZED_TO_FIT =
   'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
 
-/** The reason of 5 entries. */
+/** For counts of four digits, which do not fit their slots. */
 const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next count in the row.';
 
 export const ALLOWED: readonly Allowed[] = [
@@ -67,20 +67,6 @@ export const ALLOWED: readonly Allowed[] = [
   }),
   ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
-    a: 'creator',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'creator',
-    measurers: ['pessimistic'],
-    tiers: ['ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
     a: 'title',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme', 'ordinary'],
@@ -97,7 +83,7 @@ export const ALLOWED: readonly Allowed[] = [
     rule: 'same-row',
     a: 'meh-value',
     b: 'miss-label',
-    measurers: ['fixed-width', 'pessimistic'],
+    measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: FOUR_DIGIT_COUNT,
   }),
@@ -113,7 +99,7 @@ export const ALLOWED: readonly Allowed[] = [
     rule: 'same-row',
     a: 'miss-value',
     b: 'break-label',
-    measurers: ['fixed-width', 'pessimistic'],
+    measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: FOUR_DIGIT_COUNT,
   }),
@@ -135,20 +121,6 @@ export const ALLOWED: readonly Allowed[] = [
   }),
   ...allow('builtin:keys', ['block'], {
     rule: 'outside-backing',
-    a: 'count-1',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A seven-digit key count is wider than the block it sits in.',
-  }),
-  ...allow('builtin:keys', ['block'], {
-    rule: 'outside-backing',
-    a: 'count-2',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A seven-digit key count is wider than the block it sits in.',
-  }),
-  ...allow('builtin:keys', ['block'], {
-    rule: 'outside-backing',
     a: 'speed-1',
     measurers: ['pessimistic'],
     tiers: ['extreme', 'ordinary'],
@@ -160,36 +132,6 @@ export const ALLOWED: readonly Allowed[] = [
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: 'The BPM label is wider than its block when measured wide.',
-  }),
-  ...allow('builtin:keys', ['arc', 'block'], {
-    rule: 'same-row',
-    a: 'speed-1',
-    b: 'count-1',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A seven-digit key count runs into the BPM figure beside it.',
-  }),
-  ...allow('builtin:keys', ['arc', 'block'], {
-    rule: 'same-row',
-    a: 'speed-2',
-    b: 'count-2',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A seven-digit key count runs into the BPM figure beside it.',
-  }),
-  ...allow('builtin:keys', ['hairline'], {
-    rule: 'squashed',
-    a: 'count-1',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:keys', ['hairline'], {
-    rule: 'squashed',
-    a: 'count-2',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:leaderboard', ['arc', 'block'], {
     rule: 'same-row',
@@ -206,13 +148,6 @@ export const ALLOWED: readonly Allowed[] = [
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: 'A ten-digit score runs into the combo beside it.',
-  }),
-  ...allow('builtin:leaderboard', ['hairline'], {
-    rule: 'squashed',
-    a: 'score',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:playerCard', ['block', 'hairline'], {
     rule: 'same-row',
@@ -279,34 +214,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:pp', ['block'], {
-    rule: 'outside-backing',
-    a: 'rest',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A five-digit pp with its total is wider than the element and its plate.',
-  }),
-  ...allow('builtin:pp', ['block'], {
-    rule: 'outside-backing',
-    a: 'value',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A five-digit pp with its total is wider than the element and its plate.',
-  }),
-  ...allow('builtin:pp', ['arcade', 'block'], {
-    rule: 'outside-pack',
-    a: 'rest',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A five-digit pp with its total is wider than the element.',
-  }),
-  ...allow('builtin:pp', ['arcade', 'block'], {
-    rule: 'outside-pack',
-    a: 'value',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A five-digit pp with its total is wider than the element.',
-  }),
   ...allow('builtin:results', ['block'], {
     rule: 'outside-backing',
     a: 'counts-count',
@@ -325,11 +232,11 @@ export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:results', ['block'], {
     rule: 'outside-pack',
     a: 'pp-fc',
-    measurers: ['fixed-width', 'pessimistic'],
+    measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: 'A five-digit full-combo pp leaves the card on the right.',
   }),
-  ...allow('builtin:results', ['arc', 'arcade', 'hairline'], {
+  ...allow('builtin:results', ['arc', 'arcade'], {
     rule: 'outside-pack',
     a: 'pp-fc',
     measurers: ['pessimistic'],
@@ -353,35 +260,10 @@ export const ALLOWED: readonly Allowed[] = [
       'The title of the best scores and the label of this play run into each other in the heading row.',
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'same-row',
-    a: 'lit-when',
-    b: 'lit-pp',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A five-digit pp takes more room than the row keeps for it (four digits were fixed): the date line runs under it.',
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'same-row',
-    a: 'row-when',
-    b: 'row-pp',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A five-digit pp takes more room than the row keeps for it (four digits were fixed): the date line runs under it.',
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'artist',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'artist',
     measurers: ['pessimistic'],
-    tiers: ['ordinary'],
+    tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
@@ -405,44 +287,12 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'stacked',
-    a: 'lit-title',
-    b: 'lit-pp',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A five-digit pp takes more room than the row keeps for it (four digits were fixed): the title runs under it.',
-  }),
-  ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'stacked',
-    a: 'row-title',
-    b: 'row-pp',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason:
-      'A five-digit pp takes more room than the row keeps for it (four digits were fixed): the title runs under it.',
-  }),
   ...allow('builtin:thumbnail', ['block'], {
     rule: 'outside-backing',
     a: 'diff-text',
     measurers: ['fixed-width', 'pessimistic'],
     tiers: ['extreme'],
     reason: 'A difficulty name of 80 wide letters is wider than the band it is set on.',
-  }),
-  ...allow('builtin:thumbnail', ['hairline'], {
-    rule: 'outside-backing',
-    a: 'mod-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A long mod list is wider than the band it is set on.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'block'], {
-    rule: 'outside-backing',
-    a: 'name',
-    measurers: ['pessimistic'],
-    tiers: ['ordinary'],
-    reason: 'A long player name is wider than its plate when measured wide.',
   }),
   ...allow('builtin:thumbnail', ['arcade', 'block', 'hairline'], {
     rule: 'outside-pack',
@@ -459,13 +309,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason:
       'A difficulty name of 80 wide letters is not cut or shrunk and leaves the thumbnail on both sides.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'outside-pack',
-    a: 'mod-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A long mod list leaves the thumbnail on the right.',
   }),
   ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'same-row',
@@ -486,28 +329,12 @@ export const ALLOWED: readonly Allowed[] = [
   ...allow('builtin:thumbnail', ['hairline'], {
     rule: 'same-row',
     a: 'grade',
-    b: 'caption-accent',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: 'The grade runs into the caption beside it when the caption is a long mod list.',
-  }),
-  ...allow('builtin:thumbnail', ['hairline'], {
-    rule: 'same-row',
-    a: 'grade',
     b: 'caption-plain',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme'],
-    reason: 'The grade runs into the caption beside it when the caption is a long mod list.',
-  }),
-  ...allow('builtin:thumbnail', ['hairline'], {
-    rule: 'same-row',
-    a: 'result-text',
-    b: 'stars-word',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
-    reason: 'A four-digit miss count runs into the stars label beside it.',
+    reason: 'The grade runs into the caption beside it when the caption is a long mod list.',
   }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
+  ...allow('builtin:thumbnail', ['arcade', 'block'], {
     rule: 'same-row',
     a: 'stars-value',
     b: 'pp-text',
@@ -515,21 +342,21 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'A two-digit star rating runs into the pp beside it when the pp has five digits.',
   }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'name',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
     a: 'title',
-    measurers: ['fixed-width', 'pessimistic'],
+    measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['arcade', 'block'], {
+  ...allow('builtin:thumbnail', ['arcade'], {
+    rule: 'squashed',
+    a: 'title',
+    measurers: ['pessimistic'],
+    tiers: ['extreme', 'ordinary'],
+    reason: SQUEEZED_TO_FIT,
+  }),
+  ...allow('builtin:thumbnail', ['block'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['fixed-width', 'pessimistic'],

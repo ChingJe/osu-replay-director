@@ -11636,7 +11636,7 @@ group#card 0,0 1920x1080
     group#head-title 80,50 0x0
       text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 46 w800 left/top #f4f4f0
       text#version 514.47,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" display 46 w800 left/top #ffd200
-    text#artist 80,112 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself · mapped by AMapperWithAVeryLongName" body 26 w700 left/top #8d8d93
+    text#artist 80,112 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself · mapped by ALongMapperName" body 26 w700 left/top #8d8d93
   group#difficulty 0,0 0x0
     text#stars-plate 1134,62 0x0 "★ 10.23" numbers 38 w800 right/top #ffd966
     group#diff-cs 1190,54 0x0
@@ -11664,7 +11664,7 @@ group#card 0,0 1920x1080
       rect#result-avatar-frame -6,-6 96x96 fill #0b0b0c
       image#result-avatar-picture 0,0 84x84 avatar:4242 cover
       rect#result-avatar-bar -6,90 96x10 fill #ffd200
-    text#player-name 190,2 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 44 w800 left/top #f4f4f0
+    text#player-name 190,2 0x0 "AVeryLongNameOk" display 44 w800 left/top #f4f4f0
     text#player-line 190,52 0x0 "#1,234,567 · 9,872pp" body 26 w700 left/top #8d8d93
   group#left-scores 0,0 0x0
     group#left-difficulty 0,0 0x0

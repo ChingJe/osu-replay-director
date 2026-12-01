@@ -19,12 +19,12 @@ describe('the extreme data set', () => {
 
   it('has the longest texts osu! lets through, and a thumbnail that carries them', () => {
     const { scene, thumbnail } = named('long-latin');
-    expect(scene.beatmap.title).toHaveLength(120);
+    expect(scene.beatmap.title).toHaveLength(80);
     expect(scene.beatmap.artist).toHaveLength(80);
     expect(scene.beatmap.version).toHaveLength(80);
-    expect(scene.beatmap.creator).toHaveLength(30);
+    expect(scene.beatmap.creator).toHaveLength(15);
     expect(scene.player.name).toHaveLength(15);
-    expect(thumbnail.values.title).toHaveLength(120);
+    expect(thumbnail.values.title).toHaveLength(80);
     expect(thumbnail.values.player).toHaveLength(15);
   });
 
@@ -39,23 +39,40 @@ describe('the extreme data set', () => {
 
   it('has the widest numbers every field holds', () => {
     const { scene, hud } = named('big-numbers');
-    expect(scene.play.pp).toBeCloseTo(12_345.67);
-    expect(scene.play.score).toBe(9_999_999_999);
+    expect(scene.play.pp).toBeCloseTo(1_234.56);
+    expect(scene.play.score).toBe(2_147_483_647);
     expect(scene.play.maxCombo).toBe(99_999);
     expect(scene.player.online!.globalRank).toBe(9_999_999);
     expect(scene.beatmap.stars).toBeCloseTo(15.99);
     expect(scene.beatmap.bpm).toEqual({ main: 999, min: 0.5, max: 999 });
     expect(scene.beatmap.lengthMs).toBeGreaterThan(3_600_000);
     expect(scene.online!.topPlays.some((score) => score.pp! > 1000)).toBe(true);
-    expect(hud.score).toBe(9_999_999_999);
+    expect(scene.online!.topPlays.every((score) => score.pp! <= 1500)).toBe(true);
+    expect(hud.score).toBe(2_147_483_647);
   });
 
-  it('has every mod once, out of order, with settings', () => {
-    const { scene } = named('all-mods');
+  it('has a heavy set of mods that lazer allows together, out of order, with settings', () => {
+    const { scene } = named('heavy-mods');
     const acronyms = scene.play.mods.map((mod) => mod.acronym);
     expect(new Set(acronyms).size).toBe(acronyms.length);
-    expect(acronyms.length).toBeGreaterThan(20);
+    expect(acronyms.length).toBeGreaterThanOrEqual(8);
+    expect(acronyms.length).toBeLessThanOrEqual(10);
     expect(acronyms).not.toEqual([...acronyms].sort());
+    // Sets of which lazer lets at most one be played (`MultiMod` groups and `IncompatibleMods`).
+    const exclusive = [
+      ['EZ', 'HR', 'DA'],
+      ['HR', 'MR'],
+      ['NF', 'SD', 'PF', 'AC'],
+      ['HT', 'DC', 'DT', 'NC'],
+      ['HD', 'TC'],
+      ['FL', 'BL'],
+      ['RX', 'AP', 'AT', 'CN'],
+      ['SO', 'RX', 'AP', 'AT', 'CN'],
+      ['CL', 'ST'],
+    ];
+    for (const group of exclusive) {
+      expect(acronyms.filter((acronym) => group.includes(acronym)).length).toBeLessThanOrEqual(1);
+    }
     expect(scene.play.mods.find((mod) => mod.acronym === 'DT')!.settings).toEqual({
       speed_change: 1.37,
     });

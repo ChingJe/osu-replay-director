@@ -1644,7 +1644,7 @@ group#card 0,0 1920x1080
       rect#avatar-bar -6,170 176x10 fill #ffd200
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 76 w800 left/top #f4f4f0
+        text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #f4f4f0
         group#country 540,28 52x34
           rect#country-strut 14,0 0x34 fill none
           rect#country-plate 0,0 52x34 fill #f4f4f0
@@ -1826,7 +1826,7 @@ group#card 0,0 1920x1080
       rect#avatar-bar -6,170 176x10 fill #ffd200
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 76 w800 left/top #f4f4f0
+        text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #f4f4f0
         group#country 308,28 52x34
           rect#country-strut 14,0 0x34 fill none
           rect#country-plate 0,0 52x34 fill #f4f4f0

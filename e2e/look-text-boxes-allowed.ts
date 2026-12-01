@@ -9,24 +9,24 @@ import { allow } from '../test-support/look-allowlist.ts';
 import type { Allowed } from '../test-support/look-allowlist.ts';
 
 /**
- * The reason of 6 entries. Five of them are for Linux only: the font box of the Windows system
- * font does not reach past the pack's edge there.
+ * For a font box taller than its pack. Most of the entries are for Linux only: the font box of
+ * the Windows system font does not reach past the pack's edge there.
  */
 const FONT_BOX_TALLER =
   "Real fonts only: the real font's ascent and descent make the text's box a little taller than the 36 px the pack is laid out in, so the box ends under a pixel past the pack's edge; the drawn glyphs are inside.";
 
-/** The reason of 16 entries. */
+/** For a long text that is squeezed to fit its box. */
 const SQUEEZED_TO_FIT =
   'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
 
-/** The reason of 3 entries. */
+/** For counts of four digits, which do not fit their slots. */
 const FOUR_DIGIT_COUNT = 'A four-digit count runs into the label of the next count in the row.';
 
-/** The reason of 3 entries. */
+/** For a long figure that is squeezed to fit the space the pack leaves for it. */
 const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
 
-/** The reason of 3 entries that hold on Windows only. */
+/** For the grade box of the stand-in avatar, which sticks out on Windows only. */
 const GRADE_BOX_WINDOWS =
   'Windows fonts: the box of the grade letter, 17 to 18 px high, sticks 2 to 3 px out of the corner badge of the stand-in avatar it is set on.';
 
@@ -73,13 +73,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     rule: 'squashed',
     a: 'creator',
     measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:beatmapCard', ['block'], {
-    rule: 'squashed',
-    a: 'creator',
-    measurers: ['real-font'],
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
@@ -105,7 +98,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
   }),
-  ...allow('builtin:hitError', ['arc', 'arcade', 'block'], {
+  ...allow('builtin:hitError', ['arc', 'arcade'], {
     rule: 'same-row',
     a: 'meh-value',
     b: 'miss-label',
@@ -113,7 +106,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: FOUR_DIGIT_COUNT,
   }),
-  ...allow('builtin:hitError', ['arc', 'arcade', 'block'], {
+  ...allow('builtin:hitError', ['arc', 'arcade'], {
     rule: 'same-row',
     a: 'miss-value',
     b: 'break-label',
@@ -138,36 +131,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason:
       'Windows fonts: a four-digit count is 0.7 px wider than the gap to the label of the next count.',
-  }),
-  ...allow('builtin:keys', ['block'], {
-    rule: 'outside-backing',
-    a: 'count-1',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'A seven-digit key count is wider than the block it is counted in.',
-  }),
-  ...allow('builtin:keys', ['block'], {
-    rule: 'outside-backing',
-    a: 'count-2',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'A seven-digit key count is wider than the block it is counted in.',
-  }),
-  ...allow('builtin:keys', ['arc'], {
-    rule: 'same-row',
-    a: 'speed-1',
-    b: 'count-1',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'A three-digit speed and a seven-digit key count run into each other on the row.',
-  }),
-  ...allow('builtin:keys', ['arc'], {
-    rule: 'same-row',
-    a: 'speed-2',
-    b: 'count-2',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'A three-digit speed and a seven-digit key count run into each other on the row.',
   }),
   ...allow('builtin:keys', ['hairline'], {
     rule: 'squashed',
@@ -241,7 +204,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'A long name (fifteen wide letters) runs into the pp figure on its row.',
   }),
-  ...allow('builtin:leaderboard', ['arc', 'arcade'], {
+  ...allow('builtin:leaderboard', ['arcade'], {
     rule: 'same-row',
     a: 'score',
     b: 'combo',
@@ -255,13 +218,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     measurers: ['real-font'],
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:leaderboard', ['hairline'], {
-    rule: 'squashed',
-    a: 'score',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: FIGURE_SQUEEZED,
   }),
   ...allow('builtin:leaderboard', ['arc'], {
     rule: 'stacked',
@@ -327,14 +283,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       "The mods are set beside the grade picture and the cover rectangle that is drawn under the grade is narrower than they are; the checker takes it for the mods' backing.",
   }),
-  ...allow('builtin:results', ['arc', 'arcade'], {
-    rule: 'outside-pack',
-    a: 'pp-fc',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'The full-combo pp line of a five-digit pp figure reaches past the right edge of the frame.',
-  }),
   ...allow('builtin:results', ['arc', 'arcade', 'block', 'hairline'], {
     rule: 'squashed',
     a: 'artist',
@@ -386,13 +334,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason:
       'A difficulty name of eighty wide letters is not shortened and is far wider than the picture.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'hairline'], {
-    rule: 'outside-pack',
-    a: 'mod-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'The list of every mod, set on one line, is wider than the picture.',
   }),
   ...allow('builtin:thumbnail', ['arcade'], {
     rule: 'outside-pack',
@@ -447,30 +388,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'The caption with the list of every mod is wider than the room beside the big grade letter, whose box it shares a row with.',
   }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'hairline'], {
-    rule: 'same-row',
-    a: 'grade',
-    b: 'caption-accent',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      'The caption with the list of every mod is wider than the room beside the big grade letter, whose box it shares a row with.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade'], {
-    rule: 'same-row',
-    a: 'stars-value',
-    b: 'pp-text',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: 'A two-digit star rating runs into the pp beside it when the pp has five digits.',
-  }),
-  ...allow('builtin:thumbnail', ['arc', 'arcade', 'block', 'hairline'], {
-    rule: 'squashed',
-    a: 'name',
-    measurers: ['real-font'],
-    tiers: ['ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
   ...allow('builtin:thumbnail', ['arc', 'hairline'], {
     rule: 'squashed',
     a: 'title',
@@ -478,7 +395,14 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:thumbnail', ['arcade', 'block'], {
+  ...allow('builtin:thumbnail', ['arcade'], {
+    rule: 'squashed',
+    a: 'title',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason: SQUEEZED_TO_FIT,
+  }),
+  ...allow('builtin:thumbnail', ['block'], {
     rule: 'squashed',
     a: 'title',
     measurers: ['real-font'],
