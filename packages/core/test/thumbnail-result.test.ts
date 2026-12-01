@@ -54,7 +54,12 @@ describe('the label of the combo', () => {
     const broken = resultOf(3, 0);
     expect(comboLabel(broken, '2400', '9288')).toBe('2.4K / 9.3K');
     expect(comboLabel(broken, '842', '950')).toBe('842 / 950');
-    expect(comboLabel(broken, '999', '1000')).toBe('999 / 1.0K');
+    expect(comboLabel(broken, '999', '1000')).toBe('999 / 1000');
+    // A combo that fell short never reads as the full one, nor in two forms.
+    expect(comboLabel(broken, '9990', '9999')).toBe('9990 / 9999');
+    expect(comboLabel(broken, '1000', '1049')).toBe('1000 / 1049');
+    expect(comboLabel(broken, '9899', '9999')).toBe('9.9K / 10.0K');
+    expect(comboLabel(broken, '9999', '9999')).toBe('10.0K / 10.0K');
     // Slider breaks alone are not a full combo either.
     expect(comboLabel(resultOf(0, 1), '500', '1500')).toBe('500 / 1.5K');
   });
