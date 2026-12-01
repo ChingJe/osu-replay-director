@@ -15,6 +15,7 @@ import {
   ppRoom,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
+import { OTHER_ROWS_KEY } from '../../../widgets/leaderboard-other-rows.ts';
 import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardLines, SetTokens } from './token-types.ts';
 
@@ -67,7 +68,9 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
           size: shape.rank.size,
           weight: 400,
           colour: ink,
-          opacity: 'item.live ? 1 : 0.5',
+          // The rank is fainter than the rest of its row: half, as the other rows show, so that
+          // its own share is what is left of half after the row's (nothing when they are whole).
+          opacity: `item.live ? 1 : min(1, 0.5 / (var(--${OTHER_ROWS_KEY}) / 100))`,
           maxWidth: rankRoom(shape.rank.maxWidth, shape.rank.tightWidth),
           ...displayFace(tokens),
         }),
@@ -95,13 +98,13 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
               id: 'score',
               text: TOTAL_SCORE,
               y: lower,
-              maxWidth: texts * 0.25,
+              maxWidth: texts * 0.31,
             }),
             small({
               id: 'combo',
               text: "{thousands(item.combo.max) + 'x'}",
               y: lower,
-              maxWidth: texts * 0.38,
+              maxWidth: texts * 0.36,
             }),
             small({
               id: 'misses',
@@ -109,7 +112,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
               text: '{item.count.miss} miss',
               y: lower,
               colour: 'theme.accent',
-              maxWidth: texts * 0.37,
+              maxWidth: texts * 0.33,
             }),
           ],
         },

@@ -487,8 +487,11 @@ export interface LeaderboardSlabs {
     readonly pp: number;
     readonly mods: number;
   };
-  /** The grade's letter: its centre's x (between the ring and the name, on the row's middle line) and size. */
-  readonly grade: { readonly x: number; readonly size: number };
+  /**
+   * The grade's letters: their centre's x (between the ring and the name, on the row's middle
+   * line), size and the width they are shrunk to (the widest grade, three letters, is squeezed).
+   */
+  readonly grade: { readonly x: number; readonly size: number; readonly maxWidth: number };
   readonly mods: {
     readonly width: number;
     readonly height: number;

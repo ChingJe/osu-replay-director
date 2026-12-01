@@ -429,7 +429,8 @@ describe('the leaderboard', () => {
     expect(find<RectFrame>(live.children, 'mark')).toMatchObject({ x: -14, width: 10, height: 2 });
     expect(find<TextFrame>(other.children, 'name')!.colour).toEqual(hex('#f2efe8'));
     expect(find(other.children, 'mark')).toBeUndefined();
-    expect(find<TextFrame>(other.children, 'rank')!.opacity).toBe(0.5);
+    // Half as faint as the row's 60% allows: half in all (the row's share is 0.6 of it).
+    expect(find<TextFrame>(other.children, 'rank')!.opacity).toBeCloseTo(0.5 / 0.6);
     expect(find<TextFrame>(live.children, 'rank')!.opacity).toBe(1);
   });
 

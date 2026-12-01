@@ -163,12 +163,26 @@ describe('the leaderboard rows of a set with slabs', () => {
       expect(span(more('score'))[1]).toBeLessThan(span(more('combo'))[0]);
     });
 
+    it(`keep the widest grade between the ring and the name in the ${tokens.id} set`, () => {
+      const { rank } = tokens.leaderboard.shape as { rank: { x: number; side: number } };
+      // SSH is the longest grade a row can show; wide letters are the worst case.
+      for (const measurer of [undefined, PESSIMISTIC_MEASURER]) {
+        const at = leaderboardRow(tokens, { grade: 'SSH', name: 'Alder' }, measurer);
+        // The grade is centred on its x.
+        const grade = at('grade');
+        const [left, right] = [grade.x - grade.textWidth / 2, grade.x + grade.textWidth / 2];
+        expect(left, 'clear of the ring').toBeGreaterThan(rank.x + rank.side / 2);
+        expect(right, 'clear of the name').toBeLessThan(edges(at('name'))[0]);
+      }
+    });
+
     it(`keep a long name clear of the pp and of the grade in the ${tokens.id} set`, () => {
       const at = row({ name: 'A name that is much too long' });
       expect(span(at('name'))[1]).toBeLessThan(span(at('pp'))[0]);
       // The grade stands between the ring and the name, clear of both (the ring is `rank.side` wide).
       const { rank } = tokens.leaderboard.shape as { rank: { x: number; side: number } };
-      const [left, right] = span(at('grade'));
+      const grade = at('grade');
+      const [left, right] = [grade.x - grade.textWidth / 2, grade.x + grade.textWidth / 2];
       expect(left).toBeGreaterThan(rank.x + rank.side / 2);
       expect(right).toBeLessThan(span(at('name'))[0]);
     });
@@ -229,6 +243,22 @@ describe('the total score of a leaderboard row', () => {
         const score = leaderboardRow(tokens, { 'score.total': total })('score');
         expect(score.text.toLowerCase(), String(total)).toBe(text.toLowerCase());
       }
+    });
+
+    it(`does not squeeze the widest score of an ordinary play in the ${tokens.id} set`, () => {
+      // 99.9M is the widest score a play of the usual size has (a hundred million is 100M).
+      const fixed = leaderboardRow(tokens, { 'score.total': 99_900_000, 'combo.max': 1548 })(
+        'score',
+      );
+      expect(fixed.text.toLowerCase()).toBe('99.9m');
+      // The fixed-width font's digits are about as wide as a real font's: nothing below 0.8.
+      expect(fixed.shrink).toBeGreaterThanOrEqual(0.8);
+      const wide = leaderboardRow(
+        tokens,
+        { 'score.total': 99_900_000, 'combo.max': 1548 },
+        PESSIMISTIC_MEASURER,
+      )('score');
+      expect(wide.shrink).toBeGreaterThanOrEqual(0.55);
     });
 
     it(`ends the score before the combo of five digits in the ${tokens.id} set`, () => {
