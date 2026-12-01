@@ -11,7 +11,14 @@ import { createStorageService } from '../src/storage-usage.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { until } from '../../../test-support/timing.ts';
 import { osrFile } from '../../../test-support/osr.ts';
-import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
+import {
+  importBytes,
+  makeTempRoot,
+  makeZip,
+  noKeychain,
+  removeTempRoot,
+  sampleOsuFile,
+} from './helpers.ts';
 
 let root: string;
 let services: AppServices;
@@ -31,12 +38,7 @@ async function start(): Promise<AppServices> {
     pathOverrides: false,
     appVersion: '0.0.0-test',
     ...mediaWorkers(),
-    encryption: {
-      available: false,
-      keychainName: 'none',
-      encrypt: () => Buffer.alloc(0),
-      decrypt: () => '',
-    },
+    encryption: noKeychain,
     defaultVideoFolder: path.join(root, 'Videos', 'osu-replay-director'),
     fetch: async () => {
       throw new Error('No network in tests.');

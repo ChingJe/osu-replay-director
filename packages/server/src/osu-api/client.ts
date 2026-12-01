@@ -39,7 +39,7 @@ import type {
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import type { ApiCache, CacheKind } from './cache.ts';
-import type { CredentialStore } from './credentials.ts';
+import type { CredentialStore, KeychainInfo } from './credentials.ts';
 import {
   JSON_LIMITS,
   OSU_SOURCE,
@@ -172,6 +172,9 @@ function errorName(error: unknown): string {
   return error instanceof Error ? error.name : typeof error;
 }
 
+/** What the client assumes of a keychain that could not be asked. */
+const NO_KEYCHAIN: KeychainInfo = { available: false, name: 'No keychain' };
+
 export class OsuApiClient implements OsuApiService {
   private readonly store: CredentialStore;
   private readonly cache: ApiCache;
@@ -182,6 +185,8 @@ export class OsuApiClient implements OsuApiService {
   private readonly baseUrl: string;
   private loaded: Promise<void> | null = null;
   private credentials: OsuApiCredentials | null = null;
+  /** The keychain, asked once with the stored credentials; null until then. */
+  private keychain: KeychainInfo | null = null;
   /** Changes whenever the credentials do, so that late answers for old ones are dropped. */
   private generation = 0;
   private contact: Contact | null = null;
@@ -227,7 +232,7 @@ export class OsuApiClient implements OsuApiService {
 
   async connect(credentials: OsuApiCredentials): Promise<OsuApiStatus> {
     await this.load();
-    if (!this.store.available) {
+    if (!this.keychain?.available) {
       throw new OrdError(
         'KEYCHAIN_UNAVAILABLE',
         'This system offers no keychain to keep the osu! API secret in.',
@@ -434,9 +439,11 @@ export class OsuApiClient implements OsuApiService {
   private load(): Promise<void> {
     this.loaded ??= (async () => {
       try {
+        this.keychain = await this.store.keychain();
         this.credentials = await this.store.load();
       } catch (error) {
         this.log(`osu! API: the stored credentials could not be read (${errorName(error)}).`);
+        this.keychain ??= NO_KEYCHAIN;
         this.credentials = null;
       }
       this.announced = this.statusKey(this.snapshot());
@@ -445,7 +452,7 @@ export class OsuApiClient implements OsuApiService {
   }
 
   private state(): OsuApiState {
-    if (!this.store.available) return 'keychainUnavailable';
+    if (this.keychain?.available === false) return 'keychainUnavailable';
     if (this.credentials === null) return 'notConfigured';
     return this.contact ?? 'connected';
   }
@@ -456,7 +463,7 @@ export class OsuApiClient implements OsuApiService {
       clientId: this.credentials?.clientId ?? null,
       requestsLastMinute: this.limiter.sentLastMinute(),
       requestsPerMinute: OSU_API_REQUESTS_PER_MINUTE,
-      keychain: this.store.keychainName,
+      keychain: this.keychain?.name ?? NO_KEYCHAIN.name,
       checkedAt: this.checkedAt,
     };
   }

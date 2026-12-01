@@ -15,7 +15,7 @@ import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-sup
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { makeTempRoot, noKeychain, removeTempRoot } from './helpers.ts';
 
 let root: string;
 const started: AppServices[] = [];
@@ -38,12 +38,7 @@ async function start(name: string, osu: { stable: string; lazer: string } | null
     pathOverrides: true,
     appVersion: '0.0.0-test',
     ...mediaWorkers(),
-    encryption: {
-      available: false,
-      keychainName: 'none',
-      encrypt: () => Buffer.alloc(0),
-      decrypt: () => '',
-    },
+    encryption: noKeychain,
     defaultVideoFolder: path.join(base, 'Videos'),
     fetch: async () => {
       throw new Error('No network in tests.');

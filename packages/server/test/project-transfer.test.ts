@@ -19,7 +19,14 @@ import {
   sampleProjectArchive,
   sha256Hex,
 } from '../../../test-support/project-archives.ts';
-import { importBytes, makeTempRoot, makeZip, removeTempRoot, sampleOsuFile } from './helpers.ts';
+import {
+  importBytes,
+  makeTempRoot,
+  makeZip,
+  noKeychain,
+  removeTempRoot,
+  sampleOsuFile,
+} from './helpers.ts';
 
 const injected = vi.hoisted(() => ({
   /** While true, closing a beatmap set archive writes its last bytes and fails with a full drive. */
@@ -80,12 +87,7 @@ async function start(name: string): Promise<AppServices> {
     pathOverrides: false,
     appVersion: '0.0.0-test',
     ...mediaWorkers(),
-    encryption: {
-      available: false,
-      keychainName: 'none',
-      encrypt: () => Buffer.alloc(0),
-      decrypt: () => '',
-    },
+    encryption: noKeychain,
     defaultVideoFolder: path.join(base, 'Videos'),
     fetch: async () => {
       throw new Error('No network in tests.');
