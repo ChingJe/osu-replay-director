@@ -1,8 +1,8 @@
 /**
  * The keychain for the osu! API secret: Electron's `safeStorage` as the server's `Encryption`.
- * On Linux, `safeStorage` falls back to a hard-coded key (`basic_text`) when no secret store
- * (GNOME Keyring, KWallet) is running; that is not a keychain, so it counts as unavailable and
- * the API cannot be set up there.
+ * On Linux, `safeStorage` uses the `basic_text` backend when the desktop environment is not
+ * recognised; that is not a keychain, so it counts as unavailable and the API cannot be set up
+ * there.
  */
 import { OrdError } from '@ord/server';
 import type { Decrypted, Encryption, KeychainInfo } from '@ord/server';
@@ -22,8 +22,8 @@ export interface SafeStorageLike {
 
 /**
  * `safeStorage` as an `Encryption`, named for the settings: "Windows data protection (DPAPI)",
- * "GNOME Keyring" or "KWallet"; unavailable when encryption is not available
- * or the Linux backend is `basic_text` or `unknown`. Nothing is asked of `safeStorage` until the
+ * "GNOME Keyring" or "KWallet" ("System keychain" for any other backend); unavailable when
+ * encryption is not available or the Linux backend is `basic_text`. Nothing is asked of `safeStorage` until the
  * first call, which must come after the app is ready.
  */
 export function keychainEncryption(
@@ -59,11 +59,14 @@ async function askKeychain(
 ): Promise<KeychainInfo> {
   try {
     const encryptionAvailable = await storage.isAsyncEncryptionAvailable();
-    // Asked only after `isAsyncEncryptionAvailable`, which is what makes Electron pick the backend.
     const backend =
       platform === 'linux' ? (storage.getSelectedStorageBackend?.() ?? 'unknown') : null;
-    const name = keychainNameOf(platform, backend);
-    return { available: encryptionAvailable && name !== null, name: name ?? NO_KEYCHAIN };
+    // Only `basic_text` is known not to be a keychain: Electron's documentation says it is what
+    // is used when no password manager is recognised (a key built into Chromium protects the
+    // data). Any other answer, `unknown` included, leaves the decision to whether encryption is
+    // available, and is named generically.
+    if (backend === 'basic_text') return { available: false, name: NO_KEYCHAIN };
+    return { available: encryptionAvailable, name: keychainNameOf(platform, backend) };
   } catch {
     // A keychain that cannot be asked counts as none: the secret is then not kept at all.
     return { available: false, name: NO_KEYCHAIN };
@@ -73,14 +76,15 @@ async function askKeychain(
 /** What the settings show when there is no keychain. */
 const NO_KEYCHAIN = 'No keychain';
 
-/** The keychain's name for the settings; null when what `safeStorage` uses is not one. */
-function keychainNameOf(platform: NodeJS.Platform, backend: string | null): string | null {
+/** What the settings show for a keychain that is not named. */
+const GENERIC_KEYCHAIN = 'System keychain';
+
+/** The keychain's name for the settings. */
+function keychainNameOf(platform: NodeJS.Platform, backend: string | null): string {
   if (platform === 'win32') return 'Windows data protection (DPAPI)';
-  if (platform !== 'linux') return 'System keychain';
   if (backend === 'gnome_libsecret') return 'GNOME Keyring';
   if (backend !== null && /^kwallet[0-9]*$/.test(backend)) return 'KWallet';
-  // `basic_text` encrypts with a key built into Chromium; `unknown` means nothing was chosen.
-  return null;
+  return GENERIC_KEYCHAIN;
 }
 
 function unavailable(): OrdError {

@@ -3,8 +3,9 @@ import { keychainEncryption } from '../src/app/keychain.ts';
 import type { SafeStorageLike } from '../src/app/keychain.ts';
 
 /**
- * A `safeStorage` whose async methods read what the old synchronous ones wrote (`enc:` + text),
- * as Electron documents, so that "old ciphertext" can be modelled.
+ * A `safeStorage` whose async methods read and write `enc:` + text. It cannot model data an
+ * earlier version saved with the synchronous methods: that those still decrypt rests on
+ * Electron's documented guarantee and is checked by hand on Windows.
  */
 function fakeStorage(
   available: boolean,
@@ -42,15 +43,27 @@ describe('keychainEncryption', () => {
     }
   });
 
-  it('does not count the fixed-key fallback of Linux as a keychain', async () => {
-    for (const backend of ['basic_text', 'unknown']) {
-      const encryption = keychainEncryption(fakeStorage(true, backend), 'linux');
-      expect((await encryption.keychain()).available, backend).toBe(false);
-      await expect(encryption.encrypt('secret')).rejects.toMatchObject({
-        code: 'KEYCHAIN_UNAVAILABLE',
-      });
-    }
-    expect((await keychainEncryption(fakeStorage(true), 'linux').keychain()).available).toBe(false);
+  it('reports the Linux backend as it is, and only basic_text as no keychain', async () => {
+    const ask = (available: boolean, backend: string) =>
+      keychainEncryption(fakeStorage(available, backend), 'linux').keychain();
+    expect(await ask(true, 'gnome_libsecret')).toEqual({ available: true, name: 'GNOME Keyring' });
+    // Electron answers `unknown` when it has not chosen a backend; encryption still works.
+    expect(await ask(true, 'unknown')).toEqual({ available: true, name: 'System keychain' });
+    expect(await ask(true, 'basic_text')).toEqual({ available: false, name: 'No keychain' });
+    expect(await ask(false, 'gnome_libsecret')).toEqual({
+      available: false,
+      name: 'GNOME Keyring',
+    });
+    expect(await ask(false, 'unknown')).toMatchObject({ available: false });
+  });
+
+  it('refuses to encrypt with the basic_text backend', async () => {
+    const storage = fakeStorage(true, 'basic_text');
+    const encryption = keychainEncryption(storage, 'linux');
+    await expect(encryption.encrypt('secret')).rejects.toMatchObject({
+      code: 'KEYCHAIN_UNAVAILABLE',
+    });
+    expect(storage.encryptStringAsync).not.toHaveBeenCalled();
   });
 
   it('is unavailable when safeStorage cannot encrypt', async () => {
@@ -97,8 +110,7 @@ describe('keychainEncryption', () => {
     expect(await encryption.decrypt(data)).toEqual({ text: 'secret', reEncrypt: false });
   });
 
-  it('decrypts what an earlier version saved with the synchronous method', async () => {
-    // The earlier version kept `Buffer.from('enc:' + secret)`-shaped bytes of the same kind.
+  it('decrypts bytes through decryptStringAsync and returns its text', async () => {
     const encryption = keychainEncryption(fakeStorage(true), 'win32');
     expect(await encryption.decrypt(Buffer.from('enc:old-secret'))).toEqual({
       text: 'old-secret',
@@ -114,7 +126,7 @@ describe('keychainEncryption', () => {
     expect(await encryption.decrypt(Buffer.from('enc:x'))).toEqual({ text: 'x', reEncrypt: true });
   });
 
-  it('rejects what it cannot decrypt, without the text in the error', async () => {
+  it('rejects what safeStorage cannot decrypt', async () => {
     const encryption = keychainEncryption(fakeStorage(true), 'win32');
     await expect(encryption.decrypt(Buffer.from('garbage'))).rejects.toThrow('not decryptable');
   });
