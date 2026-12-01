@@ -15,9 +15,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_STYLES, defaultOptions } from '@ord/core';
-import type { OptionValue } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { BUILTIN_STYLES, defaultOptions, type OptionValue } from '@ord/core';
+import { elementClipsOf, lookKey } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -32,12 +31,16 @@ import {
   comparePreviewWithExport,
   onFrameGrid,
   playStart,
+  previewHash,
   previewPixels,
   waitForPreview,
 } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
+
+/** The In and Out marks of a project (null for none). */
+type Marks = { in: number | null; out: number | null };
 
 let launched: LaunchedApp;
 let page: Page;
@@ -149,10 +152,15 @@ async function reopenWith(style: StyleName, options: Record<string, unknown>): P
   await waitForExact();
 }
 
+/** The project as the open studio has it now (not as its file has it). */
+async function liveProject(): Promise<{ timeline: EditTimeline; inOut: Marks }> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  return live!.project as { timeline: EditTimeline; inOut: Marks };
+}
+
 /** The leaderboard clip of the project as the open studio has it now. */
 async function liveBoard(): Promise<ElementClip> {
-  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
-  const { timeline } = live!.project as { timeline: EditTimeline };
+  const { timeline } = await liveProject();
   const boards = (elementClipsOf(timeline) as ElementClip[]).filter(
     (clip) => clip.type === 'leaderboard' && !clip.disabled,
   );
@@ -167,23 +175,28 @@ async function applyEdit(edit: TimelineEdit): Promise<void> {
 }
 
 /**
- * Waits until the preview has taken up an edit just made: it follows the project from the next
- * animation frame, so two frames later the picture it has is no longer the one before the edit.
+ * Waits until the preview has taken up the edits just made. It follows the project from the next
+ * animation frame, and then builds its picture from the whole project as it is then, so after two
+ * frames an exact picture is one of the edited project. That the preview has the look of `board`
+ * (its style and options) is waited for in what it says: the boxes it draws are named by the look
+ * of their element (`lookKey`).
  */
-async function afterEdit(): Promise<void> {
+async function afterEdit(board: ElementClip): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
   );
+  await until(
+    async () => Object.keys(await page.evaluate(() => window.__ordTestPreview!.rects())),
+    (keys) => keys.includes(lookKey(board)),
+  );
+  await waitForExact();
 }
 
 /** The In and Out marks the open studio has (null for none). */
-async function marksOf(): Promise<{ in: number | null; out: number | null }> {
-  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
-  return (live!.project as { inOut: { in: number | null; out: number | null } }).inOut;
-}
+const marksOf = async (): Promise<Marks> => (await liveProject()).inOut;
 
 /**
  * Puts the play's In and Out marks at `from` and `from + span` with the playhead and the keys of
@@ -219,30 +232,55 @@ async function markRange(range: { from: number; span: number } | undefined): Pro
 const ownPlace = new Map<StyleName, { x: number; y: number; width: number; height: number }>();
 
 /**
- * Puts the leaderboard clip in the box looked at (`BOXES`), as a project patched before it is
- * opened has it (`setBoard`): the clip's transform is put back to the style's own box, and the clip
- * is moved from there to the box by the Inspector's Position, as a user moves a box. The place a
- * style gives its board is read from the preview once.
+ * Reads where each style puts its leaderboard with its default options and no transform, once,
+ * in the same state for every style (what a case does is no part of it). The boards of all styles
+ * are as wide and high as the crop of the tests (`BOXES`); where they start in the frame differs.
  */
-async function placeBoard(style: StyleName, id: string): Promise<void> {
-  await applyEdit({ op: 'resetTransform', clips: [id] });
-  let own = ownPlace.get(style);
-  if (own === undefined) {
-    await afterEdit();
-    await waitForExact();
+async function measureOwnPlaces(): Promise<void> {
+  await previewHash(page, await moment(MOMENTS.rest));
+  for (const style of STYLES) {
+    const styleId = `builtin:leaderboard.${style}`;
+    const board = await liveBoard();
+    await applyEdit(
+      board.styleId === styleId
+        ? { op: 'setLook', clips: [board.id], resetOptions: true }
+        : { op: 'setLook', clips: [board.id], styleId },
+    );
+    await applyEdit({ op: 'resetTransform', clips: [board.id] });
+    await afterEdit(await liveBoard());
     // The boxes are named by the look of the element, which starts with its type.
     const boxes = Object.entries(await page.evaluate(() => window.__ordTestPreview!.rects()));
     const boards = boxes.filter(([key]) => key.startsWith('["leaderboard",'));
     expect(boards, `the boxes of the ${style} leaderboards`).toHaveLength(1);
-    own = boards[0]![1];
+    const own = boards[0]![1];
+    expect({ width: own.width, height: own.height }, `the size of the ${style} board`).toEqual({
+      width: BOXES[style].width,
+      height: BOXES[style].height,
+    });
+    // Inside the frame, so that moving it to the crop is a move of a drawn board.
+    expect(own.x, `the left of the ${style} board`).toBeGreaterThanOrEqual(0);
+    expect(own.y, `the top of the ${style} board`).toBeGreaterThanOrEqual(0);
+    expect(own.x + own.width, `the right of the ${style} board`).toBeLessThanOrEqual(1920);
+    expect(own.y + own.height, `the bottom of the ${style} board`).toBeLessThanOrEqual(1080);
     ownPlace.set(style, own);
   }
-  // The crop of the tests is the style's size: only the corner can differ.
-  expect({ width: own.width, height: own.height }, `the size of the ${style} board`).toEqual({
-    width: BOX.width,
-    height: BOX.height,
-  });
-  const offset: [number, number] = [BOX.x - own.x, BOX.y - own.y];
+}
+
+/** Whether `style` puts its board where the crop of the tests is (else the board is moved there). */
+const isPlacedAtBox = (style: StyleName): boolean => {
+  const own = ownPlace.get(style)!;
+  return own.x === BOXES[style].x && own.y === BOXES[style].y;
+};
+
+/**
+ * Puts the leaderboard clip in the box looked at (`BOXES`), as a project patched before it is
+ * opened has it (`setBoard`): the clip's transform is put back to the style's own box, and the clip
+ * is moved from there to the box by the Inspector's Position, as a user moves a box.
+ */
+async function placeBoard(style: StyleName, id: string): Promise<void> {
+  await applyEdit({ op: 'resetTransform', clips: [id] });
+  const own = ownPlace.get(style)!;
+  const offset: [number, number] = [BOXES[style].x - own.x, BOXES[style].y - own.y];
   if (offset[0] !== 0 || offset[1] !== 0) {
     await applyEdit({ op: 'setProperty', clip: id, property: 'position', at: null, value: offset });
   }
@@ -288,8 +326,7 @@ async function showBoard(
     ...options,
   });
   expect(shown.transform.rect, 'the clip has no box of its own').toBeNull();
-  await afterEdit();
-  await waitForExact();
+  await afterEdit(shown);
 }
 
 /** A moment of the play on the frame grid, `after` ms from the start of its clip. */
@@ -345,7 +382,8 @@ beforeAll(async () => {
     () => undefined,
     (project) => setBoard(project, 'arc', {}),
   );
-  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+  await waitForExact();
+  await measureOwnPlaces();
 }, 300_000);
 
 afterAll(async () => {
@@ -459,18 +497,19 @@ describe.each(STYLES)('the %s leaderboard following the play', (style) => {
 });
 
 describe('the leaderboard in a studio opened again', () => {
-  it('draws what the edits of the open studio drew, from the project saved with them and from one patched before it is opened', async () => {
+  /** At rest, and in the middle of a swap (where the scroll time shows). */
+  const moments = [MOMENTS.rest, MOMENTS.resume[2]!];
+  const options = { anchor: 'second', scrollTime: 300 };
+  const drawn = async (): Promise<string[]> => {
+    const digests: string[] = [];
+    for (const after of moments) {
+      digests.push(digestOf(await previewPixels(page, await moment(after))));
+    }
+    return digests;
+  };
+
+  it('draws what the edits of the open studio drew, from the project saved with them', async () => {
     const style = 'avatar';
-    const options = { anchor: 'second', scrollTime: 300 };
-    // At rest, and in the middle of a swap (where the scroll time shows).
-    const moments = [MOMENTS.rest, MOMENTS.resume[2]!];
-    const drawn = async (): Promise<string[]> => {
-      const digests: string[] = [];
-      for (const after of moments) {
-        digests.push(digestOf(await previewPixels(page, await moment(after))));
-      }
-      return digests;
-    };
     await showBoard(style, options);
     const edited = await drawn();
     expect(new Set(edited).size, 'the two moments look alike').toBe(moments.length);
@@ -489,9 +528,21 @@ describe('the leaderboard in a studio opened again', () => {
     );
     await waitForExact();
     expect(await drawn(), 'opened again from the saved project').toEqual(edited);
-    // And from a project made the other way, patched.
-    await reopenWith(style, options);
-    expect(await drawn(), 'opened again from a patched project').toEqual(edited);
+    expect(render.errors).toEqual([]);
+  }, 900_000);
+
+  // The cases draw the board in a box of the frame by moving the clip from the style's own place;
+  // a project patched before it is opened gives the clip that box as its own. Both draw the same.
+  it('draws what a project patched with a box of its own draws, in each style whose board is moved to the box', async () => {
+    const moved = STYLES.filter((style) => !isPlacedAtBox(style));
+    expect(moved.length, 'the styles that need moving').toBeGreaterThan(0);
+    for (const style of moved) {
+      await showBoard(style, options);
+      const edited = await drawn();
+      expect(new Set(edited).size, `${style}: the two moments look alike`).toBe(moments.length);
+      await reopenWith(style, options);
+      expect(await drawn(), `${style}: opened again from a patched project`).toEqual(edited);
+    }
     expect(render.errors).toEqual([]);
   }, 900_000);
 });
