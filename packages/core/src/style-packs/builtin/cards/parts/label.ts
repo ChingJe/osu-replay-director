@@ -1,9 +1,9 @@
 /**
  * The labels of a card: a short text on a plate of its own, the small ones (a country code,
  * "Score") and the large ones (pp, FAILED). In Arc the plate is a parallelogram that leans by a
- * share of the text's size. Its middle is the text's own plate (which the renderer sizes to the
- * text as drawn), and its two slanted ends are triangles placed against the edges of the group
- * that hugs it (shares of its box), so the shape is as wide as the text whatever the glyphs are.
+ * share of the text's size. It is the text's own plate (which the renderer sizes to the text as
+ * drawn) with a slant, drawn as one shape: a rectangle with two triangles at its ends leaves a
+ * light or dark seam where the antialiased edges meet at a fractional position.
  */
 
 import type { StyleNode } from '../../../types.ts';
@@ -48,13 +48,20 @@ function labelText(
   context: PartContext,
   spec: LabelSpec,
   height: number,
-  options: { colour: string; x?: number; plate?: boolean; id?: string; value?: string },
+  options: {
+    colour: string;
+    plate?: boolean;
+    id?: string;
+    value?: string;
+    /** The plate leans by this much, px, and reaches as far past the text either side. */
+    slant?: number;
+  },
 ): StyleNode {
   const { size } = spec;
   return cardText(context, {
     id: options.id ?? `${spec.id}-text`,
     text: `{${options.value ?? spec.value}}`,
-    x: options.x ?? 0,
+    x: 0,
     y: num(height / 2),
     valign: 'middle',
     size,
@@ -65,11 +72,20 @@ function labelText(
     ...(spec.caption === true ? { caption: true } : {}),
     extra: {
       textEdge: 'cap',
-      ...(options.plate === true
-        ? { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } }
-        : {}),
+      ...(options.plate === true ? { plate: platedBy(spec.fill, height, options.slant ?? 0) } : {}),
     },
   });
+}
+
+/** The plate of a label's text: as high as the label, and a parallelogram when it leans. */
+function platedBy(fill: string, height: number, slant: number): Record<string, unknown> {
+  return {
+    fill,
+    radius: 0,
+    padding: [slant, 0],
+    height,
+    ...(slant > 0 ? { slant } : {}),
+  };
 }
 
 /** The invisible copy of the final text that gives a counting label the width it will have. */
@@ -123,39 +139,12 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
     case 'slanted': {
       const slant = labelSide(context, spec);
       const shadow = spec.big === true ? style.bigShadow : 0;
-      const ends = (id: string, fill: string, move: Record<string, unknown>): StyleNode[] => [
-        {
-          type: 'polygon',
-          id: `${spec.id}-left${id}`,
-          x: '0%',
-          points: [
-            [slant, 0],
-            [slant, height],
-            [0, height],
-          ],
-          fill,
-          ...move,
-        },
-        {
-          type: 'polygon',
-          id: `${spec.id}-right${id}`,
-          x: '100%',
-          points: [
-            [num(-slant), 0],
-            [0, 0],
-            [num(-slant), height],
-          ],
-          fill,
-          ...move,
-        },
-      ];
       return group(
         [
           strut(`${spec.id}-strut`, 0, height),
           // The hard shadow of a large label: the same shape in black, moved down and right.
           ...(shadow > 0
             ? [
-                ...ends('-shadow', '#000000', { translate: [shadow, shadow] }),
                 {
                   ...cardText(context, {
                     id: `${spec.id}-shadow-plate`,
@@ -170,25 +159,29 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
                     flat: true,
                     extra: {
                       textEdge: 'cap',
-                      plate: { fill: '#000000', radius: 0, padding: [0, 0], height },
+                      plate: platedBy('#000000', height, slant),
                     },
                   }),
                   translate: [shadow, shadow],
                 },
               ]
             : []),
-          ...ends('', spec.fill, {}),
           ...(spec.sizer === undefined
             ? []
             : [
                 labelText(context, spec, height, {
                   colour: 'alpha(#000000, 0)',
                   plate: true,
+                  slant,
                   id: `${spec.id}-sizer`,
                   value: spec.sizer,
                 }),
               ]),
-          labelText(context, spec, height, { colour: spec.ink, plate: spec.sizer === undefined }),
+          labelText(context, spec, height, {
+            colour: spec.ink,
+            plate: spec.sizer === undefined,
+            slant,
+          }),
         ],
         slant,
       );

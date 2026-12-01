@@ -118,8 +118,23 @@ export function rasterRect(node: RectFrame): BoxShape | null {
   };
 }
 
-/** The shape a text's plate is drawn as; null for a plate with square corners. */
-export function rasterPlate(plate: TextPlate): BoxShape | null {
+/**
+ * The shape a text's plate is drawn as; null for a plate with square corners. A slanted plate is
+ * one polygon (its parallelogram drawn in one go, so that no seam shows inside it).
+ */
+export function rasterPlate(plate: TextPlate): BoxShape | PolygonShape | null {
+  const { width, height, slant } = plate;
+  if (slant !== undefined && slant > 0) {
+    return {
+      kind: 'polygon',
+      width,
+      height,
+      points: [slant, 0, width, 0, width - slant, height, 0, height],
+      closed: true,
+      fill: plate.fill,
+      stroke: plate.stroke,
+    };
+  }
   if (!(plate.radius > 0)) return null;
   const r = plate.radius;
   return {

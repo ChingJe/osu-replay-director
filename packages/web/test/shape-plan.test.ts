@@ -98,6 +98,18 @@ describe('which shapes are drawn smooth', () => {
     });
   });
 
+  it('takes the plate of a slanted text as one parallelogram, whatever its radius', () => {
+    const plate = { x: 0, y: 0, width: 20, height: 10, radius: 0, fill: RED, stroke: null };
+    expect(rasterPlate({ ...plate, slant: 4 })).toMatchObject({
+      kind: 'polygon',
+      width: 20,
+      height: 10,
+      closed: true,
+      points: [4, 0, 20, 0, 16, 10, 0, 10],
+    });
+    expect(rasterPlate({ ...plate, radius: 3, slant: 4 })).toMatchObject({ kind: 'polygon' });
+  });
+
   it('takes every ellipse and polygon that draws something', () => {
     const ellipse: EllipseFrame = {
       ...base(),

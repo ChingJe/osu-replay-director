@@ -153,6 +153,12 @@ export interface TextPlate {
   readonly radius: number;
   readonly fill: Paint;
   readonly stroke: FrameStroke | null;
+  /**
+   * Set for a plate that is a parallelogram: its top edge is moved right by this much, px (the
+   * plate's box is as wide as the top and the bottom edge together span), and it has no rounded
+   * corners; left out for a rectangle.
+   */
+  readonly slant?: number;
 }
 
 /**

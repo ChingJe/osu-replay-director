@@ -132,6 +132,30 @@ describe('the plate of a pack text', () => {
     view.destroy();
   });
 
+  it('is one polygon, drawn in one go, when it is slanted', () => {
+    const view = new PackView();
+    view.update([textFrame({ plate: { ...PLATE, radius: 0, slant: 5 } })], CONTEXT);
+    const plate = plateOf(view)!;
+    const canvas = canvasOf(plate);
+    // One fill of one path with four corners: no second shape meets the first at a seam.
+    const fills = canvas.painted.filter((entry) => entry.action === 'fill');
+    expect(fills).toHaveLength(1);
+    expect(fills[0]!.path.map((op) => op.method)).toEqual([
+      'moveTo',
+      'lineTo',
+      'lineTo',
+      'lineTo',
+      'closePath',
+    ]);
+    expect(fills[0]!.path.slice(0, 4).map((op) => op.args)).toEqual([
+      [5, 0],
+      [28, 0],
+      [23, 14],
+      [0, 14],
+    ]);
+    view.destroy();
+  });
+
   it('has a border drawn inside its box', () => {
     const view = new PackView();
     const stroke = { width: 2, colour: { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } } as const;
