@@ -29,6 +29,7 @@ import {
   prefsFromParts,
   skinFromParts,
   layoutPresetSavedTo,
+  lookFromParts,
   partsAsApplied,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
@@ -95,9 +96,44 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(next.skinId).toBe('imported:some');
     const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
     for (const part of LAYOUT_PRESET_PARTS) {
-      expect(now[part], part).toEqual(layoutPreset.parts[part]);
+      // The sample thumbnail holds values typed for one play, which a preset does not keep.
+      const expected =
+        part === 'thumb' ? { ...layoutPreset.parts.thumb!, fields: {} } : layoutPreset.parts[part];
+      expect(now[part], part).toEqual(expected);
     }
     expect(layoutPresetChanges(layoutPreset.parts, now, tracksContext(next))).toEqual([]);
+  });
+
+  describe('the values typed for the thumbnail', () => {
+    // A preset saved by an earlier version holds the Data tab's typed values (the fixture's).
+    const place = { rank: { kind: 'manual', value: '3' } } as const;
+
+    it('are not saved with the preset', () => {
+      const base = { ...project(), thumbnail: { ...project().thumbnail, fields: { ...place } } };
+      const parts = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: 'Clean' });
+      expect(parts.thumb!.fields).toEqual({});
+      // The project itself is not changed by saving.
+      expect(base.thumbnail.fields).toEqual(place);
+    });
+
+    it('of an earlier preset are ignored when it is applied, and the project keeps its own', () => {
+      const preset = sampleLayoutPreset();
+      expect(preset.parts.thumb!.fields).toEqual({ rank: { kind: 'manual', value: '1' } });
+      const base = { ...project(), thumbnail: { ...project().thumbnail, fields: { ...place } } };
+      const { project: next } = applied(preset, base);
+      // The preset's design came, its typed values did not, and the project's own stayed.
+      expect(next.thumbnail!.layers).toEqual(preset.parts.thumb!.layers);
+      expect(next.thumbnail!.fields).toEqual(place);
+      // A project without any values gets none from the preset either.
+      const bare = applied(preset, project()).project;
+      expect(bare.thumbnail!.fields).toEqual({});
+    });
+
+    it('of an earlier preset are not given to a new project', () => {
+      const look = lookFromParts(sampleLayoutPreset().parts, DEFAULT_PREFS);
+      expect(look.thumbnail!.fields).toEqual({});
+      expect(look.thumbnail!.layers.length).toBeGreaterThan(0);
+    });
   });
 
   it('leaves the parts a layout preset does not have as they were', () => {

@@ -268,9 +268,6 @@ export function layoutPresetChanges(
     }
     const change = elementsChange('thumb', 'Thumbnail', before.layers, after.layers);
     if (change !== null) changes.push(change);
-    if (!sameData(before.fields, after.fields)) {
-      changes.push({ part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' });
-    }
   }
   if (saved.youtube !== undefined && now.youtube !== undefined) {
     // Templates are long texts: told changed, not quoted.

@@ -133,8 +133,10 @@ shortcuts:
 
 Chinese, Japanese and Korean text is drawn in the system's fonts, which differ between computers.
 
-**Save as thumbnail style** keeps the design (the style with its options, your layers and the values
-you typed) in a layout preset, so another replay gets the same look with its own data. An imported
+**Save as thumbnail style** keeps the design (the style with its options and your layers, text templates
+included) in a layout preset, so another replay gets the same look with its own data. Values you
+typed in the **Data** tab belong to this video and are not saved with the style; a style saved by an
+earlier version that has some ignores them when it is applied. An imported
 style goes into the layout preset with it.
 
 ## YouTube title and description

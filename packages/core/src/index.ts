@@ -464,6 +464,7 @@ export {
   newThumbnailDesign,
   resetElement,
   resolveThumbnailStyle,
+  withoutPlayValues,
 } from './thumbnail/edit.ts';
 export type { AddableThumbnailType } from './thumbnail/edit.ts';
 export {

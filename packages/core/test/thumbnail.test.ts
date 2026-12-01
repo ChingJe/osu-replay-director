@@ -16,6 +16,7 @@ import {
   newThumbnailDesign,
   resetElement,
   resolveThumbnailStyle,
+  withoutPlayValues,
 } from '../src/thumbnail/edit.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
@@ -96,6 +97,26 @@ describe('editing a design', () => {
       rotation: 30,
     };
     expect(resetElement(text)).toMatchObject({ text: 'Mine', rotation: 0 });
+  });
+});
+
+describe('a design as a layout preset keeps it', () => {
+  it('has the style, options and layers, and none of the values typed for one play', () => {
+    const design = sample();
+    design.fields = {
+      rank: { kind: 'manual', value: '3' },
+      misses: { kind: 'manual', value: '2' },
+      status: { kind: 'manual', value: 'FC' },
+      caption: { kind: 'manual', value: 'my play' },
+      player: { kind: 'source' },
+    };
+    const kept = withoutPlayValues(design);
+    expect(kept.fields).toEqual({});
+    expect({ ...kept, fields: {} }).toEqual({ ...design, fields: {} });
+    // The design itself keeps its values, and the copy is its own.
+    expect(Object.keys(design.fields)).toHaveLength(5);
+    kept.layers.pop();
+    expect(design.layers).toHaveLength(5);
   });
 });
 

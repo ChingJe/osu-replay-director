@@ -232,7 +232,8 @@ describe('layoutPresetChanges', () => {
     now.timeline!.mix.gameplay.stems.hitsoundsDb = -2;
     now.thumb = applyStyle(now.thumb!, 'builtin:thumbnail.arc', { dim: 50 });
     now.thumb.layers.push(newElement('text', 'user-9', 'Note'));
-    now.thumb.fields = {};
+    // Values typed for one play are not part of a layout preset: this is no change.
+    now.thumb.fields = { player: { kind: 'manual', value: 'Someone' } };
     now.youtube!.title = 'x';
     expect(layoutPresetChanges(saved, now, TRACKS_CONTEXT)).toEqual([
       { part: 'theme', label: 'Accent colour', from: '#ff5fa2', to: '#00ff00' },
@@ -254,7 +255,6 @@ describe('layoutPresetChanges', () => {
       { part: 'export', label: 'Frame rate', from: '30', to: '60' },
       { part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' },
       { part: 'thumb', label: 'Thumbnail', from: '', to: '1 element added' },
-      { part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' },
       { part: 'youtube', label: 'YouTube title', from: '', to: 'changed' },
     ]);
   });
