@@ -42,6 +42,8 @@ export interface LookMoment {
   readonly shapes: {
     readonly bytes: number;
     readonly count: number;
+    /** How many pictures were drawn from the start of the case (one a picture is let go of and needed again is drawn again). */
+    readonly made: number;
     /** The pictures that take most, largest first: what they are, and their size in texels. */
     readonly largest: { readonly key: string; readonly bytes: number }[];
   };
@@ -245,6 +247,7 @@ window.__lookChecks = {
     const density = options.density ?? 1;
     // Every case starts with no picture of a shape kept, so that what it takes is its own.
     shapeTextures.clear();
+    const madeBefore = shapeTextures.made;
     try {
       await draw.ready;
       draw.layout({ height: REFERENCE_FRAME.height * density }, 1);
@@ -255,6 +258,7 @@ window.__lookChecks = {
         const shapes = {
           bytes: shapeTextures.bytes,
           count: shapeTextures.count,
+          made: shapeTextures.made - madeBefore,
           largest: shapeTextures.largest(6),
         };
         const report = checkTextBoxes(draw.nodes, manifest.box);

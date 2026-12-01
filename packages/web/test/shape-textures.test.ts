@@ -52,6 +52,18 @@ describe('the pictures of smooth shapes', () => {
     expect(textures.bytes).toBe(BYTES(20));
   });
 
+  it('counts the pictures it drew: one that went and is needed again is drawn again', () => {
+    const { textures } = cache(1);
+    textures.acquire(plan(20));
+    textures.acquire(plan(20));
+    expect(textures.made).toBe(1);
+    textures.release(plan(20).key);
+    textures.release(plan(20).key);
+    // Over the budget with nobody showing it: gone, and drawn anew when asked for.
+    textures.acquire(plan(20));
+    expect(textures.made).toBe(2);
+  });
+
   it('keeps a picture that nobody shows while it is within the budget, to be taken again', () => {
     const { textures, made, destroyed } = cache(1e9);
     const first = textures.acquire(plan(20));

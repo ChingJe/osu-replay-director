@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lookCases } from '../packages/core/test/look-cases.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
+import type { CardRequest } from '../test-support/look-request.ts';
 import { screenshotDir } from './launch.ts';
 
 /**
@@ -28,6 +29,24 @@ beforeAll(async () => {
 afterAll(async () => {
   await harness?.close();
 });
+
+/** Every look's first ordinary card case, drawn over its whole length frame by frame (60 a second). */
+function entranceRequests(): { look: string; where: string; request: CardRequest }[] {
+  const seen = new Set<string>();
+  const found: { look: string; where: string; request: CardRequest }[] = [];
+  for (const entry of lookCases()) {
+    if (entry.surface !== 'card' || entry.tier !== 'ordinary' || seen.has(entry.look)) continue;
+    seen.add(entry.look);
+    const { request } = entry;
+    if (request.surface !== 'card') continue;
+    const times: Record<string, number> = {};
+    for (let at = 0, frame = 0; at <= request.length; at = (++frame * 1000) / 60) {
+      times[`frame-${frame}`] = at;
+    }
+    found.push({ look: entry.look, where: entry.where, request: { ...request, times } });
+  }
+  return found;
+}
 
 interface Row {
   readonly surface: string;
@@ -98,6 +117,53 @@ describe('the memory of the smooth shapes of the built-in styles', () => {
       const ordinary = rows.filter((row) => row.surface === 'card' && row.tier === 'ordinary');
       expect(ordinary.length).toBeGreaterThan(0);
       expect(Math.max(...ordinary.map((row) => row.bytes))).toBeLessThanOrEqual(CARD_CEILING_BYTES);
+    }, 900_000);
+  }
+});
+
+describe('the pictures of a card while its elements enter', () => {
+  for (const [name, density] of [
+    ['1080p', 1],
+    ['4K', 2],
+  ] as const) {
+    it(`draws a few pictures for what pops, grows or wipes in, at ${name}`, async () => {
+      const rows = [];
+      for (const found of entranceRequests()) {
+        const moments = await harness.page.evaluate(
+          ([request, options]) => window.__lookChecks!.run(request, options),
+          [found.request, { pictures: false, density }] as const,
+        );
+        const last = moments[moments.length - 1]!;
+        rows.push({
+          look: found.look,
+          frames: moments.length,
+          // Pictures drawn over the whole entrance, and the most the cache held at a moment.
+          made: last.shapes.made,
+          peakBytes: Math.max(...moments.map((moment) => moment.shapes.bytes)),
+          peakCount: Math.max(...moments.map((moment) => moment.shapes.count)),
+          largest: moments.reduce((most, moment) =>
+            moment.shapes.bytes > most.shapes.bytes ? moment : most,
+          ).shapes.largest,
+        });
+      }
+      for (const folder of [
+        path.join(screenshotDir, 'shape-memory'),
+        process.env.ORD_LOOK_SHOTS_DIR,
+      ]) {
+        if (folder === undefined) continue;
+        await mkdir(folder, { recursive: true });
+        await writeFile(path.join(folder, `shape-pop-${name}.json`), JSON.stringify(rows, null, 1));
+      }
+      console.info(
+        `${name}: ${rows
+          .map(
+            (row) =>
+              `${row.look} ${row.made} pictures in ${row.frames} frames, peak ${(row.peakBytes / 1024 / 1024).toFixed(1)} MiB`,
+          )
+          .join('; ')}`,
+      );
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) expect(row.made, row.look).toBeGreaterThan(0);
     }, 900_000);
   }
 });

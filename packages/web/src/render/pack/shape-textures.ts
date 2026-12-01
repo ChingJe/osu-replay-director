@@ -29,6 +29,7 @@ export class ShapeTextures {
   /** In order of use, the least recently used first. */
   private readonly entries = new Map<string, Entry>();
   private held = 0;
+  private drawn = 0;
 
   private readonly budget: () => number;
   private readonly make: (plan: TexturePlan) => Texture;
@@ -48,6 +49,7 @@ export class ShapeTextures {
         holders: 0,
       };
       this.held += entry.bytes;
+      this.drawn++;
     } else {
       // Most recently used goes last.
       this.entries.delete(plan.key);
@@ -90,6 +92,11 @@ export class ShapeTextures {
   /** What the pictures take, bytes. */
   get bytes(): number {
     return this.held;
+  }
+
+  /** How many pictures were drawn since the cache was made: the cost of an animation, for the checks of it. */
+  get made(): number {
+    return this.drawn;
   }
 
   /** How many pictures are kept. */
