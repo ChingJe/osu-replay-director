@@ -39,10 +39,18 @@ export interface ViewContext {
   readonly rootPerUnit?: number;
 }
 
-/** The device pixels per pixel a shape at the node's place is drawn at (a step, see `steppedPerUnit`). */
-export function shapePerUnit(context: ViewContext): number {
-  const needed = context.pixelsPerUnit ?? context.resolution;
-  return steppedPerUnit(needed, context.rootPerUnit ?? needed);
+/**
+ * The device pixels per pixel a shape of `node` is drawn at (a step, see `steppedPerUnit`): the
+ * pixels at the node's place with the node's own scale (the larger of the two axes, so that a
+ * node stretched along one axis stays sharp along it). A turn does not change it.
+ */
+export function shapePerUnit(
+  context: ViewContext,
+  node: Pick<FrameNode, 'scaleX' | 'scaleY'>,
+): number {
+  const perUnit = context.pixelsPerUnit ?? context.resolution;
+  const own = Math.max(Math.abs(node.scaleX), Math.abs(node.scaleY));
+  return steppedPerUnit(perUnit * own, context.rootPerUnit ?? perUnit);
 }
 
 const NO_TRANSLATE: readonly [number, number] = [0, 0];

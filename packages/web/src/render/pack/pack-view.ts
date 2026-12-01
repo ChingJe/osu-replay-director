@@ -193,7 +193,7 @@ class ShapeView extends NodeView {
   update(node: FrameNode, context: ViewContext): void {
     if (node.type !== 'rect' && node.type !== 'ellipse' && node.type !== 'polygon') return;
     this.place(node);
-    const perUnit = shapePerUnit(context);
+    const perUnit = shapePerUnit(context, node);
     const density = densityOf(perUnit);
     if (this.last !== null && this.lastDensity === density && sameShape(this.last, node)) return;
     this.last = node;

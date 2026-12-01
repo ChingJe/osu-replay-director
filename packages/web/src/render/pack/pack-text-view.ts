@@ -415,7 +415,7 @@ export class TextView extends NodeView {
       this.plateLayer = new ShapeLayer(this.plate);
       this.display.addChildAt(this.plate, 0);
     }
-    const perUnit = shapePerUnit(context);
+    const perUnit = shapePerUnit(context, node);
     const key = `${densityOf(perUnit)}|${JSON.stringify(plate)}`;
     if (key === this.plateKey) return;
     this.plateKey = key;

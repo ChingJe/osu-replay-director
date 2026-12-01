@@ -302,6 +302,29 @@ describe('the density', () => {
     expect(recording.made.length).toBeLessThanOrEqual(3);
   });
 
+  it('is drawn finer for a shape that is scaled up itself, so that it stays sharp', () => {
+    const shown = view();
+    shown.update([rect({ scaleX: 2, scaleY: 2 })], { ...CONTEXT, resolution: 1.5 });
+    expect(parts(shown).picture!.scale.x).toBeCloseTo(1 / 3, 6);
+    // Scaled along one axis, it is as fine as the larger scale needs.
+    const stretched = view();
+    stretched.update([rect({ scaleX: 4, scaleY: 1 })], { ...CONTEXT, resolution: 1 });
+    expect(parts(stretched).picture!.scale.x).toBeCloseTo(1 / 4, 6);
+    // Scaled down, it is drawn coarser (a step at or above what its size needs).
+    const small = view();
+    small.update([rect({ scaleX: 0.5, scaleY: 0.5 })], { ...CONTEXT, resolution: 1 });
+    expect(parts(small).picture!.scale.x).toBeCloseTo(2, 6);
+  });
+
+  it('is drawn again when its own scale passes to another step, not at each change of it', () => {
+    const shown = view();
+    shown.update([rect({ scaleX: 1.5, scaleY: 1.5 })], CONTEXT);
+    shown.update([rect({ scaleX: 1.55, scaleY: 1.55 })], CONTEXT);
+    expect(recording.made).toHaveLength(1);
+    shown.update([rect({ scaleX: 2.5, scaleY: 2.5 })], CONTEXT);
+    expect(recording.made).toHaveLength(2);
+  });
+
   it('draws the shape again when only the density changes', () => {
     const shown = view();
     shown.update([rect()], { ...CONTEXT, resolution: 1 });
