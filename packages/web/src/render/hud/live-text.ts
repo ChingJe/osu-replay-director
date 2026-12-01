@@ -35,8 +35,10 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
     if (frame.pp.current !== null) values.pp = String(Math.round(frame.pp.current));
     values.grade = gradeLetter(frame.grade);
     if (frame.leaderboard !== null) {
+      // The bare number, as the token is documented and as the thumbnail writes it; nothing where
+      // the place is not known (a text that wants a `#` writes it, and may wrap both in `{?`…`?}`).
       const rank = frame.leaderboard.liveRank;
-      values.rank = rank === null ? '—' : `#${rank}`;
+      if (rank !== null) values.rank = String(rank);
     }
   }
   return values;

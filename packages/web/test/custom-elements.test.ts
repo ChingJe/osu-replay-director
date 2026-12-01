@@ -297,7 +297,7 @@ describe('the text the user adds', () => {
       stars: '5.43',
       pp: '124',
       grade: 'S',
-      rank: '#7',
+      rank: '7',
       // FC or the misses so far, as the thumbnail's.
       status: '2 MISSES',
     });
@@ -309,12 +309,12 @@ describe('the text the user adds', () => {
     // The rating is rounded as lazer rounds it, as every other text of the map writes it.
     const rated = { ...widgets, stars: 5.996 } as unknown as NonNullable<HudState['widgets']>;
     expect(liveTextValues({ ...state, widgets: rated }).stars).toBe('6.00');
-    // A place that is not known (below every score the website gave) reads as a dash.
+    // A place that is not known (below every score the website gave) is left out.
     const unknown = {
       ...widgets,
       leaderboard: { rows: [], liveRank: null },
     } as unknown as NonNullable<HudState['widgets']>;
-    expect(liveTextValues({ ...state, widgets: unknown }).rank).toBe('—');
+    expect(liveTextValues({ ...state, widgets: unknown }).rank).toBeUndefined();
   });
 });
 
