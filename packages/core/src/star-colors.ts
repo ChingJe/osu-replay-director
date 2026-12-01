@@ -10,7 +10,23 @@
  * Copyright (c) ppy Pty Ltd <contact@ppy.sh>, MIT licence (see THIRD_PARTY_NOTICES.md).
  */
 
-import { shownStars } from './grades.ts';
+/**
+ * A star rating as osu!lazer shows it: rounded down to two decimals (5.999 is 5.99, so a map of
+ * 6.9999 stars never shows 7.00), never below 0. The colour of the rating is taken from this
+ * number, so the text and the colour always agree.
+ */
+export function shownStars(stars: number): number {
+  // The small allowance keeps a value like 4.35 (434.999... after scaling) at 4.35.
+  return Math.floor(Math.max(0, stars) * 100 + 1e-9) / 100;
+}
+
+/**
+ * A star rating as text with two decimals, rounded down (see {@link shownStars}). Every text that
+ * shows a star rating is written by this, so that one map never shows two ratings.
+ */
+export function formatStars(stars: number): string {
+  return shownStars(stars).toFixed(2);
+}
 
 /** The spectrum's stops: rating → `[r, g, b]`. Two stops at 0.1 make a hard step to blue. */
 const SPECTRUM: readonly (readonly [number, readonly [number, number, number]])[] = [
