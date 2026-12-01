@@ -16,6 +16,7 @@
  */
 import { BrowserWindow } from 'electron';
 import type { ExportPageApi } from '@ord/core';
+import { invisibleWindowOptions } from './background-windows.ts';
 import { secureWebPreferences } from './window-access.ts';
 
 export interface RenderWindowOptions {
@@ -23,6 +24,8 @@ export interface RenderWindowOptions {
   preload: string;
   /** The export page's URL (production or the dev server; see `appPages`). */
   pageUrl: string;
+  /** Test runs on a desktop (see `background-windows.ts`): the window is created fully transparent on Windows. */
+  background?: boolean;
 }
 
 /** Creates the hidden render window and loads the export page. */
@@ -32,6 +35,7 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
     height: 180,
     show: false,
     title: 'osu-replay-director',
+    ...invisibleWindowOptions(options.background ?? false),
     webPreferences: secureWebPreferences(options.preload, { backgroundThrottling: false }),
   });
   // It never goes anywhere else and opens nothing.

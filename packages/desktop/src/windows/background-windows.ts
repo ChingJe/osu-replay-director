@@ -3,7 +3,8 @@
  * machine. Automated runs on a desktop set `ORD_TEST_BACKGROUND_WINDOWS=1` (a packaged build
  * never reads it): windows open at their normal size but outside the screens, without the focus,
  * have no taskbar button (so the taskbar cannot flash), and keep rendering at full rate while
- * they are covered by other windows or not focused. Full screen is the one thing that cannot stay
+ * they are covered by other windows or not focused. On Windows they are also fully transparent
+ * (see `invisibleWindowOptions`). Full screen is the one thing that cannot stay
  * off the screens (the system puts a full screen window on the display nearest to it, and
  * takes the focus), so under the switch it is emulated: see `emulateFullScreen`.
  */
@@ -44,6 +45,22 @@ export function positionOutside(
 }
 
 /**
+ * The option that makes a window fully transparent from its very creation, when `background` is
+ * set. On Windows that makes it a layered window with alpha 0: the system composes nothing of
+ * it, so even a frame presented before the window is moved off the screens (Chromium
+ * sometimes fits a new window to a display for an instant, during its construction) shows
+ * nothing. The page is drawn as usual. Electron implements `opacity` on Windows and macOS only,
+ * so elsewhere (the virtual display of the Linux runs, where nothing is ever visible) the window
+ * is left as it is.
+ */
+export function invisibleWindowOptions(
+  background: boolean,
+  platform: NodeJS.Platform = process.platform,
+): BrowserWindowConstructorOptions {
+  return background && platform === 'win32' ? { opacity: 0 } : {};
+}
+
+/**
  * The window options that keep a window out of the taskbar and off the screens when
  * `background` is set; `displays` are the screens' bounds.
  */
@@ -51,8 +68,15 @@ export function backgroundWindowOptions(
   background: boolean,
   displays: readonly ScreenRect[],
   width: number,
+  platform: NodeJS.Platform = process.platform,
 ): BrowserWindowConstructorOptions {
-  return background ? { skipTaskbar: true, ...positionOutside(displays, width) } : {};
+  return background
+    ? {
+        skipTaskbar: true,
+        ...positionOutside(displays, width),
+        ...invisibleWindowOptions(background, platform),
+      }
+    : {};
 }
 
 /** Shows `window` when it is ready: with the focus, or without it when `background` is set. */

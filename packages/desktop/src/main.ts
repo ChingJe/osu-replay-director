@@ -584,7 +584,8 @@ app
     const testWorker = !packaged && process.env.ORD_TEST_EXPORT_WORKER === '1';
     if (!testWorker) {
       renderWindows = new RenderWindowKeeper({
-        create: () => createRenderWindow({ preload, pageUrl: pages.render }),
+        create: () =>
+          createRenderWindow({ preload, pageUrl: pages.render, background: backgroundWindows }),
         lost: () => {
           for (const item of started.exports.state().items) {
             if (item.state !== 'running' && item.state !== 'cancelling') continue;

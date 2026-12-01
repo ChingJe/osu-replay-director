@@ -41,6 +41,9 @@ app.whenReady().then(() => {
     height: 400,
     show: !background,
     skipTaskbar: background,
+    // Fully transparent from creation, as the application's background windows are on Windows
+    // (see background-windows.ts); ignored elsewhere.
+    ...(background ? { opacity: 0 } : {}),
     ...(background ? { x: Math.min(...lefts) - 640 - 200, y: Math.min(...tops) } : {}),
   });
   if (background) window.once('ready-to-show', () => window.showInactive());
