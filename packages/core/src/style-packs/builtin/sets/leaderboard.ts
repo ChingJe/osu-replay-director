@@ -279,7 +279,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
   const { footer, row, shape } = tokens.leaderboard;
   if (shape.kind === 'lines') return leaderboardLines(tokens, shape);
   if (shape.kind === 'slabs') return leaderboardSlabs(tokens, shape);
-  const { nameX, rank, grade, footerItalic } = shape;
+  const { nameX, rank, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
     formatVersion: TOTAL_SCORE_FORMAT_VERSION,
     follow: FOLLOW_DECLARATION,
