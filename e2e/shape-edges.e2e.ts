@@ -594,8 +594,9 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
   };
 
   /**
-   * The pixels in the two columns (a pixel either side) where a label's ends meet its middle, in
-   * the rows well inside the parallelogram, that are not the plate's colour; with where they are.
+   * The pixels well inside the parallelogram of a label, in the rows near its middle, that are not
+   * the plate's colour (the ends of an old label met its middle somewhere in them); with where
+   * they are.
    */
   async function seam(manifest: StylePackManifest, x: number, density: number): Promise<string[]> {
     const crop = { x: 60, y: 270, width: 240, height: 60 };
@@ -621,23 +622,22 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
     const middle = (top + bottom) / 2;
     const interior = colour(inside, middle);
     expect(interior.slice(0, 3)).toEqual(FILL);
-    // Where the two ends met the middle: the left one at the text's left edge, the right one
-    // a slant (14 px) in from the plate's far end. Rows from 30 to 50 % down are inside the
-    // parallelogram a pixel either side of that column, even when the right column, found from the
-    // edge of the pixels, is a pixel out.
+    // The row of the middle is solid from one slanted edge to the other; so are the rows from
+    // 30 to 50 % down, from 5 px inside the edge at the middle row (the edge leans 14 px over
+    // the whole height). Wherever the two ends met the middle, they are in between.
+    let left = 0;
+    while (left < crop.width && colour(left, middle)[3] === 0) left++;
     let right = crop.width - 1;
     while (right > 0 && colour(right, middle)[3] === 0) right--;
     const found: string[] = [];
-    for (const column of [x - crop.x, right + 1 - SLANT / 2]) {
-      for (
-        let row = top + 0.3 * (bottom - top);
-        row <= top + 0.5 * (bottom - top);
-        row += 1 / density
-      ) {
-        for (let across = -1; across <= 1; across += 1 / density) {
-          if (colour(column + across, row).join() !== interior.join()) {
-            found.push(`column ${column} + ${across}, row ${row}: ${colour(column + across, row)}`);
-          }
+    for (
+      let row = top + 0.3 * (bottom - top);
+      row <= top + 0.5 * (bottom - top);
+      row += 1 / density
+    ) {
+      for (let across = left + 5; across <= right - 5; across += 1 / density) {
+        if (colour(across, row).join() !== interior.join()) {
+          found.push(`column ${across}, row ${row}: ${colour(across, row)}`);
         }
       }
     }
