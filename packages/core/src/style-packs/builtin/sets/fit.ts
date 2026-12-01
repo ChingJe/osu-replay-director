@@ -19,32 +19,31 @@ export const FIT_WIDTH = 'var(--fitWidth)';
 export const FIT_SHIFT = 'var(--fitShift)';
 
 /**
- * The narrowest a pack lays its columns out, in its own pixels, however narrow its box is (a
- * classic style's narrow box kept when the style changes, say): below this the texts would run
- * into each other, so the pack keeps its width and the rest hangs out of the box to the right.
+ * The variables of a pack that fills its box: the scale and the width and shift it implies. The
+ * width is never below the natural one: a narrower box (a key overlay's, kept when the style
+ * changes) would run the columns, which are designed for that width, into each other, so the pack
+ * keeps its width and the rest hangs out of the box.
  */
-const MIN_FIT_WIDTH: Partial<Record<SetElementType, number>> = {
-  strainGraph: 260,
-  leaderboard: 304,
-  keys: 240,
-};
-
-/** The variables of a pack that fills its box: the scale and the width and shift it implies. */
 export function fitVars(type: SetElementType): Record<string, string> {
   const { width, height } = SET_BOXES[type];
   return {
     fitScale: `box.height / ${height}`,
-    fitWidth: `max(${MIN_FIT_WIDTH[type] ?? 0}, box.width / var(--fitScale))`,
+    fitWidth: `max(${width}, box.width / var(--fitScale))`,
     fitShift: `var(--fitWidth) - ${width}`,
   };
 }
 
-/** `children` drawn at the pack's scale, from the box's top left corner. */
-export function fitRoot(children: readonly StyleNode[]): StyleNode[] {
+/**
+ * `children` drawn at the pack's scale, from the box's top left corner; the keys, whose columns
+ * stand at the right edge, from the right edge, so that what hangs out of a box that is too
+ * narrow goes to the left, not off the frame's right edge.
+ */
+export function fitRoot(type: SetElementType, children: readonly StyleNode[]): StyleNode[] {
   return [
     {
       type: 'group',
       id: 'fit',
+      ...(type === 'keys' ? { x: 'min(0, box.width - var(--fitWidth) * var(--fitScale))' } : {}),
       scale: 'var(--fitScale)',
       origin: [0, 0],
       children: [...children],

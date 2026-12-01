@@ -80,7 +80,10 @@ export function setManifest(
     ...spec,
     ...(params === undefined ? {} : { params }),
     ...(fills
-      ? { vars: { ...fitVars(type as SetElementType), ...spec.vars }, root: fitRoot(spec.root) }
+      ? {
+          vars: { ...fitVars(type as SetElementType), ...spec.vars },
+          root: fitRoot(type as SetElementType, spec.root),
+        }
       : {}),
     type,
     styleId: `${type}.${tokens.id}`,

@@ -19,9 +19,6 @@ const FILLING = [
   { type: 'keys', across: 'row-1' },
 ] as const;
 
-/** The narrowest each pack lays its columns out in, in its own pixels. */
-const MIN_WIDTH = { strainGraph: 260, leaderboard: 304, keys: 240 } as const;
-
 /** The natural boxes of the side blocks before they were put at their own height (7/8 of these). */
 const OLD_NATURAL = {
   strainGraph: { width: 344, height: 162 },
@@ -83,12 +80,20 @@ describe('a pack that fills its box', () => {
         for (const measurer of [undefined, PESSIMISTIC_MEASURER]) {
           const natural = SET_BOXES[type];
           expect(problems(narrow, measurer)).toEqual(
-            problems({ width: natural.width, height: (natural.height * 160) / 160 }, measurer),
+            problems({ width: natural.width, height: natural.height }, measurer),
           );
         }
         const fit = draw(type, narrow);
-        // The pack keeps a width its texts fit in, not the 47 px the box leaves at this scale.
-        expect(wide(fit)).toBeGreaterThanOrEqual(MIN_WIDTH[type]);
+        // The pack keeps its natural width, not the 47 px or so the box leaves at this scale.
+        expect(wide(fit)).toBeGreaterThanOrEqual(SET_BOXES[type].width);
+        // What hangs out of the box goes to the right, but for the keys at the frame's right edge,
+        // whose columns end at the box's right edge and the rest hangs out to the left.
+        if (type === 'keys') {
+          expect(fit.x).toBeLessThan(0);
+          expect(fit.x + wide(fit) * fit.scaleX).toBeCloseTo(narrow.width, 6);
+        } else {
+          expect(fit.x).toBe(0);
+        }
       });
 
       it(`${tokens.id} ${type}: draws a box stored at 7/8 of the old size at 7/8, across the old width`, () => {
@@ -105,7 +110,8 @@ describe('a pack that fills its box', () => {
       // A box 40 px wider (the old natural width) moves the column by as much; the trail takes
       // the rest.
       expect(at(320).x - at(280).x).toBe(40);
-      expect(at(250).x - at(280).x).toBe(-30);
+      // A narrower box keeps the natural width, so the column stays where it is.
+      expect(at(250).x).toBe(at(280).x);
     });
   }
 });
