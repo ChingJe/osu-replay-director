@@ -1,0 +1,50 @@
+// Reading the source files of the repo for the checks in scripts/: the code with comments and
+// strings blanked, and the bracket that closes a call.
+
+/** Position of the `)` that closes the `(` at `open`, or the end of `text`. Strings are not parsed. */
+export function closing(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')' && --depth === 0) return i;
+  }
+  return text.length;
+}
+
+/** `text` with the contents of comments and string literals blanked (line breaks kept). */
+export function blanked(text) {
+  let out = '';
+  for (let i = 0; i < text.length;) {
+    const here = text[i];
+    const pair = text.slice(i, i + 2);
+    let end = -1;
+    if (pair === '//') {
+      end = text.indexOf('\n', i);
+      end = end === -1 ? text.length : end;
+    } else if (pair === '/*') {
+      end = text.indexOf('*/', i + 2);
+      end = end === -1 ? text.length : end + 2;
+    } else if (here === "'" || here === '"' || here === '`') {
+      // Plain strings end at the line's end, so a stray quote costs one line at most.
+      let j = i + 1;
+      while (j < text.length && text[j] !== here && (here === '`' || text[j] !== '\n')) {
+        j += text[j] === '\\' ? 2 : 1;
+      }
+      end = Math.min(j + 1, text.length);
+      out +=
+        here +
+        text.slice(i + 1, end - 1).replace(/[^\n]/g, ' ') +
+        (text[end - 1] === here ? here : '');
+      i = end;
+      continue;
+    }
+    if (end === -1) {
+      out += here;
+      i++;
+    } else {
+      out += text.slice(i, end).replace(/[^\n]/g, ' ');
+      i = end;
+    }
+  }
+  return out;
+}
