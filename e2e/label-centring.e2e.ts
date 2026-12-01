@@ -14,8 +14,14 @@ import type { HarnessPage } from './harness-page.ts';
 
 const shotsDir = process.env.ORD_LOOK_SHOTS_DIR;
 
-/** How far, px, the ink of a small label may be from the middle of its plate (round letters overshoot). */
+/**
+ * How far, px, the ink of a small label may be from the middle of its plate down (round letters
+ * overshoot a hair, and the ink's edges are read to a whole pixel, so a half pixel is nothing),
+ * and along (a country code's ink sits at the ends of its letters, which a pixel reading is not
+ * finer than).
+ */
 const SMALL_TOLERANCE = 0.5;
+const ACROSS_TOLERANCE = 1;
 
 /** The country codes the player card is drawn with. */
 const COUNTRIES = ['TW', 'KR', 'US', 'JP'] as const;
@@ -38,6 +44,12 @@ interface Measured extends LabelInk {
   readonly where: string;
 }
 
+/** The states of the cards whose labels are saved as pictures when ORD_LOOK_SHOTS_DIR is set. */
+const CROPPED = ['online, settle', 'with the best scores, settle', 'failed, settled'];
+
+/** The pack's id without its namespace, for a file name. */
+const packName = (id: string): string => id.replace(/^builtin:/, '').replace(/\./g, '-');
+
 /** The labels that are small: a country code and the "Score" tag. */
 const isSmall = (label: LabelInk): boolean => /country$|score-tag$/.test(label.id);
 
@@ -59,13 +71,23 @@ describe('the labels of the cards', () => {
         found.kind === 'playerCard' && found.where === 'online, settle' ? COUNTRIES : [null];
       for (const code of codes) {
         const request = code === null ? found.request : withCountry(found.request, code);
+        // Enlarged pictures of the labels, for a look, from the card's first state of each kind.
+        const crops = shotsDir !== undefined && CROPPED.includes(found.where);
         const moments: LookMoment[] = await harness.page.evaluate(
           ([asked, options]) => window.__lookChecks!.run(asked, options),
-          [request, { pictures: false, labels: true }] as const,
+          [request, { pictures: false, labels: true, crops }] as const,
         );
         // The first moment is the card settled; the other is as it is about to leave.
-        for (const label of moments[0]!.labels ?? []) {
+        for (const { crop, ...label } of moments[0]!.labels ?? []) {
           measured.push({ ...label, pack: found.pack, where: found.where });
+          if (crop !== undefined && shotsDir !== undefined) {
+            const name = `${packName(found.pack)}-${label.id}-${label.text}`;
+            await mkdir(path.join(shotsDir, 'labels'), { recursive: true });
+            await writeFile(
+              path.join(shotsDir, 'labels', `${name.replace(/[^A-Za-z0-9-]+/g, '-')}.png`),
+              Buffer.from(crop.slice(crop.indexOf(',') + 1), 'base64'),
+            );
+          }
         }
       }
     }
@@ -108,6 +130,33 @@ describe('the labels of the cards', () => {
       .map(
         (label) =>
           `${label.pack} | ${label.where} | ${label.id} "${label.text}": dy ${label.dy.toFixed(2)}`,
+      );
+    expect(off).toEqual([]);
+  });
+
+  it('have their small labels’ ink as far from the left of the plate as from the right', () => {
+    const off = measured
+      .filter(
+        (label) => isSmall(label) && label.ink !== null && Math.abs(label.dx) > ACROSS_TOLERANCE,
+      )
+      .map(
+        (label) =>
+          `${label.pack} | ${label.where} | ${label.id} "${label.text}": dx ${label.dx.toFixed(2)}`,
+      );
+    expect(off).toEqual([]);
+  });
+
+  it('have the capitals and digits of their large labels centred on their plates', () => {
+    // The first glyph is a digit or a capital with nothing below the baseline; the rest of a text
+    // such as "584pp" has descenders that hang below the plate's middle.
+    const off = measured
+      .filter(
+        (label) =>
+          !isSmall(label) && label.ink !== null && Math.abs(label.firstDy) > SMALL_TOLERANCE,
+      )
+      .map(
+        (label) =>
+          `${label.pack} | ${label.where} | ${label.id} "${label.text}": dy ${label.firstDy.toFixed(2)}`,
       );
     expect(off).toEqual([]);
   });

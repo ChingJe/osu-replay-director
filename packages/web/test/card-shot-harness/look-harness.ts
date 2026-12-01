@@ -50,6 +50,8 @@ export interface LookOptions {
   readonly label?: string;
   /** Whether to measure the ink of the labels on their plates (this draws the frame too). */
   readonly labels?: boolean;
+  /** With `labels`: whether each label is returned enlarged, a PNG data URL. */
+  readonly crops?: boolean;
 }
 
 declare global {
@@ -254,7 +256,9 @@ window.__lookChecks = {
         const canvas = await picture(draw.display, manifest.box);
         const ground = GROUND[request.surface];
         const ink =
-          options.labels === true ? labelInks(draw.nodes, groundCanvas(canvas, ground)) : null;
+          options.labels === true
+            ? labelInks(draw.nodes, groundCanvas(canvas, ground), options.crops === true)
+            : null;
         results.push({
           name,
           report: { ...report, texts },

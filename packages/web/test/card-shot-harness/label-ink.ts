@@ -32,6 +32,8 @@ export interface LabelInk {
   readonly dy: number;
   /** The same for the first glyph. */
   readonly firstDy: number;
+  /** The label enlarged to a PNG data URL, when it was asked for. */
+  readonly crop?: string;
 }
 
 /** A label of the frame: its group and text, with the map into the frame's pixels. */
@@ -93,8 +95,39 @@ function inkIn(
     : { x0: at.left + x0, y0: at.top + y0, x1: at.left + x1, y1: at.top + y1 };
 }
 
-/** The ink of each label of `nodes` in `canvas` (the frame, on a ground that is opaque). */
-export function labelInks(nodes: readonly FrameNode[], canvas: HTMLCanvasElement): LabelInk[] {
+/** How much a crop is enlarged, and how many pixels of the card are kept round the plate. */
+const CROP_SCALE = 6;
+const CROP_MARGIN = 6;
+
+/** The label's plate and its surroundings, enlarged with hard pixels, as a PNG data URL. */
+function cropOf(canvas: HTMLCanvasElement, plate: InkBox): string {
+  const left = Math.max(0, Math.floor(plate.x0) - CROP_MARGIN);
+  const top = Math.max(0, Math.floor(plate.y0) - CROP_MARGIN);
+  const width = Math.min(canvas.width, Math.ceil(plate.x1) + CROP_MARGIN) - left;
+  const height = Math.min(canvas.height, Math.ceil(plate.y1) + CROP_MARGIN) - top;
+  const crop = document.createElement('canvas');
+  crop.width = width * CROP_SCALE;
+  crop.height = height * CROP_SCALE;
+  const context = crop.getContext('2d')!;
+  context.imageSmoothingEnabled = false;
+  context.drawImage(canvas, left, top, width, height, 0, 0, crop.width, crop.height);
+  // The plate's own edges, so that its middle can be read off the picture.
+  context.strokeStyle = '#ff00ff';
+  context.lineWidth = 1;
+  const middle = ((plate.y0 + plate.y1) / 2 - top) * CROP_SCALE;
+  context.beginPath();
+  context.moveTo(0, middle);
+  context.lineTo(crop.width, middle);
+  context.stroke();
+  return crop.toDataURL('image/png');
+}
+
+/** The ink of each label of `nodes` in `canvas` (the frame, on a ground that is opaque); `crops`: with each label enlarged. */
+export function labelInks(
+  nodes: readonly FrameNode[],
+  canvas: HTMLCanvasElement,
+  crops = false,
+): LabelInk[] {
   const found: Found[] = [];
   find(nodes, IDENTITY, found);
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -142,6 +175,7 @@ export function labelInks(nodes: readonly FrameNode[], canvas: HTMLCanvasElement
       dx: ink === null ? 0 : (ink.x0 + ink.x1) / 2 - (x0 + x1) / 2,
       dy: ink === null ? 0 : (ink.y0 + ink.y1) / 2 - middle,
       firstDy: first === null ? 0 : (first.y0 + first.y1) / 2 - middle,
+      ...(crops ? { crop: cropOf(canvas, plate) } : {}),
     });
   }
   return inks;
