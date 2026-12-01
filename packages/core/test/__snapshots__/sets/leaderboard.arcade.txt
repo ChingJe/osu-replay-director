@@ -759,7 +759,7 @@ group#fit 0,0 0x0
             text#accuracy 292,32 0x0 "99.00%" numbers 13 w800 right/middle #cfcfcf
             group#mods 202,23 42x18
               polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
-              text#mods-text 21,9.5 0x0 "HDHRDTFL" numbers 10 w900 center/middle #000000
+              text#mods-text 21,9.5 0x0 "HDHRDT" numbers 10 w900 center/middle #000000
       group#row 0,46 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -775,7 +775,7 @@ group#fit 0,0 0x0
             text#accuracy 292,32 0x0 "98.60%" numbers 13 w800 right/middle #cfcfcf
             group#mods 202,23 42x18
               polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
-              text#mods-text 21,9.5 0x0 "HDDTFLSO" numbers 10 w900 center/middle #000000
+              text#mods-text 21,9.5 0x0 "HDDTHR" numbers 10 w900 center/middle #000000
       group#row 0,92 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111
@@ -791,7 +791,7 @@ group#fit 0,0 0x0
             text#accuracy 292,32 0x0 "98.20%" numbers 13 w800 right/middle #cfcfcf
             group#mods 202,23 42x18
               polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
-              text#mods-text 21,9.5 0x0 "EZHTNFSO" numbers 10 w900 center/middle #000000
+              text#mods-text 21,9.5 0x0 "EZHTNF" numbers 10 w900 center/middle #000000
       group#row 0,138 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #c6f432
@@ -808,7 +808,7 @@ group#fit 0,0 0x0
             text#accuracy 292,32 0x0 "97.80%" numbers 13 w800 right/middle #222222
             group#mods 202,23 42x18
               polygon#mods-plate 0,0 0x0 4 points 5,0..0,18 #a832faf601 closed fill #ffffff
-              text#mods-text 21,9.5 0x0 "HDHRDTFLSOPF" numbers 10 w900 center/middle #000000
+              text#mods-text 21,9.5 0x0 "HDDTFL" numbers 10 w900 center/middle #000000
       group#row 0,184 304x46
         group#content 4,0 300x46
           rect#slab 0,2 300x42 fill #111111

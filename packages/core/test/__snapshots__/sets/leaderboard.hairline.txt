@@ -549,7 +549,7 @@ group#fit 0,0 0x0
               text#misses 99.36,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
             text#pp 240,14 0x0 "702" numbers 24 w300 right/middle #f2efe8
             text#accuracy 240,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
-            text#mods 290,23 0x0 "HDHRDTFL" body 12 w500 right/middle #f2efe8@0.62
+            text#mods 290,23 0x0 "HDHRDT" body 12 w500 right/middle #f2efe8@0.62
       group#row 0,46 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
@@ -560,7 +560,7 @@ group#fit 0,0 0x0
               text#combo 45.6,33 0x0 "1,511X" body 12 w500 left/middle #f2efe8@0.62
             text#pp 240,14 0x0 "681" numbers 24 w300 right/middle #f2efe8
             text#accuracy 240,33 0x0 "98.60%" body 12 w500 right/middle #f2efe8@0.62
-            text#mods 290,23 0x0 "HDDTFLSO" body 12 w500 right/middle #f2efe8@0.62
+            text#mods 290,23 0x0 "HDDTHR" body 12 w500 right/middle #f2efe8@0.62
       group#row 0,92 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6
@@ -571,7 +571,7 @@ group#fit 0,0 0x0
               text#combo 45.6,33 0x0 "1,474X" body 12 w500 left/middle #f2efe8@0.62
             text#pp 240,14 0x0 "660" numbers 24 w300 right/middle #f2efe8
             text#accuracy 240,33 0x0 "98.20%" body 12 w500 right/middle #f2efe8@0.62
-            text#mods 290,23 0x0 "EZHTNFSO" body 12 w500 right/middle #f2efe8@0.62
+            text#mods 290,23 0x0 "EZHTNF" body 12 w500 right/middle #f2efe8@0.62
       group#row 0,138 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0
@@ -584,7 +584,7 @@ group#fit 0,0 0x0
               text#misses 99.36,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
             text#pp 240,14 0x0 "515" numbers 24 w300 right/middle #ff4f1f
             text#accuracy 240,33 0x0 "97.80%" body 12 w500 right/middle #ff4f1f
-            text#mods 290,23 0x0 "HDHRDTFLSOPF" body 12 w500 right/middle #ff4f1f
+            text#mods 290,23 0x0 "HDDTFL" body 12 w500 right/middle #ff4f1f
       group#row 0,184 304x46
         group#content 14,0 290x46
           group#others 0,0 0x0 opacity 0.6

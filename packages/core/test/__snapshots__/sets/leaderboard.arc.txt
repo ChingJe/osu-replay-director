@@ -764,7 +764,7 @@ group#fit 0,0 0x0
             text#accuracy 268,32.5 0x0 "99.00%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#mods 272,14.5 32x18
               rect#mods-plate 0,0 32x18 fill #2a2d31
-              text#mods-text 16,9.5 0x0 "HDHRDTFL" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
+              text#mods-text 16,9.5 0x0 "HDHRDT" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
       group#row 0,47 304x47
         group#content 0,0 304x47
           group#others 0,0 0x0 opacity 0.55
@@ -780,7 +780,7 @@ group#fit 0,0 0x0
             text#accuracy 268,32.5 0x0 "98.60%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#mods 272,14.5 32x18
               rect#mods-plate 0,0 32x18 fill #2a2d31
-              text#mods-text 16,9.5 0x0 "HDDTFLSO" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
+              text#mods-text 16,9.5 0x0 "HDDTHR" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
       group#row 0,94 304x47
         group#content 0,0 304x47
           group#others 0,0 0x0 opacity 0.55
@@ -796,7 +796,7 @@ group#fit 0,0 0x0
             text#accuracy 268,32.5 0x0 "98.20%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#mods 272,14.5 32x18
               rect#mods-plate 0,0 32x18 fill #2a2d31
-              text#mods-text 16,9.5 0x0 "EZHTNFSO" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
+              text#mods-text 16,9.5 0x0 "EZHTNF" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
       group#row 0,141 304x47
         rect#mark 0,6.5 4x34 fill #4aa3df
         group#content 0,0 304x47
@@ -814,7 +814,7 @@ group#fit 0,0 0x0
             text#accuracy 268,32.5 0x0 "97.80%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
             group#mods 272,14.5 32x18
               rect#mods-plate 0,0 32x18 fill #2a2d31
-              text#mods-text 16,9.5 0x0 "HDHRDTFLSOPF" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
+              text#mods-text 16,9.5 0x0 "HDDTFL" numbers 10 w800 center/middle #c9ced4 shadow 1,2 blur 0 #000000
       group#row 0,188 304x47
         group#content 0,0 304x47
           group#others 0,0 0x0 opacity 0.55

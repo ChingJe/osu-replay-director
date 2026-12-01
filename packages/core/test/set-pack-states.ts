@@ -302,16 +302,14 @@ export const PACK_STATES: readonly PackState[] = [
     values: { 'leaderboard.rows': board(12) },
     params: { rows: 12 },
   },
-  // Rows whose mods are long combinations: they are written whole, shrunk to the room they have.
+  // Rows whose mods are three-mod combinations: written whole, as the part of the mods' plate they fill allows.
   {
     name: 'long-mods',
     only: ['leaderboard'],
     values: {
       'leaderboard.rows': board().map((row, index) => ({
         ...row,
-        mods: ['HDHRDTFL', 'HDDTFLSO', 'EZHTNFSO', 'HDHRDTFLSOPF', 'HD', 'HDHR', 'DT', 'FLSO'][
-          index
-        ]!,
+        mods: ['HDHRDT', 'HDDTHR', 'EZHTNF', 'HDDTFL', 'HD', 'HDHR', 'DT', 'FLSO'][index]!,
       })),
     },
   },

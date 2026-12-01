@@ -854,7 +854,7 @@ group#fit 0,0 0x0
             text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
-              text#mods-text 18,10.5 0x0 "HDHRDTFL" numbers 10 w800 center/middle #c9ced4
+              text#mods-text 18,10.5 0x0 "HDHRDT" numbers 10 w800 center/middle #c9ced4
       group#row 0,46 304x46
         group#content 0,0 304x46
           rect#rank-block 0,2 30x42 fill #26262a
@@ -872,7 +872,7 @@ group#fit 0,0 0x0
             text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
-              text#mods-text 18,10.5 0x0 "HDDTFLSO" numbers 10 w800 center/middle #c9ced4
+              text#mods-text 18,10.5 0x0 "HDDTHR" numbers 10 w800 center/middle #c9ced4
       group#row 0,92 304x46
         group#content 0,0 304x46
           rect#rank-block 0,2 30x42 fill #26262a
@@ -890,7 +890,7 @@ group#fit 0,0 0x0
             text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
-              text#mods-text 18,10.5 0x0 "EZHTNFSO" numbers 10 w800 center/middle #c9ced4
+              text#mods-text 18,10.5 0x0 "EZHTNF" numbers 10 w800 center/middle #c9ced4
       group#row 0,138 304x46
         group#content 0,0 304x46
           rect#rank-block 0,2 30x42 fill #ffd200
@@ -909,7 +909,7 @@ group#fit 0,0 0x0
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #26262a
-              text#mods-text 18,10.5 0x0 "HDHRDTFLSOPF" numbers 10 w800 center/middle #c9ced4
+              text#mods-text 18,10.5 0x0 "HDDTFL" numbers 10 w800 center/middle #c9ced4
       group#row 0,184 304x46
         group#content 0,0 304x46
           rect#rank-block 0,2 30x42 fill #26262a
