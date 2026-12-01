@@ -9,8 +9,6 @@ import { Container, NineSliceSprite, Sprite } from 'pixi.js';
 import type { Graphics } from 'pixi.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { EllipseFrame, FrameNode, PolygonFrame, RectFrame } from '@ord/core';
-
-type GroupFrame = Extract<FrameNode, { type: 'group' }>;
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import { ShapeLayer } from '../src/render/pack/shape-layer.ts';
@@ -20,6 +18,8 @@ import { canvasOf, useRecordingCanvases } from './recording-canvas.ts';
 const recording = useRecordingCanvases();
 
 const CONTEXT = { measurer: {} as PackTextMeasurer, resolution: 1, picture: () => null };
+type GroupFrame = Extract<FrameNode, { type: 'group' }>;
+
 const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
 
 function base() {
@@ -293,9 +293,9 @@ describe('the gradient of a polygon', () => {
       ],
     }) as const;
   const shown = (angle: number): [number, number, number, number] => {
-    const view_ = view();
+    const shownView = view();
     // The points lie in the middle of a larger box: they do not fill it.
-    view_.update(
+    shownView.update(
       [
         {
           ...base(),
@@ -310,7 +310,7 @@ describe('the gradient of a polygon', () => {
       ],
       CONTEXT,
     );
-    const painted = canvasOf(parts(view_).shape).painted[0]!;
+    const painted = canvasOf(parts(shownView).shape).painted[0]!;
     return (painted.style as unknown as { args: [number, number, number, number] }).args;
   };
 

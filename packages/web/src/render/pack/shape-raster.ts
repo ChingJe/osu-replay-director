@@ -208,7 +208,7 @@ function polygonPath(context: Context, points: readonly number[], closed: boolea
 }
 
 /** The box of a polygon's points: what the gradient of its fill is laid over. */
-function pointsBox(points: readonly number[]): Box {
+function boundsOfPoints(points: readonly number[]): Box {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -228,7 +228,7 @@ function drawPolygon(context: Context, shape: PolygonShape): void {
     polygonPath(context, shape.points, true);
     // A linear gradient follows the box of the points (as Pixi's `local` texture space does,
     // which drew this fill before); its line is the node's own, so that its angle is the same.
-    fillPath(context, shape.fill, shape.width, shape.height, pointsBox(shape.points));
+    fillPath(context, shape.fill, shape.width, shape.height, boundsOfPoints(shape.points));
   }
   const { stroke } = shape;
   if (stroke !== null) {

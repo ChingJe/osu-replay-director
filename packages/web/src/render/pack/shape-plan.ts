@@ -253,8 +253,8 @@ function lineReach(shape: PolygonShape): number {
   return reach;
 }
 
-/** The box of a polygon's points, grown by `by` (the reach of a stroke that follows them). */
-function pointsBox(
+/** Grows `into` to hold a polygon's points, each grown by `by` (the reach of a stroke that follows them). */
+function growToPoints(
   points: readonly number[],
   by: number,
   into: { x0: number; y0: number; x1: number; y1: number },
@@ -272,8 +272,8 @@ function polygonInk(shape: PolygonShape): { x0: number; y0: number; x1: number; 
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   // The stroke follows the points themselves unless the polygon has a line of its own.
   const reach = shape.stroke === null ? 0 : lineReach(shape);
-  pointsBox(shape.points, shape.linePoints === undefined ? reach : 0, box);
-  if (shape.linePoints !== undefined) pointsBox(shape.linePoints, reach, box);
+  growToPoints(shape.points, shape.linePoints === undefined ? reach : 0, box);
+  if (shape.linePoints !== undefined) growToPoints(shape.linePoints, reach, box);
   return Number.isFinite(box.x0 + box.y0 + box.x1 + box.y1) ? box : { x0: 0, y0: 0, x1: 0, y1: 0 };
 }
 

@@ -415,7 +415,9 @@ function differing(a: Pixels, b: Pixels, tolerance = 0): [number, number][] {
 const DENSITIES = [1, 2];
 const densitiesOf = (found: Case): readonly number[] => found.densities ?? DENSITIES;
 
-for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])].sort()) {
+for (const density of [...new Set([...DENSITIES, ...CASES.flatMap(densitiesOf)])].sort(
+  (a, b) => a - b,
+)) {
   describe(`the edges of the shapes of a style pack, ${density} pixel(s) to a pixel of the pack`, () => {
     for (const found of CASES.filter((entry) => densitiesOf(entry).includes(density))) {
       describe(found.name, () => {
