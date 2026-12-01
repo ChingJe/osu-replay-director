@@ -314,6 +314,21 @@ describe('values typed by the user, in the status', () => {
     });
   });
 
+  it('gives no place when the leaderboard is filtered by mods, as it is not a place on the map', () => {
+    const scene = sampleSceneData({ online: true, failed: false });
+    const withFilter = (leaderboardFilter: string | null) => ({
+      ...scene,
+      online: { ...scene.online!, leaderboardFilter },
+    });
+    const plain = thumbnailData(sceneFacts(withFilter(null), 'Clean', NOW, null), {});
+    expect(plain.values.rank).toBe('1');
+    expect(plain.status[0]).toBe('#1');
+    const filtered = thumbnailData(sceneFacts(withFilter('HDDT'), 'Clean', NOW, null), {});
+    expect(filtered.values.rank).toBe('');
+    expect(filtered.status).not.toContain('#1');
+    expect(filtered.values.caption).not.toContain('#1');
+  });
+
   it('write the star rating as every other text of the same map does', () => {
     // 5.996 is 6.00 as lazer shows it, in the card's text and in the thumbnail's alike.
     const scene = sampleSceneData({ online: true, failed: false });

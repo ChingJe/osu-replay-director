@@ -452,7 +452,8 @@ text each is written as on the cards is the `<field>.text` below.
 | `beatmap.status` | `text` | - | `online` | Ranked status of the beatmap on the website. |
 | `beatmap.title` | `text` | - | - | Title of the beatmap. |
 | `beatmap.version` | `text` | - | - | Difficulty name of the beatmap. |
-| `online.leaderboardRank` | `number` | - | `online` | Where the play would place on the beatmap’s leaderboard as the game lists it: by score, places 1 to 50 only; no value beyond them or when not known. |
+| `online.leaderboardFilter` | `text` | - | `online` | The mods the leaderboard element is filtered by (`HDDT, HD`), so that `online.leaderboardRank` is a place among the scores of those mods only; no value for the global leaderboard. |
+| `online.leaderboardRank` | `number` | - | `online` | Where the play’s row is on the leaderboard element at the end of the play, in its order and with its mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only. |
 | `online.totalPp` | `number` | pp | `online` | The player’s total pp with this play. |
 | `play.accuracy` | `number` | - | - | Accuracy at the end of the play. |
 | `play.calculator` | `text` | - | `performance` | Version of the pp calculator. |
@@ -507,6 +508,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `beatmap.status.text` | `text` | - | `online` | The text of `beatmap.status` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.title.text` | `text` | - | - | The text of `beatmap.title` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.version.text` | `text` | - | - | The text of `beatmap.version` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `online.leaderboardFilter.text` | `text` | - | `online` | The text of `online.leaderboardFilter` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `online.leaderboardRank.text` | `text` | - | `online` | The text of `online.leaderboardRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `online.totalPp.text` | `text` | - | `online` | The text of `online.totalPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `play.accuracy.text` | `text` | - | - | The text of `play.accuracy` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |

@@ -63,6 +63,7 @@ const EXPECTED: Record<SceneField, string | null> = {
   'play.failedFraction': null,
   'play.calculator': 'official calculator, 2026.718.0',
   'online.leaderboardRank': '#1',
+  'online.leaderboardFilter': null,
   'online.totalPp': '9,872 → 9,901pp',
 };
 

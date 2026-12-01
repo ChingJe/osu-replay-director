@@ -164,6 +164,7 @@ const TEXT_FIELDS: ReadonlySet<string> = new Set([
   'play.grade',
   'play.mods',
   'play.calculator',
+  'online.leaderboardFilter',
 ]);
 
 /** What each scene field is, in one line, and its unit (printed in the generated reference). */
@@ -253,7 +254,11 @@ export const SCENE_FIELD_NOTES: Readonly<
   'play.calculator': { description: 'Version of the pp calculator.' },
   'online.leaderboardRank': {
     description:
-      'Where the play would place on the beatmap’s leaderboard as the game lists it: by score, places 1 to 50 only; no value beyond them or when not known.',
+      'Where the play’s row is on the leaderboard element at the end of the play, in its order and with its mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only.',
+  },
+  'online.leaderboardFilter': {
+    description:
+      'The mods the leaderboard element is filtered by (`HDDT, HD`), so that `online.leaderboardRank` is a place among the scores of those mods only; no value for the global leaderboard.',
   },
   'online.totalPp': { description: 'The player’s total pp with this play.', unit: 'pp' },
 };
@@ -290,6 +295,7 @@ const ONLINE_FIELDS: ReadonlySet<string> = new Set([
   'beatmap.rankedDate',
   'beatmap.status',
   'online.leaderboardRank',
+  'online.leaderboardFilter',
   'online.totalPp',
 ]);
 

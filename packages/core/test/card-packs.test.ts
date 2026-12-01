@@ -289,6 +289,23 @@ describe('the date of the beatmap card', () => {
   });
 });
 
+describe('the place on the results card', () => {
+  const title = (filter: string | null): string => {
+    const data = {
+      ...ONLINE,
+      online: { ...ONLINE.online!, leaderboardRank: 2, leaderboardFilter: filter },
+    } as SceneData;
+    const node = byId(settled(RESULTS, data), 'rank-title')!.node;
+    return node.type === 'text' ? node.text : '';
+  };
+
+  it('is a place on the map, or says which mods it is among when the board is filtered', () => {
+    expect(title(null).toLowerCase()).toBe('this map');
+    expect(title('HDDT').toLowerCase()).toBe('this map · hddt');
+    expect(title('HDDT, DT').toLowerCase()).toBe('this map · hddt, dt');
+  });
+});
+
 describe('the room the texts of the cards keep', () => {
   const textRight = (frame: FrameNode[], id: string): number => {
     const found = byId(frame, id)!;

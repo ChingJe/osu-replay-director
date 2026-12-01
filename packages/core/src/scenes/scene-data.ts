@@ -108,10 +108,16 @@ export interface SceneData {
   /** null without the API. */
   online: {
     /**
-     * Where the play would place on the beatmap's leaderboard as the game lists it: by score,
-     * and only the first 50 places; null beyond them or when the place is not known.
+     * Where the play's row is on the leaderboard element at the end of the play (its order and
+     * its mods filter); null when the place is not known (a failed play, Auto, below a board
+     * that came back full).
      */
     leaderboardRank: number | null;
+    /**
+     * The mods the leaderboard element is filtered by (`HDDT, HD`): the place is then one among
+     * the scores of those mods only, not on the whole beatmap; null for the global board.
+     */
+    leaderboardFilter: string | null;
     /**
      * Always null: the leaderboard is read now, not when the play was set, so who held the first
      * place then cannot be told. Kept so that style packs that read it still load.
@@ -195,6 +201,7 @@ export const SCENE_FIELDS = [
   'play.failedFraction',
   'play.calculator',
   'online.leaderboardRank',
+  'online.leaderboardFilter',
   'online.totalPp',
 ] as const;
 export type SceneField = (typeof SCENE_FIELDS)[number];
@@ -321,6 +328,8 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
       return play.calculator;
     case 'online.leaderboardRank':
       return formatRank(online?.leaderboardRank ?? null);
+    case 'online.leaderboardFilter':
+      return online?.leaderboardFilter ?? null;
     case 'online.totalPp':
       return online?.totalPpBefore == null || online.totalPpAfter == null
         ? null

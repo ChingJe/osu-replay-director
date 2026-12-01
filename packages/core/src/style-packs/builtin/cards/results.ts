@@ -321,7 +321,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
 /** The left column of the layout with the best scores: the difficulty, this map's rank. */
 function leftWithScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
-  const caption = (id: string, text: string, y: number): StyleNode =>
+  const caption = (id: string, text: string, y: number, fit?: number): StyleNode =>
     cardText(context, {
       id,
       text,
@@ -332,6 +332,7 @@ function leftWithScores(context: PartContext): StyleNode {
       colour: 'theme.muted',
       flat: true,
       caption: true,
+      ...(fit === undefined ? {} : { fit }),
     });
   const fade = { opacity: motions.progress({ delay: 400, duration: 400 }) };
   return placed(
@@ -365,7 +366,13 @@ function leftWithScores(context: PartContext): StyleNode {
         'rank-block',
         { x: 0, y: 0 },
         [
-          caption('rank-title', 'This map', 600),
+          // A place among the scores of some mods only says so: it is not a place on the map.
+          caption(
+            'rank-title',
+            "{'This map' + (online.leaderboardFilter != null ? ' · ' + online.leaderboardFilter : '')}",
+            600,
+            320,
+          ),
           cardText(context, {
             id: 'rank',
             text: '{online.leaderboardRank.text}',

@@ -99,6 +99,13 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       player: widgets.player,
       leaderboard,
       leaderboardLimits: widgets.leaderboard?.limits ?? [],
+      leaderboardOrder: widgets.leaderboard?.order ?? 'score',
+      ...(widgets.leaderboard?.size === undefined
+        ? {}
+        : { leaderboardSize: widgets.leaderboard.size }),
+      ...(widgets.leaderboard?.filter === undefined
+        ? {}
+        : { leaderboardFilter: widgets.leaderboard.filter }),
       topPlays: input.topPlays,
       beatmap: input.onlineBeatmap,
       pp,

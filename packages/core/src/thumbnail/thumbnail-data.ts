@@ -245,6 +245,9 @@ export function sceneFacts(
   const { player, beatmap, play, online } = data;
   // Auto's play is a full combo whatever the engine counted.
   const misses = play.auto ? 0 : play.counts.countMiss;
+  // A place among the scores of some mods only is not a place on the beatmap, which `{rank}`, the
+  // `#1` badge and the caption would say: a filtered board gives none (it can be typed in).
+  const place = online?.leaderboardFilter == null ? (online?.leaderboardRank ?? null) : null;
   return {
     values: {
       player: player.name,
@@ -263,12 +266,12 @@ export function sceneFacts(
       fcpp: play.fcPp === null ? '' : String(Math.round(play.fcPp)),
       bpm: String(Math.round(beatmap.bpm.main)),
       country: player.online?.countryCode ?? '',
-      rank: online?.leaderboardRank == null ? '' : String(online.leaderboardRank),
+      rank: place === null ? '' : String(place),
       grade: gradeLetter(play.grade),
       ...fixedPlayTokens({ playedAt: player.playedAt ?? now, skin, ids, online: beatmap.online }),
     },
     status: {
-      rank: online?.leaderboardRank ?? null,
+      rank: place,
       topPlay: online === null ? null : online.topPlayIndex !== null,
       misses,
       sliderBreaks: play.auto ? 0 : play.sliderBreaks,
