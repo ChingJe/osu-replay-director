@@ -80,7 +80,7 @@ export const THUMBNAIL_VALUE_INFO: Readonly<Record<string, NameInfo>> = dict<Nam
   ),
   'play.comboText': info(
     'text',
-    'The label of the combo: `9,288x` for a full combo, `2.4K / 9.3K` (reached / possible) for a play that broke; no value without a combo.',
+    'The label of the combo: `9288x` for a full combo, `2.4K / 9.3K` (reached / possible) for a play that broke; no value without a combo.',
   ),
   'caption.parts': info(
     'list',

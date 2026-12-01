@@ -112,7 +112,7 @@ describe('the result of the project’s own play', () => {
     const data = sample({ sliderBreaks: 0 });
     expect(data.result).toEqual({ kind: 'fc', text: 'FC', sub: null });
     expect(data.values.caption).toBe('1st {HDDT} FC');
-    expect(data.comboLabel).toBe('1,201x');
+    expect(data.comboLabel).toBe('1201x');
   });
 
   it('takes the slider breaks of the play', () => {

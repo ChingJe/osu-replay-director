@@ -38,11 +38,6 @@ export function resultOf(
   return failed ? null : { kind: 'fc', text: 'FC', sub: null };
 }
 
-/** A whole number with a comma between the thousands: `9,288`. */
-function withThousands(count: number): string {
-  return String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
 /** A combo as the label's two numbers write it: `2.4K` from a thousand on, else as it is. */
 export function shortCombo(count: number): string {
   return count >= 1000 ? `${(Math.round(count / 100) / 10).toFixed(1)}K` : String(count);
@@ -62,9 +57,10 @@ export function countOf(value: string | undefined): number | null {
 }
 
 /**
- * The label on the left of the thumbnail's middle line. A full combo writes its combo as it is
- * (`9,288x`); a play that broke writes how far it got (`2.4K / 9.3K`, `842 / 950`). Null when the
- * highest combo is not known.
+ * The label on the left of the thumbnail's middle line. A full combo writes its combo as it is,
+ * with no separator between the thousands, like every number on a thumbnail (`9288x`); a play
+ * that broke writes how far it got (`2.4K / 9.3K`, `842 / 950`). Null when the highest combo is
+ * not known.
  */
 export function comboLabel(
   result: ThumbnailResult | null,
@@ -75,7 +71,7 @@ export function comboLabel(
   if (reached === null) return null;
   const possible = countOf(maxCombo);
   if (result === null || result.kind === 'fc' || possible === null) {
-    return `${withThousands(reached)}x`;
+    return `${reached}x`;
   }
   return `${shortCombo(reached)} / ${shortCombo(possible)}`;
 }

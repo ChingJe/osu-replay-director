@@ -21,13 +21,13 @@ group#pp 957.34,13.2 280.66x118.8
   text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
 rect#rule 18,264 1244x4 fill #7cc4ff
 group#combo-row 42,240 600x52
-  group#combo-lean 0,0 139.84x52
+  group#combo-lean 0,0 123.2x52
     polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
-    group#combo 14,0 111.84x52
-      rect#combo-plate 0,0 111.84x52 fill #111111
+    group#combo 14,0 95.2x52
+      rect#combo-plate 0,0 95.2x52 fill #111111
       rect#combo-rule 6,0 0x52 fill none
-      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
-    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+      text#combo-text 6,7.44 0x32 "1201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 109.2,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 group#diff-row 0,240 1280x52
   group#diff-lean 503.52,0 272.96x52
     polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
@@ -110,13 +110,13 @@ group#pp 957.34,13.2 280.66x118.8
   text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
 rect#rule 18,264 1244x4 fill #7cc4ff
 group#combo-row 42,240 600x52
-  group#combo-lean 0,0 139.84x52
+  group#combo-lean 0,0 123.2x52
     polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
-    group#combo 14,0 111.84x52
-      rect#combo-plate 0,0 111.84x52 fill #111111
+    group#combo 14,0 95.2x52
+      rect#combo-plate 0,0 95.2x52 fill #111111
       rect#combo-rule 6,0 0x52 fill none
-      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
-    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+      text#combo-text 6,7.44 0x32 "1201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 109.2,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 group#diff-row 0,240 1280x52
   group#diff-lean 503.52,0 272.96x52
     polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
@@ -827,13 +827,13 @@ group#pp 957.34,13.2 280.66x118.8
   text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
 rect#rule 18,264 1244x4 fill #7cc4ff
 group#combo-row 42,240 600x52
-  group#combo-lean 0,0 139.84x52
+  group#combo-lean 0,0 123.2x52
     polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
-    group#combo 14,0 111.84x52
-      rect#combo-plate 0,0 111.84x52 fill #111111
+    group#combo 14,0 95.2x52
+      rect#combo-plate 0,0 95.2x52 fill #111111
       rect#combo-rule 6,0 0x52 fill none
-      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
-    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+      text#combo-text 6,7.44 0x32 "1201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 109.2,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 group#diff-row 0,240 1280x52
   group#diff-lean 503.52,0 272.96x52
     polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
@@ -889,13 +889,13 @@ group#pp 957.34,13.2 280.66x118.8
   text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
 rect#rule 18,264 1244x4 fill #7cc4ff
 group#combo-row 42,240 600x52
-  group#combo-lean 0,0 139.84x52
+  group#combo-lean 0,0 123.2x52
     polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
-    group#combo 14,0 111.84x52
-      rect#combo-plate 0,0 111.84x52 fill #111111
+    group#combo 14,0 95.2x52
+      rect#combo-plate 0,0 95.2x52 fill #111111
       rect#combo-rule 6,0 0x52 fill none
-      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
-    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+      text#combo-text 6,7.44 0x32 "1201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 109.2,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 group#diff-row 0,240 1280x52
   group#diff-lean 503.52,0 272.96x52
     polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
@@ -977,13 +977,13 @@ group#pp 957.34,13.2 280.66x118.8
   text#pp-text 280.66,0 0x110 "584pp" nunito 110 w900 right/middle #ffffff shadow 4,4 blur 0 #000000
 rect#rule 18,264 1244x4 fill #7cc4ff
 group#combo-row 42,240 600x52
-  group#combo-lean 0,0 139.84x52
+  group#combo-lean 0,0 123.2x52
     polygon#combo-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111
-    group#combo 14,0 111.84x52
-      rect#combo-plate 0,0 111.84x52 fill #111111
+    group#combo 14,0 95.2x52
+      rect#combo-plate 0,0 95.2x52 fill #111111
       rect#combo-rule 6,0 0x52 fill none
-      text#combo-text 6,7.44 0x32 "1,201x" nunito 32 w800 left/middle #ffffff
-    polygon#combo-right 125.84,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
+      text#combo-text 6,7.44 0x32 "1201x" nunito 32 w800 left/middle #ffffff
+    polygon#combo-right 109.2,0 14x52 3 points 0,0..0,52 #65511c12f5 closed fill #111111
 group#diff-row 0,240 1280x52
   group#diff-lean 503.52,0 272.96x52
     polygon#diff-left 0,0 14x52 3 points 14,0..0,52 #a21a1c5468 closed fill #111111

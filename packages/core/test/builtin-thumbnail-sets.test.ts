@@ -187,7 +187,7 @@ describe('what each set writes of how the play went', () => {
       expect(textOf(fc, 'result-text')).toBe('FC');
       expect(find(fc, 'result-sub')).toBeUndefined();
       // Block and Hairline write labels in capitals.
-      expect(textOf(fc, 'combo-text')!.toLowerCase()).toBe('1,201x');
+      expect(textOf(fc, 'combo-text')!.toLowerCase()).toBe('1201x');
       // A full combo has no pp of a full combo under its pp.
       expect(find(fc, 'pp-fc')).toBeUndefined();
       const miss = draw(3, 2);

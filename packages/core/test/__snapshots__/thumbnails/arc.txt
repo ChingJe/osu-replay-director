@@ -21,10 +21,10 @@ group#pp 966.5,13.2 271.5x118.8
   text#pp-text 271.5,0 0x110 "584pp" nunito 110 w400 right/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 rect#rule 18,264 1244x5 fill #1f5f88
 group#combo-row 42,240 600x52
-  group#combo 0,0 142x52
-    rect#combo-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
+  group#combo 0,0 126x52
+    rect#combo-plate 0,0 126x52 fill #16181b stroke 3 #2f6f99
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,7.44 0x32 "1,201x" nunito 32 w600 left/middle #e6e9ee
+    text#combo-text 23,7.44 0x32 "1201x" nunito 32 w600 left/middle #e6e9ee
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
     rect#diff-plate 0,0 270x52 fill #16181b stroke 3 #2f6f99
@@ -95,10 +95,10 @@ group#pp 966.5,13.2 271.5x118.8
   text#pp-text 271.5,0 0x110 "584pp" nunito 110 w400 right/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 rect#rule 18,264 1244x5 fill #1f5f88
 group#combo-row 42,240 600x52
-  group#combo 0,0 142x52
-    rect#combo-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
+  group#combo 0,0 126x52
+    rect#combo-plate 0,0 126x52 fill #16181b stroke 3 #2f6f99
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,7.44 0x32 "1,201x" nunito 32 w600 left/middle #e6e9ee
+    text#combo-text 23,7.44 0x32 "1201x" nunito 32 w600 left/middle #e6e9ee
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
     rect#diff-plate 0,0 270x52 fill #16181b stroke 3 #2f6f99
@@ -688,10 +688,10 @@ group#pp 966.5,13.2 271.5x118.8
   text#pp-text 271.5,0 0x110 "584pp" nunito 110 w400 right/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 rect#rule 18,264 1244x5 fill #1f5f88
 group#combo-row 42,240 600x52
-  group#combo 0,0 142x52
-    rect#combo-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
+  group#combo 0,0 126x52
+    rect#combo-plate 0,0 126x52 fill #16181b stroke 3 #2f6f99
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,7.44 0x32 "1,201x" nunito 32 w600 left/middle #e6e9ee
+    text#combo-text 23,7.44 0x32 "1201x" nunito 32 w600 left/middle #e6e9ee
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
     rect#diff-plate 0,0 270x52 fill #16181b stroke 3 #2f6f99
@@ -741,10 +741,10 @@ group#pp 966.5,13.2 271.5x118.8
   text#pp-text 271.5,0 0x110 "584pp" nunito 110 w400 right/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 rect#rule 18,264 1244x5 fill #1f5f88
 group#combo-row 42,240 600x52
-  group#combo 0,0 142x52
-    rect#combo-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
+  group#combo 0,0 126x52
+    rect#combo-plate 0,0 126x52 fill #16181b stroke 3 #2f6f99
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,7.44 0x32 "1,201x" nunito 32 w600 left/middle #e6e9ee
+    text#combo-text 23,7.44 0x32 "1201x" nunito 32 w600 left/middle #e6e9ee
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
     rect#diff-plate 0,0 270x52 fill #16181b stroke 3 #2f6f99
@@ -814,10 +814,10 @@ group#pp 966.5,13.2 271.5x118.8
   text#pp-text 271.5,0 0x110 "584pp" nunito 110 w400 right/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
 rect#rule 18,264 1244x5 fill #1f5f88
 group#combo-row 42,240 600x52
-  group#combo 0,0 142x52
-    rect#combo-plate 0,0 142x52 fill #16181b stroke 3 #2f6f99
+  group#combo 0,0 126x52
+    rect#combo-plate 0,0 126x52 fill #16181b stroke 3 #2f6f99
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,7.44 0x32 "1,201x" nunito 32 w600 left/middle #e6e9ee
+    text#combo-text 23,7.44 0x32 "1201x" nunito 32 w600 left/middle #e6e9ee
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
     rect#diff-plate 0,0 270x52 fill #16181b stroke 3 #2f6f99
