@@ -33,11 +33,13 @@ import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { solidPng } from '../../../test-support/images.ts';
+import { useRecordingCanvases } from './recording-canvas.ts';
 import { checkpoints, differencesAt, shownText, update } from './element-history.ts';
 import { playedFrames } from './hud-play-frames.ts';
 import type { Frame } from './hud-play-frames.ts';
 
 fakeTextMeasuring();
+useRecordingCanvases();
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };

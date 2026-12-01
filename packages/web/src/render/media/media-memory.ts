@@ -2,7 +2,7 @@
  * How much memory the window may spend on decoded media in all: the one number (the studio
  * memory limit of the settings) from which the budgets of the caches that hold decoded video
  * frames, decoded sound windows, the file bytes read for them, the video decoders and the
- * pictures of the style thumbnails are taken.
+ * pictures of the style thumbnails and of the smooth shapes are taken.
  * A cache asks for its budget when it adds something, so a lower limit takes effect at its next
  * addition; the listeners are told at once, so that what is over the new limit goes now.
  *
@@ -23,13 +23,15 @@ const SHARES = {
   /** The bytes of the files read for them, in blocks. */
   blocks: 1 / 16,
   /** The video decoders (the frames they work on and refer back to). */
-  decoders: 5 / 16,
+  decoders: 4 / 16,
   /** The decoded windows of the sound tracks of media files. */
   windows: 3 / 16,
   /** The copies of those windows that the studio's mix worker holds (it mixes from its own). */
   mixWindows: 1 / 16,
   /** The pictures the style thumbnails keep (RGBA bitmaps, 192 MiB at the default limit). */
   stills: 1 / 8,
+  /** The smooth pictures of the style packs' rounded and slanted shapes (RGBA, 96 MiB at the default limit). */
+  shapes: 1 / 16,
 } as const;
 
 export type MediaMemoryKind = keyof typeof SHARES;

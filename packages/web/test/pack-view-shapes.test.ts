@@ -1,0 +1,275 @@
+/**
+ * How a style pack's shapes are put on the screen: which nodes are a smooth picture and which a
+ * Graphics, that a picture is made once for a look and not again when its shape moves, fades or
+ * (for a plain rounded box) changes size, how the density of the pixels sets its texels, and that
+ * what a view held is let go of when it goes. What the pixels are is the end-to-end test's
+ * (`shape-edges.e2e.ts`); the canvases here only write down what they were asked to draw.
+ */
+import { NineSliceSprite, Sprite } from 'pixi.js';
+import type { Graphics } from 'pixi.js';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { EllipseFrame, PolygonFrame, RectFrame } from '@ord/core';
+import { PackView } from '../src/render/pack/pack-view.ts';
+import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
+import { shapeTextures } from '../src/render/pack/shape-textures.ts';
+import { canvasOf, useRecordingCanvases } from './recording-canvas.ts';
+
+const recording = useRecordingCanvases();
+
+const CONTEXT = { measurer: {} as PackTextMeasurer, resolution: 1, picture: () => null };
+const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
+
+function base() {
+  return {
+    id: null,
+    x: 10,
+    y: 20,
+    originX: 0,
+    originY: 0,
+    rotation: 0,
+    scaleX: 1,
+    scaleY: 1,
+    opacity: 1,
+    blend: 'normal',
+  } as const;
+}
+
+function rect(change: Partial<RectFrame> = {}): RectFrame {
+  return {
+    ...base(),
+    type: 'rect',
+    width: 200,
+    height: 40,
+    radius: [8, 8, 8, 8],
+    fill: RED,
+    stroke: null,
+    shadow: null,
+    ...change,
+  };
+}
+
+const views: PackView[] = [];
+function view(): PackView {
+  const made = new PackView();
+  views.push(made);
+  return made;
+}
+afterEach(() => {
+  for (const made of views.splice(0)) made.destroy();
+});
+
+/** The Graphics and the picture of the first shape of a view. */
+function parts(of: PackView) {
+  const shape = of.display.children[0]!;
+  return { shape, graphics: shape.children[0] as Graphics, picture: shape.children[1] };
+}
+
+describe('which shapes become pictures', () => {
+  it('draws a rectangle with square corners as a Graphics, with no canvas', () => {
+    const shown = view();
+    shown.update([rect({ radius: [0, 0, 0, 0] })], CONTEXT);
+    const { graphics, picture } = parts(shown);
+    expect(graphics.context.instructions.length).toBeGreaterThan(0);
+    expect(picture).toBeUndefined();
+    expect(recording.made).toHaveLength(0);
+  });
+
+  it('draws rounded rectangles, ellipses and polygons as pictures, the Graphics left empty', () => {
+    const ellipse: EllipseFrame = {
+      ...base(),
+      type: 'ellipse',
+      width: 30,
+      height: 30,
+      fill: RED,
+      stroke: null,
+    };
+    const triangle: PolygonFrame = {
+      ...base(),
+      type: 'polygon',
+      width: 30,
+      height: 30,
+      points: [0, 30, 15, 0, 30, 30],
+      closed: true,
+      fill: RED,
+      stroke: null,
+    };
+    for (const node of [rect(), ellipse, triangle]) {
+      const shown = view();
+      shown.update([node], CONTEXT);
+      const { graphics, picture } = parts(shown);
+      expect(picture).toHaveProperty('texture');
+      expect(graphics.context.instructions).toHaveLength(0);
+    }
+    expect(recording.made).toHaveLength(3);
+  });
+
+  it('shows a rectangle that gains and loses its corners by whichever draws it', () => {
+    const shown = view();
+    shown.update([rect({ radius: [0, 0, 0, 0] })], CONTEXT);
+    shown.update([rect({ radius: [4, 4, 4, 4] })], CONTEXT);
+    let { graphics, picture } = parts(shown);
+    expect(picture!.visible).toBe(true);
+    expect(graphics.context.instructions).toHaveLength(0);
+    shown.update([rect({ radius: [0, 0, 0, 0] })], CONTEXT);
+    ({ graphics, picture } = parts(shown));
+    expect(picture!.visible).toBe(false);
+    expect(graphics.context.instructions.length).toBeGreaterThan(0);
+  });
+
+  it('shows nothing for a shape that has no size', () => {
+    const shown = view();
+    shown.update([rect({ width: 0 })], CONTEXT);
+    expect(recording.made).toHaveLength(0);
+  });
+});
+
+describe('a picture that is made once', () => {
+  it('is not drawn again when its shape moves, turns, fades or is scaled', () => {
+    const shown = view();
+    shown.update([rect()], CONTEXT);
+    const drawn = recording.made.length;
+    const texture = (parts(shown).picture as NineSliceSprite).texture;
+    for (const change of [
+      { x: 500, y: 300 },
+      { rotation: 45 },
+      { opacity: 0.2 },
+      { scaleX: 1.3, scaleY: 0.9 },
+      { translate: [5, 5] as const },
+    ]) {
+      shown.update([rect(change)], CONTEXT);
+    }
+    expect(recording.made).toHaveLength(drawn);
+    expect((parts(shown).picture as NineSliceSprite).texture).toBe(texture);
+  });
+
+  it('is shared by two shapes that look the same', () => {
+    const shown = view();
+    shown.update([rect(), rect({ x: 400 })], CONTEXT);
+    expect(recording.made).toHaveLength(1);
+    expect(shapeTextures.count).toBe(1);
+  });
+
+  it('is drawn again when what it shows changes', () => {
+    const shown = view();
+    shown.update([rect()], CONTEXT);
+    shown.update([rect({ fill: { ...RED, g: 255 } })], CONTEXT);
+    shown.update([rect({ radius: [8, 8, 8, 9] })], CONTEXT);
+    expect(recording.made).toHaveLength(3);
+  });
+
+  it('is the same again when the look comes back, and for a view made later (a seek)', () => {
+    const shown = view();
+    shown.update([rect({ fill: RED })], CONTEXT);
+    const first = (parts(shown).picture as NineSliceSprite).texture;
+    shown.update([rect({ fill: { ...RED, b: 255 } })], CONTEXT);
+    shown.update([rect({ fill: RED })], CONTEXT);
+    expect((parts(shown).picture as NineSliceSprite).texture).toBe(first);
+    const later = view();
+    later.update([rect({ fill: RED })], CONTEXT);
+    expect((parts(later).picture as NineSliceSprite).texture).toBe(first);
+    expect(recording.made).toHaveLength(2);
+  });
+});
+
+describe('a plain rounded box that changes size', () => {
+  it('is one nine-slice picture at every size it is larger than', () => {
+    const shown = view();
+    shown.update([rect({ width: 200 })], CONTEXT);
+    const picture = parts(shown).picture as NineSliceSprite;
+    expect(picture).toBeInstanceOf(NineSliceSprite);
+    const drawn = recording.made.length;
+    const sizes: number[] = [];
+    for (const width of [180, 120, 400, 61.5, 1900]) {
+      shown.update([rect({ width })], CONTEXT);
+      sizes.push(picture.width);
+    }
+    expect(recording.made).toHaveLength(drawn);
+    // The picture is the box with a texel round it, stretched along the box.
+    expect(sizes).toEqual([182, 122, 402, 63.5, 1902]);
+    expect(picture.height).toBe(42);
+    expect(picture.scale.x).toBe(1);
+    expect([picture.x, picture.y]).toEqual([-1, -1]);
+  });
+
+  it('is drawn as it is when it is smaller than the picture', () => {
+    const shown = view();
+    shown.update([rect({ width: 200 })], CONTEXT);
+    shown.update([rect({ width: 10 })], CONTEXT);
+    expect(recording.made).toHaveLength(2);
+    expect(canvasOf(parts(shown).shape).width).toBe(12);
+    // A box that grows past the size where the picture can be cut takes the cut picture again.
+    shown.update([rect({ width: 200 })], CONTEXT);
+    expect(recording.made).toHaveLength(2);
+  });
+
+  it('is drawn again at each size when it has a gradient fill', () => {
+    const gradient = {
+      kind: 'gradient',
+      angle: 90,
+      stops: [
+        { colour: RED, at: null },
+        { colour: { ...RED, r: 0 }, at: null },
+      ],
+    } as const;
+    const shown = view();
+    shown.update([rect({ fill: gradient, width: 200 })], CONTEXT);
+    shown.update([rect({ fill: gradient, width: 220 })], CONTEXT);
+    expect(recording.made).toHaveLength(2);
+    expect(parts(shown).picture).toBeInstanceOf(Sprite);
+    expect(parts(shown).picture).not.toBeInstanceOf(NineSliceSprite);
+  });
+});
+
+describe('the density', () => {
+  it('makes a texel of every pixel of the output: the pack’s pixels × the scale of the frame', () => {
+    const at1 = view();
+    at1.update([rect()], { ...CONTEXT, resolution: 1 });
+    const at2 = view();
+    at2.update([rect({ x: 3 })], { ...CONTEXT, resolution: 2 });
+    const [one, two] = recording.made;
+    expect([one!.width, one!.height]).toEqual([22, 22]);
+    expect([two!.width, two!.height]).toEqual([38, 38]);
+    const picture = parts(at2).picture as NineSliceSprite;
+    expect(picture.scale.x).toBe(0.5);
+    // The stretched size is in texels, as is the border it keeps.
+    expect(picture.width).toBe(2 + 200 * 2);
+    expect(picture.height).toBe(2 + 40 * 2);
+    expect([picture.x, picture.y]).toEqual([-0.5, -0.5]);
+  });
+
+  it('follows the scale of the groups above a shape (pixelsPerUnit) before the resolution', () => {
+    const shown = view();
+    shown.update([rect()], { ...CONTEXT, resolution: 1, pixelsPerUnit: 1.5 });
+    expect(parts(shown).picture!.scale.x).toBeCloseTo(1 / 1.5, 6);
+  });
+
+  it('draws the shape again when only the density changes', () => {
+    const shown = view();
+    shown.update([rect()], { ...CONTEXT, resolution: 1 });
+    shown.update([rect()], { ...CONTEXT, resolution: 2 });
+    expect(recording.made).toHaveLength(2);
+  });
+});
+
+describe('what a view holds', () => {
+  it('is let go of when the view goes, and a picture nobody shows goes when the budget is out', () => {
+    const shown = view();
+    shown.update([rect()], CONTEXT);
+    expect(shapeTextures.count).toBe(1);
+    expect(shapeTextures.bytes).toBe(22 * 22 * 4);
+    for (const made of views.splice(0)) made.destroy();
+    // Kept, so that the next view with the shape takes it, until the budget or a clear says no.
+    expect(shapeTextures.count).toBe(1);
+    shapeTextures.clear();
+    expect(shapeTextures.count).toBe(0);
+    expect(shapeTextures.bytes).toBe(0);
+  });
+
+  it('is let go of when the shape stops being a picture', () => {
+    const shown = view();
+    shown.update([rect()], CONTEXT);
+    shown.update([rect({ radius: [0, 0, 0, 0] })], CONTEXT);
+    shapeTextures.clear();
+    expect(shapeTextures.count).toBe(0);
+  });
+});

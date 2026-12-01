@@ -1,8 +1,10 @@
 /**
  * Draws the shapes of a style pack's frame (rectangles, ellipses and polygons) into a Pixi
  * `Graphics`: solid and gradient fills, borders drawn inside the box (like `box-sizing:
- * border-box`), corner radii that are different per corner, and a single soft shadow. Like the
- * rest of the HUD these are drawn without antialiasing.
+ * border-box`), corner radii that are different per corner, and a single soft shadow. The renderer
+ * draws no antialiasing, so this is only used for the shapes whose edges lie on the pixel grid
+ * (a rectangle with square corners); the rest are drawn smooth as pictures (`shape-raster.ts`),
+ * with the same geometry.
  */
 
 import { DOMAdapter, FillGradient, ImageSource, Matrix, Texture } from 'pixi.js';
@@ -27,7 +29,7 @@ export function cssColour(colour: Colour): string {
 }
 
 /** The stops of a gradient with every position filled in (those without are spread evenly). */
-function spreadStops(gradient: Gradient): { offset: number; color: string }[] {
+export function spreadStops(gradient: Gradient): { offset: number; color: string }[] {
   const positions = stopPositions(gradient.stops);
   return gradient.stops.map((stop, index) => ({
     offset: positions[index]!,
@@ -35,14 +37,25 @@ function spreadStops(gradient: Gradient): { offset: number; color: string }[] {
   }));
 }
 
-/** A fill of `gradient` over a box of `width`×`height` (CSS's line: 0° up, 90° right). */
-function gradientFill(gradient: Gradient, width: number, height: number): FillGradient {
-  if (gradient.radial === true) return radialFill(gradient, width, height);
+/**
+ * The line of a linear gradient over a box of `width`×`height` (CSS's: 0° up, 90° right): the
+ * unit direction `dx`, `dy` and half its length, from the middle of the box.
+ */
+export function gradientAxis(
+  gradient: { readonly angle: number },
+  width: number,
+  height: number,
+): { dx: number; dy: number; half: number } {
   const radians = (gradient.angle * Math.PI) / 180;
   const dx = Math.sin(radians);
   const dy = -Math.cos(radians);
-  const length = Math.abs(width * dx) + Math.abs(height * dy);
-  const half = length / 2;
+  return { dx, dy, half: (Math.abs(width * dx) + Math.abs(height * dy)) / 2 };
+}
+
+/** A fill of `gradient` over a box of `width`×`height` (CSS's line: 0° up, 90° right). */
+function gradientFill(gradient: Gradient, width: number, height: number): FillGradient {
+  if (gradient.radial === true) return radialFill(gradient, width, height);
+  const { dx, dy, half } = gradientAxis(gradient, width, height);
   return new FillGradient({
     type: 'linear',
     start: { x: 0.5 - (dx * half) / width, y: 0.5 - (dy * half) / height },
@@ -321,7 +334,7 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
  * nothing, but at the end of a line the renderer takes its direction to be undefined and draws the
  * round cap wrongly (a polygon cut exactly on one of its points ends in such a segment).
  */
-function withoutRepeats(points: readonly number[]): number[] {
+export function withoutRepeats(points: readonly number[]): number[] {
   const kept: number[] = [];
   for (let at = 0; at < points.length; at += 2) {
     const x = points[at]!;

@@ -1,10 +1,17 @@
-/** The plate behind a pack text: drawn under the text where the frame puts it, and only when it changes. */
-import { Graphics, TextStyle } from 'pixi.js';
-import type { Text } from 'pixi.js';
+/**
+ * The plate behind a pack text: drawn under the text where the frame puts it, and only when it
+ * changes. A plate with rounded corners is drawn smooth on a canvas (the recording canvases of the
+ * tests); one with square corners is a Pixi Graphics.
+ */
+import { Graphics, NineSliceSprite, TextStyle } from 'pixi.js';
+import type { Container, Text } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { TextFrame, TextPlate } from '@ord/core';
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
+import { canvasOf, covered, useRecordingCanvases } from './recording-canvas.ts';
+
+const recording = useRecordingCanvases();
 
 const MEASURER = { style: () => new TextStyle({ fontSize: 16 }) } as unknown as PackTextMeasurer;
 const CONTEXT = { measurer: MEASURER, picture: () => null, resolution: 1 };
@@ -57,9 +64,10 @@ const PLATE: TextPlate = {
   stroke: null,
 };
 
-function plateOf(view: PackView): Graphics | null {
+/** What holds the plate: the first thing under the text, which is a container (not a text). */
+function plateOf(view: PackView): Container | null {
   const first = view.display.children[0]!.children[0];
-  return first instanceof Graphics ? first : null;
+  return first !== undefined && !('anchor' in first) ? (first as Container) : null;
 }
 
 describe('the plate of a pack text', () => {
@@ -71,10 +79,14 @@ describe('the plate of a pack text', () => {
     // The plate comes first, so the text is drawn over it.
     expect('anchor' in view.display.children[0]!.children[1]!).toBe(true);
     expect([plate.position.x, plate.position.y]).toEqual([-4, -2]);
-    const bounds = plate.getLocalBounds();
-    expect([bounds.width, bounds.height]).toEqual([28, 14]);
-    const fills = plate.context.instructions.filter((entry) => entry.action === 'fill');
-    expect(fills).toHaveLength(1);
+    // A plate this size is the nine-slice of a small one, stretched to its size.
+    const sprite = plate.children[1] as NineSliceSprite;
+    expect([sprite.width, sprite.height]).toEqual([30, 16]);
+    expect(sprite.scale.x).toBe(1);
+    expect([sprite.x, sprite.y]).toEqual([-1, -1]);
+    const canvas = canvasOf(plate);
+    expect(covered(canvas)).toEqual([0, 0, 10, 10]);
+    expect(canvas.painted.filter((entry) => entry.action === 'fill')).toHaveLength(1);
     view.destroy();
   });
 
@@ -94,12 +106,29 @@ describe('the plate of a pack text', () => {
     const view = new PackView();
     view.update([textFrame({ plate: PLATE })], CONTEXT);
     const plate = plateOf(view)!;
-    const before = plate.context.instructions;
+    const before = recording.made.length;
     view.update([textFrame({ plate: { ...PLATE } })], CONTEXT);
-    expect(plate.context.instructions).toBe(before);
+    expect(recording.made).toHaveLength(before);
+    // A plate that is wider is the same picture stretched, and is moved with the text's box.
     view.update([textFrame({ plate: { ...PLATE, x: -6, width: 32 } })], CONTEXT);
     expect(plate.position.x).toBe(-6);
-    expect(plate.getLocalBounds().width).toBe(32);
+    expect(canvasOf(plate).painted).toHaveLength(1);
+    expect(recording.made.length).toBeLessThanOrEqual(before + 1);
+    view.destroy();
+  });
+
+  it('is a plate with square corners drawn without smoothing, as a Pixi shape', () => {
+    const view = new PackView();
+    view.update([textFrame({ plate: { ...PLATE, radius: 0 } })], CONTEXT);
+    const plate = plateOf(view)!;
+    expect(plate.children[0]).toBeInstanceOf(Graphics);
+    expect(plate.children).toHaveLength(1);
+    expect(plate.getLocalBounds().width).toBe(28);
+    expect(recording.made).toHaveLength(0);
+    // The corners that come: the shape is the picture, and the Graphics is empty.
+    view.update([textFrame({ plate: PLATE })], CONTEXT);
+    expect(plate.children[1]).toBeInstanceOf(NineSliceSprite);
+    expect((plate.children[0] as Graphics).context.instructions).toHaveLength(0);
     view.destroy();
   });
 
@@ -107,9 +136,7 @@ describe('the plate of a pack text', () => {
     const view = new PackView();
     const stroke = { width: 2, colour: { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } } as const;
     view.update([textFrame({ plate: { ...PLATE, stroke } })], CONTEXT);
-    const strokes = plateOf(view)!.context.instructions.filter(
-      (entry) => entry.action === 'stroke',
-    );
+    const strokes = canvasOf(plateOf(view)!).painted.filter((entry) => entry.action === 'stroke');
     expect(strokes).toHaveLength(1);
     view.destroy();
   });

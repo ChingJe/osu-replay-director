@@ -153,7 +153,8 @@ describe('the one limit the budgets are taken from', () => {
         mediaMemory.budget('decoders') +
         mediaMemory.budget('windows') +
         mediaMemory.budget('mixWindows') +
-        mediaMemory.budget('stills');
+        mediaMemory.budget('stills') +
+        mediaMemory.budget('shapes');
       expect(Math.abs(total - 1000 * MB)).toBeLessThan(4);
       expect(() => mediaMemory.setLimit(0)).toThrow(RangeError);
     } finally {

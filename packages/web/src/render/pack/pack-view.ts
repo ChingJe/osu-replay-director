@@ -25,6 +25,9 @@ import type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 import { TextView } from './pack-text-view.ts';
 import type { Made } from './pack-shapes.ts';
 import { drawBorder, drawEllipse, drawMask, drawPolygon, drawRect } from './pack-shapes.ts';
+import { ShapeLayer } from './shape-layer.ts';
+import { densityOf, rasterEllipse, rasterPolygon, rasterRect } from './shape-plan.ts';
+import type { RasterShape } from './shape-plan.ts';
 
 export type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 
@@ -162,38 +165,57 @@ function sameShape(a: ShapeNode, b: ShapeNode): boolean {
   return true;
 }
 
+/** The smooth picture a node is drawn as, or null for a shape that stays a Graphics. */
+function rasterOf(node: ShapeNode): RasterShape | null {
+  if (node.type === 'rect') return rasterRect(node);
+  return node.type === 'ellipse' ? rasterEllipse(node) : rasterPolygon(node);
+}
+
 class ShapeView extends NodeView {
-  private readonly graphics = new Graphics();
+  private readonly layer = new ShapeLayer(this.display);
   private readonly kind: 'rect' | 'ellipse' | 'polygon';
   private last: ShapeNode | null = null;
+  /** The density the shape was last drawn at (the picture of a smooth shape depends on it). */
+  private lastDensity = 0;
   private made: Made = null;
 
   constructor(kind: 'rect' | 'ellipse' | 'polygon') {
     super();
     this.kind = kind;
-    this.display.addChild(this.graphics);
   }
 
   matches(node: FrameNode): boolean {
     return node.type === this.kind;
   }
 
-  update(node: FrameNode): void {
+  update(node: FrameNode, context: ViewContext): void {
     if (node.type !== 'rect' && node.type !== 'ellipse' && node.type !== 'polygon') return;
     this.place(node);
-    if (this.last !== null && sameShape(this.last, node)) return;
+    const perUnit = context.pixelsPerUnit ?? context.resolution;
+    const density = densityOf(perUnit);
+    if (this.last !== null && this.lastDensity === density && sameShape(this.last, node)) return;
     this.last = node;
+    this.lastDensity = density;
     this.made?.destroy();
+    this.made = null;
+    const smooth = rasterOf(node);
+    if (smooth !== null) {
+      this.layer.useRaster(smooth, perUnit);
+      return;
+    }
+    this.layer.useGraphics();
+    const { graphics } = this.layer;
     this.made =
       node.type === 'rect'
-        ? drawRect(this.graphics, node)
+        ? drawRect(graphics, node)
         : node.type === 'ellipse'
-          ? drawEllipse(this.graphics, node)
-          : drawPolygon(this.graphics, node);
+          ? drawEllipse(graphics, node)
+          : drawPolygon(graphics, node);
   }
 
   override destroy(): void {
     this.made?.destroy();
+    this.layer.destroy();
     super.destroy();
   }
 }
