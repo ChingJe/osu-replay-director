@@ -6,11 +6,15 @@
 // scripts alike. With `windowsHide`, a child that inherits a standard stream still shares the
 // parent's console; one whose streams are all pipes gets a console of its own that is never shown.
 //
-// A call must name `windowsHide` in its own arguments (`{ ...options, windowsHide: true }` is
-// fine); options built elsewhere cannot be checked, and neither can the function passed on
-// (`const run = promisify(execFile)`), so both are reported. A function that is called the moment
-// it is picked (`(custom ?? spawn)(…)`, `promisify(execFile)(…)`) is checked in that call. `typeof spawn` in a type is not a use. Comments
-// and strings are not read. The files are .ts, .tsx, .mts, .js, .mjs and .cjs under the repo root.
+// A call must set `windowsHide: true` or `windowsHide: false` in its own arguments
+// (`{ ...options, windowsHide: true }` is fine). `false` is for a program with windows of its own
+// (the app), whose first window the option would hide, and needs a comment on the same line or
+// the line before that says why. Options built elsewhere cannot be checked, and neither can the
+// function passed on (`const run = promisify(execFile)`), so both are reported. A function that is
+// called the moment it is picked (`(custom ?? spawn)(…)`, `promisify(execFile)(…)`,
+// `require('node:child_process').spawn(…)`) is checked in that call. `typeof spawn` in a type is
+// not a use. Comments and strings are not read. The files are .ts, .tsx, .mts, .js, .mjs and .cjs
+// under the repo root.
 import { readFileSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -19,7 +23,7 @@ import { root } from './lib.mjs';
 import { blanked, closing } from './source-text.mjs';
 
 const ADVICE =
-  'Pass `windowsHide: true` in the call itself (for example `{ stdio: "inherit", windowsHide: true }`), so that the program opens no console window on Windows.';
+  'Pass `windowsHide: true` in the call itself (for example `{ stdio: "inherit", windowsHide: true }`), so that the program opens no console window on Windows; only a program with windows of its own (the app) takes `windowsHide: false`, with a comment that says why.';
 
 /** The functions of `node:child_process` that start a program. */
 const STARTERS = new Set([
@@ -40,7 +44,10 @@ function importedNames(text, code) {
   const isCode = (index, word) => code.startsWith(word, index);
   const specifier = String.raw`['"](?:node:)?child_process['"]`;
   for (const match of text.matchAll(
-    new RegExp(String.raw`\bimport\s+(type\s+)?\{([^}]*)\}\s*from\s*${specifier}`, 'g'),
+    new RegExp(
+      String.raw`\bimport\s+(type\s+)?(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*${specifier}`,
+      'g',
+    ),
   )) {
     if (match[1] !== undefined || !isCode(match.index, 'import')) continue;
     declarations.push([match.index, match.index + match[0].length]);
@@ -76,7 +83,19 @@ function importedNames(text, code) {
       if (named && STARTERS.has(named[1])) starters.set(named[2] ?? named[1], named[1]);
     }
   }
-  return { starters, modules, declarations };
+  // The module loaded and used in one go: `require('node:child_process').spawn(…)`.
+  const inline = [];
+  for (const match of text.matchAll(
+    new RegExp(
+      String.raw`(?:\brequire\s*\(\s*${specifier}\s*\)|\(\s*await\s+import\s*\(\s*${specifier}\s*\)\s*\))\s*\.\s*([\w$]+)`,
+      'g',
+    ),
+  )) {
+    if ((isCode(match.index, 'require') || isCode(match.index, '(')) && STARTERS.has(match[1])) {
+      inline.push({ index: match.index, end: match.index + match[0].length, name: match[1] });
+    }
+  }
+  return { starters, modules, declarations, inline };
 }
 
 /**
@@ -85,10 +104,13 @@ function importedNames(text, code) {
  * @returns {{ line: number, problem: string }[]}
  */
 export function findUnhiddenChildren(text) {
-  const code = blanked(text);
-  const { starters, modules, declarations } = importedNames(text, code);
-  if (starters.size === 0 && modules.size === 0) return [];
+  const commentLines = new Set();
   const lineOf = (index) => text.slice(0, index).split('\n').length;
+  const code = blanked(text, (start, end) => {
+    for (let line = lineOf(start); line <= lineOf(end); line++) commentLines.add(line);
+  });
+  const { starters, modules, declarations, inline } = importedNames(text, code);
+  if (starters.size === 0 && modules.size === 0 && inline.length === 0) return [];
   const found = [];
   const checkUse = (index, end, name) => {
     let open = end;
@@ -105,8 +127,22 @@ export function findUnhiddenChildren(text) {
       return;
     }
     const call = code.slice(open, closing(code, open));
-    if (!/(?<![\w$])windowsHide(?![\w$])/.test(call)) {
+    const option = /(?<![\w$])windowsHide(?![\w$])(\s*:\s*(?:(true|false)(?![\w$]))?)?/.exec(call);
+    if (option === null) {
       found.push({ line: lineOf(index), problem: `calls \`${name}\` without \`windowsHide\`.` });
+    } else if (option[2] === undefined) {
+      found.push({
+        line: lineOf(open + option.index),
+        problem: `calls \`${name}\` with a \`windowsHide\` that is not \`true\` or \`false\`.`,
+      });
+    } else if (option[2] === 'false') {
+      const line = lineOf(open + option.index);
+      if (!commentLines.has(line) && !commentLines.has(line - 1)) {
+        found.push({
+          line,
+          problem: `calls \`${name}\` with \`windowsHide: false\` and no comment that says why.`,
+        });
+      }
     }
   };
   // Not a use: the import itself, a key of the same name (`{ spawn: … }`), a type (`typeof spawn`).
@@ -134,6 +170,7 @@ export function findUnhiddenChildren(text) {
       }
     }
   }
+  for (const { index, end, name } of inline) checkUse(index, end, name);
   return found.sort((a, b) => a.line - b.line);
 }
 

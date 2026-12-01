@@ -11,8 +11,14 @@ export function closing(text, open) {
   return text.length;
 }
 
-/** `text` with the contents of comments and string literals blanked (line breaks kept). */
-export function blanked(text) {
+/**
+ * `text` with the contents of comments and string literals blanked (line breaks kept), so that
+ * every position still means the same place of `text`. `onComment` is told where each comment
+ * starts and ends.
+ * @param {string} text
+ * @param {(start: number, end: number) => void} [onComment]
+ */
+export function blanked(text, onComment) {
   let out = '';
   for (let i = 0; i < text.length;) {
     const here = text[i];
@@ -42,6 +48,7 @@ export function blanked(text) {
       out += here;
       i++;
     } else {
+      onComment?.(i, end);
       out += text.slice(i, end).replace(/[^\n]/g, ' ');
       i = end;
     }
