@@ -213,7 +213,7 @@ describe('a leaderboard stored before the option', () => {
 describe('changing Other rows of a leaderboard stored before the option', () => {
   const optionsOf = (after: ReturnType<typeof ok>): Record<string, unknown> =>
     (after.timeline.video.at(-1)!.clips[0] as { options: Record<string, unknown> }).options;
-  const board = (id: string, options: Record<string, unknown>) => {
+  const board = (id: string, options: Record<string, string | number | boolean>) => {
     const base = scenario();
     base.video.push(
       videoTrack('board', [

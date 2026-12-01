@@ -110,11 +110,14 @@ export function setLook(draft: Draft, edit: SetLook): Outcome {
     const spec = draft.ctx.styles.get(clip.styleId)?.options.find((entry) => entry.key === key);
     if (spec === undefined) continue;
     if (!acceptsValue(spec, value)) refuse(`${String(value)} is not a value of option ${key}`);
-    clip.options = { ...clip.options, [key]: value };
     // Dimming the other rows by the option leaves the way a saved Arc leaderboard dimmed them.
-    if (key === OTHER_ROWS_KEY && clip.options[OTHER_ROWS_LOOK_KEY] === OTHER_ROWS_LOOKS.earlier) {
-      clip.options[OTHER_ROWS_LOOK_KEY] = OTHER_ROWS_LOOKS.rows;
-    }
+    const leavesEarlier =
+      key === OTHER_ROWS_KEY && clip.options[OTHER_ROWS_LOOK_KEY] === OTHER_ROWS_LOOKS.earlier;
+    clip.options = {
+      ...clip.options,
+      [key]: value,
+      ...(leavesEarlier ? { [OTHER_ROWS_LOOK_KEY]: OTHER_ROWS_LOOKS.rows } : {}),
+    };
     changed++;
     if (
       clip.kind === 'element' &&

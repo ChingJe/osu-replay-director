@@ -154,7 +154,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           maxWidth: fromRight.combo - fromRight.miss - 8,
         }),
         // The grade stands between the ring and the name, on the row's middle line, clear of both.
-        small({
+        text({
           id: 'grade',
           text: '{item.grade}',
           x: shape.grade.x,
