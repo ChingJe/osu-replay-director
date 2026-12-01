@@ -176,6 +176,10 @@ class FakeDisk {
     }
   }
 
+  get pendingHangs(): number {
+    return this.hangs.length;
+  }
+
   releaseOne(pick: number): void {
     const [release] = this.hangs.splice(Math.floor(pick * this.hangs.length), 1);
     release?.();
@@ -204,6 +208,16 @@ class FakeDisk {
     if (fault === 'fail') throw new Error('EIO');
   }
 }
+
+/**
+ * How long the calls of a schedule may take to end once the disk answers. Quick in practice (a
+ * few milliseconds), but not bounded by the code under test alone: on Windows a settings write
+ * whose rename is refused because the target is in use (a scanner, an indexer) is retried for up
+ * to about two seconds, and the writes of one file are queued, so a few configurations in a row
+ * under a long lock take longer than any short deadline. This is only a limit for a call that
+ * never ends, so it is far above that.
+ */
+const SETTLE_MS = 60_000;
 
 const settle = (promises: Promise<unknown>[], ms: number): Promise<boolean> =>
   settlesWithin(Promise.allSettled(promises), ms);
@@ -283,11 +297,20 @@ async function runSchedule(seed: number): Promise<string> {
   const log: string[] = [];
   const where = (): string => `seed ${seed}: ${log.join(', ')}`;
   const calls: Promise<unknown>[] = [];
+  let callsEnded = 0;
   /** Keeps a call to wait for; its failure is reported when the model settles. */
   const track = (call: Promise<unknown>): void => {
-    call.catch(() => {});
+    call.then(
+      () => callsEnded++,
+      () => callsEnded++,
+    );
     calls.push(call);
   };
+  /** What is still going on, for the message of a call that does not end. */
+  const unsettled = (): string =>
+    `${calls.length - callsEnded} of ${calls.length} calls under way, ` +
+    `${disk.writesStarted - disk.writesEnded} settings writes under way, ` +
+    `${disk.pendingHangs} hangs held`;
   /** Advanced at every operation; the fake's folders change only then. */
   let clock = 0;
   const visibility = new Visibility();
@@ -479,12 +502,14 @@ async function runSchedule(seed: number): Promise<string> {
   const settleAll = async (faultsAfter = true): Promise<void> => {
     disk.paused = true;
     disk.releaseAll(releaseOrder);
-    expect(await settle(calls, 5000), `${where()}: the calls settle`).toBe(true);
+    expect(await settle(calls, SETTLE_MS), `${where()}: the calls settle (${unsettled()})`).toBe(
+      true,
+    );
     // A call that failed (or whose answer broke an invariant).
     for (const result of await Promise.allSettled(calls)) {
       if (result.status === 'rejected') throw result.reason;
     }
-    expect(await settle([sources.idle()], 5000), `${where()}: idle settles`).toBe(true);
+    expect(await settle([sources.idle()], SETTLE_MS), `${where()}: idle settles`).toBe(true);
     expectSound();
     // The page, told of every change of the lists, shows what is listed.
     // (Closing forgets a partial listing without telling anyone: nothing listens any more.)
@@ -493,97 +518,111 @@ async function runSchedule(seed: number): Promise<string> {
     disk.paused = !faultsAfter;
   };
 
-  // Off at first (the default looks for osu! in the usual folders).
-  configure('off');
-  for (let step = 0; step < STEPS; step++) {
-    clock++;
-    const roll = next();
-    const pick = next();
-    if (roll < 0.22) {
-      configure(pick < 0.15 ? 'off' : pick < 0.25 ? 'cache' : pick < 0.62 ? 'A' : 'B');
-    } else if (roll < 0.4) {
-      request('check', () => sources.check());
-    } else if (roll < 0.52) {
-      request('rescan', () => sources.rescan(['stable']));
-    } else if (roll < 0.66) {
-      log.push('release');
-      disk.releaseOne(pick);
-    } else if (roll < 0.8) {
-      const folder = pick < 0.5 ? folderA : folderB;
-      const hide = !disk.hidden.has(folder);
-      log.push(`${hide ? 'hide' : 'show'} ${pick < 0.5 ? 'A' : 'B'}`);
-      if (hide) disk.hidden.add(folder);
-      else disk.hidden.delete(folder);
-      visibility.record(clock, folder, hide);
-    } else if (roll < 0.85) {
-      log.push('settle');
-      await settleAll();
-    } else if (roll < 0.9 && !closed) {
-      close();
-    } else {
-      log.push('nothing');
-    }
-    // A short pause: a few turns of the event loop, or up to 15.
-    if (next() < 0.9) {
-      for (let i = Math.floor(next() * 4); i >= 0; i--) {
-        await new Promise((resolve) => setImmediate(resolve));
+  /**
+   * Ends what a schedule that broke an invariant leaves running (hangs, queued writes, scans), so
+   * that a failure shows as itself and not as a folder that cannot be removed.
+   */
+  const drain = async (): Promise<void> => {
+    disk.paused = true;
+    disk.releaseAll(releaseOrder);
+    await settle([...calls, sources.close()], SETTLE_MS);
+  };
+
+  try {
+    // Off at first (the default looks for osu! in the usual folders).
+    configure('off');
+    for (let step = 0; step < STEPS; step++) {
+      clock++;
+      const roll = next();
+      const pick = next();
+      if (roll < 0.22) {
+        configure(pick < 0.15 ? 'off' : pick < 0.25 ? 'cache' : pick < 0.62 ? 'A' : 'B');
+      } else if (roll < 0.4) {
+        request('check', () => sources.check());
+      } else if (roll < 0.52) {
+        request('rescan', () => sources.rescan(['stable']));
+      } else if (roll < 0.66) {
+        log.push('release');
+        disk.releaseOne(pick);
+      } else if (roll < 0.8) {
+        const folder = pick < 0.5 ? folderA : folderB;
+        const hide = !disk.hidden.has(folder);
+        log.push(`${hide ? 'hide' : 'show'} ${pick < 0.5 ? 'A' : 'B'}`);
+        if (hide) disk.hidden.add(folder);
+        else disk.hidden.delete(folder);
+        visibility.record(clock, folder, hide);
+      } else if (roll < 0.85) {
+        log.push('settle');
+        await settleAll();
+      } else if (roll < 0.9 && !closed) {
+        close();
+      } else {
+        log.push('nothing');
       }
-    } else {
-      for (let turns = Math.floor(next() * 16); turns > 0; turns--) await nextTurn();
+      // A short pause: a few turns of the event loop, or up to 15.
+      if (next() < 0.9) {
+        for (let i = Math.floor(next() * 4); i >= 0; i--) {
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+      } else {
+        for (let turns = Math.floor(next() * 16); turns > 0; turns--) await nextTurn();
+      }
+      expectSound();
     }
-    expectSound();
-  }
 
-  // From here on the disk is healthy.
-  await settleAll(false);
-  let ending = 'closed';
-  if (!closed) {
-    // A last check on a healthy disk shows the setting's real state.
-    clock++;
-    log.push('final check');
-    const [status] = (await sources.check()) as [LocalSourceStatus];
-    await sources.idle();
-    const folder = folderOf(target);
-    const sets = sources.listBeatmapSets('stable').length;
-    const what = `${where()}: ${JSON.stringify(status)}`;
-    if (folder === null) {
-      ending = 'off';
-      expect(status, what).toMatchObject({ mode: 'off', state: 'off', path: null });
-    } else if (folder === dir) {
-      ending = 'overlapsCache';
-      expect(status, what).toMatchObject({ path: dir, state: 'error', problem: 'overlapsCache' });
-      expect(sets, what).toBe(0);
-    } else if (disk.hidden.has(folder)) {
-      ending = 'notFound';
-      expect(status, what).toMatchObject({ path: null, state: 'notFound' });
-    } else {
-      ending = 'ready';
-      expect(sources.statuses()[0], what).toMatchObject({
-        path: folder,
-        state: 'ready',
-        songsPath,
-      });
-      expect(sources.statuses()[0]?.problem, what).toBeUndefined();
-      expect(sets, what).toBeGreaterThan(0);
-    }
-    close();
+    // From here on the disk is healthy.
     await settleAll(false);
-  }
+    let ending = 'closed';
+    if (!closed) {
+      // A last check on a healthy disk shows the setting's real state.
+      clock++;
+      log.push('final check');
+      const [status] = (await sources.check()) as [LocalSourceStatus];
+      await sources.idle();
+      const folder = folderOf(target);
+      const sets = sources.listBeatmapSets('stable').length;
+      const what = `${where()}: ${JSON.stringify(status)}`;
+      if (folder === null) {
+        ending = 'off';
+        expect(status, what).toMatchObject({ mode: 'off', state: 'off', path: null });
+      } else if (folder === dir) {
+        ending = 'overlapsCache';
+        expect(status, what).toMatchObject({ path: dir, state: 'error', problem: 'overlapsCache' });
+        expect(sets, what).toBe(0);
+      } else if (disk.hidden.has(folder)) {
+        ending = 'notFound';
+        expect(status, what).toMatchObject({ path: null, state: 'notFound' });
+      } else {
+        ending = 'ready';
+        expect(sources.statuses()[0], what).toMatchObject({
+          path: folder,
+          state: 'ready',
+          songsPath,
+        });
+        expect(sources.statuses()[0]?.problem, what).toBeUndefined();
+        expect(sets, what).toBeGreaterThan(0);
+      }
+      close();
+      await settleAll(false);
+    }
 
-  // Once closed, nothing is found, read or saved any more, whatever is asked.
-  const before = await closedSnapshot!;
-  const detections = disk.detectionStarts;
-  clock++;
-  request('check after closing', () => sources.check());
-  request('rescan after closing', () => sources.rescan(['stable']));
-  configure('A');
-  await settleAll(false);
-  expect(await snapshot(), `${where()}: changed after closing`).toBe(before);
-  // Only a write already under way when closing may end afterwards.
-  expect(disk.writesStarted, `${where()}: settings written after closing`).toBe(writesAtClose);
-  expect(sources.statuses()[0]?.state, where()).not.toBe('scanning');
-  expect(disk.detectionStarts, `${where()}: detections after closing`).toBe(detections);
-  expect(disk.detectionStartsAfterClose, `${where()}: detections after closing`).toBe(0);
-  expect(disk.scanStartsAfterClose, `${where()}: scans after closing`).toBe(0);
-  return ending;
+    // Once closed, nothing is found, read or saved any more, whatever is asked.
+    const before = await closedSnapshot!;
+    const detections = disk.detectionStarts;
+    clock++;
+    request('check after closing', () => sources.check());
+    request('rescan after closing', () => sources.rescan(['stable']));
+    configure('A');
+    await settleAll(false);
+    expect(await snapshot(), `${where()}: changed after closing`).toBe(before);
+    // Only a write already under way when closing may end afterwards.
+    expect(disk.writesStarted, `${where()}: settings written after closing`).toBe(writesAtClose);
+    expect(sources.statuses()[0]?.state, where()).not.toBe('scanning');
+    expect(disk.detectionStarts, `${where()}: detections after closing`).toBe(detections);
+    expect(disk.detectionStartsAfterClose, `${where()}: detections after closing`).toBe(0);
+    expect(disk.scanStartsAfterClose, `${where()}: scans after closing`).toBe(0);
+    return ending;
+  } finally {
+    await drain();
+  }
 }
