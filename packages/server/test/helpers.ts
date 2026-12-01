@@ -30,7 +30,9 @@ export async function makeTempRoot(): Promise<string> {
 }
 
 export function removeTempRoot(root: string): Promise<void> {
-  return rm(root, { recursive: true, force: true });
+  // Retried: on Windows a file that was only just written or closed can still be held for a
+  // moment (a scanner, an indexer), which makes the removal fail with EBUSY, EPERM or ENOTEMPTY.
+  return rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
 export interface LogEntry {
