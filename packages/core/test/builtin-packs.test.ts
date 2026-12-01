@@ -482,11 +482,10 @@ describe('the bar hit error meter', () => {
       theme: CLASSIC,
     });
 
-  it('shows the unstable rate with two decimals, 0.00 before the first hit, when asked', () => {
+  it('shows the unstable rate with two decimals, a dash before the first hit, when asked', () => {
     expect((byId(frame(), 'ur') as TextFrame).text).toBe('UR 81.65');
-    expect((byId(frame({ 'hitError.unstableRate': null }), 'ur') as TextFrame).text).toBe(
-      'UR 0.00',
-    );
+    // Not a perfect-looking 0.00 before there is a rate to show.
+    expect((byId(frame({ 'hitError.unstableRate': null }), 'ur') as TextFrame).text).toBe('UR —');
     expect(byId(frame({}, false), 'ur')).toBeUndefined();
   });
 
@@ -593,6 +592,10 @@ describe("the game's hit error meter", () => {
 
   it('shows the unstable rate only when asked', () => {
     expect((byId(frame('lazer'), 'ur') as TextFrame).text).toBe('UR 91.23');
+    // Before the first hit there is no rate: a dash, not a perfect-looking 0.00.
+    expect((byId(frame('lazer', { 'hitError.unstableRate': null }), 'ur') as TextFrame).text).toBe(
+      'UR —',
+    );
     expect(byId(frame('lazer', {}, false), 'ur')).toBeUndefined();
   });
 });
