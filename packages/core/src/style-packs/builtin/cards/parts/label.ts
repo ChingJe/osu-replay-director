@@ -78,6 +78,27 @@ function sizerNodes(context: PartContext, spec: LabelSpec, height: number): Styl
       ];
 }
 
+/**
+ * How far a label's plate reaches beyond its text on each side, px: the label's width is the
+ * text's plus twice this (for a text laid out beside it that has to know the room that is left).
+ */
+export function labelSide(
+  context: PartContext,
+  spec: Pick<LabelSpec, 'size' | 'big' | 'scoreTag'>,
+): number {
+  const style = context.tokens.label;
+  switch (style.kind) {
+    case 'slanted':
+      return Math.round(spec.size * style.slant);
+    case 'square':
+      return Math.round(spec.size * 0.6);
+    case 'outline':
+      return spec.scoreTag === true || spec.big === true ? 0 : Math.round(spec.size * 0.5);
+    default:
+      return unhandled('label', style.kind);
+  }
+}
+
 /** A label as a group that hugs its plate, so that a row of them follows the widths they got. */
 export function label(context: PartContext, spec: LabelSpec): StyleNode {
   const style = context.tokens.label;
@@ -93,7 +114,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
   });
   switch (style.kind) {
     case 'slanted': {
-      const slant = Math.round(size * style.slant);
+      const slant = labelSide(context, spec);
       const shadow = spec.big === true ? style.bigShadow : 0;
       const ends = (id: string, fill: string, move: Record<string, unknown>): StyleNode[] => [
         {
@@ -164,7 +185,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
     }
     case 'square': {
       // A plain block as high and wide as the text, with room either side.
-      const side = Math.round(size * 0.6);
+      const side = labelSide(context, spec);
       return group(
         [
           strut(`${spec.id}-strut`, 0, height),
@@ -185,7 +206,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
           0,
         );
       }
-      const side = Math.round(size * 0.5);
+      const side = labelSide(context, spec);
       if (spec.big === true) {
         // A line under the text, in the label's colour, which is also the text's.
         return group(

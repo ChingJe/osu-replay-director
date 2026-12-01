@@ -37,6 +37,11 @@ export interface ModChipsSpec {
   /** The row's width and which end of it the chips stand at. */
   readonly width: number;
   readonly align: 'start' | 'center' | 'end';
+  /**
+   * A colour expression to fill the outlined chips with, for a row set over a line or a picture
+   * that would otherwise show through them. The other kinds of chip are filled already.
+   */
+  readonly backing?: string;
 }
 
 /** What a chip takes up of a row, as a share of the text's size, for the size that fits many. */
@@ -109,6 +114,7 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
           id: `${spec.id}-plate`,
           width: '100%',
           height: '100%',
+          ...(spec.backing === undefined ? {} : { fill: spec.backing }),
           stroke: { width: 1.5, colour, align: 'inside' },
         },
         strut(`${spec.id}-strut`, 0, chipHeight),

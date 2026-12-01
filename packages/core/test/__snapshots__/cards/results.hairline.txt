@@ -168,11 +168,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -385,11 +385,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -602,11 +602,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -819,11 +819,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -1049,11 +1049,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -1279,11 +1279,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -1509,11 +1509,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -1739,11 +1739,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -1970,11 +1970,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -2186,11 +2186,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56 opacity 0
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -2400,11 +2400,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -2529,11 +2529,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -2666,11 +2666,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -2873,11 +2873,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -3095,11 +3095,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -3314,11 +3314,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -3533,11 +3533,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -3763,11 +3763,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -3892,11 +3892,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -4027,11 +4027,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -4241,11 +4241,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -4468,11 +4468,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -4698,11 +4698,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -4921,11 +4921,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -5151,11 +5151,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -5287,55 +5287,55 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 65.1,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MA" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 101.7,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MB" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 138.3,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MC" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 174.9,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MD" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 211.5,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "ME" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 248.1,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MF" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 284.7,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MG" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 321.3,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MH" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 357.9,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MI" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 394.5,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MJ" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 431.1,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MK" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 467.7,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "ML" body 17 w900 left/middle #b4bccb
       group#result-mods-chip 504.3,16.1 30.6x23.8
-        rect#result-mods-plate 0,0 30.6x23.8 fill none stroke 1.5 #b4bccb
+        rect#result-mods-plate 0,0 30.6x23.8 fill #000000 stroke 1.5 #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MM" body 17 w900 left/middle #b4bccb
   group#right 0,0 0x0
@@ -5464,11 +5464,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -5693,11 +5693,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0
@@ -5923,11 +5923,11 @@ group#card 0,0 1920x1080
   group#grade-mods 850,848 600x56
     group#result-mods 0,0 600x56
       group#result-mods-chip 225,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #ffd36e
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #ffd36e
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "HD" body 40 w900 left/middle #ffd36e
       group#result-mods-chip 303,0 72x56
-        rect#result-mods-plate 0,0 72x56 fill none stroke 1.5 #c79cff
+        rect#result-mods-plate 0,0 72x56 fill #000000 stroke 1.5 #c79cff
         rect#result-mods-strut 16,0 0x56 fill none
         text#result-mods-text 16,28 0x0 "DT" body 40 w900 left/middle #c79cff
   group#right 0,0 0x0

@@ -5,12 +5,25 @@
  */
 
 import type { StyleNode } from '../../types.ts';
-import { ACCENT, fitSize, lengthOf, inkOn } from './expr.ts';
-import { cardText, gradeFrame, judgementCells, label, modChips, placed } from './parts/index.ts';
+import { ACCENT, fitSize, lengthOf, inkOn, num } from './expr.ts';
+import {
+  cardText,
+  gradeFrame,
+  judgementCells,
+  label,
+  labelSide,
+  modChips,
+  placed,
+} from './parts/index.ts';
 import type { PartContext } from './parts/index.ts';
 
 const DANGER = 'theme.judgement.miss';
 const RIGHT_X = 1490;
+/** The right margin of the card, and the space between the pp label and the text after it. */
+const CARD_MARGIN = 1840;
+const PP_GAP = 22;
+/** The size of the pp label. */
+const PP_SIZE = 48;
 
 /** The grade in its frame, and the mods on the lower edge of it. */
 export function gradeBlock(context: PartContext): StyleNode[] {
@@ -28,7 +41,16 @@ export function gradeBlock(context: PartContext): StyleNode[] {
     placed(
       'grade-mods',
       { x: 1150 - 300, y: 600 + radius - 38, width: 600, height: 56 },
-      [modChips(context, { id: 'result-mods', size: 40, width: 600, align: 'center' })],
+      [
+        modChips(context, {
+          id: 'result-mods',
+          size: 40,
+          width: 600,
+          align: 'center',
+          // The chips stand on the grade's ring, whose line must not run through them.
+          backing: 'theme.surfaceSolid',
+        }),
+      ],
       { motion: motions.from(0, 20, { delay: 1080, duration: 320 }) },
     ),
   ];
@@ -51,7 +73,7 @@ export function rightColumn(context: PartContext): StyleNode {
     ...label(context, {
       id,
       value,
-      size: 48,
+      size: PP_SIZE,
       weight: 900,
       font: 'numbers',
       fill,
@@ -69,6 +91,12 @@ export function rightColumn(context: PartContext): StyleNode {
     // "/ " at the widest digit; the room is the column less the 10 px gap between the texts.
     line: { chars: 2 },
   });
+  // The FC pp stands after the pp label in the same line and must end at the card's margin: what
+  // the label leaves of the column, the label's width estimated like a figure's plus its plate.
+  const ppLength = lengthOf('play.pp.text');
+  const { digit, comma } = context.tokens.figures;
+  const ppLabelWidth = `((${ppLength} * ${num(digit)} - floor(${ppLength} / 7) * ${num(digit - comma)}) * ${PP_SIZE} + ${2 * labelSide(context, { size: PP_SIZE, big: true })})`;
+  const fcRoom = `${num(CARD_MARGIN - RIGHT_X - PP_GAP)} - ${ppLabelWidth}`;
   return placed('right', { x: 0, y: 0 }, [
     placed(
       'score-block',
@@ -145,7 +173,7 @@ export function rightColumn(context: PartContext): StyleNode {
           y: 0,
           width: 0,
           height: 0,
-          layout: { direction: 'row', gap: 22 },
+          layout: { direction: 'row', gap: PP_GAP },
           children: [
             ppLabel(
               'pp-label',
@@ -163,6 +191,7 @@ export function rightColumn(context: PartContext): StyleNode {
               size: 30,
               weight: 700,
               colour: 'theme.muted',
+              extra: { maxWidth: fcRoom, shrink: 'both' },
             }),
             cardText(context, {
               id: 'pp-ss',

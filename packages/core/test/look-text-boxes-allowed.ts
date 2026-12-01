@@ -24,22 +24,6 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The second word of the ranked-date label is cut by the clip of the facts group when the facts are measured wide.',
   }),
-  ...allow('builtin:beatmapCard', ['arc'], {
-    rule: 'outside-backing',
-    a: 'bar-ar-figure',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      'Checker limit: the figure is set on the fill of the bar, whose length is the value, not on a plate that the text has to fit in.',
-  }),
-  ...allow('builtin:beatmapCard', ['arcade'], {
-    rule: 'same-row',
-    a: 'bar-ar-figure',
-    b: 'bar-ar-detail',
-    measurers: ['pessimistic'],
-    tiers: ['extreme', 'ordinary'],
-    reason: 'The AR figure and the detail beside it run into each other when measured wide.',
-  }),
   ...allow('builtin:beatmapCard', ['hairline'], {
     rule: 'same-row',
     a: 'creator',
@@ -90,22 +74,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'The BPM label is wider than its block when measured wide.',
   }),
-  ...allow('builtin:playerCard', ['block', 'hairline'], {
-    rule: 'same-row',
-    a: 'now-playing',
-    b: 'np-title',
-    measurers: ['pessimistic'],
-    tiers: ['ordinary'],
-    reason: 'The now-playing caption runs into the title beside it when measured wide.',
-  }),
-  ...allow('builtin:playerCard', ['hairline'], {
-    rule: 'same-row',
-    a: 'now-playing',
-    b: 'np-version',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'The now-playing caption runs into the title beside it when measured wide.',
-  }),
   ...allow('builtin:playerCard', ['hairline'], {
     rule: 'squashed',
     a: 'name',
@@ -148,41 +116,20 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: SQUEEZED_TO_FIT,
   }),
-  ...allow('builtin:results', ['block'], {
-    rule: 'outside-backing',
-    a: 'counts-count',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A five-digit hit count is wider than its plate.',
-  }),
-  ...allow('builtin:results', ['hairline'], {
-    rule: 'outside-backing',
-    a: 'result-mods-text',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme', 'ordinary'],
-    reason:
-      'The mod labels hang 6 px below the grade cover, with the fixed-width font too; to be checked in the picture whether that is meant.',
-  }),
-  ...allow('builtin:results', ['block'], {
-    rule: 'outside-pack',
-    a: 'pp-fc',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A five-digit full-combo pp leaves the card on the right.',
-  }),
-  ...allow('builtin:results', ['arc', 'arcade'], {
-    rule: 'outside-pack',
-    a: 'pp-fc',
-    measurers: ['pessimistic'],
-    tiers: ['extreme'],
-    reason: 'A five-digit full-combo pp leaves the card on the right.',
-  }),
   ...allow('builtin:results', ['arc', 'arcade', 'block'], {
     rule: 'outside-pack',
     a: 'score',
     measurers: ['pessimistic'],
     tiers: ['extreme'],
     reason: 'A ten-digit score leaves the card on the right.',
+  }),
+  ...allow('builtin:results', ['block'], {
+    rule: 'squashed',
+    a: 'pp-fc',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason:
+      'A five-digit pp and its full-combo pp do not both fit the column beside the label; the full-combo one is shrunk to end at the card margin.',
   }),
   ...allow('builtin:results', ['hairline'], {
     rule: 'same-row',

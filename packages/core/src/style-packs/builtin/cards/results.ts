@@ -10,7 +10,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT } from './expr.ts';
+import { ACCENT, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
   avatar,
@@ -84,6 +84,8 @@ function title(context: PartContext): StyleNode {
         children: [
           cardText(context, {
             id: 'title',
+            // Without a title the version starts where the title would, not after a gap.
+            visible: present('beatmap.title.text'),
             text: '{beatmap.title.text}',
             size: 46,
             weight: 900,
@@ -93,6 +95,7 @@ function title(context: PartContext): StyleNode {
           }),
           cardText(context, {
             id: 'version',
+            visible: present('beatmap.version.text'),
             text: '[{beatmap.version.text}]',
             size: 46,
             weight: 900,
@@ -104,7 +107,8 @@ function title(context: PartContext): StyleNode {
       },
       cardText(context, {
         id: 'artist',
-        text: '{beatmap.artist.text} · mapped by {beatmap.creator.text}',
+        // Whichever of the two is missing leaves out its part, and the dot between them.
+        text: `{beatmap.artist.text}{(${present('beatmap.artist.text')} and ${present('beatmap.creator.text')}) ? ' · ' : ''}{${present('beatmap.creator.text')} ? 'mapped by ' + beatmap.creator.text : ''}`,
         x: 80,
         y: 112,
         size: 26,

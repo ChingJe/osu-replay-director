@@ -37,6 +37,11 @@ export function lengthOf(text: string): string {
   return `length(${text} ?? '')`;
 }
 
+/** The test that a text (an expression) has something in it: not missing and not empty. */
+export function present(text: string): string {
+  return `${lengthOf(text)} > 0`;
+}
+
 /**
  * The size of a figure so that it stays within `room` px: `size` while it fits, smaller for a
  * longer one. Text cannot be measured in an expression, so the width of a figure of L characters
