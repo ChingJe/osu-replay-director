@@ -122,33 +122,18 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
       ]);
       break;
     case 'slanted': {
-      // A parallelogram: the text's own plate for the middle and a triangle at each end.
+      // A parallelogram: the text's own plate with a slant, drawn as one shape (a rectangle with a
+      // triangle at each end leaves a seam where they meet).
       const lean = `${size} * 0.35`;
       item = chip(lean, [
         strut(`${spec.id}-strut`, 0, chipHeight),
-        {
-          type: 'polygon',
-          id: `${spec.id}-left`,
-          x: '0%',
-          points: [
-            [`${size} * 0.35`, 0],
-            [`${size} * 0.35`, chipHeight],
-            [0, chipHeight],
-          ],
+        text(CHIP_INK, {
           fill: colour,
-        },
-        {
-          type: 'polygon',
-          id: `${spec.id}-right`,
-          x: '100%',
-          points: [
-            [`-(${size} * 0.35)`, 0],
-            [0, 0],
-            [`-(${size} * 0.35)`, chipHeight],
-          ],
-          fill: colour,
-        },
-        text(CHIP_INK, { fill: colour, radius: 0, padding: [0, 0], height: `${size} * 1.4` }),
+          radius: 0,
+          padding: [lean, 0],
+          height: chipHeight,
+          slant: lean,
+        }),
       ]);
       break;
     }
