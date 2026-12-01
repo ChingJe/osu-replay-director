@@ -13,7 +13,6 @@ import {
   waitForMemory,
   workerCount,
 } from '../test-support/e2e-parallel.ts';
-import type { MemoryProbe } from '../test-support/e2e-parallel.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -70,44 +69,41 @@ describe('the display of a worker', () => {
 });
 
 describe('the wait for free memory', () => {
-  /** A probe whose memory reads `readings` in turn (the last one for good), and whose clock only moves when it sleeps. */
-  function probeOf(readings: (number | null)[]): MemoryProbe & { slept: number } {
-    let clock = 0;
-    let read = 0;
-    const probe = {
-      slept: 0,
-      available: () => readings[Math.min(read++, readings.length - 1)]!,
-      sleep: async (ms: number) => {
-        clock += ms;
-        probe.slept += ms;
-      },
-      now: () => clock,
-    };
-    return probe;
-  }
   const gb = (count: number): number => count * 1024 * 1024;
+  /** A reader of the memory available that gives `readings` in turn, the last one for good. */
+  function reading(readings: (number | null)[]): {
+    read: () => number | null;
+    reads: () => number;
+  } {
+    let reads = 0;
+    return {
+      read: () => readings[Math.min(reads++, readings.length - 1)]!,
+      reads: () => reads,
+    };
+  }
+  const quick = { timeoutMs: 2000, intervalMs: 1 };
 
   it('does not wait when enough is free, or when the memory cannot be read', async () => {
-    const enough = probeOf([gb(4)]);
-    await waitForMemory(3.5, enough);
-    expect(enough.slept).toBe(0);
-    const unknown = probeOf([null]);
-    await waitForMemory(3.5, unknown);
-    expect(unknown.slept).toBe(0);
+    const enough = reading([gb(4)]);
+    await waitForMemory(3.5, enough.read, quick);
+    expect(enough.reads()).toBe(1);
+    const unknown = reading([null]);
+    await waitForMemory(3.5, unknown.read, quick);
+    expect(unknown.reads()).toBe(1);
   });
 
   it('waits until enough is free', async () => {
-    const probe = probeOf([gb(1), gb(2), gb(3.5)]);
-    await waitForMemory(3.5, probe, { intervalMs: 1000 });
-    expect(probe.slept).toBe(2000);
+    const memory = reading([gb(1), gb(2), gb(3.4), gb(3.5)]);
+    await waitForMemory(3.5, memory.read, quick);
+    expect(memory.reads()).toBe(4);
   });
 
   it('fails, with what was free, when it stays short', async () => {
-    const probe = probeOf([gb(2)]);
-    await expect(waitForMemory(3.5, probe, { timeoutMs: 3000, intervalMs: 1000 })).rejects.toThrow(
+    const memory = reading([gb(2)]);
+    await expect(waitForMemory(3.5, memory.read, { timeoutMs: 30, intervalMs: 1 })).rejects.toThrow(
       /3\.5 GB of free memory.*2\.0 GB were available/,
     );
-    expect(probe.slept).toBe(3000);
+    expect(memory.reads()).toBeGreaterThan(1);
   });
 
   it('reads MemAvailable from the lines of /proc/meminfo', () => {

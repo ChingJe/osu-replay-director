@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { until } from './timing.ts';
 
 /** How many workers the run asked for (`ORD_E2E_WORKERS`; 1 when it is not set or not a count). */
 export function workerCount(env: Readonly<Record<string, string | undefined>>): number {
@@ -59,51 +60,41 @@ export function memAvailableKb(meminfo: string): number | null {
   return match === null ? null : Number(match[1]);
 }
 
-/** What the wait for memory needs from outside, so that a test can stand in for them. */
-export interface MemoryProbe {
-  /** The kB of memory available now; null where it cannot be read. */
-  available(): number | null;
-  /** Waits `ms` of real time. */
-  sleep(ms: number): Promise<void>;
-  now(): number;
-}
-
 /**
  * Waits until at least `minGb` GB of memory are available (a worker that starts a file with less
- * would take the machine down with the other worker's app). Resolves at once where the memory
- * cannot be read; fails with how much there was when `timeoutMs` pass first.
+ * would take the machine down with the other worker's app). `available` reads the kB available
+ * now, null where that cannot be read, which ends the wait at once. Fails with how much there was
+ * when `timeoutMs` pass first.
  */
 export async function waitForMemory(
   minGb: number,
-  probe: MemoryProbe,
+  available: () => number | null,
   { timeoutMs = 20 * 60_000, intervalMs = 5000 } = {},
 ): Promise<void> {
   const wantedKb = minGb * 1024 * 1024;
-  const deadline = probe.now() + timeoutMs;
-  for (;;) {
-    const available = probe.available();
-    if (available === null || available >= wantedKb) return;
-    if (probe.now() >= deadline) {
-      throw new Error(
-        `Waited ${Math.round(timeoutMs / 1000)} s for ${minGb} GB of free memory before starting a ` +
-          `test file; ${(available / 1024 / 1024).toFixed(1)} GB were available`,
-      );
-    }
-    await probe.sleep(intervalMs);
+  let last: number | null = null;
+  try {
+    await until(
+      () => {
+        last = available();
+        return last === null || last >= wantedKb;
+      },
+      { timeoutMs, intervalMs },
+    );
+  } catch (error) {
+    throw new Error(
+      `Waited ${Math.round(timeoutMs / 1000)} s for ${minGb} GB of free memory before starting a ` +
+        `test file; ${((last ?? 0) / 1024 / 1024).toFixed(1)} GB were available`,
+      { cause: error },
+    );
   }
 }
 
-/** The probe that reads `/proc/meminfo` (nothing, off Linux). */
-export function systemMemory(): MemoryProbe {
-  return {
-    available: () => {
-      try {
-        return memAvailableKb(readFileSync('/proc/meminfo', 'utf8'));
-      } catch {
-        return null;
-      }
-    },
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    now: () => Date.now(),
-  };
+/** The kB of memory available now, from `/proc/meminfo` (null off Linux). */
+export function availableMemoryKb(): number | null {
+  try {
+    return memAvailableKb(readFileSync('/proc/meminfo', 'utf8'));
+  } catch {
+    return null;
+  }
 }
