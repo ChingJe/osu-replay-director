@@ -224,12 +224,7 @@ function systemKeychain(): Encryption {
   return keychain;
 }
 const encryption: Encryption = {
-  get available() {
-    return systemKeychain().available;
-  },
-  get keychainName() {
-    return systemKeychain().keychainName;
-  },
+  keychain: () => systemKeychain().keychain(),
   encrypt: (text) => systemKeychain().encrypt(text),
   decrypt: (data) => systemKeychain().decrypt(data),
 };

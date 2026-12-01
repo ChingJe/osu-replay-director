@@ -9,7 +9,7 @@ import type { OsuApiCredentials } from '@ord/core';
 import { ApiCache } from '../../src/osu-api/cache.ts';
 import { OsuApiClient } from '../../src/osu-api/client.ts';
 import type { FetchLike } from '../../src/net/http.ts';
-import type { CredentialStore } from '../../src/osu-api/credentials.ts';
+import type { CredentialStore, KeychainInfo } from '../../src/osu-api/credentials.ts';
 import { RateLimiter } from '../../src/osu-api/rate-limit.ts';
 import { FakeClock } from './fake-clock.ts';
 
@@ -125,14 +125,16 @@ function bodyOf(answer: Answer): ReadableStream<Uint8Array> {
 
 /** Credentials kept in memory. */
 export class MemoryCredentialStore implements CredentialStore {
-  readonly keychainName: string;
-  readonly available: boolean;
+  private readonly info: KeychainInfo;
   stored: OsuApiCredentials | null;
 
   constructor(stored: OsuApiCredentials | null = null, available = true) {
     this.stored = stored;
-    this.available = available;
-    this.keychainName = available ? 'Test Keychain' : 'No keychain';
+    this.info = { available, name: available ? 'Test Keychain' : 'No keychain' };
+  }
+
+  async keychain(): Promise<KeychainInfo> {
+    return this.info;
   }
 
   async load(): Promise<OsuApiCredentials | null> {

@@ -5,13 +5,17 @@
  * the API cannot be set up there.
  */
 import { OrdError } from '@ord/server';
-import type { Encryption } from '@ord/server';
+import type { Decrypted, Encryption, KeychainInfo } from '@ord/server';
 
-/** The parts of Electron's `safeStorage` used (a fake in tests). */
+/**
+ * The parts of Electron's `safeStorage` used (a fake in tests): the asynchronous methods, which
+ * also decrypt what the synchronous ones encrypted, so credentials saved by an earlier version
+ * still load.
+ */
 export interface SafeStorageLike {
-  isEncryptionAvailable(): boolean;
-  encryptString(text: string): Buffer;
-  decryptString(data: Buffer): string;
+  isAsyncEncryptionAvailable(): Promise<boolean>;
+  encryptStringAsync(text: string): Promise<Buffer>;
+  decryptStringAsync(data: Buffer): Promise<{ shouldReEncrypt: boolean; result: string }>;
   /** Linux only: `basic_text`, `gnome_libsecret`, `kwallet`, `kwallet5`, `kwallet6`, `unknown`. */
   getSelectedStorageBackend?(): string;
 }
@@ -19,30 +23,51 @@ export interface SafeStorageLike {
 /**
  * `safeStorage` as an `Encryption`, named for the settings: "Windows data protection (DPAPI)",
  * "GNOME Keyring" or "KWallet"; unavailable when encryption is not available
- * or the Linux backend is `basic_text` or `unknown`. Call after the app is ready.
+ * or the Linux backend is `basic_text` or `unknown`. Nothing is asked of `safeStorage` until the
+ * first call, which must come after the app is ready.
  */
 export function keychainEncryption(
   storage: SafeStorageLike,
   platform: NodeJS.Platform,
 ): Encryption {
-  const encryptionAvailable = storage.isEncryptionAvailable();
-  // Asked only after `isEncryptionAvailable`, which is what makes Electron pick the backend.
-  const backend =
-    platform === 'linux' ? (storage.getSelectedStorageBackend?.() ?? 'unknown') : null;
-  const keychainName = keychainNameOf(platform, backend);
-  const available = encryptionAvailable && keychainName !== null;
+  let asked: Promise<KeychainInfo> | null = null;
+  const keychain = (): Promise<KeychainInfo> => {
+    asked ??= askKeychain(storage, platform);
+    return asked;
+  };
+  const ready = async (): Promise<void> => {
+    if (!(await keychain()).available) throw unavailable();
+  };
   return {
-    available,
-    keychainName: keychainName ?? NO_KEYCHAIN,
-    encrypt: (text) => {
-      if (!available) throw unavailable();
-      return storage.encryptString(text);
+    keychain,
+    encrypt: async (text) => {
+      await ready();
+      return storage.encryptStringAsync(text);
     },
-    decrypt: (data) => {
-      if (!available) throw unavailable();
-      return storage.decryptString(data);
+    decrypt: async (data): Promise<Decrypted> => {
+      await ready();
+      const { result, shouldReEncrypt } = await storage.decryptStringAsync(data);
+      return { text: result, reEncrypt: shouldReEncrypt };
     },
   };
+}
+
+/** What the system's keychain is; one that cannot be asked is not available. */
+async function askKeychain(
+  storage: SafeStorageLike,
+  platform: NodeJS.Platform,
+): Promise<KeychainInfo> {
+  try {
+    const encryptionAvailable = await storage.isAsyncEncryptionAvailable();
+    // Asked only after `isAsyncEncryptionAvailable`, which is what makes Electron pick the backend.
+    const backend =
+      platform === 'linux' ? (storage.getSelectedStorageBackend?.() ?? 'unknown') : null;
+    const name = keychainNameOf(platform, backend);
+    return { available: encryptionAvailable && name !== null, name: name ?? NO_KEYCHAIN };
+  } catch {
+    // A keychain that cannot be asked counts as none: the secret is then not kept at all.
+    return { available: false, name: NO_KEYCHAIN };
+  }
 }
 
 /** What the settings show when there is no keychain. */

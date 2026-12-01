@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promis
 import os from 'node:os';
 import path from 'node:path';
 import type { ImportResult, LocalSourceStatus } from '@ord/core';
+import type { Encryption } from '../src/osu-api/credentials.ts';
 import { StylePackService, dataPaths, openLibrary } from '../src/index.ts';
 import type { LocalSources } from '../src/installs/sources.ts';
 import type { LibraryService } from '../src/index.ts';
@@ -157,3 +158,10 @@ export function testStylePacks(root: string, onChange: () => void = () => {}): S
     warn: () => {},
   });
 }
+
+/** A system without a keychain: the osu! API cannot be set up. */
+export const noKeychain: Encryption = {
+  keychain: async () => ({ available: false, name: 'none' }),
+  encrypt: async () => Buffer.alloc(0),
+  decrypt: async () => ({ text: '', reEncrypt: false }),
+};

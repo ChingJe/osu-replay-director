@@ -1,24 +1,26 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EncryptedFileCredentialStore } from '../../src/osu-api/credentials.ts';
 import type { Encryption } from '../../src/osu-api/credentials.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 
 const SECRET = 'fake-secret-0123456789abcdefghijklmnopqrstu';
 
-/** Reversible and obviously not clear text: each byte flipped, with a marker in front. */
-function fakeEncryption(available = true, key = 0x5a): Encryption {
+/**
+ * Reversible and obviously not clear text: each byte flipped, with a marker in front. `stale`
+ * makes the keychain ask for what it decrypts to be encrypted again.
+ */
+function fakeEncryption(available = true, key = 0x5a, stale = false): Encryption {
   return {
-    available,
-    keychainName: available ? 'Test Keychain' : 'none',
-    encrypt: (text) =>
+    keychain: async () => ({ available, name: available ? 'Test Keychain' : 'none' }),
+    encrypt: async (text) =>
       Buffer.concat([Buffer.from('ENC'), Buffer.from(text, 'utf-8').map((b) => b ^ key)]),
-    decrypt: (data) => {
+    decrypt: async (data) => {
       if (data.subarray(0, 3).toString() !== 'ENC') throw new Error('not ours');
       const text = Buffer.from(data.subarray(3).map((b) => b ^ key)).toString('utf-8');
       if (key !== 0x5a && !/^[\x21-\x7e]*$/.test(text)) throw new Error('wrong key');
-      return text;
+      return { text, reEncrypt: stale };
     },
   };
 }
@@ -36,8 +38,7 @@ afterEach(() => removeTempRoot(root));
 describe('EncryptedFileCredentialStore', () => {
   it('saves, loads and clears the credentials, never writing the secret in clear text', async () => {
     const store = new EncryptedFileCredentialStore({ file, encryption: fakeEncryption() });
-    expect(store.available).toBe(true);
-    expect(store.keychainName).toBe('Test Keychain');
+    expect(await store.keychain()).toEqual({ available: true, name: 'Test Keychain' });
     expect(await store.load()).toBeNull();
     await store.save({ clientId: 1234, clientSecret: SECRET });
     const contents = await readFile(file, 'utf-8');
@@ -68,7 +69,7 @@ describe('EncryptedFileCredentialStore', () => {
 
   it('refuses to save without a keychain, and stores nothing', async () => {
     const store = new EncryptedFileCredentialStore({ file, encryption: fakeEncryption(false) });
-    expect(store.available).toBe(false);
+    expect((await store.keychain()).available).toBe(false);
     await expect(store.save({ clientId: 1, clientSecret: SECRET })).rejects.toMatchObject({
       code: 'KEYCHAIN_UNAVAILABLE',
     });
@@ -102,5 +103,51 @@ describe('EncryptedFileCredentialStore', () => {
     expect(await elsewhere.load()).toBeNull();
     await elsewhere.save({ clientId: 2, clientSecret: 'new' });
     expect(await elsewhere.load()).toEqual({ clientId: 2, clientSecret: 'new' });
+  });
+
+  it('writes what the keychain asks to be encrypted again, and loads it as before', async () => {
+    const plain = new EncryptedFileCredentialStore({ file, encryption: fakeEncryption() });
+    await plain.save({ clientId: 5, clientSecret: SECRET });
+    // The keychain's key changed: the same bytes decrypt, but it wants them replaced.
+    const encryption = fakeEncryption(true, 0x5a, true);
+    const encrypt = vi.fn(encryption.encrypt);
+    const stale = new EncryptedFileCredentialStore({
+      file,
+      encryption: { ...encryption, encrypt },
+    });
+    expect(await stale.load()).toEqual({ clientId: 5, clientSecret: SECRET });
+    expect(encrypt).toHaveBeenCalledExactlyOnceWith(SECRET);
+    expect(await plain.load()).toEqual({ clientId: 5, clientSecret: SECRET });
+  });
+
+  it('loads credentials even when writing them again fails', async () => {
+    const plain = new EncryptedFileCredentialStore({ file, encryption: fakeEncryption() });
+    await plain.save({ clientId: 5, clientSecret: SECRET });
+    const encryption = fakeEncryption(true, 0x5a, true);
+    const store = new EncryptedFileCredentialStore({
+      file,
+      encryption: {
+        ...encryption,
+        encrypt: async () => {
+          throw new Error('keychain locked');
+        },
+      },
+    });
+    expect(await store.load()).toEqual({ clientId: 5, clientSecret: SECRET });
+  });
+
+  it('counts a keychain that fails to decrypt as no credentials, without the secret in the error', async () => {
+    const plain = new EncryptedFileCredentialStore({ file, encryption: fakeEncryption() });
+    await plain.save({ clientId: 5, clientSecret: SECRET });
+    const store = new EncryptedFileCredentialStore({
+      file,
+      encryption: {
+        ...fakeEncryption(),
+        decrypt: async () => {
+          throw new Error('the keychain refused');
+        },
+      },
+    });
+    expect(await store.load()).toBeNull();
   });
 });
