@@ -355,10 +355,16 @@ export interface PlayerBlocks {
  * width.
  */
 export interface LeaderboardTokens {
-  /** A row's height, the width of its content and where it starts (the row's left edge is 0). */
+  /**
+   * A row's height, the width of its content in the natural box and where it starts (the row's
+   * left edge is 0): what the box has right of the content is the margin the content keeps in a
+   * box of any width.
+   */
   readonly row: { readonly height: number; readonly width: number; readonly left: number };
   /** The footer's height. */
   readonly footer: number;
+  /** How strongly the rows of the other players show by default (the `Other rows` option), per cent. */
+  readonly otherRows: number;
   /** The middle lines of a row's two text lines. */
   readonly upper: number;
   readonly lower: number;
@@ -392,10 +398,13 @@ interface LeaderboardPictured {
     readonly maxWidth: number;
     readonly tightWidth: number;
   };
-  /** The grade's place with a picture (on its corner) and without (under the rank). */
+  /**
+   * The grade's place with a picture (its right edge's x, on the picture's corner) and without
+   * (its centre's x, under the rank, and the width it is squeezed to).
+   */
   readonly grade: {
     readonly withAvatar: { readonly x: number; readonly y: number };
-    readonly without: { readonly x: number; readonly y: number };
+    readonly without: { readonly x: number; readonly y: number; readonly maxWidth: number };
   };
   /** Whether the footer's words are slanted. */
   readonly footerItalic: boolean;
@@ -403,13 +412,14 @@ interface LeaderboardPictured {
 
 /**
  * Plain rows: the play's row has a bar (`mark` wide, `markHeight` high) to the left of its
- * content, and the rows of everyone else are drawn `dimmed` strong (0–1).
+ * content.
  */
 export interface LeaderboardPlain extends LeaderboardPictured {
   readonly kind: 'plain';
   readonly mark: number;
   readonly markHeight: number;
-  readonly dimmed: number;
+  /** How much of the name and the pp of the other rows showed before the `Other rows` option (0–1). */
+  readonly earlierDimmed: number;
 }
 
 /**
@@ -449,9 +459,10 @@ export interface LeaderboardLines {
  * is a number in a circle of `rank.side` px with a ring `rank.ring` px wide inside it in the text
  * colour (in `ink` on the play's row), filled with `rank.fill`, centred `rank.x` from the
  * content's left. There is no profile picture: the name and the score line start at `nameX`; the
- * grade, the misses, the combo, the pp, the accuracy and the mods stand `fromRight` px from the
- * content's right edge (the right edge of each text; the mods' is the left edge of their slanted
- * plate, which is `mods.width` by `mods.height` with `mods.lean` of slant). The footer is centred.
+ * misses, the combo, the pp, the accuracy and the mods stand `fromRight` px from the content's
+ * right edge (the right edge of each text; the mods' is the left edge of their slanted plate,
+ * which is `mods.width` by `mods.height` with `mods.lean` of slant, on the score line). The grade
+ * stands between the ring and the name. The footer is centred.
  */
 export interface LeaderboardSlabs {
   readonly kind: 'slabs';
@@ -474,12 +485,16 @@ export interface LeaderboardSlabs {
   /** The size of the score line (the score, the combo, the misses, the accuracy) and of the grade. */
   readonly lineSize: number;
   readonly fromRight: {
-    readonly grade: number;
     readonly miss: number;
     readonly combo: number;
     readonly pp: number;
     readonly mods: number;
   };
+  /**
+   * The grade's letters: their centre's x (between the ring and the name, on the row's middle
+   * line), size and the width they are shrunk to (the widest grade, three letters, is squeezed).
+   */
+  readonly grade: { readonly x: number; readonly size: number; readonly maxWidth: number };
   readonly mods: {
     readonly width: number;
     readonly height: number;
@@ -654,6 +669,8 @@ export interface StrainBars {
     readonly height: number;
     readonly x: number;
     readonly size: number;
+    /** The size of the skills written after the name. */
+    readonly skillsSize: number;
     readonly swatch: number | null;
     readonly capitalSkills: boolean;
   };

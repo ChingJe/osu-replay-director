@@ -1,13 +1,16 @@
 /**
  * The boxes of the twelve information elements in the 1920 by 1080 reference frame, the same for
  * every set of styles: a pack's natural size is its box and its place is the box's position, so
- * that the elements of different sets fit the same layout. A set's layout preset puts most of
- * them there at scale 1, and the side blocks smaller at the frame's edges (`SET_LAYOUT_RECTS`).
- * Every box lies outside the playfield (x 384–1536, y 126–990 when the layout does not move it):
- * the top strip above it, a column either side of it, the strip below it.
+ * that the elements of different sets fit the same layout. A set's layout preset puts every
+ * element in its box at scale 1. The side blocks (the strain graph, the leaderboard and the keys)
+ * are at the frame's edges, as narrow as the playfield's circles allow: a hit circle on the
+ * playfield's edge reaches past it by its radius, at CS 4 about 82 px, so the circles cover
+ * x 302–1618, and the left column ends at x 304 and the keys start at x 1620. Their packs
+ * fill their box (`FILL_TYPES`) at their natural height, so that the width alone is what the
+ * edge takes. Every box lies outside the playfield (x 384–1536, y 126–990 when the layout does
+ * not move it) or clear of its circles: the top strip above it, a column either side of it, the
+ * strip below it.
  */
-
-import { REFERENCE_FRAME } from '../../../styles/reference-frame.ts';
 
 export interface SetBox {
   readonly x: number;
@@ -27,9 +30,9 @@ export const SET_BOXES = {
   bpm: { x: 614, y: 38, width: 150, height: 36 },
   score: { x: 1156, y: 38, width: 160, height: 36 },
   accuracy: { x: 1320, y: 38, width: 130, height: 36 },
-  strainGraph: { x: 20, y: 136, width: 344, height: 162 },
-  leaderboard: { x: 16, y: 304, width: 348, height: 400 },
-  keys: { x: 1560, y: 396, width: 320, height: 104 },
+  strainGraph: { x: 0, y: 200, width: 304, height: 162 },
+  leaderboard: { x: 0, y: 374, width: 304, height: 400 },
+  keys: { x: 1620, y: 396, width: 280, height: 104 },
   combo: { x: 560, y: 1000, width: 240, height: 56 },
   hitError: { x: 816, y: 1000, width: 288, height: 56 },
   pp: { x: 1120, y: 1000, width: 240, height: 56 },
@@ -40,57 +43,32 @@ export type SetElementType = keyof typeof SET_BOXES;
 /** The twelve element types, in the order of `SET_BOXES`. */
 export const SET_ELEMENT_TYPES = Object.keys(SET_BOXES) as readonly SetElementType[];
 
+/**
+ * The elements whose packs fill their box (`box.resize: 'fill'`): drawn at the scale their box's
+ * height gives them (the box's height over the natural one), their columns laid out across the
+ * box's width at that scale (`fit.ts`). A clip of one of them can be as wide as its place
+ * allows without its text growing or shrinking, and one stored at the old 7/8 scale looks as it
+ * did.
+ */
+const FILL_TYPES = [
+  'strainGraph',
+  'leaderboard',
+  'keys',
+] as const satisfies readonly SetElementType[];
+
+/** Whether the pack of `type` fills its box. */
+function fillsBox(type: SetElementType): boolean {
+  return (FILL_TYPES as readonly SetElementType[]).includes(type);
+}
+
 /** What a pack of the set needs as its `box` and `place`. */
 export function boxAndPlace(type: SetElementType): {
-  readonly box: { readonly width: number; readonly height: number };
+  readonly box: { readonly width: number; readonly height: number; readonly resize?: 'fill' };
   readonly place: { readonly x: number; readonly y: number };
 } {
   const { x, y, width, height } = SET_BOXES[type];
-  return { box: { width, height }, place: { x, y } };
-}
-
-/**
- * The scale of the side blocks in a set's layout preset. A hit circle on the playfield's edge
- * reaches past it by its radius: at CS 4 about 82 px, so the circles cover x 302–1618. At this
- * scale the left column (flush with the frame's left edge) ends at x 304.5 and the keys (20 px
- * from the right edge) start at x 1620, so that only circles on the very edge touch them.
- */
-const SIDE_SCALE = 0.875;
-
-/** The middle line the two side blocks share: that of the keys at their natural place. */
-const SIDE_MIDDLE = SET_BOXES.keys.y + SET_BOXES.keys.height / 2;
-
-/** `type`'s box at `SIDE_SCALE`, its left edge at `x` and its top at `y`. */
-function sideRect(type: SetElementType, x: number, y: number): SetBox {
-  const { width, height } = SET_BOXES[type];
-  return { x, y, width: width * SIDE_SCALE, height: height * SIDE_SCALE };
-}
-
-/** The left column: the strain graph over the leaderboard, with the gap their boxes have. */
-const COLUMN = (() => {
-  const { strainGraph, leaderboard } = SET_BOXES;
-  const gap = (leaderboard.y - strainGraph.y - strainGraph.height) * SIDE_SCALE;
-  const height = (strainGraph.height + leaderboard.height) * SIDE_SCALE + gap;
-  const top = Math.round(SIDE_MIDDLE - height / 2);
   return {
-    strainGraph: sideRect('strainGraph', 0, top),
-    leaderboard: sideRect('leaderboard', 0, top + strainGraph.height * SIDE_SCALE + gap),
+    box: fillsBox(type) ? { width, height, resize: 'fill' } : { width, height },
+    place: { x, y },
   };
-})();
-
-const KEYS_RIGHT_MARGIN = 20;
-
-/**
- * Where a set's layout preset puts each element: in its box, except for the side blocks, which
- * are scaled (keeping their proportions) and moved out to the frame's edges, as far from the
- * playfield's circles as the frame allows, and centred on one line (their tops on whole pixels).
- */
-export const SET_LAYOUT_RECTS: Readonly<Record<SetElementType, SetBox>> = {
-  ...SET_BOXES,
-  ...COLUMN,
-  keys: sideRect(
-    'keys',
-    REFERENCE_FRAME.width - KEYS_RIGHT_MARGIN - SET_BOXES.keys.width * SIDE_SCALE,
-    Math.round(SIDE_MIDDLE - (SET_BOXES.keys.height * SIDE_SCALE) / 2),
-  ),
-};
+}

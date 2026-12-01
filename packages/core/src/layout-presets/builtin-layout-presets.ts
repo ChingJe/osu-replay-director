@@ -25,7 +25,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
-import { SET_ELEMENT_TYPES, SET_LAYOUT_RECTS } from '../style-packs/builtin/sets/geometry.ts';
+import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
@@ -132,9 +132,9 @@ const SHOWCASE: BuiltinLayoutPreset = {
   },
 };
 
-/** An element of a set, where every set's layout preset puts it (`SET_LAYOUT_RECTS`). */
+/** An element of a set, where every set's layout preset puts it: in its box (`SET_BOXES`). */
 function setElement(tokens: SetTokens, type: SetElementType): BuiltinTrackEntry {
-  const { x, y, width, height } = SET_LAYOUT_RECTS[type];
+  const { x, y, width, height } = SET_BOXES[type];
   return element(kebab(type), type, tokens.id, box(x, y, width, height));
 }
 

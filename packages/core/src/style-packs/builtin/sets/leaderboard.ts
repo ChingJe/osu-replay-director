@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { boardRoot, rankRoom } from '../leaderboard-shared.ts';
+import { rankRoom } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
+import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   GLIDING_PP,
@@ -10,7 +11,10 @@ import {
   boardParams,
   boardRows,
   boardVars,
+  dimmedPart,
+  earlierDimming,
   nameFit,
+  setBoardRoot,
   ppRoom,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
@@ -25,19 +29,32 @@ type Rows = LeaderboardPlain | LeaderboardBlocks;
 /** A text of a row, vertically centred on `y` (an expression of the row's variables). */
 function cell(
   tokens: SetTokens,
-  shape: Rows,
-  spec: Omit<Parameters<typeof setText>[1], 'shadow' | 'weight'> & {
-    readonly weight?: number;
-    readonly muted?: boolean;
+  spec: Omit<Parameters<typeof setText>[1], 'shadow' | 'weight'> & { readonly weight?: number },
+): StyleNode {
+  return setText(tokens, { ...spec, weight: spec.weight ?? 600 });
+}
+
+/** The grade of a row: its colour, at the place and the width the caller gives. */
+function gradeCell(
+  tokens: SetTokens,
+  spec: {
+    readonly id: string;
+    readonly visible: string;
+    readonly x: number;
+    readonly y: number;
+    readonly align: 'right' | 'center';
+    readonly maxWidth: number;
   },
 ): StyleNode {
-  const { muted, weight, ...rest } = spec;
-  return setText(tokens, {
-    ...rest,
-    weight: weight ?? 600,
-    ...(muted === true && shape.kind === 'plain'
-      ? { opacity: `item.live ? 1 : ${shape.dimmed}` }
-      : {}),
+  return cell(tokens, {
+    ...spec,
+    text: '{item.grade}',
+    size: 14,
+    weight: 900,
+    colour: '#ffffff',
+    tint: 'item.grade.colour',
+    shrink: 'both',
+    minShrink: 0.4,
   });
 }
 
@@ -77,6 +94,8 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: Rows): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
+  // An Arc leaderboard saved before `Other rows` dims only the name and the pp of the others.
+  const earlier = shape.kind === 'plain' ? { opacity: earlierDimming(shape.earlierDimmed) } : {};
   const { fromRight, mods, rank } = shape;
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
@@ -119,123 +138,133 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
     origin: [0, 0],
     children: [
       ...plates,
-      cell(tokens, shape, {
-        id: 'rank',
-        text: '{item.rank.text}',
-        x: rank.x,
-        y: 'var(--rankY)',
-        align: 'center',
-        size: rank.size,
-        weight: 800,
-        colour: shape.kind === 'plain' ? 'theme.muted' : text,
-        maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
-      }),
-      pictureNodes(tokens, shape),
-      cell(tokens, shape, {
-        id: 'grade',
-        text: '{item.grade}',
-        x: 'var(--gradeX)',
-        y: 'var(--gradeY)',
-        align: 'center',
-        size: 14,
-        weight: 900,
-        colour: '#ffffff',
-        tint: 'item.grade.colour',
-      }),
-      cell(tokens, shape, {
-        id: 'name',
-        text: NAME_TEXT,
-        x: 'var(--nameX)',
-        y: upper,
-        size: 17,
-        weight: 700,
-        colour: text,
-        // The name ends before the pp, which is at most four digits wide.
-        ...nameFit(
-          `var(--contentWidth) - ${fromRight.pp} - ${ppRoom(18, true)} - var(--nameX) - 8`,
-        ),
-        ...(tokens.capitals ? { uppercase: true } : {}),
-        muted: true,
-      }),
-      cell(tokens, shape, {
-        id: 'score',
-        text: TOTAL_SCORE,
-        x: 'var(--nameX)',
-        y: lower,
-        size: 14,
-        colour: muted,
-        tabular: true,
-        // The score ends before the combo, which is at most five digits wide.
-        maxWidth: `var(--contentWidth) - ${fromRight.combo} - var(--nameX) - ${Math.ceil(14 * 4.2)} - 8`,
-        shrink: 'both',
-      }),
-      cell(tokens, shape, {
-        id: 'combo',
-        text: "{thousands(item.combo.max) + 'x'}",
-        x: right(fromRight.combo),
-        y: lower,
-        align: 'right',
-        size: 14,
-        colour: muted,
-        tabular: true,
-      }),
-      cell(tokens, shape, {
-        id: 'misses',
-        visible: 'item.count.miss > 0',
-        text: '{item.count.miss}',
-        x: right(fromRight.miss),
-        y: lower,
-        align: 'right',
-        size: 14,
-        weight: 700,
-        colour: 'theme.judgement.miss',
-        tabular: true,
-      }),
-      cell(tokens, shape, {
-        id: 'pp',
-        // The play's row writes the gliding pp of the pp element.
-        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
-        x: right(fromRight.pp),
-        y: upper,
-        align: 'right',
-        size: 18,
-        weight: 800,
-        colour: text,
-        tabular: true,
-        muted: true,
-      }),
-      cell(tokens, shape, {
-        id: 'accuracy',
-        text: '{item.accuracy.text}%',
-        x: right(fromRight.pp),
-        y: lower,
-        align: 'right',
-        size: 14,
-        colour: muted,
-        tabular: true,
-      }),
-      {
-        type: 'group',
-        id: 'mods',
-        visible: "item.mods != ''",
-        x: right(fromRight.mods),
-        y: (row.height - mods.height) / 2,
-        width: mods.width,
-        height: mods.height,
-        children: [
-          { type: 'rect', id: 'mods-plate', ...mods, fill: platePalette(tokens).raised },
-          setText(tokens, {
-            id: 'mods-text',
-            text: '{slice(item.mods, 0, 4)}',
-            x: mods.width / 2,
-            y: mods.height / 2 + 0.5,
-            align: 'center',
-            size: 10,
-            weight: 800,
-            colour: tokens.palette.neutral,
-          }),
-        ],
-      },
+      dimmedPart([
+        cell(tokens, {
+          id: 'rank',
+          text: '{item.rank.text}',
+          x: rank.x,
+          y: 'var(--rankY)',
+          align: 'center',
+          size: rank.size,
+          weight: 800,
+          colour: shape.kind === 'plain' ? 'theme.muted' : text,
+          maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
+        }),
+        pictureNodes(tokens, shape),
+        // On the picture's corner the grade ends at its right edge and is squeezed to the picture's
+        // width, so that the widest one stays on the picture; without pictures it sits under the
+        // rank, squeezed to the rank's room.
+        gradeCell(tokens, {
+          id: 'grade',
+          visible: 'var(--avatars)',
+          x: shape.grade.withAvatar.x,
+          y: shape.grade.withAvatar.y,
+          align: 'right',
+          maxWidth: shape.avatar.side - 8,
+        }),
+        gradeCell(tokens, {
+          id: 'grade-bare',
+          visible: 'not var(--avatars)',
+          x: shape.grade.without.x,
+          y: shape.grade.without.y,
+          align: 'center',
+          maxWidth: shape.grade.without.maxWidth,
+        }),
+        cell(tokens, {
+          id: 'name',
+          text: NAME_TEXT,
+          x: 'var(--nameX)',
+          y: upper,
+          size: 17,
+          weight: 700,
+          colour: text,
+          // The name ends before the pp, which is at most four digits wide.
+          ...nameFit(
+            `var(--contentWidth) - ${fromRight.pp} - ${ppRoom(18, true)} - var(--nameX) - 8`,
+          ),
+          ...(tokens.capitals ? { uppercase: true } : {}),
+          ...earlier,
+        }),
+        cell(tokens, {
+          id: 'score',
+          text: TOTAL_SCORE,
+          x: 'var(--nameX)',
+          y: lower,
+          size: 14,
+          colour: muted,
+          tabular: true,
+          // The score ends before the combo, which is at most five digits wide.
+          maxWidth: `var(--contentWidth) - ${fromRight.combo} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
+          shrink: 'both',
+        }),
+        cell(tokens, {
+          id: 'combo',
+          text: "{thousands(item.combo.max) + 'x'}",
+          x: right(fromRight.combo),
+          y: lower,
+          align: 'right',
+          size: 14,
+          colour: muted,
+          tabular: true,
+        }),
+        cell(tokens, {
+          id: 'misses',
+          visible: 'item.count.miss > 0',
+          text: '{item.count.miss}',
+          x: right(fromRight.miss),
+          y: lower,
+          align: 'right',
+          size: 14,
+          weight: 700,
+          colour: 'theme.judgement.miss',
+          tabular: true,
+        }),
+        cell(tokens, {
+          id: 'pp',
+          // The play's row writes the gliding pp of the pp element.
+          text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
+          x: right(fromRight.pp),
+          y: upper,
+          align: 'right',
+          size: 18,
+          weight: 800,
+          colour: text,
+          tabular: true,
+          ...earlier,
+        }),
+        cell(tokens, {
+          id: 'accuracy',
+          text: '{item.accuracy.text}%',
+          x: right(fromRight.pp),
+          y: lower,
+          align: 'right',
+          size: 14,
+          colour: muted,
+          tabular: true,
+        }),
+        {
+          type: 'group',
+          id: 'mods',
+          visible: "item.mods != ''",
+          x: right(fromRight.mods),
+          y: (row.height - mods.height) / 2,
+          width: mods.width,
+          height: mods.height,
+          children: [
+            { type: 'rect', id: 'mods-plate', ...mods, fill: platePalette(tokens).raised },
+            setText(tokens, {
+              id: 'mods-text',
+              text: '{slice(item.mods, 0, 4)}',
+              x: mods.width / 2,
+              y: mods.height / 2 + 0.5,
+              align: 'center',
+              size: 10,
+              weight: 800,
+              colour: tokens.palette.neutral,
+            }),
+          ],
+        },
+      ]),
     ],
   };
 }
@@ -250,22 +279,20 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
   const { footer, row, shape } = tokens.leaderboard;
   if (shape.kind === 'lines') return leaderboardLines(tokens, shape);
   if (shape.kind === 'slabs') return leaderboardSlabs(tokens, shape);
-  const { nameX, rank, grade, footerItalic } = shape;
+  const { nameX, rank, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
     formatVersion: TOTAL_SCORE_FORMAT_VERSION,
     follow: FOLLOW_DECLARATION,
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
-    params: boardParams(true),
+    params: boardParams(true, tokens.leaderboard.otherRows, shape.kind === 'plain'),
     vars: {
       ...boardVars(tokens),
       nameX: `var(--avatars) ? ${nameX.withAvatar} : ${nameX.without}`,
-      // Without pictures the grade sits under the rank instead of on the picture.
+      // Without pictures the rank moves up and the grade sits under it.
       rankY: `var(--avatars) ? ${rank.withAvatarY} : ${rank.withoutY}`,
-      gradeX: `var(--avatars) ? ${grade.withAvatar.x} : ${grade.without.x}`,
-      gradeY: `var(--avatars) ? ${grade.withAvatar.y} : ${grade.without.y}`,
     },
-    root: boardRoot([
+    root: setBoardRoot([
       ...boardRows(
         [
           ...(shape.kind === 'plain'
@@ -299,7 +326,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
               id: 'footer-block',
               visible: 'var(--footer) and leaderboard.order != null',
               y: 'var(--listRows) * var(--rowHeight)',
-              width: 'box.width',
+              width: FIT_WIDTH,
               height: footer,
               fill: 'theme.surface',
             } satisfies StyleNode,
@@ -308,7 +335,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
         id: 'footer',
         visible: 'var(--footer) and leaderboard.order != null',
         text: 'Sorted by {leaderboard.order}',
-        x: 'box.width / 2',
+        x: `${FIT_WIDTH} / 2`,
         y: `var(--listRows) * var(--rowHeight) + ${footer / 2}`,
         align: 'center',
         size: 14,

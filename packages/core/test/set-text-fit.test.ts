@@ -9,6 +9,8 @@ import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.t
 import { find, setDrawing, state } from './set-pack-draw.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import { CHECKED_SETS } from './set-pack-states.ts';
+import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 
 describe('the keys', () => {
@@ -161,18 +163,43 @@ describe('the leaderboard rows of a set with slabs', () => {
       expect(span(more('score'))[1]).toBeLessThan(span(more('combo'))[0]);
     });
 
-    it(`keep a long name clear of the grade in the ${tokens.id} set`, () => {
+    it(`keep the widest grade between the ring and the name in the ${tokens.id} set`, () => {
+      const { rank } = tokens.leaderboard.shape as { rank: { x: number; side: number } };
+      // SSH is the longest grade a row can show; wide letters are the worst case.
+      for (const measurer of [undefined, PESSIMISTIC_MEASURER]) {
+        const at = leaderboardRow(tokens, { grade: 'SSH', name: 'Alder' }, measurer);
+        // The grade is centred on its x.
+        const grade = at('grade');
+        const [left, right] = [grade.x - grade.textWidth / 2, grade.x + grade.textWidth / 2];
+        expect(left, 'clear of the ring').toBeGreaterThan(rank.x + rank.side / 2);
+        expect(right, 'clear of the name').toBeLessThan(edges(at('name'))[0]);
+      }
+    });
+
+    it(`keep a long name clear of the pp and of the grade in the ${tokens.id} set`, () => {
       const at = row({ name: 'A name that is much too long' });
+      expect(span(at('name'))[1]).toBeLessThan(span(at('pp'))[0]);
+      // The grade stands between the ring and the name, clear of both (the ring is `rank.side` wide).
+      const { rank } = tokens.leaderboard.shape as { rank: { x: number; side: number } };
       const grade = at('grade');
-      expect(span(at('name'))[1]).toBeLessThan(grade.x - grade.textWidth / 2);
+      const [left, right] = [grade.x - grade.textWidth / 2, grade.x + grade.textWidth / 2];
+      expect(left).toBeGreaterThan(rank.x + rank.side / 2);
+      expect(right).toBeLessThan(span(at('name'))[0]);
     });
   }
 });
 
 /** The one row a leaderboard with `over` set on the live row's values shows, whatever the set. */
-function leaderboardRow(tokens: SetTokens, over: Record<string, unknown>) {
+function leaderboardRow(
+  tokens: SetTokens,
+  over: Record<string, unknown>,
+  measurer?: TextMeasurer,
+  params: Record<string, boolean> = {},
+) {
   const { draw } = setDrawing(tokens);
   const board = state('normal', {
+    ...(measurer === undefined ? {} : { measurer }),
+    params,
     values: {
       'leaderboard.rows': [
         {
@@ -224,6 +251,22 @@ describe('the total score of a leaderboard row', () => {
       }
     });
 
+    it(`does not squeeze the widest score of an ordinary play in the ${tokens.id} set`, () => {
+      // 99.9M is the widest score a play of the usual size has (a hundred million is 100M).
+      const fixed = leaderboardRow(tokens, { 'score.total': 99_900_000, 'combo.max': 1548 })(
+        'score',
+      );
+      expect(fixed.text.toLowerCase()).toBe('99.9m');
+      // The fixed-width font's digits are about as wide as a real font's: nothing below 0.8.
+      expect(fixed.shrink).toBeGreaterThanOrEqual(0.8);
+      const wide = leaderboardRow(
+        tokens,
+        { 'score.total': 99_900_000, 'combo.max': 1548 },
+        PESSIMISTIC_MEASURER,
+      )('score');
+      expect(wide.shrink).toBeGreaterThanOrEqual(0.55);
+    });
+
     it(`ends the score before the combo of five digits in the ${tokens.id} set`, () => {
       const at = leaderboardRow(tokens, {});
       const score = at('score');
@@ -237,6 +280,12 @@ describe('the total score of a leaderboard row', () => {
   }
 });
 
+/**
+ * The least room, in px, a name has in each set before its pp: the Arcade's names are not
+ * squeezed into what is left between the rank, a grade and the pp (they have at least 140).
+ */
+const ROOM = { arc: 112, block: 96, hairline: 120, arcade: 140 } as const;
+
 describe('the names of a leaderboard row', () => {
   for (const { tokens } of CHECKED_SETS) {
     it(`write a name of fifteen letters whole and clear of the pp in the ${tokens.id} set`, () => {
@@ -249,8 +298,74 @@ describe('the names of a leaderboard row', () => {
       }
     });
 
+    it(`give a name of fifteen letters its room, clear of the pp, in the ${tokens.id} set`, () => {
+      // Measured with wide letters the name fills its room, whatever its letters: the room before
+      // the pp.
+      const room = ROOM[tokens.id as keyof typeof ROOM];
+      const frame = leaderboardRow(
+        tokens,
+        { name: 'WWWWWWWWWWWWWWW' },
+        PESSIMISTIC_MEASURER,
+      )('name');
+      // The room is a sum of tokens; the width is its product with a shrink: float noise only.
+      expect(frame.textWidth).toBeGreaterThanOrEqual(room - 1e-6);
+      expect(frame.shrink).toBeGreaterThanOrEqual(0.4);
+    });
+
     it(`keep a name that fits at its full size in the ${tokens.id} set`, () => {
       expect(leaderboardRow(tokens, { name: 'Alder' })('name').shrink).toBe(1);
     });
+  }
+});
+
+describe('the grade on the corner of a row’s picture', () => {
+  for (const { tokens } of CHECKED_SETS.filter(({ tokens }) =>
+    ['plain', 'blocks'].includes(tokens.leaderboard.shape.kind),
+  )) {
+    const { avatar, grade: place } = tokens.leaderboard.shape as {
+      avatar: { x: number; side: number };
+      grade: { without: { maxWidth: number } };
+    };
+    // The frames are in the row content's own pixels, which start at the box's edge here, so
+    // that they compare with the tokens (the picture's place is the content's).
+    it(`has its row content at the origin, at full scale, in the ${tokens.id} set`, () => {
+      expect(tokens.leaderboard.row.left).toBe(0);
+      expect(leaderboardRow(tokens, {})('grade').x).toBeCloseTo(
+        (tokens.leaderboard.shape as { grade: { withAvatar: { x: number } } }).grade.withAvatar.x,
+        9,
+      );
+    });
+    // SS is the widest grade of a play and SSH the widest a row can show; wide letters are the worst case.
+    for (const grade of ['S', 'SS', 'SSH']) {
+      for (const [label, measurer] of [
+        ['fixed-width', undefined],
+        ['pessimistic', PESSIMISTIC_MEASURER],
+      ] as const) {
+        it(`keeps ${grade} on the picture and clear of the name in the ${tokens.id} set, ${label}`, () => {
+          const at = leaderboardRow(tokens, { grade, name: 'Alder' }, measurer);
+          const frame = at('grade');
+          expect(frame.text).toBe(grade);
+          // It ends at the picture's right edge (the row's content starts at 0 here).
+          expect(frame.x).toBeLessThanOrEqual(avatar.x + avatar.side);
+          expect(frame.x - frame.textWidth).toBeGreaterThanOrEqual(avatar.x);
+          expect(frame.x).toBeLessThan(at('name').x);
+        });
+
+        it(`keeps ${grade} under the rank without pictures in the ${tokens.id} set, ${label}`, () => {
+          const at = leaderboardRow(tokens, { grade }, measurer, { avatars: false });
+          const frame = at('grade-bare');
+          expect(frame.textWidth).toBeLessThanOrEqual(place.without.maxWidth + 1e-6);
+          expect(frame.x + frame.textWidth / 2).toBeLessThan(at('name').x);
+          // It clears the rank by 2 px (the widest rank is as wide as its room), or stands on a
+          // line of its own below it.
+          const rankFrame = at('rank');
+          const rankRight =
+            rankFrame.x +
+            (tokens.leaderboard.shape as { rank: { maxWidth: number } }).rank.maxWidth / 2;
+          const clear = frame.x - frame.textWidth / 2 - rankRight;
+          expect(clear >= 2 || frame.y - rankFrame.y >= 12, `clear by ${clear}`).toBe(true);
+        });
+      }
+    }
   }
 });

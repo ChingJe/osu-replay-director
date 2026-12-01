@@ -222,7 +222,7 @@ type StyleName = (typeof STYLES)[number];
 /** Where the leaderboard of each style is put in the frame, and how large. */
 const BOXES: Record<StyleName, { x: number; y: number; width: number; height: number }> = {
   classic: { x: 16, y: 304, width: 280, height: 216 },
-  arc: { x: 16, y: 304, width: 348, height: 400 },
+  arc: { x: 0, y: 374, width: 304, height: 400 },
 };
 
 /** A hundred made-up players, best first: from 1500 pp down by 10 pp a place. */

@@ -220,6 +220,7 @@ export {
   LEADERBOARD_SIZE_KEY,
 } from './widgets/leaderboard-size.ts';
 export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
+export { OTHER_ROWS_LOOK_KEY } from './widgets/leaderboard-other-rows.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';

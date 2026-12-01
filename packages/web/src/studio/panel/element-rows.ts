@@ -5,7 +5,7 @@
  * clips shown, one step of the studio's history.
  */
 
-import { isLeaderboardDataKey } from '@ord/core';
+import { OTHER_ROWS_LOOK_KEY, isLeaderboardDataKey } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { leaderboardDataFollows } from '../../playback/widget-sources.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
@@ -57,7 +57,9 @@ export function styleRows(
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
       ((skipFiles || single === null) && spec.kind === 'asset') ||
-      (type === 'leaderboard' && (single === null || ownsData) && isLeaderboardDataKey(spec.key)),
+      (type === 'leaderboard' && (single === null || ownsData) && isLeaderboardDataKey(spec.key)) ||
+      // The way an old Arc leaderboard dims its other rows is kept, not offered.
+      (type === 'leaderboard' && spec.key === OTHER_ROWS_LOOK_KEY),
     before: (chosen) => {
       if (!ownsData) return [];
       const rows = leaderboardDataRows(state, single, replayMods, (key) =>
