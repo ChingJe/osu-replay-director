@@ -24,7 +24,7 @@ export interface RenderWindowOptions {
   preload: string;
   /** The export page's URL (production or the dev server; see `appPages`). */
   pageUrl: string;
-  /** Test runs on a desktop (see `background-windows.ts`): the window is created fully transparent. */
+  /** Test runs on a desktop (see `background-windows.ts`): the window is created fully transparent on Windows. */
   background?: boolean;
 }
 

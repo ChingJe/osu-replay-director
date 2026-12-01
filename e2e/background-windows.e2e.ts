@@ -45,15 +45,18 @@ describe('a window in the background', () => {
     if (process.platform === 'win32') expect(state.focused).toBe(false);
   });
 
-  it('is fully transparent on Windows, so that no frame of it can ever be seen', async () => {
-    const opacity = await launched.app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows().map((window) => window.getOpacity()),
-    );
-    expect(opacity.length).toBeGreaterThan(0);
-    // Electron implements opacity on Windows only (of the two platforms tested).
-    const expected = process.platform === 'win32' ? 0 : 1;
-    expect(opacity.every((value) => value === expected)).toBe(true);
-  });
+  // Electron implements window opacity on Windows only (of the two platforms tested), so the
+  // assertion discriminates there; the unit tests of the options guard the other platforms.
+  it.skipIf(process.platform !== 'win32')(
+    'is fully transparent on Windows, so that no frame of it can ever be seen',
+    async () => {
+      const opacity = await launched.app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().map((window) => window.getOpacity()),
+      );
+      expect(opacity.length).toBeGreaterThan(0);
+      expect(opacity.every((value) => value === 0)).toBe(true);
+    },
+  );
 
   it('is visible to its page', async () => {
     expect(await launched.page.evaluate(() => document.visibilityState)).toBe('visible');
