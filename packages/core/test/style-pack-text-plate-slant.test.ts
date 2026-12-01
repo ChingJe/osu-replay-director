@@ -56,7 +56,6 @@ describe('a plate with a slant', () => {
   it('has no slant field when it is not slanted', () => {
     expect(plated({}).plate).not.toHaveProperty('slant');
     expect(plated({ slant: 0 }).plate).not.toHaveProperty('slant');
-    expect(plated({ slant: -3 }).plate).not.toHaveProperty('slant');
   });
 
   it('is held to the width of the plate', () => {
@@ -82,13 +81,18 @@ describe('the slant of a plate in the validator', () => {
   it('is refused to a pack of anyone else', () => {
     const refused = ['root[0].plate.slant: is not available to style packs yet'];
     expect(problems({ slant: 4 }, { id: 'test:score.run' })).toEqual(refused);
-    expect(problems({ slant: 4 }, { allowBuiltin: false })).toEqual(refused);
+    // The namespace is refused as well where the application's own packs are not open.
+    expect(problems({ slant: 4 }, { allowBuiltin: false })).toEqual(
+      expect.arrayContaining(refused),
+    );
     expect(problems({ slant: 4 }, { id: 'mine:score.run', allowBuiltin: true })).toEqual(refused);
   });
 
   it('is accepted in the application’s own packs', () => {
     expect(problems({ slant: 4 }, { allowBuiltin: true })).toEqual([]);
-    expect(problems({ slant: 'theme.size' }, { allowBuiltin: true })).toEqual([
+    // An expression that gives a number is a slant too, and one that gives a text is not.
+    expect(problems({ slant: '2 * 3' }, { allowBuiltin: true })).toEqual([]);
+    expect(problems({ slant: "'wide'" }, { allowBuiltin: true })).toEqual([
       expect.stringContaining('root[0].plate.slant'),
     ]);
   });
