@@ -31,9 +31,12 @@ export interface BarSpec {
   readonly fill: Timing;
 }
 
-/** How far the fill must reach for the text at the left, and for the figure at the right, to stand on it. */
+/** How far the fill must reach for the text at the left to stand on it. */
 const DETAIL_REACH = 120;
-const FIGURE_REACH = 60;
+/** The figure's distance from the end of the track, and from the end of the fill it stands on. */
+const FIGURE_MARGIN = 14;
+/** The room the figure takes, widest, at the end of the track: a fill that ends in it has the figure move onto the fill. */
+const FIGURE_SPAN = 80;
 
 /** A difference in the base value that is more than rounding. */
 const SHOWN_DIFFERENCE = 0.005;
@@ -91,6 +94,12 @@ function fillBar({
   const { tokens, motions } = context;
   const track = spec.width - style.labelWidth;
   const fillWidth = `${num(track)} * ${share(spec.value)} * ${progress}`;
+  // The figure stands at the end of the track. Where the finished fill ends under it (a high
+  // value), its right end moves onto the fill instead, so that it is never half on the bright
+  // fill and half on the dim track; it takes the dark ink once the fill has come under it.
+  const settled = `${num(track)} * ${share(spec.value)}`;
+  const atEnd = num(track - FIGURE_MARGIN);
+  const figureX = `${settled} > ${num(track - FIGURE_MARGIN - FIGURE_SPAN)} ? min(${atEnd}, ${settled} - ${FIGURE_MARGIN}) : ${atEnd}`;
   return [
     cardText(context, {
       id: `${spec.id}-name`,
@@ -149,14 +158,14 @@ function fillBar({
         cardText(context, {
           id: `${spec.id}-figure`,
           text: motions.count(spec.text, spec.fill),
-          x: num(track - 14),
+          x: figureX,
           y: num(height / 2),
           align: 'right',
           valign: 'middle',
           size: 24,
           weight: 900,
-          // Dark where the fill reaches the figure, white on the dim track.
-          colour: `${fillWidth} > ${num(track - FIGURE_REACH)} ? (${inkOn(spec.colour)}) : #ffffff`,
+          // Dark once the fill has come under the whole figure, white on the dim track.
+          colour: `${fillWidth} > (${figureX}) + 6 ? (${inkOn(spec.colour)}) : #ffffff`,
           font: 'numbers',
         }),
       ],
@@ -416,7 +425,8 @@ function chipsBar({ context, spec, style, progress, share, differs }: BarParts):
           cardText(context, {
             id: `${spec.id}-detail`,
             text: `{${spec.detail}}`,
-            x: num(spec.width - 84),
+            // The figure at the right is up to 90 px wide at the widest digits.
+            x: num(spec.width - 104),
             y: 9,
             align: 'right',
             size: 18,
