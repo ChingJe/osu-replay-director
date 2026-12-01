@@ -246,7 +246,7 @@ const CJK = variant(
 /** The widest numbers every field of a play can hold. */
 const BIG_NUMBERS = variant(
   'big-numbers',
-  'pp of four digits, score of ten, combo 99,999x, ranks of seven digits, stars 15.99',
+  'pp of four digits, score of ten, combo 99999x, ranks of seven digits, stars 15.99',
   scene({
     user: {
       globalRank: 9_999_999,

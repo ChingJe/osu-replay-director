@@ -22,8 +22,9 @@ const FC_PP_SHARE = 0.46;
 
 /**
  * Where the star rating's number ends at the most (the tab, then a rating of two digits, in the
- * built-in fonts), and the room the pp has between that and the right edge. A pp with more
- * digits than a ranked play has is shrunk to fit it and never runs into the stars.
+ * built-in fonts), and where the right-hand texts end (the pp and the bpm); the pp has the room
+ * between the stars and that edge. A pp with more digits than a ranked play has is shrunk to fit
+ * it and never runs into the stars.
  */
 const STARS_END = 812;
 const PP_RIGHT = 1238;
@@ -213,7 +214,7 @@ function pp(look: SetLook): StyleNode {
     type: 'group',
     id: 'pp',
     visible: 'token.pp != null',
-    x: 1238 - padX,
+    x: PP_RIGHT - padX,
     y: (plated ? 20 : 22) + padTop,
     hug: true,
     padding: [padTop, padX, plated ? 2 : 0, padX],
@@ -334,7 +335,7 @@ function pills(look: SetLook): StyleNode[] {
         minShrink: DIFF_MIN_SHRINK,
       }),
     ),
-    row('bpm-row', 0, 1238, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
+    row('bpm-row', 0, PP_RIGHT, 'end', label('bpm', '{token.bpm}bpm', 'token.bpm != null')),
   ];
 }
 
