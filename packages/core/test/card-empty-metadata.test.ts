@@ -53,4 +53,39 @@ describe('a beatmap with nothing written on it', () => {
     const both = textsWith(results.id, { artist: 'Artist', creator: 'Mapper' });
     expect(both).toContain('Artist · mapped by Mapper');
   });
+
+  it('starts the results header with the difficulty name when the title is missing', () => {
+    // The title text is left out, not drawn empty: the version would otherwise start after the
+    // gap that belongs between the two.
+    const results = CARD_MANIFESTS.find((entry) => entry.type === 'results')!;
+    const without = textsWith(results.id, { version: 'Hard' });
+    expect(without).toContain('[Hard]');
+    // Nothing, not even an empty text, comes before the version in the header.
+    expect(without.indexOf('[Hard]')).toBe(0);
+    const withTitle = textsWith(results.id, { title: 'Song', version: 'Hard' });
+    expect(withTitle).toEqual(expect.arrayContaining(['Song', '[Hard]']));
+  });
+
+  for (const type of ['beatmapCard', 'playerCard'] as const) {
+    const manifest = CARD_MANIFESTS.find((entry) => entry.type === type)!;
+
+    it(`${type} shows an artist alone without any mapper text`, () => {
+      const texts = textsWith(manifest.id, { artist: 'Artist' });
+      expect(texts).toContain('Artist');
+      expect(texts).not.toContain('mapped by');
+      expect(texts.filter((text) => /^\s*·|·\s*$/.test(text))).toEqual([]);
+    });
+
+    it(`${type} shows a mapper alone without any artist text`, () => {
+      const texts = textsWith(manifest.id, { creator: 'Mapper' });
+      expect(texts.filter((text) => /^\s*·|·\s*$/.test(text))).toEqual([]);
+      if (type === 'beatmapCard') {
+        expect(texts).toContain('mapped by');
+        expect(texts).toContain('Mapper');
+      } else {
+        // The title bar of the player card names the beatmap, not its mapper.
+        expect(texts).not.toContain('mapped by');
+      }
+    });
+  }
 });

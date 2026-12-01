@@ -84,6 +84,8 @@ function title(context: PartContext): StyleNode {
         children: [
           cardText(context, {
             id: 'title',
+            // Without a title the version starts where the title would, not after a gap.
+            visible: present('beatmap.title.text'),
             text: '{beatmap.title.text}',
             size: 46,
             weight: 900,
