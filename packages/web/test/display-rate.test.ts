@@ -180,6 +180,31 @@ describe('the measuring of the display', () => {
     expect(visibilityListeners).toHaveLength(0);
   });
 
+  it('tells a listener when the measured rate changes, until its signal aborts', async () => {
+    gap = 1000 / 144;
+    const rate = await load();
+    const heard = vi.fn();
+    const stop = new AbortController();
+    rate.onDisplayRateChange(heard, stop.signal);
+    const done = rate.startDisplayProbe();
+    await vi.advanceTimersByTimeAsync(1000);
+    await done;
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not tell an aborted listener', async () => {
+    gap = 1000 / 144;
+    const rate = await load();
+    const heard = vi.fn();
+    const stop = new AbortController();
+    rate.onDisplayRateChange(heard, stop.signal);
+    stop.abort();
+    const done = rate.startDisplayProbe();
+    await vi.advanceTimersByTimeAsync(1000);
+    await done;
+    expect(heard).not.toHaveBeenCalled();
+  });
+
   describe('when the window moves to another display', () => {
     let place: { width: number; availLeft: number };
 
@@ -217,8 +242,40 @@ describe('the measuring of the display', () => {
       place.availLeft = 1920;
       gap = 1000 / 60;
       // One look sees the move, the next sees it rested, and the measuring takes a moment.
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(6000);
       expect(rate.currentDisplayRate()).toBe(60);
+      stop();
+    });
+
+    it('keeps the higher of two readings: a busy machine only makes gaps longer', async () => {
+      const { rate, stop } = await measured(144);
+      place.width = 2560;
+      // The first reading after the move is made while every frame is late; the second is true.
+      gap = 1000 / 60;
+      // The first reading is over by 3 s, the second starts after 3.4 s.
+      setTimeout(() => (gap = 1000 / 144), 3000);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(rate.currentDisplayRate()).toBe(144);
+      stop();
+    });
+
+    it('does not let a late second reading lower a good first one', async () => {
+      const { rate, stop } = await measured(144);
+      place.width = 2560;
+      setTimeout(() => (gap = 1000 / 60), 3000);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(rate.currentDisplayRate()).toBe(144);
+      stop();
+    });
+
+    it('retries when the window shows if nothing was ever measured and the re-measure reads nothing', async () => {
+      gap = null;
+      const rate = await load();
+      const stop = rate.watchDisplayChanges();
+      place.width = 2560;
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(rate.currentDisplayRate()).toBe(60);
+      expect(visibilityListeners).toHaveLength(1);
       stop();
     });
 

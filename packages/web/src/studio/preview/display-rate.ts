@@ -74,23 +74,63 @@ export function previewRateOf(
 /** Measures the rate once; does nothing when it is known or being measured. */
 export function startDisplayProbe(): Promise<void> {
   if (measured !== null) return Promise.resolve();
-  return probeOnce(false);
+  return probeOnce(async () => {
+    const rate = await readRate();
+    if (rate !== null) setMeasured(rate);
+    else measureWhenVisible();
+  });
 }
 
-/** Measures again, the window having moved to another display; the rate known stays when nothing is read. */
+/** How long a re-measure waits between its two readings, ms. */
+const REMEASURE_GAP_MS = 2000;
+
+/**
+ * Measures again, the window having moved to another display; the rate known stays when nothing
+ * is read. A busy machine (a studio that does not keep up while the window is dragged) can only
+ * make the gaps between frames longer, never shorter, so one reading may be too low and no
+ * reading too high. Two readings a moment apart are taken and the higher is kept, so that a
+ * single busy moment does not leave a wrong rate in place.
+ */
 function remeasureDisplay(): Promise<void> {
-  return probeOnce(true);
+  return probeOnce(async () => {
+    const first = await readRate();
+    await new Promise<void>((resolve) => setTimeout(resolve, REMEASURE_GAP_MS));
+    const second = await readRate();
+    const rates = [first, second].filter((rate): rate is number => rate !== null);
+    if (rates.length > 0) setMeasured(Math.max(...rates));
+    // Nothing read: a rate known stays, and without one the next visible window is asked.
+    else if (measured === null) measureWhenVisible();
+  });
 }
 
-function probeOnce(known: boolean): Promise<void> {
-  probing ??= measure(known).finally(() => {
+function probeOnce(run: () => Promise<void>): Promise<void> {
+  probing ??= run().finally(() => {
     probing = null;
   });
   return probing;
 }
 
-function measure(known: boolean): Promise<void> {
-  return new Promise<void>((resolve) => {
+function setMeasured(rate: number): void {
+  const changed = measured !== rate;
+  measured = rate;
+  if (changed) for (const listener of [...listeners]) listener();
+}
+
+const listeners = new Set<() => void>();
+
+/**
+ * Calls `listener` when the measured rate changes, until `signal` aborts. The settings use it
+ * to keep the name of "Match display" current while they are open.
+ */
+export function onDisplayRateChange(listener: () => void, signal: AbortSignal): void {
+  if (signal.aborted) return;
+  listeners.add(listener);
+  signal.addEventListener('abort', () => listeners.delete(listener), { once: true });
+}
+
+/** One reading of the display rate from animation frame gaps; null when too few frames came. */
+function readRate(): Promise<number | null> {
+  return new Promise<number | null>((resolve) => {
     const gaps: number[] = [];
     let last: number | null = null;
     let frame = 0;
@@ -100,10 +140,7 @@ function measure(known: boolean): Promise<void> {
       done = true;
       clearTimeout(limit);
       cancelAnimationFrame(frame);
-      const rate = rateFromIntervals(gaps);
-      if (rate !== null) measured = rate;
-      else if (!known) measureWhenVisible();
-      resolve();
+      resolve(rateFromIntervals(gaps));
     };
     const limit = setTimeout(finish, PROBE_LIMIT_MS);
     const step = (time: number): void => {
