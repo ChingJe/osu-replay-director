@@ -243,7 +243,9 @@ export class ThumbnailCanvas {
     for (const element of design.layers) {
       const state = undrawnBadge(element, data);
       const box = this.boxes.get(element.id);
+      // Not under the field the badge's text is typed in.
       if (state === null || box === undefined || element.type !== 'badge') continue;
+      if (element.id === this.typing?.id) continue;
       const frame = el('div', {
         class: 'thumb-undrawn',
         text: state.wouldSay,

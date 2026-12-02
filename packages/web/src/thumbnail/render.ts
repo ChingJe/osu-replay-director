@@ -5,7 +5,7 @@
  * same picture each time.
  */
 
-import { THUMBNAIL_FRAME, badgeState, badgeText, formatTemplate } from '@ord/core';
+import { THUMBNAIL_FRAME, badgeState, formatTemplate } from '@ord/core';
 import type {
   BadgeElement,
   BadgeState,
@@ -73,7 +73,8 @@ export function shownText(
 ): string | null {
   if (element.type === 'text') return fillText(element.text, data);
   if (element.type === 'badge') {
-    return fillText(badgeText(element.source, data, element.text), data);
+    const state = badgeStateOf(element, data);
+    return state.drawn ? state.text : '';
   }
   return null;
 }
