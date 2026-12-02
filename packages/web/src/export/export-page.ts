@@ -21,7 +21,7 @@ import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../render/hud/hud-styles.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { leaderboardQuery } from '../playback/widget-sources.ts';
+import { projectBoardQueries } from '../playback/widget-sources.ts';
 import { timelineNeedsScenes } from './job-online.ts';
 import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
 import type { PerformancePrefs } from '../prefs/performance-prefs.ts';
@@ -239,7 +239,7 @@ async function replayOnline(
     playerName: replay?.playerName ?? '',
     replayMods: (replay?.mods ?? []).map((mod) => mod.acronym),
     client: replay?.client ?? 'lazer',
-    query: leaderboardQuery(timeline),
+    queries: projectBoardQueries(timeline),
     online: status?.state === 'connected',
     topPlays: timelineNeedsScenes(timeline),
     avatars: true,

@@ -24,9 +24,10 @@ export const STYLE_ID = /^[a-z][a-z0-9-]{0,31}:[a-z][a-zA-Z0-9]{0,31}\.[a-z0-9][
  * What a style needs to be drawn, so that an export loads only what its visible elements use:
  * `skin` (the skin's images and fonts), `performance` (the pp calculator: pp, stars, strains),
  * `online` (the osu! API: the leaderboard, the player's profile), `keys` (the key presses),
- * `hits` (the judgements as they happen).
+ * `hits` (the judgements as they happen), `board` (the play's place on a leaderboard, which the
+ * style's own board data ranks: see `board-query.ts`).
  */
-export const STYLE_NEEDS = ['skin', 'performance', 'online', 'keys', 'hits'] as const;
+export const STYLE_NEEDS = ['skin', 'performance', 'online', 'keys', 'hits', 'board'] as const;
 export type StyleNeed = (typeof STYLE_NEEDS)[number];
 
 /** What an installed style pack tells about itself (the install summary and the pack's panel). */

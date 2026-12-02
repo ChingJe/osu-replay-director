@@ -17,7 +17,8 @@ import {
   sliderBreaksAt,
   statusToken,
 } from '@ord/core';
-import type { StatusFacts, TextValues, WidgetFrame, WidgetSources } from '@ord/core';
+import { DEFAULT_BOARD_QUERY } from '@ord/core';
+import type { BoardQuery, StatusFacts, TextValues, WidgetFrame, WidgetSources } from '@ord/core';
 import type { HudState } from '../types.ts';
 
 /**
@@ -44,8 +45,14 @@ function liveStatusFacts(
   };
 }
 
-/** The values of the text tokens at the frame of `state`. */
-export function liveTextValues(state: Readonly<HudState>): TextValues {
+/**
+ * The values of the text tokens at the frame of `state`; `{rank}` is the place among the board
+ * `board` names (the Data of the text that is filled in).
+ */
+export function liveTextValues(
+  state: Readonly<HudState>,
+  board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
+): TextValues {
   const sources = state.widgetSources ?? null;
   const frame = state.widgets ?? null;
   const values: Record<string, string> = { ...sources?.playText };
@@ -59,12 +66,10 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
     if (frame.stars !== null) values.stars = formatStars(frame.stars);
     if (frame.pp.current !== null) values.pp = String(Math.round(frame.pp.current));
     values.grade = gradeLetter(frame.grade);
-    if (frame.leaderboard !== null) {
-      // The bare number, as the token is documented and as the thumbnail writes it; nothing where
-      // the place is not known (a text that wants a `#` writes it, and may wrap both in `{?`…`?}`).
-      const rank = frame.leaderboard.liveRank;
-      if (rank !== null) values.rank = String(rank);
-    }
+    // The bare number, as the token is documented and as the thumbnail writes it; nothing where
+    // the place is not known (a text that wants a `#` writes it, and may wrap both in `{?`…`?}`).
+    const rank = frame.board(board)?.liveRank ?? null;
+    if (rank !== null) values.rank = String(rank);
   }
   return values;
 }

@@ -5,6 +5,7 @@
  */
 
 import type { PlayRecord } from '../../hud/play-record.ts';
+import { boardQueryKey } from '../../widgets/board-query.ts';
 import type { PlaceInputs } from '../../widgets/leaderboard-places.ts';
 import {
   leaderboardPlaces,
@@ -15,18 +16,21 @@ import { PlaceTimeline } from './follow-places.ts';
 import type { PlaceSource } from './play-data.ts';
 
 /**
- * The timeline of the places for a play, from the sources of the frame that asks: null until
- * the leaderboard is known, then made once for it. Loading more of the sources (the pictures)
+ * The timeline of the places for a play, from the sources of the frame that asks and the board
+ * the asking element ranks the play among: null until the leaderboard is known, then made once for
+ * it (one for each board asked for). Loading more of the sources (the pictures)
  * makes new sources of the same leaderboard: its places stay as they were.
  */
 export function leaderboardPlaceSource(record: PlayRecord): PlaceSource {
-  let made: { inputs: PlaceInputs; timeline: PlaceTimeline } | null = null;
-  return (sources) => {
-    const inputs = sources === null ? null : placeInputs(sources);
+  const made = new Map<string, { inputs: PlaceInputs; timeline: PlaceTimeline }>();
+  return (sources, query) => {
+    const inputs = sources === null ? null : placeInputs(sources, query);
     if (sources === null || inputs === null) return null;
-    if (made === null || !samePlaceInputs(made.inputs, inputs)) {
-      made = { inputs, timeline: new PlaceTimeline(leaderboardPlaces(sources, record)) };
-    }
-    return made.timeline;
+    const key = boardQueryKey(query);
+    const kept = made.get(key);
+    if (kept !== undefined && samePlaceInputs(kept.inputs, inputs)) return kept.timeline;
+    const timeline = new PlaceTimeline(leaderboardPlaces(sources, record, query));
+    made.set(key, { inputs, timeline });
+    return timeline;
   };
 }

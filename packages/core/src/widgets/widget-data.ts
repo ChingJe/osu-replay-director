@@ -29,6 +29,8 @@ import type { AppliedMod } from '../mods.ts';
 import type { Grade } from '../rules/types.ts';
 import type { TextValues } from '../text-template.ts';
 import type { RulesClient } from '../types.ts';
+import { boardQueryKey } from './board-query.ts';
+import type { BoardQuery } from './board-query.ts';
 import { liveLeaderboard } from './leaderboard.ts';
 import type { LeaderboardSize } from './leaderboard-size.ts';
 import { lastAtOrBefore } from './timed.ts';
@@ -78,6 +80,14 @@ export interface LeaderboardSource {
   knownFrom?: number;
 }
 
+/**
+ * The leaderboard the query names: the website's scores ranked as the query says, which every
+ * clip that shows the play's place asks for with its own query. The same query gives the same
+ * object while the scores are the same; null without a leaderboard (no API, a beatmap that is not
+ * ranked, the answers not in yet).
+ */
+export type BoardLookup = (query: Readonly<BoardQuery>) => LeaderboardSource | null;
+
 /** What is known about the play before it is drawn; fixed for the whole playback. */
 export interface WidgetSources {
   client: RulesClient;
@@ -101,8 +111,8 @@ export interface WidgetSources {
    * `points` are in time order.
    */
   performance: PlayPerformance | null;
-  /** The difficulty's online leaderboard; null without the osu! API or when not ranked. */
-  leaderboard: LeaderboardSource | null;
+  /** The difficulty's online leaderboards, one for each query a clip asks (see {@link BoardLookup}). */
+  boards: BoardLookup;
   /**
    * The player's profile (the online part of the player info); null without the API, for Auto,
    * or when not found.
@@ -221,12 +231,18 @@ export interface WidgetFrame {
   strainPosition: number | null;
   /** The play's grade so far (`F` once the engine marks the play failed). */
   grade: ReplayRank;
-  /** null without a leaderboard. */
   /**
-   * `liveRank` is null where the play's place is not known (below the scores the website gave of
-   * a leaderboard that has more).
+   * The live leaderboard of the board `query` names, with the play's row placed; null without
+   * one. `liveRank` is null where the play's place is not known (below the scores the website
+   * gave of a leaderboard that has more). The answer for a query is made once for the frame.
    */
-  leaderboard: { rows: LeaderboardRow[]; liveRank: number | null } | null;
+  board(query: Readonly<BoardQuery>): LiveBoard | null;
+}
+
+/** A leaderboard with the live row placed. */
+export interface LiveBoard {
+  rows: LeaderboardRow[];
+  liveRank: number | null;
 }
 
 /**
@@ -241,6 +257,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
   const { performance, difficulty } = sources;
   const currentPp = ppAt(sources, time);
   const grade = rankOfGrade(live.grade);
+  const boards = new Map<string, LiveBoard | null>();
   return {
     time,
     progress: progressAt(sources, time),
@@ -255,10 +272,15 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
     health: live.health,
     grade,
     strainPosition: difficulty === null ? null : strainPositionAt(difficulty, time),
-    leaderboard:
-      sources.leaderboard === null
-        ? null
-        : liveLeaderboard(sources.leaderboard, sources, live, currentPp, grade),
+    board: (query) => {
+      const key = boardQueryKey(query);
+      if (boards.has(key)) return boards.get(key)!;
+      const source = sources.boards(query);
+      const board =
+        source === null ? null : liveLeaderboard(source, sources, live, currentPp, grade);
+      boards.set(key, board);
+      return board;
+    },
   };
 }
 

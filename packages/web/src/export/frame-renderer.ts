@@ -4,9 +4,11 @@
  * window's, which is never shown), and reads the pixels back for the encoder.
  */
 
-import type { SceneChoice, YuvLayout } from '@ord/core';
+import { boardQueryOf } from '@ord/core';
+import type { SceneChoice, SceneKind, YuvLayout } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import { createSceneView } from '../scenes/create-scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
@@ -80,7 +82,7 @@ class ExportFrameRenderer implements FrameRenderer {
         absent: loaded.absent,
         offline: loaded.offline.names,
         scenes,
-        sceneData: loaded.scenes,
+        sceneData: loaded.scenes?.data ?? null,
         result: resultHud(loaded.play.result, loaded.widgets, loaded.facts.play.end),
       },
     );
@@ -126,16 +128,21 @@ class ExportFrameRenderer implements FrameRenderer {
  */
 async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView>> {
   const views = new Map<string, SceneView>();
-  const data = loaded.scenes;
-  if (data === null) return views;
+  const { scenes } = loaded;
+  if (scenes === null) return views;
   const { job } = loaded;
-  const looks = new Map<string, SceneChoice>();
+  const looks = new Map<string, { kind: SceneKind; choice: SceneChoice }>();
   for (const card of cardClipsOf(job.timeline)) {
-    looks.set(cardLookKey(card), { styleId: card.styleId, options: card.options });
+    looks.set(cardLookKey(card), {
+      kind: card.scene,
+      choice: { styleId: card.styleId, options: card.options },
+    });
   }
   try {
-    for (const [key, look] of looks) {
-      const view = await createSceneView(look, data, job.look.theme, {
+    for (const [key, { kind, choice }] of looks) {
+      // The card shows its place on the board its own Data names.
+      const data = scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...choice }));
+      const view = await createSceneView(choice, data, job.look.theme, {
         avatar: loaded.avatarUrl,
       });
       view.layout({ width: job.video.width, height: job.video.height });

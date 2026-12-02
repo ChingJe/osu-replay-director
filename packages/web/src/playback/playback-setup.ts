@@ -16,6 +16,7 @@ import {
 } from '@ord/core';
 import type {
   AppliedMod,
+  BoardQuery,
   Game,
   GameFrame,
   KeyFrame,
@@ -47,7 +48,6 @@ import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
 import { WidgetFeed, feedWidgets } from './widget-sources.ts';
-import type { LeaderboardQuery } from './online-play.ts';
 
 /** How a playback's renderer is made. */
 export interface RendererSettings {
@@ -61,8 +61,8 @@ export interface RendererSettings {
   look(): PlaybackPrefs;
   /** The video's look (the theme, the looks of its element clips) right now. */
   video(): VideoLook;
-  /** What the video's leaderboard lists and how it ranks right now. */
-  leaderboard(): LeaderboardQuery;
+  /** The boards of the website the video and the thumbnail ask for right now. */
+  boards(): readonly Readonly<BoardQuery>[];
   /** Whether the "hide UI" toggle is on right now. */
   hudHidden(): boolean;
 }
@@ -300,7 +300,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         replay,
         startTime,
         playedAt,
-        leaderboard: options.renderer.leaderboard(),
+        boards: options.renderer.boards(),
       });
       return session;
     };

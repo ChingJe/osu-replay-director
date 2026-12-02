@@ -38,7 +38,7 @@ export function exposeExportHook(id: string, loaded: LoadedExport): void {
     firstFrame: loaded.firstFrame,
     frameCount: loaded.frameCount,
     offline: Object.fromEntries(loaded.offline.names),
-    results: loaded.scenes?.play ?? null,
+    results: loaded.scenes?.data.play ?? null,
     finalPp: loaded.widgets.performance?.finalPp ?? null,
     frameHashes: [],
     pictures: {},

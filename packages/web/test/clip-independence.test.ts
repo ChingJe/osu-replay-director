@@ -126,10 +126,7 @@ function snapshotOf(
     });
     result.set(`${ownerOf(clip)}|${clip.id}`, JSON.stringify([clip, inputs]));
   }
-  result.set(
-    'thumbnail',
-    JSON.stringify(thumbnailDrawInput(state.thumbnail, state.timeline, sources)),
-  );
+  result.set('thumbnail', JSON.stringify(thumbnailDrawInput(state.thumbnail, sources)));
   return result;
 }
 

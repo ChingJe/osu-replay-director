@@ -228,16 +228,15 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
     'number',
     'Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more).',
     {
-      need: ['online', 'performance'],
+      need: ['online', 'performance', 'board'],
     },
   ),
-  // How the leaderboards rank the play, `pp` or `score` (every leaderboard follows the first
-  // one's setting); no value without a leaderboard.
+  // How the clip's own board ranks the play, `pp` or `score`; no value without a leaderboard.
   'leaderboard.order': general(
     'text',
     'How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard.',
     {
-      need: ['online', 'performance'],
+      need: ['online', 'performance', 'board'],
     },
   ),
   // What the mods filter names: the combinations joined by ", " (NM written out), empty for the
@@ -246,7 +245,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
     'text',
     'The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard.',
     {
-      need: ['online', 'performance'],
+      need: ['online', 'performance', 'board'],
     },
   ),
   'player.globalRank': general('number', 'Global rank of the player, from the osu! API.', {

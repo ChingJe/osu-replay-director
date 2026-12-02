@@ -12,12 +12,13 @@
  */
 
 import { freeVersionName, latestVersion, newProjectId, versionNames } from '@ord/core';
-import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
+import type { BoardQuery, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import type { ProjectVideo } from '../../playback/video-look.ts';
+import { projectBoardQueries } from '../../playback/widget-sources.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { sameLook } from '../../project/load-look.ts';
@@ -398,6 +399,15 @@ export class ProjectHost {
   get video(): ProjectVideo {
     if (this.current !== null) return this.current.project;
     return { ...this.opened.look, timeline: null };
+  }
+
+  /**
+   * The boards of the website the project's video and thumbnail ask for now: one for each clip that
+   * shows the play's place (its own Data) and one for the thumbnail, each once.
+   */
+  get boardQueries(): BoardQuery[] {
+    const thumbnail = this.current?.project.thumbnail ?? this.opened.look.thumbnail;
+    return projectBoardQueries(this.video.timeline ?? { video: [] }, thumbnail);
   }
 
   /** The name the header shows: the version's, else (a draft) the play's title. */

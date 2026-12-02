@@ -10,9 +10,10 @@
  */
 
 import type { Texture } from 'pixi.js';
-import { shownPictureReads } from '@ord/core';
+import { boardQueryFromOptions, shownPictureReads } from '@ord/core';
 import type {
   AvatarRef,
+  BoardQuery,
   ComponentTheme,
   FrameNode,
   HitWindows,
@@ -81,6 +82,8 @@ export class PackElement implements HudElement {
   private readonly media: AssetMedia;
   private readonly background: () => Texture | null;
   private readonly hitWindows: Readonly<HitWindows>;
+  /** The board this element ranks the play among: its own Data options say which. */
+  private readonly board: Readonly<BoardQuery>;
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
   /** The template parameters that are filled in again every frame. */
@@ -94,6 +97,7 @@ export class PackElement implements HudElement {
     this.media = init.media;
     this.background = init.background;
     this.hitWindows = init.hitWindows;
+    this.board = boardQueryFromOptions(init.options);
     this.renderer = new PackRenderer({
       pack: init.pack,
       options: init.options,
@@ -129,7 +133,7 @@ export class PackElement implements HudElement {
         // The history of the play is built the first time a pack that reads it is drawn. It is
         // read through the sources the rows come from, which a replaced leaderboard has changed.
         scope.play = program.needsPlay
-          ? (state.packPlay?.get().through(state.widgetSources ?? null) ?? null)
+          ? (state.packPlay?.get().through(state.widgetSources ?? null, this.board) ?? null)
           : null;
         readPackValues(
           scope.values,
@@ -140,13 +144,14 @@ export class PackElement implements HudElement {
           scope.play,
           state.packBeatmap ?? null,
           this.background() !== null,
+          this.board,
         );
         scope.time = time;
         if (this.liveParams.length > 0) {
           fillTemplates(
             renderer.params as Map<string, Value>,
             this.liveParams,
-            liveTextValues(state),
+            liveTextValues(state, this.board),
           );
         }
       },

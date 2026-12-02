@@ -1,38 +1,49 @@
 /**
- * The inspector's "Data" section of a leaderboard clip: how it ranks the play (Order), how many
- * of the scores the API gave it lists (Size) and which scores it lists (Mods: all, those with the
- * replay's mods, or the combinations picked),
- * with the number of requests the osu! website is asked for. The mods filter is stored in the
- * clip's options (`MODS_OPTION_KEYS`), like every other setting of the clip. Every edit is
- * made from the project as it is when it is applied, never from what the panel was drawn with.
+ * The inspector's "Data" section of every clip that shows the play's place on a leaderboard (a
+ * leaderboard, a card that reads it, a text with `{rank}`, the thumbnail): how it ranks the play
+ * (Order), how many of the scores the API gave it lists (Size) and which scores it lists (Mods:
+ * all, those with the replay's mods, or the combinations picked), with the number of requests the
+ * osu! website is asked for. The settings are stored in the clip's own options (`BOARD_DATA_KEYS`),
+ * like every other setting of the clip, so editing one clip changes no other. With several clips
+ * selected the section shows what they have in common (a row where they differ says `Mixed`) and
+ * an edit is written to each of them. Every edit is made from the project as it is when it is
+ * applied, never from what the panel was drawn with.
  */
 
 import {
+  BOARD_DATA_KEYS,
   COMBINATION_MODS,
+  LEADERBOARD_SIZES,
+  LEADERBOARD_SIZE_KEY,
   MAX_COMBINATIONS,
   MAX_LEADERBOARD_REQUESTS,
   MODS_MODE_LABELS,
   MODS_OPTION_KEYS,
+  boardQueryFromOptions,
   combinationName,
   combinationOf,
   combinationRefusal,
   combinationRequests,
-  LEADERBOARD_SIZES,
-  LEADERBOARD_SIZE_KEY,
-  leaderboardOrderOf,
-  leaderboardSizeOf,
+  leaderboardRequests,
   modsFilterFromOptions,
   modsFilterToOptions,
   modsOfCombination,
+  readsBoard,
   requestCount,
 } from '@ord/core';
-import type { LeaderboardModsFilter, LeaderboardModsMode, LeaderboardSize } from '@ord/core';
-import type { ElementClip } from '@ord/core/edit';
+import type {
+  BoardOwner,
+  LeaderboardModsFilter,
+  LeaderboardModsMode,
+  LeaderboardOrder,
+  LeaderboardSize,
+  OptionValue,
+} from '@ord/core';
+import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { icon } from '../../ui/icons.ts';
-import { formRow } from '../../ui/options-form.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { section, withTip } from './parts.ts';
@@ -64,16 +75,61 @@ const REFUSALS = {
   requests: `The website would be asked for more than ${MAX_LEADERBOARD_REQUESTS} requests.`,
 } as const;
 
-/** Changes the filter the project has now: `change` gets it and gives the one to store. */
+/** One clip (or the thumbnail) whose Data the section edits. */
+export interface BoardDataTarget {
+  readonly id: string;
+  /** Its stored options as the panel was drawn with. */
+  readonly options: Readonly<Record<string, unknown>>;
+}
+
+/** What the "Data" section is made from. */
+export interface BoardDataInput {
+  /** The clips shown (one, or several selected together). */
+  readonly targets: readonly BoardDataTarget[];
+  /** The stored options of target `id` as the project has them now; null when it is gone. */
+  readonly current: (id: string) => Readonly<Record<string, unknown>> | null;
+  /** Writes one option to the targets named, in one step of the history. */
+  readonly write: (changes: readonly { id: string; key: string; value: OptionValue }[]) => void;
+  /** The acronyms of the replay's mods ("Same as replay" lists those). */
+  readonly replayMods: readonly string[];
+  /** Whether the style of every target has the option (`order` and the size are not every style's). */
+  readonly hasOption: (key: string) => boolean;
+  /** Whether the targets are leaderboards (what the tooltip says the section is for). */
+  readonly leaderboards: boolean;
+}
+
+/** Changes the filter of each target: `change` gets the one it has now and gives the one to store. */
 type FilterEdit = (change: (current: LeaderboardModsFilter) => LeaderboardModsFilter) => void;
 
 /** A row with its label above the control (the control needs the whole width). */
-function stackRow(label: string, control: HTMLElement, prop: string, tip?: string): HTMLElement {
+function stackRow(
+  label: string,
+  control: HTMLElement,
+  prop: string,
+  tip?: string,
+  mixed = false,
+): HTMLElement {
   const row = el('div', { class: 'studio-row studio-row--stack', attrs: { 'data-prop': prop } }, [
-    el('span', { class: 'studio-row__label', text: label }),
+    labelOf(label, mixed),
     control,
   ]);
   return tip === undefined ? row : withTip(row, tip);
+}
+
+/** A row's label, with the note that the clips selected differ on it. */
+function labelOf(label: string, mixed: boolean): HTMLElement {
+  return el('span', { class: 'studio-row__label' }, [
+    label,
+    ...(mixed ? [el('span', { class: 'studio-row__mixed', text: 'Mixed' })] : []),
+  ]);
+}
+
+/** A row like the generic form's, with the note that the clips selected differ on it. */
+function dataRow(label: string, control: HTMLElement, prop: string, mixed: boolean): HTMLElement {
+  return el('div', { class: 'studio-row', attrs: { 'data-prop': prop } }, [
+    labelOf(label, mixed),
+    control,
+  ]);
 }
 
 /** `n` requests. */
@@ -81,71 +137,85 @@ function requestsText(n: number): string {
   return `${n} request${n === 1 ? '' : 's'}`;
 }
 
-/**
- * The "Data" section of the leaderboard clip `clip`. `replayMods` are the acronyms of the replay's
- * mods ("Same as replay" lists those); `hasOption` tells whether the clip's style has an option
- * (`order` and the size are not every style's).
- */
-export function leaderboardDataRows(
-  state: StudioState,
-  clip: ElementClip,
-  replayMods: readonly string[],
-  hasOption: (key: string) => boolean,
-): HTMLElement[] {
-  const filter = modsFilterFromOptions(clip.options);
-  // The filter is read from the project again when the edit is applied: two controls used before
-  // the panel is drawn again each change their own part.
-  const edit: FilterEdit = (change) => {
-    const now = state.timeline.video
-      .flatMap((track) => track.clips)
-      .find((candidate) => candidate.id === clip.id);
-    if (now?.kind !== 'element') return;
-    const next = change(modsFilterFromOptions(now.options));
-    state.edit(
-      Object.entries(modsFilterToOptions(next)).map(([key, value]) => ({
-        op: 'setLook' as const,
-        clips: [clip.id],
-        option: { key, value },
-      })),
-    );
+/** The values of the data options of `options`, by key (a missing one is the default). */
+function valuesOf(options: Readonly<Record<string, unknown>>): Record<string, OptionValue> {
+  const query = boardQueryFromOptions(options);
+  return {
+    order: query.order,
+    [LEADERBOARD_SIZE_KEY]: String(query.size),
+    ...modsFilterToOptions(query.mods),
   };
-  const rows: HTMLElement[] = [section('Data')];
+}
 
-  if (hasOption('order')) {
-    const order = new Segmented<'score' | 'pp'>({
+/**
+ * The "Data" section of the clips `input` names. With several clips, a row where they differ is
+ * marked `Mixed` and shows no value; an edit is written to every one of them.
+ */
+export function boardDataRows(input: BoardDataInput): HTMLElement[] {
+  const { targets, replayMods } = input;
+  const all = targets.map((target) => valuesOf(target.options));
+  const mixed = (key: string): boolean => all.some((values) => values[key] !== all[0]![key]);
+  const same = (key: string): OptionValue | null => (mixed(key) ? null : all[0]![key]!);
+  const filters = targets.map((target) => modsFilterFromOptions(target.options));
+  // Each clip's filter is read from the project again when the edit is applied: two controls
+  // used before the panel is drawn again each change their own part, and each clip keeps what is
+  // its own of the filter.
+  const edit: FilterEdit = (change) => {
+    const changes: { id: string; key: string; value: OptionValue }[] = [];
+    for (const target of targets) {
+      const now = input.current(target.id);
+      if (now === null) continue;
+      const before = modsFilterFromOptions(now);
+      const next = modsFilterToOptions(change(before));
+      const was = modsFilterToOptions(before);
+      for (const [key, value] of Object.entries(next)) {
+        if (was[key] !== value) changes.push({ id: target.id, key, value });
+      }
+    }
+    if (changes.length > 0) input.write(changes);
+  };
+  const setAll = (key: string, value: OptionValue): void =>
+    input.write(targets.map((target) => ({ id: target.id, key, value })));
+  const tip = input.leaderboards
+    ? targets.length === 1
+      ? 'Which scores this leaderboard lists and how it ranks them. This clip’s own: other leaderboards and the cards keep theirs.'
+      : 'One edit sets it in every selected clip that has it.'
+    : targets.length === 1
+      ? 'Which scores the place this clip writes is among. This clip’s own: the leaderboards keep theirs.'
+      : 'One edit sets it in every selected clip that has it.';
+  const rows: HTMLElement[] = [withTip(section('Data'), tip)];
+
+  if (input.hasOption('order')) {
+    const order = new Segmented<LeaderboardOrder>({
       label: 'Order',
       name: 'leaderboard-order',
       options: [
         { value: 'pp', label: 'PP' },
         { value: 'score', label: 'Score' },
       ],
-      value: leaderboardOrderOf(currentStyles(), clip),
-      onChange: (value) =>
-        void state.edit({ op: 'setLook', clips: [clip.id], option: { key: 'order', value } }),
+      value: same('order') as LeaderboardOrder | null,
+      onChange: (value) => setAll('order', value),
     });
-    rows.push(formRow('Order', order.element, 'option:order'));
+    rows.push(dataRow('Order', order.element, 'option:order', mixed('order')));
   }
 
-  if (hasOption(LEADERBOARD_SIZE_KEY)) {
+  if (input.hasOption(LEADERBOARD_SIZE_KEY)) {
     const size = new Segmented<`${LeaderboardSize}`>({
       label: 'Leaderboard size',
       name: 'leaderboard-size',
-      options: LEADERBOARD_SIZES.map((choice) => ({
-        value: `${choice}`,
-        label: `${choice}`,
-      })),
-      value: `${leaderboardSizeOf(currentStyles(), clip)}`,
-      onChange: (value) =>
-        void state.edit({
-          op: 'setLook',
-          clips: [clip.id],
-          option: { key: LEADERBOARD_SIZE_KEY, value },
-        }),
+      options: LEADERBOARD_SIZES.map((choice) => ({ value: `${choice}`, label: `${choice}` })),
+      value: same(LEADERBOARD_SIZE_KEY) as `${LeaderboardSize}` | null,
+      onChange: (value) => setAll(LEADERBOARD_SIZE_KEY, value),
     });
     rows.push(
       withTip(
-        formRow('Leaderboard size', size.element, `option:${LEADERBOARD_SIZE_KEY}`),
-        'How many of the scores the osu! API gave the leaderboard lists. A play below all of them has no place. Shared by every leaderboard of the project.',
+        dataRow(
+          'Leaderboard size',
+          size.element,
+          `option:${LEADERBOARD_SIZE_KEY}`,
+          mixed(LEADERBOARD_SIZE_KEY),
+        ),
+        'How many of the scores the osu! API gave the board lists. A play below all of them has no place.',
       ),
     );
   }
@@ -157,7 +227,7 @@ export function leaderboardDataRows(
       value,
       label: MODS_MODE_LABELS[value],
     })),
-    value: filter.mode,
+    value: same(MODS_OPTION_KEYS.mode) as LeaderboardModsMode | null,
     onChange: (value) => edit((current) => ({ ...current, mode: value })),
   });
   rows.push(
@@ -165,13 +235,21 @@ export function leaderboardDataRows(
       'Mods',
       mode.element,
       `option:${MODS_OPTION_KEYS.mode}`,
-      'Which scores the leaderboard lists. Shared by every leaderboard of the project.',
+      'Which scores this clip’s board lists.',
+      mixed(MODS_OPTION_KEYS.mode),
     ),
   );
 
-  if (filter.mode === 'custom') rows.push(...combinationRows(filter, edit));
-  if (filter.mode !== 'global') rows.push(...variantRows(filter, replayMods, edit));
-  rows.push(requestsRow(filter, replayMods));
+  const lead = filters[0]!;
+  if (!mixed(MODS_OPTION_KEYS.mode)) {
+    if (lead.mode === 'custom') {
+      rows.push(...combinationRows(lead, edit, mixed(MODS_OPTION_KEYS.combos)));
+    }
+    if (lead.mode !== 'global') {
+      rows.push(...variantRows(lead, replayMods, edit, (key) => mixed(MODS_OPTION_KEYS[key])));
+    }
+  }
+  rows.push(requestsRow(filters, replayMods));
   return rows;
 }
 
@@ -181,7 +259,11 @@ export function leaderboardDataRows(
  * button that removes it. The mods picked for the next combination are only drawn here: they
  * are not part of the layout until the combination is added.
  */
-function combinationRows(filter: LeaderboardModsFilter, edit: FilterEdit): HTMLElement[] {
+function combinationRows(
+  filter: LeaderboardModsFilter,
+  edit: FilterEdit,
+  mixed: boolean,
+): HTMLElement[] {
   const picks = new Set<string>();
   const nm = el('button', {
     class: 'btn btn--sm studio-scene',
@@ -246,8 +328,9 @@ function combinationRows(filter: LeaderboardModsFilter, edit: FilterEdit): HTMLE
   });
   draw();
 
-  const chosen =
-    filter.combos.length === 0
+  const chosen = mixed
+    ? [el('div', { class: 'studio-note', text: 'Mixed: the clips have different combinations' })]
+    : filter.combos.length === 0
       ? [el('div', { class: 'studio-note', text: 'No combinations' })]
       : filter.combos.map((combination) => {
           const requests = combinationRequests(filter, modsOfCombination(combination));
@@ -312,12 +395,13 @@ function variantRows(
   filter: LeaderboardModsFilter,
   replayMods: readonly string[],
   edit: FilterEdit,
+  differs: (key: (typeof VARIANTS)[number][0]) => boolean,
 ): HTMLElement[] {
   return [
     section('Variants'),
     ...VARIANTS.map(([key, mod]) => {
       const label = `Include ${mod} variants`;
-      const row = formRow(
+      const row = dataRow(
         label,
         createSwitch({
           label,
@@ -327,6 +411,7 @@ function variantRows(
           onChange: (checked) => edit((current) => ({ ...current, [key]: checked })),
         }),
         `option:${MODS_OPTION_KEYS[key]}`,
+        differs(key),
       );
       // The label takes the width the row has and the switch sits at its right end, as in the demo.
       row.classList.add('studio-row--switch');
@@ -348,9 +433,21 @@ function variantRows(
   ];
 }
 
-/** The line that tells how many requests the website is asked for. */
-function requestsRow(filter: LeaderboardModsFilter, replayMods: readonly string[]): HTMLElement {
-  const count = requestCount(filter, replayMods);
+/**
+ * The line that tells how many requests the website is asked for to make the boards of `filters`
+ * (one for each clip): the same request is asked once, however many of the clips need it, so
+ * clips with the same filter add nothing.
+ */
+function requestsRow(
+  filters: readonly LeaderboardModsFilter[],
+  replayMods: readonly string[],
+): HTMLElement {
+  const asked = new Set<string>();
+  for (const filter of filters) {
+    if (filter.mode === 'global') asked.add('');
+    else for (const mods of leaderboardRequests(filter, replayMods)) asked.add(mods.join(','));
+  }
+  const count = filters.length === 1 ? requestCount(filters[0]!, replayMods) : asked.size;
   return withTip(
     el(
       'div',
@@ -360,6 +457,57 @@ function requestsRow(filter: LeaderboardModsFilter, replayMods: readonly string[
       },
       [el('span', { text: 'Website requests' }), el('b', { text: requestsText(count) })],
     ),
-    `The website lists scores by the exact combination: each combination takes a request with and without HD, and NC counts as DT. SD and PF are not asked for. Answers are kept, and the application sends at most ${MAX_LEADERBOARD_REQUESTS} requests a minute.`,
+    `The website lists scores by the exact combination: each combination takes a request with and without HD, and NC counts as DT. SD and PF are not asked for. Asked once and kept: clips asking for the same scores share the answer, and Order and Size add none. The application sends at most ${MAX_LEADERBOARD_REQUESTS} requests a minute.`,
   );
+}
+
+/** The clip `id` of the project's time line (an element or a card), or null when it is gone. */
+function lookClipOf(state: StudioState, id: string): ElementClip | SceneClip | null {
+  for (const track of state.timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.id === id && (clip.kind === 'element' || clip.kind === 'scene')) return clip;
+    }
+  }
+  return null;
+}
+
+/**
+ * The "Data" section of the element or card clips `clips` (one, or several selected together):
+ * those that show the play's place on a leaderboard, each with the board of its own. Nothing when
+ * none does (a text without `{rank}`, a card that does not read the place): the section is not
+ * offered for what draws no place. `replayMods`: what "Same as replay" lists.
+ */
+export function clipBoardDataRows(
+  state: StudioState,
+  clips: readonly (ElementClip | SceneClip)[],
+  replayMods: readonly string[],
+): HTMLElement[] {
+  const styles = currentStyles();
+  const owner = (clip: ElementClip | SceneClip): BoardOwner => ({
+    type: clip.kind === 'scene' ? clip.scene : clip.type,
+    styleId: clip.styleId,
+    options: clip.options,
+  });
+  const styleOf = (clip: ElementClip | SceneClip) => styles.get(clip.styleId);
+  const targets = clips.filter(
+    (clip) =>
+      BOARD_DATA_KEYS.every((key) => styleOf(clip)?.options.some((spec) => spec.key === key)) &&
+      readsBoard(styles, owner(clip)),
+  );
+  if (targets.length === 0) return [];
+  return boardDataRows({
+    targets: targets.map((clip) => ({ id: clip.id, options: clip.options })),
+    current: (id) => lookClipOf(state, id)?.options ?? null,
+    write: (changes) =>
+      void state.edit(
+        changes.map(({ id, key, value }) => ({
+          op: 'setLook' as const,
+          clips: [id],
+          option: { key, value },
+        })),
+      ),
+    replayMods,
+    hasOption: (key) => targets.every((clip) => styleOf(clip)?.options.some((s) => s.key === key)),
+    leaderboards: targets.every((clip) => clip.kind === 'element' && clip.type === 'leaderboard'),
+  });
 }

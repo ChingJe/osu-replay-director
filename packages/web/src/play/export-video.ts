@@ -9,7 +9,7 @@ import { previewOnline } from '../export/job-online.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { describeError } from '../messages.ts';
 import { askThrough } from '../playback/online-play.ts';
-import { leaderboardQuery } from '../playback/widget-sources.ts';
+import { projectBoardQueries } from '../playback/widget-sources.ts';
 import { scenePlayOf } from '../scenes/build-scene-data.ts';
 import { showToast } from '../ui/toast.ts';
 import type { PlayContext } from './playback-types.ts';
@@ -42,7 +42,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         {
           waiting: () => showToast('Preparing online data…'),
           open,
-          leaderboard: leaderboardQuery(project.state!.committed.timeline),
+          // The video's own boards: the thumbnail is no part of a job.
+          boards: projectBoardQueries(project.state!.committed.timeline),
           play: () => {
             const sources = asked.session?.widgetSources;
             return sources == null ? null : scenePlayOf(sources);

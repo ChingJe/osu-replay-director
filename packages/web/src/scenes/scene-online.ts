@@ -28,22 +28,12 @@ const WEIGHT = 0.95;
 export interface SceneOnlineInput {
   /** The player's profile; null without the API, for Auto, or when not found. */
   player: OsuUser | null;
-  /** The beatmap's leaderboard, best first; null without the API or when it has none. */
-  leaderboard: readonly OsuScore[] | null;
   /**
-   * The lowest score of every request behind `leaderboard` that came back full (see
-   * `LeaderboardSource.limits`): empty when the whole leaderboard was listed. What a job kept is
-   * read as it was asked, whatever number of scores the application asks for now.
+   * The leaderboard the card ranks the play among, as its own Data names it (its order, size and
+   * mods filter): the same board the leaderboard element with those settings draws, so that the card
+   * and the video never name two places. Null without the API or when the beatmap has none.
    */
-  leaderboardLimits: readonly OsuScore[];
-  /** How the leaderboard element ranks (`LeaderboardSource.order`); by score when not given. */
-  leaderboardOrder?: LeaderboardSource['order'];
-  /** How many of the scores the element lists (`LeaderboardSource.size`). */
-  leaderboardSize?: LeaderboardSource['size'];
-  /** The mods the element filters by (`LeaderboardSource.filter`): empty or absent for none. */
-  leaderboardFilter?: string;
-  /** From where a place on a full board is known (`LeaderboardSource.knownFrom`). */
-  leaderboardKnownFrom?: number;
+  board: LeaderboardSource | null;
   /** The player's best scores, best first; null when not known (an empty list: none). */
   topPlays: readonly OsuScore[] | null;
   /** The website's beatmap (its id and rank status); null when not known. */
@@ -84,29 +74,23 @@ export function weightedPp(scores: readonly OsuScore[]): number {
  * below a leaderboard that came back full (unseen scores may rank above).
  */
 function placeOnLeaderboard(input: SceneOnlineInput): number | null {
-  if (input.failed || input.score === null || !input.leaderboard || input.player === null) {
+  const { board } = input;
+  if (input.failed || input.score === null || board === null || input.player === null) {
     return null;
   }
   const stablePlay = input.client === 'stable';
-  const order = input.leaderboardOrder ?? 'score';
-  const source: LeaderboardSource = {
-    scores: [...input.leaderboard],
-    limits: [...input.leaderboardLimits],
-    order,
-    ...(input.leaderboardSize === undefined ? {} : { size: input.leaderboardSize }),
-    ...(input.leaderboardKnownFrom === undefined ? {} : { knownFrom: input.leaderboardKnownFrom }),
-  };
+  const { order } = board;
   if (
-    source.scores.length > 0 &&
-    source.scores.every((score) => scoreValue(score, order, stablePlay) === null)
+    board.scores.length > 0 &&
+    board.scores.every((score) => scoreValue(score, order, stablePlay) === null)
   ) {
     return null;
   }
   const sources = { client: input.client };
   // As the element: the play's pp (0 before it has any) or its score, by the board's order.
   const value = order === 'pp' ? (input.pp ?? 0) : input.score;
-  if (!livePlaceKnown(source, sources, value)) return null;
-  return livePlace(source, sources, value) + 1;
+  if (!livePlaceKnown(board, sources, value)) return null;
+  return livePlace(board, sources, value) + 1;
 }
 
 /** Whether the website gives pp for plays of `beatmap`. */
@@ -120,13 +104,13 @@ function givesPp(beatmap: OsuBeatmap): boolean {
  * does not count among them or that cannot be told.
  */
 export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
-  if (input.player === null && input.leaderboard === null) return null;
+  if (input.player === null && input.board === null) return null;
   const place = placeOnLeaderboard(input);
   // The filter says what a place is among, so it goes with a place only.
   const leaderboardFilter =
-    place === null || input.leaderboardFilter === undefined || input.leaderboardFilter === ''
+    place === null || input.board?.filter === undefined || input.board.filter === ''
       ? null
-      : input.leaderboardFilter;
+      : input.board.filter;
   const before = input.topPlays ?? [];
   const totalPpBefore = input.player?.pp ?? null;
   const { beatmap } = input;

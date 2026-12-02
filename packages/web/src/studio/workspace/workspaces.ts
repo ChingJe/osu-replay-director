@@ -34,6 +34,8 @@ export interface StudioWorkspacesConfig {
   /** The thumbnail's style picker and the rows under it (the studio's own style section). */
   readonly styleRows: ThumbnailStyleRows;
   theme(): Readonly<ComponentTheme>;
+  /** The acronyms of the replay's mods ("Same as replay" lists those). */
+  replayMods(): readonly string[];
   pause(): void;
   toast(message: string, kind?: ToastKind): void;
   /** The workspace shown changed (the video's panels are drawn again when it is theirs). */
@@ -94,6 +96,7 @@ export class StudioWorkspaces {
       state: config.state,
       styleRows: config.styleRows,
       theme: () => config.theme(),
+      replayMods: () => config.replayMods(),
       projectData: () => config.thumbnail.projectData(),
       layoutPresets: config.layoutPresets,
       toast: (message, kind) => config.toast(message, kind),

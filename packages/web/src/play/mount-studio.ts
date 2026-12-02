@@ -124,7 +124,7 @@ export function mountStudio(host: StudioHost): Studio {
         session: () => controller.current?.session ?? null,
       }),
     source: () => controller.current?.session ?? null,
-    board: () => controller.current?.session.widgetSources?.leaderboard ?? null,
+    board: () => controller.current?.session.widgetFeed?.boardsVersion ?? 0,
   });
   exposeScenesHook(scenes);
   // The studio, once there is one (it draws the video while it is made).

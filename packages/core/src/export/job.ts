@@ -26,9 +26,10 @@ import type { ExportOnline } from './online.ts';
 
 /**
  * The version of the job format. `parseExportJob` reads only this version; a job of any other
- * version is rejected.
+ * version is rejected (a job of version 1, made by 0.1.0 to 0.2.2, is not converted: the queue
+ * drops it and a job file of it is made again with this version).
  */
-export const EXPORT_JOB_VERSION = 1;
+export const EXPORT_JOB_VERSION = 2;
 
 // ---------------------------------------------------------------------------
 // What is played

@@ -418,8 +418,6 @@ export interface LeaderboardPlain extends LeaderboardPictured {
   readonly kind: 'plain';
   readonly mark: number;
   readonly markHeight: number;
-  /** How much of the name and the pp of the other rows showed before the `Other rows` option (0–1). */
-  readonly earlierDimmed: number;
 }
 
 /**

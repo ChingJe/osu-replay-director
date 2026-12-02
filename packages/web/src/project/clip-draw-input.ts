@@ -2,7 +2,7 @@
  * What it takes to draw one clip of the time line at one moment, gathered in one place
  * (`clipDrawInput`): the clip's look as it is resolved, the frame plan's layer for it, the theme,
  * the skin and gameplay look of a playfield, what decides the place the play takes on a
- * leaderboard (the order, the size and the mods filter the time line's leaderboard asks for), and
+ * leaderboard (the order, the size and the mods filter the clip's own Data ask for), and
  * the levels of the game sound of its track. The picture and the sound a clip gives are a function of
  * this value and of the play's data, so two clips that are independent have draw inputs that do not
  * move when the other is edited.
@@ -12,8 +12,10 @@
  * add a new input to before a renderer reads it.
  */
 
-import { resolveStoredOptions, resolveStyle } from '@ord/core';
+import { boardQueryOf, readsBoard, resolveStoredOptions, resolveStyle } from '@ord/core';
 import type {
+  BoardOwner,
+  BoardQuery,
   ComponentTheme,
   GameplayLook,
   StyledType,
@@ -30,8 +32,6 @@ import type {
   PlayFacts,
   PropertyOwner,
 } from '@ord/core/edit';
-import { readLeaderboardQuery } from '../playback/widget-sources.ts';
-import type { LeaderboardQuery } from '../playback/online-play.ts';
 import { projectTheme } from '../playback/video-look.ts';
 import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import type { StudioProject } from './project.ts';
@@ -68,21 +68,14 @@ export interface ClipDrawInput {
     gameplay: DrawnGameplay;
     auto: { mods: AutoSettings['mods']; cursor: AutoSettings['cursor'] } | null;
   } | null;
-  /** What the time line's leaderboard asks for, for a clip that shows the play's place on it. */
-  readonly board: LeaderboardQuery | null;
+  /** What the clip's own Data asks for, for a clip that shows the play's place on a leaderboard. */
+  readonly board: BoardQuery | null;
   /** A sound clip as it is stored, with the levels of its track's game sound and whether the skin's hit sounds replace the beatmap's. */
   readonly sound: {
     clip: unknown;
     stems: GameStems | null;
     ignoreBeatmapHitsounds: boolean;
   } | null;
-}
-
-/** Whether anything in `options` reads the place on the leaderboard (`{rank}`). */
-function readsRank(options: Readonly<Record<string, unknown>>): boolean {
-  return Object.values(options).some(
-    (value) => typeof value === 'string' && value.includes('{rank}'),
-  );
 }
 
 /** The audio track holding clip `id`, or null. */
@@ -128,14 +121,11 @@ function lookOf(
   styles: StyleRegistry,
   type: StyledType,
   clip: Readonly<{ styleId: string; options: Readonly<Record<string, unknown>> }>,
-): { look: NonNullable<ClipDrawInput['look']>; needsOnline: boolean } | null {
+): NonNullable<ClipDrawInput['look']> | null {
   const { style, warning } = resolveStyle(styles, type, clip.styleId);
   if (style === null) return null;
   const options = resolveStoredOptions(style, warning === null ? clip.options : {}).values;
-  return {
-    look: { styleId: style.id, options },
-    needsOnline: type === 'leaderboard' || style.needs.includes('online') || readsRank(options),
-  };
+  return { styleId: style.id, options };
 }
 
 /** The input to draw `clip`, a clip of `timeline`, at video time `frameTime`. */
@@ -145,17 +135,21 @@ export function clipDrawInput(
   sources: DrawSources,
   frameTime: number,
 ): ClipDrawInput {
-  let styled: ReturnType<typeof lookOf> = null;
-  if (clip.kind === 'element') styled = lookOf(sources.styles, clip.type, clip);
-  else if (clip.kind === 'scene') styled = lookOf(sources.styles, clip.scene, clip);
-  // A card shows the play's place on the leaderboard.
-  const readsBoard = clip.kind === 'scene' || styled?.needsOnline === true;
+  let look: ReturnType<typeof lookOf> = null;
+  let owner: BoardOwner | null = null;
+  if (clip.kind === 'element') {
+    look = lookOf(sources.styles, clip.type, clip);
+    owner = { type: clip.type, styleId: clip.styleId, options: clip.options };
+  } else if (clip.kind === 'scene') {
+    look = lookOf(sources.styles, clip.scene, clip);
+    owner = { type: clip.scene, styleId: clip.styleId, options: clip.options };
+  }
   const isSound = clip.kind === 'gameplayAudio' || clip.kind === 'song' || clip.kind === 'media';
   const track = isSound ? audioTrackOf(timeline, clip.id) : null;
   return {
     owner: ownerOf(clip),
     layer: isSound ? null : layerOf(timeline, sources, clip.id, frameTime),
-    look: styled?.look ?? null,
+    look,
     theme: clip.kind === 'element' || clip.kind === 'scene' ? themeOf(sources) : null,
     playfield:
       clip.kind === 'playfield'
@@ -167,7 +161,10 @@ export function clipDrawInput(
               : null,
           }
         : null,
-    board: readsBoard ? readLeaderboardQuery(timeline, sources.styles).query : null,
+    board:
+      owner !== null && readsBoard(sources.styles, owner)
+        ? boardQueryOf(sources.styles, owner)
+        : null,
     sound: isSound
       ? {
           clip,
@@ -180,17 +177,20 @@ export function clipDrawInput(
 }
 
 /**
- * The input to draw the thumbnail: its design, the theme (its accent is the theme's) and what the
- * time line's leaderboard asks for, which its `{rank}` and its first-place badge read.
+ * The input to draw the thumbnail: its design, the theme (its accent is the theme's) and what its
+ * own Data asks for, which its `{rank}` and its first-place badge read.
  */
 export function thumbnailDrawInput(
   design: Readonly<ThumbnailDesign>,
-  timeline: Readonly<EditTimeline>,
   sources: DrawSources,
-): { design: ThumbnailDesign; theme: ComponentTheme; board: LeaderboardQuery } {
+): { design: ThumbnailDesign; theme: ComponentTheme; board: BoardQuery } {
   return {
     design: design as ThumbnailDesign,
     theme: themeOf(sources),
-    board: readLeaderboardQuery(timeline, sources.styles).query,
+    board: boardQueryOf(sources.styles, {
+      type: 'thumbnail',
+      styleId: design.styleId,
+      options: design.options,
+    }),
   };
 }

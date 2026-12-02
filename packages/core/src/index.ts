@@ -104,7 +104,8 @@ export { localUtcOffset, modsToken, playFileNameValues } from './export/play-fil
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH, checkGameplayLook } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
-export type { ExportOnline } from './export/online.ts';
+export type { ExportBoard, ExportOnline } from './export/online.ts';
+export { MAX_EXPORT_BOARDS } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
@@ -210,18 +211,27 @@ export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export { DEFAULT_LEADERBOARD_ORDER } from './widgets/leaderboard-order.ts';
 export {
-  isLeaderboardDataKey,
-  leaderboardOrderOf,
-  leaderboardSizeOf,
+  boardQueriesOf,
+  boardQueryOf,
+  readsBoard,
   resolveStoredOptions,
 } from './edit/stored-options.ts';
+export type { BoardOwner } from './edit/stored-options.ts';
+export * from './widgets/board-query.ts';
+export { exportBoardKey, drawnBoardOwners, timelineBoardQueries } from './export/job-boards.ts';
+export {
+  STORED_FORMAT_VERSION,
+  upgradeStoredProject,
+  upgradedStoredYoutube,
+} from './project-format/upgrade.ts';
+export type { UpgradeContext } from './project-format/upgrade.ts';
+export { BOARD_DATA_OPTIONS } from './style-packs/board-data-options.ts';
 export {
   DEFAULT_LEADERBOARD_SIZE,
   LEADERBOARD_SIZES,
   LEADERBOARD_SIZE_KEY,
 } from './widgets/leaderboard-size.ts';
 export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
-export { OTHER_ROWS_LOOK_KEY } from './widgets/leaderboard-other-rows.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';

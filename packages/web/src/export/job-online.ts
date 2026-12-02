@@ -6,13 +6,13 @@
  */
 
 import { shownPictureReads } from '@ord/core';
-import type { AvatarRef, ExportOnline } from '@ord/core';
+import type { AvatarRef, BoardQuery, ExportBoard, ExportOnline } from '@ord/core';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import { loadScenePictures } from '../playback/online-pictures.ts';
 import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
-import type { Ask, LeaderboardQuery, OnlineParts } from '../playback/online-play.ts';
+import type { Ask, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
 import type { ScenePlay } from '../scenes/build-scene-data.ts';
 import { sceneOnline } from '../scenes/scene-online.ts';
@@ -47,7 +47,7 @@ function drawnClips(timeline: Readonly<EditTimeline>): ElementClip[] {
  * rows is drawn. `packOf` finds the pack behind a style id.
  */
 export function drawnAvatars(
-  online: Pick<ExportOnline, 'leaderboard' | 'player' | 'avatars'>,
+  online: Pick<ExportOnline, 'boards' | 'player' | 'avatars'>,
   timeline: Readonly<EditTimeline>,
   packOf: (styleId: string) => PackSource | undefined = packSourceOf,
 ): AvatarRef[] {
@@ -63,7 +63,11 @@ export function drawnAvatars(
   const wanted = new Set<number>();
   // The live row of a board is the player's.
   if ((player || board) && online.player !== null) wanted.add(online.player.userId);
-  if (board) for (const score of online.leaderboard ?? []) wanted.add(score.user.userId);
+  if (board) {
+    for (const { scores } of online.boards) {
+      for (const score of scores ?? []) wanted.add(score.user.userId);
+    }
+  }
   return online.avatars
     .filter((avatar) => wanted.has(avatar.userId))
     .map((avatar) => ({ ...avatar }));
@@ -81,12 +85,13 @@ export function drawnAvatars(
 export async function jobOnline(
   ask: Ask,
   parts: Readonly<OnlineParts> | null,
+  boards: readonly Readonly<ExportBoard>[],
   timeline: Readonly<EditTimeline>,
   play: Readonly<ScenePlay> | null = null,
 ): Promise<ExportOnline> {
   if (parts === null) return structuredClone(NO_ONLINE) as ExportOnline;
   if (!timelineNeedsScenes(timeline)) {
-    return structuredClone({ ...parts, topPlays: null, pictures: [] });
+    return structuredClone({ ...parts, boards: [...boards], topPlays: null, pictures: [] });
   }
   const topPlays = await loadTopPlays(ask, parts.player);
   const place =
@@ -94,12 +99,11 @@ export async function jobOnline(
       ? null
       : sceneOnline({
           player: parts.player,
-          leaderboard: parts.leaderboard,
-          leaderboardLimits: parts.leaderboardLimits,
+          // Only the best scores are read from this; the place on a leaderboard is not.
+          board: null,
           topPlays,
           beatmap: parts.beatmap,
           pp: play.pp,
-          // Only the best scores are read from this; the place on the leaderboard is not.
           score: null,
           failed: play.failed,
           mods: play.mods,
@@ -111,7 +115,7 @@ export async function jobOnline(
     place?.topPlays ?? topPlays ?? [],
     place?.topPlayIndex ?? null,
   );
-  return structuredClone({ ...parts, topPlays, pictures });
+  return structuredClone({ ...parts, boards: [...boards], topPlays, pictures });
 }
 
 /** How long a job waits for a preview's online data to settle. */
@@ -123,8 +127,8 @@ export interface PreviewWait {
   waiting: () => void;
   /** Whether the playback asked of is still the one open; asked again after every wait. */
   open: () => boolean;
-  /** What the time line asks of the leaderboard now: the job's leaderboard is the one it names. */
-  leaderboard: Readonly<LeaderboardQuery>;
+  /** The boards the video asks of the website now: the job keeps those. */
+  boards: readonly Readonly<BoardQuery>[];
   /** At most this long (ms). */
   waitMs?: number;
   /** What the playback shows of the play now (its pp, whether it failed); null when not known. */
@@ -133,8 +137,8 @@ export interface PreviewWait {
 
 /**
  * What a job of the preview keeps of the website's data: the `feed`'s once it has settled (the
- * answers and the pictures) and its leaderboard is the one the time line asks for now (a load that
- * is still running is waited for, and one is made when the leaderboard shown is another), at most
+ * answers and the pictures) and its boards are the ones the clips ask for now (a load that
+ * is still running is waited for, and one is made for a board not loaded yet), at most
  * `waitMs`; `'loading'` when it has not by then, so that no
  * job is made of less than the preview shows. Nothing without a feed (a play the website is not
  * asked of). `'closed'` when the playback was closed or replaced meanwhile: no job is made of a
@@ -142,24 +146,24 @@ export interface PreviewWait {
  */
 export async function previewOnline(
   ask: Ask,
-  feed: Pick<WidgetFeed, 'waitsFor' | 'current'> | null,
+  feed: Pick<WidgetFeed, 'waitsFor' | 'current' | 'exportedBoards'> | null,
   timeline: Readonly<EditTimeline>,
-  { waiting, open, leaderboard, waitMs = ONLINE_WAIT_MS, play }: PreviewWait,
+  { waiting, open, boards, waitMs = ONLINE_WAIT_MS, play }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {
-    const online = await jobOnline(ask, null, timeline);
+    const online = await jobOnline(ask, null, [], timeline);
     return open() ? online : 'closed';
   }
   // The sources not in yet, or a leaderboard to load for the layout: the wait can take a while.
-  if (feed.waitsFor(leaderboard)) waiting();
+  if (feed.waitsFor(boards)) waiting();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<'loading'>((resolve) => {
     timer = setTimeout(() => resolve('loading'), waitMs);
   });
   try {
     const parts = await Promise.race([
-      feed.current(leaderboard).catch((error: unknown) => {
-        // Not exported from the board of another filter: the video would not show what was chosen.
+      feed.current(boards).catch((error: unknown) => {
+        // Not exported from the boards of other filters: the video would not show what was chosen.
         const reason = error instanceof Error ? error.message : String(error);
         throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {
           cause: error,
@@ -169,7 +173,13 @@ export async function previewOnline(
     ]);
     if (!open()) return 'closed';
     if (parts === 'loading') return parts;
-    const online = await jobOnline(ask, parts, timeline, play?.() ?? null);
+    const online = await jobOnline(
+      ask,
+      parts,
+      feed.exportedBoards(boards),
+      timeline,
+      play?.() ?? null,
+    );
     return open() ? online : 'closed';
   } finally {
     clearTimeout(timer);

@@ -12,7 +12,6 @@ import {
   boardRows,
   boardVars,
   dimmedPart,
-  earlierDimming,
   nameFit,
   setBoardRoot,
   ppRoom,
@@ -97,8 +96,6 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: Rows): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
-  // An Arc leaderboard saved before `Other rows` dims only the name and the pp of the others.
-  const earlier = shape.kind === 'plain' ? { opacity: earlierDimming(shape.earlierDimmed) } : {};
   const { fromRight, mods, rank } = shape;
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
@@ -186,7 +183,6 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
             `var(--contentWidth) - ${fromRight.pp} - ${ppRoom(18, true)} - var(--nameX) - 8`,
           ),
           ...(tokens.capitals ? { uppercase: true } : {}),
-          ...earlier,
         }),
         cell(tokens, {
           id: 'score',
@@ -233,7 +229,6 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           weight: 800,
           colour: text,
           tabular: true,
-          ...earlier,
         }),
         cell(tokens, {
           id: 'accuracy',
@@ -291,7 +286,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     follow: FOLLOW_DECLARATION,
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
-    params: boardParams(true, tokens.leaderboard.otherRows, shape.kind === 'plain'),
+    params: boardParams(true, tokens.leaderboard.otherRows),
     vars: {
       ...boardVars(tokens),
       nameX: `var(--avatars) ? ${nameX.withAvatar} : ${nameX.without}`,

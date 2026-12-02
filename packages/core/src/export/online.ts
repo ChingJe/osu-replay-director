@@ -22,6 +22,7 @@ import {
   boolean,
   fail,
   integer,
+  isPlainObject,
   list,
   number,
   object,
@@ -30,24 +31,49 @@ import {
   text,
 } from '../field-checks.ts';
 import { REPLAY_RANKS } from '../grades.ts';
+import { effectiveModsFilter, MODS_MODES } from '../widgets/leaderboard-filter.ts';
+import type { LeaderboardOrder } from '../widgets/widget-data.ts';
 import { checkMods } from './check-job-parts.ts';
 
-export interface ExportOnline {
-  /** The difficulty on the website (its ids, state and counts); null when not known. */
-  beatmap: OsuBeatmap | null;
-  /** Its global leaderboard, best first; null when it has none or it is not known. */
-  leaderboard: OsuScore[] | null;
+/**
+ * One leaderboard of the website as a job keeps it: the scores the requests of one mods filter
+ * gave, merged (see `mergeLeaderboards`), best first, before the clips that show it rank and cut
+ * them. Each clip of the job that shows the play's place has the board of its own filter.
+ */
+export interface ExportBoard {
+  /**
+   * The mods filter, as the JSON of what decides the scores it lists (`effectiveModsFilter`), so
+   * that two clips with the same filter share the board.
+   */
+  filter: string;
+  /**
+   * What the scores of a filtered board were merged by (the merge keeps the best 100 in that
+   * order); null for the global leaderboard, which is one request and the same in either order.
+   */
+  order: LeaderboardOrder | null;
+  /** The merged scores, best first; null when the website had none (no leaderboard, no answer). */
+  scores: OsuScore[] | null;
   /**
    * Whether some requests of a filtered leaderboard failed, so that it lists less than it
    * should; the export tells the user.
    */
-  leaderboardIncomplete: boolean;
+  incomplete: boolean;
   /**
    * The lowest score of every request behind the leaderboard that came back full: when there is
    * one, more scores exist below the leaderboard, so a play below all of its rows has no known
    * place (`LeaderboardSource.limits`).
    */
-  leaderboardLimits: OsuScore[];
+  limits: OsuScore[];
+}
+
+/** The most boards a job keeps: one for each mods filter and order a clip of the job asks for. */
+export const MAX_EXPORT_BOARDS = 64;
+
+export interface ExportOnline {
+  /** The difficulty on the website (its ids, state and counts); null when not known. */
+  beatmap: OsuBeatmap | null;
+  /** The leaderboards the clips of the job ask for, each filter and order once. */
+  boards: ExportBoard[];
   /** The player's profile; null for Auto, without the API, or when not found. */
   player: OsuUser | null;
   /**
@@ -296,24 +322,66 @@ function checkPictureRefs(value: unknown, path: string): void {
   }
 }
 
+/** Whether `text` is the JSON of a mods filter as {@link ExportBoard.filter} writes it. */
+function isFilterText(text: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return false;
+  }
+  if (!isPlainObject(parsed)) return false;
+  const { mode, combos, hd, sd, pf } = parsed;
+  if (!(MODS_MODES as readonly unknown[]).includes(mode)) return false;
+  if (!Array.isArray(combos) || !combos.every((combo) => typeof combo === 'string')) return false;
+  if (typeof hd !== 'boolean' || typeof sd !== 'boolean' || typeof pf !== 'boolean') return false;
+  // Written as `effectiveModsFilter` gives it: nothing a mode does not use.
+  const filter = { mode, combos, hd, sd, pf } as Parameters<typeof effectiveModsFilter>[0];
+  return JSON.stringify(effectiveModsFilter(filter)) === text;
+}
+
+/**
+ * Throws `Invalid` at the first board of `value` that is not right; returns the players on the
+ * boards' scores. A board is kept once for a filter (and, for a filtered board, an order).
+ */
+function checkBoards(value: unknown, path: string): Set<number> {
+  const boards = list(value, path, MAX_EXPORT_BOARDS);
+  const seen = new Set<string>();
+  const players = new Set<number>();
+  for (const [index, entry] of boards.entries()) {
+    const at = `${path}[${index}]`;
+    const fields = object(entry, at, ['filter', 'order', 'scores', 'incomplete', 'limits']);
+    const filter = text(fields.filter, `${at}.filter`, 512);
+    if (!isFilterText(filter)) fail(`${at}.filter`, 'a mods filter');
+    const global = (JSON.parse(filter) as { mode: string }).mode === 'global';
+    if (global ? fields.order !== null : fields.order !== 'pp' && fields.order !== 'score') {
+      fail(`${at}.order`, global ? 'null for the global leaderboard' : 'pp or score');
+    }
+    const key = `${filter}|${String(fields.order)}`;
+    if (seen.has(key)) fail(`${at}.filter`, 'a filter and order not listed before');
+    seen.add(key);
+    for (const user of nullable(fields.scores, (scores) => checkScores(scores, `${at}.scores`)) ??
+      []) {
+      players.add(user);
+    }
+    boolean(fields.incomplete, `${at}.incomplete`);
+    checkScores(fields.limits, `${at}.limits`);
+  }
+  return players;
+}
+
 /** Throws `Invalid` at the first field of `value` that is not right for an `ExportOnline`. */
 export function checkExportOnline(value: unknown, path: string): void {
   const fields = object(value, path, [
     'beatmap',
-    'leaderboard',
-    'leaderboardIncomplete',
-    'leaderboardLimits',
+    'boards',
     'player',
     'topPlays',
     'avatars',
     'pictures',
   ]);
   nullable(fields.beatmap, (beatmap) => checkBeatmap(beatmap, `${path}.beatmap`));
-  const players = new Set<number>(
-    nullable(fields.leaderboard, (scores) => checkScores(scores, `${path}.leaderboard`)) ?? [],
-  );
-  boolean(fields.leaderboardIncomplete, `${path}.leaderboardIncomplete`);
-  checkScores(fields.leaderboardLimits, `${path}.leaderboardLimits`);
+  const players = checkBoards(fields.boards, `${path}.boards`);
   const player = nullable(fields.player, (user) => checkUser(user, `${path}.player`));
   if (player !== null) players.add(player);
   nullable(fields.topPlays, (scores) => checkScores(scores, `${path}.topPlays`));
