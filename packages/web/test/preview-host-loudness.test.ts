@@ -73,6 +73,7 @@ function setUp() {
     }),
     prefs: () => ({
       export: { video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } } },
+      performance: { previewRate: 60 },
     }),
     loudness,
     listenGain: () => 0.2,

@@ -337,7 +337,12 @@ describe('remembered choices', () => {
         styleFolds: { 'style:hp': false, 'packs:hp': true },
         markerKinds: ['miss', 'hit100'],
       },
-      performance: { studioMemoryMb: 768, ffmpegFramesInFlight: 8, ffmpegThreads: 0 },
+      performance: {
+        studioMemoryMb: 768,
+        ffmpegFramesInFlight: 8,
+        ffmpegThreads: 0,
+        previewRate: 60,
+      },
       updateCheck: false,
     };
     const { portable, machine } = splitPrefs(prefs);

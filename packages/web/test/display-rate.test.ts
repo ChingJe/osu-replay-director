@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DISPLAY_RATES,
-  PREVIEW_MAX_RATE,
   previewRateOf,
   rateFromIntervals,
 } from '../src/studio/preview/display-rate.ts';
 import { videoKey } from '../src/studio/preview/video-key.ts';
+import type { PreviewRateChoice } from '../src/prefs/performance-prefs.ts';
 import { DEFAULT_EXPORT_PREFS } from '../src/prefs/export-prefs.ts';
 
 describe('rateFromIntervals', () => {
@@ -14,7 +14,7 @@ describe('rateFromIntervals', () => {
     expect(rateFromIntervals(Array(20).fill(6.94))).toBe(144);
   });
 
-  it('never settles below 60', () => {
+  it('starts its list at 60: a slower display is read as 60', () => {
     expect(rateFromIntervals(Array(20).fill(33.3))).toBe(60);
     expect(Math.min(...DISPLAY_RATES)).toBe(60);
   });
@@ -31,14 +31,33 @@ describe('rateFromIntervals', () => {
 });
 
 describe('previewRateOf', () => {
-  it('draws at 60 on a 60 Hz display', () => {
-    expect(previewRateOf(60)).toBe(60);
+  const rates = (choice: PreviewRateChoice, display: number, exportFps: number | null) =>
+    previewRateOf(choice, display, exportFps);
+
+  it.each([60, 144, 240])('draws at the fixed rate chosen on a %i Hz display', (display) => {
+    for (const exportFps of [30, 60, null]) {
+      expect(rates(30, display, exportFps)).toBe(30);
+      expect(rates(60, display, exportFps)).toBe(60);
+    }
   });
 
-  it('draws at 60 on fast displays', () => {
-    expect(previewRateOf(144)).toBe(60);
-    expect(previewRateOf(240)).toBe(60);
-    expect(PREVIEW_MAX_RATE).toBe(60);
+  it.each([60, 144, 240])(
+    'follows the display on a %i Hz display, whatever the export',
+    (display) => {
+      for (const exportFps of [30, 60, null]) {
+        expect(rates('display', display, exportFps)).toBe(display);
+      }
+    },
+  );
+
+  it.each([60, 144, 240])('follows the export on a %i Hz display', (display) => {
+    expect(rates('export', display, 30)).toBe(30);
+    expect(rates('export', display, 60)).toBe(60);
+    expect(rates('export', display, 120)).toBe(120);
+  });
+
+  it('takes 60 for the export where there is no export (the player)', () => {
+    expect(rates('export', 144, null)).toBe(60);
   });
 });
 
@@ -159,5 +178,93 @@ describe('the measuring of the display', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(rate.currentDisplayRate()).toBe(120);
     expect(visibilityListeners).toHaveLength(0);
+  });
+
+  describe('when the window moves to another display', () => {
+    let place: { width: number; availLeft: number };
+
+    beforeEach(() => {
+      place = { width: 1920, availLeft: 0 };
+      vi.stubGlobal('screen', {
+        get width() {
+          return place.width;
+        },
+        height: 1080,
+        availWidth: 1920,
+        availHeight: 1040,
+        get availLeft() {
+          return place.availLeft;
+        },
+        availTop: 0,
+      });
+      vi.stubGlobal('devicePixelRatio', 1);
+      visibility = 'visible';
+    });
+
+    async function measured(hz: number) {
+      gap = 1000 / hz;
+      const rate = await load();
+      const stop = rate.watchDisplayChanges();
+      const done = rate.startDisplayProbe();
+      await vi.advanceTimersByTimeAsync(1000);
+      await done;
+      return { rate, stop };
+    }
+
+    it('measures again once the window has rested on a display with another rate', async () => {
+      const { rate, stop } = await measured(144);
+      expect(rate.currentDisplayRate()).toBe(144);
+      place.availLeft = 1920;
+      gap = 1000 / 60;
+      // One look sees the move, the next sees it rested, and the measuring takes a moment.
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(rate.currentDisplayRate()).toBe(60);
+      stop();
+    });
+
+    it('does not measure while nothing about the display changes', async () => {
+      const { stop } = await measured(144);
+      const frames = vi.fn();
+      vi.stubGlobal('requestAnimationFrame', frames);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(frames).not.toHaveBeenCalled();
+      stop();
+    });
+
+    it('waits for a window that is still being moved', async () => {
+      const { stop } = await measured(144);
+      const frames = vi.fn();
+      vi.stubGlobal('requestAnimationFrame', frames);
+      for (let step = 1; step <= 4; step++) {
+        place.availLeft = step * 100;
+        await vi.advanceTimersByTimeAsync(1000);
+      }
+      expect(frames).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(frames).toHaveBeenCalledTimes(1);
+      stop();
+    });
+
+    it('keeps the rate it knows when the new measuring reads nothing', async () => {
+      const { rate, stop } = await measured(144);
+      place.width = 2560;
+      gap = null;
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(rate.currentDisplayRate()).toBe(144);
+      // It did not register for the next visible window either: that is for a first measuring.
+      expect(visibilityListeners).toHaveLength(0);
+      stop();
+    });
+
+    it('does not look while the window is hidden', async () => {
+      const { stop } = await measured(144);
+      visibility = 'hidden';
+      place.availLeft = 1920;
+      const frames = vi.fn();
+      vi.stubGlobal('requestAnimationFrame', frames);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(frames).not.toHaveBeenCalled();
+      stop();
+    });
   });
 });

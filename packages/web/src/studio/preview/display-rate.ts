@@ -1,23 +1,24 @@
 /**
- * The display's refresh rate, measured, and the frame rate the studio's preview draws at, which
- * is that rate up to `PREVIEW_MAX_RATE`. The preview does not follow the export's frame rate (a
- * video made at 30 fps is still previewed smoothly); the export's rate stays the grid for editing.
+ * The display's refresh rate, measured, and the frame rate the studio's preview and the player
+ * draw at, which the Performance setting "Preview frame rate" chooses: 30, 60, the export's, or
+ * the display's. The export's rate is the grid for editing whatever the preview draws at.
  *
  * The rate is measured from animation frame gaps, started when the app boots so that it is known
- * by the time a studio opens. Until it is known the preview assumes 60; a window that gets no
- * animation frames (hidden, throttled) measures nothing, which is not remembered: it is measured
- * again when the window becomes visible.
+ * by the time a studio opens, and again when the window is found on another display. Until it is
+ * known the preview assumes 60; a window that gets no animation frames (hidden, throttled)
+ * measures nothing, which is not remembered: it is measured again when the window becomes
+ * visible.
  */
 
-/** The rates displays commonly run at; a measured rate is snapped to the nearest one. Never below 60: a slower preview is choppy. */
-export const DISPLAY_RATES: readonly number[] = [60, 72, 75, 90, 100, 120, 144, 165, 180, 240];
+import type { PreviewRateChoice } from '../../prefs/performance-prefs.ts';
+
 /**
- * The most the preview draws per second, whatever the display runs at. A 144 or 240 Hz display
- * would multiply the work of every preview frame by 2.4 to 4 for a smoothness most projects do
- * not need, so the preview stays at 60 until a setting lets the user ask for more.
+ * The rates displays commonly run at; a measured rate is snapped to the nearest one. The list
+ * starts at 60: a display below that is rare, and a slower preview is the user's choice (30 fps
+ * in the setting), not something to find by measuring.
  */
-export const PREVIEW_MAX_RATE = 60;
-/** The rate assumed until one is measured. */
+export const DISPLAY_RATES: readonly number[] = [60, 72, 75, 90, 100, 120, 144, 165, 180, 240];
+/** The rate assumed until one is measured, and what "match the export" falls back to without an export. */
 const FALLBACK_RATE = 60;
 /** How many animation frame gaps are measured. */
 const SAMPLES = 24;
@@ -55,21 +56,40 @@ export function currentDisplayRate(): number {
   return pinned() ?? measured ?? FALLBACK_RATE;
 }
 
-/** The frame rate the preview draws at: the display's rate, at most `PREVIEW_MAX_RATE`. */
-export function previewRateOf(displayRate: number): number {
-  return Math.min(displayRate, PREVIEW_MAX_RATE);
+/**
+ * The frame rate to draw at for the user's `choice`: a fixed 30 or 60, `displayRate` for
+ * "display", and `exportFps` for "export". `exportFps` is null where there is no export (the
+ * player), which then takes 60.
+ */
+export function previewRateOf(
+  choice: PreviewRateChoice,
+  displayRate: number,
+  exportFps: number | null,
+): number {
+  if (choice === 'display') return displayRate;
+  if (choice === 'export') return exportFps ?? FALLBACK_RATE;
+  return choice;
 }
 
 /** Measures the rate once; does nothing when it is known or being measured. */
 export function startDisplayProbe(): Promise<void> {
   if (measured !== null) return Promise.resolve();
-  probing ??= measure().finally(() => {
+  return probeOnce(false);
+}
+
+/** Measures again, the window having moved to another display; the rate known stays when nothing is read. */
+function remeasureDisplay(): Promise<void> {
+  return probeOnce(true);
+}
+
+function probeOnce(known: boolean): Promise<void> {
+  probing ??= measure(known).finally(() => {
     probing = null;
   });
   return probing;
 }
 
-function measure(): Promise<void> {
+function measure(known: boolean): Promise<void> {
   return new Promise<void>((resolve) => {
     const gaps: number[] = [];
     let last: number | null = null;
@@ -81,8 +101,8 @@ function measure(): Promise<void> {
       clearTimeout(limit);
       cancelAnimationFrame(frame);
       const rate = rateFromIntervals(gaps);
-      if (rate === null) measureWhenVisible();
-      else measured = rate;
+      if (rate !== null) measured = rate;
+      else if (!known) measureWhenVisible();
       resolve();
     };
     const limit = setTimeout(finish, PROBE_LIMIT_MS);
@@ -107,4 +127,45 @@ function measureWhenVisible(): void {
     void startDisplayProbe();
   };
   document.addEventListener('visibilitychange', again);
+}
+
+/** How often the window's display is looked at, ms. */
+const WATCH_EVERY_MS = 1000;
+
+/** What tells one display from another to the page: its size, the room left on it, where it sits and its scale. */
+function displayPlace(): string {
+  const display = screen as Screen & { availLeft?: number; availTop?: number };
+  return [
+    display.width,
+    display.height,
+    display.availWidth,
+    display.availHeight,
+    display.availLeft ?? 0,
+    display.availTop ?? 0,
+    devicePixelRatio,
+  ].join(',');
+}
+
+/**
+ * Measures the display again when the window is found on another one (a window dragged to a
+ * monitor with another refresh rate), once it has rested there for a moment. The page is told
+ * nothing when a display's refresh rate changes, and the screen's `change` event does not fire
+ * between two displays of the same size, so what the page can see of its screen is looked at
+ * every second while the window is visible. Returns the function that stops it.
+ */
+export function watchDisplayChanges(): () => void {
+  let place = displayPlace();
+  let settling = false;
+  const timer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const now = displayPlace();
+    if (now !== place) {
+      place = now;
+      settling = true;
+    } else if (settling) {
+      settling = false;
+      void remeasureDisplay();
+    }
+  }, WATCH_EVERY_MS);
+  return () => clearInterval(timer);
 }

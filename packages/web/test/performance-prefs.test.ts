@@ -3,6 +3,7 @@ import {
   DEFAULT_PERFORMANCE_PREFS,
   FFMPEG_FRAMES_IN_FLIGHT_STEPS,
   FFMPEG_THREADS_STEPS,
+  PREVIEW_RATE_CHOICES,
   STUDIO_MEMORY_STEPS_MB,
   parsePerformancePrefs,
 } from '../src/prefs/performance-prefs.ts';
@@ -21,11 +22,17 @@ describe('the performance settings', () => {
 
   it('are read back step by step, anything else taking its own default', () => {
     expect(
-      parsePerformancePrefs({ studioMemoryMb: 512, ffmpegFramesInFlight: 8, ffmpegThreads: 4 }),
+      parsePerformancePrefs({
+        studioMemoryMb: 512,
+        ffmpegFramesInFlight: 8,
+        ffmpegThreads: 4,
+        previewRate: 'display',
+      }),
     ).toEqual({
       studioMemoryMb: 512,
       ffmpegFramesInFlight: 8,
       ffmpegThreads: 4,
+      previewRate: 'display',
     });
     for (const bad of [-1, 3, 1.5, 17, 32, '4', null, Number.NaN]) {
       expect(parsePerformancePrefs({ ffmpegThreads: bad }).ffmpegThreads).toBe(0);
@@ -52,10 +59,33 @@ describe('the performance settings', () => {
     }
   });
 
+  it('read the preview frame rate: any of the choices, 60 for a file from before it existed', () => {
+    for (const choice of PREVIEW_RATE_CHOICES) {
+      expect(parsePerformancePrefs({ previewRate: choice }).previewRate).toBe(choice);
+    }
+    // Settings written before the choice existed (v0.1.0 to v0.2.x) have no such field.
+    expect(
+      parsePerformancePrefs({ studioMemoryMb: 2048, ffmpegFramesInFlight: 3, ffmpegThreads: 0 })
+        .previewRate,
+    ).toBe(60);
+    expect(parsePrefs({}).performance.previewRate).toBe(60);
+    expect(parsePrefs({ performance: { studioMemoryMb: 512 } }).performance.previewRate).toBe(60);
+    for (const bad of [0, 24, 120, '60', '30', 'Display', 'match', null, true, [], Number.NaN]) {
+      expect(parsePerformancePrefs({ previewRate: bad }).previewRate).toBe(60);
+    }
+    expect(DEFAULT_PERFORMANCE_PREFS.previewRate).toBe(60);
+    expect(PREVIEW_RATE_CHOICES).toContain(DEFAULT_PERFORMANCE_PREFS.previewRate);
+  });
+
   it('belong to this computer: kept in its half only, and written only when changed', () => {
     const prefs = {
       ...DEFAULT_PREFS,
-      performance: { studioMemoryMb: 1024, ffmpegFramesInFlight: 6, ffmpegThreads: 2 },
+      performance: {
+        studioMemoryMb: 1024,
+        ffmpegFramesInFlight: 6,
+        ffmpegThreads: 2,
+        previewRate: 'display' as const,
+      },
     };
     const { portable, machine } = splitPrefs(prefs);
     expect(portable).not.toHaveProperty('performance');
@@ -63,6 +93,7 @@ describe('the performance settings', () => {
       studioMemoryMb: 1024,
       ffmpegFramesInFlight: 6,
       ffmpegThreads: 2,
+      previewRate: 'display',
     });
     // Persisted: the machine half survives the round trip through its file.
     const stored = JSON.parse(JSON.stringify(changedHalves(prefs)));
@@ -70,6 +101,7 @@ describe('the performance settings', () => {
       studioMemoryMb: 1024,
       ffmpegFramesInFlight: 6,
       ffmpegThreads: 2,
+      previewRate: 'display',
     });
     expect(parsePrefs(joinPrefs(stored.portable, stored.machine)).performance).toEqual(
       prefs.performance,
@@ -84,7 +116,9 @@ describe('the performance settings', () => {
   });
 
   it('are not taken from a portable settings file, which cannot choose this computer’s memory', () => {
-    const fromFile = parsePrefs(joinPrefs({ performance: { studioMemoryMb: 4096 } }, {}));
+    const fromFile = parsePrefs(
+      joinPrefs({ performance: { studioMemoryMb: 4096, previewRate: 'display' } }, {}),
+    );
     expect(fromFile.performance).toEqual(DEFAULT_PERFORMANCE_PREFS);
     const withMachine = parsePrefs(
       joinPrefs(

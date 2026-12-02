@@ -1,7 +1,7 @@
 /**
- * The settings that trade memory for speed (part of the prefs, see `prefs.ts`). Both belong to
- * this computer: how much memory it has and what its encoder keeps up with are not the user's
- * on another one. Each is one of a few steps, so that a malformed value falls back to the
+ * The settings that trade memory and work for speed (part of the prefs, see `prefs.ts`). All of
+ * them belong to this computer: how much memory it has, what its encoder keeps up with and how
+ * fast it draws are not the user's on another one. Each is one of a few steps, so that a malformed value falls back to the
  * default rather than to something that cannot work.
  */
 
@@ -13,6 +13,13 @@ export const FFMPEG_FRAMES_IN_FLIGHT_STEPS = [1, 2, 3, 4, 6, 8, 12, 16] as const
 
 /** ffmpeg's encoder threads, in the steps offered: 0 lets ffmpeg decide (one per core or more). */
 export const FFMPEG_THREADS_STEPS = [0, 1, 2, 4, 6, 8, 12, 16] as const;
+
+/**
+ * What the preview and the player draw at: a fixed rate, the export's (in the studio; the player
+ * has no export and takes 60) or the display's.
+ */
+export const PREVIEW_RATE_CHOICES = [30, 60, 'export', 'display'] as const;
+export type PreviewRateChoice = (typeof PREVIEW_RATE_CHOICES)[number];
 
 export interface PerformancePrefs {
   /**
@@ -35,17 +42,29 @@ export interface PerformancePrefs {
    * GB and 34 s, 2 threads 0.48 GB and 52 s. So fewer threads trade speed for memory.
    */
   readonly ffmpegThreads: number;
+  /**
+   * The frame rate of the studio's preview and of the player. It changes only how often the
+   * picture is drawn: the export always draws every frame of its own rate. A higher rate is
+   * smoother and costs proportionally more drawing work.
+   */
+  readonly previewRate: PreviewRateChoice;
 }
 
 export const DEFAULT_PERFORMANCE_PREFS: PerformancePrefs = Object.freeze({
   studioMemoryMb: 1536,
   ffmpegFramesInFlight: 3,
   ffmpegThreads: 0,
+  previewRate: 60,
 });
 
 /** `value` when it is one of `steps`, else `fallback`. */
 function step(steps: readonly number[], value: unknown, fallback: number): number {
   return typeof value === 'number' && steps.includes(value) ? value : fallback;
+}
+
+/** `value` when it is one of the preview rate choices, else `fallback`. */
+function rateChoice(value: unknown, fallback: PreviewRateChoice): PreviewRateChoice {
+  return PREVIEW_RATE_CHOICES.find((choice) => choice === value) ?? fallback;
 }
 
 /** The stored form: each field that is missing or not one of the steps takes its default. */
@@ -68,5 +87,6 @@ export function parsePerformancePrefs(value: unknown): PerformancePrefs {
       source.ffmpegThreads,
       DEFAULT_PERFORMANCE_PREFS.ffmpegThreads,
     ),
+    previewRate: rateChoice(source.previewRate, DEFAULT_PERFORMANCE_PREFS.previewRate),
   };
 }

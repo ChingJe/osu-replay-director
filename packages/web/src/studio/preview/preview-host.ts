@@ -206,6 +206,11 @@ export class PreviewHost {
     return this.renderer?.waiting ?? false;
   }
 
+  /** The frame rate the preview was made at. */
+  get rate(): number {
+    return this.fps;
+  }
+
   /** Frames not drawn in the last second because the computer was behind. */
   get dropped(): number {
     return this.transport?.dropped ?? 0;
@@ -327,10 +332,10 @@ export class PreviewHost {
       const prefs = this.config.prefs();
       const video = prefs.export.video;
       const size = previewSize(video);
-      // The display's rate is measured from the boot on (60 until it is known), and the preview
-      // draws at most 60; a later finding of another rate below that makes it again (`stale`).
-      const fps = previewRateOf(currentDisplayRate());
-      this.fps = fps;
+      // The setting "Preview frame rate"; one that follows the display uses the rate measured from
+      // the boot on (60 until it is known), and a later change of it makes the preview again
+      // (`stale`).
+      this.fps = this.chosenRate();
       const project = this.projectOf();
       const feed = playback.session.widgetFeed;
       const renderer = await PreviewScreen.create({
@@ -431,7 +436,7 @@ export class PreviewHost {
       // The host holds them from here on (`dispose` releases them).
       made.screen = null;
       made.sound = null;
-      this.made = { video: videoKey(video), fps, session: playback.session };
+      this.made = { video: videoKey(video), fps: this.fps, session: playback.session };
       this.unexpose = exposePreviewHook(
         this,
         () => 1000 / this.fps,
@@ -674,6 +679,12 @@ export class PreviewHost {
     if (canvas.style.height !== height) canvas.style.height = height;
   }
 
+  /** The frame rate the preview draws at now: the user's choice, with the display's and the export's rates it may follow. */
+  private chosenRate(): number {
+    const { performance: perf, export: exported } = this.config.prefs();
+    return previewRateOf(perf.previewRate, currentDisplayRate(), exported.video.fps);
+  }
+
   /** Whether what the preview was made for no longer holds (the video's size or blur, the preview's rate, the playback, or the graphics). */
   stale(): boolean {
     const playback = this.config.playback();
@@ -690,7 +701,7 @@ export class PreviewHost {
     }
     return (
       made.video !== videoKey(this.config.prefs().export.video) ||
-      made.fps !== previewRateOf(currentDisplayRate()) ||
+      made.fps !== this.chosenRate() ||
       made.session !== playback.session
     );
   }
