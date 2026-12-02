@@ -96,7 +96,7 @@ const app: HTMLElement = root;
 
 installMediaHook();
 installPeaksHook();
-// The display's rate is measured from the boot on: the studio's preview draws at it.
+// The display's rate is measured from the boot on; the studio's preview draws at it, up to 60.
 void startDisplayProbe();
 
 // The end-to-end tests read what the page saved from its files: they have it written first.

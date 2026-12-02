@@ -1,7 +1,7 @@
 /**
- * The frame rate the studio's preview draws at: the display's refresh rate, so that every
- * animation frame shows a new picture. It does not follow the export's frame rate (a video made
- * at 30 fps is still previewed smoothly); the export's rate stays the grid for editing.
+ * The display's refresh rate, measured, and the frame rate the studio's preview draws at, which
+ * is that rate up to `PREVIEW_MAX_RATE`. The preview does not follow the export's frame rate (a
+ * video made at 30 fps is still previewed smoothly); the export's rate stays the grid for editing.
  *
  * The rate is measured from animation frame gaps, started when the app boots so that it is known
  * by the time a studio opens. Until it is known the preview assumes 60; a window that gets no
@@ -11,6 +11,12 @@
 
 /** The rates displays commonly run at; a measured rate is snapped to the nearest one. Never below 60: a slower preview is choppy. */
 export const DISPLAY_RATES: readonly number[] = [60, 72, 75, 90, 100, 120, 144, 165, 180, 240];
+/**
+ * The most the preview draws per second, whatever the display runs at. A 144 or 240 Hz display
+ * would multiply the work of every preview frame by 2.4 to 4 for a smoothness most projects do
+ * not need, so the preview stays at 60 until a setting lets the user ask for more.
+ */
+export const PREVIEW_MAX_RATE = 60;
 /** The rate assumed until one is measured. */
 const FALLBACK_RATE = 60;
 /** How many animation frame gaps are measured. */
@@ -47,6 +53,11 @@ function pinned(): number | null {
 /** The display's refresh rate as far as it is known: the measured one, 60 until there is one. */
 export function currentDisplayRate(): number {
   return pinned() ?? measured ?? FALLBACK_RATE;
+}
+
+/** The frame rate the preview draws at: the display's rate, at most `PREVIEW_MAX_RATE`. */
+export function previewRateOf(displayRate: number): number {
+  return Math.min(displayRate, PREVIEW_MAX_RATE);
 }
 
 /** Measures the rate once; does nothing when it is known or being measured. */

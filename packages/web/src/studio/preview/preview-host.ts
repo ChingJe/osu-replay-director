@@ -40,7 +40,7 @@ import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
-import { currentDisplayRate } from './display-rate.ts';
+import { currentDisplayRate, previewRateOf } from './display-rate.ts';
 import { videoKey } from './video-key.ts';
 import { exposePreviewHook } from './test-hook.ts';
 
@@ -327,9 +327,9 @@ export class PreviewHost {
       const prefs = this.config.prefs();
       const video = prefs.export.video;
       const size = previewSize(video);
-      // The display's rate is measured from the boot on (60 until it is known); a later finding
-      // of another rate makes the preview again (`stale`).
-      const fps = currentDisplayRate();
+      // The display's rate is measured from the boot on (60 until it is known), and the preview
+      // draws at most 60; a later finding of another rate below that makes it again (`stale`).
+      const fps = previewRateOf(currentDisplayRate());
       this.fps = fps;
       const project = this.projectOf();
       const feed = playback.session.widgetFeed;
@@ -674,7 +674,7 @@ export class PreviewHost {
     if (canvas.style.height !== height) canvas.style.height = height;
   }
 
-  /** Whether what the preview was made for no longer holds (the video's size or blur, the display's rate, the playback, or the graphics). */
+  /** Whether what the preview was made for no longer holds (the video's size or blur, the preview's rate, the playback, or the graphics). */
   stale(): boolean {
     const playback = this.config.playback();
     const made = this.made;
@@ -690,7 +690,7 @@ export class PreviewHost {
     }
     return (
       made.video !== videoKey(this.config.prefs().export.video) ||
-      made.fps !== currentDisplayRate() ||
+      made.fps !== previewRateOf(currentDisplayRate()) ||
       made.session !== playback.session
     );
   }
