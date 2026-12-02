@@ -1,7 +1,7 @@
 // Screenshots of the scenes (player card, beatmap card, results, failed and passed) and of
 // the failure effects, drawn with made-up data (`test-support/scene-data.ts`) on a page of their
-// own (`packages/web/test/scene-harness/`), built with Vite and opened in Electron. Every card is
-// drawn in every look, with and without the osu! API and for a passed and a failed play; the
+// own (`packages/web/test/scene-harness/`), built with Vite and opened in Electron. A card of each
+// kind is drawn in one look, with and without the osu! API and for a passed and a failed play; the
 // pictures are kept in `test-results/e2e/scenes/` to be looked at. The checks here are what can be
 // told without looking: a scene is the same picture every time it is drawn at the same instant,
 // and leaving out the online data changes the picture.
@@ -67,33 +67,40 @@ function settledShot(
   };
 }
 
-const KINDS: SceneShot['kind'][] = ['playerCard', 'beatmapCard', 'results'];
-const LOOKS = ['arc', 'block', 'hairline', 'arcade'];
+/**
+ * One look for each kind of card, a different one each: that the page draws a look's card with and
+ * without the API and for a failed play, with no error, is shown here once per kind. Every look of
+ * every card, in each state the unit tests check, is drawn by the text-box checks
+ * (`look-checks.e2e.ts`).
+ */
+const CARDS: { kind: SceneShot['kind']; look: string }[] = [
+  { kind: 'playerCard', look: 'arc' },
+  { kind: 'beatmapCard', look: 'block' },
+  { kind: 'results', look: 'hairline' },
+];
 
 describe('scenes', () => {
-  it('draws every card in every look with and without the API, passed and failed', async () => {
-    for (const kind of KINDS) {
-      for (const look of LOOKS) {
-        const styleId = `builtin:${kind}.${look}`;
-        const pictures: string[] = [];
-        for (const [online, failed] of [
-          [true, false],
-          [false, false],
-          [true, true],
-        ] as const) {
-          const picture = await scene(
-            settledShot(kind, { online, failed, styleId, preset: `builtin:${look}` }),
-          );
-          await save(
-            `${kind}-${look}-${online ? 'api' : 'offline'}${failed ? '-failed' : ''}`,
-            picture,
-          );
-          pictures.push(picture);
-        }
-        // Leaving out the website's data changes the card (a card with none draws what it can).
-        const same = await compare(pictures[0]!, pictures[1]!);
-        expect(same.pixels, styleId).toBeGreaterThan(1000);
+  it('draws a card of each kind with and without the API, passed and failed', async () => {
+    for (const { kind, look } of CARDS) {
+      const styleId = `builtin:${kind}.${look}`;
+      const pictures: string[] = [];
+      for (const [online, failed] of [
+        [true, false],
+        [false, false],
+        [true, true],
+      ] as const) {
+        const picture = await scene(
+          settledShot(kind, { online, failed, styleId, preset: `builtin:${look}` }),
+        );
+        await save(
+          `${kind}-${look}-${online ? 'api' : 'offline'}${failed ? '-failed' : ''}`,
+          picture,
+        );
+        pictures.push(picture);
       }
+      // Leaving out the website's data changes the card (a card with none draws what it can).
+      const same = await compare(pictures[0]!, pictures[1]!);
+      expect(same.pixels, styleId).toBeGreaterThan(1000);
     }
     expect(pageErrors).toEqual([]);
   });

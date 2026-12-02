@@ -19,6 +19,7 @@ import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
 import { invoke, screenshotDir, until } from './launch.ts';
 import { saveShot } from './shots.ts';
+import { spacedBy } from './timing.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
 const FPS = 60;
@@ -470,4 +471,28 @@ export async function comparePreviewWithExport(
     await saveShot(page, `preview-${scenario.name.replaceAll(' ', '-')}`);
   }
   return { unequal, identical, differing };
+}
+
+/**
+ * Drags the cap of the fader of the mixer track `trackId` down `pixels` slowly (a pixel every
+ * `everyMs`), as a person does, and lets it go. The fader's value reaches the preview in small
+ * steps all along, so that a measure of the mix is started again and again while it plays.
+ */
+export async function dragFaderSlowly(
+  page: Page,
+  trackId: string,
+  pixels: number,
+  everyMs: number,
+): Promise<void> {
+  const cap = page.locator(`[data-fader="track-${trackId}"] .mx-fader__cap`);
+  const box = (await cap.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let k = 1; k <= pixels; k++) {
+    await page.mouse.move(x, y + k);
+    await spacedBy(everyMs);
+  }
+  await page.mouse.up();
 }

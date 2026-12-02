@@ -1,7 +1,7 @@
 // Where the ink of a card's labels is on its plate, read from the picture the renderer drew: for
 // each label (a group that hugs its plate, with a text node named `<id>-text`), the box of the
 // label, the box of the pixels that differ from the plate, and how far the centres are apart.
-// `label-centring.e2e.ts` holds the small labels to it.
+// `look-checks.e2e.ts` holds the small labels to it.
 import { ALIGN_SHARE } from '@ord/core';
 import type { FrameNode, TextFrame } from '@ord/core';
 import { IDENTITY, compose, corners, own } from '../../../../test-support/frame-affine.ts';
