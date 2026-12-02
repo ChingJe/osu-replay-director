@@ -1,7 +1,8 @@
 // End-to-end check that the built-in sets of styles keep clear of the playfield: each set's layout
 // preset is applied to the studio's project of a real replay (local data), with the beatmap's
 // background and the playfield, the skip button and the countdown hidden, and the preview is read
-// at eight moments of the play (and at three of a failed one). No pixel inside the playfield
+// at eight moments of the play (and at three of a failed one). One launch per replay serves every
+// set: each set is put on the project as the play made it. No pixel inside the playfield
 // (x 384–1536, y 126–990) may be anything but the black the hidden background leaves, and each
 // region round it (the top strip, the two side columns, the bottom strip) must hold lit pixels:
 // the elements are there (the bottom strip's three modules are each checked on their own). Each
@@ -21,6 +22,7 @@ import { playStart, previewPixels, waitForPreview } from './preview-rig.ts';
 import { failedReplay, firstStableReplay, openReal, reopenStudio } from './real-studio.ts';
 import type { Real, RealSource } from './real-studio.ts';
 import { patchSavedProject } from './saved.ts';
+import type { SavedProjectData } from './saved.ts';
 import { keepShot } from './shots.ts';
 
 /** Frames of a real play on a software renderer take a while. */
@@ -137,25 +139,38 @@ interface PlayTimes {
   playEnd: number;
 }
 
+/** The project a play made when it was opened, as saved, with nothing of a set applied. */
+type AsOpenedProject = SavedProjectData;
+
 /**
- * Opens the studio on `source` with the layout preset `preset` applied and everything that is
- * not an information element hidden; resolves to the times of the play on the time line.
+ * Launches the app on `source` with the studio open. One launch serves every set (the import and
+ * the first open of a real play are what a launch costs); `applySet` puts each set on it.
  */
-async function openWithSet(
-  source: RealSource,
-  preset: string,
-): Promise<{ real: Real } & PlayTimes> {
-  const times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
+async function openPlay(source: RealSource): Promise<{ real: Real; asOpened: AsOpenedProject }> {
   const real = await openReal(
     source,
     () => undefined,
     (launched) => fakeOnlineAnswers(launched, { avatars: false, realPerformance: true }),
   );
+  return { real, asOpened: structuredClone(real.saved.project) };
+}
+
+/**
+ * Puts the layout preset `preset` on the play in the open studio, with everything that is not an
+ * information element hidden; resolves to the times of the play on the time line. The project is
+ * first put back as the play made it, so that nothing of the set before stays on it.
+ */
+async function applySet(real: Real, asOpened: AsOpenedProject, preset: string): Promise<PlayTimes> {
+  const times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
   const { page } = real;
+  // The studio saves its project as it leaves it: leave first, then change the saved one.
+  await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await patchSavedProject(page, (project) => Object.assign(project, structuredClone(asOpened)));
+  await reopenStudio(real);
   await page.click('[data-tab="layouts"]');
   await page.click(`[data-layout-preset="${preset}"]`);
   await page.waitForSelector(`[data-layout-preset="${preset}"][aria-pressed="true"]`);
-  // The studio saves its project as it leaves it: leave first, then change the saved one.
   await page.click('[data-tip="Back to the library"]');
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await patchSavedProject(page, (project) => {
@@ -177,63 +192,63 @@ async function openWithSet(
     }
   });
   await reopenStudio(real);
-  return { real, ...times };
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+  return times;
 }
 
 describeWithLocalData(
   'The sets of styles on real replays (local data)',
   [LOCAL_FILES.replaySetR1Manifest, LOCAL_FILES.ppPlaysManifest, LOCAL_FILES.stableInstall],
   () => {
-    for (const set of CHECKED) {
-      describeWithFfmpeg(`${set.id}`, () => {
-        let real: Real | undefined;
-        let times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
+    describeWithFfmpeg('on a play', () => {
+      let open: Awaited<ReturnType<typeof openPlay>> | undefined;
 
-        beforeAll(async () => {
-          ({ real, ...times } = await openWithSet(firstStableReplay(), set.preset));
-          await waitForPreview(real.page, (now) => now.ready && now.exact, 120_000);
-        }, TIMEOUT);
+      beforeAll(async () => {
+        open = await openPlay(firstStableReplay());
+      }, TIMEOUT);
 
-        afterAll(async () => {
-          await real?.launched.close();
-        });
+      afterAll(async () => {
+        await open?.real.launched.close();
+      });
 
+      for (const set of CHECKED) {
         it(
-          'leaves the playfield black at eight moments of a play, with the elements around it',
+          `${set.id} leaves the playfield black at eight moments of a play, with the elements around it`,
           async () => {
-            const { page } = real!;
+            const { real, asOpened } = open!;
+            const times = await applySet(real, asOpened, set.preset);
             for (const [index, share] of MOMENTS.entries()) {
               const frame = await previewPixels(
-                page,
+                real.page,
                 times.start + Math.round(share * times.length),
               );
-              await keep(`${set.id}-${index + 1}`, await framePng(page));
-              expectClear(frame, `moment ${index + 1}`, set.plates);
+              await keep(`${set.id}-${index + 1}`, await framePng(real.page));
+              expectClear(frame, `${set.id}, moment ${index + 1}`, set.plates);
             }
           },
           TIMEOUT,
         );
+      }
+    });
+
+    describeWithFfmpeg('on a failed play', () => {
+      let open: Awaited<ReturnType<typeof openPlay>> | undefined;
+
+      beforeAll(async () => {
+        open = await openPlay(await failedReplay());
+      }, TIMEOUT);
+
+      afterAll(async () => {
+        await open?.real.launched.close();
       });
-    }
 
-    for (const set of CHECKED) {
-      describeWithFfmpeg(`${set.id} on a failed play`, () => {
-        let real: Real | undefined;
-        let times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
-
-        beforeAll(async () => {
-          ({ real, ...times } = await openWithSet(await failedReplay(), set.preset));
-          await waitForPreview(real.page, (now) => now.ready && now.exact, 120_000);
-        }, TIMEOUT);
-
-        afterAll(async () => {
-          await real?.launched.close();
-        });
-
+      for (const set of CHECKED) {
         it(
-          'leaves the playfield black as the play fails and after it',
+          `${set.id} leaves the playfield black as the play fails and after it`,
           async () => {
-            const { page } = real!;
+            const { real, asOpened } = open!;
+            const times = await applySet(real, asOpened, set.preset);
+            const { page } = real;
             // Inside the play, where the elements are drawn: half way, near the end and the last
             // frame before the fail. Every region must have its elements in each.
             const inside = [
@@ -244,18 +259,18 @@ describeWithLocalData(
             for (const [index, at] of inside.entries()) {
               const frame = await previewPixels(page, Math.round(at));
               await keep(`${set.id}-failed-${index + 1}`, await framePng(page));
-              expectClear(frame, `failed play, moment ${index + 1}`, set.plates);
+              expectClear(frame, `${set.id}, failed play, moment ${index + 1}`, set.plates);
             }
             // Just after the fail the elements are gone with the play, and the failure effect is a
             // track that is hidden here: the playfield is black and nothing else is asked.
             expect(times.playEnd + 150).toBeLessThan(times.start + times.length);
             const after = await previewPixels(page, Math.round(times.playEnd + 150));
             await keep(`${set.id}-failed-after`, await framePng(page));
-            expect(lit(after, PLAYFIELD), 'just after the fail: the playfield').toBe(0);
+            expect(lit(after, PLAYFIELD), `${set.id}, just after the fail: the playfield`).toBe(0);
           },
           TIMEOUT,
         );
-      });
-    }
+      }
+    });
   },
 );
