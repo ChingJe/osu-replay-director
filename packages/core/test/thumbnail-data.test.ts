@@ -4,6 +4,7 @@ import { zonedDateToken } from '../src/text.ts';
 import { sceneText } from '../src/scenes/scene-data.ts';
 import { formatTemplate } from '../src/text-template.ts';
 import {
+  badgeState,
   badgeText,
   beatmapFacts,
   beatmapPageUrl,
@@ -106,6 +107,86 @@ describe('the data of the project’s own play', () => {
     const best = data({ rank: 7, topPlay: true, misses: 0, sliderBreaks: 0 });
     expect(badgeText('first', best, '')).toBe('');
     expect(badgeText('topPlay', best, '')).toBe('NEW TOP PLAY');
+  });
+
+  it('says for each badge whether it is drawn and, when not, which fact takes it away', () => {
+    const data = (
+      status: Parameters<typeof thumbnailData>[0]['status'],
+      fields: Parameters<typeof thumbnailData>[1] = {},
+    ) => thumbnailData({ values: {}, status }, fields);
+    const notDrawn = (state: ReturnType<typeof badgeState>) =>
+      state.drawn ? null : { wouldSay: state.wouldSay, reason: state.reason };
+    const base = { rank: 3, topPlay: false, misses: 0, sliderBreaks: 0 };
+
+    // Drawn: the text the badge says.
+    expect(badgeState('first', data({ ...base, rank: 1 }), '')).toEqual({
+      drawn: true,
+      text: '#1',
+    });
+    expect(badgeState('custom', data(base), 'GG')).toEqual({ drawn: true, text: 'GG' });
+
+    // #1: the place it has, or why it has none.
+    expect(notDrawn(badgeState('first', data(base), ''))).toEqual({
+      wouldSay: '#1',
+      reason: 'Not drawn: this play is #3 on the leaderboard.',
+    });
+    expect(notDrawn(badgeState('first', data({ ...base, rank: null }), ''))?.reason).toBe(
+      'Not drawn: this play’s place on the leaderboard is not known.',
+    );
+    expect(notDrawn(badgeState('first', data({ ...base, rank: 0 }), ''))?.reason).toBe(
+      'Not drawn: this play is not on the leaderboard.',
+    );
+    // New top play: no, and not known.
+    expect(notDrawn(badgeState('topPlay', data(base), ''))).toEqual({
+      wouldSay: 'NEW TOP PLAY',
+      reason: 'Not drawn: this play is not a new top play.',
+    });
+    expect(notDrawn(badgeState('topPlay', data({ ...base, topPlay: null }), ''))?.reason).toBe(
+      'Not drawn: whether this play is a new top play is not known.',
+    );
+    // FC or misses: a failed play with no miss, and misses the data does not tell.
+    expect(notDrawn(badgeState('miss', data({ ...base, failed: true }), ''))).toEqual({
+      wouldSay: 'FC',
+      reason: 'Not drawn: a failed play with no miss is not an FC.',
+    });
+    expect(notDrawn(badgeState('miss', data({ ...base, misses: null }), ''))?.reason).toBe(
+      'Not drawn: the number of misses is not known.',
+    );
+    // Auto: nothing to say about the play.
+    expect(
+      notDrawn(
+        badgeState(
+          'auto',
+          data({ rank: null, topPlay: null, misses: null, sliderBreaks: null }),
+          '',
+        ),
+      ),
+    ).toEqual({
+      wouldSay: 'STATUS',
+      reason: 'Not drawn: the data tells no status for this play.',
+    });
+    // Custom: nothing written, or only blanks (its would-be text is what was written).
+    expect(notDrawn(badgeState('custom', data(base), ''))).toEqual({
+      wouldSay: 'TEXT',
+      reason: 'Not drawn: the badge has no text.',
+    });
+    expect(notDrawn(badgeState('custom', data(base), '   '))?.wouldSay).toBe('TEXT');
+    // A custom text whose tokens fill in to nothing is blank too; it keeps what was written.
+    expect(notDrawn(badgeState('custom', data(base), '{x}', () => ' '))).toEqual({
+      wouldSay: '{x}',
+      reason: 'Not drawn: the badge has no text.',
+    });
+    // A status typed in by hand takes the claims away, whatever the play is: not "this is #1".
+    const typed = data(
+      { ...base, rank: 1, topPlay: true },
+      { status: { kind: 'manual', value: 'WR' } },
+    );
+    expect(notDrawn(badgeState('first', typed, ''))?.reason).toBe(
+      'Not drawn: the status was typed in by hand.',
+    );
+    expect(notDrawn(badgeState('topPlay', typed, ''))?.reason).toBe(
+      'Not drawn: the status was typed in by hand.',
+    );
   });
 
   it('leaves what the osu! API gives empty without it', () => {

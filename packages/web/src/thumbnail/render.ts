@@ -5,8 +5,15 @@
  * same picture each time.
  */
 
-import { THUMBNAIL_FRAME, badgeText, formatTemplate } from '@ord/core';
-import type { ComponentTheme, ThumbnailData, ThumbnailDesign, ThumbnailElement } from '@ord/core';
+import { THUMBNAIL_FRAME, badgeState, badgeText, formatTemplate } from '@ord/core';
+import type {
+  BadgeElement,
+  BadgeState,
+  ComponentTheme,
+  ThumbnailData,
+  ThumbnailDesign,
+  ThumbnailElement,
+} from '@ord/core';
 import type { Box, Canvas2D } from './paint.ts';
 import { layoutText, measureWith, drawText, textBox } from './render-text.ts';
 import { badgeBox, drawBadge, drawImage, drawMods, drawRect, modsLayout } from './render-shapes.ts';
@@ -35,6 +42,28 @@ export interface ThumbnailScene {
 /** Fills in a template of the thumbnail with `data`. */
 export function fillText(template: string, data: Readonly<ThumbnailData>): string {
   return formatTemplate(template, data.values, { purpose: 'thumbnail' }).text;
+}
+
+/**
+ * Whether a badge is drawn, and when it is not why not: what the picture and the editor's hints
+ * both go by (a badge whose text is blank once its tokens are filled in is not drawn).
+ */
+function badgeStateOf(element: Readonly<BadgeElement>, data: Readonly<ThumbnailData>): BadgeState {
+  return badgeState(element.source, data, element.text, (text) => fillText(text, data));
+}
+
+/**
+ * What the editor says of a layer the picture leaves out because of the data: the badge's state
+ * when it is not drawn, else null. A layer the user hid is not one (hiding is their choice, not a
+ * fact of the data).
+ */
+export function undrawnBadge(
+  element: Readonly<ThumbnailElement>,
+  data: Readonly<ThumbnailData>,
+): Extract<BadgeState, { drawn: false }> | null {
+  if (element.type !== 'badge' || element.hidden) return null;
+  const state = badgeStateOf(element, data);
+  return state.drawn ? null : state;
 }
 
 /** What a text or badge element shows (filled in); null for the others. */
@@ -140,11 +169,13 @@ function renderLayers(
         break;
       }
       case 'badge': {
-        const text = shownText(element, data)!;
-        const badge = badgeBox(context, element, text);
+        const state = badgeStateOf(element, data);
+        // A badge with nothing to say (a fact the data does not state) is not drawn; its box is
+        // the one it would take, so that the editor can show and pick the place it keeps.
+        const badge = badgeBox(context, element, state.drawn ? state.text : state.wouldSay);
         box = badge;
-        // A badge with nothing to say (a fact the data does not state) is not drawn.
-        if (text.trim() !== '') {
+        if (state.drawn) {
+          const { text } = state;
           draw = () => drawBadge(context, element, text, badge, accent, scale, element.id !== skip);
         }
         break;

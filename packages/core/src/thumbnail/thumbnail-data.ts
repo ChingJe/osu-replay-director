@@ -42,6 +42,8 @@ export interface ThumbnailData {
   mods: string[];
   /** The facts of the status, most notable first (see {@link statusTokens}). */
   status: string[];
+  /** What the status is made of, with the values typed in (the badges say why they are not drawn from it). */
+  facts: StatusFacts;
   /** The badges' "FC or misses": empty when the misses are not known. */
   misses: string;
   /** How the play went (FC, its misses or its slider breaks); null when the data does not tell. */
@@ -129,6 +131,70 @@ export function badgeText(
   }
 }
 
+/** Whether a badge is drawn, and when it is not, what it would say and why it is not. */
+export type BadgeState =
+  | { readonly drawn: true; readonly text: string }
+  | {
+      readonly drawn: false;
+      /** The text the badge would have, to size the place it keeps in the editor. */
+      readonly wouldSay: string;
+      /** One sentence saying which fact of the data takes the badge away. */
+      readonly reason: string;
+    };
+
+/** What a badge says when the data gives it something to say, to size the place of one that does not. */
+const WOULD_SAY: Record<Exclude<BadgeSource, 'custom'>, string> = {
+  auto: 'STATUS',
+  miss: 'FC',
+  first: '#1',
+  topPlay: 'NEW TOP PLAY',
+};
+
+/** Why a badge of `source` has nothing to say (the facts it reads are not what it claims). */
+function undrawnReason(source: BadgeSource, data: Readonly<ThumbnailData>): string {
+  const { rank, topPlay, failed, misses } = data.facts;
+  switch (source) {
+    case 'first':
+      if (rank === null) return 'Not drawn: this play’s place on the leaderboard is not known.';
+      if (rank < 1) return 'Not drawn: this play is not on the leaderboard.';
+      // First place, but the status was typed in as something else.
+      if (rank === 1) return 'Not drawn: the status was typed in by hand.';
+      return `Not drawn: this play is #${rank} on the leaderboard.`;
+    case 'topPlay':
+      if (topPlay === null) return 'Not drawn: whether this play is a new top play is not known.';
+      if (topPlay) return 'Not drawn: the status was typed in by hand.';
+      return 'Not drawn: this play is not a new top play.';
+    case 'miss':
+      if (failed === true && misses !== null)
+        return 'Not drawn: a failed play with no miss is not an FC.';
+      return 'Not drawn: the number of misses is not known.';
+    case 'auto':
+      return 'Not drawn: the data tells no status for this play.';
+    case 'custom':
+      return 'Not drawn: the badge has no text.';
+  }
+}
+
+/**
+ * Whether a badge is drawn and why not: the one place that decides it, for the picture and for
+ * the editor's hint alike. A badge is drawn when its text, as `fill` writes it (its tokens filled
+ * in), is not blank; `written` is a custom badge's text as typed.
+ */
+export function badgeState(
+  source: BadgeSource,
+  data: Readonly<ThumbnailData>,
+  written: string,
+  fill: (template: string) => string = (template) => template,
+): BadgeState {
+  const text = fill(badgeText(source, data, written));
+  if (text.trim() !== '') return { drawn: true, text };
+  return {
+    drawn: false,
+    wouldSay: source === 'custom' ? written.trim() || 'TEXT' : WOULD_SAY[source],
+    reason: undrawnReason(source, data),
+  };
+}
+
 /**
  * Mod acronyms written in `value` (`HDDT`, `HD DT`, `+HD,DT`); none for `NM`. The rate of a
  * speed mod written after it (`HDDT(1.3x)`) stays with that mod (`DT(1.3x)`).
@@ -189,6 +255,7 @@ export function thumbnailData(
     values,
     mods,
     status: manual.has('status') ? [values.status ?? ''] : tokens,
+    facts: status,
     misses: outcomeText(status) ?? '',
     result,
     comboLabel: comboLabel(result, values.combo, values.maxcombo),

@@ -471,6 +471,7 @@ export {
 } from './thumbnail/edit.ts';
 export type { AddableThumbnailType } from './thumbnail/edit.ts';
 export {
+  badgeState,
   badgeText,
   beatmapFacts,
   fixedPlayTokens,
@@ -480,6 +481,7 @@ export {
   thumbnailData,
 } from './thumbnail/thumbnail-data.ts';
 export type {
+  BadgeState,
   StatusFacts,
   StatusKind,
   ThumbnailData,
