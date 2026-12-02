@@ -187,6 +187,25 @@ describe('the data of the project’s own play', () => {
     expect(notDrawn(badgeState('topPlay', typed, ''))?.reason).toBe(
       'Not drawn: the status was typed in by hand.',
     );
+    // Also an empty status typed in (an automatic badge), and a place that is not known.
+    const emptied = data(base, { status: { kind: 'manual', value: '' } });
+    expect(notDrawn(badgeState('auto', emptied, ''))?.reason).toBe(
+      'Not drawn: the status was typed in by hand.',
+    );
+    const unknownPlace = data({ ...base, rank: null }, { status: { kind: 'manual', value: 'WR' } });
+    expect(notDrawn(badgeState('first', unknownPlace, ''))?.reason).toBe(
+      'Not drawn: the status was typed in by hand.',
+    );
+    // The FC / misses badge does not read the status.
+    expect(
+      notDrawn(
+        badgeState(
+          'miss',
+          data({ ...base, failed: true }, { status: { kind: 'manual', value: 'WR' } }),
+          '',
+        ),
+      )?.reason,
+    ).toBe('Not drawn: a failed play with no miss is not an FC.');
   });
 
   it('leaves what the osu! API gives empty without it', () => {

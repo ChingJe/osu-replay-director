@@ -44,6 +44,8 @@ export interface ThumbnailData {
   status: string[];
   /** What the status is made of, with the values typed in (the badges say why they are not drawn from it). */
   facts: StatusFacts;
+  /** Whether the status was typed in by hand: it then no longer follows the facts. */
+  statusTyped: boolean;
   /** The badges' "FC or misses": empty when the misses are not known. */
   misses: string;
   /** How the play went (FC, its misses or its slider breaks); null when the data does not tell. */
@@ -153,16 +155,17 @@ const WOULD_SAY: Record<Exclude<BadgeSource, 'custom'>, string> = {
 /** Why a badge of `source` has nothing to say (the facts it reads are not what it claims). */
 function undrawnReason(source: BadgeSource, data: Readonly<ThumbnailData>): string {
   const { rank, topPlay, failed, misses } = data.facts;
+  // A status typed in by hand is all that the status badges go by, whatever the play is.
+  if (data.statusTyped && (source === 'first' || source === 'topPlay' || source === 'auto')) {
+    return 'Not drawn: the status was typed in by hand.';
+  }
   switch (source) {
     case 'first':
       if (rank === null) return 'Not drawn: this play’s place on the leaderboard is not known.';
       if (rank < 1) return 'Not drawn: this play is not on the leaderboard.';
-      // First place, but the status was typed in as something else.
-      if (rank === 1) return 'Not drawn: the status was typed in by hand.';
       return `Not drawn: this play is #${rank} on the leaderboard.`;
     case 'topPlay':
       if (topPlay === null) return 'Not drawn: whether this play is a new top play is not known.';
-      if (topPlay) return 'Not drawn: the status was typed in by hand.';
       return 'Not drawn: this play is not a new top play.';
     case 'miss':
       if (failed === true && misses !== null)
@@ -256,6 +259,7 @@ export function thumbnailData(
     mods,
     status: manual.has('status') ? [values.status ?? ''] : tokens,
     facts: status,
+    statusTyped: manual.has('status'),
     misses: outcomeText(status) ?? '',
     result,
     comboLabel: comboLabel(result, values.combo, values.maxcombo),
