@@ -134,7 +134,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const packs = styles.filter((entry) => entry.pack !== undefined);
   const styleKey = styleFoldKey(input.type);
   const packsKey = packsFoldKey(input.type);
-  const picker = el('div', { attrs: { 'data-studio': 'style-picker' } });
+  const picker = el('div', { attrs: { 'data-studio': 'style-picker', 'data-prop': 'style' } });
   // One style leaves nothing to choose: the heading stays, for the "+" that imports another and
   // for the tip about the style, and the tiles and folds go.
   if (styles.length === 1) {

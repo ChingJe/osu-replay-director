@@ -76,7 +76,7 @@ function skinRow(state: StudioState, actions: SkinGameplayActions): HTMLElement 
     () => undefined,
   );
   return withTip(
-    formRow('Skin', select.element),
+    formRow('Skin', select.element, 'project:skin'),
     'Built-in skins and those of your osu! folders and library. The top bar’s Skin menu changes the same value.',
   );
 }
@@ -98,6 +98,7 @@ function cursorRow(state: StudioState, actions: SkinGameplayActions): HTMLElemen
         onInput: () => undefined,
         onCommit: (cursorSize) => actions.setCursorSize(cursorSize),
       }),
+      'project:cursorSize',
     ),
     'Relative to the skin’s cursor.',
   );
@@ -111,7 +112,7 @@ function switchRow(state: StudioState, row: SwitchRow, actions: SkinGameplayActi
     checked: switchShown(state.committed.gameplay, row),
     onChange: (on) => actions.setSwitch(row, on),
   });
-  const line = formRow(row.label, control);
+  const line = formRow(row.label, control, `project:${row.key}`);
   line.classList.add('studio-row--switch');
   return withTip(line, row.tip);
 }

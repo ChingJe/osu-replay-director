@@ -11,6 +11,7 @@ import type { PanelContext } from './context.ts';
 export function curveRows(ctx: PanelContext): HTMLElement[] {
   const { curve } = ctx.keys;
   curve.update();
+  curve.element.dataset.prop = 'keyframe:curve';
   return [
     section('Keyframe curve'),
     curve.element,

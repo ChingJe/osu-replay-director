@@ -47,6 +47,7 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
       onChange: (next) =>
         state.edit({ op: 'setTransition', transition: id, patch: { kind: next } }),
     }).element,
+    'transition:kind',
   );
   const duration = formRow(
     'Duration',
@@ -82,6 +83,7 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
           },
         }),
     }),
+    'transition:duration',
   );
   const rows: HTMLElement[] = [
     head(
@@ -114,6 +116,7 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
           onChange: (align) =>
             state.edit({ op: 'setTransition', transition: id, patch: { align } }),
         }).element,
+        'transition:align',
       ),
     );
   }

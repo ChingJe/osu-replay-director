@@ -148,10 +148,11 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
         onChange: (value) =>
           state.edit({ op: 'setTrack', track: track.id, patch: { [key]: value } }),
       }),
+      `track:${key}`,
     );
   const rows: HTMLElement[] = [
     head(entry.kind === 'video' ? 'Video track' : 'Audio track', `${label} ${track.name}`.trim()),
-    formRow('Name', el('label', { class: 'input input--sm' }, [name])),
+    formRow('Name', el('label', { class: 'input input--sm' }, [name]), 'track:name'),
     flag('Locked', 'locked', track.locked),
   ];
   if (entry.kind === 'video' && track.kind === 'video') {
@@ -184,6 +185,7 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
               patch: { volumeDb: Math.min(12, Math.max(-60, value)) },
             }),
         }),
+        'track:volume',
       ),
     );
   }

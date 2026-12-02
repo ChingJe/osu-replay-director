@@ -203,6 +203,7 @@ function speedRows(ctx: PanelContext, clip: Readonly<VideoClip | AudioClip>): HT
         },
         onCommit: (percent) => toastIfCutShort(state.edit(speedEdit(clip.id, percent))),
       }),
+      'speed',
     ),
   ];
   if (clip.kind === 'media') {
@@ -215,6 +216,7 @@ function speedRows(ctx: PanelContext, clip: Readonly<VideoClip | AudioClip>): HT
           checked: clip.keepPitch,
           onChange: (keep) => state.edit(speedEdit(clip.id, clip.speed * 100, keep)),
         }),
+        'keepPitch',
       ),
     );
   }

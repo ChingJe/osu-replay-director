@@ -177,6 +177,7 @@ function backgroundRows(
         },
         onCommit: (percent) => state.edit(patch('dim', percent / 100)),
       }),
+      'dim',
     ),
     formRow(
       'Blur',
@@ -198,6 +199,7 @@ function backgroundRows(
         },
         onCommit: (pixels) => state.edit(patch('blur', pixels)),
       }),
+      'blur',
     ),
   ];
 }
@@ -234,6 +236,7 @@ function lengthRow(
       },
       onCommit: (seconds) => state.edit(trim(seconds)),
     }),
+    'length',
   );
 }
 
@@ -265,6 +268,7 @@ function videoRows(
           onChange: (style) =>
             state.edit({ op: 'setClip', clip: clip.id, patch: { style }, alone: false }),
         }).element,
+        'failStyle',
       ),
     );
   }
@@ -323,6 +327,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
         onChange: (enabled) =>
           state.edit({ op: 'setEnabled', clips: [clipId], enabled, alone: false }),
       }),
+      'enabled',
     ),
     note(
       `${formatTenths(clip.start)} – ${formatTenths(clip.start + length)} · ${formatLength(length)} · on ${trackName(place)}`,

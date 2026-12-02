@@ -18,12 +18,17 @@ import { createSwitch } from './switch.ts';
 import { attachScrub } from './number-scrub.ts';
 import type { ScrubConfig } from './number-scrub.ts';
 
-/** A form row: a label and its control. */
-export function formRow(label: string, control: HTMLElement): HTMLElement {
-  return el('div', { class: 'studio-row' }, [
-    el('span', { class: 'studio-row__label', text: label }),
-    control,
-  ]);
+/**
+ * A form row: a label and its control. `prop` names the setting the control changes
+ * (`data-prop`): the inspector's rows all have one, and an end-to-end test checks each against the
+ * catalogue of the settings of a clip.
+ */
+export function formRow(label: string, control: HTMLElement, prop?: string): HTMLElement {
+  return el(
+    'div',
+    { class: 'studio-row', ...(prop === undefined ? {} : { attrs: { 'data-prop': prop } }) },
+    [el('span', { class: 'studio-row__label', text: label }), control],
+  );
 }
 
 /**
@@ -500,7 +505,7 @@ export function optionRows(
         : (values[spec.key] ?? spec.default);
     const built = control(spec, shown, files, roles, (value) => onChange(spec.key, value), differs);
     if (differs) blankControl(built);
-    const row = formRow(spec.label, built);
+    const row = formRow(spec.label, built, `option:${spec.key}`);
     if (differs) {
       row.dataset.mixed = 'true';
       row.dataset.tip = 'The selected clips differ: setting a value sets it for all of them';

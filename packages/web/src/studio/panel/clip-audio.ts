@@ -39,6 +39,7 @@ export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
         decimals: 1,
         patch: (gainDb) => set({ gainDb }),
       }),
+      'gain',
     ),
     ...fadeFields(ctx, clip, 'clip'),
     ...linkFadesRow(ctx, clip.id),
@@ -59,6 +60,7 @@ export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
             else commitSoundLoop(state, video, loop);
           },
         }),
+        'loop',
       ),
     );
   }
@@ -110,6 +112,7 @@ function volumePointRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
           },
           onCommit: (level) => state.edit(edit(level)),
         }),
+        'volumePoint',
       ),
       remove,
     );
@@ -153,6 +156,7 @@ export function stemRows(
         },
         onCommit: (value) => state.edit(edit(field, Math.min(24, Math.max(-60, value)))),
       }),
+      `stem:${key}`,
     );
   });
 }

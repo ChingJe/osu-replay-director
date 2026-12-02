@@ -53,6 +53,7 @@ export function elementSourceRows(ctx: PanelContext, place: VideoPlace): HTMLEle
       onChange: (source) =>
         state.edit({ op: 'setClip', clip: clip.id, patch: { source }, alone: false }),
     }).element,
+    'source',
   );
   return clip.replay === null ? [select] : [select, ...rangeRows(ctx, place)];
 }

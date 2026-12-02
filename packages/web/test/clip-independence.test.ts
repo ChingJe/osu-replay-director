@@ -1,0 +1,349 @@
+/**
+ * Every clip is independent: a setting is stored on the clip it belongs to, so editing it on one
+ * clip changes no other clip, no thumbnail and nothing the project shares. For each kind of clip
+ * (an owner), each style of its type, each property of the catalogue and each sample value, this
+ * builds a time line with two clips of the kind, A and its other half B (A split in two, so that
+ * they start identical), edits A, and compares everything else before and after: the stored clips
+ * and what each is drawn or heard from (`clipDrawInput`) at the start, the middle and the end of B.
+ *
+ * The edits that are not made on a clip (the project panel, the track panel, the Mixer, the
+ * thumbnail, the top bar, Auto's options, the settings) are applied the same way. What still
+ * breaks the rule is in `clip-independence.known.ts`; the test fails for a violation that is not
+ * there, and for one there that no longer happens.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { BUILTIN_STYLES, defaultOptions, newThumbnailDesign, registryWithPacks } from '@ord/core';
+import type { StyleDefinition, StyleRegistry } from '@ord/core';
+import {
+  PROJECT_EDITS,
+  PROPERTY_OWNERS,
+  clipProperties,
+  ownerOf,
+  thumbnailProperties,
+} from '@ord/core/edit';
+import type { AnyClip, EditTimeline } from '@ord/core/edit';
+import { clipDrawInput, thumbnailDrawInput } from '../src/project/clip-draw-input.ts';
+import type { DrawSources } from '../src/project/clip-draw-input.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { skinOfPrefs } from '../src/project/project.ts';
+import { FACTS, newTimeline } from './project-fixtures.ts';
+import {
+  FRAME_MS,
+  clipsOf,
+  contextFor,
+  durationOf,
+  pairOf,
+  run,
+} from './clip-independence-pairs.ts';
+import { KNOWN_VIOLATIONS } from './clip-independence.known.ts';
+import { PROJECT_APPLIERS } from './clip-independence-world.ts';
+import type { World } from './clip-independence-world.ts';
+
+/**
+ * Styles of "third party" packs, one of a type that reads the place on the leaderboard in its
+ * text and one leaderboard: the catalogue lists their options without this test knowing them.
+ */
+const PACK_STYLES: readonly StyleDefinition[] = [
+  {
+    id: 'test:text.place',
+    type: 'text',
+    name: 'Place',
+    needs: ['online'],
+    options: [
+      {
+        key: 'line',
+        kind: 'template',
+        label: 'Line',
+        default: '{player} {rank}',
+        maxLength: 200,
+        purpose: 'scene',
+      },
+      { key: 'tint', kind: 'colour', label: 'Tint', default: 'accent' },
+    ],
+  },
+  {
+    id: 'test:leaderboard.rows',
+    type: 'leaderboard',
+    name: 'Rows',
+    needs: ['online'],
+    // The options every leaderboard style has (what it ranks by, how many scores, which mods).
+    options: BUILTIN_STYLES.get('builtin:leaderboard.arc')!.options,
+  },
+];
+
+const STYLES: StyleRegistry = registryWithPacks(BUILTIN_STYLES, PACK_STYLES);
+const CONTEXT = contextFor(STYLES, FACTS);
+
+/** Everything but A that is compared: the stored clip and what it is drawn from, at three times. */
+type Snapshot = Map<string, string>;
+
+function world(timeline: EditTimeline): World {
+  return {
+    timeline,
+    project: { theme: null, ...skinOfPrefs(DEFAULT_PREFS) },
+    prefs: { export: DEFAULT_PREFS.export, auto: DEFAULT_PREFS.auto },
+    auto: true,
+    thumbnail: newThumbnailDesign(),
+  };
+}
+
+/** The draw sources of `state`. */
+function sourcesOf(state: World): DrawSources {
+  return {
+    styles: STYLES,
+    facts: FACTS,
+    frameMs: FRAME_MS,
+    project: state.project,
+    prefs: state.prefs,
+    auto: state.auto,
+  };
+}
+
+/** The moments B is looked at: its first frame, its middle and its last frame. */
+function momentsOf(b: AnyClip): number[] {
+  const length = durationOf(b);
+  return [b.start, b.start + length / 2, b.start + length - FRAME_MS];
+}
+
+/**
+ * What is compared, by name (`<kind of clip>|<id>`, or `thumbnail`): the stored clip with what it
+ * is drawn from at the moments of B, for every clip but A.
+ */
+function snapshotOf(
+  state: World,
+  a: AnyClip,
+  b: AnyClip,
+  ignoreLayers: ReadonlySet<string>,
+): Snapshot {
+  const sources = sourcesOf(state);
+  const moments = momentsOf(b);
+  const result: Snapshot = new Map();
+  for (const clip of clipsOf(state.timeline)) {
+    if (clip.id === a.id) continue;
+    const inputs = moments.map((moment) => {
+      const input = clipDrawInput(clip, state.timeline, sources, moment);
+      return ignoreLayers.has(clip.id) ? { ...input, layer: null } : input;
+    });
+    result.set(`${ownerOf(clip)}|${clip.id}`, JSON.stringify([clip, inputs]));
+  }
+  result.set(
+    'thumbnail',
+    JSON.stringify(thumbnailDrawInput(state.thumbnail, state.timeline, sources)),
+  );
+  return result;
+}
+
+/** The names of what differs between two snapshots. */
+function changed(before: Snapshot, after: Snapshot): string[] {
+  const names = new Set([...before.keys(), ...after.keys()]);
+  return [...names].filter((name) => before.get(name) !== after.get(name));
+}
+
+/** The kinds of things in `names` (`element:pp|pp-1` is an `element:pp`). */
+const kindsOf = (names: readonly string[]): string[] => [
+  ...new Set(names.map((name) => name.split('|')[0]!)),
+];
+
+interface Violation {
+  property: string;
+  owner: string;
+  /** The kinds of clips (and `thumbnail`) that changed, over all the cases of the property. */
+  changes: Set<string>;
+}
+
+const keyOf = (violation: Pick<Violation, 'property' | 'owner'>): string =>
+  `${violation.property} @ ${violation.owner}`;
+
+interface Found {
+  violations: Map<string, Violation>;
+  cases: number;
+  /** Cases whose edit changed nothing. */
+  ineffective: string[];
+  /** The ids of the catalogue's properties that were applied to some clip. */
+  applied: Set<string>;
+  appliedThumbnail: Set<string>;
+}
+
+/** What every property of every owner, of the thumbnail and every project edit does to what it should not touch. */
+function findViolations(): Found {
+  const violations = new Map<string, Violation>();
+  const ineffective: string[] = [];
+  const applied = new Set<string>();
+  const appliedThumbnail = new Set<string>();
+  let cases = 0;
+  const note = (property: string, owner: string, names: readonly string[]): void => {
+    const key = keyOf({ property, owner });
+    const entry = violations.get(key) ?? { property, owner, changes: new Set<string>() };
+    for (const kind of kindsOf(names)) entry.changes.add(kind);
+    violations.set(key, entry);
+  };
+  const properties = clipProperties(STYLES);
+  for (const owner of PROPERTY_OWNERS) {
+    const type = owner.includes(':') ? owner.slice(owner.indexOf(':') + 1) : null;
+    const styleIds =
+      type === null ? [null] : STYLES.stylesOf(type as never).map((style) => style.id);
+    for (const styleId of styleIds) {
+      const { timeline, a, b } = pairOf(newTimeline(), CONTEXT, owner, styleId);
+      const state = world(timeline);
+      const before = snapshotOf(state, a, b, new Set());
+      for (const property of properties) {
+        if (!property.owners.includes(owner) || !property.applies(a, STYLES)) continue;
+        const track = [...timeline.video, ...timeline.audio].find((candidate) =>
+          candidate.clips.some((clip) => clip.id === a.id),
+        )!;
+        for (const sample of property.samples(a, STYLES)) {
+          cases++;
+          applied.add(property.id);
+          const edit = property.edit({ clip: a, track }, sample);
+          const edited = run(timeline, edit, CONTEXT);
+          // A sample that changes nothing proves nothing.
+          if (JSON.stringify(edited) === JSON.stringify(timeline)) {
+            ineffective.push(`${property.id} @ ${owner} (${styleId ?? 'no style'})`);
+          }
+          const after = snapshotOf({ ...state, timeline: edited }, a, b, new Set());
+          const differs = changed(before, after);
+          if (differs.length > 0) note(property.id, owner, differs);
+        }
+      }
+    }
+  }
+  // The thumbnail's style and options, in each thumbnail style: no clip may change.
+  const base = pairOf(newTimeline(), CONTEXT, 'element:pp', null);
+  const plain = world(base.timeline);
+  for (const style of STYLES.stylesOf('thumbnail')) {
+    const styled = {
+      ...plain,
+      thumbnail: { ...plain.thumbnail, styleId: style.id, options: defaultOptions(style.options) },
+    };
+    const before = snapshotOf(styled, base.a, base.b, new Set());
+    for (const property of thumbnailProperties(STYLES)) {
+      if (!property.applies(styled.thumbnail, STYLES)) continue;
+      for (const sample of property.samples(styled.thumbnail, STYLES)) {
+        cases++;
+        appliedThumbnail.add(property.id);
+        const thumbnail = property.edit(styled.thumbnail, sample, STYLES);
+        if (JSON.stringify(thumbnail) === JSON.stringify(styled.thumbnail)) {
+          ineffective.push(`${property.id} @ thumbnail (${style.id})`);
+        }
+        const after = snapshotOf({ ...styled, thumbnail }, base.a, base.b, new Set());
+        // The thumbnail itself is what was edited.
+        before.delete('thumbnail');
+        after.delete('thumbnail');
+        const differs = changed(before, after);
+        if (differs.length > 0) note(property.id, 'thumbnail', differs);
+        before.set('thumbnail', '');
+      }
+    }
+  }
+  for (const edit of PROJECT_EDITS) {
+    const applier = PROJECT_APPLIERS[edit.id];
+    if (applier === undefined || typeof applier === 'string') continue;
+    cases++;
+    const result = applier(plain, CONTEXT, { a: base.a, b: base.b });
+    // An edit that changes nothing proves nothing (a value that is already the default).
+    if (JSON.stringify(result.state) === JSON.stringify(plain)) ineffective.push(edit.id);
+    const exempt = new Set(result.mayChange);
+    const before = snapshotOf(plain, base.a, base.b, exempt);
+    const after = snapshotOf(result.state, base.a, base.b, exempt);
+    if (result.thumbnail === true) {
+      before.delete('thumbnail');
+      after.delete('thumbnail');
+    }
+    const differs = changed(before, after);
+    if (differs.length > 0) note(edit.id, 'project', differs);
+  }
+  return { violations, cases, ineffective, applied, appliedThumbnail };
+}
+
+describe('clip independence', () => {
+  let found: Found;
+  const known = new Map(KNOWN_VIOLATIONS.map((entry) => [keyOf(entry), entry]));
+
+  // Run once, here rather than while the file is collected, so that a failure is a failed test.
+  beforeAll(() => {
+    found = findViolations();
+  }, 120_000);
+
+  it('covers every kind of clip, every style and every property, with samples', () => {
+    expect(found.cases).toBeGreaterThan(1000);
+    const properties = clipProperties(STYLES);
+    for (const owner of PROPERTY_OWNERS) {
+      expect(
+        properties.some((property) => property.owners.includes(owner)),
+        `a property of ${owner}`,
+      ).toBe(true);
+    }
+    // An option of a style that is not built in is in the catalogue without the test knowing it.
+    const ids = properties.map((property) => property.id);
+    expect(ids).toContain('option:line');
+    expect(ids).toContain('option:tint');
+  });
+
+  it('applies every property of the catalogue, and of the thumbnail, to something', () => {
+    const never = clipProperties(STYLES)
+      .map((property) => property.id)
+      .filter((id) => !found.applied.has(id));
+    expect(never).toEqual([]);
+    const neverThumbnail = thumbnailProperties(STYLES)
+      .map((property) => property.id)
+      .filter((id) => !found.appliedThumbnail.has(id));
+    expect(neverThumbnail).toEqual([]);
+  });
+
+  it('edits with every sample, and every project edit changes something', () => {
+    expect(found.ineffective).toEqual([]);
+  });
+
+  it('lists a violation only for what is still shared, with what it changes, and misses none', () => {
+    const unlisted = [...found.violations.values()].filter((entry) => !known.has(keyOf(entry)));
+    expect(
+      unlisted.map((entry) => `${keyOf(entry)} changed ${[...entry.changes].join(', ')}`),
+      'edits that change another clip (fix them, or list them in clip-independence.known.ts)',
+    ).toEqual([]);
+    const stale = [...known.values()].filter((entry) => !found.violations.has(keyOf(entry)));
+    expect(
+      stale.map((entry) => keyOf(entry)),
+      'listed violations that no longer happen (delete them from clip-independence.known.ts)',
+    ).toEqual([]);
+    // What changes is what is listed: a known violation must not hide a new one.
+    const differing = [...known.values()].flatMap((entry) => {
+      const seen = [...(found.violations.get(keyOf(entry))?.changes ?? [])].sort();
+      const listed = [...entry.changes].sort();
+      return JSON.stringify(seen) === JSON.stringify(listed)
+        ? []
+        : [`${keyOf(entry)}: changes ${seen.join(', ')}; listed ${listed.join(', ')}`];
+    });
+    expect(differing, 'what a listed violation changes').toEqual([]);
+  });
+
+  it('applies every edit of the project catalogue, or says why not', () => {
+    for (const edit of PROJECT_EDITS) {
+      expect(PROJECT_APPLIERS, edit.id).toHaveProperty([edit.id]);
+    }
+    for (const id of Object.keys(PROJECT_APPLIERS)) {
+      expect(
+        PROJECT_EDITS.map((edit) => edit.id),
+        id,
+      ).toContain(id);
+    }
+  });
+
+  it('tags exactly the project edits that break the rule as violations', () => {
+    const tagged = new Set(
+      PROJECT_EDITS.filter((edit) => edit.category === 'violation').map((edit) => edit.id),
+    );
+    const observed = new Set(
+      [...found.violations.values()]
+        .filter((entry) => entry.owner === 'project')
+        .map((entry) => entry.property),
+    );
+    expect([...observed].sort()).toEqual([...tagged].sort());
+  });
+
+  it('keeps the known list free of private identifiers', () => {
+    for (const entry of KNOWN_VIOLATIONS) {
+      expect(entry.reason).not.toMatch(/\b[A-Z]{1,3}-\d+\b/);
+      expect(entry.reason.length).toBeGreaterThan(20);
+    }
+  });
+});
