@@ -333,7 +333,7 @@ export async function playerJob(target: Page): Promise<ExportJob> {
 }
 
 /** The frame rate of the jobs `quickJob` makes. */
-export const QUICK_FPS = 30;
+const QUICK_FPS = 30;
 
 /**
  * The part `from` to `to` (video ms) of a video at `fps`, as a job's range: its start moves to the
