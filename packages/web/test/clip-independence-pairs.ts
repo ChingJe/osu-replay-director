@@ -63,6 +63,12 @@ function withOwnerClip(
 ): EditTimeline {
   const step = (from: EditTimeline, edit: TimelineEdit) => run(from, edit, ctx);
   const start = 10_000;
+  // The failure effect goes in the later part of the play, where a test that splits the play last has no A.
+  const play = clipsOf(timeline).find((clip) => clip.kind === 'playfield');
+  const late =
+    play === undefined
+      ? start
+      : Math.round((play.start + durationOf(play) * 0.6) / FRAME_MS) * FRAME_MS;
   if (owner === 'fail') {
     // A failure effect is one piece (it cannot be split): B is a second one, the same as A.
     const added = step(timeline, {
@@ -90,10 +96,10 @@ function withOwnerClip(
         crop: { value: [0, 0, 0, 0], keys: [] },
       },
     });
-    return step(step(added, { op: 'addClip', track: id, clip: effect(start) }), {
+    return step(step(added, { op: 'addClip', track: id, clip: effect(late) }), {
       op: 'addClip',
       track: id,
-      clip: effect(start + 1500),
+      clip: effect(late + 1500),
     });
   }
   if (owner === 'media') {

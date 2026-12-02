@@ -218,6 +218,9 @@ const setClip = (
   patch: Extract<TimelineEdit, { op: 'setClip' }>['patch'],
 ): TimelineEdit => ({ op: 'setClip', clip: target.clip.id, patch, alone: true });
 
+/** One frame at 60 fps, ms: the step into a clip that is surely inside it. */
+const FRAME_MS = 1000 / 60;
+
 /** A quarter of the clip: a fade that fits beside the other. */
 const quarter = (clip: Readonly<AnyClip>): number => Math.round(clipDuration(clip, 1) / 4);
 
@@ -337,13 +340,16 @@ function transformProperties(): ClipProperty[] {
       id: property,
       owners: VIDEO_OWNERS,
       samples: () => [sample],
-      // A property with keyframes is set at a time (its start), which writes the key there.
+      // A property with keyframes is set at a time (a frame into the clip, which is on the grid
+      // whatever the clip's start is), which writes the key there.
       edit: (target, value) => ({
         op: 'setProperty',
         clip: target.clip.id,
         property,
         at:
-          (target.clip as VideoClip).transform[property].keys.length > 0 ? target.clip.start : null,
+          (target.clip as VideoClip).transform[property].keys.length > 0
+            ? target.clip.start + FRAME_MS
+            : null,
         value,
       }),
     }),
