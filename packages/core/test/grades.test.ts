@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   REPLAY_RANKS,
   formatAccuracy,
-  formatStars,
   gradeLetter,
   isReplayRank,
   rankOfGrade,
   replayAccuracy,
   replayHitCounts,
-  shownStars,
 } from '../src/grades.ts';
+import { formatStars, shownStars } from '../src/star-colors.ts';
 
 const counts = { n300: 90, n100: 8, n50: 1, geki: 20, katu: 3, miss: 1 };
 
