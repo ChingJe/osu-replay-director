@@ -38,6 +38,11 @@ describe('the picture a preview is made for', () => {
   it('still depends on the size and the blur', () => {
     const video = DEFAULT_EXPORT_PREFS.video;
     expect(videoKey({ ...video, width: video.width + 2 })).not.toBe(videoKey(video));
-    expect(videoKey({ ...video, motionBlur: !video.motionBlur })).not.toBe(videoKey(video));
+    expect(
+      videoKey({
+        ...video,
+        motionBlur: { ...video.motionBlur, enabled: !video.motionBlur.enabled },
+      }),
+    ).not.toBe(videoKey(video));
   });
 });

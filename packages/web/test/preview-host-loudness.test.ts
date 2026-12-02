@@ -21,6 +21,11 @@ const sound = vi.hoisted(() => ({
   } | null,
 }));
 
+// The display is not measured here: its animation frames do not come on the tests' clock.
+vi.mock('../src/studio/preview/display-rate.ts', async (original) => ({
+  ...(await original<typeof import('../src/studio/preview/display-rate.ts')>()),
+  displayRate: () => Promise.resolve(60),
+}));
 vi.mock('../src/studio/preview/preview-screen.ts', () => ({
   PreviewScreen: {
     create: async () => ({ dispose: () => {}, canvas: document.createElement('canvas') }),
