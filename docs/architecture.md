@@ -36,7 +36,8 @@ style registry, option schemas and the reference frame that boxes are placed in)
 they import only the leaf modules (and `theme/`, for `styles/`), never the game layers. The next
 tier builds on all of those: `grades.ts`, `grade-colors.ts`, `usable-encoders.ts`, `export/`,
 `edit/` (the time line), `scenes/`, `widgets/`, `thumbnail/`, `library/` (library ids and `ord://`
-URLs), `osu-api/` (profile picture URLs and score links) and `style-packs/`. Above it come
+URLs), `osu-api/` (profile picture URLs and score links), `style-packs/` and `project-format/`
+(upgrading what an earlier version stored: projects, layout presets). Above it come
 `layout-presets/` and the IPC contract (`api*.ts`: types, constants, channel lists and their
 guards), which name each other's types, and `project/` (ids, metadata, versions and the
 `.ordproject` archive, which packs layout presets) on top. `index.ts` is the package entry and
