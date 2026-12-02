@@ -246,6 +246,15 @@ describeWithFfmpeg('the preview of a video element', () => {
       () => undefined,
       (project) => {
         project.inOut = { in: from, out: from + comparison.span };
+        // The picture is moved to a corner, so that its placeholder does not cover the video's:
+        // the one comparison holds both.
+        for (const track of project.timeline.video) {
+          for (const clip of track.clips) {
+            if (clip.id === added.id && clip.kind === 'element') {
+              clip.transform.rect = { x: 100, y: 100, width: 320, height: 180 };
+            }
+          }
+        }
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
