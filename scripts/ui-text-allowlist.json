@@ -93,5 +93,10 @@
     "file": "site/guide/studio.md",
     "text": "mods are shared: every leaderboard of the project follows the first one",
     "reason": "Known; removed when each leaderboard keeps its own order, size and mods filter."
+  },
+  {
+    "file": "packages/web/src/help/topics.ts",
+    "text": "selects every clip on its tracks",
+    "reason": "A selection command or a description of a selection: it selects, it stores no value."
   }
 ]

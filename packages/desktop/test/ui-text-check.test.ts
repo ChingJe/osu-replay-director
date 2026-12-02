@@ -33,6 +33,14 @@ describe('the check for wording that says a setting is shared', () => {
     expect(hits.map((hit) => hit.line)).toEqual([2]);
   });
 
+  it('reads a template nested in the expression of another, and every match of a string', () => {
+    const nested = ['const a = `x ', '$', "{c ? `shared by every clip` : ''} y`;"].join('');
+    expect(phrases(nested)).toEqual(['shared by', 'every clip']);
+    expect(phrases(`const a = 'every clip and all clips';`)).toEqual(['every clip', 'all clips']);
+    // A quote inside a regular expression opens no string.
+    expect(phrases(`const r = /'/; const a = 'every clip';`)).toEqual(['every clip']);
+  });
+
   it('reads a Markdown page line by line', () => {
     const hits = sharedWording(linesOf('fine\nThe mods are shared with all clips.\nfine'));
     expect(hits.map((hit) => [hit.line, hit.phrase])).toEqual([
@@ -47,7 +55,13 @@ describe('the check for wording that says a setting is shared', () => {
     const unused = { file: 'f.ts', text: 'all clips', reason: 'r' };
     const { open, stale } = applyAllowlist(hits, [entry, unused]);
     expect(open).toEqual([]);
-    expect(stale).toEqual([unused]);
+    expect(stale.map((one) => one.entry)).toEqual([unused]);
+    // An allowed first occurrence does not hide a second one, unless the entry allows two.
+    const twice = sharedWording(stringsOf(`x('every clip'); y('every clip')`));
+    const once = { file: 'f.ts', text: 'every clip', reason: 'r' };
+    expect(applyAllowlist(twice, [once]).open).toHaveLength(1);
+    expect(applyAllowlist(twice, [{ ...once, count: 2 }]).open).toEqual([]);
+    expect(applyAllowlist(twice.slice(0, 1), [{ ...once, count: 2 }]).stale).toHaveLength(1);
     // Words that do not contain the phrase do not cover it.
     expect(applyAllowlist(hits, [{ file: 'f.ts', text: 'Select', reason: 'r' }]).open).toHaveLength(
       1,

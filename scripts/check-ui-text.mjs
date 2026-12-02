@@ -29,44 +29,123 @@ export const SHARED_PHRASES = [
 ];
 
 /**
- * The text a person reads in the source of a program: each string and template string, with its
- * line. Comments are skipped (`blanked` keeps the quotes and empties what is between them).
+ * The text a person reads in the source of a program: each string, and each piece of a template
+ * string between its `${…}` (what is inside those is code again, and is read the same way, so a
+ * template nested in a template is found), with its line. Comments are skipped, and so are
+ * regular expressions (a quote in one is no string).
  * @param {string} source
  * @returns {{ line: number, text: string }[]}
  */
 export function stringsOf(source) {
-  const code = blanked(source);
   const found = [];
-  for (let i = 0; i < code.length; i++) {
-    const quote = code[i];
-    if (quote !== "'" && quote !== '"' && quote !== '`') continue;
-    // The blanked contents hold no quote of any kind, so the next one closes the string.
-    let end = i + 1;
-    while (end < code.length && code[end] !== quote) end++;
-    if (end >= code.length) break;
-    found.push({
-      line: source.slice(0, i).split('\n').length,
-      text: source.slice(i + 1, end),
-    });
-    i = end;
-  }
+  const lineStarts = [0];
+  for (let k = 0; k < source.length; k++) if (source[k] === '\n') lineStarts.push(k + 1);
+  const lineOf = (index) => {
+    let low = 0;
+    let high = lineStarts.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if (lineStarts[mid] <= index) low = mid;
+      else high = mid - 1;
+    }
+    return low + 1;
+  };
+  let i = 0;
+  let last = '';
+  const push = (from, to) => found.push({ line: lineOf(from), text: source.slice(from, to) });
+
+  /** Reads a template string whose opening backtick is at `i - 1`; leaves `i` after the closing one. */
+  const template = () => {
+    let from = i;
+    while (i < source.length) {
+      const here = source[i];
+      if (here === '\\') i += 2;
+      else if (here === '`') {
+        push(from, i);
+        i++;
+        return;
+      } else if (here === '$' && source[i + 1] === '{') {
+        push(from, i);
+        i += 2;
+        code(true);
+        from = i;
+      } else i++;
+    }
+  };
+
+  /** Reads code up to the end of the text, or, inside `${`, up to the `}` that closes it. */
+  const code = (inTemplate) => {
+    let depth = 0;
+    while (i < source.length) {
+      const here = source[i];
+      const next = source[i + 1];
+      if (here === '/' && next === '/') {
+        while (i < source.length && source[i] !== '\n') i++;
+      } else if (here === '/' && next === '*') {
+        const end = source.indexOf('*/', i + 2);
+        i = end === -1 ? source.length : end + 2;
+      } else if (here === "'" || here === '"') {
+        const from = ++i;
+        // A plain string ends at the end of its line, so a stray quote costs one line at most.
+        while (i < source.length && source[i] !== here && source[i] !== '\n') {
+          i += source[i] === '\\' ? 2 : 1;
+        }
+        push(from, Math.min(i, source.length));
+        i++;
+        last = here;
+      } else if (here === '`') {
+        i++;
+        template();
+        last = here;
+      } else if (here === '/' && (last === '' || '(,=:[!&|?{};'.includes(last))) {
+        // A regular expression: up to the `/` that is not escaped or in a class.
+        i++;
+        let inClass = false;
+        while (i < source.length && source[i] !== '\n' && (inClass || source[i] !== '/')) {
+          if (source[i] === '\\') i++;
+          else if (source[i] === '[') inClass = true;
+          else if (source[i] === ']') inClass = false;
+          i++;
+        }
+        i++;
+        last = '/';
+      } else if (here === '{') {
+        depth++;
+        i++;
+        last = here;
+      } else if (here === '}') {
+        i++;
+        if (inTemplate && depth === 0) return;
+        depth--;
+        last = here;
+      } else {
+        if (!/\s/.test(here)) last = here;
+        i++;
+      }
+    }
+  };
+
+  code(false);
   return found;
 }
 
 /**
- * The places in `texts` (pieces of text with their line) that say a setting is shared: each
- * match, with its line and the piece it is in.
+ * Every place in `texts` (pieces of text with their line) that says a setting is shared: each
+ * match of each phrase, with its line, the piece it is in (`piece`, the index in `texts`) and where
+ * in it (`index`).
  * @param {{ line: number, text: string }[]} texts
- * @returns {{ line: number, phrase: string, text: string }[]}
+ * @returns {{ line: number, phrase: string, text: string, piece: number, index: number }[]}
  */
 export function sharedWording(texts) {
   const found = [];
-  for (const { line, text } of texts) {
+  texts.forEach(({ line, text }, piece) => {
     for (const pattern of SHARED_PHRASES) {
-      const match = pattern.exec(text);
-      if (match !== null) found.push({ line, phrase: match[0], text });
+      const global = new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`);
+      for (const match of text.matchAll(global)) {
+        found.push({ line, phrase: match[0], text, piece, index: match.index });
+      }
     }
-  }
+  });
   return found;
 }
 
@@ -79,25 +158,40 @@ export function linesOf(markdown) {
 }
 
 /**
- * Sorts the hits of one file into the ones an allowlist entry covers and those it does not; the
- * entries that cover no hit are reported as stale. An entry covers a hit when its words are in
- * the hit's text and the matched phrase is inside them.
- * @param {{ line: number, phrase: string, text: string }[]} hits
- * @param {{ file: string, text: string, reason: string }[]} entries the entries of this file
+ * Sorts the hits of one file into the ones an allowlist entry covers and those it does not. An
+ * entry names words; each place those words are found at that holds a hit is an occurrence, and an
+ * entry allows `count` of them (one when it says nothing). An occurrence beyond that is not
+ * allowed, however alike it is to the first, and an entry that allows more than it finds is stale.
+ * @param {{ line: number, phrase: string, text: string, piece: number, index: number }[]} hits
+ * @param {{ file: string, text: string, reason: string, count?: number }[]} entries the entries of this file
  */
 export function applyAllowlist(hits, entries) {
-  const used = new Set();
-  const covers = (entry, hit) => {
-    const at = hit.text.indexOf(entry.text);
-    return at !== -1 && entry.text.toLowerCase().includes(hit.phrase.toLowerCase());
-  };
-  const open = hits.filter((hit) => {
-    const entry = entries.find((candidate) => covers(candidate, hit));
-    if (entry === undefined) return true;
-    used.add(entry);
-    return false;
-  });
-  return { open, stale: entries.filter((entry) => !used.has(entry)) };
+  const open = new Set(hits);
+  const stale = [];
+  for (const entry of entries) {
+    // The occurrences of the entry's words that hold a hit, in order, each with the hits in it.
+    const occurrences = new Map();
+    for (const hit of hits) {
+      if (!open.has(hit)) continue;
+      for (
+        let at = hit.text.indexOf(entry.text);
+        at !== -1;
+        at = hit.text.indexOf(entry.text, at + 1)
+      ) {
+        if (at <= hit.index && hit.index + hit.phrase.length <= at + entry.text.length) {
+          const key = `${hit.piece}:${at}`;
+          occurrences.set(key, [...(occurrences.get(key) ?? []), hit]);
+          break;
+        }
+      }
+    }
+    const allowed = entry.count ?? 1;
+    [...occurrences.values()].forEach((covered, position) => {
+      if (position < allowed) for (const hit of covered) open.delete(hit);
+    });
+    if (occurrences.size < allowed) stale.push({ entry, found: occurrences.size });
+  }
+  return { open: [...open], stale };
 }
 
 const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'bin', 'obj', 'artifacts', '.vitepress']);
@@ -127,30 +221,28 @@ async function main() {
     readFileSync(path.join(root, 'scripts', 'ui-text-allowlist.json'), 'utf8'),
   );
   const problems = [];
+  const stale = [];
   for (const file of files) {
     const source = readFileSync(path.join(root, file), 'utf8');
     const hits = sharedWording(file.endsWith('.md') ? linesOf(source) : stringsOf(source));
-    const { open } = applyAllowlist(
+    const result = applyAllowlist(
       hits,
       allowlist.filter((entry) => entry.file === file),
     );
-    for (const hit of open) {
+    for (const hit of result.open) {
       problems.push(
         `${file}:${hit.line}: says "${hit.phrase}" in: ${hit.text.trim().slice(0, 100)}`,
       );
     }
+    for (const { entry, found } of result.stale) {
+      stale.push(
+        `${file}: "${entry.text}" allows ${entry.count ?? 1} but is said ${found} times; fix its entry`,
+      );
+    }
   }
-  const stale = [];
   for (const entry of allowlist) {
-    if (!files.includes(entry.file)) {
+    if (!files.includes(entry.file))
       stale.push(`${entry.file}: the file is gone (entry "${entry.text}")`);
-      continue;
-    }
-    const source = readFileSync(path.join(root, entry.file), 'utf8');
-    const hits = sharedWording(entry.file.endsWith('.md') ? linesOf(source) : stringsOf(source));
-    if (applyAllowlist(hits, [entry]).stale.length > 0) {
-      stale.push(`${entry.file}: "${entry.text}" is not said there any more; delete its entry`);
-    }
   }
   if (problems.length > 0 || stale.length > 0) {
     console.error(
