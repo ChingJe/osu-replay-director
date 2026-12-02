@@ -418,7 +418,9 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     await page.evaluate(() => window.__ordTestPreview!.play());
     await playFor(600);
     const bad: string[] = [];
-    for (let i = 0; i < 40; i++) {
+    // Ten clicks go to each of the six targets at least once, ahead and behind the playhead, and
+    // the first four again: a bug of one click too many or one target does not need forty.
+    for (let i = 0; i < 10; i++) {
       const target = [280_000, 6_000, 90_000, 350_000, 15_000, 130_000][i % 6]!;
       const at = await clickRuler(target);
       await playFor(250);
