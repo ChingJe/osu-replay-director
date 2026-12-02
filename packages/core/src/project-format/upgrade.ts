@@ -18,7 +18,7 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { upgradedYoutubeTemplates } from '../thumbnail/youtube-text.ts';
+import { upgradedStoredYoutube } from './youtube-step.ts';
 import { addedOptionsStep } from './added-options.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
@@ -30,16 +30,6 @@ const STORED_FORMAT_VERSION = 2;
 export interface UpgradeContext {
   /** The styles the clips are drawn in now: the application's own and the installed packs'. */
   readonly styles: StyleRegistry;
-}
-
-/** The YouTube templates `value` is, upgraded; anything that is not a pair of texts as it is. */
-export function upgradedStoredYoutube(value: unknown): unknown {
-  if (!isPlainObject(value) || typeof value.title !== 'string') return value;
-  if (typeof value.description !== 'string') return value;
-  const upgraded = upgradedYoutubeTemplates({ title: value.title, description: value.description });
-  return upgraded.title === value.title && upgraded.description === value.description
-    ? value
-    : { ...value, ...upgraded };
 }
 
 /**

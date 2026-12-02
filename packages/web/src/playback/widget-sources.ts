@@ -15,7 +15,6 @@
 import {
   beatmapBpm,
   clockRate,
-  boardQueriesOf,
   boardQueryKey,
   fixedPlayTokens,
   isMd5Hex,
@@ -24,7 +23,6 @@ import {
   modsToken,
   scoreSnapshots,
   sliderBreaksUntilFail,
-  drawnBoardOwners,
   widgetFrameAt,
 } from '@ord/core';
 import type {
@@ -44,18 +42,14 @@ import type {
   Replay,
   RuleSet,
   RulesClient,
-  StyleRegistry,
   TextValues,
-  ThumbnailDesign,
   WidgetSources,
 } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
 import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
@@ -103,25 +97,6 @@ export interface WidgetSourceInput {
   performance?: boolean;
   /** The website's leaderboards of the play: loaded (or kept by a job) by the caller, ranked here for the play. */
   boards: BoardPool;
-}
-
-/**
- * The boards the video asks of the website now: that of each clip of the time line that shows the
- * play's place (each query once) and that of the thumbnail, when it is given.
- */
-export function projectBoardQueries(
-  timeline: Readonly<Pick<EditTimeline, 'video'>>,
-  thumbnail: Pick<ThumbnailDesign, 'styleId' | 'options'> | null = null,
-  styles: StyleRegistry = currentStyles(),
-): BoardQuery[] {
-  // The leaderboards first: what a tool reads as "the" board of the video is theirs.
-  const owners = drawnBoardOwners(timeline).sort(
-    (a, b) => Number(b.type === 'leaderboard') - Number(a.type === 'leaderboard'),
-  );
-  if (thumbnail !== null) {
-    owners.push({ type: 'thumbnail', styleId: thumbnail.styleId, options: thumbnail.options });
-  }
-  return boardQueriesOf(styles, owners);
 }
 
 /** The play's total score at the end of the events, in its client's own units (the HUD's score). */

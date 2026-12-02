@@ -14,10 +14,10 @@ import type { OptionSpec } from '../styles/option-schema.ts';
 import type { StyleParam } from './types.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
 
-/** What the board ranks the play by. */
 /** An enum that is an option of a style and a parameter of a pack alike. */
 type EnumOption = Extract<OptionSpec, { kind: 'enum' }> & Extract<StyleParam, { kind: 'enum' }>;
 
+/** What the board ranks the play by. */
 export const BOARD_ORDER_OPTION = {
   key: BOARD_ORDER_KEY,
   kind: 'enum',

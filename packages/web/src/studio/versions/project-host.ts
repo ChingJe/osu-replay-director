@@ -18,7 +18,7 @@ import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/c
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import type { ProjectVideo } from '../../playback/video-look.ts';
-import { projectBoardQueries } from '../../playback/widget-sources.ts';
+import { projectBoardQueries } from '../../playback/project-boards.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { sameLook } from '../../project/load-look.ts';

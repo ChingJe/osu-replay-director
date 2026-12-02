@@ -20,7 +20,7 @@ import { addedOptionsStep } from '../project-format/added-options.ts';
 import { boardDataStep, firstBoardQuery } from '../project-format/board-data-upgrade.ts';
 import type { StoredBoardClip } from '../project-format/board-data-upgrade.ts';
 import { stepScenes, stepThumbnail, stepTracks } from '../project-format/stored-owners.ts';
-import { upgradedStoredYoutube } from '../project-format/upgrade.ts';
+import { upgradedStoredYoutube } from '../project-format/youtube-step.ts';
 
 /** The structure the saved clips are laid on to find the first leaderboard: a minute of play between two cards. */
 const IMAGINED: TimelineStructure = {

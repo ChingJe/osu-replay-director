@@ -9,7 +9,7 @@ import type { BoardQuery } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { debounced } from '../src/playback/leaderboard-reload.ts';
-import { projectBoardQueries } from '../src/playback/widget-sources.ts';
+import { projectBoardQueries } from '../src/playback/project-boards.ts';
 import { LeaderboardFollow } from '../src/studio/control/leaderboard-follow.ts';
 import { newTimeline } from './project-fixtures.ts';
 

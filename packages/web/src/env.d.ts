@@ -85,7 +85,7 @@ interface OrdPlaybackSnapshot {
   /** The players' profile pictures the widgets draw (`WidgetSources.avatars`); null until loaded. */
   readonly avatars: AvatarRef[] | null;
   /**
-   * The leaderboard the widgets draw from (`WidgetSources.leaderboard`): its filter text (undefined without one), the order
+   * The board of the first leaderboard clip (`WidgetSources.boards`): its filter text (undefined without one), the order
    * it is ranked in, how many of the scores it lists and its players' names, best first; null until loaded.
    */
   readonly leaderboard: OrdBoardSnapshot | null;

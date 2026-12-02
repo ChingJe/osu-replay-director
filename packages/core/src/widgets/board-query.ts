@@ -81,5 +81,14 @@ export function boardQueryToOptions(query: Readonly<BoardQuery>): Record<string,
  * part of the filter that decides the scores (a global filter has no use for its switches).
  */
 export function boardQueryKey(query: Readonly<BoardQuery>): string {
-  return JSON.stringify([query.order, query.size, effectiveModsFilter(query.mods)]);
+  // Asked for every element on every frame: a query object is made once and read many times.
+  let key = keys.get(query);
+  if (key === undefined) {
+    key = JSON.stringify([query.order, query.size, effectiveModsFilter(query.mods)]);
+    keys.set(query, key);
+  }
+  return key;
 }
+
+/** The key of each query object made so far (queries are not changed once made). */
+const keys = new WeakMap<Readonly<BoardQuery>, string>();

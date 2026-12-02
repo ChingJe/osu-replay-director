@@ -1,10 +1,13 @@
 /**
- * What upgrading a project, a layout preset and an export job that 0.2.2 saved does. The files in
- * `fixtures/v0.2.2` were written by that version's own code from made-up data: a project of two
- * leaderboards that disagree, one whose first leaderboard is on the second track, one with no
- * leaderboard at all, one filtered by the replay's mods, one stored before the styles gained
- * options, a layout preset and an export job. The upgrade must leave every video the same: what each
- * clip ranks the play among is what the first leaderboard of 0.2.2 asked for.
+ * What upgrading a project and a layout preset that 0.2.2 saved does. The files in
+ * `fixtures/v0.2.2` start from what that version's own code makes (a new project, a built-in
+ * layout preset) from made-up data, and a script then edited the stored options the way a user or an
+ * older version would have left them: two leaderboards that disagree, a first leaderboard on the
+ * second track, no leaderboard at all, a filter by the replay's mods, and (the options the styles
+ * gained since 0.1.0 removed, the Arc dimming of 0.1.0 put back) a project and a preset as 0.1.0
+ * stored them. Those last edits are made by hand on 0.2.2's output, not by 0.1.0's code. The upgrade
+ * must leave every video the same: what each clip ranks the play among is what the first leaderboard
+ * of 0.2.2 asked for.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +24,7 @@ import {
 } from '../src/index.ts';
 import type { BoardQuery } from '../src/index.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
-import { upgradedStoredYoutube } from '../src/project-format/upgrade.ts';
+import { upgradedStoredYoutube } from '../src/project-format/youtube-step.ts';
 
 const read = (name: string): unknown =>
   JSON.parse(

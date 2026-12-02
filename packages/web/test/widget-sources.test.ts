@@ -33,17 +33,14 @@ import type {
   OsuUser,
   PlayPerformance,
 } from '@ord/core';
-import {
-  applyWidgetFrame,
-  loadWidgetSources,
-  projectBoardQueries,
-} from '../src/playback/widget-sources.ts';
+import { applyWidgetFrame, loadWidgetSources } from '../src/playback/widget-sources.ts';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { newTimeline } from './project-fixtures.ts';
 import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-play.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import type { OnlineParts } from '../src/playback/online-play.ts';
+import { projectBoardQueries } from '../src/playback/project-boards.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';

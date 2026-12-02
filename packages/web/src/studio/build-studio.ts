@@ -50,7 +50,7 @@ import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
-import { projectBoardQueries } from '../playback/widget-sources.ts';
+import { projectBoardQueries } from '../playback/project-boards.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
 function elementClipById(

@@ -9,7 +9,7 @@ import { previewOnline } from '../export/job-online.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { describeError } from '../messages.ts';
 import { askThrough } from '../playback/online-play.ts';
-import { projectBoardQueries } from '../playback/widget-sources.ts';
+import { projectBoardQueries } from '../playback/project-boards.ts';
 import { scenePlayOf } from '../scenes/build-scene-data.ts';
 import { showToast } from '../ui/toast.ts';
 import type { PlayContext } from './playback-types.ts';
