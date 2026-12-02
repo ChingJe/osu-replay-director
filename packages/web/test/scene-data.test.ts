@@ -758,12 +758,18 @@ describe('the play’s own uploaded score on the leaderboard', () => {
     ];
     const replay = (scores: OsuScore[], pp: number, uploaded: boolean) => {
       const last = scores.at(-1)!;
-      const source = leaderboardSource(scores, 'pp', {
-        client: 'lazer',
-        hasPp: true,
-        ...(uploaded ? { uploaded: identity(pp) } : {}),
-        // The website's request came back full: its last score is the board's limit.
-      }, '', [last])!;
+      const source = leaderboardSource(
+        scores,
+        'pp',
+        {
+          client: 'lazer',
+          hasPp: true,
+          ...(uploaded ? { uploaded: identity(pp) } : {}),
+          // The website's request came back full: its last score is the board's limit.
+        },
+        '',
+        [last],
+      )!;
       const card = sceneOnline(
         onlineInput({
           leaderboard: source.scores,
@@ -787,7 +793,15 @@ describe('the play’s own uploaded score on the leaderboard', () => {
           calculatorVersion: 'x',
         },
       });
-      const live = { score: 1, accuracy: 1, combo: 1, maxCombo: 1, misses: 0, health: 1, grade: 'S' as const };
+      const live = {
+        score: 1,
+        accuracy: 1,
+        combo: 1,
+        maxCombo: 1,
+        misses: 0,
+        health: 1,
+        grade: 'S' as const,
+      };
       return { card, element: widgetFrameAt(sources, live, 10).leaderboard!.liveRank };
     };
 
