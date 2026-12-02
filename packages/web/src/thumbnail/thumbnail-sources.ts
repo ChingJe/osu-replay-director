@@ -6,12 +6,7 @@
  * it draws what a later one would.
  */
 
-import {
-  boardQueryKey,
-  boardQueryOf,
-  jobAssetHashes,
-  thumbnailAssetHashes,
-} from '@ord/core';
+import { boardQueryKey, boardQueryOf, jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
 import type { BoardQuery, ThumbnailDesign } from '@ord/core';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../messages.ts';

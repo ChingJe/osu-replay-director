@@ -14,7 +14,7 @@ import type { EditTimeline } from './edit-timeline.ts';
 import { cardLookKey } from './card-look.ts';
 import { lookKey } from './clip-look.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
-import { resolveStoredOptions } from './stored-options.ts';
+import { keptBoardData, resolveStoredOptions } from './stored-options.ts';
 
 /**
  * What resolving changed of one look: its style (`style`), option values not used (`options`),
@@ -78,7 +78,10 @@ export function resolveClipLooks(
         }
         continue;
       }
-      const resolved = resolveStoredOptions(style, warning === null ? clip.options : {});
+      const resolved = resolveStoredOptions(
+        style,
+        warning === null ? clip.options : keptBoardData(style, clip.options),
+      );
       if ((warning !== null || resolved.issues.length > 0) && !warnings.has(key)) {
         warnings.set(key, {
           type: clip.type,

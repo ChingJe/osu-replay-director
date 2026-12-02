@@ -211,6 +211,7 @@ export * from './widgets/leaderboard-filter.ts';
 export {
   boardQueriesOf,
   boardQueryOf,
+  keptBoardData,
   readsBoard,
   resolveStoredOptions,
 } from './edit/stored-options.ts';

@@ -42,15 +42,16 @@ export interface StoredBoardClip {
 function legacyBoardQuery(styles: StyleRegistry, clip: StoredBoardClip): BoardQuery {
   const { style, warning } = resolveStyle(styles, 'leaderboard', clip.styleId);
   const stored = clip.options;
-  if (style === null) {
+  // A style 0.2.2 did not have, or of another type, was drawn in the default one from nothing stored:
+  // by score, listing the most.
+  if (style === null || warning !== null) {
     return {
       ...DEFAULT_BOARD_QUERY,
       order: MISSING_LEADERBOARD_ORDER,
       mods: modsFilterFromOptions(stored),
     };
   }
-  // A style this version did not have was drawn in the default one, from nothing stored.
-  const values = resolveStoredOptions(style, warning === null ? stored : {}).values;
+  const values = resolveStoredOptions(style, stored).values;
   const order = values.order;
   return {
     order: order === 'pp' || order === 'score' ? order : MISSING_LEADERBOARD_ORDER,

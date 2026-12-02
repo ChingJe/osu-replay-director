@@ -4,7 +4,7 @@
  * rule for which board a stored clip ranks the play among (`boardQueryOf`).
  */
 
-import { boardQueryFromOptions, boardQueryKey } from '../widgets/board-query.ts';
+import { BOARD_DATA_KEYS, boardQueryFromOptions, boardQueryKey } from '../widgets/board-query.ts';
 import type { BoardQuery } from '../widgets/board-query.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
@@ -80,4 +80,22 @@ export function boardQueriesOf(styles: StyleRegistry, owners: Iterable<BoardOwne
     queries.set(boardQueryKey(query), query);
   }
   return [...queries.values()];
+}
+
+/**
+ * What a clip drawn in a style that fell back (its own is not installed) keeps of what it stored:
+ * the board data, which the fallback style has the options for. The rest is the style's defaults,
+ * as it is drawn, but the place on a leaderboard is the clip's own, so that the drawing, the
+ * loading of the website's data and an export job all ask for the same board.
+ */
+export function keptBoardData(
+  style: Pick<StyleDefinition, 'options'>,
+  stored: unknown,
+): Record<string, unknown> {
+  const given = isPlainObject(stored) ? stored : {};
+  return Object.fromEntries(
+    BOARD_DATA_KEYS.filter(
+      (key) => Object.hasOwn(given, key) && style.options.some((spec) => spec.key === key),
+    ).map((key) => [key, given[key]]),
+  );
 }

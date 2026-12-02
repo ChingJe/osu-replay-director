@@ -212,6 +212,20 @@ describe('upgrading a project written by 0.2.2', () => {
     ).toEqual({ ...boardQueryFromOptions({}), order: 'pp' });
   });
 
+  it('reads a first leaderboard in a style 0.2.2 did not have as it drew it: by score, listing 100', () => {
+    const stored = read('project-two-leaderboards.json') as Json;
+    const [first] = clipsOf(stored).filter((entry) => entry.type === 'leaderboard');
+    first!.clip.styleId = 'pack:leaderboard.not-installed';
+    first!.clip.options = { order: 'pp', boardSize: '50', modsMode: 'replay' };
+    const upgraded = upgrade(stored);
+    const results = clipsOf(upgraded).find((entry) => entry.type === 'results')!;
+    expect(results.clip.options).toMatchObject({
+      order: 'score',
+      boardSize: '100',
+      modsMode: 'replay',
+    });
+  });
+
   it('writes the value the look had before an option existed, once', () => {
     const upgraded = upgrade(read('project-stored-by-0-1-0.json'));
     const board = clipsOf(upgraded).find((entry) => entry.type === 'leaderboard')!;

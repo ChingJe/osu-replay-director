@@ -182,7 +182,8 @@ export class PreviewRenderer {
         this.making,
         key,
         (made) => this.sceneViews.has(made),
-        () => createSceneView(
+        () =>
+          createSceneView(
             look,
             // The card shows its place on the board its own Data names.
             scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),

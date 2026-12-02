@@ -6,6 +6,9 @@
  * reset, and how many requests of the website the boards need.
  */
 import { describe, expect, it } from 'vitest';
+import { resolveOptions } from '../src/styles/option-schema.ts';
+import { keptBoardData } from '../src/edit/stored-options.ts';
+import { boardQueryFromOptions } from '../src/widgets/board-query.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
 import { boardQueriesOf, boardQueryOf, readsBoard } from '../src/edit/stored-options.ts';
 import { BOARD_DATA_KEYS, DEFAULT_BOARD_QUERY, boardQueryKey } from '../src/widgets/board-query.ts';
@@ -145,6 +148,19 @@ describe('the board a clip ranks the play among', () => {
       options: { order: 'score', boardSize: '50' },
     });
     expect(query).toMatchObject({ order: 'score', size: 50 });
+  });
+});
+
+describe('a clip in a style that is not installed', () => {
+  it('keeps the board it stored whichever way its options are resolved', () => {
+    const stored = { order: 'score', boardSize: '50', modsMode: 'replay' };
+    const gone = { type: 'results' as const, styleId: 'pack:results.gone', options: stored };
+    const asked = boardQueryOf(BUILTIN_STYLES, gone);
+    const fallback = BUILTIN_STYLES.defaultOf('results')!;
+    // What the drawing, the loader and an export job read of the clip's resolved options.
+    const resolved = resolveOptions(fallback.options, keptBoardData(fallback, stored));
+    expect(boardQueryFromOptions(resolved.values)).toEqual(asked);
+    expect(asked).toMatchObject({ order: 'score', size: 50 });
   });
 });
 
