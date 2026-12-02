@@ -476,6 +476,16 @@
   text-overflow: ellipsis;
 }
 
+/* The scores and order of the board a clip shows its place on, next to its name. */
+.tl-clip__board {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font: 600 10px/1 var(--font-mono);
+  opacity: 0.8;
+}
+
 /* The speed of a clip that does not play at 100 %, next to its name. */
 .tl-clip__speed {
   flex: none;

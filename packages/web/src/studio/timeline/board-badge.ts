@@ -1,0 +1,41 @@
+/**
+ * The mark on a clip that shows the play's place on a leaderboard: the scores its own Data lists
+ * and how it ranks them (`Global · PP`, `HDDT · Score`), so that clips with different boards
+ * can be told apart on the time line.
+ */
+
+import { boardQueryOf, modsFilterLabel, readsBoard } from '@ord/core';
+import type { BoardOwner } from '@ord/core';
+import type { AudioClip, VideoClip } from '@ord/core/edit';
+import { el } from '../../dom.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
+
+/** The text of the mark of `clip`; null for a clip that shows no place. */
+export function boardBadgeText(
+  clip: Readonly<VideoClip | AudioClip>,
+  replayMods: readonly string[] = [],
+): string | null {
+  if (clip.kind !== 'element' && clip.kind !== 'scene') return null;
+  const owner: BoardOwner = {
+    type: clip.kind === 'scene' ? clip.scene : clip.type,
+    styleId: clip.styleId,
+    options: clip.options,
+  };
+  const styles = currentStyles();
+  if (!readsBoard(styles, owner)) return null;
+  const query = boardQueryOf(styles, owner);
+  const { mode } = query.mods;
+  const scores =
+    mode === 'global'
+      ? 'Global'
+      : mode === 'replay'
+        ? 'Replay mods'
+        : modsFilterLabel(query.mods, replayMods).replaceAll(', ', '+') || 'Custom';
+  return `${scores} · ${query.order === 'pp' ? 'PP' : 'Score'}`;
+}
+
+/** The mark itself, or null. */
+export function boardBadge(clip: Readonly<VideoClip | AudioClip>): HTMLElement | null {
+  const text = boardBadgeText(clip);
+  return text === null ? null : el('span', { class: 'tl-clip__board', text });
+}
