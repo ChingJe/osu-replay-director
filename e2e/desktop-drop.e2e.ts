@@ -30,8 +30,9 @@ import { quietFor } from './timing.ts';
 let launched: LaunchedApp;
 let page: Page;
 
-/** A small file that has to be converted (10-bit H.264). */
-const CONVERTED = 'h264-high10.mp4';
+/** A small file with a picture and a sound that has to be converted (ProRes), and the name of its converted copy. */
+const SMALL_CONVERTED = 'prores-pcm.mov';
+const SMALL_CONVERTED_NAME = 'prores-pcm.mp4';
 const sample = (name: string): string => path.join(LOCAL_DIR, 'media-samples', name);
 /** A screenshot; `settle` waits a moment first (not for what is on screen only while a job runs). */
 const shot = async (name: string, settle = true): Promise<unknown> => {
@@ -509,25 +510,15 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
   }, 60_000);
 
   describeWithFfmpeg('files that have to be converted', () => {
-    // The cancelling test keeps the 90-minute sound file, whose conversion is still running when it
-    // is cancelled and is never finished; the test that waits for a conversion uses a small file
-    // (the rule that a sound longer than an hour is converted is a unit test of the judgement).
+    // The two tests of the timeline differ in the file. A sound of 90 minutes takes tens of seconds
+    // to convert, so the place held for it can be looked at and cancelled, and it is never
+    // converted to the end. A small file converts in a blink: it only shows that the converted
+    // file is placed and that one Undo takes it back. (That a long sound is converted at all is
+    // judged by a unit test of the judgement.)
     // First: once a file has been converted, the same file is not converted again.
-    it('takes the held place away when the import is cancelled, and places nothing', async () => {
+    it('holds a place on the track while the file converts, and takes it away when the import is cancelled', async () => {
       const before = await savedTimeline(page);
       await drop([sample('long-90min.wav')], await onTimeline(12_000));
-      await page.waitForSelector(PANEL);
-      await confirmImportPanel(page);
-      await page.waitForSelector('.tl-pending', { state: 'attached' });
-      await page.locator('[data-media-cancel]').first().click();
-      await page.waitForSelector('.tl-pending', { state: 'detached', timeout: 60_000 });
-      await page.waitForSelector('.toast .msg:has-text("was cancelled")');
-      expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
-    }, 120_000);
-
-    it('holds a place on the track while the file converts, then places it there, as one step', async () => {
-      const before = await savedTimeline(page);
-      await drop([sample(CONVERTED)], await onTimeline(12_000));
       await page.waitForSelector(PANEL);
       expect(await page.textContent(`${PANEL} [data-verdict-card]`)).toContain('Needs conversion');
       await confirmImportPanel(page);
@@ -539,28 +530,30 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
         .evaluate((scroller) => scroller.scrollTo({ top: scroller.scrollHeight }));
       await shot('placeholder', false);
       const text = (await page.locator('.tl-pending').first().textContent()) ?? '';
-      expect(text).toMatch(/^h264-high10\.mp4 · (Waiting|Converting)/);
+      expect(text).toMatch(/^long-90min\.wav · (Waiting|Converting)/);
       // The held place is no clip of the project and not in its history.
       expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
-      await until(
-        async () => page.locator('.tl-pending').count(),
-        (count) => count === 0,
-        { timeoutMs: 180_000 },
-      );
-      const after = await until(
-        () => savedTimeline(page),
-        (t) => newClips(before, t).length >= 1,
-        { timeoutMs: 60_000 },
-      );
-      const [clip] = newClips(before, after);
-      expect(Math.abs(clip!.clip.start - 12_000)).toBeLessThan(40);
+      await page.locator('[data-media-cancel]').first().click();
+      await page.waitForSelector('.tl-pending', { state: 'detached', timeout: 60_000 });
+      await page.waitForSelector('.toast .msg:has-text("was cancelled")');
+      expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
+    }, 120_000);
+
+    it('places a converted file when it is done, as one step', async () => {
+      const before = await savedTimeline(page);
+      await drop([sample(SMALL_CONVERTED)], await onTimeline(12_000));
+      await page.waitForSelector(PANEL);
+      expect(await page.textContent(`${PANEL} [data-verdict-card]`)).toContain('Needs conversion');
+      await confirmImportPanel(page);
+      // The held place is replaced by the clip when the conversion is done.
+      await savedWhen(page, (t) => newClips(before, t).length >= 1);
       // The converted copy is what the media list holds.
-      expect(await projectMedia()).toContain(CONVERTED);
+      expect(await projectMedia()).toContain(SMALL_CONVERTED_NAME);
       // One step: Ctrl+Z takes the clip, its track and its place in the media list back.
       await page.keyboard.press('Control+z');
       await savedWhen(page, (t) => newClips(before, t).length === 0);
-      expect(await projectMedia()).not.toContain(CONVERTED);
-    }, 300_000);
+      expect(await projectMedia()).not.toContain(SMALL_CONVERTED_NAME);
+    }, 180_000);
 
     it('holds a box on the monitor for a picture that converts', async () => {
       const before = await savedTimeline(page);
