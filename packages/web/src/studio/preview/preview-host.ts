@@ -40,7 +40,7 @@ import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
-import { displayRate, FALLBACK_RATE } from './display-rate.ts';
+import { currentDisplayRate } from './display-rate.ts';
 import { exposePreviewHook } from './test-hook.ts';
 
 /** The tallest picture the preview draws, pixels: a video taller than this is drawn smaller. */
@@ -117,7 +117,7 @@ export class PreviewHost {
   private dirty = true;
   private visible = false;
   /** What the picture was made for: a change of any of these makes it again. */
-  private made: { video: string; session: unknown } | null = null;
+  private made: { video: string; fps: number; session: unknown } | null = null;
   private scenes: PreviewScenes | null = null;
   private asking = false;
   /** The scene data came: the renderer takes it at the next frame, without the project being edited. */
@@ -142,7 +142,7 @@ export class PreviewHost {
   private listened = 1;
   private disposed = false;
   /** The rate the preview draws at: the display's, whatever the export's is. */
-  private fps = FALLBACK_RATE;
+  private fps = 60;
   private lostReported = false;
 
   constructor(config: PreviewHostConfig) {
@@ -331,8 +331,10 @@ export class PreviewHost {
       const prefs = this.config.prefs();
       const video = prefs.export.video;
       const size = previewSize(video);
-      this.fps = await displayRate();
-      if (this.disposed) return;
+      // The display's rate is measured from the boot on (60 until it is known); a later finding
+      // of another rate makes the preview again (`stale`).
+      const fps = currentDisplayRate();
+      this.fps = fps;
       const project = this.projectOf();
       const feed = playback.session.widgetFeed;
       const renderer = await PreviewScreen.create({
@@ -433,7 +435,7 @@ export class PreviewHost {
       // The host holds them from here on (`dispose` releases them).
       made.screen = null;
       made.sound = null;
-      this.made = { video: videoKey(video), session: playback.session };
+      this.made = { video: videoKey(video), fps, session: playback.session };
       this.unexpose = exposePreviewHook(
         this,
         () => 1000 / this.fps,
@@ -676,7 +678,7 @@ export class PreviewHost {
     if (canvas.style.height !== height) canvas.style.height = height;
   }
 
-  /** Whether what the preview was made for no longer holds (the video's size, rate or blur, the playback, or the graphics). */
+  /** Whether what the preview was made for no longer holds (the video's size or blur, the display's rate, the playback, or the graphics). */
   stale(): boolean {
     const playback = this.config.playback();
     const made = this.made;
@@ -691,7 +693,9 @@ export class PreviewHost {
       return true;
     }
     return (
-      made.video !== videoKey(this.config.prefs().export.video) || made.session !== playback.session
+      made.video !== videoKey(this.config.prefs().export.video) ||
+      made.fps !== currentDisplayRate() ||
+      made.session !== playback.session
     );
   }
 

@@ -27,6 +27,7 @@ import { logUncaughtErrors } from './page-log.ts';
 import { flushProjects } from './project/project-files.ts';
 import { LayoutPresetLibrary } from './layout-presets/layout-preset-library.ts';
 import './play/natural-panel.css';
+import { startDisplayProbe } from './studio/preview/display-rate.ts';
 import './studio/studio.css';
 import './studio/library/library-panel.css';
 import './studio/panel/inspector.css';
@@ -95,6 +96,8 @@ const app: HTMLElement = root;
 
 installMediaHook();
 installPeaksHook();
+// The display's rate is measured from the boot on: the studio's preview draws at it.
+void startDisplayProbe();
 
 // The end-to-end tests read what the page saved from its files: they have it written first.
 if (__ORD_TEST_HOOKS__) {
