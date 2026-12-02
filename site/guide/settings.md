@@ -127,16 +127,19 @@ Of how a new project's time line is laid out, only the music under the intro car
 
 ## Performance
 
-What this computer spends memory on for speed. These are kept for this computer and are not part of
+What this computer spends memory and work on. These are kept for this computer and are not part of
 the exported settings file.
 
-| Row                            | What it does                                                                                                                    | Default   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| **Media memory limit**         | The most memory the studio and the player keep of decoded video frames, decoders and sound. See [Studio](/guide/studio#memory). | 1.5 GB    |
-| **Frames in flight to ffmpeg** | With the ffmpeg encoder, how many frames may be on their way to ffmpeg at once, 1 to 16.                                        | 3         |
-| **ffmpeg threads**             | With the ffmpeg encoder, how many threads it encodes with: Automatic or 1 to 16.                                                | Automatic |
+| Row                            | What it does                                                                                                                                                                     | Default   |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| **Media memory limit**         | The most memory the studio and the player keep of decoded video frames, decoders and sound. See [Studio](/guide/studio#memory).                                                  | 1.5 GB    |
+| **Preview frame rate**         | How many frames per second the studio's preview and the player draw: 30 fps, 60 fps, the export's frame rate (the player takes 60) or the display's. The export is not affected. | 60 fps    |
+| **Frames in flight to ffmpeg** | With the ffmpeg encoder, how many frames may be on their way to ffmpeg at once, 1 to 16.                                                                                         | 3         |
+| **ffmpeg threads**             | With the ffmpeg encoder, how many threads it encodes with: Automatic or 1 to 16.                                                                                                 | Automatic |
 
-The last two trade speed for memory; the numbers measured are in [Export](/guide/export#ffmpeg-optional).
+**Preview frame rate** only changes how often the picture is drawn while you watch; the exported video always has the frame rate of its export settings. A higher rate is smoother and costs proportionally more drawing work: **Match display** on a 144 Hz display draws 2.4 times the frames of 60 fps, and on a 240 Hz display four times. The display's rate is measured when the app starts, and again when the window is moved to another display. **30 fps** halves the work for a computer that cannot keep up; when the preview cannot keep up, the studio's monitor shows "Skipping N frames/s" and skips frames to stay with the sound. Versions before this setting drew the player at the display's rate; choose **Match display** to keep that.
+
+The two ffmpeg rows trade speed for memory; the numbers measured are in [Export](/guide/export#ffmpeg-optional).
 
 ## Keyboard shortcuts
 
