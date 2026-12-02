@@ -96,10 +96,6 @@ export interface Measured extends LabelInk {
   readonly where: string;
 }
 
-/** The pack's id without its namespace, for a file name. */
-export const labelPackName = (id: string): string =>
-  id.replace(/^builtin:/, '').replace(/\./g, '-');
-
 /** The labels that are small: a country code and the "Score" tag. */
 export const isSmall = (label: LabelInk): boolean => /country$|score-tag$/.test(label.id);
 

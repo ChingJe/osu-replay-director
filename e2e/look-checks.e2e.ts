@@ -30,7 +30,6 @@ import {
   acrossException,
   countryCases,
   isSmall,
-  labelPackName,
   measuresLabels,
   wantsCrops,
   withCountry,
@@ -98,7 +97,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
       for (const { crop, ...label } of moments[0]?.labels ?? []) {
         measured.push({ ...label, pack: found.pack, where: found.where });
         if (crop !== undefined && shotsDir !== undefined) {
-          const name = `${labelPackName(found.pack)}-${label.id}-${label.text}`;
+          const name = `${packName(found.pack)}-${label.id}-${label.text}`;
           await save(
             path.join(shotsDir, 'labels', `${name.replace(/[^A-Za-z0-9-]+/g, '-')}.png`),
             crop,
