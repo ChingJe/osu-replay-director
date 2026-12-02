@@ -10,7 +10,14 @@ const CLOSE_TIMEOUT_MS = 10_000;
  * against the next launch).
  */
 export async function closeOrKill(app: ElectronApplication): Promise<void> {
-  const proc = app.process();
+  let proc: ReturnType<ElectronApplication['process']>;
+  try {
+    proc = app.process();
+  } catch {
+    // Playwright throws here once the app has closed (a test that closed its window itself, or the
+    // app quit on its own): there is nothing left to close or kill.
+    return;
+  }
   const closed = await settlesWithin(app.close(), CLOSE_TIMEOUT_MS);
   if (closed) return;
   // The app's own children (the GPU process among them) are in its group when it leads one;
