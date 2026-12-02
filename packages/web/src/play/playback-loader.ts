@@ -302,6 +302,7 @@ export function showLoadedPlayback(
       effects: result.bank.volume,
     }),
     () => controller.current?.renderer.drawnElements() ?? [],
+    () => controller.framesDrawn,
     ctx.signal,
   );
   if (resume?.studio) {

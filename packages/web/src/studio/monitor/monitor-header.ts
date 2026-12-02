@@ -92,7 +92,7 @@ export class MonitorHeader {
       attrs: {
         'data-studio': 'dropped',
         'data-tip':
-          'The computer cannot draw the video as fast as it plays, so the preview skips frames to keep up with the sound. The export draws every frame.',
+          'The computer cannot draw the video as fast as it plays, so the preview skips frames to keep up with the sound. The export draws every frame. A lower Preview frame rate (Settings › Performance) draws fewer frames.',
       },
     });
     this.dropped.hidden = true;

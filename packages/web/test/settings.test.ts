@@ -60,7 +60,7 @@ describe('the setting rows', () => {
 
 describe('the settings search', () => {
   it('finds rows in every category by label, description, keywords and category', () => {
-    expect(search('fps')).toEqual(['fps']);
+    expect(search('fps')).toEqual(['fps', 'preview-rate']);
     expect(search('keychain')).toEqual(['api']);
     expect(search('lazer')).toEqual(expect.arrayContaining(['lazer', 'theme', 'auto-cursor']));
     expect(search('blur')).toEqual(['backdrop', 'motion-blur']);

@@ -1,12 +1,13 @@
 /**
  * A view of the studio's preview for the end-to-end tests, exposed as `window.__ordTestPreview`:
- * where it is, whether the picture is exactly the video's frame at the preview's own frame rate
- * (the display's up to 60, or the one a test pinned with `window.__ordTestPreviewRate`: the frames of the
- * export are the preview's only when both are the same; `status`, which reads no
- * pixels), and a hash of the pixels of the canvas (`snapshot`, read as the export's frame hashes
- * are). It also moves it to a frame of the video, which the tests cannot do by pointing at the
- * ruler to the frame. It only exists in builds made with `ORD_TEST_HOOKS=1` (see
- * `vite.config.ts`); in other builds the code below is removed as dead code.
+ * where it is, and whether the picture is exactly the video's frame at the preview's own frame
+ * rate (`status`, which reads no pixels). That rate is the setting's, which may follow the
+ * display's, or the one a test pinned with `window.__ordTestPreviewRate`; the frames of the
+ * export are the preview's only when both are the same. It also gives a hash of the pixels of
+ * the canvas (`snapshot`, read as the export's frame hashes are), and moves the preview to a
+ * frame of the video, which the tests cannot do by pointing at the ruler to the frame. It only
+ * exists in builds made with `ORD_TEST_HOOKS=1` (see `vite.config.ts`); in other builds the
+ * code below is removed as dead code.
  */
 
 import { hasAsset } from '../../assets/asset-catalogue.ts';
@@ -30,6 +31,7 @@ export function exposePreviewHook(
     frame: host.frame,
     exact: host.exact,
     waiting: host.waiting,
+    rate: host.rate,
     dropped: host.dropped,
     exactProgress: host.exactProgress,
     loudnessWait: host.loudnessWait !== null,

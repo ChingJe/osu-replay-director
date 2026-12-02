@@ -2,7 +2,7 @@
 // render window has a page of its own (`export.html`, `export-main.ts`).
 import { audioCapture, captureNode } from './audio/capture/audio-capture.ts';
 import { installCaptureShortcut } from './audio/capture/capture-shortcut.ts';
-import { startDisplayProbe } from './studio/preview/display-rate.ts';
+import { startDisplayProbe, watchDisplayChanges } from './studio/preview/display-rate.ts';
 import './ui/tokens.css';
 import './fonts.css';
 import './ui/themes.css';
@@ -96,8 +96,10 @@ const app: HTMLElement = root;
 
 installMediaHook();
 installPeaksHook();
-// The display's rate is measured from the boot on; the studio's preview draws at it, up to 60.
+// The display's rate is measured from the boot on, and again when the window is found on
+// another display; the preview and the player follow it when the setting says so.
 void startDisplayProbe();
+watchDisplayChanges();
 
 // The end-to-end tests read what the page saved from its files: they have it written first.
 if (__ORD_TEST_HOOKS__) {

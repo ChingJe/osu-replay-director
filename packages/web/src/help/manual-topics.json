@@ -57,6 +57,7 @@
     "settings-output-folder": "guide/export#export-a-video",
     "settings-file-name": "guide/export#export-a-video",
     "settings-studio-memory": "guide/studio#memory",
+    "settings-preview-rate": "guide/settings#performance",
     "settings-ffmpeg-frames": "guide/export#ffmpeg-optional",
     "settings-ffmpeg-threads": "guide/export#ffmpeg-optional",
     "settings-privacy": "guide/privacy",

@@ -33,6 +33,8 @@ interface OrdPlaybackSnapshot {
   readonly accuracy: number;
   /** Playback speed, 1 = normal. */
   readonly speed: number;
+  /** How many pictures the player has drawn since it was opened. */
+  readonly framesDrawn: number;
   /** The gains (0..1) of the master volume, the music and the effects. */
   readonly gains: { readonly master: number; readonly music: number; readonly effects: number };
   /**
@@ -144,6 +146,8 @@ interface OrdPreviewStatus {
   readonly dropped: number;
   /** How far the exact frame being drawn is, 0–1; null when none is (or it is a short wait). */
   readonly exactProgress: number | null;
+  /** The frame rate the preview draws at (fps). */
+  readonly rate: number;
   /** Whether play waits for the loudness gain of the sound to be known. */
   readonly loudnessWait: boolean;
   /** Whether the scene data and the views of the cards are made, or the project has no card to need them. */

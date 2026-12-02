@@ -102,7 +102,7 @@ class FakeScheduler implements FrameScheduler {
 
 type FakeRenderer = ControlledRenderer & { name: string; hudShown: boolean };
 
-function setUp(skipIntro = false) {
+function setUp(skipIntro = false, previewRate?: () => number) {
   const scheduler = new FakeScheduler();
   const toasts: string[] = [];
   let exits = 0;
@@ -165,6 +165,7 @@ function setUp(skipIntro = false) {
     },
     skipIntro: () => skipIntro,
     scheduler,
+    ...(previewRate ? { previewRate } : {}),
   });
   return {
     controller,
@@ -729,5 +730,112 @@ describe('a replay that failed', () => {
     expect(log).toEqual([]);
     controller.seekTo(8500);
     expect(session.calls.at(-1)).toBe('moveTo 8500');
+  });
+
+  describe('at the preview frame rate', () => {
+    /** Plays for `seconds` on a display that shows `hz` frames a second; how many pictures were drawn. */
+    function drawnOn(hz: number, rate: () => number, seconds = 1, jitter = 0): number {
+      const { controller, playback, scheduler } = setUp(false, rate);
+      controller.attach(playback);
+      controller.start();
+      playback.session.status = 'running';
+      const frames = Math.round(hz * seconds);
+      for (let frame = 0; frame < frames; frame++) {
+        // Real displays' frames are never exactly one interval apart.
+        scheduler.tick(1000 / hz + (frame % 2 === 0 ? jitter : -jitter));
+      }
+      return playback.session.calls.filter((call) => call === 'update').length;
+    }
+
+    it('draws every frame when no rate is set', () => {
+      const { controller, playback, scheduler } = setUp();
+      controller.attach(playback);
+      controller.start();
+      playback.session.status = 'running';
+      for (let frame = 0; frame < 144; frame++) scheduler.tick(1000 / 144);
+      expect(playback.session.calls.filter((call) => call === 'update')).toHaveLength(144);
+    });
+
+    it('draws 60 pictures a second on a 144 Hz display', () => {
+      const drawn = drawnOn(144, () => 60, 2);
+      // 120 are due in two seconds; the first frame is drawn at once.
+      expect(drawn).toBeGreaterThanOrEqual(120);
+      expect(drawn).toBeLessThanOrEqual(121);
+    });
+
+    it('draws every frame of a 60 Hz display at 60, however unevenly they arrive', () => {
+      expect(drawnOn(60, () => 60, 2, 1)).toBe(120);
+    });
+
+    it('draws every frame of a 60 Hz display at 60 with 4 ms of jitter', () => {
+      expect(drawnOn(60, () => 60, 2, 4)).toBe(120);
+    });
+
+    it('draws every other frame of a 60 Hz display at 30', () => {
+      // The first frame is due at once and the next two seconds hold 60 more.
+      expect(drawnOn(60, () => 30, 2, 1)).toBe(61);
+    });
+
+    it('draws 30 pictures a second on a 240 Hz display', () => {
+      const drawn = drawnOn(240, () => 30, 2);
+      expect(drawn).toBeGreaterThanOrEqual(60);
+      expect(drawn).toBeLessThanOrEqual(61);
+    });
+
+    it('cannot draw more than the display shows', () => {
+      expect(drawnOn(60, () => 240, 1)).toBe(60);
+    });
+
+    it('does not draw the pictures it missed in a burst after a stall', () => {
+      const { controller, playback, scheduler } = setUp(false, () => 60);
+      controller.attach(playback);
+      controller.start();
+      playback.session.status = 'running';
+      for (let frame = 0; frame < 10; frame++) scheduler.tick(1000 / 144);
+      scheduler.tick(500);
+      const before = playback.session.calls.length;
+      // The frame after the stall draws, and the next draws wait their turn.
+      for (let frame = 0; frame < 3; frame++) scheduler.tick(1000 / 144);
+      expect(playback.session.calls.length - before).toBe(1);
+    });
+
+    it('reads the rate on every frame, so a change of the setting is followed', () => {
+      let rate = 60;
+      const { controller, playback, scheduler } = setUp(false, () => rate);
+      controller.attach(playback);
+      controller.start();
+      playback.session.status = 'running';
+      const drawn = () => playback.session.calls.filter((call) => call === 'update').length;
+      for (let frame = 0; frame < 60; frame++) scheduler.tick(1000 / 60);
+      expect(drawn()).toBe(60);
+      rate = 30;
+      for (let frame = 0; frame < 60; frame++) scheduler.tick(1000 / 60);
+      expect(drawn()).toBe(90);
+    });
+
+    it('shows a drag of the timeline at once, whatever the rate', () => {
+      const { controller, playback, scheduler } = setUp(false, () => 30);
+      controller.attach(playback);
+      controller.start();
+      const session = playback.session;
+      scheduler.tick(16);
+      session.calls.length = 0;
+      // Not due yet at 30 fps (the next picture is a third of a second after the first): only the
+      // drag is shown, and an ordinary frame at this moment draws nothing.
+      scheduler.tick(8);
+      expect(session.calls).toEqual([]);
+      controller.scrub(2000);
+      scheduler.tick(4);
+      expect(session.calls).toEqual(['prepare 2000', 'update']);
+    });
+
+    it('counts the pictures it draws', () => {
+      const { controller, playback, scheduler } = setUp(false, () => 30);
+      controller.attach(playback);
+      controller.start();
+      playback.session.status = 'running';
+      for (let frame = 0; frame < 60; frame++) scheduler.tick(1000 / 60);
+      expect(controller.framesDrawn).toBe(31);
+    });
   });
 });
