@@ -81,7 +81,7 @@ function sources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     playerName: 'Player',
     avatars: [],
     markedFailTime: null,
-    sliderBreaks: 0,
+    sliderBreakTimes: [],
     ...overrides,
   };
 }

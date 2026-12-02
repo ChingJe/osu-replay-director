@@ -280,8 +280,11 @@ describe('the text the user adds', () => {
     const sources = {
       playText: { player: 'Someone', artist: 'Artist', title: 'Song', diff: 'Hard', mods: 'HD' },
       difficulty: { maxCombo: 900 },
+      markedFailTime: null,
+      sliderBreakTimes: [],
     } as unknown as HudState['widgetSources'];
     const widgets = {
+      time: 1000,
       stars: 5.4321,
       pp: { current: 123.6, fc: null, ss: null },
       grade: 'SH',
@@ -298,12 +301,42 @@ describe('the text the user adds', () => {
       pp: '124',
       grade: 'S',
       rank: '7',
-      // FC or the misses so far, as the thumbnail's.
+      // The misses so far, as the thumbnail words them.
       status: '2 MISSES',
     });
     expect(
       liveTextValues({ ...state, judgements: { ...state.judgements, countMiss: 0 } }).status,
     ).toBe('FC');
+    // The status is the thumbnail's judgement at the frame: slider breaks so far, and the fail.
+    const status = (
+      time: number,
+      more: Record<string, unknown> = {},
+      countMiss = 0,
+      sourcesOver: Record<string, unknown> = {},
+    ): string =>
+      liveTextValues({
+        ...state,
+        judgements: { ...state.judgements, countMiss },
+        widgetSources: { ...sources, sliderBreakTimes: [1000, 3000], ...sourcesOver } as never,
+        widgets: { ...widgets, time, ...more } as never,
+      } as HudState).status as string;
+    expect(status(999)).toBe('FC');
+    expect(status(1000)).toBe('1 SLIDER BREAK');
+    expect(status(2999)).toBe('1 SLIDER BREAK');
+    expect(status(3000)).toBe('2 SLIDER BREAKS');
+    // A miss comes first, as in the thumbnail; a failed play says it failed, whatever it missed.
+    expect(status(1000, {}, 1)).toBe('1 MISS');
+    expect(status(500, {}, 0, { markedFailTime: 400 })).toBe('FAILED');
+    expect(status(399, {}, 0, { markedFailTime: 400 })).toBe('FC');
+    expect(status(5000, {}, 3, { markedFailTime: 400 })).toBe('FAILED');
+    // Without the sources the slider breaks are not known: no claim of a full combo.
+    expect(
+      liveTextValues({
+        ...state,
+        widgetSources: null,
+        judgements: { ...state.judgements, countMiss: 0 },
+      }).status,
+    ).toBe('');
     // The accuracy is written as the play's client writes it: 98.765% is 98.77 on stable.
     expect(liveTextValues({ ...state, client: 'stable' }).acc).toBe('98.77');
     // The rating is cut as lazer cuts it, as every other text of the map writes it.

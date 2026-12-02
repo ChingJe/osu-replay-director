@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
+import { closeOrKill } from './close-app.ts';
 import { settlesWithin } from './timing.ts';
-import type { ElectronApplication } from 'playwright';
 import {
   AUDIO_SWITCHES,
   audioClockProblem,
@@ -44,19 +44,6 @@ globalThis.ordProbe = app.whenReady().then(async () => {
 interface Probe {
   renderer: string;
   audio: AudioClockReading;
-}
-
-/** Closes the app, and kills it when it does not close in time (a hung GPU process). */
-async function closeOrKill(app: ElectronApplication): Promise<void> {
-  const proc = app.process();
-  const closed = await settlesWithin(app.close(), 10_000);
-  if (closed) return;
-  // The app's own children (the GPU process among them) are in its group when it leads one.
-  try {
-    if (proc.pid !== undefined) process.kill(-proc.pid, 'SIGKILL');
-  } catch {
-    proc.kill('SIGKILL');
-  }
 }
 
 /** Starts a throwaway app (with the switches of the tests) and reads what it sees. */

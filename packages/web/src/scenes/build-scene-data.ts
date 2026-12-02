@@ -89,7 +89,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
     play: {
       ...input.play,
       failed: failedAt,
-      sliderBreaks: input.play.auto ? 0 : widgets.sliderBreaks,
+      sliderBreaks: input.play.auto ? 0 : widgets.sliderBreakTimes.length,
       pp,
       fcPp: failed ? null : (performance?.fcPp ?? null),
       ssPp: performance?.ssPp ?? difficulty?.ssPp ?? null,

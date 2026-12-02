@@ -26,6 +26,9 @@ import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-typ
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
 type Rows = LeaderboardPlain | LeaderboardBlocks;
 
+/** The room kept free at each side of the mods' writing inside its plate. */
+const MODS_PADDING = 3;
+
 /** A text of a row, vertically centred on `y` (an expression of the row's variables). */
 function cell(
   tokens: SetTokens,
@@ -254,12 +257,15 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
             { type: 'rect', id: 'mods-plate', ...mods, fill: platePalette(tokens).raised },
             setText(tokens, {
               id: 'mods-text',
-              text: '{slice(item.mods, 0, 4)}',
+              // Every mod is written: a long combination is shrunk to the plate, never cut.
+              text: '{item.mods}',
               x: mods.width / 2,
               y: mods.height / 2 + 0.5,
               align: 'center',
               size: 10,
               weight: 800,
+              maxWidth: mods.width - 2 * MODS_PADDING,
+              shrink: 'both',
               colour: tokens.palette.neutral,
             }),
           ],

@@ -138,11 +138,11 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         small({
           id: 'mods',
           visible: "item.mods != ''",
-          text: '{slice(item.mods, 0, 6)}',
+          text: '{item.mods}',
           x: right(shape.fromRight.mods),
           y: row.height / 2,
           align: 'right',
-          // The mods stand between the pp column's right edge and the content's, squeezed to fit.
+          // The mods stand between the pp column's right edge and the content's, shrunk to fit (every mod is written, never cut).
           maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
         }),
       ]),
