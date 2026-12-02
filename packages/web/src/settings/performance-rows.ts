@@ -1,15 +1,17 @@
 /**
- * The rows of the Performance category: what this computer spends memory on for speed. Each is
- * one of a few steps (`performance-prefs.ts`), the default marked in the list.
+ * The rows of the Performance category: what this computer spends memory and work on. Each is
+ * one of a few steps or choices (`performance-prefs.ts`), the default marked in the list.
  */
 
 import {
   DEFAULT_PERFORMANCE_PREFS,
   FFMPEG_FRAMES_IN_FLIGHT_STEPS,
   FFMPEG_THREADS_STEPS,
+  PREVIEW_RATE_CHOICES,
   STUDIO_MEMORY_STEPS_MB,
 } from '../prefs/performance-prefs.ts';
-import type { PerformancePrefs } from '../prefs/performance-prefs.ts';
+import type { PerformancePrefs, PreviewRateChoice } from '../prefs/performance-prefs.ts';
+import { currentDisplayRate, previewRateOf } from '../studio/preview/display-rate.ts';
 import { Select } from '../ui/select.ts';
 import type { SettingsContext } from './settings-context.ts';
 
@@ -82,4 +84,57 @@ export function ffmpegThreadsControl(ctx: SettingsContext): HTMLElement {
     labelOf: (threads) => (threads === 0 ? 'Automatic' : String(threads)),
     key: 'ffmpegThreads',
   });
+}
+
+/** The choice as the list shows it: the rates the other two follow are in their labels. */
+export function previewRateLabel(ctx: SettingsContext, choice: PreviewRateChoice): string {
+  switch (choice) {
+    case 30:
+      return '30 fps';
+    case 60:
+      return '60 fps (default)';
+    case 'export':
+      return `Match the export (${ctx.prefs().export.video.fps} fps)`;
+    case 'display':
+      return `Match display (${currentDisplayRate()} Hz)`;
+  }
+}
+
+export function previewRateControl(ctx: SettingsContext): HTMLElement {
+  return new Select<string>({
+    label: 'Preview frame rate',
+    name: 'preview-rate',
+    options: PREVIEW_RATE_CHOICES.map((choice) => ({
+      value: String(choice),
+      label: previewRateLabel(ctx, choice),
+    })),
+    value: String(ctx.prefs().performance.previewRate),
+    onChange: (value) => {
+      const choice = PREVIEW_RATE_CHOICES.find((candidate) => String(candidate) === value)!;
+      setPerformance(ctx, { previewRate: choice });
+      // The line under the name tells what the choice costs.
+      ctx.refreshRow('preview-rate');
+    },
+  }).element;
+}
+
+/**
+ * The line under "Preview frame rate" for a choice other than the default: what it costs or
+ * gives up, against 60 fps. Nothing for 60 fps, and for a choice that comes to 60 it says so.
+ */
+export function previewRateNote(ctx: SettingsContext): string[] {
+  const { previewRate } = ctx.prefs().performance;
+  if (previewRate === DEFAULT_PERFORMANCE_PREFS.previewRate) return [];
+  const rate = previewRateOf(previewRate, currentDisplayRate(), ctx.prefs().export.video.fps);
+  if (rate < 60) return ['Motion in the preview is less smooth. The export is not affected.'];
+  const display = previewRate === 'display';
+  if (rate === 60) {
+    return [
+      `${display ? 'This display runs at 60 Hz' : 'The export is 60 fps'}, so this is the same as 60 fps.`,
+    ];
+  }
+  const times = String(Math.round((rate / 60) * 10) / 10);
+  return [
+    `${times}× the drawing work of 60 fps${display ? ` on this ${rate} Hz display` : `, as the export is ${rate} fps`}.`,
+  ];
 }
