@@ -334,7 +334,14 @@ export async function loadStoredProject(
   // A project an earlier version wrote is upgraded as it is read; the upgraded one is written
   // back at once (the main process keeps the file it replaces beside it), so that it is upgraded
   // only once, by the settings of that moment. The window that changes nothing only reads.
-  const project = upgradeStoredProject(stored.project, 1, { styles: currentStyles() });
+  let project: unknown;
+  try {
+    project = upgradeStoredProject(stored.project, 1, { styles: currentStyles() });
+  } catch (error) {
+    // Opened as it was, the file untouched: the upgrade is tried again at the next open.
+    console.error('The project could not be upgraded:', error);
+    return stored;
+  }
   if (options.peek !== true) saveProject(id, stored.meta, project, false, true);
   return { ...stored, project, version: 2 };
 }

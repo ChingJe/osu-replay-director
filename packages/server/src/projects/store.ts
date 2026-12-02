@@ -15,7 +15,7 @@
 
 import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
-import { copyFile, mkdir, open, readFile, readdir, stat, utimes } from 'node:fs/promises';
+import { copyFile, mkdir, open, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
@@ -452,6 +452,8 @@ export class ProjectStore {
         throw new OrdError('NOT_FOUND', 'That project is not there.');
       }
       await trash(this.#file(id));
+      // The copy kept of a version 1 file goes with the project.
+      await rm(`${this.#file(id)}${V1_BACKUP_SUFFIX}`, { force: true });
     });
   }
 

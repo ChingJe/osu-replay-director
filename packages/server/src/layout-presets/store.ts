@@ -6,7 +6,8 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { copyFile, mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_LAYOUT_PRESETS,
@@ -88,11 +89,14 @@ export class LayoutPresetStore {
       this.#warn(`The layout preset ${id} cannot be read (${read.error}); it is not listed.`);
       return null;
     }
-    if (read.upgraded) {
+    // A preset that uses styles of installed packs is not written again: the upgrade knows only the
+    // application's own styles here, so those clips would not get their board data. It is upgraded
+    // as it is read until the preset is saved.
+    if (read.upgraded && read.layoutPreset.stylePacks.length === 0) {
       // The first time a file of the format before is read it is written again in the current one
       // (the same preset), and the file it replaces stays beside it.
       try {
-        await this.#rewriteUpgraded(file, json, read.layoutPreset);
+        await this.#rewriteUpgraded(file, read.layoutPreset);
         modifiedAt = (await stat(file)).mtimeMs;
       } catch (error) {
         // Read as it is this time and tried again the next: nothing is lost.
@@ -103,17 +107,13 @@ export class LayoutPresetStore {
   }
 
   /**
-   * Replaces the file `file` (whose text is `json`, a preset of the format before) with `preset`,
+   * Replaces the file `file` (a preset of the format before) with `preset`,
    * after keeping the old one as `<name>.v1-backup`. A backup that is there already is the first
    * one's and stays.
    */
-  async #rewriteUpgraded(
-    file: string,
-    json: string,
-    preset: Readonly<LayoutPreset>,
-  ): Promise<void> {
+  async #rewriteUpgraded(file: string, preset: Readonly<LayoutPreset>): Promise<void> {
     try {
-      await writeFile(`${file}${V1_BACKUP_SUFFIX}`, json, { flag: 'wx' });
+      await copyFile(file, `${file}${V1_BACKUP_SUFFIX}`, constants.COPYFILE_EXCL);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }

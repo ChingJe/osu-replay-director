@@ -252,6 +252,27 @@ describe('project files', () => {
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'damaged' });
   });
 
+  it('keep a version 1 file beside the first write over it, and delete that copy with the project', async () => {
+    const { handlers } = setup();
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
+    const file = path.join(root, 'projects', `${ID}.json`);
+    const written = await readFile(file, 'utf-8');
+    // A file as 0.2.2 wrote it: version 1.
+    await writeFile(file, written.replace('"version":2', '"version":1'));
+    expect(await handlers['projects.get']({ id: ID })).toMatchObject({ status: 'ok', version: 1 });
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: 2 }, create: false });
+    const backup = `${file}.v1-backup`;
+    expect(await readFile(backup, 'utf-8')).toContain('"a":1');
+    expect(await handlers['projects.get']({ id: ID })).toMatchObject({ status: 'ok', version: 2 });
+    // The next write does not replace the backup: it stays the file as 0.2.2 left it.
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: 3 }, create: false });
+    expect(await readFile(backup, 'utf-8')).toContain('"a":1');
+    // The backup is not a project of the list.
+    expect(await handlers['projects.list']({})).toHaveLength(1);
+    await handlers['projects.delete']({ id: ID });
+    expect(await readdir(path.join(root, 'projects'))).toEqual([]);
+  });
+
   it('go to the trash when deleted, and tell the page the list changed', async () => {
     const { handlers, trashed, changes } = setup();
     await handlers['projects.save']({ id: ID, meta: META, project: {}, create: true });
