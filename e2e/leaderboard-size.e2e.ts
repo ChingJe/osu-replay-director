@@ -3,7 +3,7 @@
 // fake-online.ts). The play's place is its position among the first N scores the API gave; only a
 // play below every one of them, on a board that came back full, has no rank. The first part reads
 // the values the playback draws (the rows and the play's rank) while the inspector changes the
-// size; the second draws Classic and Arc at three states (below every row, at a place, and a
+// size; the second draws Arc at three states (below every row, at a place, and a
 // board with fewer scores than its size) in both sizes. The pictures go to `test-results/e2e`
 // (and `ORD_E2E_SHOTS_DIR`).
 import { createHash } from 'node:crypto';
@@ -215,13 +215,16 @@ describe('a board with fewer scores than its size', () => {
 
 // ---- the pictures ------------------------------------------------------------------------------
 
-/** The styles drawn: the studio's Classic and one of the sets, Arc. */
-const STYLES = ['classic', 'arc'] as const;
+/**
+ * The style drawn: one of the sets, Arc. What the size changes is what the board lists, which is
+ * the same for every style (the first part of this file reads it from the values the playback
+ * draws); Classic is drawn as a leaderboard by the checks of the look and of the follow.
+ */
+const STYLES = ['arc'] as const;
 type StyleName = (typeof STYLES)[number];
 
 /** Where the leaderboard of each style is put in the frame, and how large. */
 const BOXES: Record<StyleName, { x: number; y: number; width: number; height: number }> = {
-  classic: { x: 16, y: 304, width: 280, height: 216 },
   arc: { x: 0, y: 374, width: 304, height: 400 },
 };
 
@@ -241,7 +244,7 @@ describe.each([
   const short = players.length < 50;
   let launched: LaunchedApp;
   let page: Page;
-  let box = BOXES.classic;
+  let box = BOXES.arc;
 
   beforeAll(async () => {
     ({ launched, page } = await launchWithLongMap(async (app) => {
@@ -251,7 +254,7 @@ describe.each([
       page,
       true,
       () => undefined,
-      (project) => setBoard(project, 'classic', '100'),
+      (project) => setBoard(project, 'arc', '100'),
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
   }, 300_000);
