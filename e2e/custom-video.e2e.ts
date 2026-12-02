@@ -27,7 +27,7 @@ import {
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { closeOpenDialogs } from './media-panel.ts';
-import { addMediaElement, savedElementClip } from './studio-elements.ts';
+import { addMediaElement, frameRange, quickJob, savedElementClip } from './studio-elements.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
@@ -108,22 +108,32 @@ function silent(job: ExportJob, id: string): ExportJob {
   return withoutClips(job, sounds);
 }
 
-/** `job` small and short enough to draw quickly, into `folder` as `name`. */
+/** How much of the video before the gameplay the exports write: the sound there is checked. */
+const LEAD_MS = 1500;
+/** How much of the video from the gameplay's start they write: the last of `TIMES` is in it. */
+const SPAN_MS = 4000;
+
+/**
+ * `job` small and short enough to draw quickly, into `folder` as `name`: only the video from a
+ * little before the gameplay to `SPAN_MS` into it, which is all that the checks look at.
+ */
 function quick(job: ExportJob, folder: string, name: string): ExportJob {
-  const copy = structuredClone(job);
-  copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
-  copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
-  copy.output = { folder, fileNameTemplate: name, range: null };
-  return copy;
+  const start = gameplayStart(job);
+  return quickJob(job, folder, name, frameRange(start - LEAD_MS, start + SPAN_MS));
 }
 
-/** Where the first playfield clip of export `item` starts, video ms (the job's time line). */
-function gameplayStart(item: ExportQueueItem): number {
-  for (const track of item.job.timeline.video) {
+/** Where the first playfield clip of `job` starts, video ms (its time line). */
+function gameplayStart(job: ExportJob): number {
+  for (const track of job.timeline.video) {
     const clip = track.clips.find((candidate) => candidate.kind === 'playfield');
     if (clip !== undefined) return clip.start;
   }
   throw new Error('The time line has no playfield clip');
+}
+
+/** Where video ms `at` is in the file of export `item`, seconds (the file begins at its range). */
+function fileSeconds(item: ExportQueueItem, at: number): number {
+  return (at - item.job.output.range!.start) / 1000;
 }
 
 /**
@@ -135,11 +145,11 @@ async function coloursAt(
   folder: string,
   times: readonly number[],
 ): Promise<string[]> {
-  const start = gameplayStart(item);
+  const start = gameplayStart(item.job);
   const x = Math.round((BOX.x + BOX.width / 2) * SCALE);
   const y = Math.round((BOX.y + BOX.height / 2) * SCALE);
   return times.map((time) =>
-    colourName(pixelAt(path.join(folder, item.fileName), (start + time) / 1000, x, y)),
+    colourName(pixelAt(path.join(folder, item.fileName), fileSeconds(item, start + time), x, y)),
   );
 }
 
@@ -255,10 +265,10 @@ describeWithFfmpeg('the video element', () => {
     // A frame of the gameplay, for the eye.
     const frames = exportFramesDir('custom-video');
     await mkdir(frames, { recursive: true });
-    const start = gameplayStart(first);
+    const start = gameplayStart(first.job);
     extractFrame(
       path.join(out(), first.fileName),
-      (start + 1250) / 1000,
+      fileSeconds(first, start + 1250),
       path.join(frames, 'blue.png'),
     );
     await keepShot(path.join(frames, 'blue.png'), 'custom-video-export');
@@ -360,18 +370,19 @@ describeWithFfmpeg('the video element', () => {
     expect(audio).not.toBe(muted.audio);
     // The pictures are the same; the tone is heard in the gameplay, not before it.
     expect(await drawnFrameHashes(page, first)).toEqual(drawn);
-    const start = gameplayStart(first);
+    const start = gameplayStart(first.job);
     const withTone = decodeAudio(path.join(out(), first.fileName));
     const without = decodeAudio(path.join(out(), muted.item.fileName));
+    // The difference of the two files' sound between video times `from` and `to`, ms.
     const added = (from: number, to: number): number => {
       let sum = 0;
-      const a = Math.round((from / 1000) * 48_000);
-      const b = Math.round((to / 1000) * 48_000);
+      const a = Math.round(fileSeconds(first, from) * 48_000);
+      const b = Math.round(fileSeconds(first, to) * 48_000);
       for (let i = a; i < b; i++) sum += ((withTone[i] ?? 0) - (without[i] ?? 0)) ** 2;
       return Math.sqrt(sum / (b - a));
     };
     expect(added(start + 200, start + 1800)).toBeGreaterThan(0.05);
-    expect(added(Math.max(0, start - 1500), start - 200)).toBeLessThan(0.005);
+    expect(added(start - LEAD_MS + 100, start - 200)).toBeLessThan(0.005);
   });
 
   it('travels with a layout preset into another library and draws the same there', async () => {

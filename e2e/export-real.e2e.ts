@@ -56,6 +56,8 @@ describeWithLocalData(
     let videos: string;
     /** The pixels drawn by the export with the built-in encoder, frame by frame. */
     let builtInDrawn: string[] = [];
+    /** The first export, with the built-in encoder: the repeat test's first file. */
+    let builtInItem: ExportQueueItem | undefined;
 
     beforeAll(async () => {
       const manifestFile = localPath(LOCAL_FILES.replaySetR1Manifest);
@@ -131,6 +133,7 @@ describeWithLocalData(
             variant((copy) => (copy.output.fileNameTemplate = 'webcodecs')),
           );
           await check(item, 'webcodecs', [1, 4, 6, 9, 13]);
+          builtInItem = item;
           builtInDrawn = await drawnFrameHashes(page, item);
           expect(builtInDrawn.length).toBe(item.progress?.frames);
           expect(render.errors).toEqual([]);
@@ -141,10 +144,9 @@ describeWithLocalData(
       it(
         'exports the same project twice to files with the same encoded streams',
         async () => {
-          const first = await runExport(
-            page,
-            variant((copy) => (copy.output.fileNameTemplate = 'repeat-a')),
-          );
+          // The first test's file is the first of the two: the same job but for the file's name.
+          const first = builtInItem;
+          if (first === undefined) throw new Error('The first test did not export a file');
           const second = await runExport(
             page,
             variant((copy) => (copy.output.fileNameTemplate = 'repeat-b')),

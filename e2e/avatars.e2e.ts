@@ -3,12 +3,14 @@
 // image host stood in for by made-up pictures (one colour each), the Showcase preset's leaderboard
 // draws every player's picture, downloaded once; an export queued from the player carries the
 // pictures the preview drew, draws them (the same pixels on a second export of the job, other
-// pixels without them), and downloads nothing more. Screenshots of the leaderboard are kept in
+// pixels without them), and downloads nothing more. The exports write only the parts of the video
+// where a picture is drawn: the gameplay and each card that shows the player's. Screenshots of the leaderboard are kept in
 // `test-results/e2e`. Every name and picture is made up.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, savedElementClips } from '@ord/core';
-import type { ExportQueueItem } from '@ord/core';
+import type { ExportJob, ExportQueueItem, SceneKind } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -31,6 +33,7 @@ import type { PlaybackSnapshot } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
+import { frameRange } from './studio-elements.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -58,6 +61,69 @@ const ADDRESSES = [...RIVAL_IDS, PLAYER_ID].map(avatarAddress);
 const BOARD = savedElementClips(
   BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!.parts.tracks,
 ).find((clip) => clip.type === 'leaderboard')!.transform.rect!;
+
+/** A part of the video, video ms. */
+type Range = { start: number; end: number };
+
+/** How long each part of the video the exports write is, ms. */
+const SPAN_MS = 1500;
+/** How far into a card its part starts: past the fade in from black. */
+const CARD_FROM_MS = 1000;
+
+/**
+ * Where the pictures are drawn, as the parts of the video of `job` that the exports write instead
+ * of the whole of it: the gameplay (the leaderboard's rows and the player's picture on the map
+ * bar), and each of the two cards of the player (the player card and the results).
+ */
+function placesOf(
+  job: ExportJob,
+): Record<'play' | Extract<SceneKind, 'playerCard' | 'results'>, Range> {
+  const fps = job.video.fps;
+  const playfield = job.timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip) => clip.kind === 'playfield');
+  if (playfield === undefined) throw new Error('The time line has no gameplay');
+  const card = (scene: SceneKind): Range => {
+    const clip = cardClipsOf(job.timeline).find((entry) => entry.scene === scene);
+    if (clip === undefined) throw new Error(`The time line has no ${scene} card`);
+    expect(clip.duration).toBeGreaterThan(CARD_FROM_MS + SPAN_MS);
+    return frameRange(clip.start + CARD_FROM_MS, clip.start + CARD_FROM_MS + SPAN_MS, fps);
+  };
+  return {
+    play: frameRange(playfield.start, playfield.start + SPAN_MS, fps),
+    playerCard: card('playerCard'),
+    results: card('results'),
+  };
+}
+
+/** Cancels the queued job `id` and waits until the queue has let go of it. */
+async function cancelled(id: string): Promise<void> {
+  await invoke(page, 'export.cancel', { id });
+  const item = await exportEnd(page, id);
+  expect(item.state).toBe('cancelled');
+}
+
+/** `job` as it was made, writing only `range`, under the name `name`. */
+function writing(job: ExportJob, name: string, range: Range): ExportJob {
+  const copy = structuredClone(job);
+  copy.output = { ...copy.output, fileNameTemplate: name, range };
+  return copy;
+}
+
+/** The pixels drawn for `job` and for the same job without a picture, over `range`: they differ. */
+async function expectPicturesDrawn(job: ExportJob, name: string, range: Range): Promise<void> {
+  const withPictures = await runExport(page, writing(job, name, range));
+  expect(withPictures.error).toBeNull();
+  expect(withPictures.warnings).toEqual([]);
+  const without = writing(job, `${name}-none`, range);
+  without.online!.avatars = [];
+  const plain = await runExport(page, without);
+  expect(plain.error).toBeNull();
+  const drawn = await drawnFrameHashes(page, withPictures);
+  const plainDrawn = await drawnFrameHashes(page, plain);
+  expect(plainDrawn).toHaveLength(drawn.length);
+  expect(plainDrawn.filter((hash, index) => hash !== drawn[index]).length).toBeGreaterThan(0);
+}
 
 /**
  * How many pixels of `picture` (a PNG) have each of `colours` (within a few levels), decoded in
@@ -180,6 +246,8 @@ describeWithFfmpeg('the players’ profile pictures', () => {
   });
 
   let first: ExportQueueItem;
+  /** The parts of the video the exports write (see `placesOf`). */
+  let places: ReturnType<typeof placesOf>;
 
   it('are what an export queued from the player carries and draws', async () => {
     await page.keyboard.press('Control+KeyE');
@@ -194,33 +262,35 @@ describeWithFfmpeg('the players’ profile pictures', () => {
       [...list].sort((a, b) => a.userId - b.userId);
     expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
     expect(queued.job.online!.leaderboard).toHaveLength(LEADERBOARD.length);
+    // The job is what the dialog queued; its video is not needed whole: the part where the
+    // leaderboard is on show is written instead (the cards' parts are checked in the next test).
+    await cancelled(queued.id);
+    places = placesOf(queued.job);
     const asked = (await onlineAsks()).length;
-    first = await exportEnd(page, queued.id);
+    first = await runExport(page, writing(queued.job, 'avatars-first', places.play));
     expect(first.error).toBeNull();
     expect(first.warnings).toEqual([]);
     // The export asked the website nothing: its job keeps what the preview was told.
     expect((await onlineAsks()).slice(asked)).toEqual([]);
-    // A whole export: longer than the default on a busy machine.
-  }, 300_000);
+  });
 
   it('give the same pixels on a second export, and others without them', async () => {
     const drawn = await drawnFrameHashes(page, first);
     expect(drawn.length).toBe(first.progress?.frames);
-    const again = structuredClone(first.job);
-    again.output.fileNameTemplate = 'avatars-again';
-    const second = await runExport(page, again);
+    const second = await runExport(page, writing(first.job, 'avatars-again', places.play));
     expect(second.error).toBeNull();
     expect(await drawnFrameHashes(page, second)).toEqual(drawn);
-    const without = structuredClone(first.job);
-    without.output.fileNameTemplate = 'avatars-none';
+    const without = writing(first.job, 'avatars-none', places.play);
     without.online!.avatars = [];
     const plain = await runExport(page, without);
     expect(plain.error).toBeNull();
     const plainDrawn = await drawnFrameHashes(page, plain);
     expect(plainDrawn.filter((hash, index) => hash !== drawn[index]).length).toBeGreaterThan(0);
+    // The player's picture on each of the cards (the leaderboard is not in them).
+    await expectPicturesDrawn(first.job, 'avatars-player-card', places.playerCard);
+    await expectPicturesDrawn(first.job, 'avatars-results', places.results);
     // A picture no longer kept: its player's initial, and a warning; the video is made.
-    const lost = structuredClone(first.job);
-    lost.output.fileNameTemplate = 'avatars-lost';
+    const lost = writing(first.job, 'avatars-lost', places.play);
     lost.online!.avatars[0]!.sha256 = 'f'.repeat(64);
     const partial = await runExport(page, lost);
     expect(partial.error).toBeNull();
@@ -235,8 +305,7 @@ describeWithFfmpeg('the players’ profile pictures', () => {
       'Failed to load resource: the server responded with a status of 404 (Not Found)',
     ]);
     render.errors.length = 0;
-    // Two whole exports.
-  }, 600_000);
+  });
 
   it('are carried and drawn by an export of a leaderboard in another style', async () => {
     // The Arc layout preset's leaderboard is not the Showcase's style, but draws the pictures too.
@@ -259,21 +328,11 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     const byId = (list: readonly { userId: number }[]) =>
       [...list].sort((a, b) => a.userId - b.userId);
     expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
-    const done = await exportEnd(page, queued.id);
-    expect(done.error).toBeNull();
-    expect(done.warnings).toEqual([]);
+    await cancelled(queued.id);
     // Without its pictures the same job draws other pixels: the pictures are in the video.
-    const drawn = await drawnFrameHashes(page, done);
-    const without = structuredClone(done.job);
-    without.output.fileNameTemplate = 'avatars-arc-none';
-    without.online!.avatars = [];
-    const plain = await runExport(page, without);
-    expect(plain.error).toBeNull();
-    const plainDrawn = await drawnFrameHashes(page, plain);
-    expect(plainDrawn.filter((hash, index) => hash !== drawn[index]).length).toBeGreaterThan(0);
+    await expectPicturesDrawn(queued.job, 'avatars-arc', placesOf(queued.job).play);
     expect(await imageRequests()).toHaveLength(ADDRESSES.length);
-    // Two whole exports.
-  }, 600_000);
+  });
 });
 
 describe('the run', () => {
