@@ -151,22 +151,29 @@ white tick marks the value before the replay's mods), the difficulty over time a
 Whatever data is missing is left out and the card closes up around the rest. The results card has
 the same four looks (Arc, Block, Hairline and Arcade), and the project's theme sets its colours.
 Its **Credit** option draws a small "made with osu-replay-director" line in the bottom left corner;
-it is on for new cards, and a card saved before the option existed stays without the line. Switch it
-off in the card's options to leave the line out.
+it is on for new cards; a card in a project saved before the option existed has it off. Switch it
+on or off in the card's options.
 
-A leaderboard's **Data** section sets how it ranks (PP or Score), how many scores it lists
+A clip that shows the player's place on a leaderboard has a **Data** section of its own: a
+leaderboard, a results card, a text that writes `{rank}` and the thumbnail (its Data tab). It sets how
+the clip ranks (PP or Score), how many scores it lists
 (**Leaderboard size**: the first 50 or the first 100 scores the osu! API gave, 100 by default; the
 website and the game show 50) and which scores it lists: all of them (Global), the ones with the
 replay's mods (Same as replay) or the combinations you pick (Custom). The size, the order and the
-mods are shared: every leaderboard of the project follows the first one. The scores the API gave
+mods belong to the clip: another leaderboard, a card or the thumbnail keep theirs. Select several
+clips to see what they have in common (**Mixed** where they differ) and to set them all at once. The
+website is asked once for each set of scores, however many clips need it: clips that differ only in
+their order or size add no request, and the section shows how many requests the clip's scores take. The scores the API gave
 come best score first; the board keeps the first 50 or 100 of them and then sorts those by the
 order you chose. The player's place is its position among them. A new leaderboard ranks by PP, which compares scores from stable and from lazer. The
 website gives no PP on beatmaps that are not ranked or approved (loved and qualified ones): a
 leaderboard of such a beatmap is ranked by score whatever you choose, and so is one for a play
 whose own PP cannot be worked out (the PP calculation is unavailable or failed); the footer says
-**Sorted by score** then. A leaderboard in a project, a layout preset or a queued export from an earlier
-version keeps the order it was saved with. A text with `{rank}` on a video without a leaderboard
-takes the place by PP.
+**Sorted by score** then. A project or a layout preset saved by an earlier version opens with its
+leaderboards, cards and thumbnail ranking the way the project's first leaderboard did, each now
+keeping its own settings. A new text with `{rank}` takes the place by PP, among all scores, from its
+own Data: it is filled in when the text is made, so writing `{rank}` later does not follow a
+leaderboard.
 
 The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
 and the Arc, Block, Hairline and Arcade styles) can follow the player. With **List**
@@ -178,9 +185,8 @@ few places takes to scroll (300 ms by default; a jump of many places takes up to
 long). A player below every score of a full board (one the API gave the whole 50 or 100 of, with
 more below) has no rank (`—`), with three dots above the player's row; a board with fewer scores
 than its size ranks the player after the last one, with no dots. **Fixed top** keeps the first rows of the list, as earlier versions did. A
-project, a layout preset or a queued export made with an earlier version opens with the
-leaderboard following the player, except for a queued export, which draws the first rows as it was
-queued.
+project or a layout preset made with an earlier version opens with the leaderboard following the
+player.
 
 The Arc, Block, Hairline and Arcade leaderboards have an **Other rows** option, how strongly the rows
 of the other players show next to the player's own (100% leaves them as they are). A new leaderboard
