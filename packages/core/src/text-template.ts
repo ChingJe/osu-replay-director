@@ -41,7 +41,7 @@ export const TEXT_TOKENS = [
   { name: 'mapper', description: "The difficulty's creator", purposes: NOT_FILE_NAMES },
   {
     name: 'stars',
-    description: 'Star rating under the mods, two decimals',
+    description: 'Star rating under the mods, rounded down to two decimals',
     purposes: NOT_FILE_NAMES,
   },
   {

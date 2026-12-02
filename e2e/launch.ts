@@ -314,12 +314,12 @@ async function start(
     consoleErrors: [],
     ignoreConsole: null,
     async close() {
-      await app.close();
+      await closeOrKill(app);
       await rm(tempDir, { recursive: true, force: true });
     },
     async restart() {
       // Already closed when the test closed the window itself.
-      await app.close().catch(() => {});
+      await closeOrKill(app);
       return start(tempDir, env, extraArgs);
     },
   };

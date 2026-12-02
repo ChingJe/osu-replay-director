@@ -10,13 +10,7 @@ const config: KnipConfig = {
   ignoreExportsUsedInFile: production ? true : { interface: true, type: true },
   workspaces: {
     '.': {
-      entry: [
-        'scripts/*.mjs',
-        'scripts/*.d.mts',
-        'test-support/fake-helper.mjs',
-        'site/.vitepress/config.ts!',
-        'site/.vitepress/theme/index.ts!',
-      ],
+      entry: ['scripts/*.mjs', 'scripts/*.d.mts', 'test-support/fake-helper.mjs'],
       ignoreDependencies: ['electron'],
       ignoreBinaries: ['reg.exe', 'Xvfb'],
       vitest: {

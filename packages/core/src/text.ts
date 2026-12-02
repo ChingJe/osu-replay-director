@@ -81,11 +81,16 @@ export function formatClockTime(seconds: number, rounding: ClockRounding, hours 
   return `${Math.floor(whole / 60)}:${rest}`;
 }
 
+/** `YYYY-MM-DD` from calendar fields (`month` is 1-12). */
+function dateToken(year: number, month: number, day: number): string {
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${year}-${pad(month)}-${pad(day)}`;
+}
+
 /** `YYYY-MM-DD` of a timestamp, in local time. */
 export function localDateToken(timestamp: number): string {
   const date = new Date(timestamp);
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return dateToken(date.getFullYear(), date.getMonth() + 1, date.getDate());
 }
 
 /**
@@ -94,7 +99,7 @@ export function localDateToken(timestamp: number): string {
  */
 export function zonedDateToken(timestamp: number, utcOffset: number | null): string {
   if (utcOffset === null) return localDateToken(timestamp);
+  // Shifting the instant and reading its UTC fields gives the calendar date in that zone.
   const date = new Date(timestamp + utcOffset * 60_000);
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  return dateToken(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
 }
