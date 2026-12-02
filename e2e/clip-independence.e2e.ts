@@ -350,16 +350,16 @@ describe('the picture of a clip', () => {
         expect(await pictureAt(at), `the picture at ${at} ms, read twice`).toBe(baselines.get(at));
       }
       const unchanged: string[] = [];
-      const irreproducible: string[] = [];
+      const notAsAtStart: string[] = [];
       let edited = 0;
       for (const owner of owners) {
         const at = middleOf(start, owner);
         const b = pairs.get(owner)!.b;
         await dim(b, 0.4);
         await dim(b, 1);
-        // A picture that is not the same after B is put back is not a thing to compare with.
+        // Edits of the kinds before this one, or of B put back, must have left the picture as it was.
         if ((await pictureAt(at)) !== baselines.get(at)) {
-          irreproducible.push(owner);
+          notAsAtStart.push(owner);
           continue;
         }
         const edits = await editsOfA(owner);
@@ -367,14 +367,17 @@ describe('the picture of a clip', () => {
         edited += edits.length;
         if ((await pictureAt(at)) !== baselines.get(at)) unchanged.push(owner);
       }
-      expect(edited, 'the settings of A that were edited').toBeGreaterThan(200);
-      expect(irreproducible, 'kinds of clips whose picture is not reproducible').toEqual([]);
+      expect(
+        notAsAtStart,
+        'kinds whose picture was not the first one when their turn came (an edit of an earlier kind reached it)',
+      ).toEqual([]);
       expect(unchanged, 'kinds of clips whose B is drawn differently after A is edited').toEqual(
         [],
       );
       expect(unseen.sort(), 'kinds of clips whose B is not seen in the picture').toEqual(
         Object.keys(NOT_SEEN).sort(),
       );
+      expect(edited, 'the settings of A that were edited').toBeGreaterThan(200);
       // Everything together: after all the edits the pictures of all the pairs are still the first ones.
       for (const [at, hash] of baselines) expect(await pictureAt(at), `at ${at} ms`).toBe(hash);
     },
