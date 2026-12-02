@@ -161,6 +161,16 @@ export function pairOf(
 ): Pair {
   let timeline = base;
   const step = (from: EditTimeline, edit: TimelineEdit) => run(from, edit, ctx);
+  /** A video clip A gets a keyframe on its opacity (B has none), so that the keys can be edited. */
+  const keyed = (from: EditTimeline, id: string): EditTimeline =>
+    AUDIO_KINDS.has(clipsOf(from).find((clip) => clip.id === id)!.kind)
+      ? from
+      : step(from, {
+          op: 'keyframe',
+          clip: id,
+          property: 'opacity',
+          action: { kind: 'add', at: 100 },
+        });
   let found = firstClipOf(timeline, owner);
   if (found === undefined) {
     timeline = withOwnerClip(timeline, ctx, owner);
@@ -187,8 +197,9 @@ export function pairOf(
     });
   }
   if (owner === 'fail') {
-    const [a, b] = clipsOf(timeline).filter((clip) => clip.kind === 'fail');
-    return { timeline, a: a!, b: b! };
+    const [first, second] = clipsOf(timeline).filter((clip) => clip.kind === 'fail');
+    timeline = keyed(timeline, first!.id);
+    return { timeline, a: clipsOf(timeline).find((clip) => clip.id === first!.id)!, b: second! };
   }
   // The original is cut in two at a frame in the middle of it: the left half is A, the right B.
   const before = clipsOf(timeline).find((clip) => clip.id === found.id)!;
@@ -205,6 +216,7 @@ export function pairOf(
       action: { kind: 'add', at: inPoint + 100, db: -2 },
     });
   }
+  timeline = keyed(timeline, found.id);
   const a = clipsOf(timeline).find((clip) => clip.id === found.id)!;
   const b = clipsOf(timeline).find((clip) => !ids.has(clip.id))!;
   return { timeline, a, b };

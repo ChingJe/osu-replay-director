@@ -104,6 +104,8 @@ export {
   PROJECT_EDITS,
   /** @internal The clip-independence tests are its only users. */
   PROPERTY_OWNERS,
+  /** @internal The clip-independence tests are its only users. */
+  thumbnailProperties,
 } from './clip-properties.ts';
 export type {
   /** @internal The clip-independence tests are its only users. */

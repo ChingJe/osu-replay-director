@@ -20,8 +20,8 @@ import type { ScrubConfig } from './number-scrub.ts';
 
 /**
  * A form row: a label and its control. `prop` names the setting the control changes
- * (`data-prop`): the inspector's rows all have one, which the tests match with the catalogue of
- * the settings of a clip.
+ * (`data-prop`): the inspector's rows all have one, and an end-to-end test checks each against the
+ * catalogue of the settings of a clip.
  */
 export function formRow(label: string, control: HTMLElement, prop?: string): HTMLElement {
   return el(

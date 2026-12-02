@@ -60,7 +60,8 @@ export interface ClipDrawInput {
   readonly layer: ClipLayer | null;
   /** The style and options a card or an element is drawn with, resolved; null for the other clips. */
   readonly look: { styleId: string; options: Record<string, unknown> } | null;
-  readonly theme: ComponentTheme;
+  /** The component theme the styles of cards and elements follow; null for a clip with no style. */
+  readonly theme: ComponentTheme | null;
   /** A playfield's skin, gameplay look and, for an Auto play, the settings Auto plays with. */
   readonly playfield: {
     skinId: string;
@@ -155,7 +156,7 @@ export function clipDrawInput(
     owner: ownerOf(clip),
     layer: isSound ? null : layerOf(timeline, sources, clip.id, frameTime),
     look: styled?.look ?? null,
-    theme: themeOf(sources),
+    theme: clip.kind === 'element' || clip.kind === 'scene' ? themeOf(sources) : null,
     playfield:
       clip.kind === 'playfield'
         ? {

@@ -10,6 +10,11 @@
 export interface KnownViolation {
   readonly property: string;
   readonly owner: string;
+  /**
+   * The kinds of clips (`element:pp`…, and `thumbnail`) whose stored value or draw input change when
+   * the property is set: a new kind that changes is a new violation hidden behind a known one.
+   */
+  readonly changes: readonly string[];
   /** What is shared, in English. */
   readonly reason: string;
 }
@@ -27,11 +32,45 @@ const THEME =
 const AUTO =
   'The mods and the cursor Auto plays with are kept in the settings, so a change reaches every project that plays Auto.';
 
-const on = (owner: string, reason: string, properties: readonly string[]): KnownViolation[] =>
-  properties.map((property) => ({ property, owner, reason }));
+const on = (
+  owner: string,
+  reason: string,
+  changes: readonly string[],
+  properties: readonly string[],
+): KnownViolation[] => properties.map((property) => ({ property, owner, reason, changes }));
+
+const LEADERBOARD_USERS = [
+  'element:leaderboard',
+  'element:playerInfo',
+  'scene:beatmapCard',
+  'scene:playerCard',
+  'scene:results',
+  'thumbnail',
+];
+const GAME_SOUND = ['gameplayAudio'];
+const PLAYFIELD_ONLY = ['playfield'];
+const STYLED = [
+  'element:accuracy',
+  'element:combo',
+  'element:countdown',
+  'element:health',
+  'element:hitError',
+  'element:judgements',
+  'element:keys',
+  'element:leaderboard',
+  'element:playerInfo',
+  'element:pp',
+  'element:progress',
+  'element:score',
+  'element:skip',
+  'scene:beatmapCard',
+  'scene:playerCard',
+  'scene:results',
+  'thumbnail',
+];
 
 export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
-  ...on('element:leaderboard', LEADERBOARD, [
+  ...on('element:leaderboard', LEADERBOARD, LEADERBOARD_USERS, [
     'option:order',
     'option:boardSize',
     'option:modsMode',
@@ -40,9 +79,9 @@ export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
     'option:modsSd',
     'option:modsPf',
   ]),
-  ...on('gameplayAudio', STEMS, ['stem:musicDb', 'stem:hitsoundsDb', 'stem:effectsDb']),
-  ...on('project', STEMS, ['mixer:stems']),
-  ...on('project', PLAYFIELD, [
+  ...on('gameplayAudio', STEMS, GAME_SOUND, ['stem:musicDb', 'stem:hitsoundsDb', 'stem:effectsDb']),
+  ...on('project', STEMS, GAME_SOUND, ['mixer:stems']),
+  ...on('project', PLAYFIELD, PLAYFIELD_ONLY, [
     'project:skin',
     'topbar:skin',
     'project:cursorSize',
@@ -51,7 +90,12 @@ export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
     'project:ignoreBeatmapSkin',
     'project:ignoreBeatmapColours',
   ]),
-  ...on('project', HITSOUNDS, ['project:ignoreBeatmapHitsounds']),
-  ...on('project', THEME, ['thumbnail:accent', 'settings:exportAccent']),
-  ...on('project', AUTO, ['play:autoMods', 'play:autoCursor']),
+  ...on(
+    'project',
+    HITSOUNDS,
+    [...GAME_SOUND, ...PLAYFIELD_ONLY],
+    ['project:ignoreBeatmapHitsounds'],
+  ),
+  ...on('project', THEME, STYLED, ['thumbnail:accent', 'settings:exportAccent']),
+  ...on('project', AUTO, PLAYFIELD_ONLY, ['play:autoMods', 'play:autoCursor']),
 ];

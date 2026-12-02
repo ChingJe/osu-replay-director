@@ -130,7 +130,7 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
   'track:muted': onTrack(OTHER_AUDIO_TRACK, { muted: true }),
   'track:volume': onTrack(OTHER_AUDIO_TRACK, { volumeDb: -6 }),
   'transition:kind': transition({ kind: 'dipToBlack' }),
-  'transition:duration': transition({ durationMs: 500 }),
+  'transition:duration': transition({ durationMs: 800 }),
   'transition:align': (state, ctx, { a, b }) => {
     const track = state.timeline.video.find((entry) =>
       entry.clips.some((clip) => clip.id === b.id),

@@ -22,6 +22,7 @@ import type { OptionSpec, OptionValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { ANCHORS } from '../styles/reference-frame.ts';
 import { FONT_IDS } from '../theme/theme.ts';
+import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { clipDuration, REPLAY_ELEMENT_TYPES } from './clips.ts';
 import { hasSpeed } from './clip-speed.ts';
 import type {
@@ -228,17 +229,121 @@ const TRANSFORMS: readonly { property: TransformProperty; sample: unknown }[] = 
   { property: 'crop', sample: [0.1, 0.1, 0.1, 0.1] },
 ];
 
+/** The transform property of `clip` that has keyframes, with the id of its first key; null when none has. */
+function firstKeyed(
+  clip: Readonly<AnyClip>,
+): { property: TransformProperty; key: string; at: number } | null {
+  if (!('transform' in clip)) return null;
+  for (const { property } of TRANSFORMS) {
+    const first = clip.transform[property].keys[0];
+    if (first !== undefined) return { property, key: first.id, at: first.at };
+  }
+  return null;
+}
+
+/** The first sample of `property`'s value: what a key can be set to. */
+const sampleOf = (property: TransformProperty): unknown =>
+  TRANSFORMS.find((entry) => entry.property === property)!.sample;
+
+function keyframeProperties(): ClipProperty[] {
+  const keyed = (clip: Readonly<AnyClip>) => firstKeyed(clip) !== null;
+  return [
+    fixed({
+      id: 'keyframe:move',
+      row: null,
+      owners: VIDEO_OWNERS,
+      applies: keyed,
+      samples: (clip) => [{ ...firstKeyed(clip)!, to: firstKeyed(clip)!.at + 150 }],
+      edit: (target, value) => {
+        const { property, key, to } = value as {
+          property: TransformProperty;
+          key: string;
+          to: number;
+        };
+        return {
+          op: 'keyframe',
+          clip: target.clip.id,
+          property,
+          action: { kind: 'move', key, at: to },
+        };
+      },
+    }),
+    fixed({
+      id: 'keyframe:value',
+      row: null,
+      owners: VIDEO_OWNERS,
+      applies: keyed,
+      samples: (clip) => [{ ...firstKeyed(clip)!, value: sampleOf(firstKeyed(clip)!.property) }],
+      edit: (target, value) => {
+        const {
+          property,
+          key,
+          value: next,
+        } = value as {
+          property: TransformProperty;
+          key: string;
+          value: unknown;
+        };
+        return {
+          op: 'keyframe',
+          clip: target.clip.id,
+          property,
+          action: { kind: 'setValue', key, value: next },
+        };
+      },
+    }),
+    // The curve to the next key is shaped in the inspector's curve editor.
+    fixed({
+      id: 'keyframe:curve',
+      owners: VIDEO_OWNERS,
+      applies: keyed,
+      samples: (clip) => [{ ...firstKeyed(clip)!, curve: [0.42, 0, 0.58, 1] }],
+      edit: (target, value) => {
+        const { property, key, curve } = value as {
+          property: TransformProperty;
+          key: string;
+          curve: [number, number, number, number];
+        };
+        return {
+          op: 'keyframe',
+          clip: target.clip.id,
+          property,
+          action: { kind: 'setCurve', key, curve },
+        };
+      },
+    }),
+    fixed({
+      id: 'keyframe:remove',
+      row: null,
+      owners: VIDEO_OWNERS,
+      applies: keyed,
+      samples: (clip) => [firstKeyed(clip)!],
+      edit: (target, value) => {
+        const { property, key } = value as { property: TransformProperty; key: string };
+        return {
+          op: 'keyframe',
+          clip: target.clip.id,
+          property,
+          action: { kind: 'remove', key },
+        };
+      },
+    }),
+  ];
+}
+
 function transformProperties(): ClipProperty[] {
   return TRANSFORMS.flatMap(({ property, sample }) => [
     fixed({
       id: property,
       owners: VIDEO_OWNERS,
       samples: () => [sample],
+      // A property with keyframes is set at a time (its start), which writes the key there.
       edit: (target, value) => ({
         op: 'setProperty',
         clip: target.clip.id,
         property,
-        at: null,
+        at:
+          (target.clip as VideoClip).transform[property].keys.length > 0 ? target.clip.start : null,
         value,
       }),
     }),
@@ -246,7 +351,7 @@ function transformProperties(): ClipProperty[] {
       id: `keyframe:${property}`,
       row: property,
       owners: VIDEO_OWNERS,
-      samples: () => [{ at: 100 }],
+      samples: () => [{ at: 300 }],
       edit: (target, value) => ({
         op: 'keyframe',
         clip: target.clip.id,
@@ -254,7 +359,7 @@ function transformProperties(): ClipProperty[] {
         action: { kind: 'add', at: (value as { at: number }).at },
       }),
     }),
-  ]);
+  ]).concat(keyframeProperties());
 }
 
 const STEM_KEYS: readonly { key: keyof GameStems }[] = [
@@ -420,6 +525,31 @@ function fixedProperties(): ClipProperty[] {
         };
       },
     }),
+    // Points are added on the time line, and removed with a button beside the row of the point.
+    fixed({
+      id: 'volumePoint:add',
+      row: null,
+      owners: AUDIO_OWNERS,
+      applies: (clip) => isAudio(clip) && clip.volume.length > 0,
+      samples: (clip) => [{ at: (isAudio(clip) ? (clip.volume[0]?.at ?? 0) : 0) + 500, db: -4 }],
+      edit: (target, value) => ({
+        op: 'volumePoint',
+        clip: target.clip.id,
+        action: { kind: 'add', ...(value as { at: number; db: number }) },
+      }),
+    }),
+    fixed({
+      id: 'volumePoint:remove',
+      row: null,
+      owners: AUDIO_OWNERS,
+      applies: (clip) => isAudio(clip) && clip.volume.length > 0,
+      samples: (clip) => [{ point: isAudio(clip) ? clip.volume[0]?.id : undefined }],
+      edit: (target, value) => ({
+        op: 'volumePoint',
+        clip: target.clip.id,
+        action: { kind: 'remove', point: (value as { point: string }).point },
+      }),
+    }),
     // The levels of the game's sound are the values of the track the clip is on.
     ...STEM_KEYS.map(({ key }) =>
       fixed({
@@ -499,6 +629,67 @@ function optionProperties(styles: StyleRegistry): ClipProperty[] {
  */
 export function clipProperties(styles: StyleRegistry): ClipProperty[] {
   return [...fixedProperties(), ...optionProperties(styles)];
+}
+
+// ---- The thumbnail ---------------------------------------------------------------------------
+
+/** One thing a person can change about the thumbnail's style, found in the schemas of its styles. */
+export interface ThumbnailProperty {
+  readonly id: string;
+  /** Whether the thumbnail has it now (an option of the style it is drawn in). */
+  applies(design: Readonly<ThumbnailDesign>, styles: StyleRegistry): boolean;
+  /** Values to set, each different from the design's own. */
+  samples(design: Readonly<ThumbnailDesign>, styles: StyleRegistry): unknown[];
+  /** The design with `value` set. */
+  edit(design: Readonly<ThumbnailDesign>, value: unknown, styles: StyleRegistry): ThumbnailDesign;
+}
+
+/**
+ * The properties of the thumbnail's style: whether it is shown, the style itself, and one for each
+ * option key some thumbnail style of the registry has. Its layers are edited as a whole (see
+ * `PROJECT_EDITS`).
+ */
+export function thumbnailProperties(styles: StyleRegistry): ThumbnailProperty[] {
+  const keys = new Set<string>();
+  for (const style of styles.stylesOf('thumbnail')) {
+    for (const spec of style.options) keys.add(spec.key);
+  }
+  const optionSpecOf = (design: Readonly<ThumbnailDesign>, registry: StyleRegistry, key: string) =>
+    registry.get(design.styleId)?.options.find((entry) => entry.key === key);
+  return [
+    {
+      id: 'thumbnail:styleHidden',
+      applies: () => true,
+      samples: (design) => [!design.styleHidden],
+      edit: (design, value) => ({ ...design, styleHidden: value as boolean }),
+    },
+    {
+      id: 'thumbnail:style',
+      applies: () => true,
+      samples: (design, registry) =>
+        registry
+          .stylesOf('thumbnail')
+          .map((style) => style.id)
+          .filter((id) => id !== design.styleId),
+      edit: (design, value, registry) => ({
+        ...design,
+        styleId: value as string,
+        options: defaultOptions(registry.get(value as string)!.options),
+      }),
+    },
+    ...[...keys].map((key): ThumbnailProperty => ({
+      id: `thumbnail:option:${key}`,
+      applies: (design, registry) => optionSpecOf(design, registry, key) !== undefined,
+      samples: (design, registry) => {
+        const spec = optionSpecOf(design, registry, key)!;
+        return optionSamples(spec, design.options[key] ?? spec.default);
+      },
+      edit: (design, value) => ({
+        ...design,
+        options: { ...design.options, [key]: value as OptionValue },
+      }),
+    })),
+  ];
 }
 
 // ---- Edits that are not made on a clip ----------------------------------------------------
