@@ -48,14 +48,12 @@ describe('the preview frame rate row', () => {
   });
 
   it.each([
-    [60, ''],
+    [60, 'This display runs at 60 Hz, so this is the same as 60 fps.'],
     [144, '2.4× the drawing work of 60 fps on this 144 Hz display.'],
     [240, '4× the drawing work of 60 fps on this 240 Hz display.'],
   ])('says what following a %i Hz display costs', (hz, text) => {
     display.rate = hz;
-    const [line] = previewRateNote(contextOf('display', 30));
-    if (hz === 60) expect(line).toBe('This display runs at 60 Hz, so this is the same as 60 fps.');
-    else expect(line).toBe(text);
+    expect(previewRateNote(contextOf('display', 30))).toEqual([text]);
   });
 
   it('says what following a fast export costs', () => {

@@ -11,7 +11,11 @@ import {
   STUDIO_MEMORY_STEPS_MB,
 } from '../prefs/performance-prefs.ts';
 import type { PerformancePrefs, PreviewRateChoice } from '../prefs/performance-prefs.ts';
-import { currentDisplayRate, previewRateOf } from '../studio/preview/display-rate.ts';
+import {
+  currentDisplayRate,
+  onDisplayRateChange,
+  previewRateOf,
+} from '../studio/preview/display-rate.ts';
 import { Select } from '../ui/select.ts';
 import type { SettingsContext } from './settings-context.ts';
 
@@ -100,7 +104,15 @@ export function previewRateLabel(ctx: SettingsContext, choice: PreviewRateChoice
   }
 }
 
+const following = new WeakSet<SettingsContext>();
+
 export function previewRateControl(ctx: SettingsContext): HTMLElement {
+  // "Match display (N Hz)" and the line under the name follow a measuring that ends while open.
+  // The row is built again on every change, the subscription is made once per open settings.
+  if (!following.has(ctx)) {
+    following.add(ctx);
+    onDisplayRateChange(() => ctx.refreshRow('preview-rate'), ctx.signal);
+  }
   return new Select<string>({
     label: 'Preview frame rate',
     name: 'preview-rate',
