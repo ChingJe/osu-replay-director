@@ -285,6 +285,68 @@ describe('the thumbnail workspace', () => {
     await shot('thumbnail-data');
   });
 
+  it('shows where a badge the data does not support would be, and why it is not drawn', async () => {
+    await page.click('.thumb-insp [data-tab="properties"]');
+    await page.click('[data-thumb-add="badge"]');
+    const row =
+      '[data-thumb="layers"] [data-layer][aria-selected="true"]:not([data-layer="style"])';
+    await page.waitForSelector(row);
+    const id = (await page.getAttribute(row, 'data-layer'))!;
+    const frame = `[data-thumb="undrawn"][data-layer="${id}"]`;
+    const reason = '[data-thumb="undrawn-reason"]';
+    // An automatic badge says FC here: it is drawn, and nothing marks it.
+    await nextFrames(page);
+    expect(await page.locator(frame).count()).toBe(0);
+    expect(await page.locator(reason).count()).toBe(0);
+    expect(await page.locator(`${row}[data-undrawn]`).count()).toBe(0);
+
+    // "#1 on the map" says nothing for a play whose place is not #1: the badge is not drawn.
+    await page.click('[data-thumb-badge="first"]');
+    await page.waitForSelector(frame);
+    expect(await page.textContent(frame)).toBe('#1');
+    await page.waitForSelector(`${row}[data-undrawn="true"] .studio-layer__undrawn`);
+    const why = await page.textContent(reason);
+    expect(why).toMatch(/^Not drawn: .*(leaderboard|not known)/);
+    expect(await page.getAttribute(`${row} .studio-layer__undrawn`, 'data-tip')).toBe(why);
+    expect(await page.getAttribute(reason, 'data-tip')).toBe(
+      'Shown only while editing: the exported PNG leaves this badge out.',
+    );
+    await expect
+      .poll(() => page.textContent('[data-thumb="selection"] .studio-sel__tag'))
+      .toMatch(/ · not drawn$/);
+    // The frame is where the badge would be: the selection is as big as it, and it can be picked.
+    const framed = await stillBox(page.locator(frame));
+    const selected = await stillBox(page.locator('[data-thumb="selection"]'));
+    expect(selected.width).toBeCloseTo(framed.width, 0);
+    expect(selected.height).toBeCloseTo(framed.height, 0);
+    await shot('thumbnail-badge-not-drawn');
+    await page.click('[data-thumb="layers"] [data-layer="style"]');
+    await page.waitForSelector('[data-thumb="selection"][data-kind="style"]');
+    await page.mouse.click(framed.x + framed.width / 2, framed.y + framed.height / 2);
+    await page.waitForSelector(`${row}[data-layer="${id}"]`);
+
+    // The export preview hides the frame and the selection: the picture as exported.
+    await page.click('[data-switch="thumb-export-preview"]');
+    await expect.poll(() => page.locator(frame).isVisible()).toBe(false);
+    expect(await page.locator('[data-thumb="selection"]').isVisible()).toBe(false);
+    await shot('thumbnail-export-preview');
+    await page.click('[data-switch="thumb-export-preview"]');
+    await page.waitForSelector(frame);
+
+    // Hiding the layer is the user's choice, not a fact of the data: no frame, no hint.
+    await page.click(`[data-layer="${id}"] [data-toggle="visible"]`);
+    await expect.poll(() => page.locator(frame).count()).toBe(0);
+    expect(await page.locator(reason).count()).toBe(0);
+    expect(await page.locator(`[data-layer="${id}"][data-undrawn]`).count()).toBe(0);
+    await page.click('[data-thumb="undo"]');
+    await page.waitForSelector(frame);
+    // The layer goes again, as it was before this check.
+    await page.click(`[data-layer="${id}"]`);
+    await page.click('[data-thumb-action="delete"]');
+    await expect.poll(() => page.locator(`[data-layer="${id}"]`).count()).toBe(0);
+    expect(await page.locator(frame).count()).toBe(0);
+  });
+
   it('exports a 1280×720 PNG, the same bytes each time', async () => {
     const folder = path.join(launched.tempDir, 'thumbs');
     await mkdir(folder, { recursive: true });
