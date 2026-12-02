@@ -95,3 +95,19 @@ export { hasSpeed, noSpeedReason, speedOf } from './clip-speed.ts';
 export type { SpeedClip } from './clip-speed.ts';
 export { soundPicks } from './file-media.ts';
 export type { FileItem, MediaItem, PlaceNotes, SoundPick } from './file-media.ts';
+export {
+  /** @internal The clip-independence tests are its only users. */
+  clipProperties,
+  /** @internal The clip-independence tests are its only users. */
+  ownerOf,
+  /** @internal The clip-independence tests are its only users. */
+  PROJECT_EDITS,
+  /** @internal The clip-independence tests are its only users. */
+  PROPERTY_OWNERS,
+} from './clip-properties.ts';
+export type {
+  /** @internal The clip-independence tests are its only users. */
+  AnyClip,
+  /** @internal The clip-independence tests are its only users. */
+  PropertyOwner,
+} from './clip-properties.ts';
