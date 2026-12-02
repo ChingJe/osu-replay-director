@@ -1,7 +1,8 @@
 # Version updates: one pull request a month per ecosystem, Electron (which carries Chromium) on
 # its own so that its security updates are never held up by other packages. Security updates
 # are switched on in the repository's settings. The dependency audit is not part of the check
-# of a pull request; it runs weekly (audit.yml) and before every release (release.yml).
+# job; it runs on every pull request and every merge to main, weekly, and before every release
+# (audit.yml, release.yml).
 version: 2
 updates:
   - package-ecosystem: npm
