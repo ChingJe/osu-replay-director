@@ -362,6 +362,9 @@ describeWithFfmpeg('elements of the user', () => {
           .filter((clip) => ends.has(clip.id))
           .map((clip) => frameRange(clip.start + clip.duration - 1000, clip.start + clip.duration)),
       ];
+      // Every clip whose end fades was found among the first library's clips (the ids are the
+      // same in both): none is left out of the parts that are written.
+      expect(parts.length - 1).toBe(ends.size);
       const withFades = withTransitionsOf(job, theirs);
       for (const [index, part] of parts.entries()) {
         const item = await runExport(
