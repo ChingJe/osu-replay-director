@@ -4,6 +4,7 @@
  * (`model.ts`, `cells.ts`); the window owns the selection and the events.
  */
 
+import { localDateToken } from '@ord/core';
 import { el } from '../../dom.ts';
 import { formatBytes } from '../../text-format.ts';
 import { assetThumbnail } from '../../ui/asset-chooser.ts';
@@ -30,13 +31,6 @@ const STORAGE_TIP = {
   copied: 'Copied: a private copy in the library.',
   converted: 'Converted: made from another format on import',
 } as const;
-
-/** `2026-11-15`, in this computer's time. */
-function dayOf(ms: number): string {
-  const date = new Date(ms);
-  const two = (n: number): string => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
 
 /** What a linked file's storage cell says while it is copied into the library. */
 export function copyText(ratio: number | null): string {
@@ -218,7 +212,7 @@ export function fileRow(
       usedByElement(file, usageProblem, context.now),
       el('div', {
         class: 'library__cell library__num library__muted',
-        text: file.lastUsedMs > 0 ? dayOf(file.lastUsedMs) : '—',
+        text: file.lastUsedMs > 0 ? localDateToken(file.lastUsedMs) : '—',
       }),
     ],
   );
