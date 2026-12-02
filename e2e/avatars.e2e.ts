@@ -75,7 +75,9 @@ const CARD_FROM_MS = 1000;
  * of the whole of it: the gameplay (the leaderboard's rows and the player's picture on the map
  * bar), and each of the two cards of the player (the player card and the results).
  */
-function placesOf(job: ExportJob): Record<'play' | Extract<SceneKind, 'playerCard' | 'results'>, Range> {
+function placesOf(
+  job: ExportJob,
+): Record<'play' | Extract<SceneKind, 'playerCard' | 'results'>, Range> {
   const fps = job.video.fps;
   const playfield = job.timeline.video
     .flatMap((track) => track.clips)
