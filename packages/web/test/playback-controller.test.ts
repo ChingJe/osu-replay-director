@@ -816,9 +816,12 @@ describe('a replay that failed', () => {
       const session = playback.session;
       scheduler.tick(16);
       session.calls.length = 0;
-      // Not due yet at 30 fps: only the drag is shown.
+      // Not due yet at 30 fps (the next picture is a third of a second after the first): only the
+      // drag is shown, and an ordinary frame at this moment draws nothing.
+      scheduler.tick(8);
+      expect(session.calls).toEqual([]);
       controller.scrub(2000);
-      scheduler.tick(16);
+      scheduler.tick(4);
       expect(session.calls).toEqual(['prepare 2000', 'update']);
     });
 
