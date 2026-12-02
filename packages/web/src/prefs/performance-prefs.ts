@@ -1,8 +1,8 @@
 /**
  * The settings that trade memory and work for speed (part of the prefs, see `prefs.ts`). All of
  * them belong to this computer: how much memory it has, what its encoder keeps up with and how
- * fast it draws are not the user's on another one. Each is one of a few steps, so that a malformed value falls back to the
- * default rather than to something that cannot work.
+ * fast it draws are not the user's on another one. Each is one of a few steps, so that a
+ * malformed value falls back to the default rather than to something that cannot work.
  */
 
 /** The studio's memory limit steps, MB: what its decoded video frames and sound windows may hold. */

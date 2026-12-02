@@ -40,7 +40,6 @@ async function choose(value: string, exportFps?: number): Promise<void> {
   const select = '[data-setting="preview-rate"] [data-select="preview-rate"]';
   await page.click(`${select} .select__btn`);
   await page.click(`[data-setting="preview-rate"] .menu [role="option"][data-value="${value}"]`);
-  await page.waitForSelector(`${select} .select__btn`);
   await page.click('[data-settings="close"]');
   await page.waitForSelector('.settings', { state: 'detached' });
 }
