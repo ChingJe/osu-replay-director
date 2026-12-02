@@ -641,13 +641,13 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     id: 'mixer:stems',
     surface: 'mixer',
     category: 'violation',
-    what: 'the levels of the game sound on a track, for every clip on it',
+    what: 'the levels of the game sound, kept on the track',
   },
   {
     id: 'thumbnail:accent',
     surface: 'thumbnail',
     category: 'violation',
-    what: 'the accent of the component theme, for every clip and the thumbnail',
+    what: 'the accent of the component theme, kept by the project',
   },
   {
     id: 'thumbnail:layers',
