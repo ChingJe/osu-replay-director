@@ -1,6 +1,6 @@
 # Typecheck, lint, site build, helper build and the unit tests, on Linux and Windows. The
-# dependency audit is not here: a vulnerability published upstream would fail every pull request
-# for a reason that is not the pull request's. It runs in release.yml and weekly in audit.yml.
+# dependency audit is not here: a vulnerability published upstream would fail every job of every
+# pull request for a reason that is not the pull request's. It is its own workflow (audit.yml).
 # Every job runs only in the public repository (a private repository's minutes are not spent).
 name: check
 

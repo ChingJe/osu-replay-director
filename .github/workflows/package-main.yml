@@ -1,0 +1,38 @@
+# Builds both packages and starts each once, after every merge to main, so that a change that
+# breaks packaging or the packaged app (a file missing from the archive, a worker that cannot
+# load) is found when it is merged and not when a release
+# is cut. Nothing is released or uploaded: package.yml, which does the work, is the same one the
+# release uses. It does not run on pull requests.
+# Only in the public repository (a private repository's minutes are not spent).
+name: package-main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer merge supersedes a run that is still going: only the state of main now matters, and a
+# package that broke in a middle commit shows again in the newer run unless that fixed it.
+concurrency:
+  group: package-main
+  cancel-in-progress: true
+
+jobs:
+  version:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: version
+        run: echo "version=$(node -p "require('./packages/desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: version
+    uses: ./.github/workflows/package.yml
+    with:
+      version: ${{ needs.version.outputs.version }}

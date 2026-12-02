@@ -1,0 +1,101 @@
+# Builds the release packages (a .zip for Windows x64 and a .tar.gz for Linux x64), starts each
+# once with the smoke test, and optionally uploads them as artifacts. It is called by release.yml
+# (which attaches the artifacts to a draft release) and by package-main.yml (which only wants to
+# know that the packages still build and start). It checks only what it builds: whether the run
+# is allowed (public repository, a tag) is up to the caller. It only reads the repository.
+name: package
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The application's version (without the leading v); the smoke test checks that the package reports it.
+        type: string
+        required: true
+      upload-artifacts:
+        description: Upload the packages as the artifacts package-windows and package-linux, for a later job of the caller.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # The smoke test needs neither a GPU nor a sound device: the app falls back to software WebGL
+  # by itself, and the test runs it with ORD_MUTE_AUDIO=1 (a fake audio output).
+  build:
+    name: build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            # One path per line: upload-artifact reads a space as part of the path.
+            files: |
+              out/release/*-win-x64.zip
+              out/release/SHA256SUMS-win.txt
+          - name: linux
+            os: ubuntu-latest
+            files: |
+              out/release/*-linux-x64.tar.gz
+              out/release/SHA256SUMS-linux.txt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: helpers/ord-helper/global.json
+      - name: Install a virtual display and the libraries Electron needs
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgbm1 libnss3 libasound2t64
+      - name: Install ffmpeg (the smoke test exports with it)
+        shell: bash
+        run: |
+          if [ "${{ matrix.name }}" = linux ]; then
+            # The distribution's version, not pinned for the same reason as below.
+            sudo apt-get install -y ffmpeg
+          else
+            # The runner image's package manager; the version is whatever Chocolatey serves.
+            # The version is not pinned on purpose: ffmpeg is only used by the smoke test, and
+            # testing the latest is closer to what users have.
+            choco install ffmpeg --no-progress -y
+          fi
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+      - run: npm ci
+      - run: npm run dist
+      - name: Start the Windows package once and check it
+        if: matrix.name == 'windows'
+        shell: bash
+        env:
+          ORD_REQUIRE_FFMPEG: '1'
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir smoke
+          7z x -y out/release/*-win-x64.zip -osmoke > /dev/null
+          node scripts/smoke-package.mjs "smoke/osu-replay-director-$VERSION-win-x64" --version "$VERSION"
+      - name: Start the Linux package once and check it
+        if: matrix.name == 'linux'
+        env:
+          # The hosted runner does not allow the sandbox's user namespaces; only CI does this.
+          ORD_SMOKE_ARGS: --no-sandbox
+          ORD_REQUIRE_FFMPEG: '1'
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir smoke
+          tar -xzf out/release/*-linux-x64.tar.gz -C smoke
+          node scripts/smoke-package.mjs "smoke/osu-replay-director-$VERSION-linux-x64" --version "$VERSION"
+      - if: inputs.upload-artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

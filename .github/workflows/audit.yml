@@ -1,16 +1,30 @@
-# The dependency audit, once a week and on request: it fails on a known high or critical
-# vulnerability in the dependencies. It is not part of the check that every pull request runs, so
-# that a vulnerability published upstream does not fail unrelated pull requests. The registry
-# must answer here: a skipped audit is a failure, not a pass.
+# The dependency audit: it fails on a known high or critical vulnerability in the dependencies
+# (the lockfile as it is in the pull request or on main). It runs on every pull request and every
+# push to main, so that a vulnerability the release audit would stop on is seen before a release
+# is cut, and once a week and on request, so that one published between merges is seen too. It is
+# a separate workflow from check.yml and not part of `npm run check`: a vulnerability published
+# upstream fails this one job and nothing else, and a pull request that fixes it passes. A
+# temporary skip of an advisory is an entry in scripts/audit-exceptions.json. The registry must
+# answer here: a skipped audit is a failure, not a pass.
+# Only in the public repository (a private repository's minutes are not spent).
 name: audit
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
   schedule:
     - cron: '41 4 * * 1'
 
 permissions:
   contents: read
+
+# Like check.yml: a newer push to a pull request supersedes the older run, and every other run (a
+# push to main, the schedule, a request) has a group of its own.
+concurrency:
+  group: audit-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   audit:
