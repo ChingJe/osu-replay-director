@@ -38,7 +38,6 @@ export function rateFromIntervals(intervals: readonly number[]): number | null {
 let measured: number | null = null;
 let probing: Promise<void> | null = null;
 let waitingForVisible = false;
-const listeners = new Set<(rate: number) => void>();
 
 /** The rate the end-to-end tests pinned, in builds made for them; null otherwise. */
 function pinned(): number | null {
@@ -48,12 +47,6 @@ function pinned(): number | null {
 /** The display's refresh rate as far as it is known: the measured one, 60 until there is one. */
 export function currentDisplayRate(): number {
   return pinned() ?? measured ?? FALLBACK_RATE;
-}
-
-/** Calls `listener` when a measuring finds the rate; returns the function that stops it. */
-export function onDisplayRate(listener: (rate: number) => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
 }
 
 /** Measures the rate once; does nothing when it is known or being measured. */
@@ -78,10 +71,7 @@ function measure(): Promise<void> {
       cancelAnimationFrame(frame);
       const rate = rateFromIntervals(gaps);
       if (rate === null) measureWhenVisible();
-      else {
-        measured = rate;
-        for (const listener of listeners) listener(rate);
-      }
+      else measured = rate;
       resolve();
     };
     const limit = setTimeout(finish, PROBE_LIMIT_MS);

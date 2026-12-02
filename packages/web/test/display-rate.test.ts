@@ -93,17 +93,14 @@ describe('the measuring of the display', () => {
 
   const load = () => import('../src/studio/preview/display-rate.ts');
 
-  it('assumes 60 until it has measured, then reports the display rate to the listeners', async () => {
+  it('assumes 60 until it has measured, then reports the display rate', async () => {
     gap = 1000 / 144;
     const rate = await load();
-    const heard: number[] = [];
-    rate.onDisplayRate((hz) => heard.push(hz));
     expect(rate.currentDisplayRate()).toBe(60);
     const done = rate.startDisplayProbe();
     await vi.advanceTimersByTimeAsync(1000);
     await done;
     expect(rate.currentDisplayRate()).toBe(144);
-    expect(heard).toEqual([144]);
   });
 
   it('measures once: a second start does not run it again', async () => {
