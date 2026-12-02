@@ -17,7 +17,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import type { Rgba } from '../test-support/images.ts';
-import { drawnFrameHashes, runExport, watchRenderWindow } from './export-run.ts';
+import { drawnFrameHashes, exportEnd, runExport, watchRenderWindow } from './export-run.ts';
 import {
   LEADERBOARD,
   PLAYER_ID,
@@ -94,6 +94,13 @@ function placesOf(job: ExportJob): Record<'play' | Extract<SceneKind, 'playerCar
   };
 }
 
+/** Cancels the queued job `id` and waits until the queue has let go of it. */
+async function cancelled(id: string): Promise<void> {
+  await invoke(page, 'export.cancel', { id });
+  const item = await exportEnd(page, id);
+  expect(item.state).toBe('cancelled');
+}
+
 /** `job` as it was made, writing only `range`, under the name `name`. */
 function writing(job: ExportJob, name: string, range: Range): ExportJob {
   const copy = structuredClone(job);
@@ -105,6 +112,7 @@ function writing(job: ExportJob, name: string, range: Range): ExportJob {
 async function expectPicturesDrawn(job: ExportJob, name: string, range: Range): Promise<void> {
   const withPictures = await runExport(page, writing(job, name, range));
   expect(withPictures.error).toBeNull();
+  expect(withPictures.warnings).toEqual([]);
   const without = writing(job, `${name}-none`, range);
   without.online!.avatars = [];
   const plain = await runExport(page, without);
@@ -254,7 +262,7 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     expect(queued.job.online!.leaderboard).toHaveLength(LEADERBOARD.length);
     // The job is what the dialog queued; its video is not needed whole: the part where the
     // leaderboard is on show is written instead (the cards' parts are checked in the next test).
-    await invoke(page, 'export.cancel', { id: queued.id });
+    await cancelled(queued.id);
     places = placesOf(queued.job);
     const asked = (await onlineAsks()).length;
     first = await runExport(page, writing(queued.job, 'avatars-first', places.play));
@@ -318,7 +326,7 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     const byId = (list: readonly { userId: number }[]) =>
       [...list].sort((a, b) => a.userId - b.userId);
     expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
-    await invoke(page, 'export.cancel', { id: queued.id });
+    await cancelled(queued.id);
     // Without its pictures the same job draws other pixels: the pictures are in the video.
     await expectPicturesDrawn(queued.job, 'avatars-arc', placesOf(queued.job).play);
     expect(await imageRequests()).toHaveLength(ADDRESSES.length);

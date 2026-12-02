@@ -280,6 +280,25 @@ describeWithFfmpeg('elements of the user', () => {
     expect(differing).toBeGreaterThan(drawn.length / 4);
   });
 
+  it('draw a placeholder for a picture that is no longer in the library, and say so', async () => {
+    // The studio's own job (its asset list is the studio's): a picture whose file is gone.
+    const gone = structuredClone(job);
+    const missing = 'c'.repeat(64);
+    const element = elementClipsOf(gone.timeline).find((entry) => entry.id === ids.banner)!;
+    const had = element.options.file;
+    element.options = { ...element.options, file: missing };
+    gone.look.assets = gone.look.assets.map((asset) =>
+      asset.sha256 === had ? { sha256: missing, type: 'png', name: 'Gone.png' } : asset,
+    );
+    const item = await runExport(
+      page,
+      quickJob(gone, path.join(launched.tempDir, 'out'), 'gone', range),
+    );
+    expect(item.error).toBeNull();
+    expect(item.state).toBe('done');
+    expect(item.warnings.join('\n')).toContain('Gone.png');
+  });
+
   it('travel with a layout preset into another library and draw the same there', async () => {
     await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
@@ -328,28 +347,37 @@ describeWithFfmpeg('elements of the user', () => {
       // The same element clips, as they were saved: the look of each (ids aside).
       expect(elementLooksOf(theirs)).toEqual(elementLooksOf(job));
       expect(theirs.look.assets).toEqual(job.look.assets);
-      const item = await runExport(
-        other.page,
-        quickJob(theirs, path.join(other.tempDir, 'out'), 'first', range),
-      );
-      expect(item.error).toBeNull();
       // Applying the layout preset also gave the play-side fade (a Cross Dissolve of the cards'
       // 500 ms) to the added elements whose clips start or end with the play; the project the
       // preset was saved from has none, the elements having been added after it was made. The
       // video of the first library with those fades, and only those, is what must be drawn here.
       const fades = playSideFades(job, theirs);
       expect(fades.length).toBeGreaterThan(0);
-      const faded = await runExport(
-        page,
-        quickJob(
-          withTransitionsOf(job, theirs),
-          path.join(launched.tempDir, 'out'),
-          'faded',
-          range,
-        ),
-      );
-      expect(faded.error).toBeNull();
-      expect(await drawnFrameHashes(other.page, item)).toEqual(await drawnFrameHashes(page, faded));
+      // The part of the video where the elements start, and the last second of each clip whose
+      // end fades: every fade that was found is in a part that is written.
+      const ends = new Set(fades.flatMap(({ at }) => (at.edge === 'end' ? [at.clip] : [])));
+      const parts = [
+        range,
+        ...elementClipsOf(job.timeline)
+          .filter((clip) => ends.has(clip.id))
+          .map((clip) => frameRange(clip.start + clip.duration - 1000, clip.start + clip.duration)),
+      ];
+      const withFades = withTransitionsOf(job, theirs);
+      for (const [index, part] of parts.entries()) {
+        const item = await runExport(
+          other.page,
+          quickJob(theirs, path.join(other.tempDir, 'out'), `first-${index}`, part),
+        );
+        expect(item.error).toBeNull();
+        const faded = await runExport(
+          page,
+          quickJob(withFades, path.join(launched.tempDir, 'out'), `faded-${index}`, part),
+        );
+        expect(faded.error).toBeNull();
+        expect(await drawnFrameHashes(other.page, item)).toEqual(
+          await drawnFrameHashes(page, faded),
+        );
+      }
     } finally {
       await other.close();
     }
