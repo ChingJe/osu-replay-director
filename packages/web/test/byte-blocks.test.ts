@@ -10,12 +10,29 @@ import { mediaMemory } from '../src/render/media/media-memory.ts';
 
 const MIB = 1024 * 1024;
 
+/** The byte pattern of every file, repeated enough to copy long runs of it at once. */
+const PATTERN = Uint8Array.from({ length: 251 * 4096 }, (_, i) => i % 251);
+
+/** `count` bytes of a file that starts at `at`: each byte is its place mod 251. */
+function bytesAt(at: number, count: number): Uint8Array {
+  const bytes = new Uint8Array(count);
+  const phase = at % 251;
+  for (let copied = 0; copied < count;) {
+    // The first copy starts at the byte's phase in the pattern, the rest at its start.
+    const from = copied === 0 ? phase : 0;
+    const run = Math.min(PATTERN.length - from, count - copied);
+    bytes.set(PATTERN.subarray(from, from + run), copied);
+    copied += run;
+  }
+  return bytes;
+}
+
 /** A file of `length` bytes (each byte its place mod 251) and the requests made for it. */
 function file(length: number) {
   const requests: [number, number][] = [];
   const reader = async (at: number, count: number) => {
     requests.push([at, count]);
-    return Uint8Array.from({ length: Math.min(count, length - at) }, (_, i) => (at + i) % 251);
+    return bytesAt(at, Math.min(count, length - at));
   };
   return { blocks: new ByteBlocks(length, reader), requests };
 }
