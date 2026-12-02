@@ -55,10 +55,21 @@ goes up by at least a minor version.
    - on a Windows runner and a Linux runner, builds the package with `npm run dist`
      (`scripts/dist.mjs`: a `.zip` for Windows x64, a `.tar.gz` for Linux x64, each holding one
      folder named like the archive, and a `SHA256SUMS` file for each), then starts the package once with `scripts/smoke-package.mjs`,
-     which imports a made-up beatmap, plays it, opens the studio and exports a short video;
+     which imports a made-up beatmap, plays it, opens the studio and exports a short video (this
+     is `.github/workflows/package.yml`, a workflow the release calls);
    - creates a draft release with generated notes and uploads the packages to it. It never
      touches a release that is already published.
 4. A maintainer checks the draft (and the packages by hand), edits the notes, and publishes it.
+
+### What is checked before a release
+
+The two checks that have stopped a release are not left for the release. The dependency audit
+(`.github/workflows/audit.yml`, the job `audit`) runs on every pull request, on every push to `main`
+and once a week. The packaging and the smoke test run through the same `package.yml` after every
+push to `main` (`.github/workflows/package-main.yml`), without creating a release. When the release
+fails on either, the cause is usually something `main` showed earlier (an advisory can also be
+new since the last merge); fix it with a pull request and push
+the tag again.
 
 To rehearse this in a private copy of the repository, set the repository variable
 `RELEASE_IN_PRIVATE` to `true` there. The public repository never sets it.

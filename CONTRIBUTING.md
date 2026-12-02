@@ -27,6 +27,10 @@ Linux they may also need the `chrome-sandbox` setup described there.
 
 `npm run check` must pass before you open a pull request.
 
+A pull request also runs a dependency audit (a known high or critical vulnerability in the
+dependencies fails it, whatever the pull request changes; a pull request that updates the
+dependency passes it; see [docs/development.md](docs/development.md#code-checks)).
+
 A pull request also runs the unit tests it adds or changes up to 20 times in CI, so a test must not
 depend on timing: wait for the thing itself with `until`, or use `quietFor` for a time in which
 nothing may happen (see [docs/development.md](docs/development.md#repeated-tests)).

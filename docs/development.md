@@ -110,10 +110,16 @@ What the version numbers mean and how a release is made: [releasing.md](releasin
 npm registry for known high or critical vulnerabilities in the dependencies
 (`scripts/audit.mjs`); without a connection it warns and passes, unless
 `ORD_REQUIRE_AUDIT=1` is set. It is left out of the check because a
-vulnerability published upstream would make every pull request fail for
-reasons that have nothing to do with it. It runs where it matters instead: at
-the start of every release build and once a week (`.github/workflows/audit.yml`),
-both with `ORD_REQUIRE_AUDIT=1`; Dependabot proposes the updates.
+vulnerability published upstream would make every job of every pull request
+fail for reasons that have nothing to do with it. On GitHub it is the job
+`audit` of its own workflow (`.github/workflows/audit.yml`), with
+`ORD_REQUIRE_AUDIT=1`: it runs on every pull request and every push to `main`, once a week,
+and at the start of every release build, so that a vulnerability published
+upstream shows before a release is cut and not in the middle of it. A pull
+request that updates the vulnerable dependency passes it. An advisory that
+cannot be fixed yet is skipped for a while with an entry in
+`scripts/audit-exceptions.json` (with a reason and an end date). Dependabot
+proposes the updates.
 
 ### Waiting in unit tests
 
@@ -135,6 +141,17 @@ not on the page, or with `waitForStableLayout` before a screenshot. Real time pa
 is the point of the test, through the named helpers of `e2e/timing.ts`: `quietFor` (nothing may happen),
 `playFor` (media plays in real time), `letTimePass` (a clock is compared with the wall clock),
 `spacedBy` (the spacing of inputs matters) and `sampleEvery` (the cadence of a sampler).
+
+### Packaging on GitHub
+
+`.github/workflows/package.yml` builds both packages (`npm run dist`: a `.zip` for Windows x64 and a
+`.tar.gz` for Linux x64) on a Windows and a Linux runner and starts each once with
+`scripts/smoke-package.mjs`. The release workflow calls it for every release; so does
+`.github/workflows/package-main.yml` after every push to `main` (and never on a pull request), with no
+release and nothing uploaded, so that a change that breaks packaging or the packaged app shows when it
+is merged. A newer push to `main` cancels a run of that workflow that is still going. To try the same
+locally: `npm run dist`, extract the archive, then `node scripts/smoke-package.mjs <folder>` (see the
+header of that script).
 
 ### Repeated tests
 
@@ -446,7 +463,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_PROPERTY_SEEDS`           | `npm test`                                            | How many random sequences of edits the time line edit tests run (default 40; more for a longer search)                                                                                                   |
 | `ORD_CONVERT_LOG`              | `npm test`                                            | A file the real-data conversion test appends its timings to (default: none)                                                                                                                              |
 | `ORD_AUDIT_TIMEOUT_MS`         | `npm run audit:deps`                                  | Milliseconds to wait for the registry before the audit counts it as out of reach (default 60000)                                                                                                         |
-| `ORD_REQUIRE_AUDIT`            | `npm run audit:deps`                                  | `1` makes a registry that cannot be reached fail the audit instead of passing with a warning (the release and weekly workflows set it)                                                                   |
+| `ORD_REQUIRE_AUDIT`            | `npm run audit:deps`                                  | `1` makes a registry that cannot be reached fail the audit instead of passing with a warning (the audit workflow and the release workflow set it)                                                        |
 | `ORD_REAL_TRASH`               | `npm run test:e2e`                                    | `1` makes the Media tab test also delete a file into the system's real trash (always on Windows)                                                                                                         |
 | `ORD_FINGERPRINT_DIR`          | `npm run test:e2e`                                    | Folder the export tests write a fingerprint of every finished export to (drawn pixels, mixed sound), to compare two builds with `scripts/compare-fingerprints.mjs`                                       |
 | `ORD_MEDIA_REPORT`             | `npm run test:e2e`                                    | File the media tests append the numbers they measure to (lags, differences, memory), one line each                                                                                                       |
