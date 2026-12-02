@@ -45,6 +45,7 @@ import type {
   Replay,
   RuleSet,
   RulesClient,
+  StyleRegistry,
   TextValues,
   WidgetSources,
 } from '@ord/core';
@@ -124,10 +125,13 @@ interface ReadQuery {
  * widgets share one leaderboard, so leaderboards that disagree are drawn as the first one says
  * (`problems` says so). Quiet: it can be asked on every change of the time line.
  */
-export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): ReadQuery {
+export function readLeaderboardQuery(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  styles: StyleRegistry = currentStyles(),
+): ReadQuery {
   const queries = leaderboardClips(timeline).map(({ clip }): LeaderboardQuery => ({
-    order: leaderboardOrderOf(currentStyles(), clip),
-    size: leaderboardSizeOf(currentStyles(), clip),
+    order: leaderboardOrderOf(styles, clip),
+    size: leaderboardSizeOf(styles, clip),
     mods: modsFilterFromOptions(clip.options),
   }));
   const [query = { ...DEFAULT_LEADERBOARD_QUERY }] = queries;
