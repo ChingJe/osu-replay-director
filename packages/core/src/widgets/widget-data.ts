@@ -68,6 +68,14 @@ export interface LeaderboardSource {
    * ", ", empty for the global leaderboard; empty when absent.
    */
   filter?: string;
+  /**
+   * The value (in `order`'s units) from which the play's place is known although the board came
+   * back full: set when the play's own uploaded score was the last one listed and was taken off
+   * the board. The play is that score, so a value from there up is above every score the board did
+   * not list (those are below the one taken off); a tie with the last row does not leave the
+   * place unknown for the play itself. Absent: the board kept every score.
+   */
+  knownFrom?: number;
 }
 
 /** What is known about the play before it is drawn; fixed for the whole playback. */
@@ -135,6 +143,8 @@ export interface LiveValues {
   accuracy: number;
   combo: number;
   maxCombo: number;
+  /** The misses so far. */
+  misses: number;
   /** 0–1. */
   health: number;
   /** The grade so far, by the play's rules. */

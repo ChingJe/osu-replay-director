@@ -134,10 +134,19 @@ export function livePlace(
  * Whether a play that has `place` rows above it has a known place: any place among the rows is,
  * and below every row of a board that came back full it is not (more scores may rank above it;
  * osu!lazer's gameplay leaderboard shows no place then either). A play that ties with the last
- * row is below it, as a tie does not overtake.
+ * row is below it, as a tie does not overtake. The one exception is `knownFrom`: the board left a
+ * score of the play itself off (see `LeaderboardSource.knownFrom`), and a value from there up
+ * is above every score that was not listed.
  */
-function isKnown(sorted: SortedRows, place: number): boolean {
-  return !sorted.full || place < sorted.rows.length;
+function isKnown(
+  sorted: SortedRows,
+  place: number,
+  value: number,
+  knownFrom: number | undefined,
+): boolean {
+  return (
+    !sorted.full || place < sorted.rows.length || (knownFrom !== undefined && value >= knownFrom)
+  );
 }
 
 /** Whether the place of `value` among the board's rows is known; see `LeaderboardSource.limits`. */
@@ -147,7 +156,7 @@ export function livePlaceKnown(
   value: number,
 ): boolean {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
-  return isKnown(sorted, placeOf(sorted.rows, value));
+  return isKnown(sorted, placeOf(sorted.rows, value), value, source.knownFrom);
 }
 
 /**
@@ -156,7 +165,7 @@ export function livePlaceKnown(
  * row above every score lower than its own and below those equal or higher (a tie does not
  * overtake). Ranks are 1-based over all rows, except that the live row has none where its place
  * is not known: below every row of a board that came back full (see `isKnown`). The live row has
- * `grade` (the play's, as the widget frame has it); its misses are not known here and read 0.
+ * `grade` (the play's, as the widget frame has it) and its misses so far.
  * Every row returned is new; the website rows' `mods` arrays are shared between frames.
  */
 export function liveLeaderboard(
@@ -170,7 +179,7 @@ export function liveLeaderboard(
   const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
   const index = placeOf(website, value);
-  const known = isKnown(sorted, index);
+  const known = isKnown(sorted, index, value, source.knownFrom);
   const rows: LeaderboardRow[] = [];
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({
@@ -182,7 +191,7 @@ export function liveLeaderboard(
     total: live.score,
     accuracy: live.accuracy,
     maxCombo: live.maxCombo,
-    misses: 0,
+    misses: live.misses,
     mods: sources.mods.map((mod) => mod.acronym),
     grade,
     live: true,

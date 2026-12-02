@@ -7,7 +7,7 @@
 import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
 import { modsToken, zonedDateToken } from '../export/play-file-name.ts';
-import { formatAccuracy, gradeLetter } from '../grades.ts';
+import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';
 import type { BadgeSource, ThumbnailDesign } from './design.ts';
@@ -74,14 +74,15 @@ function outcomeText(facts: Readonly<StatusFacts>): string | null {
 /**
  * The facts of a play's status, most notable first: `#1` when it is first on the beatmap's
  * leaderboard, `NEW TOP PLAY` when it is among the player's best scores, then the outcome:
- * the misses (`2 MISSES`), else the slider breaks (`1 SLIDER BREAK`), else `FC`; without what the
- * data does not tell.
+ * the misses (`2 MISSES`), else the slider breaks (`1 SLIDER BREAK`), else `FC`; `FAILED` for a
+ * play that failed; without what the data does not tell.
  */
 export function statusTokens(facts: Readonly<StatusFacts>): string[] {
   const tokens: string[] = [];
   if (facts.rank === 1) tokens.push('#1');
   if (facts.topPlay === true) tokens.push('NEW TOP PLAY');
-  const outcome = outcomeText(facts);
+  // A failed play says it failed: that is the outcome, whatever it missed before.
+  const outcome = facts.failed === true ? 'FAILED' : outcomeText(facts);
   if (outcome !== null) tokens.push(outcome);
   return tokens;
 }
@@ -99,7 +100,7 @@ export function statusKind(text: string): StatusKind | null {
   if (text === '#1') return 'first';
   if (text === 'NEW TOP PLAY') return 'topPlay';
   if (text === 'FC') return 'fc';
-  return /\b(MISS(ES)?|SLIDER BREAKS?)\b/.test(text) ? 'miss' : null;
+  return /\b(MISS(ES)?|SLIDER BREAKS?|FAILED)\b/.test(text) ? 'miss' : null;
 }
 
 /**
@@ -126,14 +127,21 @@ export function badgeText(
   }
 }
 
-/** Mod acronyms written in `value` (`HDDT`, `HD DT`, `+HD,DT`); none for `NM`. */
+/**
+ * Mod acronyms written in `value` (`HDDT`, `HD DT`, `+HD,DT`); none for `NM`. The rate of a
+ * speed mod written after it (`HDDT(1.3x)`) stays with that mod (`DT(1.3x)`).
+ */
 export function modsOf(value: string): string[] {
-  const acronyms: string[] = [];
-  for (const word of value.toUpperCase().split(/[^A-Z0-9]+/)) {
-    for (let index = 0; index + 2 <= word.length; index += 2)
-      acronyms.push(word.slice(index, index + 2));
+  const mods: string[] = [];
+  for (const [, word, rate] of value
+    .toUpperCase()
+    .matchAll(/([A-Z0-9]+)(?:\((\d+(?:\.\d+)?)X\))?/g)) {
+    for (let index = 0; index + 2 <= word!.length; index += 2) {
+      const last = index + 4 > word!.length;
+      mods.push(word!.slice(index, index + 2) + (last && rate !== undefined ? `(${rate}x)` : ''));
+    }
   }
-  return acronyms.filter((acronym) => acronym !== 'NM');
+  return mods.filter((mod) => mod !== 'NM');
 }
 
 /**
@@ -241,6 +249,9 @@ export function sceneFacts(
   const { player, beatmap, play, online } = data;
   // Auto's play is a full combo whatever the engine counted.
   const misses = play.auto ? 0 : play.counts.countMiss;
+  // A place among the scores of some mods only is not a place on the beatmap, which `{rank}`, the
+  // `#1` badge and the caption would say: a filtered board gives none (it can be typed in).
+  const place = online?.leaderboardFilter == null ? (online?.leaderboardRank ?? null) : null;
   return {
     values: {
       player: player.name,
@@ -248,7 +259,7 @@ export function sceneFacts(
       title: beatmap.title,
       diff: beatmap.version,
       mapper: beatmap.creator,
-      stars: beatmap.stars === null ? '' : beatmap.stars.toFixed(2),
+      stars: beatmap.stars === null ? '' : formatStars(beatmap.stars),
       mods: modsToken(play.mods),
       acc: formatAccuracy(play.accuracy, play.client),
       pp: play.pp === null ? '' : String(Math.round(play.pp)),
@@ -259,13 +270,13 @@ export function sceneFacts(
       fcpp: play.fcPp === null ? '' : String(Math.round(play.fcPp)),
       bpm: String(Math.round(beatmap.bpm.main)),
       country: player.online?.countryCode ?? '',
-      rank: online?.leaderboardRank == null ? '' : String(online.leaderboardRank),
+      rank: place === null ? '' : String(place),
       grade: gradeLetter(play.grade),
       ...fixedPlayTokens({ playedAt: player.playedAt ?? now, skin, ids, online: beatmap.online }),
     },
     status: {
-      rank: online?.leaderboardRank ?? null,
-      topPlay: online === null ? null : online.topPlayIndex !== null,
+      rank: place,
+      topPlay: online === null ? null : online.topPlayIndex !== null && online.topPlayIsNew,
       misses,
       sliderBreaks: play.auto ? 0 : play.sliderBreaks,
       failed: play.failed !== null,
@@ -287,7 +298,7 @@ export function beatmapFacts(
       title: difficulty.title,
       diff: difficulty.version,
       mapper: difficulty.creator,
-      stars: typeof difficulty.starRating === 'number' ? difficulty.starRating.toFixed(2) : '',
+      stars: typeof difficulty.starRating === 'number' ? formatStars(difficulty.starRating) : '',
       skin,
       // The main BPM with no mods: there is no play to put a rate on it.
       bpm: typeof difficulty.bpm === 'number' ? String(Math.round(difficulty.bpm)) : '',

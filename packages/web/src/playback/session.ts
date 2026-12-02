@@ -676,6 +676,7 @@ export class PlaybackSession {
         accuracy: hud.accuracy,
         combo: hud.combo,
         maxCombo: engine.maxCombo,
+        misses: hud.judgements.countMiss,
         health: hud.health,
         grade: engine.grade,
       },

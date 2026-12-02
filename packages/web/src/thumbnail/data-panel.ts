@@ -1,7 +1,7 @@
 /**
  * The thumbnail editor's Data tab: the data of this project's replay, and for each token whether
  * its value comes from the replay or is typed in ("From source" unticked). The values typed are
- * kept with the thumbnail's style.
+ * kept with the project, not with the thumbnail style: a style saved from it does not carry them.
  */
 
 import { tokensFor } from '@ord/core';
@@ -69,7 +69,7 @@ export function dataContent(config: DataPanelConfig): HTMLElement[] {
     section('Fields', [
       hint(label === null ? 'Reading the data…' : `The project’s own play: ${label}.`),
       hint(
-        'Untick “From source” to type a value of your own; it is kept with the thumbnail style.',
+        'Untick “From source” to type a value of your own; it belongs to this video, and a saved style does not keep it.',
       ),
       el('div', { class: 'thumb-fields' }, rows),
     ]),

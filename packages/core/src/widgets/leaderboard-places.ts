@@ -34,6 +34,7 @@ export interface PlaceInputs {
   readonly scores: unknown;
   readonly limits: unknown;
   readonly size: unknown;
+  readonly knownFrom: unknown;
   readonly order: string;
   readonly performance: unknown;
   readonly failedAt: number | null;
@@ -49,6 +50,7 @@ export function placeInputs(sources: Readonly<WidgetSources>): PlaceInputs | nul
     scores: board.scores,
     limits: board.limits,
     size: board.size,
+    knownFrom: board.knownFrom,
     order: board.order,
     performance: sources.performance,
     failedAt: sources.markedFailTime,

@@ -15,6 +15,7 @@ import {
   parseBeatmap,
   processBeatmap,
   recordPlay,
+  recordValues,
 } from '@ord/core';
 import type {
   DifficultyPerformance,
@@ -24,6 +25,7 @@ import type {
   OrdBridge,
   OsuBeatmap,
   OsuLeaderboard,
+  OsuScore,
   OsuUser,
   PlayPerformance,
 } from '@ord/core';
@@ -198,6 +200,63 @@ describe('loadWidgetSources', () => {
     expect(request('osuApi.beatmap')).toEqual({ md5: MD5 });
     expect(request('osuApi.leaderboard')).toEqual({ beatmapId: 42, mods: [], limit: 100 });
     expect(request('osuApi.user')).toEqual({ username: 'Someone' });
+  });
+
+  describe('the player’s own uploaded score on the board', () => {
+    /** A website score of `userId` as a stable play with Classic would have it. */
+    const scoreOf = (userId: number, pp: number | null, extra: Partial<OsuScore> = {}): OsuScore =>
+      ({
+        scoreId: userId * 1000,
+        legacyScoreId: userId,
+        user: { userId, username: `player ${userId}`, avatarUrl: null },
+        mods: [{ acronym: 'CL' }],
+        statistics: {},
+        pp,
+        totalScore: 1,
+        legacyTotalScore: 1,
+        ...extra,
+      }) as unknown as OsuScore;
+    const parts = (scores: OsuScore[]): OnlineParts => ({
+      ...NO_PARTS,
+      beatmap: ONLINE_BEATMAP,
+      leaderboard: scores,
+      player: USER,
+    });
+    const users = async (scores: OsuScore[], extra: Extra = {}, calculated = true) => {
+      const { bridge } = fakeBridge(
+        calculated ? { 'pp.difficulty': DIFFICULTY, 'pp.play': PERFORMANCE } : {},
+      );
+      const sources = await loadWidgetSources(input(bridge, { online: parts(scores), ...extra }));
+      return sources.leaderboard!.scores.map((score) => score.user.userId);
+    };
+
+    it('is left off the board when it is the play: the player, pp, mods and client the play has', async () => {
+      const own = scoreOf(7, 40.2);
+      const rival = scoreOf(8, 10);
+      // The final pp is 40 (the calculator's answer); the website's own score is 40.2.
+      expect(await users([own, rival])).toEqual([8]);
+      // Another player's score of the same pp, other mods, another client, or another pp: kept.
+      expect(await users([scoreOf(9, 40.2), rival])).toEqual([9, 8]);
+      expect(
+        await users([scoreOf(7, 40.2, { mods: [{ acronym: 'CL' }, { acronym: 'HD' }] }), rival]),
+      ).toEqual([7, 8]);
+      expect(await users([scoreOf(7, 40.2, { legacyScoreId: null }), rival])).toEqual([7, 8]);
+      expect(await users([scoreOf(7, 55), rival])).toEqual([7, 8]);
+    });
+
+    it('is kept when the play failed (the website gives it no pp, it is not that score)', async () => {
+      const failed = [{ type: 'failed', time: 1800 } as const];
+      expect(await users([scoreOf(7, 40.2), scoreOf(8, 10)], { events: failed })).toEqual([7, 8]);
+    });
+
+    it('is told by the total score when the calculator gave no pp', async () => {
+      const { events } = input(fakeBridge({}).bridge);
+      const total = recordValues(events).scores.at(-1)!.value;
+      const own = scoreOf(7, null, { legacyTotalScore: total });
+      const other = scoreOf(7, null, { legacyTotalScore: total + 1 });
+      expect(await users([own, scoreOf(8, null)], {}, false)).toEqual([8]);
+      expect(await users([other, scoreOf(8, null)], {}, false)).toEqual([7, 8]);
+    });
   });
 
   it('knows where the play was marked failed from its events', async () => {
@@ -625,7 +684,15 @@ describe('the profile pictures of the widgets’ sources', () => {
 });
 
 describe('applyWidgetFrame', () => {
-  const live = { score: 0, accuracy: 1, combo: 0, maxCombo: 0, health: 1, grade: 'SS' as const };
+  const live = {
+    score: 0,
+    accuracy: 1,
+    combo: 0,
+    maxCombo: 0,
+    misses: 0,
+    health: 1,
+    grade: 'SS' as const,
+  };
 
   it('leaves the widgets empty until the sources are there', () => {
     const hud: Pick<HudState, 'widgets' | 'widgetSources'> = {};

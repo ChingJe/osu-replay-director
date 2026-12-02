@@ -160,7 +160,8 @@ export function drawMods(
   context.textBaseline = 'middle';
   context.textAlign = 'center';
   for (const { mod, x, w } of layout.badges) {
-    const colour = MOD_COLOURS[mod] ?? '#9aa1b1';
+    // A speed mod with a rate of its own (`DT(1.3x)`) has the colour of its acronym.
+    const colour = MOD_COLOURS[mod.slice(0, 2)] ?? '#9aa1b1';
     roundedBox(context, { x, y, w, h }, h * 0.28);
     if (element.style === 'filled') {
       context.fillStyle = colour;

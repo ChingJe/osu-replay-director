@@ -20,6 +20,8 @@ import {
   packStyleIds,
   sameData,
   skinByName,
+  upgradedYoutubeTemplates,
+  withoutPlayValues,
 } from '@ord/core';
 import type {
   ComponentTheme,
@@ -28,6 +30,7 @@ import type {
   LayoutPresetParts,
   LayoutPresetStylePack,
   SkinInfo,
+  ThumbnailDesign,
 } from '@ord/core';
 import {
   applyLayoutPresetScenes,
@@ -78,7 +81,7 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
       video: prefs.export.video,
       fileNameTemplate: prefs.export.output.fileNameTemplate,
     },
-    thumb: project.thumbnail,
+    thumb: withoutPlayValues(project.thumbnail),
     youtube: project.youtube,
   });
   if (skinName !== null) parts.skin = { name: skinName, gameplay: project.gameplay };
@@ -125,16 +128,21 @@ function followsAccent(theme: Readonly<ComponentTheme>, accent: string): boolean
 }
 
 /**
- * `parts` as applying them would show the theme: a theme that follows the accent has the
- * settings' accent. For comparing the project's look with the layout preset's.
+ * `parts` as applying them would show the theme and the YouTube text: a theme that follows the
+ * accent has the settings' accent, and a text that is an earlier default is today's. For
+ * comparing the project's look with the layout preset's.
  */
 export function partsAsApplied(
   parts: Readonly<LayoutPresetParts>,
   prefs: Pick<Prefs, 'export'>,
 ): Readonly<LayoutPresetParts> {
-  const { theme } = parts;
-  if (theme === undefined || !followsAccent(theme, prefs.export.accent)) return parts;
-  return { ...parts, theme: classicThemeWithAccent(prefs.export.accent) };
+  const { theme, youtube } = parts;
+  const shown: LayoutPresetParts = { ...parts };
+  if (theme !== undefined && followsAccent(theme, prefs.export.accent)) {
+    shown.theme = classicThemeWithAccent(prefs.export.accent);
+  }
+  if (youtube !== undefined) shown.youtube = upgradedYoutubeTemplates(youtube);
+  return shown;
 }
 
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */
@@ -142,12 +150,14 @@ export type LookFromParts = Partial<Pick<StudioProject, 'theme' | 'thumbnail' | 
 
 /**
  * The theme (none of its own when it is the classic theme with the settings' accent), thumbnail
- * and YouTube text that `parts` give; nothing for a part it does not have. Shared by
+ * and YouTube text that `parts` give; nothing for a part it does not have. The thumbnail has no
+ * typed values but the project's own `fields`. Shared by
  * applying a layout preset to a project and by a new project starting from one.
  */
 export function lookFromParts(
   parts: Readonly<LayoutPresetParts>,
   prefs: Pick<Prefs, 'export'>,
+  fields: ThumbnailDesign['fields'] = {},
 ): LookFromParts {
   const look: LookFromParts = {};
   if (parts.theme !== undefined) {
@@ -155,8 +165,12 @@ export function lookFromParts(
       ? null
       : structuredClone(parts.theme);
   }
-  if (parts.thumb !== undefined) look.thumbnail = structuredClone(parts.thumb);
-  if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
+  // The values typed for one play are not a preset's: a preset saved by an earlier version may
+  // hold some, which are left out; the project keeps its own (`fields`).
+  if (parts.thumb !== undefined) {
+    look.thumbnail = { ...withoutPlayValues(parts.thumb), fields: structuredClone(fields) };
+  }
+  if (parts.youtube !== undefined) look.youtube = upgradedYoutubeTemplates(parts.youtube);
   return look;
 }
 
@@ -204,13 +218,13 @@ export function appliedNotes(
  */
 export function projectFromParts(
   parts: Readonly<LayoutPresetParts>,
-  project: Pick<StudioProject, 'timeline'>,
+  project: Pick<StudioProject, 'timeline'> & Partial<Pick<StudioProject, 'thumbnail'>>,
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
   inform: (message: string) => void = () => {},
 ): Partial<StudioProject> {
-  const change: Partial<StudioProject> = lookFromParts(parts, prefs);
+  const change: Partial<StudioProject> = lookFromParts(parts, prefs, project.thumbnail?.fields);
   let timeline = project.timeline;
   let rulesApplied = false;
   if (parts.timeline !== undefined) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { localUtcOffset, zonedDateToken } from '../src/export/play-file-name.ts';
+import { sceneText } from '../src/scenes/scene-data.ts';
 import { formatTemplate } from '../src/text-template.ts';
 import {
   badgeText,
@@ -42,6 +43,7 @@ describe('the status of a play', () => {
     expect(statusKind('FC')).toBe('fc');
     expect(statusKind('2 MISSES')).toBe('miss');
     expect(statusKind('1 MISS')).toBe('miss');
+    expect(statusKind('FAILED')).toBe('miss');
     expect(statusKind('MISSING')).toBeNull();
     expect(statusKind('GG')).toBeNull();
   });
@@ -114,7 +116,9 @@ describe('the data of the project’s own play', () => {
     expect(data.values.beatmap_url).toBe('');
     expect(data.values.pp).toBe('');
     expect(data.values.grade).toBe('F');
-    expect(data.status).toEqual(['8 MISSES']);
+    // A failed play says it failed; its misses stay what the miss badge says.
+    expect(data.status).toEqual(['FAILED']);
+    expect(data.values.status).toBe('FAILED');
     expect(data.misses).toBe('8 MISSES');
   });
 });
@@ -214,8 +218,9 @@ describe('the status with slider breaks', () => {
     const facts = { values: { grade: 'F', mods: 'HD' }, status: status(0, 0, { failed: true }) };
     const data = thumbnailData(facts, {});
     expect(data.result).toBeNull();
-    expect(data.status).toEqual([]);
-    expect(data.values.status).toBe('');
+    // It says that it failed, and nothing of how it went.
+    expect(data.status).toEqual(['FAILED']);
+    expect(data.values.status).toBe('FAILED');
     expect(data.misses).toBe('');
     expect(data.values.caption).toBe('{HD}');
     // With a miss or a slider break it is told as for any play.
@@ -327,6 +332,41 @@ describe('values typed by the user, in the status', () => {
       unknownTokens: ['{nope}'],
       missingFields: [],
     });
+  });
+
+  it('gives no place when the leaderboard is filtered by mods, as it is not a place on the map', () => {
+    const scene = sampleSceneData({ online: true, failed: false });
+    const withFilter = (leaderboardFilter: string | null) => ({
+      ...scene,
+      online: { ...scene.online!, leaderboardFilter },
+    });
+    const plain = thumbnailData(sceneFacts(withFilter(null), 'Clean', NOW, null), {});
+    expect(plain.values.rank).toBe('1');
+    expect(plain.status[0]).toBe('#1');
+    const filtered = thumbnailData(sceneFacts(withFilter('HDDT'), 'Clean', NOW, null), {});
+    expect(filtered.values.rank).toBe('');
+    expect(filtered.status).not.toContain('#1');
+    expect(filtered.values.caption).not.toContain('#1');
+  });
+
+  it('calls a play a new top play only when it is new', () => {
+    const scene = sampleSceneData({ online: true, failed: false });
+    const withNew = (topPlayIsNew: boolean) => ({
+      ...scene,
+      online: { ...scene.online!, topPlayIsNew },
+    });
+    const newer = thumbnailData(sceneFacts(withNew(true), 'Clean', NOW, null), {});
+    expect(newer.status).toContain('NEW TOP PLAY');
+    const older = thumbnailData(sceneFacts(withNew(false), 'Clean', NOW, null), {});
+    expect(older.status).not.toContain('NEW TOP PLAY');
+  });
+
+  it('write the star rating as every other text of the same map does', () => {
+    // 5.996 is 5.99 as lazer shows it, in the card's text and in the thumbnail's alike.
+    const scene = sampleSceneData({ online: true, failed: false });
+    const data = { ...scene, beatmap: { ...scene.beatmap, stars: 5.996 } };
+    expect(sceneText(data, 'beatmap.stars')).toBe('5.99');
+    expect(thumbnailData(sceneFacts(data, 'Clean', NOW, null), {}).values.stars).toBe('5.99');
   });
 
   it('read mods however they are written', () => {

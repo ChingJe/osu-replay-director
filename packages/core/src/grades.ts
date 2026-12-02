@@ -105,16 +105,4 @@ export function formatAccuracy(value: number, client: RulesClient): string {
   return (hundredths / 100).toFixed(2);
 }
 
-/**
- * A star rating as osu! shows it: rounded down to two decimals (5.999 is 5.99), never below 0.
- * The colour of the rating is taken from this number, so the text and the colour always agree.
- */
-export function shownStars(stars: number): number {
-  // The small allowance keeps a value like 4.35 (434.999... after scaling) at 4.35.
-  return Math.floor(Math.max(0, stars) * 100 + 1e-7) / 100;
-}
-
-/** A star rating as text with two decimals, rounded down (see {@link shownStars}). */
-export function formatStars(stars: number): string {
-  return shownStars(stars).toFixed(2);
-}
+export { formatStars, shownStars } from './star-colors.ts';

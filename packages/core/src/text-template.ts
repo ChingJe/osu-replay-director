@@ -85,7 +85,7 @@ export const TEXT_TOKENS = [
   },
   {
     name: 'status',
-    description: '#1, NEW TOP PLAY, FC or the misses (2 MISSES)',
+    description: '#1, NEW TOP PLAY, FC, FAILED or the misses (2 MISSES)',
     purposes: NOT_FILE_NAMES,
   },
   { name: 'grade', description: 'Grade letter (SS, S, A…)', purposes: NOT_FILE_NAMES },
@@ -156,17 +156,38 @@ export function tokensFor(purpose: TextPurpose): TextToken[] {
 }
 
 /** The scanner `formatTemplate` reads a template with: a fresh one, for it keeps a position. */
-function templateSyntax(purpose: TextPurpose): RegExp {
+function templateSyntax(purpose: TextPurpose, sections = false): RegExp {
   // File names do not escape braces; every other purpose reads `{{` and `}}` as one brace.
-  return purpose === 'fileName' ? /\{([^{}]*)\}/g : /\{\{|\}\}|\{([^{}]*)\}/g;
+  if (purpose === 'fileName') return /\{([^{}]*)\}/g;
+  return sections ? /\{\{|\}\}|\{\?|\?\}|\{([^{}]*)\}/g : /\{\{|\}\}|\{([^{}]*)\}/g;
+}
+
+/**
+ * Whether the optional sections of `template` (`{?` … `?}`) are written in pairs: a section that
+ * is opened is closed, none is closed before it is opened. A template whose sections are not is
+ * read with `{?` and `?}` as plain text.
+ */
+function hasSections(template: string, purpose: TextPurpose): boolean {
+  if (purpose === 'fileName') return false;
+  let depth = 0;
+  let any = false;
+  for (const match of template.matchAll(templateSyntax(purpose, true))) {
+    if (match[0] === '{?') {
+      depth++;
+      any = true;
+    } else if (match[0] === '?}' && --depth < 0) return false;
+  }
+  return any && depth === 0;
 }
 
 /**
  * Whether `template` has a `{…}` group that `formatTemplate` reads as a token or field (rather
  * than an escaped brace), by the same scan: in `{acc}}` the `{acc}` is a group and the last
- * brace stands alone, so it has one. A template without one comes to the same text every time.
+ * brace stands alone, so it has one. An optional section counts too. A template without one
+ * comes to the same text every time.
  */
 export function hasTokens(template: string, purpose: TextPurpose): boolean {
+  if (hasSections(template, purpose)) return true;
   for (const match of template.matchAll(templateSyntax(purpose))) {
     if (match[1] !== undefined) return true;
   }
@@ -175,9 +196,14 @@ export function hasTokens(template: string, purpose: TextPurpose): boolean {
 
 /**
  * Fills in `template` for `options.purpose`: each short token (exact case) becomes its value
- * (nothing when it has none, unless `keepTokensWithoutValue`), each field token its field's text. File names do not escape
- * braces (a name may hold them as written, as file name templates always could); every other
- * purpose reads `{{` and `}}` as one literal brace.
+ * (nothing when it has none, unless `keepTokensWithoutValue`), each field token its field's text.
+ * File names do not escape braces (a name may hold them as written, as file name templates always
+ * could); every other purpose reads `{{` and `}}` as one literal brace.
+ *
+ * Outside file names, `{?` and `?}` bracket an optional section: it is written only when every
+ * token inside it has a value, so that the unit or the separator next to a value that is not
+ * known goes with it (`{? {pp}pp?}` writes ` 412pp`, or nothing). Sections may hold other
+ * sections; a section that is not closed, or a `?}` that opens nothing, is plain text.
  */
 export function formatTemplate(
   template: string,
@@ -186,26 +212,49 @@ export function formatTemplate(
 ): FormattedText {
   const unknownTokens: string[] = [];
   const missingFields: string[] = [];
-  const text = template.replace(
-    templateSyntax(options.purpose),
-    (group: string, name: string | undefined) => {
-      if (name === undefined) return group[0]!;
-      const token = tokenOf(name, options.purpose);
-      if (token !== null) {
-        const value = values[token];
-        if (value !== undefined) return value;
-        if (!options.keepTokensWithoutValue) return '';
-      } else if (name.includes('.') && options.field !== undefined) {
-        const field = options.field(name);
-        if (field === null) {
-          missingFields.push(name);
-          return '';
-        }
-        if (field !== undefined) return field;
+  const sections = hasSections(template, options.purpose);
+  // The text so far of each section being written, and whether a token of it had no value.
+  const open: { text: string; missing: boolean }[] = [{ text: '', missing: false }];
+  const write = (text: string): void => {
+    open.at(-1)!.text += text;
+  };
+  /** What a group writes, and whether it names a value that is not there (it then ends its section). */
+  const fill = (group: string, name: string): { text: string; missing: boolean } => {
+    const token = tokenOf(name, options.purpose);
+    if (token !== null) {
+      const value = values[token];
+      if (value !== undefined) return { text: value, missing: value === '' };
+      if (!options.keepTokensWithoutValue) return { text: '', missing: true };
+    } else if (name.includes('.') && options.field !== undefined) {
+      const field = options.field(name);
+      if (field === null) {
+        missingFields.push(name);
+        return { text: '', missing: true };
       }
-      unknownTokens.push(group);
-      return group;
-    },
-  );
-  return { text, unknownTokens, missingFields };
+      if (field !== undefined) return { text: field, missing: field === '' };
+    }
+    // A group that is not a token, or a token without a value that stays as written.
+    unknownTokens.push(group);
+    return { text: group, missing: token !== null };
+  };
+  let end = 0;
+  for (const match of template.matchAll(templateSyntax(options.purpose, sections))) {
+    write(template.slice(end, match.index));
+    end = match.index + match[0].length;
+    const [group, name] = match;
+    if (name !== undefined) {
+      const filled = fill(group, name);
+      write(filled.text);
+      if (filled.missing) open.at(-1)!.missing = true;
+    } else if (group === '{?') {
+      open.push({ text: '', missing: false });
+    } else if (group === '?}') {
+      const done = open.pop()!;
+      if (!done.missing) write(done.text);
+    } else {
+      write(group[0]!);
+    }
+  }
+  write(template.slice(end));
+  return { text: open[0]!.text, unknownTokens, missingFields };
 }

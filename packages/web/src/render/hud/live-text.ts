@@ -9,7 +9,14 @@
  * the play's result. A token without a value (the pp without the calculator) writes nothing.
  */
 
-import { formatAccuracy, gradeLetter, hasFailedBy, sliderBreaksAt, statusToken } from '@ord/core';
+import {
+  formatAccuracy,
+  formatStars,
+  gradeLetter,
+  hasFailedBy,
+  sliderBreaksAt,
+  statusToken,
+} from '@ord/core';
 import type { StatusFacts, TextValues, WidgetFrame, WidgetSources } from '@ord/core';
 import type { HudState } from '../types.ts';
 
@@ -49,12 +56,14 @@ export function liveTextValues(state: Readonly<HudState>): TextValues {
   const maxCombo = sources?.difficulty?.maxCombo;
   if (maxCombo !== undefined) values.maxcombo = String(maxCombo);
   if (frame !== null) {
-    if (frame.stars !== null) values.stars = frame.stars.toFixed(2);
+    if (frame.stars !== null) values.stars = formatStars(frame.stars);
     if (frame.pp.current !== null) values.pp = String(Math.round(frame.pp.current));
     values.grade = gradeLetter(frame.grade);
     if (frame.leaderboard !== null) {
+      // The bare number, as the token is documented and as the thumbnail writes it; nothing where
+      // the place is not known (a text that wants a `#` writes it, and may wrap both in `{?`…`?}`).
       const rank = frame.leaderboard.liveRank;
-      values.rank = rank === null ? '—' : `#${rank}`;
+      if (rank !== null) values.rank = String(rank);
     }
   }
   return values;

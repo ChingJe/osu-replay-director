@@ -133,8 +133,10 @@ shortcuts:
 
 Chinese, Japanese and Korean text is drawn in the system's fonts, which differ between computers.
 
-**Save as thumbnail style** keeps the design (the style with its options, your layers and the values
-you typed) in a layout preset, so another replay gets the same look with its own data. An imported
+**Save as thumbnail style** keeps the design (the style with its options and your layers, text templates
+included) in a layout preset, so another replay gets the same look with its own data. Values you
+typed in the **Data** tab belong to this video and are not saved with the style; a style saved by an
+earlier version that has some ignores them when it is applied. An imported
 style goes into the layout preset with it.
 
 ## YouTube title and description
@@ -143,9 +145,15 @@ The **YouTube** tab writes the video's title and description from templates. Tok
 `{player}`, `{title}`, `{acc}` and `{pp}`, are filled in with the same data as the thumbnail; click a
 token to insert it where the caret was in the field you typed in last.
 
+A piece of text that depends on a value that may not be known can be wrapped in `{?` and `?}`: it is
+written only when every token inside it has a value. The default title writes `{? {pp}pp?}`, so a
+play with no pp (a failed play, or a calculator that is not available) has no stray `pp` in its
+title. `{status}` says `FC`, the misses (`2 MISSES`), or `FAILED`.
+
 The counters show YouTube's limits: 100 characters in a title and 5,000 in a description. YouTube
 does not accept `<` or `>` in either. Use **Copy title** and **Copy description**, then paste them
 into YouTube Studio. The templates are kept with each video, carried to the next one, and saved with
 the thumbnail style in a layout preset. The default description ends with a line linking to the
 project; delete it from the template if you would rather not have it. Templates you already have
-keep what they say.
+keep what they say, except one that is still an earlier version's default word for word, which
+becomes today's default (a text you edited stays as you wrote it).

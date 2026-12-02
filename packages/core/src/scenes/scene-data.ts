@@ -13,8 +13,9 @@ import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
+import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
-import { formatAccuracy, gradeLetter } from '../grades.ts';
+import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
 import { formatClockTime, localDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
@@ -107,10 +108,16 @@ export interface SceneData {
   /** null without the API. */
   online: {
     /**
-     * Where the play would place on the beatmap's leaderboard as the game lists it: by score,
-     * and only the first 50 places; null beyond them or when the place is not known.
+     * Where the play's row is on the leaderboard element at the end of the play (its order and
+     * its mods filter); null when the place is not known (a failed play, Auto, below a board
+     * that came back full).
      */
     leaderboardRank: number | null;
+    /**
+     * The mods the leaderboard element is filtered by (`HDDT, HD`): the place is then one among
+     * the scores of those mods only, not on the whole beatmap; null for the global board.
+     */
+    leaderboardFilter: string | null;
     /**
      * Always null: the leaderboard is read now, not when the play was set, so who held the first
      * place then cannot be told. Kept so that style packs that read it still load.
@@ -119,6 +126,12 @@ export interface SceneData {
     /** The player's best scores, best first, and the index this play takes among them (null: none). */
     topPlays: OsuScore[];
     topPlayIndex: number | null;
+    /**
+     * Whether this play is a new best score: not one the player had already set. A play the
+     * website already lists (replayed from the player's own history) is new only when it is the
+     * newest of their best scores. Meaningful with `topPlayIndex`; false without one.
+     */
+    topPlayIsNew: boolean;
     /**
      * The player's total pp before and with this play (the website's weighting: the n-th best
      * score counts 0.95^n). The ranks after are not estimated.
@@ -194,6 +207,7 @@ export const SCENE_FIELDS = [
   'play.failedFraction',
   'play.calculator',
   'online.leaderboardRank',
+  'online.leaderboardFilter',
   'online.totalPp',
 ] as const;
 export type SceneField = (typeof SCENE_FIELDS)[number];
@@ -243,7 +257,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'beatmap.creator':
       return beatmap.creator;
     case 'beatmap.stars':
-      return beatmap.stars === null ? null : beatmap.stars.toFixed(2);
+      return beatmap.stars === null ? null : formatStars(beatmap.stars);
     case 'beatmap.bpm':
       return formatBpm(beatmap.bpm);
     case 'beatmap.length':
@@ -320,6 +334,8 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
       return play.calculator;
     case 'online.leaderboardRank':
       return formatRank(online?.leaderboardRank ?? null);
+    case 'online.leaderboardFilter':
+      return online?.leaderboardFilter ?? null;
     case 'online.totalPp':
       return online?.totalPpBefore == null || online.totalPpAfter == null
         ? null
@@ -379,10 +395,11 @@ function formatBpm(bpm: SceneData['beatmap']['bpm']): string {
 }
 
 /**
- * The acronyms shown for a play's mods: Classic (`CL`), which only marks a stable replay, left
- * out; `NM` when nothing else is left.
+ * The mods shown for a play: their acronyms, with the rate of a speed mod set to one of its own
+ * (see `modLabel`); Classic (`CL`), which only marks a stable replay, left out; `NM` when nothing
+ * else is left.
  */
 function modAcronyms(mods: readonly AppliedMod[]): string[] {
-  const acronyms = mods.map((mod) => mod.acronym.toUpperCase()).filter((a) => a !== 'CL');
-  return acronyms.length > 0 ? acronyms : ['NM'];
+  const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
+  return labels.length > 0 ? labels : ['NM'];
 }

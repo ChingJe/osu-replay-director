@@ -59,8 +59,9 @@ export function countOf(value: string | undefined): number | null {
 /**
  * The label on the left of the thumbnail's middle line. A full combo writes its combo as it is,
  * with no separator between the thousands, like every number on a thumbnail (`9288x`); a play
- * that broke writes how far it got (`2.4K / 9.3K`, `842 / 950`). Null when the highest combo is
- * not known.
+ * that broke writes how far it got (`2.4K / 9.3K`, `842 / 950`). It writes whole numbers
+ * (`9990 / 9999`) where the thousands would round to the same figure, or only one of the two has
+ * them. Null when the highest combo is not known.
  */
 export function comboLabel(
   result: ThumbnailResult | null,
@@ -73,7 +74,13 @@ export function comboLabel(
   if (result === null || result.kind === 'fc' || possible === null) {
     return `${reached}x`;
   }
-  return `${shortCombo(reached)} / ${shortCombo(possible)}`;
+  const [short, shortMax] = [shortCombo(reached), shortCombo(possible)];
+  // A combo that fell short is never written as the same figure as the full one (9990 of 9999
+  // would both be `10.0K`), and the two are written in one form (not `999 / 1.0K`): the exact
+  // numbers stand then.
+  const sameFigure = reached !== possible && short === shortMax;
+  const mixed = reached >= 1000 !== possible >= 1000;
+  return sameFigure || mixed ? `${reached} / ${possible}` : `${short} / ${shortMax}`;
 }
 
 /**

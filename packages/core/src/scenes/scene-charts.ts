@@ -335,7 +335,8 @@ export function agoText(then: number, now: number): string {
   if (days < 1) return 'today';
   if (days < 31) return `${days}d ago`;
   if (days < 365) return `${Math.floor(days / 30.44)}mo ago`;
-  return `${Math.floor(days / 365.25)}y ago`;
+  // A year is 365.25 days, so the 365th day is a whole year old, not none.
+  return `${Math.max(1, Math.floor(days / 365.25))}y ago`;
 }
 
 /** How many rows of the best scores a card shows at once. */

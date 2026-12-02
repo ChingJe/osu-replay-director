@@ -182,7 +182,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   // The rating as written, rounded down to two decimals; `stars.colour` is the colour of this number.
   'stars.text': general(
     'text',
-    'The star rating as written, rounded down to two decimals (`5.99`).',
+    'The star rating as written, rounded down to two decimals (`5.99` for 5.996).',
     {
       need: 'performance',
     },

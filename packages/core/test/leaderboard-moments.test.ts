@@ -27,7 +27,14 @@ describe('the moments the live row changes its place', () => {
   it('start with the place before anything is judged, at minus infinity', () => {
     const [first] = leaderboardMoments(sources(), RECORD);
     expect(first).toMatchObject({ time: Number.NEGATIVE_INFINITY });
-    expect(first!.live).toMatchObject({ score: 0, accuracy: 1, combo: 0, maxCombo: 0, health: 1 });
+    expect(first!.live).toMatchObject({
+      score: 0,
+      accuracy: 1,
+      combo: 0,
+      maxCombo: 0,
+      misses: 0,
+      health: 1,
+    });
   });
 
   it('list each time the pp takes the row past a score, and not the other changes of pp', () => {
@@ -46,6 +53,7 @@ describe('the moments the live row changes its place', () => {
       accuracy: 0.9,
       combo: 4,
       maxCombo: 30,
+      misses: 2,
       health: 0.5,
       grade: 'A',
     });

@@ -35,7 +35,8 @@ const TOKEN_NOTES: Readonly<Record<string, string>> = {
   country: 'The player’s country code (`NO`).',
   caption:
     'The sentence at the bottom of a thumbnail: place, mods and result unless it was typed; words in `{…}` are the accent colour.',
-  status: 'The least notable fact of the play’s status (`FC` or the misses), or what was typed.',
+  status:
+    'The least notable fact of the play’s status (`FC`, `FAILED` or the misses), or what was typed.',
   grade: 'Grade letter (`SS`, `S`, `A`…).',
   skin: 'The skin’s name.',
   date: 'Date of the play, `YYYY-MM-DD`.',
@@ -55,7 +56,7 @@ export const THUMBNAIL_VALUE_INFO: Readonly<Record<string, NameInfo>> = dict<Nam
   ),
   'status.top': info(
     'text',
-    'The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC` or the misses), the text an automatic badge shows; no value when nothing is known.',
+    'The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC`, `FAILED` or the misses), the text an automatic badge shows; no value when nothing is known.',
   ),
   'status.topKind': info(
     'text',

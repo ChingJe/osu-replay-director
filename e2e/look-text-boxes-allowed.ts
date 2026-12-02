@@ -48,6 +48,16 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     platforms: ['linux', 'win32'],
     reason: MODS_SHRUNK_TO_FIT,
   }),
+  ...allow('builtin:thumbnail', ['arc', 'hairline', 'arcade'], {
+    rule: 'same-row',
+    a: 'grade',
+    b: 'caption-accent',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    platforms: ['linux', 'win32'],
+    reason:
+      'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
+  }),
   ...allow('builtin:accuracy', ['hairline'], {
     rule: 'outside-pack',
     a: 'grade',

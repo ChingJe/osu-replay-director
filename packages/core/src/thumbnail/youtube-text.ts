@@ -18,21 +18,65 @@ export interface YoutubeTemplates {
   description: string;
 }
 
-/** The templates a project starts with. */
+/**
+ * The templates a project starts with. Each piece that stands on a value that may not be known
+ * (the pp of a failed play, the stars before they are computed, the website's page) is an optional
+ * section (`{?`…`?}`): it is left out with its unit and its separator when the value is empty,
+ * so that no `pp`, `(★)` or `Beatmap:` is left standing alone.
+ */
 export const DEFAULT_YOUTUBE_TEMPLATES: Readonly<YoutubeTemplates> = Object.freeze({
-  title: '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}',
+  title:
+    '{?{player} | ?}{?{artist} - {title} [{diff}]?}{? +{mods}?}{? {acc}%?}{? {pp}pp?}{? {status}?}',
   description: [
-    '{player} plays {artist} - {title} [{diff}] ({stars}★) +{mods}',
-    // Only values every play has: the leaderboard place ({rank}) needs the osu! API.
-    '{acc}% · {pp}pp · {combo}/{maxcombo}x · {misses} miss',
+    '{?{player} plays {artist} - {title} [{diff}]?}{? ({stars}★)?}{? +{mods}?}',
+    // Only values every play has: the leaderboard place ({rank}) needs the osu! API. The
+    // status says FC, the misses ("2 MISSES") or that the play failed.
+    '{?{acc}%?}{? · {pp}pp?}{? · {combo}/{maxcombo}x?}{? · {status}?}',
     '',
-    'Beatmap: {beatmap_url}',
-    'Mapped by {mapper}',
-    'Skin: {skin}',
-    '',
+    '{?Beatmap: {beatmap_url}\n?}{?Mapped by {mapper}\n?}{?Skin: {skin}\n?}',
     'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
   ].join('\n'),
 });
+
+/** The description lines every earlier default shared; only its last line differed. */
+const EARLIER_DESCRIPTION_START = [
+  '{player} plays {artist} - {title} [{diff}] ({stars}★) +{mods}',
+  '{acc}% · {pp}pp · {combo}/{maxcombo}x · {misses} miss',
+  '',
+  'Beatmap: {beatmap_url}',
+  'Mapped by {mapper}',
+  'Skin: {skin}',
+  '',
+];
+
+/** The built-in templates of the versions before this one, word for word. */
+const EARLIER_DEFAULTS: Readonly<{ title: readonly string[]; description: readonly string[] }> =
+  Object.freeze({
+    title: ['{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}'],
+    description: [
+      [...EARLIER_DESCRIPTION_START, 'Rendered locally with osu-replay-director.'].join('\n'),
+      [
+        ...EARLIER_DESCRIPTION_START,
+        'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
+      ].join('\n'),
+    ],
+  });
+
+/**
+ * `templates` with each text that is word for word a built-in default of an earlier version
+ * replaced by today's default (the earlier ones wrote a dangling `pp` or `Beatmap:` for a value
+ * that is not known). A text edited in any way is the user's and stays as it is.
+ */
+export function upgradedYoutubeTemplates(templates: Readonly<YoutubeTemplates>): YoutubeTemplates {
+  return {
+    title: EARLIER_DEFAULTS.title.includes(templates.title)
+      ? DEFAULT_YOUTUBE_TEMPLATES.title
+      : templates.title,
+    description: EARLIER_DEFAULTS.description.includes(templates.description)
+      ? DEFAULT_YOUTUBE_TEMPLATES.description
+      : templates.description,
+  };
+}
 
 /**
  * The longest templates kept (UTF-16 code units, as every text of the application's data is
@@ -87,8 +131,18 @@ export interface YoutubeText {
   angleBrackets: boolean;
 }
 
-function fill(template: string, values: TextValues, limit: number): YoutubeField {
-  const { text, unknownTokens } = formatTemplate(template, values, { purpose: 'youtube' });
+function fill(
+  template: string,
+  values: TextValues,
+  limit: number,
+  collapseBlankLines = false,
+): YoutubeField {
+  const filled = formatTemplate(template, values, { purpose: 'youtube' });
+  // YouTube trims what is entered, so the space a left-out section leaves at an end is not counted;
+  // a description that lost the lines of a section does not keep the blank lines around them.
+  const trimmed = filled.text.trim();
+  const text = collapseBlankLines ? trimmed.replace(/\n{3,}/g, '\n\n') : trimmed;
+  const { unknownTokens } = filled;
   const length = codePointLength(text);
   return { text, length, limit, over: length > limit, unknownTokens };
 }
@@ -99,6 +153,6 @@ export function youtubeText(
   values: TextValues,
 ): YoutubeText {
   const title = fill(templates.title, values, YOUTUBE_LIMITS.title);
-  const description = fill(templates.description, values, YOUTUBE_LIMITS.description);
+  const description = fill(templates.description, values, YOUTUBE_LIMITS.description, true);
   return { title, description, angleBrackets: /[<>]/.test(title.text + description.text) };
 }

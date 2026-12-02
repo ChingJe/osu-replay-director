@@ -140,7 +140,7 @@ describe('fileNameValues', () => {
       artist: 'Artist',
       title: 'Song',
       diff: 'Hard',
-      mods: 'DT',
+      mods: 'DT(1.2x)',
       acc: '100.00',
       pp: '',
       date: '2026-10-22',

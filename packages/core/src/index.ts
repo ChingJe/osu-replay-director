@@ -190,6 +190,7 @@ export { assistedFrames } from './assist/assist.ts';
 export type * from './hud/play-record.ts';
 export type { ValueEntry } from './hud/value-record.ts';
 export { recordPlay } from './hud/play-record.ts';
+export { recordValues } from './hud/value-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
 export { comboBreaksOf, failTime, sliderBreaksUntilFail } from './game/combo-breaks.ts';
@@ -205,6 +206,8 @@ export {
 export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
 export { livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
+export { isSamePlay, isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
+export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export { DEFAULT_LEADERBOARD_ORDER } from './widgets/leaderboard-order.ts';
@@ -464,6 +467,7 @@ export {
   newThumbnailDesign,
   resetElement,
   resolveThumbnailStyle,
+  withoutPlayValues,
 } from './thumbnail/edit.ts';
 export type { AddableThumbnailType } from './thumbnail/edit.ts';
 export {
@@ -484,6 +488,7 @@ export type {
 export {
   DEFAULT_YOUTUBE_TEMPLATES,
   checkYoutubeTemplates,
+  upgradedYoutubeTemplates,
   youtubeText,
 } from './thumbnail/youtube-text.ts';
 export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';

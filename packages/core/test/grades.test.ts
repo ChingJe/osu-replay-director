@@ -123,26 +123,26 @@ describe('formatAccuracy', () => {
   });
 });
 
-/** The rounding the star rating had before it was kept in one place (a text, and a number for the colour). */
-function referenceStarsText(stars: number): string {
-  return (Math.floor(Math.max(0, stars) * 100 + 1e-7) / 100).toFixed(2);
-}
-
 describe('the shown star rating', () => {
-  it('rounds down to two decimals as osu! shows it', () => {
+  it('rounds down to two decimals as osu!lazer shows it', () => {
     expect(formatStars(5.999)).toBe('5.99');
+    expect(formatStars(5.996)).toBe('5.99');
+    expect(formatStars(6.9999)).toBe('6.99');
+    // A figure just under a hundredth is not taken for it.
+    expect(formatStars(6.999999999)).toBe('6.99');
     expect(formatStars(4.35)).toBe('4.35');
     expect(formatStars(-1)).toBe('0.00');
     expect(shownStars(5.999)).toBe(5.99);
   });
 
-  it('gives the text and the number of the colour exactly as before for 0.000 to 20.000', () => {
+  it('writes the thousandths of 0.000 to 20.000 as their hundredths, cut and not rounded', () => {
     for (let thousandths = 0; thousandths <= 20_000; thousandths++) {
       const stars = thousandths / 1000;
-      const text = formatStars(stars);
-      expect(text, String(stars)).toBe(referenceStarsText(stars));
-      // The colour used to be taken from the number read back from the text.
-      expect(shownStars(stars), String(stars)).toBe(Number(referenceStarsText(stars)));
+      // The integer thousandths decide the expected text, whatever the float is.
+      const expected = (Math.floor(thousandths / 10) / 100).toFixed(2);
+      expect(formatStars(stars), String(stars)).toBe(expected);
+      // The colour is taken from the number the text shows.
+      expect(shownStars(stars), String(stars)).toBe(Number(expected));
     }
   });
 });

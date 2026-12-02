@@ -7,7 +7,12 @@
  * part).
  */
 
-import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS, layoutPresetWithParts } from '@ord/core';
+import {
+  LAYOUT_PRESET_LIMITS,
+  LAYOUT_PRESET_PARTS,
+  layoutPresetWithParts,
+  withoutPlayValues,
+} from '@ord/core';
 import type {
   LayoutPresetParts,
   StoredLayoutPreset,
@@ -134,7 +139,8 @@ export async function saveThumbnailStyle(
   if (files === null) {
     throw new Error('A picture of the thumbnail is not in the library any more; choose it again.');
   }
-  const parts: LayoutPresetParts = { thumb: structuredClone(design) };
+  // The values typed in the Data tab belong to this play: the style keeps the design only.
+  const parts: LayoutPresetParts = { thumb: withoutPlayValues(design) };
   if (target.youtube) parts.youtube = { ...youtube };
   if (target.kind === 'layoutPreset') {
     const { stored } = target;

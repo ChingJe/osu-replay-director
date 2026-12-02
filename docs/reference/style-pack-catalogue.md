@@ -102,7 +102,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `skip.visible` | `boolean` | - | - | True while the skip button shows. |
 | `stars` | `number` | - | `performance` | Star rating of the beatmap under the play’s mods, so far. |
 | `stars.colour` | `colour` | - | `performance` | The colour of the star rating, from the number `stars.text` shows. |
-| `stars.text` | `text` | - | `performance` | The star rating as written, rounded down to two decimals (`5.99`). |
+| `stars.text` | `text` | - | `performance` | The star rating as written, rounded down to two decimals (`5.99` for 5.996). |
 | `time` | `number` | ms | - | Time of the play in real time (the beatmap time divided by the clock rate). |
 
 ### Values of one element
@@ -452,7 +452,8 @@ text each is written as on the cards is the `<field>.text` below.
 | `beatmap.status` | `text` | - | `online` | Ranked status of the beatmap on the website. |
 | `beatmap.title` | `text` | - | - | Title of the beatmap. |
 | `beatmap.version` | `text` | - | - | Difficulty name of the beatmap. |
-| `online.leaderboardRank` | `number` | - | `online` | Where the play would place on the beatmap’s leaderboard as the game lists it: by score, places 1 to 50 only; no value beyond them or when not known. |
+| `online.leaderboardFilter` | `text` | - | `online` | The mods the leaderboard element is filtered by (`HDDT, HD`), so that `online.leaderboardRank` is a place among the scores of those mods only; no value for the global leaderboard. |
+| `online.leaderboardRank` | `number` | - | `online` | Where the play’s row is on the leaderboard element at the end of the play, in its order and with its mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only. |
 | `online.totalPp` | `number` | pp | `online` | The player’s total pp with this play. |
 | `play.accuracy` | `number` | - | - | Accuracy at the end of the play. |
 | `play.calculator` | `text` | - | `performance` | Version of the pp calculator. |
@@ -507,6 +508,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `beatmap.status.text` | `text` | - | `online` | The text of `beatmap.status` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.title.text` | `text` | - | - | The text of `beatmap.title` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.version.text` | `text` | - | - | The text of `beatmap.version` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `online.leaderboardFilter.text` | `text` | - | `online` | The text of `online.leaderboardFilter` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `online.leaderboardRank.text` | `text` | - | `online` | The text of `online.leaderboardRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `online.totalPp.text` | `text` | - | `online` | The text of `online.totalPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `play.accuracy.text` | `text` | - | - | The text of `play.accuracy` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
@@ -566,13 +568,13 @@ text typed in the thumbnail’s Data tab reaches the pack.
 | `token.sliderbreaks` | `text` | - | Number of slider breaks. The text of the `{sliderbreaks}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.bpm` | `text` | - | The beatmap’s main BPM at the play’s speed, rounded. The text of the `{bpm}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.country` | `text` | - | The player’s country code (`NO`). The text of the `{country}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
-| `token.status` | `text` | - | The least notable fact of the play’s status (`FC` or the misses), or what was typed. The text of the `{status}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.status` | `text` | - | The least notable fact of the play’s status (`FC`, `FAILED` or the misses), or what was typed. The text of the `{status}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.grade` | `text` | - | Grade letter (`SS`, `S`, `A`…). The text of the `{grade}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.skin` | `text` | - | The skin’s name. The text of the `{skin}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.date` | `text` | - | Date of the play, `YYYY-MM-DD`. The text of the `{date}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.caption` | `text` | - | The sentence at the bottom of a thumbnail: place, mods and result unless it was typed; words in `{…}` are the accent colour. The text of the `{caption}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.beatmap_url` | `text` | - | The difficulty’s page on the osu! website. The text of the `{beatmap_url}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
-| `status.top` | `text` | - | The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC` or the misses), the text an automatic badge shows; no value when nothing is known. |
+| `status.top` | `text` | - | The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC`, `FAILED` or the misses), the text an automatic badge shows; no value when nothing is known. |
 | `status.topKind` | `text` | - | What kind of fact `status.top` is: `first`, `topPlay`, `fc` or `miss`; no value when it is none of them. |
 | `status.misses` | `text` | - | `FC` or the misses (`2 MISSES`); no value when they are not known. |
 | `status.list` | `list` | - | The facts of the play’s status, most notable first, at most three. |

@@ -125,6 +125,24 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'The grade runs into the caption beside it when the caption is a long mod list.',
   }),
+  ...allow('builtin:thumbnail', ['hairline'], {
+    rule: 'same-row',
+    a: 'grade',
+    b: 'caption-plain',
+    measurers: ['fixed-width'],
+    tiers: ['extreme'],
+    reason:
+      'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
+  }),
+  ...allow('builtin:thumbnail', ['hairline'], {
+    rule: 'same-row',
+    a: 'grade',
+    b: 'caption-accent',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason:
+      'The grade runs into the caption beside it when the caption is a long mod list (a speed mod with a rate of its own writes the rate after it).',
+  }),
   ...allow('builtin:thumbnail', ['arcade'], {
     rule: 'same-row',
     a: 'stars-value',

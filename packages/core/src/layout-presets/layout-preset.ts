@@ -44,8 +44,9 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 1;
  * - `skin`: the skin by name, and how the gameplay looks with it.
  * - `cursor`: Auto's cursor.
  * - `export`: the video settings and the file name template.
- * - `thumb`: the thumbnail's design (with the values typed for its tokens, never whose play it
- *   shows).
+ * - `thumb`: the thumbnail's design: its style, options and layers with their text templates.
+ *   The values typed for its tokens belong to one play and are not kept (a preset saved by an
+ *   earlier version may hold some: applying it ignores them).
  * - `youtube`: the title and description templates.
  */
 export const LAYOUT_PRESET_PARTS = [

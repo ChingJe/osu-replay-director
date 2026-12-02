@@ -312,7 +312,7 @@ describe('the thumbnail workspace', () => {
     expect(await fieldValue(DESCRIPTION)).toBe(DEFAULT_YOUTUBE_TEMPLATES.description);
     // The thumbnail's values, with the player typed in the Data tab.
     expect(await preview('title')).toMatch(
-      /^Hand Typed \| Synthetic Artist - Thumbnail Song \[Short\] \+\S+ [\d.]+% \d*pp FC$/,
+      /^Hand Typed \| Synthetic Artist - Thumbnail Song \[Short\] \+\S+ [\d.]+%(?: \d+pp)? FC$/,
     );
     expect((await preview('description')).split('\n').at(-1)).toBe(
       'Made with osu-replay-director: https://github.com/ChingJe/osu-replay-director',
@@ -511,7 +511,8 @@ describe('the thumbnail workspace', () => {
     });
     const thumb = stored.layoutPreset.parts.thumb!;
     expect(thumb.styleId).toBe('builtin:thumbnail.arc');
-    expect(thumb.fields.player).toEqual({ kind: 'manual', value: 'Hand Typed' });
+    // The value typed in the Data tab belongs to this video: the style does not carry it.
+    expect(thumb.fields).toEqual({});
     expect(thumb.layers.find((layer) => layer.id === 'user-1')).toMatchObject({
       text: 'Typed {pp}pp',
     });
@@ -544,6 +545,11 @@ describe('the thumbnail workspace', () => {
     expect(await fieldValue('[data-thumb-field="text"]')).toBe('Typed {pp}pp');
     await page.click('.thumb-insp [data-tab="youtube"]');
     expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
+    // The project keeps the value it has typed.
+    await page.click('.thumb-insp [data-tab="data"]');
+    await page.waitForSelector('[data-thumb-manual="player"]');
+    expect(await fieldValue('[data-thumb-manual="player"]')).toBe('Hand Typed');
+    await page.click('.thumb-insp [data-tab="youtube"]');
 
     // A title changed from the layout preset's makes the look "Modified"; applied again, it is back.
     await page.fill(TITLE, 'Changed again');

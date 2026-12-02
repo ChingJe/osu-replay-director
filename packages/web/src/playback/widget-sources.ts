@@ -19,6 +19,7 @@ import {
   fixedPlayTokens,
   isMd5Hex,
   lastObjectEnd,
+  recordValues,
   modsFilterFromOptions,
   modsFilterLabel,
   modsToken,
@@ -37,6 +38,9 @@ import type {
   OrdBridge,
   OsuBeatmap,
   OsuScore,
+  OsuUser,
+  PlayIdentity,
+  PlayPerformance,
   ProcessedBeatmap,
   Replay,
   RuleSet,
@@ -183,6 +187,32 @@ export function leaderboardQuery(
   return query;
 }
 
+/** The play's total score at the end of the events, in its client's own units (the HUD's score). */
+function finalScore(events: readonly GameEvent[]): number | null {
+  return recordValues(events).scores.at(-1)?.value ?? null;
+}
+
+/**
+ * Who the play is, for taking its own uploaded score off the leaderboard (see `RankedPlay`): its
+ * player, its final pp (none for a play that failed, which the website gives none) and its mods.
+ */
+function uploadedPlay(
+  player: Pick<OsuUser, 'userId'> | null,
+  performance: Pick<PlayPerformance, 'finalPp'> | null,
+  failedAt: number | null,
+  mods: readonly AppliedMod[],
+  client: RulesClient,
+  score: number | null,
+): PlayIdentity {
+  return {
+    userId: player?.userId ?? null,
+    pp: failedAt === null ? (performance?.finalPp ?? null) : null,
+    score: failedAt === null ? score : null,
+    mods: mods.map((mod) => mod.acronym),
+    client,
+  };
+}
+
 export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
   const { beatmap } = input;
   const ask = askThrough(input.bridge);
@@ -218,7 +248,18 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     leaderboard: leaderboardSource(
       online.leaderboard,
       query.order,
-      { client: input.client, hasPp: performance !== null },
+      {
+        client: input.client,
+        hasPp: performance !== null,
+        uploaded: uploadedPlay(
+          online.player,
+          performance,
+          markedFailTime(input.events),
+          mods,
+          input.client,
+          finalScore(input.events),
+        ),
+      },
       modsFilterLabel(
         query.mods,
         mods.map((mod) => mod.acronym),
@@ -302,7 +343,8 @@ export class WidgetFeed {
    */
   private pictures: Promise<void> | null = null;
   /** What a leaderboard is loaded for besides its query; known once the sources show. */
-  private play: Pick<LeaderboardAsk, 'replayMods' | 'client'> | null = null;
+  private play: (Pick<LeaderboardAsk, 'replayMods' | 'client'> & { score?: number | null }) | null =
+    null;
   private readonly boards = new LeaderboardLoads<LoadedBoard>(
     (query) => this.loadBoard(query),
     (query, board) => this.showBoard(query, board),
@@ -372,7 +414,11 @@ export class WidgetFeed {
     sources: WidgetSources,
     online: OnlineParts,
     ask: Ask,
-    play: Pick<LeaderboardAsk, 'replayMods' | 'client'> & { query: Readonly<LeaderboardQuery> },
+    play: Pick<LeaderboardAsk, 'replayMods' | 'client'> & {
+      query: Readonly<LeaderboardQuery>;
+      /** The play's total score (`finalScore`), for finding its own uploaded score on the board. */
+      score?: number | null;
+    },
   ): void {
     this.sources = sources;
     this.online = online;
@@ -453,7 +499,18 @@ export class WidgetFeed {
       leaderboard: leaderboardSource(
         board.scores,
         query.order,
-        { client: this.sources.client, hasPp: this.sources.performance !== null },
+        {
+          client: this.sources.client,
+          hasPp: this.sources.performance !== null,
+          uploaded: uploadedPlay(
+            this.online.player,
+            this.sources.performance,
+            this.sources.markedFailTime,
+            this.sources.mods,
+            this.sources.client,
+            this.play.score ?? null,
+          ),
+        },
         label,
         board.limits,
         query.size,
@@ -589,6 +646,7 @@ export function feedWidgets(
       replayMods: rules.mods.map((mod) => mod.acronym),
       client: rules.client,
       query: play.leaderboard ?? DEFAULT_LEADERBOARD_QUERY,
+      score: finalScore(events),
     });
     // The pictures after: the widgets draw the players' initials until then.
     await feed.loadPictures();

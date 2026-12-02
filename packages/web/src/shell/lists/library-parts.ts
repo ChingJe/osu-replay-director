@@ -4,7 +4,7 @@
  * (a star rating still being computed, a pp value) show as "—".
  */
 
-import { formatAccuracy, gradeLetter, starColor, starTextColor } from '@ord/core';
+import { formatAccuracy, formatStars, gradeLetter, starColor, starTextColor } from '@ord/core';
 import type { AppliedMod, ReplayRank, RulesClient } from '@ord/core';
 import { el } from '../../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../../library/library-index.ts';
@@ -29,7 +29,7 @@ export function starBadge(stars: number | null, large = false): HTMLElement {
   badge.style.setProperty('--sc', starColor(stars));
   badge.style.setProperty('--st', starTextColor(stars));
   if (stars >= DARK_STARS) badge.classList.add('sr--dark');
-  badge.append(icon('star', 'solid'), (Math.round(stars * 100) / 100).toFixed(2));
+  badge.append(icon('star', 'solid'), formatStars(stars));
   return badge;
 }
 

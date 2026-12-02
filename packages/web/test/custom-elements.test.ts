@@ -300,7 +300,7 @@ describe('the text the user adds', () => {
       stars: '5.43',
       pp: '124',
       grade: 'S',
-      rank: '#7',
+      rank: '7',
       // The misses so far, as the thumbnail words them.
       status: '2 MISSES',
     });
@@ -324,11 +324,11 @@ describe('the text the user adds', () => {
     expect(status(1000)).toBe('1 SLIDER BREAK');
     expect(status(2999)).toBe('1 SLIDER BREAK');
     expect(status(3000)).toBe('2 SLIDER BREAKS');
-    // A miss comes first, as in the thumbnail; a failed play is never a full combo.
+    // A miss comes first, as in the thumbnail; a failed play says it failed, whatever it missed.
     expect(status(1000, {}, 1)).toBe('1 MISS');
-    expect(status(500, {}, 0, { markedFailTime: 400 })).toBe('');
+    expect(status(500, {}, 0, { markedFailTime: 400 })).toBe('FAILED');
     expect(status(399, {}, 0, { markedFailTime: 400 })).toBe('FC');
-    expect(status(5000, {}, 3, { markedFailTime: 400 })).toBe('3 MISSES');
+    expect(status(5000, {}, 3, { markedFailTime: 400 })).toBe('FAILED');
     // Without the sources the slider breaks are not known: no claim of a full combo.
     expect(
       liveTextValues({
@@ -339,12 +339,15 @@ describe('the text the user adds', () => {
     ).toBe('');
     // The accuracy is written as the play's client writes it: 98.765% is 98.77 on stable.
     expect(liveTextValues({ ...state, client: 'stable' }).acc).toBe('98.77');
-    // A place that is not known (below every score the website gave) reads as a dash.
+    // The rating is cut as lazer cuts it, as every other text of the map writes it.
+    const rated = { ...widgets, stars: 5.996 } as unknown as NonNullable<HudState['widgets']>;
+    expect(liveTextValues({ ...state, widgets: rated }).stars).toBe('5.99');
+    // A place that is not known (below every score the website gave) is left out.
     const unknown = {
       ...widgets,
       leaderboard: { rows: [], liveRank: null },
     } as unknown as NonNullable<HudState['widgets']>;
-    expect(liveTextValues({ ...state, widgets: unknown }).rank).toBe('—');
+    expect(liveTextValues({ ...state, widgets: unknown }).rank).toBeUndefined();
   });
 });
 

@@ -31,10 +31,13 @@ describe('starColor', () => {
     expect(starColor(15)).toBe('#000000');
   });
 
-  it('rounds the rating to two decimals first, as it is displayed', () => {
-    expect(starColor(0.095)).toBe('#4290fb');
-    expect(starColor(0.0949)).toBe('#aaaaaa');
-    expect(starColor(8.996)).toBe('#000000');
+  it('cuts the rating to two decimals first, as it is displayed', () => {
+    expect(starColor(0.1)).toBe('#4290fb');
+    // 0.0999 is shown as 0.09: still the lowest stop, as 8.999 is 8.99 and not yet black.
+    expect(starColor(0.0999)).toBe('#aaaaaa');
+    expect(starColor(8.999)).toBe(starColor(8.99));
+    expect(starColor(8.999)).not.toBe('#000000');
+    expect(starColor(9)).toBe('#000000');
   });
 
   it('takes the lowest stop for negative or non-finite ratings', () => {
@@ -60,9 +63,12 @@ describe('starTextColor', () => {
     expect(starTextColor(12)).toBe('#ffd966');
   });
 
-  it('follows the displayed (rounded) rating, like the background colour', () => {
-    expect(starTextColor(5.996)).toBe('#ffffff');
-    expect(starTextColor(6.996)).toBe('#ffd966');
+  it('follows the displayed (cut) rating, like the background colour', () => {
+    // 5.999 is shown as 5.99 (white text), 6.999 as 6.99 (not yet the dark badge's yellow).
+    expect(starTextColor(5.999)).toBe(starTextColor(5.99));
+    expect(starTextColor(6.0)).toBe('#ffffff');
+    expect(starTextColor(6.999)).toBe(starTextColor(6.99));
+    expect(starTextColor(7.0)).toBe('#ffd966');
   });
 
   it('is black for ratings that take the lowest stop', () => {
