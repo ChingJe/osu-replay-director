@@ -17,10 +17,11 @@ import type {
   ThumbnailElement,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import { icon } from '../ui/icons.ts';
 import { formRow } from '../ui/options-form.ts';
 import { choice, hint, number, section, toggle } from './property-controls.ts';
 import { badgeColours } from './render-shapes.ts';
-import { fillText } from './render.ts';
+import { fillText, undrawnBadge } from './render.ts';
 import { hexColourOf } from './paint.ts';
 
 import { FONTS, colourRow, editor, fillRows, numberSlider } from './property-editor.ts';
@@ -401,12 +402,26 @@ export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
     if (value !== '' && value !== element.name)
       config.commit(element.id, { name: value }, 'Rename');
   });
+  const undrawn = undrawnBadge(element, config.data());
   const head = el('div', { class: 'studio-insp__head thumb-props__head' }, [
     el('span', {
       class: 'studio-insp__kind',
       text: `Layer · ${THUMBNAIL_TYPE_NAMES[element.type]}`,
     }),
     el('label', { class: 'input input--sm thumb-props__name' }, [name]),
+    undrawn === null
+      ? null
+      : el(
+          'div',
+          {
+            class: 'thumb-undrawn-line',
+            attrs: {
+              'data-thumb': 'undrawn-reason',
+              'data-tip': 'Shown only while editing: the exported PNG leaves this badge out.',
+            },
+          },
+          [icon('circle-alert', 'sm'), el('span', { text: undrawn.reason })],
+        ),
   ]);
   const actions = el('div', { class: 'thumb-actions' }, [
     action('Reset', 'reset'),

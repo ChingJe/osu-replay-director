@@ -118,6 +118,34 @@
   border: 1px dashed rgba(255, 255, 255, 0.55);
   background: rgba(0, 0, 0, 0.35);
 }
+/*
+ * Where a badge that is not drawn would be (editor only), as YouTube's overlay zones look: a
+ * thin white dashed frame on a dark wash, with the text it would have faint inside.
+ */
+.thumb-undrawns {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.thumb-undrawn {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px dashed rgba(255, 255, 255, 0.6);
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.42);
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* The export preview: the picture as the PNG will be, without what only the editor shows. */
+.thumb-stage[data-export='true'] .thumb-layer > * {
+  display: none;
+}
+.thumb-stage[data-export='true'] {
+  box-shadow: 0 0 0 1px var(--color-accent-border);
+}
 .thumb-inline {
   position: absolute;
   z-index: 2;
@@ -204,6 +232,20 @@
 }
 
 /* ---- Properties ------------------------------------------------------------- */
+
+/* The one line that says why a badge is not drawn (its tip: shown only while editing). */
+.thumb-undrawn-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1-5);
+  color: var(--color-warning);
+  font-size: var(--text-sm);
+  line-height: 16px;
+  cursor: default;
+}
+.thumb-undrawn-line .icon {
+  margin-top: 1px;
+}
 
 /* The panel is narrow: labels take less room, and choices share the row's width. */
 .thumb-props {

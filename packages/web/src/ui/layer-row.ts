@@ -24,6 +24,11 @@ export interface LayerRowConfig {
   readonly canHide: boolean;
   /** The lock is always on and cannot be turned (its toggle is shown, not usable); this is its tip. */
   readonly lockedFor?: string;
+  /**
+   * Why the element is not drawn in the picture, when it is not: the row is muted and carries an
+   * alert mark with this as its tip.
+   */
+  readonly undrawn?: string;
   /** The list's drag; without it, rows are not dragged. */
   readonly drag?: LayerDrag;
   select(): void;
@@ -81,6 +86,7 @@ export function layerRow(config: LayerRowConfig): HTMLElement {
         'aria-selected': String(config.selected),
         'data-layer': config.id,
         'data-hidden': String(!config.visible),
+        ...(config.undrawn === undefined ? {} : { 'data-undrawn': 'true' }),
       },
     },
     [
@@ -100,7 +106,19 @@ export function layerRow(config: LayerRowConfig): HTMLElement {
         config.lockedFor,
       ),
       title,
-      el('span', { class: 'studio-layer__style', text: config.detail }),
+      el('span', { class: 'studio-layer__style' }, [
+        config.undrawn === undefined
+          ? null
+          : el(
+              'span',
+              {
+                class: 'studio-layer__undrawn',
+                attrs: { 'data-tip': config.undrawn, 'aria-label': config.undrawn },
+              },
+              [icon('circle-alert', 'sm')],
+            ),
+        config.detail,
+      ]),
     ],
   );
   row.addEventListener('click', () => config.select());
