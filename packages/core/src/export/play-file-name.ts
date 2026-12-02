@@ -8,7 +8,7 @@ import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
 import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, replayAccuracy } from '../grades.ts';
-import { localDateToken } from '../text.ts';
+import { zonedDateToken } from '../text.ts';
 import type { FileNameValues } from './file-name.ts';
 
 /**
@@ -21,18 +21,6 @@ export function modsToken(mods: readonly AppliedMod[]): string {
   return labels.length > 0 ? labels.join('') : 'NM';
 }
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
-/**
- * `YYYY-MM-DD` in the zone `utcOffset` minutes ahead of UTC, so that it is the same on every
- * computer; null: in local time ({@link localDateToken}).
- */
-export function zonedDateToken(timestamp: number, utcOffset: number | null): string {
-  if (utcOffset === null) return localDateToken(timestamp);
-  const date = new Date(timestamp + utcOffset * 60_000);
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
-}
-
 /** How many minutes this computer's zone is ahead of UTC at `timestamp` (its summer time too). */
 export function localUtcOffset(timestamp: number): number {
   const offset = -new Date(timestamp).getTimezoneOffset();
@@ -42,11 +30,14 @@ export function localUtcOffset(timestamp: number): number {
 
 /**
  * The token values of a play of `difficulty`: `replay`'s, or Auto's with `mods`, which always
- * has 100% accuracy and no pp and is dated `now`.
+ * has 100% accuracy and no pp and is dated `now`. The date is written in the zone `utcOffset`
+ * (the job's, as the thumbnail and the cards write it), in local time without one.
  */
 export function playFileNameValues(
   difficulty: Pick<DifficultyInfo, 'artist' | 'title' | 'version'>,
-  play: { replay: ReplayInfo } | { autoMods: readonly AppliedMod[]; now: number },
+  play:
+    | { replay: ReplayInfo; utcOffset?: number | null }
+    | { autoMods: readonly AppliedMod[]; now: number; utcOffset?: number | null },
 ): FileNameValues {
   const beatmap = { artist: difficulty.artist, title: difficulty.title, diff: difficulty.version };
   if (!('replay' in play)) {
@@ -57,7 +48,7 @@ export function playFileNameValues(
       mods,
       acc: '100.00',
       pp: '',
-      date: localDateToken(play.now),
+      date: zonedDateToken(play.now, play.utcOffset ?? null),
       range: '',
     };
   }
@@ -68,7 +59,7 @@ export function playFileNameValues(
     mods: modsToken(replay.mods),
     acc: formatAccuracy(replayAccuracy(replay), replay.client),
     pp: typeof replay.pp === 'number' ? String(Math.round(replay.pp)) : '',
-    date: localDateToken(replay.timestamp),
+    date: zonedDateToken(replay.timestamp, play.utcOffset ?? null),
     range: '',
   };
 }

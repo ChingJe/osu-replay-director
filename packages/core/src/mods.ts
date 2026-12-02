@@ -61,6 +61,11 @@ const MOD_ORDER: readonly string[] = [
   'SV2',
 ];
 
+/** The known acronyms of three letters (`SV2`), which a run of acronyms is read against. */
+export const THREE_LETTER_MODS: readonly string[] = MOD_ORDER.filter(
+  (acronym) => acronym.length === 3,
+);
+
 function orderOf(acronym: string): number {
   const index = MOD_ORDER.indexOf(acronym);
   return index < 0 ? MOD_ORDER.length : index;

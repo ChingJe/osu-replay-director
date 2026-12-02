@@ -5724,7 +5724,7 @@ group#card 0,0 1920x1080
       rect#cursor-plate 0,0 84x84 fill #0b0b0c
       polygon#cursor-arrow 0,0 0x0 7 points 30,18..64,48 #893c70e059 closed fill #ffd200
     text#player-name 190,2 0x0 "Auto" display 44 w800 left/top #f4f4f0
-    text#player-client 190,52 0x0 "osu!stable · HD DT" body 26 w700 left/top #8d8d93
+    text#player-client 190,52 0x0 "Auto · HD DT" body 26 w700 left/top #8d8d93
   group#left-graph 0,0 0x0
     group#graph-difficulty 0,0 0x0
       text#graph-title 80,380 0x0 "DIFFICULTY" body 20 w700 left/top #8d8d93
@@ -8847,7 +8847,7 @@ group#card 0,0 1920x1080
       rect#cursor-plate 0,0 84x84 fill #0b0b0c
       polygon#cursor-arrow 0,0 0x0 7 points 30,18..64,48 #893c70e059 closed fill #ffd200
     text#player-name 190,2 0x0 "nightwhisk" display 44 w800 left/top #f4f4f0
-    text#player-client 190,52 0x0 "osu!stable · HD DT" body 26 w700 left/top #8d8d93
+    text#player-client 190,52 0x0 "Auto · HD DT" body 26 w700 left/top #8d8d93
   group#left-graph 0,0 0x0
     group#graph-difficulty 0,0 0x0
       text#graph-title 80,380 0x0 "DIFFICULTY" body 20 w700 left/top #8d8d93

@@ -153,6 +153,20 @@ describe("the website's data of a job", () => {
     expect(checkExportJob({ ...job, online: EMPTY_ONLINE })).toBeNull();
   });
 
+  it('takes a profile with no pp or accuracy, and one with numbers, as jobs kept before have', () => {
+    const job = (change: object) => {
+      const online = sampleOnline();
+      online.player = { ...online.player!, ...change } as typeof online.player;
+      return { ...sampleReplayJob(), online };
+    };
+    expect(checkExportJob(job({ pp: null, accuracy: null }))).toBeNull();
+    expect(checkExportJob(job({ pp: 9872.4, accuracy: 0.98413 }))).toBeNull();
+    // Only a number in range or null: a text or an out-of-range figure is still refused.
+    expect(checkExportJob(job({ pp: '9872' }))).not.toBeNull();
+    expect(checkExportJob(job({ accuracy: 1.5 }))).not.toBeNull();
+    expect(parseExportJob(job({ pp: null }))).toEqual({ job: job({ pp: null }) });
+  });
+
   it('is bounded as a whole: a valid job of the largest parts is refused', () => {
     const online = sampleOnline();
     const scores = (score: OsuScore) => Array.from({ length: 100 }, () => structuredClone(score));

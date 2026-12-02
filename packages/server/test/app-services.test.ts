@@ -108,6 +108,21 @@ describe('describeExportJob', () => {
     expect(fileNameValues.date).toMatch(/^\d{4}-\d\d-\d\d$/);
   });
 
+  it('writes the date in the zone of the job, for a replay and for Auto', async () => {
+    const job = await importPlay();
+    const date = async (change: ExportJob, utcOffset: number | null, now = 0) => {
+      const zoned = { ...change, source: { ...change.source, utcOffset } } as ExportJob;
+      return (await describeExportJob(services.library, zoned, now)).fileNameValues.date;
+    };
+    // 26 hours apart: the two zones never write the same day, whatever the play's time.
+    expect(await date(job, 840)).not.toBe(await date(job, -720));
+    const auto = sampleExportJob();
+    auto.source = { ...auto.source, beatmap: job.source.beatmap } as ExportJob['source'];
+    const late = Date.UTC(2026, 9, 22, 23, 30);
+    expect(await date(auto, 0, late)).toBe('2026-10-22');
+    expect(await date(auto, 540, late)).toBe('2026-10-23');
+  });
+
   it('names Auto with its mods and the export’s date', async () => {
     const job = await importPlay();
     const auto = sampleExportJob();

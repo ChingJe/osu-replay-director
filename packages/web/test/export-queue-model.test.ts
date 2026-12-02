@@ -121,6 +121,21 @@ describe('fileNameValues', () => {
     pp: 123.6,
   } as ReplayInfo;
 
+  it('write the date in the zone of the job', () => {
+    const late = Date.UTC(2026, 0, 2, 23, 30);
+    const at = (utcOffset: number | null, job = sampleReplayJob()) => {
+      const zoned = { ...job, source: { ...job.source, utcOffset } } as typeof job;
+      return fileNameValues(zoned, sets, [{ ...replay, timestamp: late }], late)?.date;
+    };
+    expect(at(0)).toBe('2026-01-02');
+    expect(at(540)).toBe('2026-01-03');
+    expect(at(-300)).toBe('2026-01-02');
+    // Auto is dated now, in the job's zone as well.
+    const auto = sampleExportJob();
+    expect(at(540, auto)).toBe('2026-01-03');
+    expect(at(0, auto)).toBe('2026-01-02');
+  });
+
   it('name a replay from its header and Auto from its mods', () => {
     expect(fileNameValues(sampleReplayJob(), sets, [replay], 0)).toEqual({
       player: 'somebody',

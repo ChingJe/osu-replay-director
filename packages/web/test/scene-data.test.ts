@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { OsuScore, PlayIdentity, WidgetSources } from '@ord/core';
 import { buildSceneData, scenePlayOf } from '../src/scenes/build-scene-data.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
-import { LEADERBOARD_SIZE, widgetFrameAt } from '@ord/core';
+import { LEADERBOARD_SIZE, sceneText, widgetFrameAt } from '@ord/core';
 import { leaderboardSource } from '../src/playback/online-play.ts';
 import { sceneOnline, weightedPp } from '../src/scenes/scene-online.ts';
 import type { SceneOnlineInput } from '../src/scenes/scene-online.ts';
@@ -179,11 +179,11 @@ describe('sceneOnline', () => {
     const input = onlineInput();
     const online = sceneOnline(input)!;
     expect(online.topPlayIndex).toBe(3);
-    expect(online.totalPpBefore).toBe(SAMPLE_USER.pp);
+    expect(online.totalPpBefore).toBe(SAMPLE_USER.pp!);
     // 642 + 611 × 0.95 + 598 × 0.95² + 584.3 × 0.95³ + 571 × 0.95⁴, less the old sum.
     const after = 642 + 611 * 0.95 + 598 * 0.95 ** 2 + 584.3 * 0.95 ** 3 + 571 * 0.95 ** 4;
     const old = 642 + 611 * 0.95 + 598 * 0.95 ** 2 + 571 * 0.95 ** 3;
-    expect(online.totalPpAfter).toBeCloseTo(SAMPLE_USER.pp - old + after, 6);
+    expect(online.totalPpAfter).toBeCloseTo(SAMPLE_USER.pp! - old + after, 6);
     expect(weightedPp(input.topPlays!)).toBeCloseTo(old, 9);
   });
 
@@ -203,7 +203,7 @@ describe('sceneOnline', () => {
     expect(upgraded.topPlays.map((s) => s.pp)).toEqual([650]);
     expect(upgraded.topPlayIndex).toBe(1);
     expect(upgraded.totalPpAfter).toBeCloseTo(
-      SAMPLE_USER.pp - (650 + 500 * 0.95) + (650 + 584.3 * 0.95),
+      SAMPLE_USER.pp! - (650 + 500 * 0.95) + (650 + 584.3 * 0.95),
       6,
     );
   });
@@ -228,8 +228,8 @@ describe('sceneOnline', () => {
       expect(online.topPlayIndex).toBe(3);
       expect(online.topPlays.map((score) => score.pp)).toEqual([642, 611, 598]);
       expect(online.topPlays.some((score) => score.beatmapId === 9001)).toBe(false);
-      expect(online.totalPpBefore).toBe(SAMPLE_USER.pp);
-      expect(online.totalPpAfter).toBe(SAMPLE_USER.pp);
+      expect(online.totalPpBefore).toBe(SAMPLE_USER.pp!);
+      expect(online.totalPpAfter).toBe(SAMPLE_USER.pp!);
     });
 
     describe('is a new top play', () => {
@@ -336,7 +336,7 @@ describe('sceneOnline', () => {
       // 580 is worse than this play: replaced as an improved score, the total pp rises.
       const worse = sceneOnline(uploaded(580))!;
       expect(worse.topPlayIndex).toBe(3);
-      expect(worse.totalPpAfter!).toBeGreaterThan(SAMPLE_USER.pp);
+      expect(worse.totalPpAfter!).toBeGreaterThan(SAMPLE_USER.pp!);
     });
   });
 
@@ -362,7 +362,7 @@ describe('sceneOnline', () => {
       const online = sceneOnline(onlineInput(unknown))!;
       expect(online.topPlayIndex).toBeNull();
       expect(online.totalPpAfter).toBeNull();
-      expect(online.totalPpBefore).toBe(SAMPLE_USER.pp);
+      expect(online.totalPpBefore).toBe(SAMPLE_USER.pp!);
       // The place on the leaderboard does not depend on them.
       expect(online.leaderboardRank).toBe(1);
     }
@@ -370,7 +370,7 @@ describe('sceneOnline', () => {
     // A player without best scores: the play is the first, worth its pp in full.
     const first = sceneOnline(onlineInput({ topPlays: [] }))!;
     expect(first.topPlayIndex).toBe(0);
-    expect(first.totalPpAfter).toBeCloseTo(SAMPLE_USER.pp + 584.3, 6);
+    expect(first.totalPpAfter).toBeCloseTo(SAMPLE_USER.pp! + 584.3, 6);
   });
 
   it('does not count a play on a beatmap that gives no pp', () => {
@@ -389,7 +389,7 @@ describe('sceneOnline', () => {
     const online = sceneOnline(onlineInput({ failed: true }))!;
     expect(online.topPlayIndex).toBeNull();
     expect(online.totalPpAfter).toBeNull();
-    expect(online.totalPpBefore).toBe(SAMPLE_USER.pp);
+    expect(online.totalPpBefore).toBe(SAMPLE_USER.pp!);
   });
 });
 
@@ -485,7 +485,7 @@ describe('buildSceneData', () => {
     });
     expect(data.online?.leaderboardRank).toBe(1);
     expect(data.online?.previousFirst).toBeNull();
-    expect(data.online?.totalPpBefore).toBe(SAMPLE_USER.pp);
+    expect(data.online?.totalPpBefore).toBe(SAMPLE_USER.pp!);
   });
 
   it('takes the website’s beatmap and the best scores from the caller', async () => {
@@ -851,5 +851,26 @@ describe('the play’s own uploaded score on the leaderboard', () => {
     expect(keep(identity(null))).toHaveLength(3);
     expect(keep({ ...identity(584.3), userId: null })).toHaveLength(3);
     expect(keep(identity(584.3))).toHaveLength(2);
+  });
+});
+
+describe('the zone of the play’s date in the scene data', () => {
+  it('is the one the input names, so that the cards write the job’s date', async () => {
+    const late = Date.UTC(2026, 9, 31, 23, 30);
+    const date = async (utcOffset?: number | null) => {
+      const input = dataInput(widgetSources());
+      const data = await buildSceneData({
+        ...input,
+        playedAt: late,
+        ...(utcOffset === undefined ? {} : { utcOffset }),
+      });
+      return { data, text: sceneText(data, 'player.playedAt') };
+    };
+    expect((await date(540)).text).toBe('2026-11-01');
+    expect((await date(0)).text).toBe('2026-10-31');
+    expect((await date(-300)).text).toBe('2026-10-31');
+    expect((await date(540)).data.player.utcOffset).toBe(540);
+    // Without one it is this computer's date, as before.
+    expect((await date()).data.player.utcOffset).toBeUndefined();
   });
 });

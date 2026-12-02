@@ -8,6 +8,57 @@ import type { FileNameToken } from './job.ts';
 import { isReservedDeviceName, removeForbiddenCharacters } from '../safe-names.ts';
 import { formatTemplate } from '../text-template.ts';
 
+/** A piece of a name: the template's own text, or what a token with a value wrote. */
+interface Piece {
+  readonly text: string;
+  readonly literal: boolean;
+}
+
+const SEPARATOR_AT_END = /[\s\-–—_]+$/;
+const SEPARATORS_AT_START = /^[\s\-–—_]+/;
+
+/**
+ * `template` filled in, except that a token without a value takes with it the separator of the
+ * template's own text that it stood against: `{title} - {range}` is `Song`, not `Song - `, and
+ * `{title} - {range} - {mods}` is `Song - HDDT`, not `Song -  - HDDT`. Only the template's text is
+ * trimmed, never what a token wrote: a title `-Dream-` keeps its dashes, and so does a template
+ * that writes `Song - - Remix` or `_{title}` with no empty token near.
+ */
+function withoutLeftovers(template: string, values: FileNameValues): string {
+  const out: Piece[] = [];
+  let gap = false;
+  const lastText = (): Piece | undefined => out.findLast((piece) => piece.text !== '');
+  const push = (piece: Piece): void => {
+    let { text } = piece;
+    if (gap && piece.literal) {
+      const before = lastText();
+      if (before === undefined) text = text.replace(SEPARATORS_AT_START, '');
+      else if (before.literal && /[-–—_]\s*$/.test(before.text)) {
+        text = text.replace(/^\s*[-–—_]+\s*/, '');
+      }
+    }
+    gap = false;
+    out.push({ text, literal: piece.literal });
+  };
+  let end = 0;
+  for (const match of template.matchAll(/\{([^{}]*)\}/g)) {
+    if (match.index > end) push({ text: template.slice(end, match.index), literal: true });
+    end = match.index + match[0].length;
+    const name = match[1]!;
+    const value = Object.hasOwn(values, name) ? values[name as FileNameToken] : undefined;
+    if (value === undefined) push({ text: match[0], literal: true });
+    else if (value === '') gap = true;
+    else push({ text: value, literal: false });
+  }
+  if (end < template.length) push({ text: template.slice(end), literal: true });
+  if (gap) {
+    const last = out.findLastIndex((piece) => piece.text !== '');
+    const piece = out[last];
+    if (piece?.literal) out[last] = { ...piece, text: piece.text.replace(SEPARATOR_AT_END, '') };
+  }
+  return out.map((piece) => piece.text).join('');
+}
+
 /** The text of each token for one video (see `FILE_NAME_TOKENS` for what each holds). */
 export type FileNameValues = Readonly<Record<FileNameToken, string>>;
 
@@ -28,15 +79,15 @@ export const MAX_FILE_NAME_LENGTH = 180;
  * (exact case) becomes its value; other `{…}` groups stay and are reported. The result is then
  * made a valid file name on every system: the characters no name may hold (`safe-names.ts`:
  * those Windows forbids, control characters and lone surrogates) are removed, runs of white
- * space become one space, spaces and dots are trimmed from both ends, a name whose stem Windows
+ * space become one space, spaces and dots are trimmed from both ends (and the separator of the
+ * template's text that a token without a value stood against, see `withoutLeftovers`), a name whose stem Windows
  * reserves (`CON`, `NUL.txt`, `COM¹`, …) gets a leading `_`, and it is cut to
  * {@link MAX_FILE_NAME_LENGTH} characters (never inside a surrogate pair). An empty result
  * becomes `video`.
  */
 export function formatFileName(template: string, values: FileNameValues): FormattedFileName {
-  const { text: filled, unknownTokens } = formatTemplate(template, values, {
-    purpose: 'fileName',
-  });
+  const { unknownTokens } = formatTemplate(template, values, { purpose: 'fileName' });
+  const filled = withoutLeftovers(template, values);
   const cleaned = removeForbiddenCharacters(filled);
   const removedCharacters = cleaned !== filled;
   let name = cleaned.replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');

@@ -87,3 +87,14 @@ export function localDateToken(timestamp: number): string {
   const pad = (value: number): string => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
+
+/**
+ * `YYYY-MM-DD` in the zone `utcOffset` minutes ahead of UTC, so that it is the same on every
+ * computer; null: in local time ({@link localDateToken}).
+ */
+export function zonedDateToken(timestamp: number, utcOffset: number | null): string {
+  if (utcOffset === null) return localDateToken(timestamp);
+  const date = new Date(timestamp + utcOffset * 60_000);
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}

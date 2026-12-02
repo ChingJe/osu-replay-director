@@ -308,8 +308,8 @@ export function mapUser(value: unknown, fetchedAt: number): OsuUser {
     avatarUrl: avatarUrl(json.avatar_url),
     globalRank: rank('global_rank'),
     countryRank: rank('country_rank'),
-    pp: isFiniteNumber(statistics.pp) ? statistics.pp : 0,
-    accuracy: isFiniteNumber(statistics.hit_accuracy) ? statistics.hit_accuracy / 100 : 0,
+    pp: isFiniteNumber(statistics.pp) ? statistics.pp : null,
+    accuracy: isFiniteNumber(statistics.hit_accuracy) ? statistics.hit_accuracy / 100 : null,
     playCount: count(statistics.play_count, 'statistics.play_count'),
     playTimeSeconds: count(statistics.play_time, 'statistics.play_time'),
     level:

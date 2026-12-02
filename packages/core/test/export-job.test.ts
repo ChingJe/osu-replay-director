@@ -83,6 +83,32 @@ describe('formatFileName', () => {
     expect(formatFileName('{title} {range}', values).name).toBe('Velvet Horizon');
   });
 
+  it('leaves no separator standing where a token has no value', () => {
+    const none = { ...values, range: '', pp: '' };
+    expect(formatFileName('{player} - {title} - {range}', none).name).toBe(
+      'Sample Player - Velvet Horizon',
+    );
+    expect(formatFileName('{range} - {title}', none).name).toBe('Velvet Horizon');
+    expect(formatFileName('{title} - {pp} - {mods}', none).name).toBe('Velvet Horizon - HDDT');
+    expect(formatFileName('{title}_{range}_', none).name).toBe('Velvet Horizon_');
+    expect(formatFileName('{title}_{range}', none).name).toBe('Velvet Horizon');
+    expect(formatFileName('{title} – {pp} – {range}', none).name).toBe('Velvet Horizon');
+    expect(formatFileName('{title}-{mods}', none).name).toBe('Velvet Horizon-HDDT');
+    expect(formatFileName('{pp}{range}', none).name).toBe('video');
+  });
+
+  it('keeps the dashes and underscores that are really in the name', () => {
+    const none = { ...values, range: '' };
+    // A title that starts and ends with a dash, a doubled separator the template wrote, a prefix.
+    expect(formatFileName('{title}', { ...values, title: '-Dream-' }).name).toBe('-Dream-');
+    expect(formatFileName('Song - - Remix', values).name).toBe('Song - - Remix');
+    expect(formatFileName('_{title}', values).name).toBe('_Velvet Horizon');
+    expect(formatFileName('{title}_', values).name).toBe('Velvet Horizon_');
+    // And next to a token without a value they stay when they are the value's own.
+    expect(formatFileName('{title} {range}', { ...none, title: 'A -' }).name).toBe('A -');
+    expect(formatFileName('{title} - {range}', { ...none, title: '-Dream-' }).name).toBe('-Dream-');
+  });
+
   it('fills in the tokens', () => {
     expect(formatFileName('{player} - {artist} - {title} [{diff}] {mods} {acc}%', values)).toEqual({
       name: 'Sample Player - Lumen Drift - Velvet Horizon [Crimson Insane] HDDT 98.71%',

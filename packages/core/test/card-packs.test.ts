@@ -306,6 +306,19 @@ describe('the place on the results card', () => {
   });
 });
 
+describe('the client on the offline player card', () => {
+  const clientOf = (data: SceneData): string => {
+    const node = byId(settled(PLAYER, data), 'client')?.node;
+    return node?.type === 'text' ? node.text : '';
+  };
+
+  it('names the client of a play, and Auto as Auto', () => {
+    expect(clientOf(OFFLINE)).toMatch(/^osu!/);
+    expect(clientOf({ ...OFFLINE, play: { ...OFFLINE.play, auto: true } })).toBe('Auto');
+    expect(clientOf({ ...AUTO, player: { ...AUTO.player, online: null } })).toBe('Auto');
+  });
+});
+
 describe('the room the texts of the cards keep', () => {
   const textRight = (frame: FrameNode[], id: string): number => {
     const found = byId(frame, id)!;
@@ -718,6 +731,25 @@ describe('the results card', () => {
     expect(auto.has('cursor-arrow') && auto.has('player-client')).toBe(true);
     expect(auto.has('result-avatar-base') || auto.has('player-line')).toBe(false);
     expect(auto.has('pp-ss') && auto.has('pp-label')).toBe(true);
+  });
+
+  it('writes the player line from the pieces that exist, and names Auto as Auto', () => {
+    const lineOf = (data: SceneData, id: string): string => {
+      const node = byId(at(data, 2200), id)?.node;
+      return node?.type === 'text' ? node.text : '';
+    };
+    const withUser = (change: object) =>
+      ({
+        ...ONLINE,
+        player: { ...ONLINE.player, online: { ...ONLINE.player.online!, ...change } },
+      }) as SceneData;
+    // A player with no rank (inactive) keeps the pp, and a player with no pp the rank.
+    expect(lineOf(ONLINE, 'player-line')).toMatch(/^#[\d,]+ · [\d,]+pp$/);
+    expect(lineOf(withUser({ globalRank: null }), 'player-line')).toMatch(/^[\d,]+pp$/);
+    expect(lineOf(withUser({ pp: null }), 'player-line')).toMatch(/^#[\d,]+$/);
+    // Auto is not a play of a client.
+    expect(lineOf(AUTO, 'player-client')).toMatch(/^Auto · /);
+    expect(lineOf(AUTO, 'player-client')).not.toMatch(/osu!/);
   });
 
   it('leaves out what has no data: the chart without strain, the pp row without pp', () => {

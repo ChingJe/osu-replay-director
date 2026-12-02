@@ -244,8 +244,9 @@ function checkUser(value: unknown, path: string): number {
   const userId = checkSummary(fields, path);
   nullable(fields.globalRank, (rank) => id(rank, `${path}.globalRank`));
   nullable(fields.countryRank, (rank) => id(rank, `${path}.countryRank`));
-  number(fields.pp, `${path}.pp`, 0, 1e7);
-  number(fields.accuracy, `${path}.accuracy`, 0, 1);
+  // Both may be null (a profile the website gave none for); jobs kept before read as numbers.
+  nullable(fields.pp, (pp) => number(pp, `${path}.pp`, 0, 1e7));
+  nullable(fields.accuracy, (accuracy) => number(accuracy, `${path}.accuracy`, 0, 1));
   count(fields.playCount, `${path}.playCount`);
   count(fields.playTimeSeconds, `${path}.playTimeSeconds`);
   number(fields.level, `${path}.level`, 0, 1000);

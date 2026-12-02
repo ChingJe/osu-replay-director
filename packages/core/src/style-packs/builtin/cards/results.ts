@@ -286,7 +286,9 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       cardText(context, {
         id: 'player-line',
         visible: 'scene.online and not play.auto',
-        text: '{player.globalRank.text} · {player.pp.text}',
+        // Each piece that is known is written, so that a player with no rank (inactive) keeps the
+        // pp, and the other way round.
+        text: "{(player.globalRank.text ?? '') + (player.globalRank.text != null and player.pp.text != null ? ' · ' : '') + (player.pp.text ?? '')}",
         x: 190,
         y: 52,
         size: 26,
@@ -306,7 +308,8 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
       cardText(context, {
         id: 'player-client',
         visible: 'play.auto',
-        text: `{${CLIENT}} · {play.mods.text}`,
+        // Auto is not a play of a client: it is named for what it is.
+        text: 'Auto · {play.mods.text}',
         x: 190,
         y: 52,
         size: 26,

@@ -17,7 +17,7 @@ import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, formatStars, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';
-import { formatClockTime, localDateToken } from '../text.ts';
+import { formatClockTime, localDateToken, zonedDateToken } from '../text.ts';
 import type { RulesClient } from '../types.ts';
 
 // ---------------------------------------------------------------------------
@@ -35,6 +35,11 @@ export interface SceneData {
     name: string;
     /** When the play was set; null for Auto. */
     playedAt: number | null;
+    /**
+     * The zone the date is written in, minutes ahead of UTC (an export job's, so that every text
+     * of the video writes the same date wherever it is made); null or absent: local time.
+     */
+    utcOffset?: number | null;
     online: OsuUser | null;
   };
   beatmap: {
@@ -227,7 +232,9 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'player.name':
       return player.name;
     case 'player.playedAt':
-      return player.playedAt === null ? null : localDateToken(player.playedAt);
+      return player.playedAt === null
+        ? null
+        : zonedDateToken(player.playedAt, player.utcOffset ?? null);
     case 'player.country':
       return user?.countryCode ?? null;
     case 'player.countryName':
@@ -237,9 +244,9 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'player.countryRank':
       return formatRank(user?.countryRank ?? null);
     case 'player.pp':
-      return user ? formatPp(user.pp) : null;
+      return user?.pp == null ? null : formatPp(user.pp);
     case 'player.accuracy':
-      return user ? `${formatAccuracy(user.accuracy, play.client)}%` : null;
+      return user?.accuracy == null ? null : `${formatAccuracy(user.accuracy, play.client)}%`;
     case 'player.playCount':
       return user ? formatCount(user.playCount) : null;
     case 'player.playTime':

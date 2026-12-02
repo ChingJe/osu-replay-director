@@ -55,6 +55,11 @@ describe('the mods of a play in a text', () => {
     expect(modsOf('HDDT(1.3x)')).toEqual(['HD', 'DT(1.3x)']);
     expect(modsOf('hd dt(1.25x) fl')).toEqual(['HD', 'DT(1.25x)', 'FL']);
     expect(modsOf('+HDDT')).toEqual(['HD', 'DT']);
+    // The acronym of three letters is read whole, not cut into `SV` and a stray `2`.
+    expect(modsOf('SV2')).toEqual(['SV2']);
+    expect(modsOf('HDSV2')).toEqual(['HD', 'SV2']);
+    expect(modsOf('sv2 hd dt(1.3x)')).toEqual(['SV2', 'HD', 'DT(1.3x)']);
+    expect(modsOf('SV2DT(1.3x)')).toEqual(['SV2', 'DT(1.3x)']);
     const data = thumbnailData(
       {
         values: { mods: 'HDDT(1.3x)' },
