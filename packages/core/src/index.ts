@@ -368,7 +368,7 @@ export type { LayoutPresetChange } from './layout-presets/layout-preset-changes.
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { jobAssetHashes, jobAssetTypes } from './style-packs/style-assets.ts';
 export type { AssetUsers } from './style-packs/style-assets.ts';
-export { MAX_ASSETS } from './asset-refs.ts';
+export { MAX_ASSETS, MAX_PICTURES } from './asset-refs.ts';
 export {
   ASSET_KEY,
   ASSET_TYPES,

@@ -123,14 +123,20 @@ export async function loadAvatars(
   for (const { userId, avatarUrl } of users) {
     if (avatarUrl !== null && !addresses.has(userId)) addresses.set(userId, avatarUrl);
   }
-  const wanted = [...addresses].slice(0, MAX_PICTURES_PER_REQUEST);
-  if (wanted.length === 0) return [];
-  const hashes = await ask('osuApi.pictures', { urls: wanted.map(([, url]) => url) });
-  if (hashes === null) return [];
-  return wanted.flatMap(([userId], index) => {
-    const sha256 = hashes[index];
-    return typeof sha256 === 'string' ? [{ userId, sha256 }] : [];
-  });
+  const wanted = [...addresses];
+  const found: AvatarRef[] = [];
+  // The boards of several clips list more players than one request takes: in batches, the
+  // player's first.
+  for (let from = 0; from < wanted.length; from += MAX_PICTURES_PER_REQUEST) {
+    const batch = wanted.slice(from, from + MAX_PICTURES_PER_REQUEST);
+    const hashes = await ask('osuApi.pictures', { urls: batch.map(([, url]) => url) });
+    if (hashes === null) continue;
+    batch.forEach(([userId], index) => {
+      const sha256 = hashes[index];
+      if (typeof sha256 === 'string') found.push({ userId, sha256 });
+    });
+  }
+  return found;
 }
 
 /** The player's best scores (`osuApi.userBest`); null without a player or when not had. */

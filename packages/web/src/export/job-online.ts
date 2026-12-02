@@ -5,7 +5,7 @@
  * no picture it does not need (and a cleared cache cannot fail a video that draws none).
  */
 
-import { shownPictureReads } from '@ord/core';
+import { MAX_PICTURES, shownPictureReads } from '@ord/core';
 import type { AvatarRef, BoardQuery, ExportBoard, ExportOnline } from '@ord/core';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
@@ -68,8 +68,10 @@ export function drawnAvatars(
       for (const score of scores ?? []) wanted.add(score.user.userId);
     }
   }
+  // A job names at most MAX_PICTURES profile pictures: the player's first, then the boards' in order.
   return online.avatars
     .filter((avatar) => wanted.has(avatar.userId))
+    .slice(0, MAX_PICTURES)
     .map((avatar) => ({ ...avatar }));
 }
 
