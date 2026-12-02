@@ -12,6 +12,7 @@ import {
   MAX_COMBINATIONS,
   MAX_LEADERBOARD_REQUESTS,
   MODS_MODE_LABELS,
+  MODS_OPTION_KEYS,
   combinationName,
   combinationOf,
   combinationRefusal,
@@ -45,6 +46,9 @@ const VARIANTS = [
   ['pf', 'PF'],
 ] as const;
 
+/** The `data-prop` of the combination builder: the option that stores the combinations. */
+const COMBOS_PROP = `option:${MODS_OPTION_KEYS.combos}`;
+
 /** The request count above which the line that shows it turns amber. */
 const MANY_REQUESTS = 12;
 
@@ -64,8 +68,8 @@ const REFUSALS = {
 type FilterEdit = (change: (current: LeaderboardModsFilter) => LeaderboardModsFilter) => void;
 
 /** A row with its label above the control (the control needs the whole width). */
-function stackRow(label: string, control: HTMLElement, tip?: string): HTMLElement {
-  const row = el('div', { class: 'studio-row studio-row--stack' }, [
+function stackRow(label: string, control: HTMLElement, prop: string, tip?: string): HTMLElement {
+  const row = el('div', { class: 'studio-row studio-row--stack', attrs: { 'data-prop': prop } }, [
     el('span', { class: 'studio-row__label', text: label }),
     control,
   ]);
@@ -119,7 +123,7 @@ export function leaderboardDataRows(
       onChange: (value) =>
         void state.edit({ op: 'setLook', clips: [clip.id], option: { key: 'order', value } }),
     });
-    rows.push(formRow('Order', order.element));
+    rows.push(formRow('Order', order.element, 'option:order'));
   }
 
   if (hasOption(LEADERBOARD_SIZE_KEY)) {
@@ -140,7 +144,7 @@ export function leaderboardDataRows(
     });
     rows.push(
       withTip(
-        formRow('Leaderboard size', size.element),
+        formRow('Leaderboard size', size.element, `option:${LEADERBOARD_SIZE_KEY}`),
         'How many of the scores the osu! API gave the leaderboard lists. A play below all of them has no place. Shared by every leaderboard of the project.',
       ),
     );
@@ -160,6 +164,7 @@ export function leaderboardDataRows(
     stackRow(
       'Mods',
       mode.element,
+      `option:${MODS_OPTION_KEYS.mode}`,
       'Which scores the leaderboard lists. Shared by every leaderboard of the project.',
     ),
   );
@@ -280,11 +285,18 @@ function combinationRows(filter: LeaderboardModsFilter, edit: FilterEdit): HTMLE
         });
   return [
     section('Combination'),
-    el('div', { class: 'studio-scenes', attrs: { 'data-studio': 'leaderboard-mods' } }, [
-      nm,
-      ...buttons,
+    el(
+      'div',
+      {
+        class: 'studio-scenes',
+        attrs: { 'data-studio': 'leaderboard-mods', 'data-prop': COMBOS_PROP },
+      },
+      [nm, ...buttons],
+    ),
+    el('div', { class: 'studio-combo studio-combo--add', attrs: { 'data-prop': COMBOS_PROP } }, [
+      current,
+      add,
     ]),
-    el('div', { class: 'studio-combo studio-combo--add' }, [current, add]),
     section('Chosen'),
     ...chosen,
   ];
@@ -314,6 +326,7 @@ function variantRows(
           checked: filter[key],
           onChange: (checked) => edit((current) => ({ ...current, [key]: checked })),
         }),
+        `option:${MODS_OPTION_KEYS[key]}`,
       );
       // The label takes the width the row has and the switch sits at its right end, as in the demo.
       row.classList.add('studio-row--switch');

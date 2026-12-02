@@ -45,6 +45,7 @@ export function fadeFields(
           alone: false,
         }),
       }),
+      side === 'in' ? 'fadeIn' : 'fadeOut',
     );
   };
   return [field('in'), field('out')];
@@ -78,7 +79,7 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const name =
     partners.length === 1 ? `‘${clipName(partners[0]!.clip)}’` : `${partners.length} linked clips`;
   return [
-    el('div', { class: 'studio-switch-line' }, [
+    el('div', { class: 'studio-switch-line', attrs: { 'data-prop': 'link:fadesLinked' } }, [
       createSwitch({
         label: `Link fades with ${name}`,
         name: 'link-fades',

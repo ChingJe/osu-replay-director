@@ -33,6 +33,7 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
+import { OTHER_ROWS_LOOK_KEY } from '../widgets/leaderboard-other-rows.ts';
 import { BACKGROUND_LIMITS, FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
 
@@ -327,7 +328,9 @@ function fixedProperties(): ClipProperty[] {
     fixed({
       id: 'speed',
       owners: ['element:video', 'media'],
-      applies: (clip) => hasSpeed(clip),
+      // A video that has no file yet plays nothing at a speed.
+      applies: (clip) =>
+        hasSpeed(clip) && (clip.kind !== 'element' || (clip.options.file ?? '') !== ''),
       samples: () => [2],
       edit: (target, value) => ({
         op: 'setClipSpeed',
@@ -456,6 +459,9 @@ function fixedProperties(): ClipProperty[] {
 /** The property of every option some style of the registry has, by the option's key. */
 function optionProperties(styles: StyleRegistry): ClipProperty[] {
   const owners = new Map<string, Set<PropertyOwner>>();
+  // Options the inspector draws no row for: a file is chosen by the clip's File row, and the way an
+  // old Arc leaderboard dims its other rows is kept as stored, not offered.
+  const rowless = new Set<string>([OTHER_ROWS_LOOK_KEY]);
   for (const style of styles.styles) {
     const owner: PropertyOwner | null = (SCENE_KINDS as readonly string[]).includes(style.type)
       ? (`scene:${style.type as SceneKind}` as const)
@@ -464,6 +470,7 @@ function optionProperties(styles: StyleRegistry): ClipProperty[] {
         : null;
     if (owner === null) continue;
     for (const spec of style.options) {
+      if (spec.kind === 'asset') rowless.add(spec.key);
       const set = owners.get(spec.key) ?? new Set<PropertyOwner>();
       set.add(owner);
       owners.set(spec.key, set);
@@ -471,7 +478,7 @@ function optionProperties(styles: StyleRegistry): ClipProperty[] {
   }
   return [...owners].map(([key, ownerSet]) => ({
     id: `option:${key}`,
-    row: `option:${key}`,
+    row: rowless.has(key) ? null : `option:${key}`,
     owners: PROPERTY_OWNERS.filter((owner) => ownerSet.has(owner)),
     applies: (clip, registry) => optionOf(clip, registry, key) !== null,
     samples: (clip, registry) => {
@@ -506,6 +513,7 @@ export type ProjectSurface =
   | 'top bar'
   | 'play screen'
   | 'settings'
+  | 'clip panel'
   | 'layout presets';
 
 /**
@@ -519,6 +527,7 @@ export type ProjectEditCategory =
   | 'master bus'
   | 'track container'
   | 'transition of its own cut'
+  | 'link between its own clips'
   | 'thumbnail layers'
   | 'youtube text'
   | 'layout preset';
@@ -582,6 +591,12 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     surface: 'project panel',
     category: 'violation',
     what: 'the hit sounds of every game sound clip',
+  },
+  {
+    id: 'link:fadesLinked',
+    surface: 'clip panel',
+    category: 'link between its own clips',
+    what: 'whether the fades of the clips of a link follow each other',
   },
   {
     id: 'track:name',
