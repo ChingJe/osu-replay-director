@@ -12,7 +12,7 @@
 /** The rates displays commonly run at; a measured rate is snapped to the nearest one. Never below 60: a slower preview is choppy. */
 export const DISPLAY_RATES: readonly number[] = [60, 72, 75, 90, 100, 120, 144, 165, 180, 240];
 /** The rate assumed until one is measured. */
-export const FALLBACK_RATE = 60;
+const FALLBACK_RATE = 60;
 /** How many animation frame gaps are measured. */
 const SAMPLES = 24;
 /** How few gaps still make a reading; fewer are a window that was throttled. */

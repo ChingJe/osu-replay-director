@@ -41,6 +41,7 @@ import { RestTimer } from './rest-timer.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { currentDisplayRate } from './display-rate.ts';
+import { videoKey } from './video-key.ts';
 import { exposePreviewHook } from './test-hook.ts';
 
 /** The tallest picture the preview draws, pixels: a video taller than this is drawn smaller. */
@@ -91,11 +92,6 @@ function previewSize(video: { width: number; height: number }): {
   const scale = PREVIEW_MAX_HEIGHT / video.height;
   // An even width, as the video's own sizes are.
   return { width: Math.round((video.width * scale) / 2) * 2, height: PREVIEW_MAX_HEIGHT };
-}
-
-/** What of the export's video settings the picture is made for (a change of any of these makes it again; the frame rate is not one, the preview has its own). */
-export function videoKey(video: Prefs['export']['video']): string {
-  return JSON.stringify([video.width, video.height, video.motionBlur]);
 }
 
 /** How long after the project is shown its scene data is asked for, ms: the first pictures come first. */
