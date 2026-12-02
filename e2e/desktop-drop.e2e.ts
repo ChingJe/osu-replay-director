@@ -30,6 +30,8 @@ import { quietFor } from './timing.ts';
 let launched: LaunchedApp;
 let page: Page;
 
+/** A small file that has to be converted (10-bit H.264). */
+const CONVERTED = 'h264-high10.mp4';
 const sample = (name: string): string => path.join(LOCAL_DIR, 'media-samples', name);
 /** A screenshot; `settle` waits a moment first (not for what is on screen only while a job runs). */
 const shot = async (name: string, settle = true): Promise<unknown> => {
@@ -507,6 +509,9 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
   }, 60_000);
 
   describeWithFfmpeg('files that have to be converted', () => {
+    // The cancelling test keeps the 90-minute sound file, whose conversion is still running when it
+    // is cancelled and is never finished; the test that waits for a conversion uses a small file
+    // (the rule that a sound longer than an hour is converted is a unit test of the judgement).
     // First: once a file has been converted, the same file is not converted again.
     it('takes the held place away when the import is cancelled, and places nothing', async () => {
       const before = await savedTimeline(page);
@@ -522,11 +527,11 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
 
     it('holds a place on the track while the file converts, then places it there, as one step', async () => {
       const before = await savedTimeline(page);
-      await drop([sample('long-90min.wav')], await onTimeline(12_000));
+      await drop([sample(CONVERTED)], await onTimeline(12_000));
       await page.waitForSelector(PANEL);
       expect(await page.textContent(`${PANEL} [data-verdict-card]`)).toContain('Needs conversion');
       await confirmImportPanel(page);
-      // A block holds the place of the sound, on a track of its own, with how far the import is.
+      // A block holds the place of the file, on a track of its own, with how far the import is.
       await page.waitForSelector('.tl-pending', { state: 'attached' });
       // Its row is the last one: scroll it into view for the picture.
       await page
@@ -534,7 +539,7 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
         .evaluate((scroller) => scroller.scrollTo({ top: scroller.scrollHeight }));
       await shot('placeholder', false);
       const text = (await page.locator('.tl-pending').first().textContent()) ?? '';
-      expect(text).toMatch(/^long-90min\.wav · (Waiting|Converting)/);
+      expect(text).toMatch(/^h264-high10\.mp4 · (Waiting|Converting)/);
       // The held place is no clip of the project and not in its history.
       expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
       await until(
@@ -549,12 +554,12 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       );
       const [clip] = newClips(before, after);
       expect(Math.abs(clip!.clip.start - 12_000)).toBeLessThan(40);
-      // A sound file longer than an hour is kept as the converted copy.
-      expect(await projectMedia()).toContain('long-90min.m4a');
+      // The converted copy is what the media list holds.
+      expect(await projectMedia()).toContain(CONVERTED);
       // One step: Ctrl+Z takes the clip, its track and its place in the media list back.
       await page.keyboard.press('Control+z');
       await savedWhen(page, (t) => newClips(before, t).length === 0);
-      expect(await projectMedia()).not.toContain('long-90min.m4a');
+      expect(await projectMedia()).not.toContain(CONVERTED);
     }, 300_000);
 
     it('holds a box on the monitor for a picture that converts', async () => {
