@@ -46,8 +46,3 @@ export function readAsItIs(facts: MediaFacts, bytes: number): boolean {
     }).outcome === 'ready'
   );
 }
-
-/** Whether files of `type` hold sound only (a movie has a picture too). */
-export function isSoundOnly(type: AssetType): boolean {
-  return type === 'm4a' || type === 'wav' || type === 'mp3' || type === 'ogg' || type === 'flac';
-}

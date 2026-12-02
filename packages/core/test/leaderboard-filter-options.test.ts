@@ -59,13 +59,20 @@ describe('the leaderboard filter options', () => {
     expect(isLeaderboardFilterKey('rows')).toBe(false);
   });
 
-  it('are in every style of a leaderboard and in no other', () => {
+  it('are in every style that ranks the play among a board, and in no other', () => {
     for (const style of BUILTIN_STYLES.styles) {
       const keys = style.options.map((option) => option.key);
+      // The filter is the board data's, which the styles that rank the play among a board have: the
+      // leaderboards, the thumbnail and those that read the place or write `{rank}` (board-query.test.ts).
+      const ranks =
+        style.type === 'leaderboard' ||
+        style.type === 'thumbnail' ||
+        style.needs.includes('board') ||
+        style.options.some((option) => option.kind === 'template');
       expect(
         KEYS.every((key) => keys.includes(key)),
         style.id,
-      ).toBe(style.type === 'leaderboard');
+      ).toBe(ranks);
     }
     expect(BUILTIN_STYLES.stylesOf('leaderboard').length).toBeGreaterThan(1);
   });

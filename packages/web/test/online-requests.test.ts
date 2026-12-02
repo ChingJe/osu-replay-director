@@ -41,7 +41,9 @@ import { buildExportJob } from '../src/export/build-job.ts';
 import { buildSceneData } from '../src/scenes/build-scene-data.ts';
 import { previewOnline } from '../src/export/job-online.ts';
 import type { PlayData } from '../src/playback/load.ts';
-import { DEFAULT_LEADERBOARD_QUERY, askThrough } from '../src/playback/online-play.ts';
+import { DEFAULT_BOARD_QUERY } from '@ord/core';
+import { BoardPool } from '../src/playback/board-pool.ts';
+import { askThrough } from '../src/playback/online-play.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { WidgetFeed, feedWidgets, loadWidgetSources } from '../src/playback/widget-sources.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
@@ -146,6 +148,7 @@ async function preview(): Promise<WidgetFeed> {
     replay: { beatmapMd5: FLOW_MD5, playerName: FLOW_PLAYER.username } as Replay,
     startTime: 0,
     playedAt: 0,
+    boards: [DEFAULT_BOARD_QUERY],
   });
   await fed.settled;
   return fed;
@@ -153,6 +156,8 @@ async function preview(): Promise<WidgetFeed> {
 
 /** The export's widgets, from its job's online data (as `loadExport` reads them). */
 function exportInput(bridge: Pick<OrdBridge, 'invoke'>, job: ExportJob): WidgetSourceInput {
+  const boards = new BoardPool(job.online.beatmap, [], 'stable');
+  boards.seed(job.online.boards);
   return {
     bridge,
     beatmapKey: { setId: 'imported:set', md5: FLOW_MD5 },
@@ -169,6 +174,7 @@ function exportInput(bridge: Pick<OrdBridge, 'invoke'>, job: ExportJob): WidgetS
     skinName: 'Skin',
     online: job.online!,
     performance: false,
+    boards,
   };
 }
 
@@ -212,7 +218,7 @@ describe('the API requests of a typical play', () => {
     const online = await previewOnline(askThrough(bridge), fed, project.timeline!, {
       waiting: () => {},
       open: () => true,
-      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      boards: [DEFAULT_BOARD_QUERY],
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
     const job = buildExportJob({
@@ -232,6 +238,7 @@ describe('the API requests of a typical play', () => {
         .filter((call) => call.channel !== 'osuApi.status' && call.channel !== 'osuApi.pictures')
         .filter((call) => call.channel.startsWith('osuApi.'))
         // What was kept, read without a request.
+        .filter((call) => call.channel !== 'osuApi.cachedLeaderboard')
         .filter((call) => (call.request as { cachedOnly?: boolean }).cachedOnly !== true)
         .map((call) => [JSON.stringify([call.channel, call.request]), call]),
     );
@@ -250,7 +257,7 @@ describe('the API requests of a typical play', () => {
       [],
     );
     expect(exported.avatars).toEqual(fed.sources!.avatars);
-    expect(exported.leaderboard).toEqual(fed.sources!.leaderboard);
+    expect(exported.boards(DEFAULT_BOARD_QUERY)).toEqual(fed.sources!.boards(DEFAULT_BOARD_QUERY));
     expect(fed.sources!.avatars).toHaveLength(101);
   });
 });
@@ -286,7 +293,7 @@ describe('the pictures of a play’s scenes', () => {
     const online = await previewOnline(askThrough(bridge), fed, project.timeline!, {
       waiting: () => {},
       open: () => true,
-      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      boards: [DEFAULT_BOARD_QUERY],
       ...(play === null ? {} : { play: () => ({ ...play, mods: [], client: 'lazer' as const }) }),
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
@@ -323,8 +330,9 @@ describe('the pictures of a play’s scenes', () => {
     const exported = await loadWidgetSources(exportInput(bridge, job));
     expect(exportCalls.filter((call) => call.channel.startsWith('osuApi.'))).toEqual([]);
     // The scene data of the export carries them by address.
-    const data = await buildSceneData({
+    const data = buildSceneData({
       widgets: exported,
+      board: exported.boards(DEFAULT_BOARD_QUERY),
       play: {
         client: 'stable',
         mods: [],

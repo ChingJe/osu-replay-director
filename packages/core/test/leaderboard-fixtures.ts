@@ -4,7 +4,16 @@
  */
 import type { OsuScore } from '../src/api-osu.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
-import type { WidgetSources } from '../src/widgets/widget-data.ts';
+import { DEFAULT_BOARD_QUERY } from '../src/widgets/board-query.ts';
+import type { LeaderboardSource, WidgetSources } from '../src/widgets/widget-data.ts';
+
+/** The board every test of the live row asks for: the default one. */
+export const QUERY = DEFAULT_BOARD_QUERY;
+
+/** What a test changes of the sources; `leaderboard` is the one board every query is answered with. */
+type SourcesChange = Partial<Omit<WidgetSources, 'boards'>> & {
+  leaderboard?: LeaderboardSource | null;
+};
 
 export function score(name: string, pp: number, total: number): OsuScore {
   return {
@@ -42,7 +51,8 @@ export const SCORES = [
   score('Charlie', 60, 700_000),
 ];
 
-export function sources(change: Partial<WidgetSources> = {}): WidgetSources {
+export function sources(change: SourcesChange = {}): WidgetSources {
+  const { leaderboard = { scores: SCORES, order: 'pp' as const }, ...rest } = change;
   return {
     client: 'lazer',
     mods: [],
@@ -64,13 +74,13 @@ export function sources(change: Partial<WidgetSources> = {}): WidgetSources {
       ssPp: 120,
       calculatorVersion: 'test',
     },
-    leaderboard: { scores: SCORES, order: 'pp' },
+    boards: () => leaderboard,
     player: null,
     playerName: 'Player',
     avatars: [],
     markedFailTime: null,
     sliderBreakTimes: [],
-    ...change,
+    ...rest,
   };
 }
 

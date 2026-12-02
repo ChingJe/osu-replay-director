@@ -39,11 +39,15 @@ export interface StoredBoardClip {
  * option says and the mods filter it stored. `clip` is already completed with the options its
  * style gained.
  */
-export function legacyBoardQuery(styles: StyleRegistry, clip: StoredBoardClip): BoardQuery {
+function legacyBoardQuery(styles: StyleRegistry, clip: StoredBoardClip): BoardQuery {
   const { style, warning } = resolveStyle(styles, 'leaderboard', clip.styleId);
   const stored = clip.options;
   if (style === null) {
-    return { ...DEFAULT_BOARD_QUERY, order: MISSING_LEADERBOARD_ORDER, mods: modsFilterFromOptions(stored) };
+    return {
+      ...DEFAULT_BOARD_QUERY,
+      order: MISSING_LEADERBOARD_ORDER,
+      mods: modsFilterFromOptions(stored),
+    };
   }
   // A style this version did not have was drawn in the default one, from nothing stored.
   const values = resolveStoredOptions(style, warning === null ? stored : {}).values;
@@ -111,9 +115,9 @@ function hasBoardData(styles: StyleRegistry, type: StyledType, styleId: string):
 export function boardDataStep(styles: StyleRegistry, query: BoardQuery): LookStep {
   const values: Record<string, OptionValue> = boardQueryToOptions(query);
   return ({ type, styleId, options }) => {
-    if (type !== 'leaderboard' && !hasBoardData(styles, type as StyledType, styleId)) return options;
+    if (type !== 'leaderboard' && !hasBoardData(styles, type as StyledType, styleId))
+      return options;
     const same = Object.entries(values).every(([key, value]) => options[key] === value);
     return same ? options : { ...options, ...values };
   };
 }
-

@@ -43,7 +43,7 @@ function widgetsAt(time: number, hud: HudState): WidgetFrame {
     health: hud.health,
     grade: hud.accuracy > 0.9 ? 'S' : 'A',
     strainPosition: Math.min(1, time / 14_000),
-    leaderboard: null,
+    board: () => null,
   };
 }
 

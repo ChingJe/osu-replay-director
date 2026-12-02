@@ -1,7 +1,12 @@
 // Made-up answers of the pp channels and the osu! API for the end-to-end tests, given in the
 // main process in place of the real ones (which need the .NET helper and the user's API key).
 // The names and numbers are fictional.
-import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
+import {
+  DEFAULT_MODS_FILTER,
+  LEADERBOARD_SIZE,
+  TOP_PLAYS_SIZE,
+  effectiveModsFilter,
+} from '@ord/core';
 import type { ExportOnline, IpcChannel, IpcRequest, IpcResponse } from '@ord/core';
 import type { Page } from 'playwright';
 import { invokeResult } from './launch.ts';
@@ -347,9 +352,15 @@ export async function fakeOnlineOf(
       : null;
   return {
     beatmap,
-    leaderboard: board?.scores ?? null,
-    leaderboardIncomplete: false,
-    leaderboardLimits: [],
+    boards: [
+      {
+        filter: JSON.stringify(effectiveModsFilter(DEFAULT_MODS_FILTER)),
+        order: null,
+        scores: board?.scores ?? null,
+        incomplete: false,
+        limits: [],
+      },
+    ],
     player,
     topPlays,
     avatars: [],

@@ -19,6 +19,7 @@ import type {
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { BOARD_DATA_OPTIONS } from '../src/style-packs/board-data-options.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from '../src/style-packs/leaderboard-filter-options.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -345,9 +346,16 @@ describe('the built-in style packs', () => {
     for (const [id, style] of Object.entries(expected)) {
       const found = BUILTIN_STYLES.get(id)!;
       expect(found, id).toBeDefined();
-      // Every leaderboard also has the mods filter (see leaderboard-filter-options.test.ts).
-      const filter = id.startsWith('builtin:leaderboard.') ? LEADERBOARD_FILTER_OPTIONS : [];
-      expect({ name: found.name, needs: found.needs, options: found.options }, id).toEqual({
+      // Every leaderboard also has the mods filter (see leaderboard-filter-options.test.ts), and a
+      // style that reads the place on a leaderboard has the board data (see board-query.test.ts).
+      const filter = id.startsWith('builtin:leaderboard.')
+        ? LEADERBOARD_FILTER_OPTIONS
+        : found.needs.includes('board')
+          ? BOARD_DATA_OPTIONS
+          : [];
+      // `board` (the style reads the place on a leaderboard) is what the data options follow.
+      const needs = found.needs.filter((need) => need !== 'board');
+      expect({ name: found.name, needs, options: found.options }, id).toEqual({
         ...style,
         options: [...style.options, ...filter],
       });

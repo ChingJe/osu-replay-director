@@ -131,6 +131,8 @@ export class BoardPool {
   private readonly boards = new Map<string, LeaderboardSource | null>();
   /** The merged scores of boards seeded from a job, by `exportBoardKey`. */
   private readonly seeded = new Map<string, LoadedBoard>();
+  /** The boards the user was warned of: not again while the same board is made. */
+  private readonly warned = new Set<string>();
   private play: RankedPlay | null = null;
   private changes = 0;
 
@@ -222,7 +224,21 @@ export class BoardPool {
       }
       waits.push(loading);
     }
-    return Promise.all(waits).then(() => undefined);
+    return Promise.all(waits).then(() => this.warnOfFailures(queries));
+  }
+
+  /** The boards of `queries` that list less than they should are told on the console, once each. */
+  private warnOfFailures(queries: readonly Readonly<BoardQuery>[]): void {
+    for (const query of queries) {
+      const key = boardQueryKey(query);
+      if (this.warned.has(key) || !this.incomplete(query)) continue;
+      this.warned.add(key);
+      const requests = this.requestsOf(query);
+      const failed = requests.filter((mods) => this.answers.get(requestKey(mods)) === null).length;
+      console.warn(
+        `The leaderboard is incomplete: ${failed} of ${requests.length} requests failed.`,
+      );
+    }
   }
 
   private async load(key: string, mods: string[]): Promise<void> {
@@ -259,7 +275,8 @@ export class BoardPool {
         ? null
         : { scores: [...scores], incomplete: false, limits: fullBoardLimits([scores]) };
     }
-    if (answered.length === 0) return null;
+    // Every request of a filtered board failed: it has no scores, and it lists less than it should.
+    if (answered.length === 0) return { scores: null, incomplete: true, limits: [] };
     const merged = mergeLeaderboards(answered, query.order, this.client, query.mods);
     return { scores: merged.scores, incomplete, limits: merged.limits };
   }

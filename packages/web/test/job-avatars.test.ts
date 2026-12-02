@@ -4,7 +4,7 @@
  * element draws. Every name and number is made up.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PACKS } from '@ord/core';
+import { BUILTIN_PACKS, DEFAULT_MODS_FILTER, effectiveModsFilter } from '@ord/core';
 import type { AvatarRef, ExportOnline } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
@@ -15,8 +15,16 @@ import { newTimeline } from './project-fixtures.ts';
 
 const PLAYER = { ...SAMPLE_USER, userId: 4242 };
 const RIVAL = sampleScore(700, { userId: 77, username: 'Fake Rival', beatmapId: 9001 });
-const ONLINE: Pick<ExportOnline, 'leaderboard' | 'player' | 'avatars'> = {
-  leaderboard: [RIVAL],
+const ONLINE: Pick<ExportOnline, 'boards' | 'player' | 'avatars'> = {
+  boards: [
+    {
+      filter: JSON.stringify(effectiveModsFilter(DEFAULT_MODS_FILTER)),
+      order: null,
+      scores: [RIVAL],
+      incomplete: false,
+      limits: [],
+    },
+  ],
   player: PLAYER,
   avatars: [
     { userId: 4242, sha256: 'a'.repeat(64) },

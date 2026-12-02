@@ -37,7 +37,6 @@ import type {
   LiveValues,
   OrdBridge,
   OsuBeatmap,
-  OsuScore,
   OsuUser,
   PlayIdentity,
   PlayPerformance,
@@ -115,7 +114,10 @@ export function projectBoardQueries(
   thumbnail: Pick<ThumbnailDesign, 'styleId' | 'options'> | null = null,
   styles: StyleRegistry = currentStyles(),
 ): BoardQuery[] {
-  const owners = drawnBoardOwners(timeline);
+  // The leaderboards first: what a tool reads as "the" board of the video is theirs.
+  const owners = drawnBoardOwners(timeline).sort(
+    (a, b) => Number(b.type === 'leaderboard') - Number(a.type === 'leaderboard'),
+  );
   if (thumbnail !== null) {
     owners.push({ type: 'thumbnail', styleId: thumbnail.styleId, options: thumbnail.options });
   }
@@ -231,6 +233,11 @@ function playText(
       online,
     }),
   };
+}
+
+/** The boards `queries` name as one text, whatever their order. */
+function queryKeys(queries: readonly Readonly<BoardQuery>[]): string {
+  return queries.map(boardQueryKey).sort().join('|');
 }
 
 /** What the feed shows when the website could not answer every request of a leaderboard. */
@@ -398,18 +405,29 @@ export class WidgetFeed {
     // Nothing was loaded (no API, no window): nothing to bring up to date.
     if (this.online === null || this.play === null) return;
     const { pool } = this.play;
+    // The boards asked for decide whose pictures are in view: a set of boards that is not the one
+    // shown shows (and brings) its own players' pictures even when no request was needed.
+    const other = queryKeys(queries) !== queryKeys(this.pictured);
     this.pictured = queries;
     const before = pool.version;
     await pool.ensure(queries);
-    if (pool.version !== before) this.showBoards();
+    if (pool.version !== before || other) this.showBoards();
     this.tellIfIncomplete(queries);
   }
 
-  /** The answers of the boards changed: the widgets draw from the sources again, and the pictures come. */
+  /**
+   * The answers of the boards changed: the widgets draw from the sources again, with the pictures
+   * of the players of the boards now asked for only (the others' are let go of), and the pictures
+   * that are missing come.
+   */
   private showBoards(): void {
     if (this.sources === null || this.online === null) return;
+    const players = new Set(this.play?.pool.knownScores(this.pictured).map((s) => s.user.userId));
+    if (this.online.player !== null) players.add(this.online.player.userId);
+    const avatars = this.online.avatars.filter((avatar) => players.has(avatar.userId));
+    this.online = { ...this.online, avatars };
     // New sources of the same boards: what is made from them (places, rows) is made again.
-    this.sources = { ...this.sources };
+    this.sources = { ...this.sources, avatars: avatars.map((avatar) => ({ ...avatar })) };
     void this.loadPictures();
   }
 
@@ -426,7 +444,10 @@ export class WidgetFeed {
     const { ask, online } = this;
     if (ask === null || online === null) return Promise.resolve();
     const loading: Promise<void> = loadAvatars(ask, this.avatarParts(online))
-      .then((avatars) => this.showAvatars(avatars))
+      // Only the newest download shows: an older, slower one is for boards that are no longer asked.
+      .then((avatars) => {
+        if (this.pictures === loading) this.showAvatars(avatars);
+      })
       // Not had: the initials stay (an export names the pictures it has).
       .catch(() => {})
       .finally(() => {

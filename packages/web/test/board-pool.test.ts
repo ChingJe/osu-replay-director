@@ -1,19 +1,22 @@
 /**
- * How a leaderboard is loaded with a mods filter: one request for the global one, else every
+ * How the boards of a play are loaded (`BoardPool`): one request for the global one, else every
  * request the filter names (what the API client kept first, then the others in turn), the answers
- * merged, a failed request leaving a warning and the others' scores, and nothing asked when
- * the filter names no combination.
+ * merged, a failed request leaving a warning and the others' scores, and nothing asked when the
+ * filter names no combination. A request is made once however many clips need it: boards that
+ * differ in their order or size share the answer, and a board with another filter asks only for
+ * what the others did not.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_BOARD_QUERY,
   DEFAULT_MODS_FILTER,
   LEADERBOARD_SIZE,
   leaderboardRequests,
   modsFilterFromOptions,
 } from '@ord/core';
-import type { IpcChannel, IpcResult, OrdBridge, OsuScore } from '@ord/core';
+import type { BoardQuery, IpcChannel, IpcResult, OrdBridge, OsuScore } from '@ord/core';
+import { BoardPool } from '../src/playback/board-pool.ts';
 import { askOnlineParts, askThrough } from '../src/playback/online-play.ts';
-import type { LeaderboardQuery } from '../src/playback/online-play.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 const BEATMAP = { beatmapId: 42, status: 'ranked' };
@@ -77,22 +80,34 @@ function bridgeOf(boards: Record<string, OsuScore[]>, kept: string[] = [], faili
   return { bridge, calls };
 }
 
-function load(
+/** What loading the boards `queries` made: the first board's scores, whether it is incomplete, its limits. */
+async function load(
   bridge: Pick<OrdBridge, 'invoke'>,
-  query?: LeaderboardQuery,
+  query: BoardQuery = DEFAULT_BOARD_QUERY,
   replayMods: string[] = [],
+  more: BoardQuery[] = [],
 ) {
-  return askOnlineParts(askThrough(bridge), {
+  const ask = askThrough(bridge);
+  const parts = await askOnlineParts(ask, {
     md5: MD5,
     playerName: 'Auto',
     online: true,
     replayMods,
     client: 'lazer',
-    ...(query === undefined ? {} : { query }),
   });
+  const pool = new BoardPool(parts.beatmap, replayMods, 'lazer', ask);
+  pool.setPlay({ client: 'lazer', hasPp: true });
+  await pool.ensure([query, ...more]);
+  const merged = pool.merged(query);
+  return {
+    pool,
+    leaderboard: merged?.scores ?? null,
+    leaderboardIncomplete: merged?.incomplete ?? false,
+    leaderboardLimits: merged?.limits ?? [],
+  };
 }
 
-const custom = (combos: string, order: 'pp' | 'score' = 'score'): LeaderboardQuery => ({
+const custom = (combos: string, order: 'pp' | 'score' = 'score'): BoardQuery => ({
   order,
   size: 100,
   mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: combos }),
@@ -109,7 +124,11 @@ describe('the global leaderboard', () => {
     const parts = await load(bridge);
     // The website's order is kept: nothing is merged.
     expect(parts.leaderboard?.map((entry) => entry.user.userId)).toEqual([1, 2]);
-    expect(calls).toEqual([{ channel: 'osuApi.leaderboard', mods: [] }]);
+    // What the API client kept is asked first (it sends nothing), then the website.
+    expect(calls).toEqual([
+      { channel: 'osuApi.cachedLeaderboard', mods: [] },
+      { channel: 'osuApi.leaderboard', mods: [] },
+    ]);
   });
 
   it('has none for a beatmap the website does not rank', async () => {
@@ -181,7 +200,7 @@ describe('a leaderboard with a mods filter', () => {
 
   it('asks as the replay for "same as replay"', async () => {
     const { bridge, calls } = bridgeOf({});
-    const mods: LeaderboardQuery['mods'] = {
+    const mods: BoardQuery['mods'] = {
       ...DEFAULT_MODS_FILTER,
       mode: 'replay',
       hd: false,
@@ -228,7 +247,7 @@ describe('a leaderboard with a mods filter', () => {
 
   it('counts a kept answer as an answer when the website is not asked', async () => {
     const { bridge, calls } = bridgeOf({ NM: [score(1, 500)] }, ['NM']);
-    const mods: LeaderboardQuery['mods'] = {
+    const mods: BoardQuery['mods'] = {
       ...DEFAULT_MODS_FILTER,
       mode: 'custom',
       combos: [''],
@@ -253,7 +272,7 @@ describe('SD and PF in a leaderboard with a mods filter', () => {
     DT: [withMods(1, 900, ['DT', 'SD']), withMods(2, 800, ['DT', 'PF']), withMods(3, 700, ['DT'])],
     DTHD: [withMods(1, 600, ['DT', 'HD'])],
   };
-  const switches = (sd: boolean, pf: boolean): LeaderboardQuery => ({
+  const switches = (sd: boolean, pf: boolean): BoardQuery => ({
     order: 'score',
     size: 100,
     mods: { ...custom('DT').mods, sd, pf },
@@ -333,5 +352,105 @@ describe('the scores below which more may exist', () => {
       custom('DT'),
     );
     expect(parts.leaderboardLimits).toEqual([]);
+  });
+});
+
+describe('a request is made once however many boards need it', () => {
+  it('shares the answer of boards that differ in order and size: they add no request', async () => {
+    const { bridge, calls } = bridgeOf({ '': [score(1, 500), score(2, 900), score(3, 700)] });
+    const byScore: BoardQuery = { ...DEFAULT_BOARD_QUERY, order: 'score', size: 50 };
+    const { pool } = await load(bridge, DEFAULT_BOARD_QUERY, [], [byScore]);
+    // One global request for both boards.
+    expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual(['']);
+    // Each board is ranked as its query says, from the one answer.
+    const pp = pool.boardFor(DEFAULT_BOARD_QUERY)!;
+    const total = pool.boardFor(byScore)!;
+    expect(pp).toMatchObject({ order: 'pp', size: 100 });
+    expect(total).toMatchObject({ order: 'score', size: 50 });
+    expect(pp.scores).toEqual(total.scores);
+  });
+
+  it('gives the same object for the same settings while the answers are the same', async () => {
+    const { bridge } = bridgeOf({ '': [score(1, 500)] });
+    const { pool } = await load(bridge);
+    // A second query of the same filter, order and size is the same board.
+    expect(pool.boardFor({ ...DEFAULT_BOARD_QUERY })).toBe(pool.boardFor(DEFAULT_BOARD_QUERY));
+  });
+
+  it('asks only for what the boards loaded so far did not ask: a new filter adds its own requests', async () => {
+    const { bridge, calls } = bridgeOf({ '': [score(1, 500)] });
+    const { pool } = await load(bridge);
+    expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual(['']);
+    const filtered = custom('DT');
+    await pool.ensure([DEFAULT_BOARD_QUERY, filtered]);
+    const asked = boardCalls(calls, 'osuApi.leaderboard');
+    // The global request is not made again; the filter's four are.
+    expect(asked.filter((mods) => mods === '')).toHaveLength(1);
+    expect(asked).toHaveLength(1 + leaderboardRequests(filtered.mods, []).length);
+    // The same filter in the other order makes none.
+    const before = calls.length;
+    await pool.ensure([{ ...filtered, order: 'pp' }]);
+    expect(calls.length).toBe(before);
+  });
+
+  it('does not ask again for a request that is on its way: two asks at once make one', async () => {
+    const { bridge, calls } = bridgeOf({ '': [score(1, 500)] });
+    const { pool } = await load(bridge, { ...DEFAULT_BOARD_QUERY });
+    const fresh = new BoardPool(
+      { beatmapId: 42, status: 'ranked' } as never,
+      [],
+      'lazer',
+      askThrough(bridge),
+    );
+    const before = calls.length;
+    await Promise.all([fresh.ensure([DEFAULT_BOARD_QUERY]), fresh.ensure([DEFAULT_BOARD_QUERY])]);
+    expect(boardCalls(calls.slice(before), 'osuApi.leaderboard')).toEqual(['']);
+    expect(pool.isAsked(DEFAULT_BOARD_QUERY)).toBe(true);
+    expect(fresh.isLoaded([DEFAULT_BOARD_QUERY])).toBe(true);
+  });
+
+  it('counts the requests a board takes, and none for a board without a leaderboard', async () => {
+    const { bridge } = bridgeOf({});
+    const { pool } = await load(bridge);
+    expect(pool.requestCount(DEFAULT_BOARD_QUERY)).toBe(1);
+    expect(pool.requestCount(custom('DT'))).toBe(4);
+    const unranked = new BoardPool({ beatmapId: 42, status: 'graveyard' } as never, [], 'lazer');
+    expect(unranked.requestCount(DEFAULT_BOARD_QUERY)).toBe(0);
+    expect(unranked.boardFor(DEFAULT_BOARD_QUERY)).toBeNull();
+  });
+});
+
+describe('the boards as an export job keeps them', () => {
+  it('keeps each filter once, and a filtered one for each order', async () => {
+    const { bridge } = bridgeOf({ '': [score(1, 500)], DT: [score(2, 800)] });
+    const dt = custom('DT', 'score');
+    const { pool } = await load(bridge, DEFAULT_BOARD_QUERY, [], [dt, { ...dt, order: 'pp' }]);
+    const kept = pool.exported([
+      DEFAULT_BOARD_QUERY,
+      { ...DEFAULT_BOARD_QUERY, order: 'score' },
+      dt,
+      { ...dt, order: 'pp' },
+    ]);
+    // The global board is one (its order is null); the filter's is made for each order.
+    expect(kept.map((board) => board.order)).toEqual([null, 'score', 'pp']);
+    expect(kept[0]!.scores!.map((entry) => entry.user.userId)).toEqual([1]);
+  });
+
+  it('draws the boards of a job from what it kept and asks nothing', () => {
+    const job = new BoardPool({ beatmapId: 42, status: 'ranked' } as never, [], 'lazer');
+    job.seed([
+      {
+        filter: JSON.stringify({ mode: 'global', combos: [], hd: true, sd: true, pf: true }),
+        order: null,
+        scores: [score(1, 500)],
+        incomplete: true,
+        limits: [],
+      },
+    ]);
+    job.setPlay({ client: 'lazer', hasPp: true });
+    expect(job.boardFor(DEFAULT_BOARD_QUERY)!.scores).toHaveLength(1);
+    expect(job.incomplete(DEFAULT_BOARD_QUERY)).toBe(true);
+    // A board the job does not keep has no scores.
+    expect(job.boardFor(custom('DT'))).toBeNull();
   });
 });

@@ -50,31 +50,6 @@
     "reason": "A selection command or a description of a selection: it selects, it stores no value."
   },
   {
-    "file": "packages/web/src/help/topics.ts",
-    "text": "Every leaderboard of the project follows the first one’s setting",
-    "reason": "Known; removed when each leaderboard keeps its own order, size and mods filter."
-  },
-  {
-    "file": "packages/web/src/playback/widget-sources.ts",
-    "text": "all follow the first one",
-    "reason": "Known; removed when each leaderboard keeps its own order, size and mods filter."
-  },
-  {
-    "file": "packages/web/src/studio/panel/element-rows.ts",
-    "text": "All leaderboards follow the first one on the time line",
-    "reason": "Known; removed when each leaderboard keeps its own order, size and mods filter."
-  },
-  {
-    "file": "packages/web/src/studio/panel/leaderboard-data.ts",
-    "text": "has no place. Shared by every leaderboard of the project",
-    "reason": "Known; removed when each leaderboard keeps its own size."
-  },
-  {
-    "file": "packages/web/src/studio/panel/leaderboard-data.ts",
-    "text": "lists. Shared by every leaderboard of the project",
-    "reason": "Known; removed when each leaderboard keeps its own mods filter."
-  },
-  {
     "file": "packages/web/src/thumbnail/save-style.ts",
     "text": "(shared with the video)",
     "reason": "Known; removed when the accent colour belongs to each clip and to the thumbnail instead of the video."
@@ -88,11 +63,6 @@
     "file": "packages/web/src/thumbnail/thumbnail-workspace.ts",
     "text": "shared with the video",
     "reason": "Known; removed when the accent colour belongs to each clip and to the thumbnail instead of the video."
-  },
-  {
-    "file": "site/guide/studio.md",
-    "text": "mods are shared: every leaderboard of the project follows the first one",
-    "reason": "Known; removed when each leaderboard keeps its own order, size and mods filter."
   },
   {
     "file": "packages/web/src/help/topics.ts",

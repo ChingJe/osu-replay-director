@@ -205,7 +205,7 @@ describe('the values a style pack reads of a frame', () => {
       bpm: 180,
       grade: 'XH',
       progress: { fraction: 0.5, elapsedMs: 10, totalMs: 20, intro: false },
-      leaderboard: { rows: [], liveRank: 7 },
+      board: () => ({ rows: [], liveRank: 7 }),
     } as unknown as WidgetFrame;
     const sources = { clockRate: 1 } as unknown as WidgetSources;
     const withWidgets = read(names, { widgets, widgetSources: sources });
@@ -282,16 +282,16 @@ describe('the values a style pack reads of a frame', () => {
     const board = { rows: [], liveRank: 1 };
     const order = (source: unknown) =>
       read(['leaderboard.order'], {
-        widgets: { leaderboard: board } as unknown as WidgetFrame,
-        widgetSources: { clockRate: 1, leaderboard: source } as unknown as WidgetSources,
+        widgets: { board: () => board } as unknown as WidgetFrame,
+        widgetSources: { clockRate: 1, boards: () => source } as unknown as WidgetSources,
       }).get('leaderboard.order');
     expect(order({ order: 'score' })).toBe('score');
     expect(order(null)).toBe('pp');
     expect(read(['leaderboard.order']).get('leaderboard.order')).toBeNull();
     const filter = (source: unknown) =>
       read(['leaderboard.filter'], {
-        widgets: { leaderboard: board } as unknown as WidgetFrame,
-        widgetSources: { clockRate: 1, leaderboard: source } as unknown as WidgetSources,
+        widgets: { board: () => board } as unknown as WidgetFrame,
+        widgetSources: { clockRate: 1, boards: () => source } as unknown as WidgetSources,
       }).get('leaderboard.filter');
     expect(filter({ order: 'score', filter: 'HRDT, NM' })).toBe('HRDT, NM');
     // A leaderboard without a filter (the global one) names none; without a leaderboard, no value.
@@ -316,7 +316,7 @@ describe('the values a style pack reads of a frame', () => {
       live: false,
     };
     const rows = read(['leaderboard.rows'], {
-      widgets: { leaderboard: { rows: [row], liveRank: 1 } } as unknown as WidgetFrame,
+      widgets: { board: () => ({ rows: [row], liveRank: 1 }) } as unknown as WidgetFrame,
       widgetSources: { clockRate: 1 } as unknown as WidgetSources,
     }).get('leaderboard.rows') as Record<string, Value>[];
     expect(rows[0]).toMatchObject({
@@ -330,7 +330,7 @@ describe('the values a style pack reads of a frame', () => {
     // The live row whose place is not known has no rank and a dash for its text.
     const unknown = read(['leaderboard.rows', 'leaderboard.liveRank'], {
       widgets: {
-        leaderboard: { rows: [{ ...row, rank: null, live: true }], liveRank: null },
+        board: () => ({ rows: [{ ...row, rank: null, live: true }], liveRank: null }),
       } as unknown as WidgetFrame,
       widgetSources: { clockRate: 1 } as unknown as WidgetSources,
     });
@@ -341,7 +341,7 @@ describe('the values a style pack reads of a frame', () => {
     expect(unknown.get('leaderboard.liveRank')).toBeNull();
     const long = Array.from({ length: 150 }, () => row);
     const capped = read(['leaderboard.rows'], {
-      widgets: { leaderboard: { rows: long, liveRank: 1 } } as unknown as WidgetFrame,
+      widgets: { board: () => ({ rows: long, liveRank: 1 }) } as unknown as WidgetFrame,
       widgetSources: { clockRate: 1 } as unknown as WidgetSources,
     }).get('leaderboard.rows') as unknown[];
     expect(capped).toHaveLength(101);

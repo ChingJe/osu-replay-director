@@ -342,7 +342,7 @@ const SOURCES = {
   bpm: [],
   difficulty: null,
   performance: null,
-  leaderboard: { scores: [], order: 'pp' },
+  boards: () => ({ scores: [], order: 'pp' }),
   player: null,
   playerName: 'You',
   // Every other row has a profile picture.
@@ -397,7 +397,7 @@ function frames(client: 'stable' | 'lazer'): Frame[] {
           ss: 450,
           fcNow: 20 + Math.max(0, time) / 20,
         },
-        leaderboard: { rows: rowsAt(time), liveRank: 1 },
+        board: () => ({ rows: rowsAt(time), liveRank: 1 }),
       },
     },
   }));

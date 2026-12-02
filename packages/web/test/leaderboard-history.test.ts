@@ -4,7 +4,8 @@
  * kept when only the pictures arrive.
  */
 import { describe, expect, it } from 'vitest';
-import type { OsuScore, PlayRecord, WidgetSources } from '@ord/core';
+import { DEFAULT_BOARD_QUERY as Q } from '@ord/core';
+import type { BoardQuery, LeaderboardSource, OsuScore, PlayRecord, WidgetSources } from '@ord/core';
 import {
   leaderboardHistory,
   leaderboardHistorySource,
@@ -42,7 +43,11 @@ function score(name: string, pp: number): OsuScore {
 
 const BOARD = { scores: [score('Alpha', 100), score('Bravo', 50)], order: 'pp' as const };
 
-function sources(change: Partial<WidgetSources> = {}): WidgetSources {
+/** What a test changes of the sources; `leaderboard` is the one board every query is answered with. */
+type Change = Partial<Omit<WidgetSources, 'boards'>> & { leaderboard?: LeaderboardSource | null };
+
+function sources(change: Change = {}): WidgetSources {
+  const { leaderboard = BOARD, ...rest } = change;
   return {
     client: 'lazer',
     mods: [],
@@ -62,13 +67,13 @@ function sources(change: Partial<WidgetSources> = {}): WidgetSources {
       ssPp: 120,
       calculatorVersion: 'test',
     },
-    leaderboard: BOARD,
+    boards: () => leaderboard,
     player: null,
     playerName: 'Player',
     avatars: [],
     markedFailTime: null,
     sliderBreakTimes: [],
-    ...change,
+    ...rest,
   };
 }
 
@@ -87,7 +92,7 @@ const names = (state: readonly { name?: unknown }[]) => state.map((item) => item
 
 describe('the leaderboard history', () => {
   it('holds the rows as a pack reads them at each moment the live row has a new place', () => {
-    const history = leaderboardHistory(sources(), RECORD)!;
+    const history = leaderboardHistory(sources(), RECORD, Q)!;
     expect(history.times).toEqual([Number.NEGATIVE_INFINITY, 1000, 2000]);
     expect(history.states.map(names)).toEqual([
       ['Alpha', 'Bravo', 'Player'],
@@ -98,7 +103,7 @@ describe('the leaderboard history', () => {
   });
 
   it('shares the item of a website row between the states where it has the same rank', () => {
-    const history = leaderboardHistory(sources(), RECORD)!;
+    const history = leaderboardHistory(sources(), RECORD, Q)!;
     const [first, second, third] = history.states;
     // Alpha is first in the first two states, Bravo third in the last two.
     expect(second![0]).toBe(first![0]);
@@ -121,7 +126,7 @@ describe('the leaderboard history', () => {
       leaderboard: { scores, order: 'pp' },
       performance: { ...sources().performance!, points },
     });
-    const history = leaderboardHistory(swing, RECORD)!;
+    const history = leaderboardHistory(swing, RECORD, Q)!;
     expect(history.states.length).toBeGreaterThan(2999);
     const states = history.states.flat();
     const website = new Set(states.filter((item) => item.live !== true));
@@ -131,7 +136,7 @@ describe('the leaderboard history', () => {
   });
 
   it('is none without a leaderboard', () => {
-    expect(leaderboardHistory(sources({ leaderboard: null }), RECORD)).toBeNull();
+    expect(leaderboardHistory(sources({ leaderboard: null }), RECORD, Q)).toBeNull();
   });
 });
 
@@ -139,23 +144,37 @@ describe('the source of the leaderboard history', () => {
   it('has none until the leaderboard is known, then makes it once', () => {
     let current: WidgetSources | null = null;
     const source = leaderboardHistorySource(() => current, RECORD);
-    expect(source()).toBeNull();
+    expect(source(Q)).toBeNull();
     current = sources({ leaderboard: null });
-    expect(source()).toBeNull();
+    expect(source(Q)).toBeNull();
     current = sources();
-    const first = source();
+    const first = source(Q);
     expect(first).not.toBeNull();
-    expect(source()).toBe(first);
+    expect(source(Q)).toBe(first);
   });
 
   it('keeps the history when the pictures arrive, and makes it again for another leaderboard', () => {
     let current: WidgetSources = sources();
     const source = leaderboardHistorySource(() => current, RECORD);
-    const first = source();
+    const first = source(Q);
     current = { ...current, avatars: [{ userId: 1, sha256: 'a'.repeat(64) }] };
-    expect(source()).toBe(first);
+    expect(source(Q)).toBe(first);
     current = sources({ leaderboard: { scores: [score('Other', 70)], order: 'pp' } });
-    expect(source()).not.toBe(first);
-    expect(names(source()!.states[0]!)).toEqual(['Other', 'Player']);
+    expect(source(Q)).not.toBe(first);
+    expect(names(source(Q)!.states[0]!)).toEqual(['Other', 'Player']);
+  });
+
+  it('makes one history for each board asked for, from that board’s own scores', () => {
+    const small: BoardQuery = { ...Q, size: 50 };
+    const only: LeaderboardSource = { scores: [score('Only', 90)], order: 'pp' };
+    const boards = (query: Readonly<BoardQuery>): LeaderboardSource =>
+      query.size === 50 ? only : BOARD;
+    const current: WidgetSources = { ...sources(), boards };
+    const source = leaderboardHistorySource(() => current, RECORD);
+    expect(names(source(Q)!.states[0]!)).toEqual(['Alpha', 'Bravo', 'Player']);
+    expect(names(source(small)!.states[0]!)).toEqual(['Only', 'Player']);
+    // Each is kept: asking for one does not make the other again.
+    expect(source(Q)).toBe(source(Q));
+    expect(source(small)).toBe(source(small));
   });
 });

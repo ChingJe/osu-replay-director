@@ -1,12 +1,11 @@
 /**
- * What the leaderboards draw with and rank by in the application: a leaderboard stored without an
- * order is drawn by score and a new one by pp, and a board that has no pp (a map that is not
- * ranked) is by score whatever was asked.
+ * What the leaderboards draw with and rank by in the application: a new one by pp, and a board
+ * that has no pp (a map that is not ranked) is by score whatever was asked.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BUILTIN_STYLES, defaultOptions } from '@ord/core';
+import { BUILTIN_STYLES, DEFAULT_BOARD_QUERY, defaultOptions } from '@ord/core';
 import type { OsuScore } from '@ord/core';
-import { DEFAULT_LEADERBOARD_QUERY, leaderboardSource } from '../src/playback/online-play.ts';
+import { leaderboardSource } from '../src/playback/board-pool.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 
 afterEach(() => vi.restoreAllMocks());
@@ -30,7 +29,7 @@ const KNOWN = { client: 'lazer', hasPp: true } as const;
 
 describe('the board the widgets draw', () => {
   it('is ranked by pp when nothing says otherwise', () => {
-    expect(DEFAULT_LEADERBOARD_QUERY.order).toBe('pp');
+    expect(DEFAULT_BOARD_QUERY.order).toBe('pp');
   });
 
   it('is by score when pp is asked for and no score has any, without a warning', () => {
@@ -46,7 +45,7 @@ describe('the board the widgets draw', () => {
 
 describe('how many of the scores the board lists', () => {
   it('is 100 when nothing says otherwise, and is carried to the widgets as asked', () => {
-    expect(DEFAULT_LEADERBOARD_QUERY.size).toBe(100);
+    expect(DEFAULT_BOARD_QUERY.size).toBe(100);
     const scores = [score(1, 10, 500)];
     expect(leaderboardSource(scores, 'pp', KNOWN)?.size).toBe(100);
     expect(leaderboardSource(scores, 'pp', KNOWN, '', [], 50)?.size).toBe(50);
@@ -81,7 +80,7 @@ describe('the board of a play whose own pp is unknown', () => {
 describe('a leaderboard element as the renderer draws it', () => {
   const styles = ['arc', 'block', 'hairline', 'arcade', 'classic', 'avatar', 'compact', 'card'];
 
-  it.each(styles)('ranks by pp when new, as stored, and by score without an order: %s', (name) => {
+  it.each(styles)('ranks by pp when new, and as stored: %s', (name) => {
     const styleId = `builtin:leaderboard.${name}`;
     const defaults = defaultOptions(BUILTIN_STYLES.get(styleId)!.options);
     const order = (options: Record<string, unknown>) => {
@@ -90,7 +89,5 @@ describe('a leaderboard element as the renderer draws it', () => {
     };
     expect(order(defaults)).toBe('pp');
     expect(order({ ...defaults, order: 'score' })).toBe('score');
-    const { order: _order, ...without } = defaults;
-    expect(order(without)).toBe('score');
   });
 });

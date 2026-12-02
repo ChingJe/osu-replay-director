@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '../src/widgets/board-query.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
@@ -195,6 +196,8 @@ describe('the style registry', () => {
       weight: 'bold',
       align: 'center',
       font: 'display',
+      // A text can write the place on a leaderboard, so it has the board data (board-query.test.ts).
+      ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
     });
     const text = BUILTIN_STYLES.get('builtin:text.plain')!.options[0]!;
     expect(acceptsValue(text, 'x'.repeat(2000))).toBe(true);

@@ -261,7 +261,7 @@ describeWithFfmpeg('the players’ profile pictures', () => {
     const byId = (list: readonly { userId: number }[]) =>
       [...list].sort((a, b) => a.userId - b.userId);
     expect(byId(queued.job.online!.avatars)).toEqual(byId(preview.avatars!));
-    expect(queued.job.online!.leaderboard).toHaveLength(LEADERBOARD.length);
+    expect(queued.job.online!.boards[0]!.scores).toHaveLength(LEADERBOARD.length);
     // The job is what the dialog queued; its video is not needed whole: the part where the
     // leaderboard is on show is written instead (the cards' parts are checked in the next test).
     await cancelled(queued.id);

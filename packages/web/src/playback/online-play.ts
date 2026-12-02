@@ -17,15 +17,10 @@ import type {
   IpcRequest,
   BoardQuery,
   IpcResponse,
-  LeaderboardOrder,
-  LeaderboardSize,
-  LeaderboardSource,
   OrdBridge,
   OsuBeatmap,
-  OsuRankStatus,
   OsuScore,
   OsuUser,
-  PlayIdentity,
   RulesClient,
 } from '@ord/core';
 import { BoardPool } from './board-pool.ts';

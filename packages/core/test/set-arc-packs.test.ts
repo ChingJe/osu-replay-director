@@ -79,7 +79,6 @@ describe('the Arc packs', () => {
       scrollTime: 300,
       avatars: true,
       otherRows: 55,
-      otherRowsLook: 'rows',
       footer: true,
     });
     expect(defaults('keys')).toMatchObject({ bpm: true, bpmUnit: 'half', trail: true });

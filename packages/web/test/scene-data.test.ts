@@ -3,11 +3,11 @@
  * beatmap's leaderboard, the best scores with this play inserted, and the total pp.
  */
 import { describe, expect, it } from 'vitest';
-import type { OsuScore, PlayIdentity, WidgetSources } from '@ord/core';
+import type { LeaderboardSource, OsuScore, PlayIdentity, WidgetSources } from '@ord/core';
 import { buildSceneData, scenePlayOf } from '../src/scenes/build-scene-data.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
-import { LEADERBOARD_SIZE, sceneText, widgetFrameAt } from '@ord/core';
-import { leaderboardSource } from '../src/playback/online-play.ts';
+import { DEFAULT_BOARD_QUERY, LEADERBOARD_SIZE, sceneText, widgetFrameAt } from '@ord/core';
+import { leaderboardSource } from '../src/playback/board-pool.ts';
 import { sceneOnline, weightedPp } from '../src/scenes/scene-online.ts';
 import type { SceneOnlineInput } from '../src/scenes/scene-online.ts';
 import {
@@ -20,15 +20,47 @@ import {
 /** The website's beatmap of the sample play. */
 const ONLINE_BEATMAP = sampleSceneData({ online: true, failed: false }).beatmap.online!;
 
+/**
+ * What a test changes of the online input: the board the card ranks the play among is given by its
+ * parts, as the tests of the place on the leaderboard were written.
+ */
+interface Change extends Partial<Omit<SceneOnlineInput, 'board'>> {
+  leaderboard?: readonly OsuScore[] | null;
+  leaderboardLimits?: readonly OsuScore[];
+  leaderboardOrder?: LeaderboardSource['order'];
+  leaderboardSize?: LeaderboardSource['size'];
+  leaderboardFilter?: string;
+  leaderboardKnownFrom?: number;
+}
+
 /** The online input of the sample play, changed by `overrides`. */
-function onlineInput(overrides: Partial<SceneOnlineInput> = {}): SceneOnlineInput {
-  return {
-    player: SAMPLE_USER,
-    leaderboard: [
+function onlineInput(overrides: Change = {}): SceneOnlineInput {
+  const {
+    leaderboard = [
       sampleScore(571.2, { userId: 77, username: 'tidepool', beatmapId: 9001 }),
       sampleScore(560, { userId: 78, username: 'harbour', beatmapId: 9001 }),
     ],
-    leaderboardLimits: [],
+    leaderboardLimits = [],
+    leaderboardOrder = 'score',
+    leaderboardSize,
+    leaderboardFilter,
+    leaderboardKnownFrom,
+    ...rest
+  } = overrides;
+  const board: LeaderboardSource | null =
+    leaderboard === null
+      ? null
+      : {
+          scores: [...leaderboard],
+          limits: [...leaderboardLimits],
+          order: leaderboardOrder,
+          ...(leaderboardSize === undefined ? {} : { size: leaderboardSize }),
+          ...(leaderboardKnownFrom === undefined ? {} : { knownFrom: leaderboardKnownFrom }),
+          ...(leaderboardFilter === undefined ? {} : { filter: leaderboardFilter }),
+        };
+  return {
+    player: SAMPLE_USER,
+    board,
     topPlays: [642, 611, 598, 571].map((pp, i) => sampleScore(pp, { beatmapId: 8000 + i })),
     beatmap: ONLINE_BEATMAP,
     pp: 584.3,
@@ -38,7 +70,7 @@ function onlineInput(overrides: Partial<SceneOnlineInput> = {}): SceneOnlineInpu
     // The mods the sample scores have.
     mods: ['HD', 'DT'],
     client: 'lazer',
-    ...overrides,
+    ...rest,
   };
 }
 
@@ -54,8 +86,7 @@ describe('sceneOnline', () => {
     /** `count` rivals, the best first, totals counting down from 2,000,000 by 1,000. */
     const board = (count: number) =>
       Array.from({ length: count }, (_, i) => rival(i, 2_000_000 - i * 1000));
-    const place = (overrides: Partial<SceneOnlineInput>) =>
-      sceneOnline(onlineInput(overrides))!.leaderboardRank;
+    const place = (overrides: Change) => sceneOnline(onlineInput(overrides))!.leaderboardRank;
 
     it('ranks by score, not by pp', () => {
       // Rival A has the higher pp and the lower score: by score the play (1,000,000) is above A
@@ -299,7 +330,7 @@ describe('sceneOnline', () => {
         score.mods = mods.map((acronym) => ({ acronym }));
         return score;
       };
-      const input = (score: OsuScore, extra: Partial<SceneOnlineInput> = {}) =>
+      const input = (score: OsuScore, extra: Change = {}) =>
         onlineInput({
           topPlays: [sampleScore(642, { beatmapId: 8000 }), score],
           ...extra,
@@ -394,7 +425,24 @@ describe('sceneOnline', () => {
 });
 
 /** Widget sources of the sample play. */
-function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
+function widgetSources(
+  change: Partial<Omit<WidgetSources, 'boards'>> & { leaderboard?: LeaderboardSource | null } = {},
+): WidgetSources {
+  const {
+    leaderboard = {
+      // The sample play is a stable one: it is ranked against stable's totals.
+      scores: [
+        sampleScore(571.2, {
+          userId: 77,
+          username: 'tidepool',
+          beatmapId: 9001,
+          legacyTotalScore: 900_000,
+        }),
+      ],
+      order: 'pp' as const,
+    },
+    ...rest
+  } = change;
   return {
     client: 'stable',
     mods: [{ acronym: 'HD' }, { acronym: 'DT' }],
@@ -418,24 +466,13 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
       ssPp: 702.9,
       calculatorVersion: '2026.718.0',
     },
-    leaderboard: {
-      // The sample play is a stable one: it is ranked against stable's totals.
-      scores: [
-        sampleScore(571.2, {
-          userId: 77,
-          username: 'tidepool',
-          beatmapId: 9001,
-          legacyTotalScore: 900_000,
-        }),
-      ],
-      order: 'pp',
-    },
+    boards: () => leaderboard,
     player: SAMPLE_USER,
     playerName: 'Sample Player',
     avatars: [],
     markedFailTime: null,
     sliderBreakTimes: [],
-    ...overrides,
+    ...rest,
   };
 }
 
@@ -457,6 +494,7 @@ function dataInput(
   void [stars, maxCombo, strains, online];
   return {
     widgets,
+    board: widgets.boards(DEFAULT_BOARD_QUERY),
     play,
     beatmap,
     playedAt: SAMPLE_PLAYED_AT,
@@ -671,7 +709,7 @@ describe('the play’s own uploaded score on the leaderboard', () => {
       health: 1,
       grade: 'S' as const,
     };
-    const element = widgetFrameAt(sources, live, 10).leaderboard!;
+    const element = widgetFrameAt(sources, live, 10).board(DEFAULT_BOARD_QUERY)!;
     return { card, element: element.liveRank, rows: element.rows.map((row) => row.username) };
   }
 
@@ -802,7 +840,10 @@ describe('the play’s own uploaded score on the leaderboard', () => {
         health: 1,
         grade: 'S' as const,
       };
-      return { card, element: widgetFrameAt(sources, live, 10).leaderboard!.liveRank };
+      return {
+        card,
+        element: widgetFrameAt(sources, live, 10).board(DEFAULT_BOARD_QUERY)!.liveRank,
+      };
     };
 
     it('gives the replay of the last listed score that last place, on the card and in the element', () => {

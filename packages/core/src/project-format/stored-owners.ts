@@ -31,7 +31,7 @@ function stepped(
 }
 
 /** `clips` (a track's clips) with `step` applied to the elements and cards. */
-export function stepClips(clips: unknown, step: LookStep): unknown {
+function stepClips(clips: unknown, step: LookStep): unknown {
   if (!Array.isArray(clips)) return clips;
   let changed = false;
   const next = clips.map((clip: unknown) => {

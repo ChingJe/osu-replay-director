@@ -24,7 +24,7 @@ import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
 
 /** The format version of a stored project (and of a layout preset and an export job). */
-export const STORED_FORMAT_VERSION = 2;
+const STORED_FORMAT_VERSION = 2;
 
 /** What upgrading a project needs that only its reader knows. */
 export interface UpgradeContext {
@@ -60,7 +60,8 @@ export function upgradeStoredProject(
   const video = timeline === null ? undefined : stepTracks(timeline.video, complete);
   const query = firstBoardQuery(styles, onLeaderboardClips(video));
   const write = boardDataStep(styles, query);
-  const both = (look: Parameters<typeof complete>[0]) => write({ ...look, options: complete(look) });
+  const both = (look: Parameters<typeof complete>[0]) =>
+    write({ ...look, options: complete(look) });
   const project: Record<string, unknown> = { ...stored };
   if (timeline !== null) {
     project.timeline = { ...timeline, video: stepTracks(video, write) };

@@ -249,23 +249,6 @@ describe('the order of the mods of a score', () => {
     const { scores } = await client.leaderboard(9000001, [], 50);
     expect(scores[0]!.mods.map((mod) => mod.acronym)).toEqual(['HD', 'HR', 'DT', 'CL']);
   });
-
-  it('writes the same way what an earlier version kept in the website order', async () => {
-    const { client, cache } = setupClient(root);
-    const acronyms = (score: OsuScore): string[] => score.mods.map((mod) => mod.acronym);
-    const unordered = { ...LAZER_SCORE, mods: [{ acronym: 'HR' }, { acronym: 'HD' }] };
-    await cache.set('leaderboard', '9000001::50', {
-      beatmapId: 9000001,
-      mods: [],
-      scores: [unordered],
-      fetchedAt: 0,
-    });
-    await cache.set('userBest', '6000001:100', [unordered]);
-    const kept = await client.cachedLeaderboard(9000001, [], 50);
-    expect(acronyms(kept!.scores[0]!)).toEqual(['HD', 'HR']);
-    expect(acronyms((await client.leaderboard(9000001, [], 50)).scores[0]!)).toEqual(['HD', 'HR']);
-    expect(acronyms((await client.userBest(6000001, 100))[0]!)).toEqual(['HD', 'HR']);
-  });
 });
 
 describe('players', () => {

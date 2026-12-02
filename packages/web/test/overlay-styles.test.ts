@@ -69,7 +69,7 @@ const FRAME: WidgetFrame = {
   health: 1,
   grade: 'S',
   strainPosition: 0.4,
-  leaderboard: null,
+  board: () => null,
 };
 
 /** A look of a saved clip: with the id of the clip, and its box (null: the style's own). */

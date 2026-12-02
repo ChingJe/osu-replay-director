@@ -67,7 +67,7 @@ export interface ExportBoard {
 }
 
 /** The most boards a job keeps: one for each mods filter and order a clip of the job asks for. */
-export const MAX_EXPORT_BOARDS = 64;
+const MAX_EXPORT_BOARDS = 64;
 
 export interface ExportOnline {
   /** The difficulty on the website (its ids, state and counts); null when not known. */

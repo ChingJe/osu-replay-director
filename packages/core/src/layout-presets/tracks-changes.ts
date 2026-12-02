@@ -10,9 +10,6 @@
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { lookKey } from '../edit/clip-look.ts';
-import { resolveStoredOptions } from '../edit/stored-options.ts';
-import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
-import type { StyleRegistry } from '../styles/registry.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -70,12 +67,7 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
   return tracks.groups.find((group) => group.id === track.group)?.name ?? null;
 }
 
-function sameClip(
-  a: SavedClip,
-  b: SavedClip,
-  context: TracksContext,
-  registry: StyleRegistry,
-): boolean {
+function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     if (
@@ -102,7 +94,6 @@ function sameTrack(
   b: SavedTrack,
   context: TracksContext,
   tracks: readonly [Readonly<LayoutPresetTracks>, Readonly<LayoutPresetTracks>],
-  registry: StyleRegistry,
 ): boolean {
   if (a.kind !== b.kind || a.name !== b.name) return false;
   if (folderOf(tracks[0], a) !== folderOf(tracks[1], b)) return false;
@@ -116,19 +107,17 @@ function sameTrack(
     [...clips].sort((x, y) => startOf(x) - startOf(y) || (x.id < y.id ? -1 : 1));
   const left = order(a.clips as SavedClip[]);
   const right = order(b.clips as SavedClip[]);
-  return left.every((clip, index) => sameClip(clip, right[index]!, context, registry));
+  return left.every((clip, index) => sameClip(clip, right[index]!, context));
 }
 
 /**
  * How `now` (the tracks of the project, `layoutPresetTracksOf`) differs from `saved` (the layout
- * preset's), told in words ("2 tracks changed, 1 added"); null when it does not. The looks of the
- * clips are compared with their options completed from the styles of `registry`.
+ * preset's), told in words ("2 tracks changed, 1 added"); null when it does not.
  */
 export function tracksChange(
   saved: Readonly<LayoutPresetTracks>,
   now: Readonly<LayoutPresetTracks>,
   context: TracksContext,
-  registry: StyleRegistry = BUILTIN_STYLES,
 ): string | null {
   const after = savedTracks(now);
   // A track of what is seen only at times (the skip button, the countdown) is not made on a play
@@ -141,7 +130,7 @@ export function tracksChange(
   let changed = 0;
   for (const [id, track] of after) {
     const was = before.get(id);
-    if (was !== undefined && !sameTrack(was, track, context, [saved, now], registry)) changed++;
+    if (was !== undefined && !sameTrack(was, track, context, [saved, now])) changed++;
   }
   // The playfield keeps its clips' look in its place.
   if (!sameData(placeOf(saved, 'playfield')?.transform, placeOf(now, 'playfield')?.transform)) {

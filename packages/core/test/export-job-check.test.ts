@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '../src/widgets/board-query.ts';
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 import {
@@ -31,15 +32,15 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of any other version, saying which version it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(1);
-    for (const version of [0, 2, 3, 99]) {
+    expect(EXPORT_JOB_VERSION).toBe(2);
+    for (const version of [0, 1, 3, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
-        error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
+        error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.${version < EXPORT_JOB_VERSION ? ' Make the job again with this version.' : ''}`,
       });
     }
     // Whatever else the job holds: a job of another version is not read, not even to say what is wrong with it.
-    expect(parseExportJob({ version: 2, timeline: { clips: [], spans: [] } })).toEqual({
-      error: `This job was made by another version of osu-replay-director (format 2); this version reads format ${EXPORT_JOB_VERSION}.`,
+    expect(parseExportJob({ version: 3, timeline: { clips: [], spans: [] } })).toEqual({
+      error: `This job was made by another version of osu-replay-director (format 3); this version reads format ${EXPORT_JOB_VERSION}.`,
     });
   });
 
@@ -92,7 +93,13 @@ describe('builtinSceneChoices', () => {
       },
       results: {
         styleId: 'builtin:results.arc',
-        options: { accent: 'accent', topPlays: true, ppSource: true, credit: true },
+        options: {
+          accent: 'accent',
+          topPlays: true,
+          ppSource: true,
+          credit: true,
+          ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
+        },
       },
     });
   });
@@ -170,7 +177,7 @@ describe("the website's data of a job", () => {
   it('is bounded as a whole: a valid job of the largest parts is refused', () => {
     const online = sampleOnline();
     const scores = (score: OsuScore) => Array.from({ length: 100 }, () => structuredClone(score));
-    online.leaderboard = scores(online.leaderboard![0]!);
+    online.boards[0]!.scores = scores(online.boards[0]!.scores![0]!);
     online.topPlays = scores(online.topPlays![0]!);
     const job = { ...sampleReplayJob(), online };
     // Full lists of plain scores: under 1 MB, well within.
@@ -180,7 +187,7 @@ describe("the website's data of a job", () => {
       Array.from({ length: 16 }, (_, index) => [`${index}`.padEnd(64, 'n'), 'v'.repeat(64)]),
     );
     const mods = Array.from({ length: 32 }, () => ({ acronym: 'DA', settings }));
-    for (const score of [...online.leaderboard, ...online.topPlays]) score.mods = mods;
+    for (const score of [...online.boards[0]!.scores!, ...online.topPlays]) score.mods = mods;
     expect(checkExportJob(job)).toBeNull();
     expect(parseExportJob(job)).toEqual({ error: 'job must be at most 8 MB as JSON' });
   });
@@ -190,36 +197,36 @@ describe("the website's data of a job", () => {
     type Damaged = Record<string, any>;
     const wrong: [(online: Damaged) => void, string][] = [
       [
-        (o) => (o.leaderboard[0].pp = -1),
-        'online.leaderboard[0].pp must be a number from 0 to 1000000',
+        (o) => (o.boards[0].scores[0].pp = -1),
+        'online.boards[0].scores[0].pp must be a number from 0 to 1000000',
       ],
       [
-        (o) => (o.leaderboard[0].accuracy = 1.5),
-        'online.leaderboard[0].accuracy must be a number from 0 to 1',
+        (o) => (o.boards[0].scores[0].accuracy = 1.5),
+        'online.boards[0].scores[0].accuracy must be a number from 0 to 1',
       ],
       [
-        (o) => (o.leaderboard[0].maxCombo = 2.5),
-        'online.leaderboard[0].maxCombo must be a whole number',
+        (o) => (o.boards[0].scores[0].maxCombo = 2.5),
+        'online.boards[0].scores[0].maxCombo must be a whole number',
       ],
       [
-        (o) => delete o.leaderboard[0].statistics.miss,
-        'online.leaderboard[0].statistics.miss must be present',
+        (o) => delete o.boards[0].scores[0].statistics.miss,
+        'online.boards[0].scores[0].statistics.miss must be present',
       ],
       [
-        (o) => (o.leaderboard[0].rank = 'Z'),
-        'online.leaderboard[0].rank must be one of XH, X, SH, S, A, B, C, D, F',
+        (o) => (o.boards[0].scores[0].rank = 'Z'),
+        'online.boards[0].scores[0].rank must be one of XH, X, SH, S, A, B, C, D, F',
       ],
       [
-        (o) => (o.leaderboard[0].user.avatarUrl = 'https://elsewhere.example/1.png'),
-        'online.leaderboard[0].user.avatarUrl must be a picture of the website’s image host',
+        (o) => (o.boards[0].scores[0].user.avatarUrl = 'https://elsewhere.example/1.png'),
+        'online.boards[0].scores[0].user.avatarUrl must be a picture of the website’s image host',
       ],
       [
-        (o) => (o.leaderboard[0].extra = 1),
-        'online.leaderboard[0] must be an object with the fields scoreId, legacyScoreId, user, beatmapId, mods, statistics, maxCombo, accuracy, rank, pp, totalScore, legacyTotalScore, endedAt, passed, hasReplay',
+        (o) => (o.boards[0].scores[0].extra = 1),
+        'online.boards[0].scores[0] must be an object with the fields scoreId, legacyScoreId, user, beatmapId, mods, statistics, maxCombo, accuracy, rank, pp, totalScore, legacyTotalScore, endedAt, passed, hasReplay',
       ],
       [
-        (o) => (o.leaderboard = Array.from({ length: 101 }, () => o.leaderboard[0])),
-        'online.leaderboard must be a list of at most 100 entries',
+        (o) => (o.boards[0].scores = Array.from({ length: 101 }, () => o.boards[0].scores[0])),
+        'online.boards[0].scores must be a list of at most 100 entries',
       ],
       [(o) => (o.topPlays = [{}]), 'online.topPlays[0].scoreId must be present'],
       [
@@ -252,12 +259,14 @@ describe("the website's data of a job", () => {
       ],
       [(o) => delete o.topPlays, 'online.topPlays must be present'],
       [
-        (o) => (o.leaderboard[0].mods = [{ acronym: 'DA', settings: { name: 'x'.repeat(65) } }]),
-        'online.leaderboard[0].mods[0].settings.name must be a number, true, false or text of at most 64 characters',
+        (o) =>
+          (o.boards[0].scores[0].mods = [{ acronym: 'DA', settings: { name: 'x'.repeat(65) } }]),
+        'online.boards[0].scores[0].mods[0].settings.name must be a number, true, false or text of at most 64 characters',
       ],
       [
-        (o) => (o.leaderboard[0].mods = [{ acronym: 'DA', settings: { ['x'.repeat(65)]: 1 } }]),
-        'online.leaderboard[0].mods[0].settings must be settings named in at most 64 characters',
+        (o) =>
+          (o.boards[0].scores[0].mods = [{ acronym: 'DA', settings: { ['x'.repeat(65)]: 1 } }]),
+        'online.boards[0].scores[0].mods[0].settings must be settings named in at most 64 characters',
       ],
     ];
     for (const [change, error] of wrong) {

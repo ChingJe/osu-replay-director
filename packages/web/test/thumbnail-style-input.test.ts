@@ -22,7 +22,12 @@ function host(styleId: string) {
   };
   return {
     commit,
-    input: thumbnailStyleInput({ scene: () => scene, committed: () => design, commit }),
+    input: thumbnailStyleInput({
+      scene: () => scene,
+      committed: () => design,
+      commit,
+      replayMods: () => [],
+    }),
   };
 }
 

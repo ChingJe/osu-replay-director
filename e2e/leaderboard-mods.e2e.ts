@@ -11,6 +11,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { elementClipsOf } from '@ord/core/edit';
+import type { ExportBoard, ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -34,6 +35,18 @@ import {
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { settledBox, stillBox } from './layout.ts';
+
+/**
+ * The board of the leaderboard clip in a job: the one with its mods filter. The cards that read the
+ * place keep the global board of their own besides it (each clip has its own Data).
+ */
+function filteredBoard(job: ExportJob): ExportBoard {
+  const board = job.online.boards.find(
+    (entry) => (JSON.parse(entry.filter) as { mode: string }).mode !== 'global',
+  );
+  if (board === undefined) throw new Error('the job keeps no board with a mods filter');
+  return board;
+}
 
 let launched: LaunchedApp;
 let page: Page;
@@ -476,10 +489,10 @@ describe('the leaderboard mods filter', () => {
     await page.click('[data-switch="leaderboard-sd"]');
     // At once, before the preview has caught up: the job still carries the board of the layout.
     const job = await playerJob(page);
-    const names = job.online!.leaderboard!.map((score) => score.user.username);
+    const names = filteredBoard(job).scores!.map((score) => score.user.username);
     // Same as replay: NM and HD (no record of these has SD).
     expect(names).toEqual(['Fake NM E', 'Fake HD F']);
-    expect(job.online!.leaderboardIncomplete).toBe(false);
+    expect(filteredBoard(job).incomplete).toBe(false);
     const options = elementClipsOf(job.timeline).find(
       (clip) => clip.type === 'leaderboard',
     )!.options;
@@ -584,13 +597,13 @@ describe('the leaderboard mods filter', () => {
     const missing = EVERYONE.filter((name) => name !== 'Fake NC C');
     await waitForBoard(missing);
     const job = await playerJob(page);
-    expect(job.online!.leaderboardIncomplete).toBe(true);
-    expect(job.online!.leaderboard!.map((score) => score.user.username)).toEqual(missing);
+    expect(filteredBoard(job).incomplete).toBe(true);
+    expect(filteredBoard(job).scores!.map((score) => score.user.username)).toEqual(missing);
     // The request answers again: the board is whole, and the job says so.
     await failLeaderboardRequests(launched, []);
     await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
     await waitForBoard(EVERYONE);
-    expect((await playerJob(page)).online!.leaderboardIncomplete).toBe(false);
+    expect(filteredBoard(await playerJob(page)).incomplete).toBe(false);
   });
 
   it('logged no console errors', async () => {
@@ -604,7 +617,7 @@ describeWithFfmpeg('an export of a leaderboard that is not complete', () => {
     await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
     await waitForBoard(EVERYONE.filter((name) => name !== 'Fake NC C'));
     const job = quickJob(await playerJob(page), launched.tempDir, 'incomplete-board');
-    expect(job.online!.leaderboardIncomplete).toBe(true);
+    expect(filteredBoard(job).incomplete).toBe(true);
     job.output.range = { start: 0, end: 500 };
     const queued = await invoke(page, 'export.enqueue', { job });
     const done = await exportEnd(page, queued.id);

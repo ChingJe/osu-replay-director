@@ -68,10 +68,10 @@ const FRAME: WidgetFrame = {
   health: 0.5,
   grade: 'A',
   strainPosition: 0.5,
-  leaderboard: {
+  board: () => ({
     rows: [row(1, 'Alpha', 400), row(2, 'Bravo', 300), row(3, 'Player', 123, true)],
     liveRank: 3,
-  },
+  }),
 };
 
 const SOURCES: WidgetSources = {
@@ -91,7 +91,7 @@ const SOURCES: WidgetSources = {
     calculatorVersion: '1',
   },
   performance: null,
-  leaderboard: { scores: [], order: 'pp' },
+  boards: () => ({ scores: [], order: 'pp' }),
   player: null,
   playerName: 'Player',
   avatars: [],
@@ -230,13 +230,13 @@ describe('the leaderboard', () => {
       'Player',
       '123pp',
     ]);
-    const bySource = { ...SOURCES, leaderboard: { scores: [], order: 'score' as const } };
+    const bySource = { ...SOURCES, boards: () => ({ scores: [], order: 'score' as const }) };
     const scored = {
       ...FRAME,
-      leaderboard: {
+      board: () => ({
         rows: [row(1, 'Alpha', 1_234_567), row(2, 'Player', 5000, true)],
         liveRank: 2,
-      },
+      }),
     };
     board.update(state(scored, bySource), 0);
     expect(texts(board.display)).toEqual(['#1', 'Alpha', '1,234,567', '#2', 'Player', '5,000']);

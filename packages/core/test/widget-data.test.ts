@@ -18,8 +18,9 @@ import type { AppliedMod } from '../src/mods.ts';
 import { createRules } from '../src/rules/create.ts';
 import { SampleSet } from '../src/types.ts';
 import type { InputSource, RulesClient } from '../src/types.ts';
+import { DEFAULT_BOARD_QUERY as Q } from '../src/widgets/board-query.ts';
 import { beatmapBpm, scoreSnapshots, widgetFrameAt } from '../src/widgets/widget-data.ts';
-import type { LiveValues, WidgetSources } from '../src/widgets/widget-data.ts';
+import type { LeaderboardSource, LiveValues, WidgetSources } from '../src/widgets/widget-data.ts';
 import { makeMap } from './game-helpers.ts';
 import type { MapOptions } from './game-helpers.ts';
 import { applied } from './mods.ts';
@@ -62,7 +63,13 @@ const PERFORMANCE: PlayPerformance = {
   calculatorVersion: '2025.1.1',
 };
 
-function sources(overrides: Partial<WidgetSources> = {}): WidgetSources {
+/** What a test changes of the sources; `leaderboard` is the one board every query is answered with. */
+type SourcesChange = Partial<Omit<WidgetSources, 'boards'>> & {
+  leaderboard?: LeaderboardSource | null;
+};
+
+function sources(change: SourcesChange = {}): WidgetSources {
+  const { leaderboard = null, ...overrides } = change;
   return {
     client: 'stable',
     mods: [{ acronym: 'HD' }, { acronym: 'CL' }],
@@ -76,7 +83,7 @@ function sources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     ],
     difficulty: DIFFICULTY,
     performance: PERFORMANCE,
-    leaderboard: null,
+    boards: () => leaderboard,
     player: null,
     playerName: 'Player',
     avatars: [],
@@ -204,7 +211,7 @@ describe('widgetFrameAt: pp and stars', () => {
         sources({ markedFailTime: 2500, leaderboard: { scores: SCORES, order: 'pp' } }),
         LIVE_FAILED,
         time,
-      ).leaderboard!;
+      ).board(Q)!;
     const row = (time: number) => board(time).rows.find((entry) => entry.live)!;
     expect(row(2900).grade).toBe('F');
     expect(row(3500).pp).toBe(row(2900).pp);
@@ -292,12 +299,12 @@ describe('widgetFrameAt: the live leaderboard', () => {
       live,
       time,
     );
-    return frame.leaderboard!;
+    return frame.board(Q)!;
   }
   const names = (rows: { username: string }[]) => rows.map((row) => row.username);
 
   it('is null without the website', () => {
-    expect(widgetFrameAt(sources(), LIVE, 2000).leaderboard).toBeNull();
+    expect(widgetFrameAt(sources(), LIVE, 2000).board(Q)).toBeNull();
   });
 
   it('ranks by pp: the website scores in pp order, the live row climbing as its pp grows', () => {
@@ -359,7 +366,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
         }),
         LIVE,
         time,
-      ).leaderboard!;
+      ).board(Q)!;
 
     it('gives no rank to the live row below every row, and has no row under it', () => {
       // pp 0 at the start ties with Delta's 0, which is below it: below every row.
@@ -388,7 +395,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
         }),
         LIVE,
         10,
-      ).leaderboard!;
+      ).board(Q)!;
       expect(tie.liveRank).toBeNull();
     });
 
@@ -415,7 +422,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
           }),
           { ...LIVE, score },
           2000,
-        ).leaderboard!.liveRank;
+        ).board(Q)!.liveRank;
       expect(byScore(650_000)).toBe(2);
       expect(byScore(550_000)).toBe(3);
       expect(byScore(450_000)).toBeNull();
@@ -434,7 +441,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
           }),
           LIVE,
           2000,
-        ).leaderboard!.rows;
+        ).board(Q)!.rows;
       const fifty = rows(50);
       expect(fifty).toHaveLength(51);
       // Rows 51 to 60 were cut before the sort: the best pp is S49's.
@@ -459,7 +466,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
           sources({ leaderboard: { scores: many, order: 'pp', size }, player: PLAYER }),
           LIVE,
           2000,
-        ).leaderboard!;
+        ).board(Q)!;
       // 40 pp is below all 60 and below all of the first 50: unknown on a cut board; on the
       // whole board, which came back short, it is the 61st.
       expect(at(50).liveRank).toBeNull();
@@ -483,7 +490,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
         }),
         LIVE,
         10,
-      ).leaderboard!;
+      ).board(Q)!;
       expect(frame.liveRank).toBe(99);
       expect(frame.rows.map((row) => row.rank).slice(97)).toEqual([98, 99, 100, 101]);
     });
@@ -494,7 +501,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
       performance: { ...PERFORMANCE, points: [{ time: 0, starRating: 1, pp: 100, fcPp: 100 }] },
       leaderboard: { scores: SCORES, order: 'pp' },
     });
-    expect(widgetFrameAt(tie, LIVE, 10).leaderboard!.liveRank).toBe(3);
+    expect(widgetFrameAt(tie, LIVE, 10).board(Q)!.liveRank).toBe(3);
   });
 
   it("ranks a stable play by stable's scores only: a score set only in lazer is left out", () => {
@@ -519,8 +526,8 @@ describe('widgetFrameAt: the live leaderboard', () => {
       LIVE,
       2000,
     );
-    expect(names(frame.leaderboard!.rows)).toEqual(['Player']);
-    expect(frame.leaderboard!.liveRank).toBe(1);
+    expect(names(frame.board(Q)!.rows)).toEqual(['Player']);
+    expect(frame.board(Q)!.liveRank).toBe(1);
   });
 
   it("ranks a lazer play by the website's standardised scores", () => {
@@ -567,13 +574,15 @@ describe('widgetFrameAt: the live leaderboard', () => {
       performance: null,
       leaderboard: { scores: SCORES, order: 'pp' },
     });
-    const live = widgetFrameAt(auto, LIVE, 2000).leaderboard!.rows.find((row) => row.live)!;
+    const live = widgetFrameAt(auto, LIVE, 2000)
+      .board(Q)!
+      .rows.find((row) => row.live)!;
     expect(live).toMatchObject({ username: 'Auto', userId: null, pp: null, score: 0 });
   });
 
   it('places the live row alone on an empty leaderboard', () => {
     const empty = sources({ leaderboard: { scores: [], order: 'score' } });
-    expect(widgetFrameAt(empty, LIVE, 2000).leaderboard).toMatchObject({
+    expect(widgetFrameAt(empty, LIVE, 2000).board(Q)).toMatchObject({
       liveRank: 1,
       rows: [{ rank: 1, live: true, score: 500_000 }],
     });

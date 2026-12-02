@@ -13,6 +13,7 @@ import {
   tokensFor,
   validateStylePack,
 } from '@ord/core';
+import { BOARD_DATA_KEYS } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
 import type { ElementLook } from '@ord/core/edit';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
@@ -158,6 +159,8 @@ describe('the options of the text style', () => {
         ],
       },
       { key: 'font', kind: 'font', label: 'Font', default: 'display' },
+      // A text can write the place on a leaderboard (`{rank}`), so it has the board data.
+      ...BOARD_DATA_KEYS.map((key) => expect.objectContaining({ key })),
     ]);
   });
 });

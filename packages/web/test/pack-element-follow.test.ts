@@ -162,6 +162,7 @@ const POINTS = [
 ].map(([time, pp]) => ({ time: time!, starRating: 5, pp: pp!, fcPp: 320 }));
 
 function sourcesOf(avatars: boolean): WidgetSources {
+  const board = { scores: SCORES, limits: [SCORES[COUNT - 1]!], order: 'pp' };
   return {
     client: 'stable',
     mods: [],
@@ -172,11 +173,7 @@ function sourcesOf(avatars: boolean): WidgetSources {
     bpm: [],
     difficulty: null,
     performance: { points: POINTS, finalPp: 300, fcPp: 320, ssPp: 330, calculatorVersion: 'test' },
-    leaderboard: {
-      scores: SCORES,
-      limits: [SCORES[COUNT - 1]!],
-      order: 'pp',
-    },
+    boards: () => board,
     player: null,
     playerName: 'You',
     avatars: avatars ? SCORES.map((score) => ({ userId: score.user.userId, sha256: AVATAR })) : [],
@@ -353,14 +350,12 @@ describe('a leaderboard pack that follows the play', () => {
   it('follows another leaderboard when it is replaced', () => {
     const replaced = sourcesOf(true);
     // The same play on a leaderboard where it stands higher: 20 pp more to every score less.
-    const lower = {
-      ...replaced,
-      leaderboard: {
-        scores: SCORES.map((score) => ({ ...score, pp: (score.pp ?? 0) - 100 })),
-        limits: [],
-        order: 'pp',
-      },
-    } as unknown as WidgetSources;
+    const lowerBoard = {
+      scores: SCORES.map((score) => ({ ...score, pp: (score.pp ?? 0) - 100 })),
+      limits: [],
+      order: 'pp',
+    };
+    const lower = { ...replaced, boards: () => lowerBoard } as unknown as WidgetSources;
     const before = framesOf(replaced);
     const after = framesOf(lower);
     const part = make();
@@ -380,14 +375,12 @@ describe('a leaderboard pack that follows the play', () => {
 
   it('pairs the names of a frame with the places of its own leaderboard, whichever was loaded last', () => {
     const kept = sourcesOf(true);
-    const replaced = {
-      ...kept,
-      leaderboard: {
-        scores: SCORES.map((score) => ({ ...score, pp: (score.pp ?? 0) - 100 })),
-        limits: [],
-        order: 'pp',
-      },
-    } as unknown as WidgetSources;
+    const replacedBoard = {
+      scores: SCORES.map((score) => ({ ...score, pp: (score.pp ?? 0) - 100 })),
+      limits: [],
+      order: 'pp',
+    };
+    const replaced = { ...kept, boards: () => replacedBoard } as unknown as WidgetSources;
     // One play of the session, drawing the frames of the old leaderboard and of the new one in turn:
     // as when a frame is drawn again from its state just after another leaderboard was loaded.
     const play = playOf();
