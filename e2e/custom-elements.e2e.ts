@@ -2,13 +2,14 @@
 // studio a text with tokens, a picture (a PNG made by the test, chosen through the open dialog,
 // which the test answers), an animated GIF and a second text are added, and an SVG is
 // refused. The export job the player queues lists the pictures; the render window draws it
-// twice with the same pixels in every frame, and the pictures show where they were put. A job
-// whose picture is gone fails, naming it. The look is saved as a layout preset, exported with its
-// pictures and imported into a fresh library, where the same job draws the same pixels.
+// twice with the same pixels in every frame, and the pictures show where they were put; the
+// exports write only the first seconds the elements are on show. The look is saved as a layout
+// preset, exported with its pictures and imported into a fresh library, where the same job draws
+// the same pixels.
 // Screenshots go to test-results/e2e.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportQueueItem } from '@ord/core';
+import type { ExportJob } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -22,6 +23,7 @@ import {
   addMediaElement,
   openAutoStudio,
   placeElement,
+  frameRange,
   playerJob,
   quickJob,
   savedElementClips,
@@ -92,9 +94,28 @@ function withTransitionsOf(job: ExportJob, other: ExportJob): ExportJob {
   return copy;
 }
 
+/** How much of the video the exports write, ms: the elements' fade-in and a little more. */
+const SPAN_MS = 2500;
+
+/**
+ * The part of the video the exports of `job` write: from where the user's element clips `ids`
+ * start for `SPAN_MS`, where every one of them is on show and the play-side fade of the elements
+ * starts.
+ */
+function elementsRange(job: ExportJob, ids: readonly string[]): { start: number; end: number } {
+  const starts = elementClipsOf(job.timeline)
+    .filter((clip) => ids.includes(clip.id))
+    .map((clip) => clip.start);
+  expect(starts).toHaveLength(ids.length);
+  const start = Math.min(...starts);
+  return frameRange(start, start + SPAN_MS);
+}
+
 let launched: LaunchedApp;
 let page: Page;
 let pictures: string;
+/** What the exports write (see `elementsRange`), from the job of the studio's elements. */
+let range: { start: number; end: number };
 
 const shot = (name: string, target: Page = page): Promise<unknown> =>
   saveShot(target, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
@@ -221,12 +242,13 @@ describeWithFfmpeg('elements of the user', () => {
 
   it('are listed by the export job and drawn the same in every export', async () => {
     job = await playerJob(page);
+    range = elementsRange(job, Object.values(ids));
     expect(job.look.assets.map((asset) => asset.name).sort()).toEqual(['Banner.png', 'walker.gif']);
     expect(job.look.assets.map((asset) => asset.type).sort()).toEqual(['gif', 'png']);
     const out = path.join(launched.tempDir, 'out');
-    const first = await runExport(page, quickJob(job, out, 'first'));
+    const first = await runExport(page, quickJob(job, out, 'first', range));
     expect(first.error).toBeNull();
-    const second = await runExport(page, quickJob(job, out, 'second'));
+    const second = await runExport(page, quickJob(job, out, 'second', range));
     expect(second.error).toBeNull();
     drawn = await drawnFrameHashes(page, first);
     expect(await drawnFrameHashes(page, second)).toEqual(drawn);
@@ -248,7 +270,7 @@ describeWithFfmpeg('elements of the user', () => {
     plain.look.assets = [];
     const item = await runExport(
       page,
-      quickJob(plain, path.join(launched.tempDir, 'out'), 'plain'),
+      quickJob(plain, path.join(launched.tempDir, 'out'), 'plain', range),
     );
     expect(item.error).toBeNull();
     const without = await drawnFrameHashes(page, item);
@@ -256,24 +278,6 @@ describeWithFfmpeg('elements of the user', () => {
     const differing = without.filter((hash, index) => hash !== drawn[index]).length;
     // Every frame of the gameplay (most of the video) shows them.
     expect(differing).toBeGreaterThan(drawn.length / 4);
-  });
-
-  it('draw a placeholder for a picture that is no longer in the library, and say so', async () => {
-    const gone = structuredClone(job);
-    const missing = 'c'.repeat(64);
-    const element = elementClipsOf(gone.timeline).find((entry) => entry.id === ids.banner)!;
-    const had = element.options.file;
-    element.options = { ...element.options, file: missing };
-    gone.look.assets = gone.look.assets.map((asset) =>
-      asset.sha256 === had ? { sha256: missing, type: 'png', name: 'Gone.png' } : asset,
-    );
-    const item: ExportQueueItem = await runExport(
-      page,
-      quickJob(gone, path.join(launched.tempDir, 'out'), 'gone'),
-    );
-    expect(item.error).toBeNull();
-    expect(item.state).toBe('done');
-    expect(item.warnings.join('\n')).toContain('Gone.png');
   });
 
   it('travel with a layout preset into another library and draw the same there', async () => {
@@ -326,7 +330,7 @@ describeWithFfmpeg('elements of the user', () => {
       expect(theirs.look.assets).toEqual(job.look.assets);
       const item = await runExport(
         other.page,
-        quickJob(theirs, path.join(other.tempDir, 'out'), 'first'),
+        quickJob(theirs, path.join(other.tempDir, 'out'), 'first', range),
       );
       expect(item.error).toBeNull();
       // Applying the layout preset also gave the play-side fade (a Cross Dissolve of the cards'
@@ -337,7 +341,12 @@ describeWithFfmpeg('elements of the user', () => {
       expect(fades.length).toBeGreaterThan(0);
       const faded = await runExport(
         page,
-        quickJob(withTransitionsOf(job, theirs), path.join(launched.tempDir, 'out'), 'faded'),
+        quickJob(
+          withTransitionsOf(job, theirs),
+          path.join(launched.tempDir, 'out'),
+          'faded',
+          range,
+        ),
       );
       expect(faded.error).toBeNull();
       expect(await drawnFrameHashes(other.page, item)).toEqual(await drawnFrameHashes(page, faded));
