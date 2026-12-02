@@ -10,7 +10,13 @@ import type { LaunchedApp } from './launch.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { quietFor } from './timing.ts';
-import { playedFor, previewDrained, waitForPreview } from './preview-rig.ts';
+import {
+  dragFaderSlowly,
+  playedFor,
+  previewDrained,
+  waitForFrame,
+  waitForPreview,
+} from './preview-rig.ts';
 
 const LAST_MS = 60_000;
 const RESULT = '[data-mixer="loudness-result"]';
@@ -204,6 +210,22 @@ describe('the player under the open studio', () => {
       await waitForPreview(page, (now) => now.ready && !now.playing);
       await page.evaluate(() => window.__ordTestPreview!.play());
       await playedFor(page, 3000);
+    });
+    expect(out.loudest).toBeLessThan(1e-4);
+  }, 300_000);
+
+  it('plays nothing while a fader is dragged slowly during the preview', async () => {
+    const out = await playerOutput(async () => {
+      await page.evaluate(() => window.__ordTestPreview!.pause());
+      await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
+      await waitForFrame(page, 0);
+      await page.evaluate(() => window.__ordTestPreview!.play());
+      await playedFor(page, 2500);
+      // A drag is a run of small edits, each of which starts a measure of the mix again.
+      await dragFaderSlowly(page, gameId, 40, 150);
+      await waitLine((text) => MEASURED.test(text));
+      await page.evaluate(() => window.__ordTestPreview!.pause());
+      await previewDrained(page);
     });
     expect(out.loudest).toBeLessThan(1e-4);
   }, 300_000);

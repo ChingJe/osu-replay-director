@@ -8,10 +8,16 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { wavFile } from '../test-support/wav.ts';
 import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { playedFor, previewDrained } from './preview-rig.ts';
+import {
+  dragFaderSlowly,
+  playedFor,
+  previewDrained,
+  previewStatus,
+  waitForFrame,
+} from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
-import { bumps, eventTimes } from './tap-analysis.ts';
+import { addedSound, bumps, eventTimes } from './tap-analysis.ts';
 import type { Recording } from './tap-analysis.ts';
 
 const LAST_MS = 60_000;
@@ -23,6 +29,12 @@ const BEAT_BLOCKS = 40;
  * more above the sound.
  */
 const POP_DB = 8;
+/**
+ * How far above the same play without the edit the sound may be at any 30 ms, dB. A pop heard in
+ * a recording is 12 dB or more; the same play twice differs by up to about 3 dB at an
+ * unaligned start.
+ */
+const ADDED_DB = 6;
 const RESULT = '[data-mixer="loudness-result"]';
 const MEASURED = /^Measured /;
 
@@ -147,5 +159,57 @@ describe('the sound that is output when a loudness measure finishes', () => {
     await previewDrained(page);
     const worst = await report('play during a measure', await stopTap(), POP_DB);
     expect(worst).toBeLessThan(POP_DB);
+  }, 300_000);
+
+  /** Plays from the start for `ms`, doing `during` meanwhile, and gives what was output. */
+  async function record(ms: number, during: () => Promise<void>): Promise<Recording> {
+    await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
+    await waitForFrame(page, 0);
+    await startTap();
+    await page.evaluate(() => window.__ordTestPreview!.play());
+    await during();
+    // The play is recorded up to video time `ms`, whatever `during` took.
+    await until(
+      () => previewStatus(page),
+      (now) => now.time >= ms,
+      { timeoutMs: 120_000, intervalMs: 50 },
+    );
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+    await previewDrained(page);
+    return stopTap();
+  }
+
+  it('adds no sound when a fader is dragged slowly during playing', async () => {
+    // The same play with nothing edited is what the sound is compared with: a drag is a run of
+    // small edits that each start a measure again while the play is heard.
+    const control = await record(14_000, async () => {});
+    const test = await record(14_000, async () => {
+      await playedFor(page, 2500);
+      await dragFaderSlowly(page, gameId, 40, 150);
+      await waitLine((text) => MEASURED.test(text));
+    });
+    const speakers = (rec: Recording): Recording => ({
+      ...rec,
+      rms: rec.finalRms,
+      first: rec.finalFirst,
+    });
+    const found = [
+      ...addedSound(control, test, ADDED_DB),
+      ...addedSound(speakers(control), speakers(test), ADDED_DB).map((added) => ({
+        ...added,
+        at: -added.at,
+      })),
+    ];
+    await note(
+      `drag: events ${eventTimes(test)
+        .map((event) => `${event.at.toFixed(3)} ${event.label}`)
+        .join(' | ')}`,
+    );
+    for (const added of found) {
+      await note(
+        `drag: added sound at ${added.at.toFixed(2)} s: ${added.excess.toFixed(1)} dB, ${added.level.toFixed(1)} dBFS`,
+      );
+    }
+    expect(found).toEqual([]);
   }, 300_000);
 });
