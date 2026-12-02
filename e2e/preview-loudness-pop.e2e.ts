@@ -9,7 +9,9 @@ import { wavFile } from '../test-support/wav.ts';
 import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
+  FRAME_MS,
   dragFaderSlowly,
+  playStart,
   playedFor,
   previewDrained,
   previewStatus,
@@ -161,17 +163,22 @@ describe('the sound that is output when a loudness measure finishes', () => {
     expect(worst).toBeLessThan(POP_DB);
   }, 300_000);
 
-  /** Plays from the start for `ms`, doing `during` meanwhile, and gives what was output. */
+  /**
+   * Plays from the start of the gameplay (the cards before it are silent) for `ms`, doing `during`
+   * meanwhile, and gives what was output.
+   */
   async function record(ms: number, during: () => Promise<void>): Promise<Recording> {
-    await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
-    await waitForFrame(page, 0);
+    const start = playStart(await savedTimeline(page));
+    const frame = Math.round(start / FRAME_MS);
+    await page.evaluate((index) => window.__ordTestPreview!.seekFrame(index), frame);
+    await waitForFrame(page, frame);
     await startTap();
     await page.evaluate(() => window.__ordTestPreview!.play());
     await during();
     // The play is recorded up to video time `ms`, whatever `during` took.
     await until(
       () => previewStatus(page),
-      (now) => now.time >= ms,
+      (now) => now.time >= start + ms,
       { timeoutMs: 120_000, intervalMs: 50 },
     );
     await page.evaluate(() => window.__ordTestPreview!.pause());
@@ -182,8 +189,8 @@ describe('the sound that is output when a loudness measure finishes', () => {
   it('adds no sound when a fader is dragged slowly during playing', async () => {
     // The same play with nothing edited is what the sound is compared with: a drag is a run of
     // small edits that each start a measure again while the play is heard.
-    const control = await record(14_000, async () => {});
-    const test = await record(14_000, async () => {
+    const control = await record(12_000, async () => {});
+    const test = await record(12_000, async () => {
       await playedFor(page, 2500);
       await dragFaderSlowly(page, gameId, 40, 150);
       await waitLine((text) => MEASURED.test(text));

@@ -11,7 +11,9 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedTimeline } from './timeline-parts.ts';
 import { quietFor } from './timing.ts';
 import {
+  FRAME_MS,
   dragFaderSlowly,
+  playStart,
   playedFor,
   previewDrained,
   waitForFrame,
@@ -217,8 +219,10 @@ describe('the player under the open studio', () => {
   it('plays nothing while a fader is dragged slowly during the preview', async () => {
     const out = await playerOutput(async () => {
       await page.evaluate(() => window.__ordTestPreview!.pause());
-      await page.evaluate(() => window.__ordTestPreview!.seekFrame(0));
-      await waitForFrame(page, 0);
+      // From the start of the gameplay: the cards before it are silent.
+      const frame = Math.round(playStart(await savedTimeline(page)) / FRAME_MS);
+      await page.evaluate((index) => window.__ordTestPreview!.seekFrame(index), frame);
+      await waitForFrame(page, frame);
       await page.evaluate(() => window.__ordTestPreview!.play());
       await playedFor(page, 2500);
       // A drag is a run of small edits, each of which starts a measure of the mix again.
