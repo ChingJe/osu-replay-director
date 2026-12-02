@@ -35,7 +35,7 @@ import type { RunProgram } from '../ffmpeg/detect.ts';
 import type { MediaInspector } from './inspector.ts';
 import { fingerprintOf, isStillWriting, sameFingerprint } from './link-registry.ts';
 import type { LinkRecord } from './link-registry.ts';
-import { hasIndex, isSoundOnly, linkTypeOf, readAsItIs } from './link-type.ts';
+import { hasIndex, linkTypeOf, readAsItIs } from './link-type.ts';
 import { candidatePaths } from './relink-candidates.ts';
 import type { CandidateHost } from './relink-candidates.ts';
 
@@ -281,12 +281,8 @@ export class MediaService {
     if (isStillWriting((await stat(file)).mtimeMs, this.#now())) {
       throw new OrdError('IN_USE', 'This file is still being written.');
     }
-    // A video stays a video and a sound a sound (records made before this was kept are told by their kind of file).
-    const wasVideo = record.video ?? !isSoundOnly(record.type);
-    if (
-      (record.video !== undefined || record.type !== 'mkv') &&
-      (facts.video !== null) !== wasVideo
-    ) {
+    // A video stays a video and a sound a sound.
+    if ((facts.video !== null) !== record.video) {
       throw new OrdError('BAD_REQUEST', 'That is not the same kind of file.');
     }
     // The file must be one that can be indexed before the link is changed: a failure leaves the link as it was.

@@ -6,7 +6,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_LAYOUT_PRESETS,
@@ -21,6 +21,9 @@ import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import type { TrashItem } from '../fs/trash.ts';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
+
+/** The end of the name a version 1 file is kept under when it is written in the current format. */
+const V1_BACKUP_SUFFIX = '.v1-backup';
 
 /** `name` ordered as people read lists: case and accents aside, then as written. */
 function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
@@ -85,7 +88,36 @@ export class LayoutPresetStore {
       this.#warn(`The layout preset ${id} cannot be read (${read.error}); it is not listed.`);
       return null;
     }
+    if (read.upgraded) {
+      // The first time a file of the format before is read it is written again in the current one
+      // (the same preset), and the file it replaces stays beside it.
+      try {
+        await this.#rewriteUpgraded(file, json, read.layoutPreset);
+        modifiedAt = (await stat(file)).mtimeMs;
+      } catch (error) {
+        // Read as it is this time and tried again the next: nothing is lost.
+        this.#warn(`The layout preset ${id} could not be written in the new format.`, error);
+      }
+    }
     return { id, modifiedAt: Math.floor(modifiedAt), layoutPreset: read.layoutPreset };
+  }
+
+  /**
+   * Replaces the file `file` (whose text is `json`, a preset of the format before) with `preset`,
+   * after keeping the old one as `<name>.v1-backup`. A backup that is there already is the first
+   * one's and stays.
+   */
+  async #rewriteUpgraded(
+    file: string,
+    json: string,
+    preset: Readonly<LayoutPreset>,
+  ): Promise<void> {
+    try {
+      await writeFile(`${file}${V1_BACKUP_SUFFIX}`, json, { flag: 'wx' });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+    await writeFileAtomic(file, `${JSON.stringify(preset, null, 2)}\n`);
   }
 
   /** Every readable layout preset, by name. */

@@ -20,7 +20,6 @@ import {
   packStyleIds,
   sameData,
   skinByName,
-  upgradedYoutubeTemplates,
   withoutPlayValues,
 } from '@ord/core';
 import type {
@@ -136,12 +135,11 @@ export function partsAsApplied(
   parts: Readonly<LayoutPresetParts>,
   prefs: Pick<Prefs, 'export'>,
 ): Readonly<LayoutPresetParts> {
-  const { theme, youtube } = parts;
+  const { theme } = parts;
   const shown: LayoutPresetParts = { ...parts };
   if (theme !== undefined && followsAccent(theme, prefs.export.accent)) {
     shown.theme = classicThemeWithAccent(prefs.export.accent);
   }
-  if (youtube !== undefined) shown.youtube = upgradedYoutubeTemplates(youtube);
   return shown;
 }
 
@@ -151,7 +149,7 @@ export type LookFromParts = Partial<Pick<StudioProject, 'theme' | 'thumbnail' | 
 /**
  * The theme (none of its own when it is the classic theme with the settings' accent), thumbnail
  * and YouTube text that `parts` give; nothing for a part it does not have. The thumbnail has no
- * typed values but the project's own `fields`. Shared by
+ * typed values but the project's own `fields` (a preset holds none). Shared by
  * applying a layout preset to a project and by a new project starting from one.
  */
 export function lookFromParts(
@@ -165,12 +163,11 @@ export function lookFromParts(
       ? null
       : structuredClone(parts.theme);
   }
-  // The values typed for one play are not a preset's: a preset saved by an earlier version may
-  // hold some, which are left out; the project keeps its own (`fields`).
+  // The values typed for one play are not a preset's; the project keeps its own (`fields`).
   if (parts.thumb !== undefined) {
-    look.thumbnail = { ...withoutPlayValues(parts.thumb), fields: structuredClone(fields) };
+    look.thumbnail = { ...structuredClone(parts.thumb), fields: structuredClone(fields) };
   }
-  if (parts.youtube !== undefined) look.youtube = upgradedYoutubeTemplates(parts.youtube);
+  if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
   return look;
 }
 

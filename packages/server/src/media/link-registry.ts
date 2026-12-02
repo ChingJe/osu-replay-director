@@ -86,8 +86,8 @@ export interface LinkRecord extends Fingerprint {
   copy: string | null;
   /** The copy was in the library already (the same file copied before, perhaps used on its own): it is not the link's to hide or remove. */
   copyShared?: boolean;
-  /** Whether the file has a picture (a Matroska file may be either); absent in a record made before it was kept. */
-  video?: boolean;
+  /** Whether the file has a picture (a Matroska file may be either). */
+  video: boolean;
   /** Set when the file is a beatmap's video (recorded when the file is first added; a later import does not change it). */
   beatmapVideo?: BeatmapVideoOrigin;
 }
@@ -220,6 +220,7 @@ function isLinkRecord(value: unknown): value is LinkRecord {
     typeof value.head === 'string' &&
     typeof value.tail === 'string' &&
     typeof value.type === 'string' &&
+    typeof value.video === 'boolean' &&
     isSoundChoice(value.sounds)
   );
 }

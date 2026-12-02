@@ -20,7 +20,9 @@ import path from 'node:path';
 import {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
+  BUILTIN_STYLES,
   PROJECT_ARCHIVE_VERSION,
+  upgradeStoredProject,
   assetKeysIn,
   isSafeSegment,
   freeVersionName,
@@ -279,7 +281,8 @@ export class ProjectTransfer {
       }
       const archive: ProjectArchive = {
         format: PROJECT_ARCHIVE_FORMAT,
-        version: PROJECT_ARCHIVE_VERSION,
+        // The version of the project the file holds: one nobody opened since 0.2.2 is still version 1.
+        version: stored.version === 1 ? 1 : PROJECT_ARCHIVE_VERSION,
         createdAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
         appVersion: this.#options.appVersion,
         meta: stored.meta,
@@ -427,7 +430,12 @@ export class ProjectTransfer {
           // The archive holds every file of the set, its video too, which the project's clip uses.
           if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs', true);
         }
-        const { id, name } = await this.#addVersion(archive.meta, archive.project);
+        // A project of an earlier format is upgraded as it comes in, by the application's own styles
+        // (the styles of the packs installed here are the page's to know).
+        const project = upgradeStoredProject(archive.project, archive.version, {
+          styles: BUILTIN_STYLES,
+        });
+        const { id, name } = await this.#addVersion(archive.meta, project);
         this.#options.onChange();
         const packed = archive.assets.filter((asset) => asset.packed).length;
         return {

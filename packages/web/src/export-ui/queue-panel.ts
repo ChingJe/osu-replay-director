@@ -308,6 +308,14 @@ export function createQueuePanel(): QueuePanel {
   ];
   call('export.queue', {})
     .then((initial) => {
+      const dropped = initial.droppedOldJobs ?? 0;
+      if (dropped > 0) {
+        showToast(
+          `${dropped} export${dropped === 1 ? '' : 's'} made by an earlier version ${dropped === 1 ? 'was' : 'were'} not finished and ${dropped === 1 ? 'was' : 'were'} removed from the queue. Add ${dropped === 1 ? 'it' : 'them'} again from the studio.`,
+          'warning',
+          { durationMs: 12_000 },
+        );
+      }
       if (lifetime.signal.aborted || heard) return;
       state = initial;
       render();

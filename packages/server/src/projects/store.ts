@@ -14,7 +14,8 @@
  */
 
 import type { Stats } from 'node:fs';
-import { mkdir, open, readFile, readdir, stat, utimes } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { copyFile, mkdir, open, readFile, readdir, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
@@ -38,15 +39,30 @@ import type { TrashItem } from '../fs/trash.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
 import { checkedName } from './checks.ts';
 
-/** The project file format's version; a file of another version is not read. */
-const PROJECT_VERSION = 1;
+/**
+ * The project file format's version, which every write stamps. Version 1 (what 0.1.0 to 0.2.2
+ * wrote) is still read: the page upgrades its project to this version (`upgradeStoredProject`)
+ * and writes it back, and the first write over a version 1 file keeps that file as
+ * `<id>.json.v1-backup`. A file of another version is not read.
+ */
+const PROJECT_VERSION = 2;
+
+/** The versions of a project file that are read. */
+const READABLE_VERSIONS: readonly number[] = [1, PROJECT_VERSION];
+
+/** The end of the name a version 1 file is kept under when a write replaces it. */
+const V1_BACKUP_SUFFIX = '.v1-backup';
 
 /** The first line of a project file is at most this long, bytes. */
 const HEADER_BYTES = 16 * 1024;
 
-/** The first line of a project file: the header without its closing brace, up to the project field. */
-function headerLine(id: string, meta: ProjectMeta): string {
-  const header = JSON.stringify({ format: PROJECT_FORMAT, version: PROJECT_VERSION, id, meta });
+/**
+ * The first line of a project file: the header without its closing brace, up to the project
+ * field. `version` is the format of the project that follows: the current one for a project
+ * the page wrote, the file's own for a body that is copied as it is (a rename or a copy).
+ */
+function headerLine(id: string, meta: ProjectMeta, version = PROJECT_VERSION): string {
+  const header = JSON.stringify({ format: PROJECT_FORMAT, version, id, meta });
   return `${header.slice(0, -1)},"project":`;
 }
 
@@ -58,16 +74,23 @@ function projectFileText(id: string, meta: ProjectMeta, project: unknown): strin
 interface Header {
   id: string;
   meta: ProjectMeta;
+  /** The format version of the project that follows (one of {@link READABLE_VERSIONS}). */
+  version: number;
 }
 
 /** The header `value` holds; null when it is not a project file's. */
 function headerOf(value: unknown): Header | null {
-  if (!isRecord(value) || value.format !== PROJECT_FORMAT || value.version !== PROJECT_VERSION) {
+  if (
+    !isRecord(value) ||
+    value.format !== PROJECT_FORMAT ||
+    typeof value.version !== 'number' ||
+    !READABLE_VERSIONS.includes(value.version)
+  ) {
     return null;
   }
   if (!isProjectId(value.id)) return null;
   const meta = checkProjectMeta(value.meta);
-  return 'problem' in meta ? null : { id: value.id, meta };
+  return 'problem' in meta ? null : { id: value.id, meta, version: value.version };
 }
 
 /** `line`, the first line of a project file, parsed as a header; null when it cannot be. */
@@ -189,7 +212,13 @@ export class ProjectStore {
     if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
       return 'it is not the project it is named for';
     }
-    return { status: 'ok', project: parsed.project, meta: header.meta, modifiedAt };
+    return {
+      status: 'ok',
+      project: parsed.project,
+      meta: header.meta,
+      modifiedAt,
+      version: header.version === 1 ? 1 : 2,
+    };
   }
 
   /**
@@ -280,9 +309,28 @@ export class ProjectStore {
       }
       await mkdir(this.#folder(), { recursive: true });
       const timeBefore = keepTime && !create ? await this.#modifiedMs(id) : null;
+      if (!create) await this.#keepVersion1(id);
       await writeFileAtomic(this.#file(id), projectFileText(id, written, project));
       if (timeBefore !== null) await this.#setModifiedMs(id, timeBefore);
     });
+  }
+
+  /**
+   * Keeps the file of the project `id` beside it as `<id>.json.v1-backup` when it is a version 1
+   * file and no backup is there yet: what the write that follows replaces. Only the first is kept,
+   * so the backup is always the project as the version that wrote it left it.
+   */
+  async #keepVersion1(id: string): Promise<void> {
+    const file = this.#file(id);
+    const header = await readHeader(file).catch(() => null);
+    if (header?.version !== 1) return;
+    const backup = `${file}${V1_BACKUP_SUFFIX}`;
+    try {
+      await copyFile(file, backup, constants.COPYFILE_EXCL);
+    } catch (error) {
+      // Kept by an earlier write: that is the backup.
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
   }
 
   /**
@@ -310,7 +358,9 @@ export class ProjectStore {
   }
 
   /** The header and the rest of the file of the project `id` (the project as it was written). */
-  async #readForCopy(id: string): Promise<{ meta: ProjectMeta; rest: string; modifiedMs: number }> {
+  async #readForCopy(
+    id: string,
+  ): Promise<{ meta: ProjectMeta; version: number; rest: string; modifiedMs: number }> {
     const file = this.#file(id);
     let text: string;
     let modifiedMs: number;
@@ -330,7 +380,7 @@ export class ProjectStore {
     if (header === null || header.id !== id) {
       throw new OrdError('BAD_REQUEST', 'That project file cannot be read.');
     }
-    return { meta: header.meta, rest: text.slice(end + 1), modifiedMs };
+    return { meta: header.meta, version: header.version, rest: text.slice(end + 1), modifiedMs };
   }
 
   /** The summary of the project `id` as listed. */
@@ -349,11 +399,11 @@ export class ProjectStore {
   async rename(id: string, name: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
     await this.#serial(async () => {
-      const { meta, rest, modifiedMs } = await this.#readForCopy(id);
+      const { meta, version, rest, modifiedMs } = await this.#readForCopy(id);
       await this.#requireFreeName(meta.plays[0]!, wanted, id);
       await writeFileAtomic(
         this.#file(id),
-        `${headerLine(id, { ...meta, name: wanted })}\n${rest}`,
+        `${headerLine(id, { ...meta, name: wanted }, version)}\n${rest}`,
       );
       await this.#setModifiedMs(id, modifiedMs);
     });
@@ -379,13 +429,13 @@ export class ProjectStore {
   async duplicate(id: string, name: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
     const copy = await this.#serial(async () => {
-      const { meta, rest } = await this.#readForCopy(id);
+      const { meta, version, rest } = await this.#readForCopy(id);
       await this.#requireFreeName(meta.plays[0]!, wanted, null);
       let copyId = newProjectId();
       while (await this.#exists(copyId)) copyId = newProjectId();
       await writeFileAtomic(
         this.#file(copyId),
-        `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() })}\n${rest}`,
+        `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() }, version)}\n${rest}`,
       );
       return copyId;
     });

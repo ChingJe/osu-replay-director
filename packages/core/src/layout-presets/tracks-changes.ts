@@ -70,17 +70,6 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
   return tracks.groups.find((group) => group.id === track.group)?.name ?? null;
 }
 
-/**
- * The look of an element clip as a string with its options completed from its style's (as the
- * project draws it): a layout preset saved before a style gained an option names fewer options
- * than the project has, and is the same look all the same.
- */
-function completedLook(clip: LayoutPresetElementClip, registry: StyleRegistry): string {
-  const style = registry.get(clip.styleId);
-  if (style === undefined) return lookKey(clip);
-  return lookKey({ ...clip, options: resolveStoredOptions(style, clip.options).values });
-}
-
 function sameClip(
   a: SavedClip,
   b: SavedClip,
@@ -90,7 +79,7 @@ function sameClip(
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     if (
-      completedLook(a, registry) !== completedLook(b, registry) ||
+      lookKey(a) !== lookKey(b) ||
       a.anchor !== b.anchor ||
       !sameData(a.transform, b.transform) ||
       !sameData(a.replay, b.replay)

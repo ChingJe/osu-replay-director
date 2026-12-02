@@ -6,7 +6,6 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
-import { completeLegacyOptions } from './legacy-options.ts';
 import type { ExportJob } from './job.ts';
 import { checkExportJob } from './validate.ts';
 
@@ -17,12 +16,11 @@ import { checkExportJob } from './validate.ts';
 const MAX_EXPORT_JOB_LENGTH = 8 * 1024 * 1024;
 
 /**
- * `value` as a job: a valid job of the current version, with the options its styles gained since
- * it was written filled in (`completeLegacyOptions`). Otherwise what is wrong with it, as
- * `checkExportJob` says; for a job of another version, that it was made by another version.
+ * `value` as a job: a valid job of the current version. Otherwise what is wrong with it, as
+ * `checkExportJob` says; for a job of another version, that it was made by another version (and
+ * for one of an earlier version, that it is to be made again).
  */
-export function parseExportJob(given: unknown): { job: ExportJob } | { error: string } {
-  const value = completeLegacyOptions(given);
+export function parseExportJob(value: unknown): { job: ExportJob } | { error: string } {
   if (
     isPlainObject(value) &&
     typeof value.version === 'number' &&
@@ -30,7 +28,9 @@ export function parseExportJob(given: unknown): { job: ExportJob } | { error: st
     value.version !== EXPORT_JOB_VERSION
   ) {
     return {
-      error: `This job was made by another version of osu-replay-director (format ${value.version}); this version reads format ${EXPORT_JOB_VERSION}.`,
+      error: `This job was made by another version of osu-replay-director (format ${value.version}); this version reads format ${EXPORT_JOB_VERSION}.${
+        value.version < EXPORT_JOB_VERSION ? ' Make the job again with this version.' : ''
+      }`,
     };
   }
   const problem = checkExportJob(value);

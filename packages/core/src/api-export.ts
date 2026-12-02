@@ -97,6 +97,12 @@ export interface ExportQueueState {
   items: ExportQueueItem[];
   /** Paused: queued jobs wait; a running job runs on. After a restart the queue starts paused. */
   paused: boolean;
+  /**
+   * How many jobs that had not finished were dropped when the queue was opened, because an earlier
+   * version of the job format made them (they are made again from the studio). Only in the first
+   * answer to `export.queue` after the drop; absent otherwise.
+   */
+  droppedOldJobs?: number;
 }
 
 // ---------------------------------------------------------------------------

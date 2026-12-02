@@ -69,7 +69,7 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       return folder;
     },
     'export.checkOutputFolder': ({ folder }) => usableFolder(folder),
-    'export.queue': async () => exports.state(),
+    'export.queue': async () => exports.read(),
     'export.cancel': ({ id }) => exports.cancel(id),
     'export.remove': ({ ids }) => exports.remove(ids),
     'export.move': ({ id, index }) => exports.move(id, index),

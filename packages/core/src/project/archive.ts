@@ -39,8 +39,12 @@ export const PROJECT_FILE_EXTENSION = '.ordproject';
 
 /** What every project archive's `format` says. */
 export const PROJECT_ARCHIVE_FORMAT = 'osu-replay-director/project-archive';
-/** Only this version of the format is read. */
-export const PROJECT_ARCHIVE_VERSION = 1;
+/**
+ * The version of the format, which is the version of the project inside (the project file's: see
+ * `StoredProject.version`). Version 1 (written by 0.1.0 to 0.2.2) is read too: importing it upgrades
+ * the project (`upgradeStoredProject`); any other is refused.
+ */
+export const PROJECT_ARCHIVE_VERSION = 2;
 
 export const PROJECT_JSON_NAME = 'project.json';
 export const PROJECT_REPLAY_NAME = 'replay.osr';
@@ -70,7 +74,7 @@ export interface ArchivedFile {
 /** What `project.json` of a project archive holds. */
 export interface ProjectArchive {
   format: typeof PROJECT_ARCHIVE_FORMAT;
-  version: typeof PROJECT_ARCHIVE_VERSION;
+  version: 1 | typeof PROJECT_ARCHIVE_VERSION;
   /** When it was made, as an ISO 8601 UTC time; only shown. */
   createdAt: string;
   /** The version of the application that made it; only shown. */
@@ -194,8 +198,8 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
     if (fields.format !== PROJECT_ARCHIVE_FORMAT) {
       fail('format', 'the one of a project file');
     }
-    if (fields.version !== PROJECT_ARCHIVE_VERSION) {
-      fail('version', String(PROJECT_ARCHIVE_VERSION));
+    if (fields.version !== 1 && fields.version !== PROJECT_ARCHIVE_VERSION) {
+      fail('version', `1 or ${PROJECT_ARCHIVE_VERSION}`);
     }
     const meta = checkProjectMeta(fields.meta);
     if ('problem' in meta) fail('meta', `a project's meta (${meta.problem})`);
@@ -205,7 +209,7 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
     }
     checked = {
       format: PROJECT_ARCHIVE_FORMAT,
-      version: PROJECT_ARCHIVE_VERSION,
+      version: fields.version,
       createdAt: pattern(fields.createdAt, 'createdAt', ISO_TIME, 'an ISO 8601 UTC time'),
       appVersion: pattern(fields.appVersion, 'appVersion', /^[0-9A-Za-z.+-]{1,32}$/, 'a version'),
       meta,

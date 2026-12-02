@@ -26,10 +26,11 @@ import type { YoutubeTemplates } from '../thumbnail/youtube-text.ts';
 /** What every layout preset's `format` says. */
 export const LAYOUT_PRESET_FORMAT = 'osu-replay-director/layout-preset';
 /**
- * The version of the layout preset format (not of the application). Only this version is read
- * (`readLayoutPresetJson`); any other is refused.
+ * The version of the layout preset format (not of the application). Version 1, which 0.1.0 to
+ * 0.2.2 wrote, is upgraded when it is read (`readLayoutPresetJson`: the content is the same, every
+ * clip keeps its own options); any other version is refused.
  */
-export const LAYOUT_PRESET_FORMAT_VERSION = 1;
+export const LAYOUT_PRESET_FORMAT_VERSION = 2;
 
 /**
  * The parts a layout preset can have:
@@ -45,8 +46,7 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 1;
  * - `cursor`: Auto's cursor.
  * - `export`: the video settings and the file name template.
  * - `thumb`: the thumbnail's design: its style, options and layers with their text templates.
- *   The values typed for its tokens belong to one play and are not kept (a preset saved by an
- *   earlier version may hold some: applying it ignores them).
+ *   The values typed for its tokens belong to one play and are not kept.
  * - `youtube`: the title and description templates.
  */
 export const LAYOUT_PRESET_PARTS = [

@@ -225,18 +225,6 @@ function mapMods(value: unknown, stable: boolean): AppliedMod[] {
   return normalizeMods(mods);
 }
 
-/**
- * `score` with its mods in the application's order: for a score read back from the cache, which
- * an earlier version stored in the website's order. A score that is in order is returned as is.
- */
-export function withOrderedMods(score: OsuScore): OsuScore {
-  const mods = normalizeMods(score.mods);
-  const same =
-    mods.length === score.mods.length &&
-    mods.every((mod, at) => mod.acronym === score.mods[at]!.acronym);
-  return same ? score : { ...score, mods };
-}
-
 function mapStatistics(value: unknown): ScoreStatistics {
   const statistics = value === undefined || value === null ? {} : record(value, 'statistics');
   const field = (name: string) => count(statistics[name], `statistics.${name}`);

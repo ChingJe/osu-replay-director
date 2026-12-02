@@ -78,7 +78,17 @@ export type StoredProject =
   | { status: 'missing' }
   /** The file could not be read; it was set aside, and the project starts afresh. */
   | { status: 'damaged' }
-  | { status: 'ok'; project: unknown; meta: ProjectMeta; modifiedAt: number };
+  | {
+      status: 'ok';
+      project: unknown;
+      meta: ProjectMeta;
+      modifiedAt: number;
+      /**
+       * The format version of `project` as the file holds it: 1 for what 0.1.0 to 0.2.2 wrote,
+       * which the page upgrades (`upgradeStoredProject`) and writes back as version 2.
+       */
+      version: 1 | 2;
+    };
 
 export interface ProjectChannels {
   /** The library's projects, the most recently saved first. */
