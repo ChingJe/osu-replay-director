@@ -5,6 +5,10 @@
 // `look-text-boxes-allowed.ts`. When ORD_LOOK_SHOTS_DIR names a folder, the frames are saved as
 // PNG files too (`frames/<look>/<pack>/<state>.png`) and laid out in sheets, one set of pages
 // for each pack (`sheets/<look>/<pack>-<n>.png`), for a look at the pictures.
+// The same drawing of the player card and the results card also measures where the ink of each
+// label is on its plate: the small ones (a country code, "Score") must be centred on it, as far as
+// the pixels tell, and the numbers of all of them are written to `labels.txt` in
+// ORD_LOOK_SHOTS_DIR when it is set.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,6 +22,20 @@ import type { LookMoment } from '../packages/web/test/card-shot-harness/look-har
 import { MEASURER } from '../packages/core/test/style-pack-run-fixtures.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
+import {
+  ACROSS_EXCEPTIONS,
+  ACROSS_TOLERANCE,
+  COUNTRIES,
+  DOWN_TOLERANCE,
+  acrossException,
+  countryCases,
+  isSmall,
+  labelPackName,
+  measuresLabels,
+  wantsCrops,
+  withCountry,
+} from './label-ink-checks.ts';
+import type { Measured } from './label-ink-checks.ts';
 import { REAL_FONT_ALLOWED } from './look-text-boxes-allowed.ts';
 
 const shotsDir = process.env.ORD_LOOK_SHOTS_DIR;
@@ -49,6 +67,8 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
 
   let harness: HarnessPage;
   const checked: Checked[] = [];
+  /** The labels measured on their plates, in the cards of the player and of the results. */
+  const measured: Measured[] = [];
   /** Each frame checked, with the case and the moment it is of. */
   const frames: { found: LookCase; moment: string; texts: readonly TextBox[] }[] = [];
   /** The files the frames are saved to, so that two states never share one. */
@@ -70,8 +90,22 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
                 sheet,
                 label: found.where,
               }),
+          ...(measuresLabels(found) ? { labels: true, crops: wantsCrops(found, shotsDir) } : {}),
         },
       ] as const);
+    /** Keeps the labels of the card's first moment (the card settled; the other is as it is about to leave). */
+    const keepLabels = async (found: LookCase, moments: LookMoment[]): Promise<void> => {
+      for (const { crop, ...label } of moments[0]?.labels ?? []) {
+        measured.push({ ...label, pack: found.pack, where: found.where });
+        if (crop !== undefined && shotsDir !== undefined) {
+          const name = `${labelPackName(found.pack)}-${label.id}-${label.text}`;
+          await save(
+            path.join(shotsDir, 'labels', `${name.replace(/[^A-Za-z0-9-]+/g, '-')}.png`),
+            crop,
+          );
+        }
+      }
+    };
     let sheet = '';
     const flush = async (): Promise<void> => {
       if (shotsDir === undefined || sheet === '') return;
@@ -88,6 +122,7 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
         sheet = key;
       }
       const moments = await draw(found, key);
+      if (measuresLabels(found)) await keepLabels(found, moments);
       if (moments.map((moment) => moment.name).join() !== found.moments.join()) {
         throw new Error(
           `${found.pack} | ${found.where}: the page drew ${moments.map((m) => m.name)}`,
@@ -114,6 +149,24 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
       }
     }
     await flush();
+    // The player card's first state is drawn with each of the country codes: their letters differ.
+    for (const found of countryCases(cases)) {
+      for (const code of COUNTRIES) {
+        const request = withCountry(found.request, code);
+        const moments: LookMoment[] = await page.evaluate(
+          ([asked, options]) => window.__lookChecks!.run(asked, options),
+          [request, { pictures: false, labels: true, crops: wantsCrops(found, shotsDir) }] as const,
+        );
+        await keepLabels(found, moments);
+      }
+    }
+    if (shotsDir !== undefined) {
+      const lines = measured.map(
+        (label) =>
+          `${label.pack} | ${label.where} | ${label.id} | ${label.text} | size ${label.size} | dx ${label.dx.toFixed(2)} | dy ${label.dy.toFixed(2)} | first dy ${label.firstDy.toFixed(2)} | plate ${label.plate.y0.toFixed(1)}..${label.plate.y1.toFixed(1)} | ink ${label.ink?.y0}..${label.ink?.y1} | first ${label.first?.y0}..${label.first?.y1}`,
+      );
+      await writeFile(path.join(shotsDir, 'labels.txt'), `${lines.join('\n')}\n`);
+    }
     if (shotsDir !== undefined) {
       // Every violation and every squeezed text, whether let pass or not, for a look at the numbers.
       const lines = checked.flatMap((found) => [
@@ -183,5 +236,81 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
   it('give every known one a reason, the real fonts, a tier and a platform that exists', () => {
     expect(shapeProblems(REAL_FONT_ALLOWED, ['real-font'])).toEqual([]);
     for (const entry of REAL_FONT_ALLOWED) expect(entry.measurers).toEqual(['real-font']);
+  });
+
+  describe('the labels of the cards', () => {
+    it('are found in every look: a country code and the Score tag in each, and the large ones', () => {
+      expect(harness.errors).toEqual([]);
+      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+        const mine = measured.filter((label) => label.pack.endsWith(`.${look}`));
+        for (const id of ['country', 'score-tag']) {
+          expect(
+            mine.some((label) => label.id.endsWith(id) && label.ink !== null),
+            `${look} ${id}`,
+          ).toBe(true);
+        }
+        expect(
+          mine.some((label) => !isSmall(label) && label.ink !== null),
+          `${look} large`,
+        ).toBe(true);
+      }
+    });
+
+    it('have their small labels centred on their plates', () => {
+      const off = measured
+        .filter(
+          (label) => isSmall(label) && label.ink !== null && Math.abs(label.dy) > DOWN_TOLERANCE,
+        )
+        .map(
+          (label) =>
+            `${label.pack} | ${label.where} | ${label.id} "${label.text}": dy ${label.dy.toFixed(2)}`,
+        );
+      expect(off).toEqual([]);
+    });
+
+    it('have their small labels’ ink as far from the left of the plate as from the right', () => {
+      const off = measured
+        .filter(
+          (label) =>
+            isSmall(label) &&
+            label.ink !== null &&
+            Math.abs(label.dx) > (acrossException(label)?.limit ?? ACROSS_TOLERANCE),
+        )
+        .map(
+          (label) =>
+            `${label.pack} | ${label.where} | ${label.id} "${label.text}": dx ${label.dx.toFixed(2)}`,
+        );
+      expect(off).toEqual([]);
+    });
+
+    it('need every exception to the across tolerance that this platform has', () => {
+      const stale = ACROSS_EXCEPTIONS.filter((entry) => entry.platform === process.platform)
+        .filter(
+          (entry) =>
+            !measured.some(
+              (label) =>
+                acrossException(label) === entry &&
+                label.ink !== null &&
+                Math.abs(label.dx) > ACROSS_TOLERANCE,
+            ),
+        )
+        .map((entry) => `${entry.pack} | ${entry.where} | ${entry.id} "${entry.text}"`);
+      expect(stale).toEqual([]);
+    });
+
+    it('have the capitals and digits of their large labels centred on their plates', () => {
+      // The first glyph is a digit or a capital with nothing below the baseline; the rest of a text
+      // such as "584pp" has descenders that hang below the plate's middle.
+      const off = measured
+        .filter(
+          (label) =>
+            !isSmall(label) && label.ink !== null && Math.abs(label.firstDy) > DOWN_TOLERANCE,
+        )
+        .map(
+          (label) =>
+            `${label.pack} | ${label.where} | ${label.id} "${label.text}": dy ${label.firstDy.toFixed(2)}`,
+        );
+      expect(off).toEqual([]);
+    });
   });
 });
