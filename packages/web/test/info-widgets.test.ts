@@ -96,7 +96,7 @@ const SOURCES: WidgetSources = {
   playerName: 'Player',
   avatars: [],
   markedFailTime: null,
-  sliderBreaks: 0,
+  sliderBreakTimes: [],
 };
 
 const BASE: HudState = {

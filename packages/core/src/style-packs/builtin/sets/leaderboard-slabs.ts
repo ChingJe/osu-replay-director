@@ -209,7 +209,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
             }),
             text({
               id: 'mods-text',
-              text: '{slice(item.mods, 0, 4)}',
+              // Every mod is written: a long combination is shrunk to the plate, never cut.
+              text: '{item.mods}',
               x: mods.width / 2,
               y: mods.height / 2 + 0.5,
               align: 'center',
@@ -217,6 +218,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
               weight: 900,
               colour: onMods,
               maxWidth: mods.width - 2 * mods.lean,
+              shrink: 'both',
             }),
           ],
         },

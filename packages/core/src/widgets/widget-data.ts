@@ -121,10 +121,11 @@ export interface WidgetSources {
    */
   markedFailTime: number | null;
   /**
-   * How many slider breaks the play has, as the time line marks them (the combo broke with no
-   * missed object at that moment, up to the fail); 0 for Auto.
+   * When the play's slider breaks happened (beatmap ms, in time order), as the time line marks
+   * them: the combo broke with no missed object at that moment, up to the fail. The count of the
+   * whole play is the length; the count so far is {@link sliderBreaksAt}.
    */
-  sliderBreaks: number;
+  sliderBreakTimes: readonly number[];
 }
 
 /** The engine's values at the frame's time (the session's HUD state). */
@@ -258,6 +259,21 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
  */
 export function judgedTime(failedAt: number | null, time: number): number {
   return failedAt !== null && time >= failedAt ? failedAt : time;
+}
+
+/** How many of the play's slider breaks (`sliderBreakTimes`) have happened by `time`. */
+export function sliderBreaksAt(
+  sources: Pick<WidgetSources, 'sliderBreakTimes'>,
+  time: number,
+): number {
+  let count = 0;
+  for (const at of sources.sliderBreakTimes) if (at <= time) count++;
+  return count;
+}
+
+/** Whether the play is marked failed by `time` (the pp and the stars freeze there, see {@link judgedTime}). */
+export function hasFailedBy(sources: Pick<WidgetSources, 'markedFailTime'>, time: number): boolean {
+  return sources.markedFailTime !== null && time >= sources.markedFailTime;
 }
 
 /** The play's pp before its first point. */

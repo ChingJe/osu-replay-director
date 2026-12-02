@@ -102,7 +102,11 @@ export function statusKind(text: string): StatusKind | null {
   return /\b(MISS(ES)?|SLIDER BREAKS?)\b/.test(text) ? 'miss' : null;
 }
 
-/** What a badge of `source` says (a custom badge's text is filled in by the caller). */
+/**
+ * What a badge of `source` says (a custom badge's text is filled in by the caller). A badge that
+ * claims a fact (`#1`, `NEW TOP PLAY`) says it only when the data says so; otherwise its text is
+ * empty, which a badge is not drawn for.
+ */
 export function badgeText(
   source: BadgeSource,
   data: Readonly<ThumbnailData>,
@@ -114,9 +118,9 @@ export function badgeText(
     case 'miss':
       return data.misses;
     case 'first':
-      return '#1';
+      return data.status.includes('#1') ? '#1' : '';
     case 'topPlay':
-      return 'NEW TOP PLAY';
+      return data.status.includes('NEW TOP PLAY') ? 'NEW TOP PLAY' : '';
     case 'custom':
       return text;
   }

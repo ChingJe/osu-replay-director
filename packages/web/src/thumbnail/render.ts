@@ -143,7 +143,10 @@ function renderLayers(
         const text = shownText(element, data)!;
         const badge = badgeBox(context, element, text);
         box = badge;
-        draw = () => drawBadge(context, element, text, badge, accent, scale, element.id !== skip);
+        // A badge with nothing to say (a fact the data does not state) is not drawn.
+        if (text.trim() !== '') {
+          draw = () => drawBadge(context, element, text, badge, accent, scale, element.id !== skip);
+        }
         break;
       }
       case 'mods': {

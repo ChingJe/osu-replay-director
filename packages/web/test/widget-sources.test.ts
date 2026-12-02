@@ -184,7 +184,7 @@ describe('loadWidgetSources', () => {
       player: USER,
       playerName: 'Someone',
       markedFailTime: null,
-      sliderBreaks: 0,
+      sliderBreakTimes: [],
     });
     expect(sources.lastObjectEnd).toBeGreaterThan(2000);
     const request = (channel: IpcChannel) =>

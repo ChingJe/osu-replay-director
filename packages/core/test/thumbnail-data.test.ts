@@ -85,6 +85,26 @@ describe('the data of the project’s own play', () => {
     expect(data.mods).toEqual(['HD', 'DT']);
   });
 
+  it('has a badge that claims a fact say it only when the data states it', () => {
+    const data = (status: Parameters<typeof thumbnailData>[0]['status']) =>
+      thumbnailData({ values: {}, status }, {});
+    // Not first, not a new top play: the two badges have nothing to say.
+    const plain = data({ rank: 3, topPlay: false, misses: 0, sliderBreaks: 0 });
+    expect(badgeText('first', plain, '')).toBe('');
+    expect(badgeText('topPlay', plain, '')).toBe('');
+    // Unknown is not a claim either.
+    const unknown = data({ rank: null, topPlay: null, misses: null, sliderBreaks: null });
+    expect(badgeText('first', unknown, '')).toBe('');
+    expect(badgeText('topPlay', unknown, '')).toBe('');
+    // First place without a new top play, and the other way round.
+    const first = data({ rank: 1, topPlay: false, misses: 0, sliderBreaks: 0 });
+    expect(badgeText('first', first, '')).toBe('#1');
+    expect(badgeText('topPlay', first, '')).toBe('');
+    const best = data({ rank: 7, topPlay: true, misses: 0, sliderBreaks: 0 });
+    expect(badgeText('first', best, '')).toBe('');
+    expect(badgeText('topPlay', best, '')).toBe('NEW TOP PLAY');
+  });
+
   it('leaves what the osu! API gives empty without it', () => {
     const data = thumbnailData(
       sceneFacts(sampleSceneData({ online: false, failed: true }), 'Clean', NOW, null),

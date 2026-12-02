@@ -369,3 +369,37 @@ describe('the grade on the corner of a row’s picture', () => {
     }
   }
 });
+
+describe('the mods of a leaderboard row', () => {
+  // The most a row can plausibly carry: six mods (twelve characters), more than a play has.
+  const LONG = 'HDHRDTFLSOPF';
+  /** The width the mods have in their plate or between the columns, by the set's row shape. */
+  function room(tokens: SetTokens): number {
+    const shape = tokens.leaderboard.shape;
+    if (shape.kind === 'lines') return shape.fromRight.pp - shape.fromRight.mods - 4;
+    if (shape.kind === 'slabs') return shape.mods.width - 2 * shape.mods.lean;
+    return shape.mods.width - 6;
+  }
+  for (const { tokens } of CHECKED_SETS) {
+    for (const [label, measurer] of [
+      ['fixed-width', undefined],
+      ['pessimistic', PESSIMISTIC_MEASURER],
+    ] as const) {
+      it(`writes every mod of a long combination, shrunk to its room, in the ${tokens.id} set, ${label}`, () => {
+        const mods = leaderboardRow(tokens, { mods: LONG }, measurer);
+        const frame = tokens.leaderboard.shape.kind === 'lines' ? mods('mods') : mods('mods-text');
+        // Never cut at a character count: the whole combination is there.
+        expect(frame.text).toBe(LONG);
+        expect(frame.textWidth).toBeLessThanOrEqual(room(tokens) + 1e-6);
+        expect(frame.shrink).toBeLessThan(1);
+      });
+    }
+
+    it(`leaves a short combination at full size in the ${tokens.id} set`, () => {
+      const at = leaderboardRow(tokens, { mods: 'HD' });
+      const frame = tokens.leaderboard.shape.kind === 'lines' ? at('mods') : at('mods-text');
+      expect(frame.text).toBe('HD');
+      expect(frame.shrink).toBe(1);
+    });
+  }
+});

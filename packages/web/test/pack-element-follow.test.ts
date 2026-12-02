@@ -181,7 +181,7 @@ function sourcesOf(avatars: boolean): WidgetSources {
     playerName: 'You',
     avatars: avatars ? SCORES.map((score) => ({ userId: score.user.userId, sha256: AVATAR })) : [],
     markedFailTime: null,
-    sliderBreaks: 0,
+    sliderBreakTimes: [],
   } as unknown as WidgetSources;
 }
 

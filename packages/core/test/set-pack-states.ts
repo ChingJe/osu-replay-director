@@ -302,6 +302,17 @@ export const PACK_STATES: readonly PackState[] = [
     values: { 'leaderboard.rows': board(12) },
     params: { rows: 12 },
   },
+  // Rows whose mods are three-mod combinations: written whole, as the part of the mods' plate they fill allows.
+  {
+    name: 'long-mods',
+    only: ['leaderboard'],
+    values: {
+      'leaderboard.rows': board().map((row, index) => ({
+        ...row,
+        mods: ['HDHRDT', 'HDDTHR', 'EZHTNF', 'HDDTFL', 'HD', 'HDHR', 'DT', 'FLSO'][index]!,
+      })),
+    },
+  },
   // A leaderboard that follows the play: at the top of the list, scrolled, in the middle of a swap
   // (the play's row passes a score 150 ms into 300), below the last score the website gave, with
   // a three-digit rank, and over a list shorter than the rows.
