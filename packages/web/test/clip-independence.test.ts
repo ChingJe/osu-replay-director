@@ -14,29 +14,24 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, newThumbnailDesign, registryWithPacks } from '@ord/core';
 import type { StyleDefinition, StyleRegistry } from '@ord/core';
-import { PROJECT_EDITS, PROPERTY_OWNERS, applyEdit, clipProperties, ownerOf } from '@ord/core/edit';
-import type {
-  AnyClip,
-  EditContext,
-  EditTimeline,
-  NewClip,
-  PropertyOwner,
-  TimelineEdit,
-} from '@ord/core/edit';
+import { PROJECT_EDITS, PROPERTY_OWNERS, clipProperties } from '@ord/core/edit';
+import type { AnyClip, EditTimeline } from '@ord/core/edit';
 import { clipDrawInput, thumbnailDrawInput } from '../src/project/clip-draw-input.ts';
 import type { DrawSources } from '../src/project/clip-draw-input.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { skinOfPrefs } from '../src/project/project.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
+import {
+  FRAME_MS,
+  clipsOf,
+  contextFor,
+  durationOf,
+  pairOf,
+  run,
+} from './clip-independence-pairs.ts';
 import { KNOWN_VIOLATIONS } from './clip-independence.known.ts';
 import { PROJECT_APPLIERS } from './clip-independence-world.ts';
 import type { World } from './clip-independence-world.ts';
-
-const FRAME_MS = 1000 / 60;
-/** A file that is in no library: the value of the files of pictures, videos and sounds. */
-const SAMPLE_FILE = 'a'.repeat(64);
-/** The file A and B start with; the samples of the file option are another one. */
-const START_FILE = 'b'.repeat(64);
 
 /**
  * Styles of "third party" packs, one of a type that reads the place on the leaderboard in its
@@ -71,182 +66,7 @@ const PACK_STYLES: readonly StyleDefinition[] = [
 ];
 
 const STYLES: StyleRegistry = registryWithPacks(BUILTIN_STYLES, PACK_STYLES);
-
-/** A box that every clip with no box of its own is drawn in, so that the size of any clip can be set. */
-const DRAWN_BOX = { x: 100, y: 100, width: 300, height: 200 };
-
-const CONTEXT: EditContext = {
-  styles: STYLES,
-  boxOnStyleChange: () => 'keep',
-  keepsAspect: () => false,
-  facts: FACTS,
-  frameMs: FRAME_MS,
-  mediaLengths: new Map([
-    [SAMPLE_FILE, 60_000],
-    [START_FILE, 60_000],
-  ]),
-  resolvedRects: { get: () => DRAWN_BOX } as unknown as EditContext['resolvedRects'],
-};
-
-function run(timeline: EditTimeline, edit: TimelineEdit): EditTimeline {
-  const result = applyEdit(timeline, edit, CONTEXT);
-  if (!result.ok) throw new Error(`${edit.op}: ${result.reason}`);
-  return result.timeline;
-}
-
-const clipsOf = (timeline: EditTimeline): AnyClip[] =>
-  [...timeline.video, ...timeline.audio].flatMap((track) => track.clips as AnyClip[]);
-
-const durationOf = (clip: AnyClip): number =>
-  clip.kind === 'playfield' || (clip.kind === 'gameplayAudio' && clip.part === 'play')
-    ? clip.outPoint - clip.inPoint
-    : (clip as { duration: number }).duration;
-
-const NO_ANIMATION = { value: 0, keys: [] };
-
-/** A clip of `owner` the new time line does not have, added on a track of its own. */
-function withOwnerClip(timeline: EditTimeline, owner: PropertyOwner): EditTimeline {
-  const start = 10_000;
-  if (owner === 'fail') {
-    // A failure effect is one piece (it cannot be split): B is a second one, the same as A.
-    const added = run(timeline, {
-      op: 'addTrack',
-      kind: 'video',
-      index: timeline.video.length,
-      group: null,
-    });
-    const id = added.video[added.video.length - 1]!.id;
-    const effect = (at: number): NewClip => ({
-      kind: 'fail',
-      start: at,
-      disabled: false,
-      name: null,
-      fadeInMs: 0,
-      fadeOutMs: 0,
-      style: 'classic',
-      duration: 1500,
-      transform: {
-        rect: null,
-        position: { value: [0, 0], keys: [] },
-        scale: { value: 1, keys: [] },
-        rotation: NO_ANIMATION,
-        opacity: { value: 1, keys: [] },
-        crop: { value: [0, 0, 0, 0], keys: [] },
-      },
-    });
-    return run(run(added, { op: 'addClip', track: id, clip: effect(start) }), {
-      op: 'addClip',
-      track: id,
-      clip: effect(start + 1500),
-    });
-  }
-  if (owner === 'media') {
-    const added = run(timeline, {
-      op: 'addTrack',
-      kind: 'audio',
-      index: timeline.audio.length,
-      group: null,
-    });
-    const id = added.audio[added.audio.length - 1]!.id;
-    return run(added, {
-      op: 'addClip',
-      track: id,
-      clip: {
-        kind: 'media',
-        start,
-        disabled: false,
-        name: null,
-        fadeInMs: 0,
-        fadeOutMs: 0,
-        gainDb: 0,
-        volume: [],
-        source: { kind: 'asset', asset: { sha256: SAMPLE_FILE, type: 'wav', name: 'sample.wav' } },
-        inPoint: 0,
-        duration: 4000,
-        stream: 0,
-        loop: false,
-        speed: 1,
-        keepPitch: true,
-      },
-    });
-  }
-  if (owner.startsWith('element:')) {
-    return run(timeline, {
-      op: 'addElement',
-      type: owner.slice('element:'.length) as never,
-      at: start,
-    });
-  }
-  throw new Error(`The default time line has no ${owner} clip`);
-}
-
-/** The clips of the default time line, by owner, that are used as A. */
-function firstClipOf(timeline: EditTimeline, owner: PropertyOwner): AnyClip | undefined {
-  return clipsOf(timeline).find((clip) => ownerOf(clip) === owner);
-}
-
-const AUDIO_KINDS: ReadonlySet<string> = new Set(['gameplayAudio', 'song', 'media']);
-
-interface Pair {
-  timeline: EditTimeline;
-  a: AnyClip;
-  b: AnyClip;
-}
-
-/**
- * A time line with two clips of `owner`, in `styleId` when the owner has styles: A, and B the
- * other half of A. The leaderboard's clip and a text that shows the place are in it too.
- */
-function pairOf(owner: PropertyOwner, styleId: string | null): Pair {
-  let timeline = newTimeline();
-  let found = firstClipOf(timeline, owner);
-  if (found === undefined) {
-    timeline = withOwnerClip(timeline, owner);
-    found = clipsOf(timeline)
-      .filter((clip) => ownerOf(clip) === owner)
-      .at(-1)!;
-  }
-  if (styleId !== null) {
-    timeline = run(timeline, { op: 'setLook', clips: [found.id], styleId });
-  }
-  if (owner === 'element:leaderboard') {
-    // The combinations only decide the scores listed in the custom mode.
-    timeline = run(timeline, {
-      op: 'setLook',
-      clips: [found.id],
-      option: { key: 'modsMode', value: 'custom' },
-    });
-  }
-  if (owner === 'element:image' || owner === 'element:video') {
-    timeline = run(timeline, {
-      op: 'setLook',
-      clips: [found.id],
-      option: { key: 'file', value: START_FILE },
-    });
-  }
-  if (owner === 'fail') {
-    const [a, b] = clipsOf(timeline).filter((clip) => clip.kind === 'fail');
-    return { timeline, a: a!, b: b! };
-  }
-  // The original is cut in two at a frame in the middle of it: the left half is A, the right B.
-  const before = clipsOf(timeline).find((clip) => clip.id === found.id)!;
-  const half = Math.round(durationOf(before) / 2 / FRAME_MS) * FRAME_MS;
-  const at = before.start + half;
-  const ids = new Set(clipsOf(timeline).map((clip) => clip.id));
-  timeline = run(timeline, { op: 'split', clips: [found.id], at, alone: true });
-  if (AUDIO_KINDS.has(found.kind)) {
-    // A has a point on its volume line (B has none), so that the point's level can be edited.
-    const inPoint = 'inPoint' in found ? found.inPoint : 0;
-    timeline = run(timeline, {
-      op: 'volumePoint',
-      clip: found.id,
-      action: { kind: 'add', at: inPoint + 100, db: -2 },
-    });
-  }
-  const a = clipsOf(timeline).find((clip) => clip.id === found.id)!;
-  const b = clipsOf(timeline).find((clip) => !ids.has(clip.id))!;
-  return { timeline, a, b };
-}
+const CONTEXT = contextFor(STYLES, FACTS);
 
 /** Everything but A that is compared: the stored clip and what it is drawn from, at three times. */
 type Snapshot = Map<string, string>;
@@ -339,7 +159,7 @@ function findViolations(): {
     const styleIds =
       type === null ? [null] : STYLES.stylesOf(type as never).map((style) => style.id);
     for (const styleId of styleIds) {
-      const { timeline, a, b } = pairOf(owner, styleId);
+      const { timeline, a, b } = pairOf(newTimeline(), CONTEXT, owner, styleId);
       const state = world(timeline);
       const before = snapshotOf(state, a, b, new Set());
       for (const property of properties) {
@@ -351,7 +171,7 @@ function findViolations(): {
           cases++;
           applied.add(property.id);
           const edit = property.edit({ clip: a, track }, sample);
-          const edited = run(timeline, edit);
+          const edited = run(timeline, edit, CONTEXT);
           // A sample that changes nothing proves nothing.
           if (JSON.stringify(edited) === JSON.stringify(timeline)) {
             ineffective.push(`${property.id} @ ${owner} (${styleId ?? 'no style'})`);
@@ -363,7 +183,7 @@ function findViolations(): {
       }
     }
   }
-  const { timeline, a, b } = pairOf('element:pp', null);
+  const { timeline, a, b } = pairOf(newTimeline(), CONTEXT, 'element:pp', null);
   const state = world(timeline);
   for (const edit of PROJECT_EDITS) {
     const applier = PROJECT_APPLIERS[edit.id];

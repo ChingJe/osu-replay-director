@@ -115,6 +115,15 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
   'project:ignoreBeatmapHitsounds': gameplay((now) => ({
     ignoreBeatmapHitsounds: !now.ignoreBeatmapHitsounds,
   })),
+  'link:fadesLinked': (state, ctx) => ({
+    state: {
+      ...state,
+      timeline: timelineEdit(state, ctx, [
+        { op: 'setLinkFades', link: 'link-results', linked: false, from: 'results' },
+      ]),
+    },
+    mayChange: [],
+  }),
   'track:name': onTrack(OTHER_VIDEO_TRACK, { name: 'Renamed track' }),
   'track:locked': onTrack(OTHER_VIDEO_TRACK, { locked: true }),
   'track:disabled': onTrack(OTHER_VIDEO_TRACK, { disabled: true }, true),
