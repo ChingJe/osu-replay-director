@@ -2,6 +2,7 @@
 // render window has a page of its own (`export.html`, `export-main.ts`).
 import { audioCapture, captureNode } from './audio/capture/audio-capture.ts';
 import { installCaptureShortcut } from './audio/capture/capture-shortcut.ts';
+import { startDisplayProbe } from './studio/preview/display-rate.ts';
 import './ui/tokens.css';
 import './fonts.css';
 import './ui/themes.css';
@@ -27,7 +28,6 @@ import { logUncaughtErrors } from './page-log.ts';
 import { flushProjects } from './project/project-files.ts';
 import { LayoutPresetLibrary } from './layout-presets/layout-preset-library.ts';
 import './play/natural-panel.css';
-import { startDisplayProbe } from './studio/preview/display-rate.ts';
 import './studio/studio.css';
 import './studio/library/library-panel.css';
 import './studio/panel/inspector.css';

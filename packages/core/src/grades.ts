@@ -104,5 +104,3 @@ export function formatAccuracy(value: number, client: RulesClient): string {
   const hundredths = Math.floor(clamped * 10_000 + FLOOR_SLACK);
   return (hundredths / 100).toFixed(2);
 }
-
-export { formatStars, shownStars } from './star-colors.ts';

@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { Page } from 'playwright';
 import { build } from 'vite';
+import { closeOrKill } from '../test-support/close-app.ts';
 import { launchDrawing } from './launch.ts';
 import { backgroundSwitches } from '../packages/desktop/src/windows/background-windows.ts';
 import {
@@ -110,7 +111,7 @@ export async function openHarness(folder: string, ready: string): Promise<Harnes
     page,
     errors,
     async close() {
-      await app.close();
+      await closeOrKill(app);
       await rm(tempDir, { recursive: true, force: true });
     },
   };

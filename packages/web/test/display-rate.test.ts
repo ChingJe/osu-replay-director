@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DISPLAY_RATES, rateFromIntervals } from '../src/studio/preview/display-rate.ts';
-import { videoKey } from '../src/studio/preview/preview-host.ts';
+import { videoKey } from '../src/studio/preview/video-key.ts';
 import { DEFAULT_EXPORT_PREFS } from '../src/prefs/export-prefs.ts';
 
 describe('rateFromIntervals', () => {

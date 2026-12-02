@@ -21,7 +21,7 @@ const TOKEN_NOTES: Readonly<Record<string, string>> = {
   title: 'The song’s title.',
   diff: 'Difficulty name.',
   mapper: 'The difficulty’s creator.',
-  stars: 'Star rating under the mods, two decimals.',
+  stars: 'Star rating under the mods, rounded down to two decimals.',
   mods: 'Mod acronyms run together (`HDDT`), `NM` without any.',
   acc: 'Accuracy, two decimals, without `%`.',
   pp: 'pp, rounded, without `pp`.',

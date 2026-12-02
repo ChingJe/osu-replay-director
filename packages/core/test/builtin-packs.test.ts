@@ -5,7 +5,7 @@
  * beatmap's max combo needs no performance calculation.
  */
 import { describe, expect, it } from 'vitest';
-import { formatStars } from '../src/grades.ts';
+import { formatStars } from '../src/star-colors.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
