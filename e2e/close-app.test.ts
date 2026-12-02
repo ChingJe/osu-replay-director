@@ -1,6 +1,6 @@
 import type { ElectronApplication } from 'playwright';
 import { describe, expect, it, vi } from 'vitest';
-import { closeOrKill } from '../../../test-support/close-app.ts';
+import { closeOrKill } from '../test-support/close-app.ts';
 
 function fakeApp(
   overrides: Partial<Record<'process' | 'close', () => unknown>>,
