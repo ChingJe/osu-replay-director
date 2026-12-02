@@ -12,6 +12,7 @@ import { THUMBNAIL_LIMITS, THUMBNAIL_SIZES, THUMBNAIL_TYPE_NAMES, thumbnailData 
 import type {
   AddableThumbnailType,
   AssetRef,
+  BoardQuery,
   ComponentTheme,
   ThumbnailDesign,
   ThumbnailElement,
@@ -81,7 +82,7 @@ export interface ThumbnailWorkspaceConfig {
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   replayMods(): readonly string[];
   /** The data of the project's own play. */
-  projectData(): Promise<SourceData>;
+  projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
   readonly layoutPresets: LayoutPresetLibrary;
   toast(message: string, kind?: ToastKind): void;
 }
@@ -124,7 +125,7 @@ export class ThumbnailWorkspace {
     this.config = config;
     const { state } = config;
     this.sources = new ThumbnailSources({
-      projectData: () => config.projectData(),
+      projectData: (query) => config.projectData(query),
       toast: (message, kind) => config.toast(message, kind),
       changed: () => {
         this.arrivals++;

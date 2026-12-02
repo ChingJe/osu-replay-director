@@ -6,7 +6,7 @@
  * player's), and the studio goes back to the video's when it is closed.
  */
 
-import type { ComponentTheme } from '@ord/core';
+import type { BoardQuery, ComponentTheme } from '@ord/core';
 import { el } from '../../dom.ts';
 import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../../keys/shortcuts.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
@@ -21,8 +21,8 @@ export type StudioWorkspace = 'video' | 'thumbnail';
 
 /** Where the thumbnail's data comes from (the play the studio's playback plays). */
 export interface ThumbnailHost {
-  /** The data of the project's own play. */
-  projectData(): Promise<SourceData>;
+  /** The data of the project's own play, with the place on the board `query` names. */
+  projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
 }
 
 export interface StudioWorkspacesConfig {
@@ -97,7 +97,7 @@ export class StudioWorkspaces {
       styleRows: config.styleRows,
       theme: () => config.theme(),
       replayMods: () => config.replayMods(),
-      projectData: () => config.thumbnail.projectData(),
+      projectData: (query) => config.thumbnail.projectData(query),
       layoutPresets: config.layoutPresets,
       toast: (message, kind) => config.toast(message, kind),
     });

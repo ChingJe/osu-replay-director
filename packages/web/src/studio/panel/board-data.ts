@@ -132,6 +132,17 @@ function dataRow(label: string, control: HTMLElement, prop: string, mixed: boole
   ]);
 }
 
+/**
+ * A row of a setting that the mods mode does not use (the combinations of a filter that is not
+ * custom, the variants of the global one): kept in the panel, hidden, so that every setting of the
+ * clip has its row whatever the mode.
+ */
+function parked(prop: string): HTMLElement {
+  const row = el('div', { attrs: { 'data-prop': prop } });
+  row.hidden = true;
+  return row;
+}
+
 /** `n` requests. */
 function requestsText(n: number): string {
   return `${n} request${n === 1 ? '' : 's'}`;
@@ -241,13 +252,16 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
   );
 
   const lead = filters[0]!;
-  if (!mixed(MODS_OPTION_KEYS.mode)) {
-    if (lead.mode === 'custom') {
-      rows.push(...combinationRows(lead, edit, mixed(MODS_OPTION_KEYS.combos)));
-    }
-    if (lead.mode !== 'global') {
-      rows.push(...variantRows(lead, replayMods, edit, (key) => mixed(MODS_OPTION_KEYS[key])));
-    }
+  const sameMode = !mixed(MODS_OPTION_KEYS.mode);
+  if (sameMode && lead.mode === 'custom') {
+    rows.push(...combinationRows(lead, edit, mixed(MODS_OPTION_KEYS.combos)));
+  } else {
+    rows.push(parked(COMBOS_PROP));
+  }
+  if (sameMode && lead.mode !== 'global') {
+    rows.push(...variantRows(lead, replayMods, edit, (key) => mixed(MODS_OPTION_KEYS[key])));
+  } else {
+    for (const [key] of VARIANTS) rows.push(parked(`option:${MODS_OPTION_KEYS[key]}`));
   }
   rows.push(requestsRow(filters, replayMods));
   return rows;

@@ -6,8 +6,13 @@
  * it draws what a later one would.
  */
 
-import { jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
-import type { ThumbnailDesign } from '@ord/core';
+import {
+  boardQueryKey,
+  boardQueryOf,
+  jobAssetHashes,
+  thumbnailAssetHashes,
+} from '@ord/core';
+import type { BoardQuery, ThumbnailDesign } from '@ord/core';
 import { describeError } from '../messages.ts';
 import type { ToastKind } from '../messages.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
@@ -16,8 +21,8 @@ import type { ThumbnailPictures } from './render.ts';
 import type { SourceData } from './source-data.ts';
 
 export interface SourcesConfig {
-  /** The data of the project's own play. */
-  projectData(): Promise<SourceData>;
+  /** The data of the project's own play, with the place on the board `query` names. */
+  projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
   toast(message: string, kind?: ToastKind): void;
   /** Data or a picture arrived (or failed to). */
   changed(): void;
@@ -28,8 +33,19 @@ type Shown =
   | { readonly key: string; readonly state: 'reading' | 'failed' }
   | { readonly key: string; readonly state: 'ready'; readonly data: SourceData };
 
-/** The one thing a workspace reads data of: the project's own play. */
-const DATA_KEY = 'project';
+/** What the data is of: the project's own play, with the place on the thumbnail's own board. */
+function dataKeyOf(query: Readonly<BoardQuery>): string {
+  return `project|${boardQueryKey(query)}`;
+}
+
+/** The board the thumbnail ranks the play among: its own Data. */
+function boardOf(design: Readonly<ThumbnailDesign>): BoardQuery {
+  return boardQueryOf(currentStyles(), {
+    type: 'thumbnail',
+    styleId: design.styleId,
+    options: design.options,
+  });
+}
 
 export class ThumbnailSources {
   private readonly config: SourcesConfig;
@@ -68,7 +84,9 @@ export class ThumbnailSources {
 
   /** Reads what `design` shows and is not read yet. */
   follow(design: Readonly<ThumbnailDesign>): void {
-    if (this.shown.key !== DATA_KEY) this.track(this.readData());
+    // Another board (the Data tab changed) reads the place again.
+    const query = boardOf(design);
+    if (this.shown.key !== dataKeyOf(query)) this.track(this.readData(query));
     this.readAssets(design);
   }
 
@@ -87,14 +105,14 @@ export class ThumbnailSources {
     void work.finally(() => this.pending.delete(work));
   }
 
-  private async readData(): Promise<void> {
-    const key = DATA_KEY;
+  private async readData(query: Readonly<BoardQuery>): Promise<void> {
+    const key = dataKeyOf(query);
     this.shown = { key, state: 'reading' };
     this.background = null;
     this.avatar = null;
     let data: SourceData | null = null;
     try {
-      data = await this.config.projectData();
+      data = await this.config.projectData(query);
     } catch (error) {
       console.error(error);
       this.config.toast(`The thumbnail’s data could not be read: ${describeError(error)}`, 'error');
