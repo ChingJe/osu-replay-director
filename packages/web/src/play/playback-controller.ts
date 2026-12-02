@@ -127,7 +127,21 @@ export interface PlaybackControllerConfig {
    */
   skipIntro?(): boolean;
   readonly scheduler?: FrameScheduler;
+  /**
+   * The frames per second the picture is drawn at (the setting "Preview frame rate"), read on
+   * every frame; a display that shows more frames than that gets the same picture again. Absent:
+   * a frame is drawn for every one the display shows.
+   */
+  previewRate?(): number;
 }
+
+/**
+ * How early a frame may come and still be the one that is due, ms (at most half the time between
+ * frames): the display's frames are never exactly one interval apart, and a frame that came a
+ * hair early must not wait for the next one, or a 60 fps picture on a 60 Hz display would
+ * lose frames.
+ */
+const DRAW_SLACK_MS = 2;
 
 /** The playback the controller drives, which only it changes. */
 type OwnedPlayback<S extends ControlledSession, R extends ControlledRenderer> = {
@@ -165,12 +179,20 @@ export class PlaybackController<
   private delegate: TransportDelegate | null = null;
   /** The failure effect while it is shown (and after it, until the user moves or plays). */
   private failRun: FailRun | null = null;
+  /** Real time the next picture is due, for `previewRate`. */
+  private nextDraw = 0;
+  private drawn = 0;
 
   constructor(config: PlaybackControllerConfig) {
     this.config = config;
     this.scheduler = config.scheduler ?? ANIMATION_FRAMES;
     this.lastActivity = this.scheduler.now();
     config.output?.onStopped(() => this.audioStopped(), this.lifetime.signal);
+  }
+
+  /** How many pictures have been drawn (for the tests). */
+  get framesDrawn(): number {
+    return this.drawn;
   }
 
   get speed(): number {
@@ -560,15 +582,34 @@ export class PlaybackController<
       this.config.music.currentTime();
       return;
     }
+    // A drag of the timeline shows its place at once, whatever the rate.
+    if (this.pendingScrub === null && !this.drawDue()) return;
     if (this.pendingScrub !== null) {
       session.prepare(this.limit(this.pendingScrub));
       this.pendingScrub = null;
     }
+    this.drawn++;
     this.driveFail(playback);
     session.update();
     // The end of the timeline: everything is judged and has faded out.
     if (session.playing && session.time >= range.end) session.pause();
     panel.update(clampToTimeline(this.limit(session.time), range), session.playing);
+  }
+
+  /**
+   * Whether this frame draws the picture: at the preview rate, one in every so many of the
+   * display's frames (60 of 144 Hz's 144, say). The due time moves on by whole intervals so that
+   * the rate holds on average, and starts again from now after a stall instead of drawing the
+   * missed frames in a burst.
+   */
+  private drawDue(): boolean {
+    const rate = this.config.previewRate?.();
+    if (rate === undefined) return true;
+    const now = this.scheduler.now();
+    const interval = 1000 / rate;
+    if (now < this.nextDraw - Math.min(DRAW_SLACK_MS, interval / 2)) return false;
+    this.nextDraw = now - this.nextDraw > interval ? now + interval : this.nextDraw + interval;
+    return true;
   }
 
   // ---- The fail ---------------------------------------------------------------

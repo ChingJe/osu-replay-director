@@ -17,6 +17,7 @@ import type { LoadLook } from '../project/load-look.ts';
 import { lookOfOptions, skinFallback, withProjectLook } from './project-look.ts';
 import { call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
+import { currentDisplayRate, previewRateOf } from '../studio/preview/display-rate.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { describeError } from '../messages.ts';
 import { setToastSlot, showToast } from '../ui/toast.ts';
@@ -246,6 +247,9 @@ function mountOnce(
     toast: (message, kind) => showToast(message, kind),
     exit: () => ctx.exit(),
     skipIntro: () => ctx.look.skipIntro,
+    // The player has no export to follow, so "match the export" is 60 here.
+    previewRate: () =>
+      previewRateOf(loadPrefs().performance.previewRate, currentDisplayRate(), null),
   });
   const chrome = buildChrome(root, {
     title: options.title,
