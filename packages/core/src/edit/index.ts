@@ -101,12 +101,12 @@ export {
   /** @internal The clip-independence tests are its only users. */
   ownerOf,
   /** @internal The clip-independence tests are its only users. */
-  PROJECT_EDITS,
-  /** @internal The clip-independence tests are its only users. */
   PROPERTY_OWNERS,
-  /** @internal The clip-independence tests are its only users. */
-  thumbnailProperties,
 } from './clip-properties.ts';
+/** @internal The clip-independence tests are its only users. */
+export { PROJECT_EDITS } from './project-edits.ts';
+/** @internal The clip-independence tests are its only users. */
+export { thumbnailProperties } from './thumbnail-properties.ts';
 export type {
   /** @internal The clip-independence tests are its only users. */
   AnyClip,
