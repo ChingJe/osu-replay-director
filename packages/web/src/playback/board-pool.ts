@@ -123,7 +123,7 @@ export class BoardPool {
   private readonly replayMods: readonly string[];
   private readonly client: RulesClient;
   private readonly ask: Ask | null;
-  /** The answer of each request that came back (null: it failed), by {@link requestKey}. */
+  /** The answer of each request that came back, by {@link requestKey}; a failed request has none. */
   private readonly answers = new Map<string, readonly OsuScore[] | null>();
   /** The requests being made, by key. */
   private readonly pending = new Map<string, Promise<void>>();
@@ -234,7 +234,7 @@ export class BoardPool {
       if (this.warned.has(key) || !this.incomplete(query)) continue;
       this.warned.add(key);
       const requests = this.requestsOf(query);
-      const failed = requests.filter((mods) => this.answers.get(requestKey(mods)) === null).length;
+      const failed = requests.filter((mods) => !this.answers.has(requestKey(mods))).length;
       console.warn(
         `The leaderboard is incomplete: ${failed} of ${requests.length} requests failed.`,
       );
@@ -251,7 +251,10 @@ export class BoardPool {
       scores ??= (await ask('osuApi.leaderboard', request))?.scores ?? null;
     }
     this.pending.delete(key);
-    this.record(mods, scores);
+    // A failed request is not kept as an answer: the next ask for the board tries it again (the
+    // API client limits how fast), and until then the board lists less than it should.
+    if (scores === null) this.changed();
+    else this.record(mods, scores);
   }
 
   /** The scores the board `query` names is made of: merged from its requests; null when none answered. */

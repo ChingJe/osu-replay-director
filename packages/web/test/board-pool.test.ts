@@ -454,3 +454,22 @@ describe('the boards as an export job keeps them', () => {
     expect(job.boardFor(custom('DT'))).toBeNull();
   });
 });
+
+describe('a request that failed', () => {
+  it('is asked again by the next ask for the board, and not before', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failing = ['DT'];
+    const { bridge, calls } = bridgeOf({ DT: [score(2, 800)], NC: [score(3, 700)] }, [], failing);
+    const dt = custom('DT');
+    const { pool } = await load(bridge, dt);
+    expect(pool.incomplete(dt)).toBe(true);
+    const asked = boardCalls(calls, 'osuApi.leaderboard').filter((mods) => mods === 'DT').length;
+    // Asking for what is there asks nothing more of the other requests, but the failed one again.
+    failing.length = 0;
+    await pool.ensure([dt]);
+    expect(boardCalls(calls, 'osuApi.leaderboard').filter((mods) => mods === 'DT')).toHaveLength(
+      asked + 1,
+    );
+    expect(pool.incomplete(dt)).toBe(false);
+  });
+});
