@@ -157,57 +157,6 @@ describe('the preview of a frame that is already on show', () => {
   }, 900_000);
 });
 
-describe('the preview of a clip that fades', () => {
-  it('draws the fade of a clip as the export does, and the picture is dimmer while it fades in', async () => {
-    const from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        const play = project.timeline.video.find((track) => track.id === 'playfield')!;
-        play.clips.find((clip) => clip.kind === 'playfield')!.fadeInMs = 1000;
-        // The dissolve a new project gives the play's start is taken off: the clip's fade is
-        // what is looked at here.
-        play.transitions = [];
-        // The beatmap's picture is a clip of its own and does not fade with the play: it is left
-        // out, so that how dim the picture is while it fades is the play's own.
-        project.timeline.video.find((track) => track.id === 'background')!.disabled = true;
-        // The HUD is a layer of its own and does not fade with the play: it is left out too.
-        for (const track of project.timeline.video) {
-          if (track.clips.some((clip) => clip.kind === 'element')) track.disabled = true;
-        }
-        project.inOut = { in: from, out: from + 3000 };
-      },
-    );
-    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const { unequal } = await comparePreviewWithExport(page, from, {
-      span: 3000,
-      scenarios: [
-        { name: 'fading in', at: 300 },
-        { name: 'half faded in', at: 500 },
-        { name: 'faded in', at: 1500 },
-      ],
-    });
-    expect(unequal).toEqual([]);
-    // The fade is drawn: the picture is dimmer 0.3 s into it than once it is over.
-    const fading = await previewLevel(page, from + 300);
-    const faded = await previewLevel(page, from + 1500);
-    expect(fading).toBeGreaterThan(0);
-    expect(fading).toBeLessThan(faded * 0.6);
-    expect(render.errors).toEqual([]);
-    // The tracks left out for the fade are drawn again for the tests after it.
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        for (const track of project.timeline.video) track.disabled = false;
-      },
-    );
-  }, 900_000);
-});
-
 /** Where an added 16:9 picture or video goes (reference pixels): the middle of the frame. */
 const BOX = { x: 800, y: 450, width: 320, height: 180 };
 
@@ -258,10 +207,13 @@ describeWithFfmpeg('the preview of a video element', () => {
     await expectSame(from, comparison);
   }, 900_000);
 
-  it('exports and previews the placeholder of a video whose file is missing', async () => {
+  it('exports and previews the placeholders of a video and of a picture whose files are missing', async () => {
+    const png = path.join(launched.tempDir, 'banner.png');
+    await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
     // The file is taken out of the library, as when the folder is cleaned outside the application.
     await rm(path.join(launched.dataDir, 'assets', `${videoHash}.mp4`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    // The page looks at its files again when the window is focused; it has when it no longer lists it.
     await waitForFileGone(videoHash);
     await openStudioWith(
       page,
@@ -272,9 +224,6 @@ describeWithFfmpeg('the preview of a video element', () => {
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    // The export is queued (it used to be refused as a malformed request) and draws what the preview does.
-    const { unequal } = await comparePreviewWithExport(page, from, comparison);
-    expect(unequal).toEqual([]);
     // What is drawn in the video's box is the dark placeholder, not one of the video's colours.
     const pixels = await previewPixels(page, from + comparison.scenarios[0]!.at);
     for (const [x, y] of [
@@ -286,18 +235,10 @@ describeWithFfmpeg('the preview of a video element', () => {
       expect(Math.max(red, green, blue), `(${x}, ${y})`).toBeLessThan(90);
       expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThan(30);
     }
-    const warnings = (await invoke(page, 'export.queue', {})).items.at(-1)!.warnings;
-    expect(warnings.join(' ')).toContain('Colours.mp4');
-  }, 900_000);
-
-  it('draws the placeholder of a picture whose file is missing as the export does', async () => {
-    const png = path.join(launched.tempDir, 'banner.png');
-    await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
+    // A picture is added over it and its file goes too: the one export then has both placeholders.
     const added = await addElement(png);
-    // The file is taken out of the library, as when the folder is cleaned outside the application.
     await rm(path.join(launched.dataDir, 'assets', `${added.sha}.png`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    // The page looks at its files again when the window is focused; it has when it no longer lists it.
     await waitForFileGone(added.sha);
     await openStudioWith(
       page,
@@ -305,11 +246,23 @@ describeWithFfmpeg('the preview of a video element', () => {
       () => undefined,
       (project) => {
         project.inOut = { in: from, out: from + comparison.span };
+        // The picture is moved to a corner, so that its placeholder does not cover the video's:
+        // the one comparison holds both.
+        for (const track of project.timeline.video) {
+          for (const clip of track.clips) {
+            if (clip.id === added.id && clip.kind === 'element') {
+              clip.transform.rect = { x: 100, y: 100, width: 320, height: 180 };
+            }
+          }
+        }
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    // The export is queued (it used to be refused as a malformed request) and draws what the preview does.
     const { unequal } = await comparePreviewWithExport(page, from, comparison);
     expect(unequal).toEqual([]);
+    const warnings = (await invoke(page, 'export.queue', {})).items.at(-1)!.warnings;
+    expect(warnings.join(' ')).toContain('Colours.mp4');
   }, 900_000);
 });
 

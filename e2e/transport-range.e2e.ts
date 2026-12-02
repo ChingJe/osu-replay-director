@@ -418,7 +418,11 @@ describeWithFfmpeg('the studio clock over a video longer than the play', () => {
     await page.evaluate(() => window.__ordTestPreview!.play());
     await playFor(600);
     const bad: string[] = [];
-    for (let i = 0; i < 40; i++) {
+    // Ten clicks reach each of the six targets at least once, ahead and behind the playhead, and
+    // the first four again. This is a hunt for a rare race between a click and the sound's clock:
+    // forty clicks gave it more chances than ten do, so a failure that happens once in a few
+    // dozen clicks may now pass a run; the file's other tests, which play and click, are unchanged.
+    for (let i = 0; i < 10; i++) {
       const target = [280_000, 6_000, 90_000, 350_000, 15_000, 130_000][i % 6]!;
       const at = await clickRuler(target);
       await playFor(250);

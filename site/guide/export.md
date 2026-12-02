@@ -109,11 +109,18 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 2. **Add** a text, an image, a rectangle, a badge or the mods. These layers are yours: they stay when
    you change the style.
 3. Drag layers on the canvas to move and resize them; double-click a text to edit it in place.
-   Text can contain tokens like `{pp}`, which stay live and fill in from the data.
+   Text can contain tokens like `{pp}`, which stay live and fill in from the data. A piece of text
+   wrapped in `{?` and `?}` is written only when every token inside it has a value (see
+   [YouTube title and description](#youtube-title-and-description)).
 4. The tabs at the right are **Properties** (the selected layer, or the style's options), **Data**
    (the numbers of this project's replay; a value typed there is used by the style and by your
    texts alike) and **YouTube**.
-5. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
+5. A badge whose data takes it out of the picture (an `FC` badge on a play that is not a full
+   combo, say) is not drawn in the PNG. In the editor it shows a dashed frame, **Properties** says
+   "not drawn", and its row in the layers is muted and marked. The **Export preview** switch hides
+   what only the editor shows (those frames, the selection and the guides), so you see the picture
+   as it will be exported.
+6. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
    scaled up.
 
 The four styles write how the play went in the top left corner (`FC`, the misses as
@@ -146,7 +153,9 @@ The **YouTube** tab writes the video's title and description from templates. Tok
 token to insert it where the caret was in the field you typed in last.
 
 A piece of text that depends on a value that may not be known can be wrapped in `{?` and `?}`: it is
-written only when every token inside it has a value. The default title writes `{? {pp}pp?}`, so a
+written only when every token inside it has a value. This works in every text the application
+generates (the thumbnail's texts, the texts of the video and the YouTube fields) except the file
+name. The default title writes `{? {pp}pp?}`, so a
 play with no pp (a failed play, or a calculator that is not available) has no stray `pp` in its
 title. `{status}` says `FC`, the misses (`2 MISSES`), or `FAILED`.
 
