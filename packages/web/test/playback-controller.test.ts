@@ -767,6 +767,10 @@ describe('a replay that failed', () => {
       expect(drawnOn(60, () => 60, 2, 1)).toBe(120);
     });
 
+    it('draws every frame of a 60 Hz display at 60 with 4 ms of jitter', () => {
+      expect(drawnOn(60, () => 60, 2, 4)).toBe(120);
+    });
+
     it('draws every other frame of a 60 Hz display at 30', () => {
       // The first frame is due at once and the next two seconds hold 60 more.
       expect(drawnOn(60, () => 30, 2, 1)).toBe(61);

@@ -599,8 +599,10 @@ export class PlaybackController<
   /**
    * Whether this frame draws the picture: at the preview rate, one in every so many of the
    * display's frames (60 of 144 Hz's 144, say). The due time moves on by whole intervals so that
-   * the rate holds on average, and starts again from now after a stall instead of drawing the
-   * missed frames in a burst.
+   * the rate holds on average, and starts again after a stall (and at the first frame) instead
+   * of drawing the missed frames in a burst. The new start is half an interval after now, not a
+   * whole one: the frame it starts from may itself be a late one, and a start a whole interval
+   * after it would make the frames that follow on time look early and skip them.
    */
   private drawDue(): boolean {
     const rate = this.config.previewRate?.();
@@ -608,7 +610,7 @@ export class PlaybackController<
     const now = this.scheduler.now();
     const interval = 1000 / rate;
     if (now < this.nextDraw - Math.min(DRAW_SLACK_MS, interval / 2)) return false;
-    this.nextDraw = now - this.nextDraw > interval ? now + interval : this.nextDraw + interval;
+    this.nextDraw = now - this.nextDraw > interval ? now + interval / 2 : this.nextDraw + interval;
     return true;
   }
 
