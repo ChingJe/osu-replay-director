@@ -298,7 +298,7 @@ async function start(
       cwd: root,
     }),
   );
-  // The preview draws at the display's rate; the tests compare its frames with the export's at
+  // The preview draws at the display's rate up to 60; the tests compare its frames with the export's at
   // 60 fps, whatever the machine's display runs at.
   await page.addInitScript(() => {
     window.__ordTestPreviewRate = 60;

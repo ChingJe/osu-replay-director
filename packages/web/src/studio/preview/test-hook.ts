@@ -1,7 +1,7 @@
 /**
  * A view of the studio's preview for the end-to-end tests, exposed as `window.__ordTestPreview`:
  * where it is, whether the picture is exactly the video's frame at the preview's own frame rate
- * (the display's, or the one a test pinned with `window.__ordTestPreviewRate`: the frames of the
+ * (the display's up to 60, or the one a test pinned with `window.__ordTestPreviewRate`: the frames of the
  * export are the preview's only when both are the same; `status`, which reads no
  * pixels), and a hash of the pixels of the canvas (`snapshot`, read as the export's frame hashes
  * are). It also moves it to a frame of the video, which the tests cannot do by pointing at the

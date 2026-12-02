@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DISPLAY_RATES, rateFromIntervals } from '../src/studio/preview/display-rate.ts';
+import {
+  DISPLAY_RATES,
+  PREVIEW_MAX_RATE,
+  previewRateOf,
+  rateFromIntervals,
+} from '../src/studio/preview/display-rate.ts';
 import { videoKey } from '../src/studio/preview/video-key.ts';
 import { DEFAULT_EXPORT_PREFS } from '../src/prefs/export-prefs.ts';
 
@@ -22,6 +27,18 @@ describe('rateFromIntervals', () => {
     expect(rateFromIntervals([])).toBeNull();
     expect(rateFromIntervals([16.7, 16.7])).toBeNull();
     expect(rateFromIntervals(Array(20).fill(Number.NaN))).toBeNull();
+  });
+});
+
+describe('previewRateOf', () => {
+  it('draws at 60 on a 60 Hz display', () => {
+    expect(previewRateOf(60)).toBe(60);
+  });
+
+  it('draws at 60 on fast displays', () => {
+    expect(previewRateOf(144)).toBe(60);
+    expect(previewRateOf(240)).toBe(60);
+    expect(PREVIEW_MAX_RATE).toBe(60);
   });
 });
 
