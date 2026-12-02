@@ -14,7 +14,8 @@ describe('the check for wording that says a setting is shared', () => {
       'Shared by',
       'every leaderboard',
     ]);
-    expect(phrases('const a = `All Clips follow ${x}`;')).toEqual(['All Clips']);
+    const interpolation = ['$', '{x}'].join('');
+    expect(phrases(`const a = \`All Clips follow ${interpolation}\`;`)).toEqual(['All Clips']);
     expect(phrases(`tip("PROJECT-WIDE")`)).toEqual(['PROJECT-WIDE']);
     expect(phrases(`const a = "it follows the first one";`)).toEqual(['follows the first']);
     expect(phrases(`const a = "all follow it";`)).toEqual(['all follow']);
