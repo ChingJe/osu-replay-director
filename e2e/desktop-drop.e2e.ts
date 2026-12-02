@@ -515,7 +515,6 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     // converted to the end. A small file converts in a blink: it only shows that the converted
     // file is placed and that one Undo takes it back. (That a long sound is converted at all is
     // judged by a unit test of the judgement.)
-    // First: once a file has been converted, the same file is not converted again.
     it('holds a place on the track while the file converts, and takes it away when the import is cancelled', async () => {
       const before = await savedTimeline(page);
       await drop([sample('long-90min.wav')], await onTimeline(12_000));
@@ -539,14 +538,21 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
       expect(newClips(before, await savedTimeline(page))).toHaveLength(0);
     }, 120_000);
 
-    it('places a converted file when it is done, as one step', async () => {
+    it('places a converted file at the time dropped when it is done, as one step', async () => {
       const before = await savedTimeline(page);
+      // The test before scrolled the timeline to its last row: the lane to drop on is at the top.
+      await page
+        .locator('[data-studio="timeline-scroll"]')
+        .evaluate((scroller) => scroller.scrollTo({ top: 0 }));
       await drop([sample(SMALL_CONVERTED)], await onTimeline(12_000));
       await page.waitForSelector(PANEL);
       expect(await page.textContent(`${PANEL} [data-verdict-card]`)).toContain('Needs conversion');
       await confirmImportPanel(page);
-      // The held place is replaced by the clip when the conversion is done.
-      await savedWhen(page, (t) => newClips(before, t).length >= 1);
+      const after = await savedWhen(page, (t) => newClips(before, t).length >= 1);
+      const [clip] = newClips(before, after);
+      expect(Math.abs(clip!.clip.start - 12_000)).toBeLessThan(40);
+      // The held place is gone once the clip is there.
+      await page.waitForSelector('.tl-pending', { state: 'detached' });
       // The converted copy is what the media list holds.
       expect(await projectMedia()).toContain(SMALL_CONVERTED_NAME);
       // One step: Ctrl+Z takes the clip, its track and its place in the media list back.
