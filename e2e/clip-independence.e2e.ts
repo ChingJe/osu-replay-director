@@ -8,7 +8,7 @@
 //    must change the picture, which shows the pair is seen and the check means something;
 //  - every control of the inspector is in a row that names the setting it changes (`data-prop`),
 //    that is in the catalogue (or is a project edit), and every setting a clip has a row for it.
-import { BUILTIN_STYLES } from '@ord/core';
+import { BUILTIN_STYLES, isBoardDataKey, readsBoard } from '@ord/core';
 import { PROJECT_EDITS, PROPERTY_OWNERS, applyEdit, clipProperties } from '@ord/core/edit';
 import type { AnyClip, EditTimeline, PlayFacts, PropertyOwner, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -283,6 +283,19 @@ describe('the inspector', () => {
       for (const property of properties) {
         if (!property.owners.includes(owner) || property.row === null) continue;
         if (!property.applies(a, BUILTIN_STYLES)) continue;
+        // The board data of a clip that shows no place (a text without `{rank}`) has no section.
+        if (
+          property.row.startsWith('option:') &&
+          isBoardDataKey(property.row.slice('option:'.length)) &&
+          (a.kind === 'element' || a.kind === 'scene') &&
+          !readsBoard(BUILTIN_STYLES, {
+            type: a.kind === 'scene' ? a.scene : a.type,
+            styleId: a.styleId,
+            options: a.options,
+          })
+        ) {
+          continue;
+        }
         if (!rows.includes(property.row)) {
           problems.push(`${owner}: no row "${property.row}" for ${property.id}`);
         }
