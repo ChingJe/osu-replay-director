@@ -168,8 +168,20 @@
   white-space: nowrap;
 }
 .studio-layer__style {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--color-text-3);
   font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono);
+}
+/* A layer the picture leaves out: its name is muted and slanted, and its kind carries an alert. */
+.studio-layer[data-undrawn='true'] .studio-layer__name {
+  color: var(--color-text-3);
+  font-style: italic;
+}
+.studio-layer__undrawn {
+  display: inline-flex;
+  color: var(--color-warning);
 }
 .studio-layer__input {
   min-width: 0;

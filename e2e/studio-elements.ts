@@ -332,12 +332,36 @@ export async function playerJob(target: Page): Promise<ExportJob> {
   return item.job;
 }
 
-/** `job` small and short enough to draw quickly, into `folder` as `name`. */
-export function quickJob(job: ExportJob, folder: string, name: string): ExportJob {
+/** The frame rate of the jobs `quickJob` makes. */
+const QUICK_FPS = 30;
+
+/**
+ * The part `from` to `to` (video ms) of a video at `fps`, as a job's range: its start moves to the
+ * first frame at or after `from`, as a range must start on a frame of the video it writes.
+ */
+export function frameRange(
+  from: number,
+  to: number,
+  fps: number = QUICK_FPS,
+): { start: number; end: number } {
+  const frames = Math.ceil((from * fps) / 1000 - 1e-6);
+  return { start: (Math.max(0, frames) * 1000) / fps, end: to };
+}
+
+/**
+ * `job` small and short enough to draw quickly, into `folder` as `name`: the whole video, or only
+ * `range` of it (see `frameRange`).
+ */
+export function quickJob(
+  job: ExportJob,
+  folder: string,
+  name: string,
+  range: { start: number; end: number } | null = null,
+): ExportJob {
   const copy = structuredClone(job);
-  copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
+  copy.video = { ...copy.video, width: 1280, height: 720, fps: QUICK_FPS };
   copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
-  copy.output = { folder, fileNameTemplate: name, range: null };
+  copy.output = { folder, fileNameTemplate: name, range };
   return copy;
 }
 

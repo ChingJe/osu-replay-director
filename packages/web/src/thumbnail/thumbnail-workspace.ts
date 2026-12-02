@@ -235,6 +235,13 @@ export class ThumbnailWorkspace {
         checked: false,
         onChange: (on) => this.canvas.setZones(on),
       }),
+      createSwitch({
+        label: 'Export preview',
+        name: 'thumb-export-preview',
+        checked: false,
+        tip: 'Hide what only the editor shows (outlines, the selection) to see the PNG as exported',
+        onChange: (on) => this.canvas.setExportPreview(on),
+      }),
       el('span', { class: 'sep' }),
       this.zoom,
     ]);

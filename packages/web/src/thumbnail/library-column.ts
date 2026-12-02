@@ -10,6 +10,7 @@ import type { AddableThumbnailType, ThumbnailElement } from '@ord/core';
 import { el } from '../dom.ts';
 import { layerRow } from '../ui/layer-row.ts';
 import type { LayerDrag } from '../ui/layer-row.ts';
+import { undrawnBadge } from './render.ts';
 import type { ThumbnailScene } from './render.ts';
 
 /** The id the style's own row is selected by (a layer's id is `user-` and a number). */
@@ -131,10 +132,12 @@ export class LibraryColumn {
 
   private layerRow(element: ThumbnailElement): HTMLElement {
     const { config } = this;
+    const undrawn = undrawnBadge(element, config.scene().data);
     return layerRow({
       id: element.id,
       name: element.name,
       detail: THUMBNAIL_TYPE_NAMES[element.type],
+      ...(undrawn === null ? {} : { undrawn: undrawn.reason }),
       selected: config.selected() === element.id,
       visible: !element.hidden,
       locked: element.locked,

@@ -13,6 +13,14 @@ import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { markAt } from './timeline-parts.ts';
+
+/**
+ * The part of the video the jobs write, as In and Out marks: what the test looks at is the monitor
+ * while a job is made and runs, which a few seconds of video with motion blur keep busy enough.
+ */
+const IN = 11_000;
+const OUT = 14_000;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -101,6 +109,8 @@ beforeAll(async () => {
   page = launched.page;
   render = watchRenderWindow(launched);
   await openAutoStudio(launched);
+  await markAt(page, IN, 'KeyI');
+  await markAt(page, OUT, 'KeyO');
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }, 300_000);
 
@@ -118,9 +128,11 @@ describeWithFfmpeg('the monitor while an export runs', () => {
     await page.click('[data-select="export-fps"] .select__btn');
     await page.click('[data-select="export-fps"] [role="option"][data-value="30"]');
     await page.click('[data-switch="export-motion-blur"]');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    expect(queued.job.output.range).not.toBeNull();
     // The preview is made again for the new frame rate and blur, and its exact frame is drawn.
     await waitForPreview(page, (now) => now.ready && now.exact, 300_000);
     const item = await exportEnd(page, queued.id);
@@ -138,10 +150,12 @@ describeWithFfmpeg('the monitor while an export runs', () => {
     await page.setViewportSize({ width: 1280, height: 760 });
     await page.keyboard.press('Control+KeyE');
     await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
     await page.click('#export-start');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     await page.setViewportSize({ width: 1700, height: 940 });
     const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+    expect(queued.job.output.range).not.toBeNull();
     await waitForPreview(page, (now) => now.ready && now.exact, 300_000);
     await exportEnd(page, queued.id);
     expect((await watched()).wrong).toEqual([]);

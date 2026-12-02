@@ -10,6 +10,8 @@ export interface SwitchConfig {
    */
   readonly stateText?: { readonly on: string; readonly off: string };
   readonly checked: boolean;
+  /** A tooltip for the whole row. */
+  readonly tip?: string;
   /** Value for automated tests (`data-switch`). */
   readonly name: string;
   onChange(checked: boolean): void;
@@ -40,7 +42,14 @@ export function createSwitch(config: SwitchConfig): HTMLElement {
     text.textContent = shown(checked);
     config.onChange(checked);
   });
-  const row = el('span', { class: 'switch-row' }, [control, text]);
+  const row = el(
+    'span',
+    {
+      class: 'switch-row',
+      ...(config.tip === undefined ? {} : { attrs: { 'data-tip': config.tip } }),
+    },
+    [control, text],
+  );
   // Clicking the text toggles as well.
   text.addEventListener('click', () => control.click());
   return row;

@@ -18,6 +18,8 @@ const { renderThumbnail } = await import('../src/thumbnail/render.ts');
 async function drawnTexts(source: BadgeElement['source'], status: StatusFacts, text = '') {
   const texts: string[] = [];
   let plates = 0;
+  let strokes = 0;
+  let dashes = 0;
   const context = new Proxy(
     {},
     {
@@ -26,6 +28,8 @@ async function drawnTexts(source: BadgeElement['source'], status: StatusFacts, t
         if (key === 'createLinearGradient') return () => ({ addColorStop: () => {} });
         if (key === 'fillText') return (value: string) => texts.push(value);
         if (key === 'fill') return () => plates++;
+        if (key === 'stroke' || key === 'strokeRect') return () => strokes++;
+        if (key === 'setLineDash') return () => dashes++;
         return () => {};
       },
       set: () => true,
@@ -52,7 +56,7 @@ async function drawnTexts(source: BadgeElement['source'], status: StatusFacts, t
     pictures: { background: null, avatar: null, assets: new Map() },
   };
   const boxes = await renderThumbnail(context, scene, 1);
-  return { texts, plates, boxes };
+  return { texts, plates, strokes, dashes, boxes };
 }
 
 const THIRD: StatusFacts = { rank: 3, topPlay: false, misses: 0, sliderBreaks: 0 };
@@ -83,8 +87,25 @@ describe('the badges of a thumbnail', () => {
     expect((await drawnTexts('custom', unknown, 'GG')).texts).toEqual(['GG']);
   });
 
-  it('keep the box of a badge that is not drawn, so that it can still be picked', async () => {
+  it('keep the box a badge that is not drawn would take, so that it can still be picked', async () => {
+    // The recorder measures 10 per character, and a badge is 0.9 of its height wider than its text.
     const { boxes } = await drawnTexts('first', THIRD);
-    expect(boxes!.get('badge')).toMatchObject({ x: 100, y: 100, h: 60 });
+    expect(boxes!.get('badge')).toMatchObject({ x: 100, y: 100, h: 60, w: 2 * 10 + 54 });
+    const topPlay = await drawnTexts('topPlay', THIRD);
+    expect(topPlay.boxes!.get('badge')!.w).toBe('NEW TOP PLAY'.length * 10 + 54);
+    // The box is the one the badge has when it is drawn.
+    const drawn = await drawnTexts('first', { ...THIRD, rank: 1 });
+    expect(drawn.boxes!.get('badge')).toEqual(
+      (await drawnTexts('first', THIRD)).boxes!.get('badge'),
+    );
+  });
+
+  it('leave out a custom badge whose text is only blanks, as an export would', async () => {
+    const none = await drawnTexts('custom', THIRD, '  ');
+    expect(none).toMatchObject({ texts: [], plates: 0 });
+    // The editor's dashed frame is a page element, never a stroke of the picture: nothing is
+    // stroked or dashed on the canvas for a badge that is not drawn.
+    expect(none.strokes).toBe(0);
+    expect(none.dashes).toBe(0);
   });
 });

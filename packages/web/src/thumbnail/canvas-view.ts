@@ -4,7 +4,9 @@
  * element's box with its handles and name, the snapping guides, YouTube's overlay zones on
  * request, and the text typed in place. A press selects the front-most element under it; a drag
  * moves it (snapping to the canvas's edges, centre and margins and to the other elements, unless
- * Alt is held) or, on a handle, resizes it. A double-click (or Enter) edits a text or a badge in
+ * Alt is held) or, on a handle, resizes it. A badge the data takes out of the picture keeps a
+ * dashed frame where it would be (editor only), which can be selected and moved like the badge.
+ * The export preview hides what only the editor shows. A double-click (or Enter) edits a text or a badge in
  * place: Enter keeps it, Shift+Enter starts a new line, Esc takes it back.
  */
 
@@ -17,7 +19,7 @@ import type { Guide, SnapLines } from '../geometry/snapping.ts';
 import { ELEMENT_HANDLES, findElement, moveBox, resizeElement } from './design-edit.ts';
 import { thumbnailFamily } from './fonts.ts';
 import type { Box } from './paint.ts';
-import { renderThumbnail, shownText } from './render.ts';
+import { renderThumbnail, shownText, undrawnBadge } from './render.ts';
 import type { ThumbnailScene } from './render.ts';
 
 const { width: W, height: H } = THUMBNAIL_FRAME;
@@ -100,6 +102,8 @@ export class ThumbnailCanvas {
   private readonly tag: HTMLElement;
   private readonly guides: HTMLElement;
   private readonly zones: HTMLElement;
+  /** The frames of the badges that are not drawn (see {@link showUndrawn}). */
+  private readonly undrawn: HTMLElement;
   private boxes = new Map<string, Box>();
   /** CSS pixels per reference pixel. */
   private scale = 0.5;
@@ -138,10 +142,11 @@ export class ThumbnailCanvas {
       }),
     );
     this.zones.hidden = true;
+    this.undrawn = el('div', { class: 'thumb-undrawns' });
     this.layer = el(
       'div',
       { class: 'thumb-layer', attrs: { tabindex: '0', 'data-thumb': 'canvas' } },
-      [this.zones, this.guides, this.selection],
+      [this.zones, this.undrawn, this.guides, this.selection],
     );
     this.element = el('div', { class: 'thumb-stage' }, [this.canvas, this.layer]);
     const listen = { signal: this.lifetime.signal };
@@ -170,6 +175,16 @@ export class ThumbnailCanvas {
 
   setZones(shown: boolean): void {
     this.zones.hidden = !shown;
+  }
+
+  /** Shows the picture as it is exported: nothing that only the editor shows is over it. */
+  setExportPreview(on: boolean): void {
+    if (on && this.typing !== null) this.endTyping(true);
+    this.element.dataset.export = String(on);
+  }
+
+  private get exportPreview(): boolean {
+    return this.element.dataset.export === 'true';
   }
 
   /** Draws the canvas again on the next frame (however many times it is asked). */
@@ -210,9 +225,45 @@ export class ThumbnailCanvas {
       .then((boxes) => {
         if (boxes === null || mine !== this.drawn) return;
         this.boxes = boxes;
+        this.showUndrawn();
         this.showSelection();
       })
       .catch((error: unknown) => console.warn('The thumbnail could not be drawn.', error));
+  }
+
+  /**
+   * A dashed frame, with the text it would have faint inside, where each badge the data takes out
+   * of the picture would be (its box is the one it would take). Not for a hidden one: that is the
+   * user's choice.
+   */
+  private showUndrawn(): void {
+    const { design, data } = this.config.scene();
+    const { scale } = this;
+    const frames: HTMLElement[] = [];
+    for (const element of design.layers) {
+      const state = undrawnBadge(element, data);
+      const box = this.boxes.get(element.id);
+      // Not under the field the badge's text is typed in.
+      if (state === null || box === undefined || element.type !== 'badge') continue;
+      if (element.id === this.typing?.id) continue;
+      const frame = el('div', {
+        class: 'thumb-undrawn',
+        text: state.wouldSay,
+        attrs: { 'data-thumb': 'undrawn', 'data-layer': element.id },
+      });
+      const { style } = frame;
+      style.left = `${box.x * scale}px`;
+      style.top = `${box.y * scale}px`;
+      style.width = `${box.w * scale}px`;
+      style.height = `${box.h * scale}px`;
+      style.borderRadius = `${element.radius * scale}px`;
+      style.fontFamily = thumbnailFamily(element.font);
+      style.fontSize = `${element.h * 0.52 * scale}px`;
+      style.letterSpacing = `${element.h * 0.02 * scale}px`;
+      if (element.rotation !== 0) style.transform = `rotate(${element.rotation}deg)`;
+      frames.push(frame);
+    }
+    this.undrawn.replaceChildren(...frames);
   }
 
   private showSelection(): void {
@@ -247,7 +298,9 @@ export class ThumbnailCanvas {
     this.selection.style.transform = element.rotation === 0 ? '' : `rotate(${element.rotation}deg)`;
     this.selection.dataset.locked = String(element.locked);
     this.selection.dataset.kind = element.type;
-    this.tag.textContent = element.name;
+    this.tag.textContent =
+      element.name +
+      (undrawnBadge(element, this.config.scene().data) === null ? '' : ' · not drawn');
     const handles = element.locked ? [] : ELEMENT_HANDLES[element.type];
     this.selection.replaceChildren(
       this.tag,
@@ -290,7 +343,7 @@ export class ThumbnailCanvas {
   }
 
   private down(event: PointerEvent): void {
-    if (event.button !== 0 || event.target === this.typing?.field) return;
+    if (event.button !== 0 || event.target === this.typing?.field || this.exportPreview) return;
     if (this.typing !== null) this.endTyping(true);
     this.layer.focus({ preventScroll: true });
     const point = this.point(event);
@@ -414,6 +467,7 @@ export class ThumbnailCanvas {
   }
 
   private doubleClick(event: MouseEvent): void {
+    if (this.exportPreview) return;
     const element = this.hit(this.point(event));
     if (element !== null && (element.type === 'text' || element.type === 'badge')) {
       this.editText(element.id);
@@ -422,6 +476,7 @@ export class ThumbnailCanvas {
 
   private contextMenu(event: MouseEvent): void {
     event.preventDefault();
+    if (this.exportPreview) return;
     const element = this.hit(this.point(event));
     if (element === null) return;
     this.config.select(element.id);

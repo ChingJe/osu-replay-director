@@ -29,7 +29,7 @@ import { closeOpenDialogs } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { soundsOf } from './edit-timeline.ts';
 import { saveShot } from './shots.ts';
-import { addMediaElement, savedElementClips } from './studio-elements.ts';
+import { addMediaElement, frameRange, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedTimeline, savedWhen, xOfTime, rulerBox } from './timeline-parts.ts';
 import {
@@ -230,12 +230,19 @@ describeWithFfmpeg('the clip speed', () => {
     const copy = structuredClone(queued.job);
     copy.video = { ...copy.video, width: 1280, height: 720, fps: 30 };
     copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
-    copy.output = { folder: out(), fileNameTemplate: name, range: null };
     copy.timeline.master.normalize = false;
     // The video's box on the export (the box is not an inspector field).
     for (const clip of elementClipsOf(copy.timeline)) {
       if (clip.type === 'video') clip.transform.rect = { ...BOX };
     }
+    // Only the video's clip is written (a little before it too): its colours and sound are what
+    // the checks look at.
+    const shown = videoClipOf(copy.timeline);
+    copy.output = {
+      folder: out(),
+      fileNameTemplate: name,
+      range: frameRange(shown.start - 100, shown.start + shown.duration),
+    };
     const sounds = new Set(soundsOf(copy.timeline, id).map((clip) => clip.id));
     for (const track of copy.timeline.audio) {
       track.muted = !(track.clips.some((clip) => sounds.has(clip.id)) && tone);
@@ -244,6 +251,9 @@ describeWithFfmpeg('the clip speed', () => {
     expect(exported.error).toBeNull();
     return { item: exported, job: copy };
   }
+
+  /** Where the file of `job` begins in video time, ms (it is written from a little before the clip). */
+  const fileStart = (made: ExportJob): number => made.output.range!.start;
 
   /** The colours the export shows in the video's box at `rel` ms into the clip, and what the file shows there. */
   function checkColours(item: ExportQueueItem, job: ExportJob): void {
@@ -258,7 +268,7 @@ describeWithFfmpeg('the clip speed', () => {
       // Not near the change of colour: a frame is up to a frame off there.
       if (SEGMENT_MS / 2 - edge < 90) continue;
       const wanted = COLOURS[Math.floor((at % VIDEO_MS) / SEGMENT_MS)]![0];
-      const shown = colourName(pixelAt(file, (video.start + rel) / 1000, x, y));
+      const shown = colourName(pixelAt(file, (video.start + rel - fileStart(job)) / 1000, x, y));
       expect(shown, `${rel} ms into the clip, file time ${Math.round(at)}`).toBe(wanted);
       checked++;
     }
@@ -274,8 +284,8 @@ describeWithFfmpeg('the clip speed', () => {
       Math.abs(
         dominantFrequency(
           samples,
-          video.start + 300,
-          video.start + video.duration - 300,
+          video.start + 300 - fileStart(made),
+          video.start + video.duration - 300 - fileStart(made),
           150,
           1500,
         ) - 440,
@@ -294,8 +304,8 @@ describeWithFfmpeg('the clip speed', () => {
       Math.abs(
         dominantFrequency(
           samples,
-          video.start + 300,
-          video.start + video.duration - 300,
+          video.start + 300 - fileStart(made),
+          video.start + video.duration - 300 - fileStart(made),
           150,
           1500,
         ) - 660,
@@ -318,8 +328,8 @@ describeWithFfmpeg('the clip speed', () => {
       Math.abs(
         dominantFrequency(
           samples,
-          video.start + 300,
-          video.start + video.duration - 300,
+          video.start + 300 - fileStart(made),
+          video.start + video.duration - 300 - fileStart(made),
           150,
           1500,
         ) - 440,
