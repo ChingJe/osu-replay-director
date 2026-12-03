@@ -40,6 +40,7 @@ import {
 import type { LayoutPreset, LayoutPresetAsset, LayoutPresetStylePack } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
+import { layoutPresetText } from './preset-json.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { readPackedAsset } from '../assets/packed-assets.ts';
 import { inProcessChecks } from '../assets/media-check.ts';
@@ -193,14 +194,13 @@ export async function writeLayoutPresetArchive(
   warn: (message: string, error?: unknown) => void = () => {},
 ): Promise<void> {
   const target = path.resolve(file);
+  // Refused before a file is made: the file would not be imported again.
+  const text = layoutPresetText(layoutPreset, 'export');
   const temporary = `${target}.ord-tmp-${randomBytes(6).toString('hex')}`;
   const handle = await createArchiveFile(temporary);
   try {
     const zip = new ZipStream(handle);
-    await zip.addDeflated(
-      LAYOUT_PRESET_JSON_NAME,
-      Buffer.from(`${JSON.stringify(layoutPreset, null, 2)}\n`, 'utf-8'),
-    );
+    await zip.addDeflated(LAYOUT_PRESET_JSON_NAME, Buffer.from(text, 'utf-8'));
     for (const asset of layoutPreset.assets.filter((listed) => listed.packed)) {
       try {
         await zip.addStoredFile(assetEntryName(asset), source(asset));
