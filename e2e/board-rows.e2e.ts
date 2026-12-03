@@ -22,7 +22,13 @@ import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
-import { savedElementClips, playerJob, quickJob, selectClip } from './studio-elements.ts';
+import {
+  playerJob,
+  quickJob,
+  savedElementClips,
+  selectClip,
+  selectClipOnMonitor,
+} from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 
@@ -43,7 +49,9 @@ const PLAYERS: readonly (readonly [string, number])[] = [
 ];
 const OSU_TEXT = syntheticOsuFile('click.wav');
 const INSPECTOR = '[data-studio="inspector"]';
-const LISTED = `${INSPECTOR} [data-studio="rows-list"] [data-row]`;
+const LIST = `${INSPECTOR} [data-studio="rows-list"]`;
+/** The rows of the scores (the replay's own row is listed apart, first). */
+const LISTED = `${LIST} [data-row]:not([data-row="live"])`;
 
 /** Imports the synthetic set and its replay, plays the replay and pauses it. */
 async function importAndPlay(): Promise<void> {
@@ -107,6 +115,34 @@ function listedNames(): Promise<string[]> {
   return page.$$eval(`${LISTED} .studio-rows__name`, (nodes) =>
     nodes.map((node) => (node.firstChild?.textContent ?? '').trim()),
   );
+}
+
+/** The ids of the rows selected in the list. */
+function selectedRows(): Promise<string[]> {
+  return page.$$eval(`${LISTED}.is-selected`, (rows) =>
+    rows.map((row) => row.getAttribute('data-row')!),
+  );
+}
+
+/**
+ * Clicks the monitor's picture of the selected leaderboard from `from` (a fraction of its box's
+ * height) downwards, in steps, until the rows selected are other than `before`; resolves to the
+ * rows then. Where the rows are is up to the style: the click finds one.
+ */
+async function clickBoardRow(
+  from: number,
+  before: readonly string[],
+  key?: 'Shift' | 'Control',
+): Promise<string[]> {
+  const box = (await page.locator('[data-studio="selection"]:not([hidden])').boundingBox())!;
+  for (let at = from; at < 0.98; at += 0.02) {
+    if (key !== undefined) await page.keyboard.down(key);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * at);
+    if (key !== undefined) await page.keyboard.up(key);
+    const now = await selectedRows();
+    if (now.join() !== before.join()) return now;
+  }
+  throw new Error('No click on the leaderboard selected a row');
 }
 
 /** Selects the clip `id` and has its inspector drawn. */
@@ -187,6 +223,15 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
       PLAYERS.length,
     );
     expect(await rowsOf(first)).toBeUndefined();
+    // The replay's own row is always listed, first, with its tick disabled, and cannot be selected.
+    const live = `${LIST} [data-row="live"]`;
+    expect(await page.isDisabled(`${live} input`)).toBe(true);
+    expect(await page.isChecked(`${live} input`)).toBe(true);
+    expect(
+      await page.$$eval(`${LIST} [data-row]`, (rows) => rows[0]!.getAttribute('data-row')),
+    ).toBe('live');
+    await page.click(`${live} .studio-rows__name`);
+    expect(await selectedRows()).toEqual([]);
   });
 
   it('leaves a score off with its tick, writing it only on that clip, and lists it again', async () => {
@@ -251,6 +296,23 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
       () => rowsOf(first),
       (rows) => rows === undefined,
     );
+  });
+
+  it('selects a row by a click on it on the monitor, and more rows with Shift, as the list does', async () => {
+    await selectClipOnMonitor(page, first);
+    await waitForInspector(page, [first]);
+    // The top row of the board is the first score: the click selects it in the list.
+    expect(await clickBoardRow(0.02, [])).toEqual(['s:1']);
+    await page.waitForSelector(`${INSPECTOR} [data-field="row-name"]`);
+    expect(await page.getAttribute(`${INSPECTOR} [data-field="row-name"]`, 'placeholder')).toBe(
+      PLAYERS[0]![0],
+    );
+    // Shift reaches down from it: the rows between are selected too, and the clip stays selected.
+    const range = await clickBoardRow(0.3, ['s:1'], 'Shift');
+    expect(range[0]).toBe('s:1');
+    expect(range.length).toBeGreaterThan(1);
+    expect(await rowsOf(first)).toBeUndefined();
+    expect(await page.$$eval('.tl-clip[aria-selected="true"]', (clips) => clips.length)).toBe(1);
   });
 
   it('adds a row of its own with a picture, and puts everything back with the heading’s reset', async () => {
