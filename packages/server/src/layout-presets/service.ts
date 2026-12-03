@@ -106,9 +106,12 @@ function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPr
   };
 }
 
-/** Refuses a choice of parts that leaves a layout preset with nothing in it. */
-function refuseNothing(layoutPreset: Readonly<LayoutPreset>): void {
-  if (Object.keys(layoutPreset.parts).length === 0) {
+/**
+ * Refuses a choice of no part at all. The theme a file of version 1 leaves behind is no part, so
+ * a file that has one can be used with none chosen.
+ */
+function refuseNothing(parts: readonly LayoutPresetPart[], chosen: Readonly<LayoutPreset>): void {
+  if (parts.length === 0 && chosen.parts.theme === undefined) {
     throw new OrdError('BAD_REQUEST', 'Choose at least one part.');
   }
 }
@@ -279,7 +282,7 @@ export class LayoutPresetService {
   ): Promise<void> {
     const { layoutPreset } = await this.#store.get(id);
     const chosen = await this.#withInstalledPacks(layoutPresetWithParts(layoutPreset, parts));
-    refuseNothing(chosen);
+    refuseNothing(parts, chosen);
     chosen.manifest.author = author.trim().slice(0, LAYOUT_PRESET_LIMITS.author);
     // Only a file that can be imported again is written.
     const problem = checkLayoutPreset(chosen);
@@ -486,7 +489,7 @@ export class LayoutPresetService {
         (pack) => packFile(scratch, pack),
       );
       const chosen = layoutPresetWithParts(read, parts);
-      refuseNothing(chosen);
+      refuseNothing(parts, chosen);
       const undo = await this.#installPacks(chosen, scratch, stylePacks);
       if (newName === null) return { layoutPreset: chosen, stored: null };
       chosen.manifest.name = newName;
