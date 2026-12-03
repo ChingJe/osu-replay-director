@@ -24,6 +24,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { savedProjectWhen } from './saved.ts';
+import { quietFor } from './timing.ts';
 import { saveShot } from './shots.ts';
 import {
   playerJob,
@@ -123,8 +124,39 @@ async function expectRequests(text: string): Promise<void> {
   );
 }
 
+/** How long the inspector must stay as it is before mods are picked in it. */
+const INSPECTOR_QUIET_MS = 400;
+
+/**
+ * Waits until the inspector has not been drawn again for a moment. The studio draws it again for
+ * what follows an edit (a view that finished drawing, a file's name that became known) a little
+ * after the edit, and the mods picked for the next combination live in the panel only: a pick
+ * made before that redraw goes with it.
+ */
+async function inspectorQuiet(): Promise<void> {
+  const draws = (): Promise<number> =>
+    page.evaluate(() => {
+      const body = document.querySelector<HTMLElement>('[data-studio="inspector"]')!;
+      const seen = body as HTMLElement & { __draws?: number };
+      if (seen.__draws === undefined) {
+        seen.__draws = 0;
+        new MutationObserver((records) => {
+          seen.__draws! += records.length;
+        }).observe(body, { childList: true });
+      }
+      return seen.__draws;
+    });
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const before = await draws();
+    await quietFor(INSPECTOR_QUIET_MS);
+    if ((await draws()) === before) return;
+  }
+  throw new Error('The inspector was still being drawn again after 20 s');
+}
+
 /** Picks `mods` in the combination builder (a toggle each) and adds the combination. */
 async function addCombination(...mods: string[]): Promise<void> {
+  await inspectorQuiet();
   for (const mod of mods) await page.click(`${MODS} [data-mod="${mod}"]`);
   await page.click(ADD);
   // The panel is drawn again from the layout: the combination is in the list.
@@ -352,6 +384,7 @@ describe('the leaderboard mods filter', () => {
     const hr = `${MODS} [data-mod="HR"]`;
     expect(await isPressed(nm)).toBe(true);
     expect(await page.textContent('[data-studio="leaderboard-picked"]')).toBe('NM');
+    await inspectorQuiet();
     await page.click(hr);
     await page.click(dt);
     expect(await isPressed(nm)).toBe(false);
@@ -367,6 +400,7 @@ describe('the leaderboard mods filter', () => {
   it('cannot hold Easy with Hard Rock or Half Time with Double Time', async () => {
     const pick = (mod: string) => page.click(`${MODS} [data-mod="${mod}"]`);
     const picked = () => page.textContent('[data-studio="leaderboard-picked"]');
+    await inspectorQuiet();
     await pick('HR');
     await pick('EZ');
     expect(await picked()).toBe('EZ');
@@ -517,6 +551,7 @@ describe('the leaderboard mods filter', () => {
     // The count is amber from 13 requests on (8 earlier, 28 now).
     expect(await page.locator('.studio-requests--many').count()).toBe(1);
     // An eighth would take 32.
+    await inspectorQuiet();
     await page.click(`${MODS} [data-mod="HR"]`);
     await page.click(`${MODS} [data-mod="DT"]`);
     await page.click(`${MODS} [data-mod="SO"]`);
@@ -587,6 +622,7 @@ describe('the leaderboard mods filter', () => {
   it('tells the user when some requests failed, and the export too', async () => {
     await failLeaderboardRequests(launched, ['HR']);
     // A combination the board has not asked for: its two requests are new, and one fails.
+    await inspectorQuiet();
     await page.click('[data-mod="HR"]');
     await page.click('[data-studio="leaderboard-add"]');
     await page.locator('.toast', { hasText: /leaderboard is incomplete/ }).waitFor({
