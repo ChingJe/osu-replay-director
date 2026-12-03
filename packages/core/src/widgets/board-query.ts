@@ -25,12 +25,24 @@ import {
 import type { LeaderboardSize } from './leaderboard-size.ts';
 import type { LeaderboardOrder } from './widget-data.ts';
 
+/** Where a leaderboard takes its scores from: the website's, the library's replays, or both. */
+export const SCORES_FROM = ['website', 'local', 'both'] as const;
+export type ScoresFrom = (typeof SCORES_FROM)[number];
+
+/** What a leaderboard that stored nothing takes its scores from (and what every other owner does). */
+export const DEFAULT_SCORES_FROM: ScoresFrom = 'website';
+
+/** The option key that holds where a leaderboard takes its scores from (a leaderboard has it only). */
+export const BOARD_SCORES_FROM_KEY = 'scoresFrom';
+
 /** Which scores a board lists and how it ranks them. */
 export interface BoardQuery {
   order: LeaderboardOrder;
   /** How many of the scores the API gave the board lists. */
   size: LeaderboardSize;
   mods: LeaderboardModsFilter;
+  /** Where the scores come from; absent: the website. A leaderboard's own setting. */
+  scoresFrom?: ScoresFrom;
   /**
    * The rows the clip changed (a leaderboard only): they decide which rows of the scores the
    * board lists and what they show, not which scores are asked of the website.
@@ -61,37 +73,69 @@ export const BOARD_DATA_KEYS: readonly string[] = Object.freeze([
 
 /** Whether the option `key` is one of the keys that store a board query. */
 export function isBoardDataKey(key: string): boolean {
-  return BOARD_DATA_KEYS.includes(key);
+  return BOARD_DATA_KEYS.includes(key) || key === BOARD_SCORES_FROM_KEY;
+}
+
+/** Where `query` takes its scores from. */
+export function scoresFromOf(query: Readonly<Pick<BoardQuery, 'scoresFrom'>>): ScoresFrom {
+  return query.scoresFrom ?? DEFAULT_SCORES_FROM;
+}
+
+/** Whether `query` lists the website's scores (they are asked of the website). */
+export function usesWebsite(query: Readonly<Pick<BoardQuery, 'scoresFrom'>>): boolean {
+  return scoresFromOf(query) !== 'local';
+}
+
+/** Whether `query` lists the library's replays (they are read from the library). */
+export function usesLocal(query: Readonly<Pick<BoardQuery, 'scoresFrom'>>): boolean {
+  return scoresFromOf(query) !== 'website';
 }
 
 /** The query the option values `options` hold; what is missing or not valid reads as the default. */
 export function boardQueryFromOptions(options: Readonly<Record<string, unknown>>): BoardQuery {
   const order = options[BOARD_ORDER_KEY];
+  const from = SCORES_FROM.find((candidate) => candidate === options[BOARD_SCORES_FROM_KEY]);
   return {
     order: order === 'pp' || order === 'score' ? order : DEFAULT_LEADERBOARD_ORDER,
     size: leaderboardSizeFrom(options[LEADERBOARD_SIZE_KEY]),
     mods: modsFilterFromOptions(options),
+    // Only what is not the website's is written on the query: a clip of the website's is the
+    // query every clip had before there was a choice.
+    ...(from === undefined || from === DEFAULT_SCORES_FROM ? {} : { scoresFrom: from }),
   };
 }
 
-/** The option values that store `query` (the seven data keys). */
+/**
+ * The option values that store `query` (the seven data keys; where the scores come from is a
+ * leaderboard's own option and is written only when it is not the website's).
+ */
 export function boardQueryToOptions(query: Readonly<BoardQuery>): Record<string, OptionValue> {
   return {
     [BOARD_ORDER_KEY]: query.order,
     [LEADERBOARD_SIZE_KEY]: String(query.size),
     ...modsFilterToOptions(query.mods),
+    ...(scoresFromOf(query) === DEFAULT_SCORES_FROM
+      ? {}
+      : { [BOARD_SCORES_FROM_KEY]: scoresFromOf(query) }),
   };
 }
 
 /**
- * What names a query for the purpose of loading and keeping boards: its order, its size and the
- * part of the filter that decides the scores (a global filter has no use for its switches).
+ * What names a query for the purpose of loading and keeping boards: its order, its size, the part
+ * of the filter that decides the scores (a global filter has no use for its switches) and, when
+ * it is not the website's, where the scores come from.
  */
 export function boardQueryKey(query: Readonly<BoardQuery>): string {
   // Asked for every element on every frame: a query object is made once and read many times.
   let key = keys.get(query);
   if (key === undefined) {
-    key = JSON.stringify([query.order, query.size, effectiveModsFilter(query.mods)]);
+    const from = scoresFromOf(query);
+    key = JSON.stringify([
+      query.order,
+      query.size,
+      effectiveModsFilter(query.mods),
+      ...(from === DEFAULT_SCORES_FROM ? [] : [from]),
+    ]);
     keys.set(query, key);
   }
   return key;

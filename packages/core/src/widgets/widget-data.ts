@@ -32,6 +32,7 @@ import type { RulesClient } from '../types.ts';
 import { boardViewKey } from './board-query.ts';
 import type { BoardQuery } from './board-query.ts';
 import type { BoardRows, RowId } from './board-rows.ts';
+import type { LocalRow } from './local-rows.ts';
 import type { FramedPicture } from '../styles/player-overrides.ts';
 import { liveLeaderboard } from './leaderboard.ts';
 import type { LeaderboardSize } from './leaderboard-size.ts';
@@ -91,6 +92,12 @@ export interface LeaderboardSource {
    * website gives it.
    */
   rows?: BoardRows;
+  /**
+   * The library's replays the board lists beside the website's scores (a leaderboard that takes
+   * its scores from Local or Both), already limited to the mods filter of the board; absent: none.
+   * The replay being shown is not among them.
+   */
+  local?: readonly LocalRow[];
 }
 
 /**

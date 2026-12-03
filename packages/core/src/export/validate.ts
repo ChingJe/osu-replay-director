@@ -33,7 +33,13 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
 import type { ExportOnline } from './online.ts';
-import { exportBoardId, timelineBoardQueries } from './job-boards.ts';
+import {
+  exportBoardId,
+  needsLocalRows,
+  timelineBoardQueries,
+  websiteQueries,
+} from './job-boards.ts';
+import { checkExportLocal } from '../widgets/local-rows.ts';
 
 const MAX_PATH_LENGTH = 32_767;
 
@@ -147,11 +153,28 @@ function checkBoardsCovered(
 ): void {
   if (online.beatmap === null) return;
   const kept = new Set(online.boards.map((board) => `${board.filter}|${String(board.order)}`));
-  for (const query of timelineBoardQueries(timeline, styles)) {
+  // A board that lists only the library's replays asks the website for nothing.
+  for (const query of websiteQueries(timelineBoardQueries(timeline, styles))) {
     if (!kept.has(exportBoardId(query))) {
       fail('online.boards', 'a board for every mods filter and order the clips ask for');
     }
   }
+}
+
+/**
+ * Throws `Invalid` unless the job keeps the library's replays exactly when a clip of the timeline
+ * lists them (`Scores from` Local or Both): the video would draw a board of no rows, or carry
+ * rows nothing draws.
+ */
+function checkLocalKept(
+  timeline: Readonly<EditTimeline>,
+  styles: StyleRegistry,
+  local: unknown,
+): void {
+  const needed = needsLocalRows(timelineBoardQueries(timeline, styles));
+  const kept = local !== undefined && local !== null;
+  if (needed && !kept) fail('local', 'present when a clip lists local replays');
+  if (!needed && kept) fail('local', 'left out when no clip lists local replays');
 }
 
 /**
@@ -166,7 +189,7 @@ export function checkExportJob(value: unknown): string | null {
       value,
       'job',
       ['version', 'source', 'look', 'timeline', 'video', 'output', 'online'],
-      ['loudness'],
+      ['loudness', 'local'],
     );
     if (fields.version !== EXPORT_JOB_VERSION) {
       fail('job.version', String(EXPORT_JOB_VERSION));
@@ -184,6 +207,9 @@ export function checkExportJob(value: unknown): string | null {
     );
     checkExportOnline(fields.online, 'online');
     checkBoardsCovered(fields.timeline as EditTimeline, styles, fields.online as ExportOnline);
+    if (fields.local !== undefined && fields.local !== null)
+      checkExportLocal(fields.local, 'local');
+    checkLocalKept(fields.timeline as EditTimeline, styles, fields.local);
     if (fields.loudness !== undefined && fields.loudness !== null) {
       checkExportLoudness(fields.loudness, 'loudness');
     }
