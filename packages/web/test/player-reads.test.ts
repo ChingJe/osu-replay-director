@@ -4,11 +4,19 @@
  * exactly the data (what a project saved before the values existed draws).
  */
 import { describe, expect, it } from 'vitest';
-import type { HitWindows, LeaderboardRow, PlayerOverrides, Value, WidgetSources } from '@ord/core';
+import type {
+  HitWindows,
+  StylePackManifest,
+  LeaderboardRow,
+  PlayerOverrides,
+  Value,
+  WidgetSources,
+} from '@ord/core';
 import type { HudState } from '../src/render/types.ts';
 import { leaderboardRowItems } from '../src/render/pack/leaderboard-items.ts';
 import { readPackValues } from '../src/render/pack/pack-values.ts';
 import { liveTextValues } from '../src/render/hud/live-text.ts';
+import { fillTemplates, liveTemplates } from '../src/render/pack/pack-params.ts';
 import { shownAvatar } from '../src/thumbnail/shown-avatar.ts';
 
 const WINDOWS: HitWindows = { hit300: 40, hit100: 80, hit50: 120, missAfter: 130 };
@@ -113,6 +121,36 @@ describe('the values an element reads of the player', () => {
   });
 });
 
+describe('the values an element reads before the data is there', () => {
+  const noData = { ...STATE, widgetSources: undefined } as unknown as HudState;
+  const readEarly = (player?: PlayerOverrides): Map<string, Value> => {
+    const into = new Map<string, Value>();
+    readPackValues(into, NAMES, noData, WINDOWS, 0, null, null, false, undefined, player);
+    return into;
+  };
+
+  it('are none for a clip with no values of its own', () => {
+    expect([...readEarly().values()]).toEqual(NAMES.map(() => null));
+  });
+
+  it('are the clip’s own, over no data, and none where it has none', () => {
+    const shown = readEarly({ name: 'Typed', pp: 9000, accuracy: 0.5, country: 'JP', level: 3 });
+    expect(Object.fromEntries(shown)).toEqual({
+      'player.name': 'Typed',
+      'player.country': 'JP',
+      'player.globalRank': null,
+      'player.countryRank': null,
+      'player.pp': 9000,
+      'player.accuracy': 0.5,
+      'player.playCount': null,
+      'player.level': 3,
+    });
+    // No name typed, no data: no name (not an empty one).
+    expect(readEarly({ pp: 1 }).get('player.name')).toBeNull();
+    expect(readEarly({ globalRank: 7 }).get('player.globalRank')).toBe(7);
+  });
+});
+
 describe('the text tokens of a text element', () => {
   it('write the player’s name and place typed for the clip, with no website data', () => {
     expect(liveTextValues(STATE, undefined, { name: 'Typed', place: 12 })).toMatchObject({
@@ -121,6 +159,26 @@ describe('the text tokens of a text element', () => {
     });
     // A place typed as none writes nothing, too.
     expect(liveTextValues(STATE, undefined, { place: null })).not.toHaveProperty('rank');
+  });
+
+  it('change the text a text element draws', () => {
+    const manifest = {
+      params: [{ key: 'line', kind: 'template', default: '{player} is {rank}', purpose: 'scene' }],
+    } as unknown as StylePackManifest;
+    const live = liveTemplates(manifest, {});
+    expect(live).toHaveLength(1);
+    const drawn = (player?: PlayerOverrides): unknown => {
+      const params = new Map<string, Value>();
+      fillTemplates(params, live, liveTextValues(STATE, undefined, player));
+      return params.get('line');
+    };
+    const typed = drawn({ name: 'Typed', place: 12 });
+    expect(typed).toContain('Typed');
+    expect(typed).toContain('12');
+    // Another place, another text; none typed: the text has no place to write.
+    expect(drawn({ name: 'Typed', place: 13 })).not.toBe(typed);
+    expect(drawn({ name: 'Typed', place: null })).not.toContain('12');
+    expect(drawn({ name: 'Typed' })).not.toContain('12');
   });
 
   it('are the data’s for a clip with no values of its own', () => {
