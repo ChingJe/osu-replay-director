@@ -68,6 +68,7 @@ async function encodeSyntheticVideo(options: EncodeTestOptions): Promise<EncodeT
       }
       file.set(new Uint8Array(data), position);
     },
+    restartFile: () => Promise.reject(new Error('this page starts no second attempt')),
     writeAudio: () => Promise.reject(new Error('not the ffmpeg encoder')),
     startFfmpeg: () => Promise.reject(new Error('not the ffmpeg encoder')),
     writeFrames: () => Promise.reject(new Error('not the ffmpeg encoder')),
@@ -134,6 +135,7 @@ async function readBackSyntheticFrame(): Promise<RawFrameResult> {
     job,
     {
       writeFile: () => Promise.reject(new Error('not the built-in encoder')),
+      restartFile: () => Promise.reject(new Error('not the built-in encoder')),
       async writeAudio(position, data) {
         calls.push(`audio ${position} ${data.byteLength}`);
         if (position === 0) audio = new Float32Array(data.slice(0, 32));

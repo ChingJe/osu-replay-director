@@ -28,6 +28,14 @@ describe('ProgressMeter', () => {
     expect(meter.due(1260)).toBe(true);
   });
 
+  it('says in every report that the export started again in software, when it did', () => {
+    const meter = new ProgressMeter(100, true);
+    meter.enter('video');
+    meter.drawn(10, 0);
+    expect(meter.progress()).toMatchObject({ phase: 'video', frame: 10, softwareRetry: true });
+    expect(new ProgressMeter(100).progress()).not.toHaveProperty('softwareRetry');
+  });
+
   it('measures the speed over the last 3 seconds and the time left at it', () => {
     const meter = new ProgressMeter(1000);
     meter.enter('video');

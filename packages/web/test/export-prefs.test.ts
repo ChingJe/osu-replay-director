@@ -89,6 +89,29 @@ describe('reading stored settings', () => {
     expect(prefs.accent).toBe('#7cc4ff');
   });
 
+  it('reads the built-in encoder’s hardware choice, and an older file without it as Auto', () => {
+    const read = (encoder: unknown) => parseExportPrefs({ video: { encoder } }).video.encoder;
+    // Written by 0.1.0 to 0.2.2: no such field, and none is added.
+    expect(read({ kind: 'webcodecs', codec: 'av1' })).toEqual({ kind: 'webcodecs', codec: 'av1' });
+    expect(read({ kind: 'webcodecs', codec: 'av1' })).not.toHaveProperty('hardware');
+    expect(read({ kind: 'webcodecs', codec: 'av1', hardware: 'software' })).toEqual({
+      kind: 'webcodecs',
+      codec: 'av1',
+      hardware: 'software',
+    });
+    // Auto is the absence; anything else is not a choice.
+    expect(read({ kind: 'webcodecs', codec: 'h264', hardware: 'auto' })).not.toHaveProperty(
+      'hardware',
+    );
+    expect(read({ kind: 'webcodecs', codec: 'h264', hardware: 'gpu' })).not.toHaveProperty(
+      'hardware',
+    );
+    // ffmpeg has none.
+    expect(
+      read({ kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 256_000, hardware: 'software' }),
+    ).not.toHaveProperty('hardware');
+  });
+
   it('takes only what the Settings page edits from the stored new-project rules', () => {
     // A file written by an earlier build: every rule was stored, with the lengths and styles of
     // the time, next to the two the page edits.

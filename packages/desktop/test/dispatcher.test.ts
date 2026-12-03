@@ -136,6 +136,7 @@ function rejectingServiceHandlers() {
     'exportWorker.writeFrames': reject,
     'exportWorker.profile': reject,
     'exportWorker.note': reject,
+    'exportWorker.restartFile': reject,
     'exportWorker.finish': reject,
     'exportWorker.fail': reject,
     'osuApi.status': reject,

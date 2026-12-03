@@ -90,8 +90,12 @@ function isNullOrNonNegative(value: unknown): boolean {
 
 /** An `ExportProgress`: a known phase, `frame <= frames`, and optional rates. */
 function isProgress(value: unknown): boolean {
+  const keys = ['phase', 'frame', 'frames', 'renderFps', 'etaSeconds'];
+  // Set only after the hardware encoder stopped answering.
+  const retry = isPlainObject(value) && Object.hasOwn(value, 'softwareRetry');
+  if (retry && value.softwareRetry !== true) return false;
   return (
-    hasExactKeys(value, ['phase', 'frame', 'frames', 'renderFps', 'etaSeconds']) &&
+    hasExactKeys(value, retry ? [...keys, 'softwareRetry'] : keys) &&
     PROGRESS_PHASES.includes(value.phase) &&
     isCount(value.frame) &&
     isCount(value.frames) &&
@@ -190,6 +194,7 @@ export const EXPORT_VALIDATORS: {
   'exportWorker.progress': (value) =>
     hasExactKeys(value, ['id', 'progress']) && isJobId(value.id) && isProgress(value.progress),
   'exportWorker.writeFile': isWriteAtRequest,
+  'exportWorker.restartFile': idRequest(isJobId),
   'exportWorker.writeAudio': isWriteAtRequest,
   'exportWorker.startFfmpeg': (value) =>
     hasExactKeys(value, ['id', 'format', 'threads']) &&

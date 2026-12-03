@@ -10,7 +10,9 @@
  *   the bitrate; the High tier comes before a higher level. At the High preset: 4.1 High tier
  *   for 1080p60, 5.2 High tier for 2160p60.
  * - Both: `bitrateMode: 'variable'`, `bitrate: videoBitrate(…)`, `latencyMode: 'quality'`,
- *   `framerate: fps`, `hardwareAcceleration: 'no-preference'`; a keyframe every 2 seconds.
+ *   `framerate: fps`, `hardwareAcceleration: 'no-preference'` (`'prefer-software'` when the
+ *   graphics card's encoder stopped answering, or the user chose software); a keyframe every 2
+ *   seconds.
  * - Opus: 48 kHz stereo at `OPUS_BITRATE`, 20 ms frames.
  *
  * A configuration `VideoEncoder.isConfigSupported` refuses fails the job with
@@ -264,8 +266,20 @@ export function videoCodecString(video: VideoSettings): string {
   return `av01.0.${String(index).padStart(2, '0')}${tier}.08`;
 }
 
-/** The full `VideoEncoderConfig` of the built-in encoder (its encoder must be `webcodecs`). */
-export function videoEncoderConfig(video: VideoSettings): VideoEncoderConfig {
+/**
+ * Which encoder the browser may use: `no-preference` lets it choose the graphics card's, which is
+ * fastest but depends on the driver; `prefer-software` asks for the encoder that runs on the CPU.
+ */
+export type Acceleration = 'no-preference' | 'prefer-software';
+
+/**
+ * The full `VideoEncoderConfig` of the built-in encoder (its encoder must be `webcodecs`), for
+ * the encoder the browser chooses unless `acceleration` says software.
+ */
+export function videoEncoderConfig(
+  video: VideoSettings,
+  acceleration: Acceleration = 'no-preference',
+): VideoEncoderConfig {
   const config: VideoEncoderConfig = {
     codec: videoCodecString(video),
     width: video.width,
@@ -274,7 +288,7 @@ export function videoEncoderConfig(video: VideoSettings): VideoEncoderConfig {
     bitrateMode: 'variable',
     latencyMode: 'quality',
     framerate: video.fps,
-    hardwareAcceleration: 'no-preference',
+    hardwareAcceleration: acceleration,
   };
   if (video.encoder.kind === 'webcodecs' && video.encoder.codec === 'h264') {
     config.avc = { format: 'avc' };

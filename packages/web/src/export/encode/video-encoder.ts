@@ -17,8 +17,7 @@ import type { ExportJob, RawFrameFormat } from '@ord/core';
 import type { Pcm } from '../audio/mix-types.ts';
 import type { FrameSourceFactory } from '../frame-source.ts';
 import { createRawFrameEncoder, type RawFrameEncoderOptions } from './raw-frame-encoder.ts';
-import { createWebCodecsEncoder } from './webcodecs-encoder.ts';
-import type { WebCodecsOptions } from './webcodecs-encoder.ts';
+import { createWebCodecsEncoder, type WebCodecsOptions } from './webcodecs-encoder.ts';
 
 /** The calls of the `exportWorker.*` channels an encoder uses (the bridge, or a fake in tests). */
 export interface ExportSink {
@@ -26,6 +25,8 @@ export interface ExportSink {
   writeAudio(position: number, data: ArrayBuffer): Promise<void>;
   /** `threads`: the encoder's thread count, 0 for ffmpeg's own choice. */
   startFfmpeg(format: RawFrameFormat, threads: number): Promise<void>;
+  /** Empties the output file: the built-in encoder's next attempt writes it again from byte 0. */
+  restartFile(): Promise<void>;
   /**
    * Hands whole frames over and resolves once ffmpeg has taken them; the bytes are the sink's
    * until then (the buffer may be detached), and the answer is a buffer of the same size to
@@ -51,6 +52,12 @@ export interface ExportEncoder {
   finish(): Promise<void>;
   /** Stops at once; the main process deletes the partial file. */
   cancel(): void;
+  /**
+   * After `cancel`: resolves once nothing the encoder started is still on its way to the main
+   * process (a write), so that the file can be emptied for another attempt. Absent when the
+   * encoder starts nothing the main process must wait for.
+   */
+  settled?(): Promise<void>;
 }
 
 /**

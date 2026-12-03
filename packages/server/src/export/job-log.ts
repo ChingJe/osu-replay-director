@@ -22,7 +22,7 @@ export function jobLine(id: string, message: string): string {
 function encoderSummary(job: ExportJob): string {
   const { encoder } = job.video;
   return encoder.kind === 'webcodecs'
-    ? `built-in ${encoder.codec === 'av1' ? 'AV1' : 'H.264'}`
+    ? `built-in ${encoder.codec === 'av1' ? 'AV1' : 'H.264'}, hardware ${encoder.hardware ?? 'auto'}`
     : `ffmpeg ${encoder.encoder}`;
 }
 

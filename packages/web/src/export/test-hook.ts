@@ -29,6 +29,68 @@ export function testWantsRgbaFrames(): boolean {
   return localStorage.getItem(RGBA_FRAMES_KEY) === '1';
 }
 
+/**
+ * The storage key a test sets to a number of milliseconds to make the hardware video encoder of
+ * the built-in encoder stall (it takes frames and never outputs one) and to shorten the time
+ * the encoder may be quiet to that, so that the software retry can be tested in a moment.
+ */
+const STALL_HARDWARE_KEY = 'ordTestStallHardwareEncoder';
+
+/** The quiet time a test asked for (see {@link STALL_HARDWARE_KEY}); null when it did not. False outside test builds. */
+export function testEncoderStallMs(): number | null {
+  if (!__ORD_TEST_HOOKS__) return null;
+  const asked = Number(localStorage.getItem(STALL_HARDWARE_KEY));
+  return Number.isFinite(asked) && asked > 0 ? asked : null;
+}
+
+/**
+ * `api` with a video encoder that stalls like a driver at fault when it is configured to use the
+ * graphics card, when a test asked for it (see {@link STALL_HARDWARE_KEY}); `api` as it is
+ * otherwise, and outside test builds.
+ */
+export function withStallingHardware<Api extends { VideoEncoder: typeof VideoEncoder }>(
+  api: Api,
+): Api {
+  if (!__ORD_TEST_HOOKS__ || testEncoderStallMs() === null) return api;
+  const Real = api.VideoEncoder;
+  class Stalling extends EventTarget {
+    readonly #real: VideoEncoder;
+    #stalled = false;
+    #closed = false;
+    #queued = 0;
+    constructor(init: VideoEncoderInit) {
+      super();
+      this.#real = new Real(init);
+      this.#real.addEventListener('dequeue', () => this.dispatchEvent(new Event('dequeue')));
+    }
+    static isConfigSupported(config: VideoEncoderConfig): Promise<VideoEncoderSupport> {
+      return Real.isConfigSupported(config);
+    }
+    get state(): CodecState {
+      return this.#closed ? 'closed' : this.#stalled ? 'configured' : this.#real.state;
+    }
+    get encodeQueueSize(): number {
+      return this.#stalled ? this.#queued : this.#real.encodeQueueSize;
+    }
+    configure(config: VideoEncoderConfig): void {
+      this.#stalled = config.hardwareAcceleration !== 'prefer-software';
+      if (!this.#stalled) this.#real.configure(config);
+    }
+    encode(frame: VideoFrame, options?: VideoEncoderEncodeOptions): void {
+      if (this.#stalled) this.#queued++;
+      else this.#real.encode(frame, options);
+    }
+    flush(): Promise<void> {
+      return this.#stalled ? new Promise<void>(() => {}) : this.#real.flush();
+    }
+    close(): void {
+      this.#closed = true;
+      if (this.#real.state !== 'closed') this.#real.close();
+    }
+  }
+  return { ...api, VideoEncoder: Stalling as unknown as typeof VideoEncoder };
+}
+
 /** Keeps what job `id` loaded. Does nothing outside test builds. */
 export function exposeExportHook(id: string, loaded: LoadedExport): void {
   if (!__ORD_TEST_HOOKS__) return;

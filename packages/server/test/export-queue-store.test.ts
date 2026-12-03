@@ -98,6 +98,32 @@ describe('the export queue file', () => {
     expect((await readQueue(file)).entries[0]!.item.peakLimited).toBeNull();
   });
 
+  it('keeps the software retry flag of an item’s progress, and reads a progress saved without it', async () => {
+    const file = path.join(root, 'export-queue.json');
+    const progress = {
+      phase: 'video',
+      frame: 5,
+      frames: 10,
+      renderFps: 20,
+      etaSeconds: 1,
+    } as const;
+    const retried = { ...item('a'), progress: { ...progress, softwareRetry: true as const } };
+    const entry = { item: retried, folder: null, partFile: null, audioFile: null };
+    await writeQueue(file, { entries: [entry], paused: false });
+    expect((await readQueue(file)).entries[0]!.item.progress).toEqual(retried.progress);
+    // A queue file of an earlier version has no such field.
+    const plain = {
+      item: { ...item('b'), progress },
+      folder: null,
+      partFile: null,
+      audioFile: null,
+    };
+    await writeQueue(file, { entries: [plain], paused: false });
+    const read = (await readQueue(file)).entries[0]!.item.progress;
+    expect(read).toEqual(progress);
+    expect(read).not.toHaveProperty('softwareRetry');
+  });
+
   it('keeps the warnings of finished items, and reads none for items saved without', async () => {
     const file = path.join(root, 'export-queue.json');
     const warned = { ...item('a'), warnings: ['The pp style builtin:pp.neon is not drawn.'] };

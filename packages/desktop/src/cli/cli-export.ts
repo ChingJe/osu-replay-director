@@ -10,6 +10,7 @@
  */
 import {
   applyLayoutPresetToJob,
+  builtInEncoder,
   checkExportJob,
   findListed,
   formatClockTime,
@@ -102,7 +103,9 @@ export function applyOverrides(
         : current.kind);
   if (kind === 'webcodecs') {
     const codec = overrides.codec ?? (current.kind === 'webcodecs' ? current.codec : 'h264');
-    video.encoder = { kind, codec: codec as 'h264' };
+    // The hardware choice of the settings stays with the built-in encoder.
+    const hardware = current.kind === 'webcodecs' ? current.hardware : undefined;
+    video.encoder = builtInEncoder(codec as 'h264', hardware);
   } else {
     const encoder =
       overrides.ffmpegEncoder ?? (current.kind === 'ffmpeg' ? current.encoder : 'libx264');

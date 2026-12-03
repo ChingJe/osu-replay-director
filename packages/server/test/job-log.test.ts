@@ -37,7 +37,7 @@ describe('jobSummary', () => {
   it('tells the size, rate, quality, blur, encoder and range', () => {
     const job = sampleExportJob();
     expect(jobSummary(job)).toBe(
-      '1920x1080, 60 fps, quality high, no motion blur, built-in H.264, whole video',
+      '1920x1080, 60 fps, quality high, no motion blur, built-in H.264, hardware auto, whole video',
     );
     const other = {
       ...job,
@@ -51,8 +51,11 @@ describe('jobSummary', () => {
     expect(jobSummary(other)).toBe(
       '1920x1080, 60 fps, quality high, motion blur 8 frames, ffmpeg h264_amf, range 1000–61000 ms',
     );
-    const av1 = { ...job, video: { ...job.video, encoder: { kind: 'webcodecs', codec: 'av1' } } };
-    expect(jobSummary(av1 as typeof job)).toContain('built-in AV1');
+    const av1 = {
+      ...job,
+      video: { ...job.video, encoder: { kind: 'webcodecs', codec: 'av1', hardware: 'software' } },
+    };
+    expect(jobSummary(av1 as typeof job)).toContain('built-in AV1, hardware software');
   });
 });
 

@@ -845,6 +845,15 @@ describe('the parts in words', () => {
       ['Thumbnail style', 'Arc · 1 layer shown'],
       ['YouTube title & description', 'Title and description templates'],
     ]);
+    const software = structuredClone(layoutPreset);
+    software.parts.export!.video.encoder = {
+      kind: 'webcodecs',
+      codec: 'h264',
+      hardware: 'software',
+    };
+    expect(partSummary(software, 'export')).toBe(
+      '1920×1080 · 30 fps · built-in H264 (software) · no blur',
+    );
     const withTracks = structuredClone(layoutPreset);
     withTracks.parts.tracks = {
       video: [{ role: 'playfield', id: 'playfield' }],

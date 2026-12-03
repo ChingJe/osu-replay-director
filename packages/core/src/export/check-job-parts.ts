@@ -25,6 +25,7 @@ import {
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
+  WEBCODECS_HARDWARE,
 } from './job.ts';
 
 /** Longest file name template, characters. */
@@ -165,8 +166,11 @@ export function checkVideo(value: unknown, path: string): void {
   const encoder = fields.encoder;
   if (!isPlainObject(encoder)) fail(`${path}.encoder`, 'an object');
   if (encoder.kind === 'webcodecs') {
-    const entry = object(encoder, `${path}.encoder`, ['kind', 'codec']);
+    const entry = object(encoder, `${path}.encoder`, ['kind', 'codec'], ['hardware']);
     oneOf(entry.codec, `${path}.encoder.codec`, WEBCODECS_CODECS);
+    if (entry.hardware !== undefined) {
+      oneOf(entry.hardware, `${path}.encoder.hardware`, WEBCODECS_HARDWARE);
+    }
   } else if (encoder.kind === 'ffmpeg') {
     const entry = object(encoder, `${path}.encoder`, ['kind', 'encoder', 'audioBitrate']);
     oneOf(entry.encoder, `${path}.encoder.encoder`, FFMPEG_VIDEO_ENCODERS);

@@ -337,6 +337,11 @@ export class ExportQueue {
     return this.write(id, (active) => active.writeFile(position, data));
   }
 
+  /** Empties the built-in encoder's file so that its next attempt writes from the start. */
+  restartFile(id: string): Promise<void> {
+    return this.write(id, (active) => active.restartFile());
+  }
+
   writeAudio(id: string, position: number, data: Uint8Array): Promise<void> {
     return this.write(id, (active) => active.writeAudio(position, data));
   }

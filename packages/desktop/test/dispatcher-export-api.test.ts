@@ -55,11 +55,13 @@ const VALID: Record<string, unknown[]> = {
   'exportWorker.progress': [
     { id: 'a', progress },
     { id: 'a', progress: { ...progress, renderFps: null, etaSeconds: null } },
+    { id: 'a', progress: { ...progress, softwareRetry: true } },
   ],
   'exportWorker.writeFile': [
     { id: 'a', position: 0, data: bytes },
     { id: 'a', position: 1024, data: new Uint8Array(4) },
   ],
+  'exportWorker.restartFile': [{ id: 'a' }],
   'exportWorker.writeAudio': [{ id: 'a', position: 0, data: bytes }],
   'exportWorker.startFfmpeg': [
     { id: 'a', format, threads: 0 },
@@ -171,7 +173,10 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', progress: { ...progress, frame: 101 } },
     { id: 'a', progress: { ...progress, renderFps: -1 } },
     { id: 'a', progress: { ...progress, extra: 1 } },
+    { id: 'a', progress: { ...progress, softwareRetry: false } },
+    { id: 'a', progress: { ...progress, softwareRetry: 'yes' } },
   ],
+  'exportWorker.restartFile': [{}, { id: '' }, { id: '../a' }, { id: 'a', extra: 1 }],
   'exportWorker.writeFile': [
     { id: 'a', position: -1, data: bytes },
     { id: 'a', position: 0, data: new ArrayBuffer(0) },

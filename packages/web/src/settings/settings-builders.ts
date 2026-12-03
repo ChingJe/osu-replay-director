@@ -55,6 +55,7 @@ import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
 import {
   audioCodecControl,
   codecControl,
+  hardwareControl,
   encoderControl,
   fileNameControl,
   ffmpegControl,
@@ -151,6 +152,7 @@ export const BUILDERS: Readonly<
   'volume-keys': { build: volumeKeysControl },
   encoder: { build: encoderControl },
   codec: { build: codecControl, shown: (ctx) => !usesFfmpeg(ctx) },
+  hardware: { build: hardwareControl, shown: (ctx) => !usesFfmpeg(ctx) },
   ffmpeg: { build: ffmpegControl, shown: usesFfmpeg },
   resolution: { build: resolutionControl },
   fps: { build: fpsControl },

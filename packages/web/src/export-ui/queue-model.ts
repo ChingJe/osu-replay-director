@@ -35,12 +35,24 @@ export function progressShare(progress: ExportProgress | null): number {
   return Math.min(1, progress.frame / progress.frames);
 }
 
-/** "Rendering 1,234 / 5,678 frames · 85.2 fps · 1:05 left" */
+/** What an export says while it starts again with software encoding, before it draws frames. */
+const SOFTWARE_RETRY_LABEL =
+  'Hardware encoder stopped responding — retrying with software encoding';
+
+/**
+ * "Rendering 1,234 / 5,678 frames · 85.2 fps · 1:05 left"; after the graphics card's encoder
+ * stopped answering, the retry says so until it draws frames, and then "· software encoding".
+ */
 export function progressText(progress: ExportProgress): string {
+  const retry = progress.softwareRetry === true;
+  if (retry && (progress.phase === 'preparing' || progress.phase === 'audio')) {
+    return SOFTWARE_RETRY_LABEL;
+  }
   const parts = [PHASE_LABELS[progress.phase]];
   if (progress.phase === 'video' && progress.frames > 0) {
     parts[0] = `${parts[0]} ${progress.frame.toLocaleString('en-US')} / ${progress.frames.toLocaleString('en-US')} frames`;
   }
+  if (retry) parts.push('software encoding');
   if (progress.renderFps !== null) parts.push(`${progress.renderFps.toFixed(1)} fps`);
   if (progress.etaSeconds !== null) parts.push(`${formatDuration(progress.etaSeconds)} left`);
   return parts.join(' · ');

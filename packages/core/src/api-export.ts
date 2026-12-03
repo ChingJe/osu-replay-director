@@ -45,6 +45,11 @@ export interface ExportProgress {
   frames: number;
   renderFps: number | null;
   etaSeconds: number | null;
+  /**
+   * Set once the built-in encoder's hardware attempt stopped answering and the export started
+   * again with software encoding; the panel says so.
+   */
+  softwareRetry?: true;
 }
 
 export interface ExportQueueItem {
@@ -276,6 +281,12 @@ export interface ExportChannels {
     response: null;
   };
   /**
+   * Render window, built-in encoder: empties the output file, so that the muxer of a new attempt
+   * writes the video again from byte 0 (after a hardware encoder stopped answering). Call it
+   * once no write of the abandoned attempt is on its way.
+   */
+  'exportWorker.restartFile': { request: { id: string }; response: null };
+  /**
    * Render window, ffmpeg: writes the mixed audio, 32-bit float little-endian, interleaved
    * stereo at 48 kHz, at byte `position` of a temporary file. All of it is written before
    * `exportWorker.startFfmpeg`.
@@ -351,6 +362,7 @@ export const EXPORT_IPC_CHANNELS = [
   'exportWorker.next',
   'exportWorker.progress',
   'exportWorker.writeFile',
+  'exportWorker.restartFile',
   'exportWorker.writeAudio',
   'exportWorker.startFfmpeg',
   'exportWorker.writeFrames',
