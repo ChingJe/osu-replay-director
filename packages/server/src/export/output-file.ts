@@ -124,6 +124,17 @@ export class OutputFile {
     }
   }
 
+  /**
+   * Empties the `.part` file, so that the video is written again from the start. Nothing is
+   * written after this that was meant for the file as it was.
+   */
+  async restart(): Promise<void> {
+    if (this.ended) throw new Error('The output file is closed.');
+    // Not opened yet: nothing was written.
+    const opening = this.opening;
+    if (opening !== null) await (await opening).truncate(0);
+  }
+
   /** Closes the file and renames it to its final name; resolves to its size in bytes. */
   async finish(): Promise<number> {
     if (this.ended) throw new Error('The output file is closed.');

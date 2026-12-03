@@ -59,6 +59,21 @@ describe('OutputFile', () => {
     expect([...(await readFile(path.join(folder, 'title.mp4')))]).toEqual([1, 9, 9, 4, 0, 0, 7]);
   });
 
+  it('empties what was written when it restarts, so that nothing of the old attempt stays', async () => {
+    const folder = path.join(root, 'videos');
+    const file = await OutputFile.create(folder, 'title');
+    // Nothing written yet: nothing to empty, and no file is opened for it.
+    await file.restart();
+    expect(opened.handles).toHaveLength(0);
+    await file.writeAt(0, new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]));
+    await file.restart();
+    await file.writeAt(0, new Uint8Array([9, 9]));
+    expect(await file.finish()).toBe(2);
+    expect([...(await readFile(path.join(folder, 'title.mp4')))]).toEqual([9, 9]);
+    expect(opened.handles).toHaveLength(1);
+    await expect(file.restart()).rejects.toThrow('closed');
+  });
+
   it('numbers the name when the video or its .part exists', async () => {
     await writeFile(path.join(root, 'title.mp4'), 'old');
     await writeFile(path.join(root, 'title (2).mp4.part'), 'unfinished');

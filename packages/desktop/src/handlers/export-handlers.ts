@@ -88,6 +88,10 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       await exports.writeFile(id, position, bytesOf(data));
       return null;
     },
+    'exportWorker.restartFile': async ({ id }) => {
+      await exports.restartFile(id);
+      return null;
+    },
     'exportWorker.writeAudio': async ({ id, position, data }) => {
       await exports.writeAudio(id, position, bytesOf(data));
       return null;

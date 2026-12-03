@@ -147,6 +147,19 @@ describe('videoEncoderConfig', () => {
   });
 });
 
+describe('videoEncoderConfig acceleration', () => {
+  it('lets the browser choose by default, and asks for software when told to', () => {
+    const settings = video('h264', 1080, 60, 'balanced');
+    expect(videoEncoderConfig(settings).hardwareAcceleration).toBe('no-preference');
+    const software = videoEncoderConfig(settings, 'prefer-software');
+    expect(software.hardwareAcceleration).toBe('prefer-software');
+    // Everything else is the same: only who encodes changes.
+    expect({ ...software, hardwareAcceleration: 'no-preference' }).toEqual(
+      videoEncoderConfig(settings),
+    );
+  });
+});
+
 describe('audioEncoderConfig', () => {
   it('encodes 48 kHz stereo Opus in 20 ms frames', () => {
     expect(audioEncoderConfig()).toEqual({

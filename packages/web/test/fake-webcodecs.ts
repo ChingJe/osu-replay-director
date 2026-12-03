@@ -98,6 +98,11 @@ class FakeEncoder<Input extends { timestamp: number }, Chunk, Metadata> extends 
   readonly inputs: { timestamp: number; duration: number | null; options: unknown }[] = [];
   /** While true, queued inputs wait for `release`. */
   hold = false;
+  /**
+   * While true the encoder is stalled like a driver at fault: it takes inputs, and neither
+   * outputs anything, nor dequeues, nor fails, nor finishes a flush.
+   */
+  stalled = false;
   readonly #init: EncoderInit<Chunk, Metadata>;
   readonly #queue: Input[] = [];
   #first = true;
@@ -123,11 +128,12 @@ class FakeEncoder<Input extends { timestamp: number }, Chunk, Metadata> extends 
     this.inputs.push({ timestamp: input.timestamp, duration, options });
     this.#queue.push(input);
     this.encodeQueueSize++;
-    if (!this.hold) setTimeout(() => this.release(), 0);
+    if (!this.hold && !this.stalled) setTimeout(() => this.release(), 0);
   }
 
   /** Encodes what is queued. */
   release(): void {
+    if (this.stalled) return;
     while (this.#queue.length > 0 && this.state === 'configured') {
       const input = this.#queue.shift() as Input;
       this.encodeQueueSize--;
@@ -139,6 +145,8 @@ class FakeEncoder<Input extends { timestamp: number }, Chunk, Metadata> extends 
   }
 
   async flush(): Promise<void> {
+    // Never answers, as a stalled encoder's flush.
+    if (this.stalled) await new Promise<void>(() => {});
     this.release();
     if (this.state === 'closed') throw new Error('flush() after close()');
   }
@@ -161,6 +169,10 @@ export class FakeVideoEncoder extends FakeEncoder<
 > {
   static supported = true;
   static readonly instances: FakeVideoEncoder[] = [];
+  /** Decides, from the configuration, that an encoder stalls (a hardware encoder of a bad driver). */
+  static stallPolicy: ((config: VideoEncoderConfig) => boolean) | null = null;
+  /** The `hardwareAcceleration` of each encoder configured, in order. */
+  static readonly accelerations: (string | undefined)[] = [];
 
   static async isConfigSupported(config: VideoEncoderConfig): Promise<VideoEncoderSupport> {
     return { supported: FakeVideoEncoder.supported, config };
@@ -187,6 +199,12 @@ export class FakeVideoEncoder extends FakeEncoder<
       ];
     });
     FakeVideoEncoder.instances.push(this);
+  }
+
+  override configure(config: unknown): void {
+    super.configure(config);
+    FakeVideoEncoder.accelerations.push((config as VideoEncoderConfig).hardwareAcceleration);
+    if (FakeVideoEncoder.stallPolicy?.(config as VideoEncoderConfig)) this.stalled = true;
   }
 }
 
@@ -233,6 +251,8 @@ export function fakeWebCodecs(): WebCodecsApi {
   FakeVideoEncoder.supported = true;
   FakeAudioEncoder.supported = true;
   FakeVideoEncoder.instances.length = 0;
+  FakeVideoEncoder.accelerations.length = 0;
+  FakeVideoEncoder.stallPolicy = null;
   FakeAudioEncoder.instances.length = 0;
   return {
     VideoEncoder: FakeVideoEncoder as unknown as typeof VideoEncoder,

@@ -622,6 +622,22 @@ describe('ExportQueue: ffmpeg', () => {
     expect(await readdir(options().tempFolder)).toEqual([]);
   });
 
+  it('starts the built-in encoder’s file again, and refuses it for an ffmpeg job', async () => {
+    const queue = await openQueue();
+    const builtIn = await queue.enqueue(jobNamed('a'));
+    await queue.next();
+    await queue.writeFile(builtIn.id, 0, new Uint8Array(32));
+    await queue.restartFile(builtIn.id);
+    await queue.writeFile(builtIn.id, 0, new Uint8Array([1, 2]));
+    expect(await queue.finish(builtIn.id)).toMatchObject({ state: 'done', bytes: 2 });
+
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await expect(queue.restartFile(item.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' });
+    // A refused call does not fail the job.
+    expect(queue.state().items.at(-1)).toMatchObject({ state: 'running' });
+  });
+
   it('hands frames to ffmpeg in the order the calls were made, however many are on their way', async () => {
     const queue = await openQueue();
     const item = await queue.enqueue(ffmpegJob());

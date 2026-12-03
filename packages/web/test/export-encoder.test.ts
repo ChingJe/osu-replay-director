@@ -47,6 +47,10 @@ function memorySink() {
       }
       file.set(new Uint8Array(data), position);
     },
+    async restartFile() {
+      calls.push('restart');
+      file = new Uint8Array(0);
+    },
     async writeAudio(position, data) {
       calls.push(`audio ${position} ${data.byteLength}`);
       audio.push(data);

@@ -74,6 +74,7 @@ function fakeSink(delayTurns: (index: number) => number) {
   let hold = false;
   const sink: ExportSink = {
     async writeFile() {},
+    async restartFile() {},
     async writeAudio() {},
     async startFfmpeg(format) {
       log.format = format.pixelFormat;
@@ -169,6 +170,7 @@ describe('the encoder threads handed to ffmpeg', () => {
     const started: number[] = [];
     const sink: ExportSink = {
       async writeFile() {},
+      async restartFile() {},
       async writeAudio() {},
       async startFfmpeg(_format, count) {
         started.push(count);
@@ -304,6 +306,7 @@ describe('the buffers of the ffmpeg encoder', () => {
     const given: ArrayBuffer[] = [];
     const sink: ExportSink = {
       async writeFile() {},
+      async restartFile() {},
       async writeAudio() {},
       async startFfmpeg() {},
       writeFrames: (data) => {
