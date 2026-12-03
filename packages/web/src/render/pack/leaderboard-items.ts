@@ -12,6 +12,7 @@ import {
 import type {
   Item,
   LeaderboardRow,
+  RowId,
   PlayerOverrides,
   PlayerPicture,
   ReplayRank,
@@ -20,6 +21,18 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { avatarOf } from '../media/pictures.ts';
+
+/** The row each item of `leaderboard.rows` was made from (see `rowIdOfItem`). */
+const rowIds = new WeakMap<object, RowId>();
+
+/**
+ * The row an item of `leaderboard.rows` was made from, so that a node a style drew for the item
+ * can be told from the row it shows (the monitor selects a row by clicking it). Undefined for an
+ * item of another list.
+ */
+export function rowIdOfItem(item: unknown): RowId | undefined {
+  return typeof item === 'object' && item !== null ? rowIds.get(item) : undefined;
+}
 
 export function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
   const sha256 = avatarOf(sources, userId);
@@ -58,7 +71,7 @@ export function leaderboardRowItems(
           ? null
           : { source: 'own', asset: typed.avatar.asset, frame: typed.avatar.frame }
         : (own?.avatar ?? { source: 'data' });
-    return {
+    const made: Item = {
       rank: row.rank,
       'rank.text': row.rank === null ? '—' : String(row.rank),
       name: typed?.name === true ? row.username : (own?.name ?? row.username),
@@ -75,5 +88,8 @@ export function leaderboardRowItems(
       'accuracy.text': formatAccuracy(row.accuracy, client),
       live: row.live,
     };
+    // The play's own row has no id: it is not one of the rows that are picked.
+    if (row.id !== undefined) rowIds.set(made, row.id);
+    return made;
   });
 }

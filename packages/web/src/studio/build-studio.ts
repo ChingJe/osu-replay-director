@@ -50,6 +50,7 @@ import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { RowSelection } from './panel/row-selection.ts';
+import { rowPickAt } from './monitor/monitor-rows.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 
@@ -386,6 +387,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       },
     }),
     playhead: () => playhead.time,
+    rows: {
+      selection: rowSelection,
+      at: (target, point) =>
+        rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
+    },
   });
   const inspector = new Inspector({
     state,

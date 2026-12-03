@@ -242,6 +242,8 @@ describe('the layout of a pack frame', () => {
       { x: 10, width: 2 },
       { x: 21, width: 2 },
     ]);
+    // A node made for an item of a list says which (the host picks rows of a list by it).
+    expect(group.children.map((child) => child.item)).toEqual([items[0], items[1]]);
   });
 
   it('repeats a count of times and leaves out an item with a property that has no value', () => {
@@ -263,6 +265,13 @@ describe('the layout of a pack frame', () => {
     });
     const group = only(frameOf(manifest, { values: { combo: 9 } }), 'group');
     expect(group.children.map((child) => child.x)).toEqual([0, 20, 30, 40]);
+    // A repeat of a count has no list: its nodes name no item.
+    expect(group.children.map((child) => child.item)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('builds a polygon from a list of points and closes it as asked', () => {

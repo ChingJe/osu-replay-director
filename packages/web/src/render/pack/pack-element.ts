@@ -30,6 +30,7 @@ import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
 import { liveTextValues } from '../hud/live-text.ts';
+import { rowSitesOf, registerRowSites } from './board-row-sites.ts';
 import { framedSitesOf, registerFramedSites } from './framed-sites.ts';
 import { fillTemplates, liveTemplates } from './pack-params.ts';
 import type { LiveTemplate } from './pack-params.ts';
@@ -95,7 +96,7 @@ export class PackElement implements HudElement {
   private readonly board: Readonly<BoardQuery>;
   /** The player values the element shows in place of the data's. */
   private readonly player: Readonly<PlayerOverrides> | undefined;
-  /** Takes this element's framed pictures out of the list of frames (see `framed-sites.ts`). */
+  /** Takes this element's framed pictures and rows out of the lists of frames (see `framed-sites.ts`, `board-row-sites.ts`). */
   private unlisted: (() => void) | null = null;
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
@@ -116,9 +117,16 @@ export class PackElement implements HudElement {
     };
     this.player = init.player;
     if (init.siteKey !== undefined) {
-      this.unlisted = registerFramedSites(init.siteKey, () =>
+      const framed = registerFramedSites(init.siteKey, () =>
         framedSitesOf(this.renderer.nodes, this.renderer.scope.box),
       );
+      const rows = registerRowSites(init.siteKey, () =>
+        rowSitesOf(this.renderer.nodes, this.renderer.scope.box),
+      );
+      this.unlisted = () => {
+        framed();
+        rows();
+      };
     }
     this.renderer = new PackRenderer({
       pack: init.pack,

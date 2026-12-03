@@ -9,11 +9,16 @@ import { hitsAt } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface } from '../src/studio/monitor/monitor-pick.ts';
 import { MonitorInput } from '../src/studio/monitor/monitor-input.ts';
 import type { MonitorView } from '../src/studio/monitor/monitor-view.ts';
+import { RowSelection } from '../src/studio/panel/row-selection.ts';
+import type { RowPick } from '../src/studio/monitor/monitor-rows.ts';
 import { newState, project, T, targetsOf } from './monitor-fixtures.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { FACTS } from './project-fixtures.ts';
 
 const SURFACE: PickSurface = { alphaAt: () => 1, textLines: () => null };
+
+/** No clip shows rows: a click picks no row. */
+const NO_ROWS = { selection: new RowSelection(), at: () => null };
 
 /** A frame that records the pointer captures asked of it. */
 class FakeFrame extends EventTarget {
@@ -92,6 +97,7 @@ describe('a drag on the monitor that loses its pointer', () => {
       targets: () => targets,
       surface: SURFACE,
       playhead: () => T,
+      rows: NO_ROWS,
     });
     // A spot at the middle of the front-most clip that can be picked.
     const spot = targets
@@ -190,6 +196,7 @@ describe('a click on the black around the picture', () => {
       targets: () => targetsOf(timeline),
       surface: SURFACE,
       playhead: () => T,
+      rows: NO_ROWS,
     });
     state.select({ clips: ['results'] });
     return { state, backdrop, input };
@@ -255,6 +262,7 @@ describe('a press on the selection’s own drawing', () => {
       targets: () => targets,
       surface: SURFACE,
       playhead: () => T,
+      rows: NO_ROWS,
     });
     let found: { x: number; y: number; hits: ReturnType<typeof hitsAt> } | null = null;
     for (const target of targets) {
@@ -335,6 +343,102 @@ describe('a press on the selection’s own drawing', () => {
     const { state, frame, input, spot, front } = setup();
     frame.dispatchEvent(pointer('pointerdown', spot.x, spot.y));
     expect(state.selected.clips).toEqual([front]);
+    input.dispose();
+  });
+});
+
+describe('a click on a row of a leaderboard on the monitor', () => {
+  const win = new EventTarget();
+
+  beforeEach(() => {
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('document', new EventTarget());
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const ORDER = ['s:1', 's:2', 's:3', 's:4'] as const;
+
+  /** The input over a clip that draws four rows: the pointer's x says which one it is on (0 to 3), none from 9 on. */
+  function setup() {
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
+    const frame = new FakeFrame();
+    const view = {
+      frame,
+      backdrop: new FakeFrame(),
+      point: (event: { clientX: number; clientY: number }) => ({
+        x: event.clientX,
+        y: event.clientY,
+      }),
+      showGuides: () => {},
+      showHover: () => {},
+    } as unknown as MonitorView;
+    const targets = targetsOf(timeline);
+    const selection = new RowSelection();
+    const spot = targets
+      .map((target) => {
+        const xs = target.quad.map((corner) => corner.x);
+        const ys = target.quad.map((corner) => corner.y);
+        return {
+          x: (Math.min(...xs) + Math.max(...xs)) / 2,
+          y: (Math.min(...ys) + Math.max(...ys)) / 2,
+        };
+      })
+      .find((point) => hitsAt(targets, point, SURFACE).length > 0)!;
+    const clip = hitsAt(targets, spot, SURFACE)[0]!.clipId;
+    const input = new MonitorInput({
+      state,
+      view,
+      targets: () => targets,
+      surface: SURFACE,
+      playhead: () => T,
+      rows: {
+        selection,
+        at: (target): RowPick | null =>
+          target.clipId === clip && rowOf !== null ? { id: ORDER[rowOf]!, order: ORDER } : null,
+      },
+    });
+    let rowOf: number | null = 0;
+    const click = (row: number | null, extra: object = {}) => {
+      rowOf = row;
+      frame.dispatchEvent(Object.assign(pointer('pointerdown', spot.x, spot.y), extra));
+      frame.dispatchEvent(pointer('pointerup', spot.x, spot.y, 0));
+    };
+    return { state, selection, input, clip, click };
+  }
+
+  it('selects the clip and the row, and a second click on another row moves the row only', () => {
+    const { state, selection, input, clip, click } = setup();
+    click(1);
+    expect(state.selected.clips).toEqual([clip]);
+    expect(selection.rowsFor([clip])).toEqual(['s:2']);
+    click(3);
+    expect(state.selected.clips).toEqual([clip]);
+    expect(selection.rowsFor([clip])).toEqual(['s:4']);
+    input.dispose();
+  });
+
+  it('adds and takes off rows with Ctrl, and extends to a row with Shift, as the list does', () => {
+    const { state, selection, input, clip, click } = setup();
+    click(0);
+    click(2, { ctrlKey: true });
+    expect(selection.rowsFor([clip])).toEqual(['s:1', 's:3']);
+    // The clip stays selected: Ctrl on a row of a selected leaderboard is about rows.
+    expect(state.selected.clips).toEqual([clip]);
+    click(0, { ctrlKey: true });
+    expect(selection.rowsFor([clip])).toEqual(['s:3']);
+    click(0, { shiftKey: true });
+    expect(selection.rowsFor([clip])).toEqual(['s:3', 's:1', 's:2']);
+    input.dispose();
+  });
+
+  it('selects no row when the click is on none (the clip is still selected)', () => {
+    const { state, selection, input, clip, click } = setup();
+    click(null);
+    expect(state.selected.clips).toEqual([clip]);
+    expect(selection.rowsFor([clip])).toEqual([]);
     input.dispose();
   });
 });

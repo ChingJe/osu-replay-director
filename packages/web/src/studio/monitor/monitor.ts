@@ -14,6 +14,7 @@ import { assetName, assetType } from '../../assets/asset-catalogue.ts';
 import { watchFramedSites } from '../../render/pack/framed-sites.ts';
 import { framingHandles } from './monitor-framing.ts';
 import { MonitorInput } from './monitor-input.ts';
+import type { MonitorInputConfig } from './monitor-input.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickSurface, PickTarget } from './monitor-pick.ts';
 import { MonitorPeek } from './monitor-peek.ts';
@@ -32,6 +33,8 @@ export interface MonitorConfig {
   readonly surface: PickSurface;
   /** The playhead, video ms. */
   playhead(): number;
+  /** The inspector's Rows list and what a click on a row of a leaderboard here selects in it. */
+  readonly rows: MonitorInputConfig['rows'];
 }
 
 export class Monitor {
@@ -56,6 +59,7 @@ export class Monitor {
       targets: () => config.targets(),
       surface: config.surface,
       playhead: () => config.playhead(),
+      rows: config.rows,
     });
     this.shown.frame.append(this.peek.element);
     // A view of a style draws its pictures a frame after the project changed: the frames the

@@ -1,0 +1,88 @@
+/**
+ * Where the rows of a leaderboard are drawn, read from the nodes a style made for the items of
+ * `leaderboard.rows`: what the monitor picks a row by.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import type { FrameNode, LeaderboardRow, RulesClient } from '@ord/core';
+import { registerRowSites, rowSites, rowSitesOf } from '../src/render/pack/board-row-sites.ts';
+import { leaderboardRowItems } from '../src/render/pack/leaderboard-items.ts';
+
+const CLIENT = { name: 'stable' } as unknown as RulesClient;
+const row = (id: LeaderboardRow['id'], live = false): LeaderboardRow =>
+  ({
+    rank: 1,
+    id,
+    username: 'Someone',
+    userId: live ? null : 7,
+    pp: 100,
+    score: 100,
+    total: 1000,
+    accuracy: 0.98,
+    maxCombo: 100,
+    misses: 0,
+    mods: [],
+    grade: 'S',
+    live,
+  }) as unknown as LeaderboardRow;
+
+/** A node at (10, y) of its parent, 100 x 20, made for `item`. */
+const node = (y: number, item?: unknown, extra: object = {}): FrameNode =>
+  ({
+    type: 'group',
+    id: null,
+    x: 10,
+    y,
+    width: 100,
+    height: 20,
+    originX: 0,
+    originY: 0,
+    scaleX: 1,
+    scaleY: 1,
+    children: [],
+    ...(item === undefined ? {} : { item }),
+    ...extra,
+  }) as unknown as FrameNode;
+
+describe('the rows drawn', () => {
+  it('are the nodes made for the items of the rows, as fractions of the box', () => {
+    const items = leaderboardRowItems([row('s:1'), row('s:2')], null, CLIENT);
+    const list = rowSitesOf([node(0, items[0]), node(30, items[1])], { width: 200, height: 100 });
+    expect(list).toEqual([
+      { id: 's:1', x: 0.05, y: 0, w: 0.5, h: 0.2 },
+      { id: 's:2', x: 0.05, y: 0.3, w: 0.5, h: 0.2 },
+    ]);
+  });
+
+  it('are found inside the groups, placed by their offset and scale, and counted by their outermost node', () => {
+    const [item, inner] = leaderboardRowItems([row('s:1'), row('s:2')], null, CLIENT);
+    const inside = node(0, item, { children: [node(5, inner)] });
+    const holder = node(40, undefined, { x: 0, scaleX: 0.5, scaleY: 0.5, children: [inside] });
+    const list = rowSitesOf([holder], { width: 200, height: 100 });
+    // The nested node belongs to the row that holds it; the holder scales the row to half.
+    expect(list).toEqual([{ id: 's:1', x: 0.025, y: 0.4, w: 0.25, h: 0.1 }]);
+  });
+
+  it('leave out the play’s own row, nodes of other lists and a box with no size', () => {
+    const [live] = leaderboardRowItems([row(undefined, true)], null, CLIENT);
+    const box = { width: 200, height: 100 };
+    expect(rowSitesOf([node(0, live), node(30, { other: 1 }), node(60)], box)).toEqual([]);
+    expect(rowSitesOf([node(0, live)], { width: 0, height: 0 })).toEqual([]);
+  });
+});
+
+describe('the rows listed for a look', () => {
+  const stops: (() => void)[] = [];
+  afterEach(() => {
+    while (stops.length > 0) stops.pop()!();
+  });
+
+  it('are those of the views alive, and none after they are let go', () => {
+    const site = { id: 's:1', x: 0, y: 0, w: 1, h: 1 } as const;
+    expect(rowSites('look')).toEqual([]);
+    stops.push(registerRowSites('look', () => [site]));
+    expect(rowSites('look')).toEqual([site]);
+    expect(rowSites('other')).toEqual([]);
+    stops.pop()!();
+    expect(rowSites('look')).toEqual([]);
+  });
+});

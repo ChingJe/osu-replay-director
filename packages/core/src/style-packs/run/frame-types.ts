@@ -83,6 +83,12 @@ export interface FrameBase {
    * turning or scaling it; left out when it is not moved.
    */
   readonly translate?: readonly [number, number];
+  /**
+   * The list item the node was made for, when it is what a `repeat` over a list made for one of
+   * its items; left out otherwise. The host that made the list can tell which of its entries the
+   * node shows (the monitor picks a leaderboard's row this way). Not part of what is drawn.
+   */
+  readonly item?: unknown;
 }
 
 export interface GroupFrame extends FrameBase {
