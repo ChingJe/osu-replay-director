@@ -1,0 +1,329 @@
+// End-to-end check of the Rows section of a leaderboard clip, on a synthetic map and its replay
+// with the osu! API answered by made-up data (see fake-online.ts): a score is ticked off and on,
+// its values are typed and reset, a row of the clip's own is added with a picture, "Select the
+// rows with the same name" selects two scores of one name, and the heading's reset gives the
+// website's scores back. Every change belongs to the clip it was made on: a second leaderboard
+// keeps the website's rows. One export writes the frames of the video with and without the rows:
+// they differ, and the picture of the added row is drawn.
+import { spawnSync } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { ExportJob } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type { ElementClip } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { solidPng } from '../test-support/images.ts';
+import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
+import { fakeOnlineAnswers } from './fake-online.ts';
+import { waitForInspector } from './inspector.ts';
+import { answerImportDialog, launchApp, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
+import { savedElementClips, playerJob, quickJob, selectClip } from './studio-elements.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticReplayFile } from './synthetic-replay.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let picture: string;
+let first: string;
+let second: string;
+
+/** The players of the website's board (fictional), best first: two scores of one name. */
+const PLAYERS: readonly (readonly [string, number])[] = [
+  ['Fake Rival A', 420],
+  ['Fake Twin', 310],
+  ['Fake Twin', 200],
+  ['Fake Rival D', 95],
+  ['Fake Rival E', 41],
+  ['Fake Rival F', 12],
+];
+const OSU_TEXT = syntheticOsuFile('click.wav');
+const INSPECTOR = '[data-studio="inspector"]';
+const LISTED = `${INSPECTOR} [data-studio="rows-list"] [data-row]`;
+
+/** Imports the synthetic set and its replay, plays the replay and pauses it. */
+async function importAndPlay(): Promise<void> {
+  const picked = path.join(launched.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const set = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+  const replay = path.join(picked, 'Synthetic Player - Synthetic Song.osr');
+  await writeFile(
+    set,
+    makeZip([
+      { name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu', data: OSU_TEXT },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await writeFile(replay, syntheticReplayFile(OSU_TEXT));
+  await answerImportDialog(launched.app, [set, replay]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  await page.waitForSelector('#detail [data-replay]');
+  await page.click('#detail [data-replay] [data-action="play-replay"]');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(page, (now) => now.playing);
+  await waitForPlayback(page, (now) => (now.widgets?.pp.current ?? 0) >= 30);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+}
+
+/** Adds a leaderboard element at the start of the play; resolves to its id. */
+async function addLeaderboard(): Promise<string> {
+  const known = new Set((await savedElementClips(page)).map((clip) => clip.id));
+  const refused = await page.evaluate(async () => {
+    const live = window.__ordTestProject!()!;
+    const timeline = (
+      live.project as { timeline: { video: { clips: { kind: string; start: number }[] }[] } }
+    ).timeline;
+    const play = timeline.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'playfield')!;
+    return window.__ordTestEdit!({ op: 'addElement', type: 'leaderboard', at: play.start });
+  });
+  if (refused !== null) throw new Error(`addElement was refused: ${refused}`);
+  const found = await until(
+    async () => (await savedElementClips(page)).filter((clip) => !known.has(clip.id)),
+    (clips) => clips.length > 0,
+    { timeoutMs: 30_000 },
+  );
+  return found[0]!.id;
+}
+
+/** The rows the saved project has for the clip `id`. */
+async function rowsOf(id: string): Promise<ElementClip['rows']> {
+  return (await savedElementClips(page)).find((clip) => clip.id === id)?.rows;
+}
+
+/** The names the list shows, top to bottom. */
+function listedNames(): Promise<string[]> {
+  return page.$$eval(`${LISTED} .studio-rows__name`, (nodes) =>
+    nodes.map((node) => (node.firstChild?.textContent ?? '').trim()),
+  );
+}
+
+/** Selects the clip `id` and has its inspector drawn. */
+async function select(id: string): Promise<void> {
+  await selectClip(page, id);
+  await waitForInspector(page, [id]);
+  await page.waitForSelector(`${INSPECTOR} [data-studio="rows-list"]`);
+}
+
+/** Types `text` into the field `name` of the selected rows and commits it. */
+async function type(name: string, text: string): Promise<void> {
+  const field = `${INSPECTOR} [data-prop="rows:${name}"] [data-field="row-${name}"]`;
+  await page.fill(field, text);
+  await page.locator(field).blur();
+}
+
+/** The frame at `seconds` of `file` as RGB bytes. */
+function rgbFrame(file: string, seconds: number): Buffer {
+  const result = spawnSync(
+    FFMPEG,
+    ['-v', 'error', '-ss', String(seconds), '-i', file, '-frames:v', '1', '-f', 'rawvideo'].concat([
+      '-pix_fmt',
+      'rgb24',
+      '-',
+    ]),
+    { maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+  );
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
+  return result.stdout;
+}
+
+/**
+ * How many pixels of `frame` are the picture's magenta as Arc draws a row's picture (dimmed to
+ * about half its brightness) within what the encoding changes: nothing else in the video is
+ * red and blue with no green.
+ */
+function magentaPixels(frame: Buffer): number {
+  let count = 0;
+  for (let at = 0; at + 2 < frame.length; at += 3) {
+    const [r, g, b] = [frame[at]!, frame[at + 1]!, frame[at + 2]!];
+    if (r > 90 && b > 90 && g < 50 && Math.abs(r - b) < 40) count++;
+  }
+  return count;
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const folder = path.join(launched.tempDir, 'pictures');
+  await mkdir(folder, { recursive: true });
+  picture = path.join(folder, 'Row.png');
+  await writeFile(picture, solidPng(96, 96, [255, 0, 255, 255]));
+  await fakeOnlineAnswers(launched, { players: PLAYERS });
+  await importAndPlay();
+  first = (await savedElementClips(page)).find((clip) => clip.type === 'leaderboard')!.id;
+  second = await addLeaderboard();
+  // Arc draws the pictures of the rows. The second leaderboard is put beside the first, not over it.
+  for (const edit of [
+    { op: 'setLook', clips: [first], styleId: 'builtin:leaderboard.arc' },
+    { op: 'setProperty', clip: second, property: 'position', at: null, value: [900, 0] },
+  ]) {
+    const refused = await page.evaluate((one) => window.__ordTestEdit!(one as never), edit);
+    if (refused !== null) throw new Error(`The edit was refused: ${refused}`);
+  }
+}, 240_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describeWithFfmpeg('the rows of a leaderboard clip', () => {
+  it('lists the scores of the website, each ticked', async () => {
+    await select(first);
+    await until(listedNames, (names) => names.length === PLAYERS.length);
+    expect(await listedNames()).toEqual(PLAYERS.map(([name]) => name));
+    expect(await page.$$eval(`${LISTED} input:checked`, (boxes) => boxes.length)).toBe(
+      PLAYERS.length,
+    );
+    expect(await rowsOf(first)).toBeUndefined();
+  });
+
+  it('leaves a score off with its tick, writing it only on that clip, and lists it again', async () => {
+    await page.click(`${LISTED}[data-row="s:2"] input`);
+    await until(
+      () => rowsOf(first),
+      (rows) => rows?.edits?.['s:2']?.shown === false,
+    );
+    expect(await page.getAttribute(`${LISTED}[data-row="s:2"]`, 'class')).toContain('is-off');
+    // The second leaderboard keeps every score.
+    expect(await rowsOf(second)).toBeUndefined();
+    await page.click(`${LISTED}[data-row="s:2"] input`);
+    await until(
+      () => rowsOf(first),
+      (rows) => rows === undefined,
+    );
+  });
+
+  it('types a name and a pp, which move the row, and gives the score’s own back', async () => {
+    await page.click(`${LISTED}[data-row="s:5"] .studio-rows__name`);
+    await page.waitForSelector(`${INSPECTOR} [data-field="row-name"]`);
+    await type('name', 'Typed Rival');
+    await type('pp', '500');
+    await until(
+      () => rowsOf(first),
+      (rows) => rows?.edits?.['s:5']?.name === 'Typed Rival' && rows.edits['s:5'].pp === 500,
+    );
+    // Ranked by the value shown: 500 pp is above the 420 of the first.
+    expect((await listedNames())[0]).toBe('Typed Rival');
+    expect(await rowsOf(second)).toBeUndefined();
+    await page.click(`${INSPECTOR} [data-studio="rows-reset-pp"]`);
+    await until(
+      () => rowsOf(first),
+      (rows) => rows?.edits?.['s:5']?.pp === undefined && rows?.edits?.['s:5']?.name !== undefined,
+    );
+    expect(await listedNames()).toEqual(
+      PLAYERS.map(([name], index) => (index === 4 ? 'Typed Rival' : name)),
+    );
+    await page.click(`${INSPECTOR} [data-studio="rows-reset-row"]`);
+    await until(
+      () => rowsOf(first),
+      (rows) => rows === undefined,
+    );
+  });
+
+  it('selects the scores with the same name', async () => {
+    await page.click(`${LISTED}[data-row="s:2"] .studio-rows__name`);
+    await page.click(`${INSPECTOR} [data-studio="rows-same-name"]`);
+    await until(
+      () =>
+        page.$$eval(`${LISTED}.is-selected`, (rows) => rows.map((r) => r.getAttribute('data-row'))),
+      (ids) => ids.length === 2 && ids.includes('s:2') && ids.includes('s:3'),
+    );
+    // A typed value reaches both selected rows.
+    await type('combo', '777');
+    await until(
+      () => rowsOf(first),
+      (rows) => rows?.edits?.['s:2']?.combo === 777 && rows.edits['s:3']?.combo === 777,
+    );
+    await page.click(`${INSPECTOR} [data-studio="rows-reset-row"]`);
+    await until(
+      () => rowsOf(first),
+      (rows) => rows === undefined,
+    );
+  });
+
+  it('adds a row of its own with a picture, and puts everything back with the heading’s reset', async () => {
+    await page.click(`${INSPECTOR} [data-studio="rows-add"]`);
+    await page.waitForSelector(`${INSPECTOR} [data-field="row-name"]`);
+    await type('name', 'Added Rival');
+    await type('pp', '5000');
+    await until(
+      () => rowsOf(first),
+      (rows) => rows?.added?.[0]?.name === 'Added Rival' && rows.added[0].pp === 5000,
+    );
+    expect((await listedNames())[0]).toBe('Added Rival');
+    expect(await page.textContent(`${LISTED}:first-child .studio-rows__origin`)).toBe('added');
+    await answerImportDialog(launched.app, [picture]);
+    await page.click(`${INSPECTOR} [data-prop="rows:avatar"] [data-asset-pick="avatar"]`);
+    await until(
+      () => rowsOf(first),
+      (rows) => rows?.added?.[0]?.avatar?.asset?.name === 'Row.png',
+      { timeoutMs: 30_000 },
+    );
+    expect(await rowsOf(second)).toBeUndefined();
+    expect((await savedElementClips(page)).find((c) => c.id === second)?.rows).toBeUndefined();
+  });
+
+  it('reach the frames an export writes: the row and its picture', async () => {
+    const job = await playerJob(page);
+    const clip = elementClipsOf(job.timeline).find((entry) => entry.id === first)!;
+    expect(job.look.assets.map((asset) => asset.name)).toContain('Row.png');
+    const from = clip.start + 4000;
+    const range = { start: from, end: from + 1500 };
+    const out = path.join(launched.tempDir, 'out');
+    const withRows = await runExport(page, quickJob(job, out, 'with', range));
+    expect(withRows.error).toBeNull();
+    const plain = structuredClone(job) as ExportJob;
+    delete (
+      elementClipsOf(plain.timeline).find((entry) => entry.id === first) as { rows?: unknown }
+    ).rows;
+    plain.look.assets = [];
+    const without = await runExport(page, quickJob(plain, out, 'without', range));
+    expect(without.error).toBeNull();
+    const hashes = {
+      with: await drawnFrameHashes(page, withRows),
+      without: await drawnFrameHashes(page, without),
+    };
+    expect(hashes.with.length).toBeGreaterThan(10);
+    expect(hashes.with.filter((hash, at) => hash !== hashes.without[at]).length).toBeGreaterThan(
+      hashes.with.length / 2,
+    );
+    const middle = (withRows.progress?.frames ?? 0) / 30 / 2;
+    await mkdir(exportFramesDir('board-rows'), { recursive: true });
+    for (const [name, item] of [
+      ['with', withRows],
+      ['without', without],
+    ] as const) {
+      extractFrame(
+        path.join(out, item.fileName ?? name),
+        middle,
+        path.join(exportFramesDir('board-rows'), `${name}.png`),
+      );
+    }
+    expect(magentaPixels(rgbFrame(path.join(out, withRows.fileName!), middle))).toBeGreaterThan(50);
+    expect(magentaPixels(rgbFrame(path.join(out, without.fileName!), middle))).toBe(0);
+  });
+
+  it('gives the website’s scores back with the heading’s reset', async () => {
+    await select(first);
+    await page.click(`${INSPECTOR} [data-studio="rows-reset"]`);
+    await until(
+      () => rowsOf(first),
+      (rows) => rows === undefined,
+    );
+    expect(await listedNames()).toEqual(PLAYERS.map(([name]) => name));
+    expect(await page.isDisabled(`${INSPECTOR} [data-studio="rows-reset"]`)).toBe(true);
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
