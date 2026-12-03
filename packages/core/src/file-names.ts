@@ -34,3 +34,29 @@ export function lookupFile(files: Readonly<Record<string, string>>, name: string
   const key = fileIndexKey(name);
   return Object.hasOwn(files, key) ? (files[key] ?? null) : null;
 }
+
+/** One folder name of a path: spaces allowed, not the characters a file name cannot have. */
+const FOLDER = String.raw`[^\\/'"<>|*?:\r\n]+[\\/]`;
+
+/**
+ * The folders of an absolute path: from a Windows drive, a network share or a POSIX root (not the
+ * middle of a word or a web address) up to the last separator.
+ */
+const FOLDER_PATH = String.raw`(?:(?<![A-Za-z])[A-Za-z]:[\\/](?:${FOLDER})*|\\\\(?:${FOLDER})+|(?<![\w.:/~\\-])/(?:${FOLDER})+)`;
+
+/** The final name of a path. Stops at a space, a quote or a colon, as a file name in a message ends. */
+const LAST_NAME = String.raw`[^\\/\s'"<>|*?:]*`;
+
+const PATH_IN_TEXT = new RegExp(`${FOLDER_PATH}${LAST_NAME}`, 'g');
+
+/**
+ * Cuts every absolute file path in `text` down to its file name, so that a message that is
+ * written to a log (or shown in a report) says which file but not where it is in the user's
+ * folders. A path that ends at a folder becomes "a folder"; web addresses are left alone.
+ */
+export function pathsToFileNames(text: string): string {
+  return text.replace(PATH_IN_TEXT, (path) => {
+    const name = path.split(/[\\/]/).at(-1) ?? '';
+    return name === '' ? 'a folder' : name;
+  });
+}

@@ -1,18 +1,21 @@
 /**
  * The lines the export queue writes to the application's log about a job: one line per step
  * (queued, started, finished, failed, cancelled), never one per frame. A line has the job's
- * short id and what the job asks for, and never a player's name, a title, a file name or
- * anything the user typed.
+ * short id and what the job asks for, and never a player's name, a title, a folder or anything
+ * the user typed.
  */
 
-import type { ExportJob, ExportOnline } from '@ord/core';
+import { pathsToFileNames, type ExportJob, type ExportOnline } from '@ord/core';
 
 /** The first characters of a queue id: enough to tell the jobs of one log apart. */
 const SHORT_ID_LENGTH = 8;
 
-/** `Export a1b2c3d4: <message>` */
+/**
+ * `Export a1b2c3d4: <message>`. A file path in the message (a loader's error often names one) is
+ * cut to its file name: the log says which file, not where it is in the user's folders.
+ */
 export function jobLine(id: string, message: string): string {
-  return `Export ${id.slice(0, SHORT_ID_LENGTH)}: ${message}`;
+  return `Export ${id.slice(0, SHORT_ID_LENGTH)}: ${pathsToFileNames(message)}`;
 }
 
 /** The encoder in words: `built-in H.264`, `ffmpeg h264_nvenc`. */

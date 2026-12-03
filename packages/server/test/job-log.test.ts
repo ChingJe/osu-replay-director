@@ -19,6 +19,18 @@ describe('jobLine', () => {
     expect(jobLine('0123456789abcdef', 'started')).toBe('Export 01234567: started');
     expect(jobLine('abc', 'started')).toBe('Export abc: started');
   });
+
+  it('keeps the file name of a path in the message, not the folders', () => {
+    expect(
+      jobLine(
+        'abc',
+        String.raw`failed: ENOENT: no such file or directory, open 'D:\Data\My Files\Skins\skin.ini'`,
+      ),
+    ).toBe("Export abc: failed: ENOENT: no such file or directory, open 'skin.ini'");
+    expect(jobLine('abc', 'error: Error: cannot read /srv/data/Maps/x/map.osu')).toBe(
+      'Export abc: error: Error: cannot read map.osu',
+    );
+  });
 });
 
 describe('jobSummary', () => {
