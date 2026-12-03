@@ -512,7 +512,9 @@ describeWithLocalData(
         job.timeline.master = { ...job.timeline.master, normalize: false };
         for (const track of job.timeline.audio) {
           if (track.id === 'card-music') track.volumeDb = -60;
-          track.stems = { ...track.stems, musicDb: -60 };
+          for (const clip of track.clips) {
+            if (clip.kind === 'gameplayAudio') clip.stems = { ...clip.stems, musicDb: -60 };
+          }
         }
         if (encoder === 'ffmpeg') {
           job.video.encoder = { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 256_000 };

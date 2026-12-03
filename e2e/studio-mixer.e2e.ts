@@ -3,8 +3,9 @@
 // value, one step to undo; the Master fader being off while the mix is normalised and back when it
 // is not; the loudness of the whole mix being measured and shown ("Measuring…", then "Measured"
 // with the gain), measured again by "Analyze now" and for another target, and being what a
-// whole-video export has; the stem faders being one value of the game sound track (also set in a
-// clip's inspector); the meters
+// whole-video export has; the stem faders acting on the selected game sound clips (or all of the
+// track's), saying "mixed" where they differ and keeping the differences with Alt, and the same
+// levels in the inspector for one clip or several; the meters
 // moving with the sound being played; and the mix an export writes not changing with a track
 // soloed or with the listening volume. Screenshots go to test-results/e2e.
 import type { ExportQueueItem } from '@ord/core';
@@ -386,12 +387,15 @@ describe('the master’s loudness', () => {
 });
 
 describe('the stem faders', () => {
-  /** The Hitsounds stem of the game sound track. */
-  const hits = (timeline: EditTimeline): number => gameTrack(timeline).stems.hitsoundsDb;
+  /** The values of the game sound clips' Hitsounds stem. */
+  const hits = (timeline: EditTimeline): number[] =>
+    gameClips(timeline).map((clip) => clip.stems.hitsoundsDb);
   const HITS = '[data-stem-value="hitsoundsDb"]';
+  const FIELD = 'input[data-field="clip-stem-hitsoundsDb"]';
+  let ids: string[] = [];
 
-  it('edit one value of the game sound track, whichever clips there are', async () => {
-    // Cut the game sound in two (the picture with it): the stems stay one value of the track.
+  it('act on all of the track’s clips when none is selected', async () => {
+    // Cut the game sound in two (the picture with it), so that there are clips to choose between.
     await showTab('timeline');
     const first = gameClips(await savedTimeline(page))[0]!;
     const at = first.start + 6000;
@@ -400,39 +404,98 @@ describe('the stem faders', () => {
     await clickClip(first.id);
     await page.keyboard.press('Control+KeyK');
     await savedWhen(page, (t) => gameClips(t).length === 2);
+    ids = gameClips(await savedTimeline(page)).map((clip) => clip.id);
+    // The cut gave the second clip a copy of the first one's levels.
+    expect(hits(await savedTimeline(page))).toEqual([0, 0]);
     await page.keyboard.press('Control+Shift+KeyA');
     await showTab('mixer');
-    expect(await page.locator('[data-stem-scope]').count()).toBe(0);
-    const game = gameTrack(await savedTimeline(page)).id;
-    await dragCap(`stem-${game}-hitsoundsDb`, 50);
-    const after = await savedWhen(page, (t) => hits(t) < -1);
-    expect(await page.textContent(HITS)).not.toBe('0.0');
-    // No clip carries a copy of the stems.
-    for (const clip of gameClips(after)) expect(clip).not.toHaveProperty('stems');
-    await shot('mixer-stems-track');
-    // One drag, one step; a double-click puts the stem back to 0 dB.
+    expect(await page.textContent('[data-stem-scope]')).toContain('all 2 clips on');
+    await dragCap(`stem-${gameTrack(await savedTimeline(page)).id}-hitsoundsDb`, 50);
+    const after = hits(await savedWhen(page, (t) => hits(t).every((db) => db < -1)));
+    // Dragging sets every clip to the same level, each clip keeping a value of its own.
+    expect(after[0]).toBe(after[1]);
+    expect(await page.textContent(HITS)).not.toBe('mixed');
+    expect(gameTrack(await savedTimeline(page))).not.toHaveProperty('stems');
+    await shot('mixer-stems-all');
+    // One drag, one step, for both clips.
     await page.keyboard.press('Control+KeyZ');
-    await savedWhen(page, (t) => hits(t) === 0);
-    await dragCap(`stem-${game}-hitsoundsDb`, 30);
-    await savedWhen(page, (t) => hits(t) < -1);
-    await page.dblclick(`[data-fader="stem-${game}-hitsoundsDb"] .mx-fader__cap`);
-    await savedWhen(page, (t) => hits(t) === 0);
+    await savedWhen(page, (t) => hits(t).every((db) => db === 0));
   });
 
-  it('are edited in the clip’s inspector as the same track value', async () => {
+  it('act on the selected clips only, and say mixed where the clips differ', async () => {
+    const game = gameTrack(await savedTimeline(page)).id;
     await showTab('timeline');
-    const second = gameClips(await savedTimeline(page))[1]!;
-    await clickClip(second.id);
-    const field = page.locator('input[data-field="track-stem-hitsoundsDb"]');
+    await clickClip(ids[0]!);
+    await clickClip(ids[1]!, true);
+    await showTab('mixer');
+    expect(await page.textContent('[data-stem-scope]')).toContain('2 selected clips');
+    // Select the first alone and drag: the second keeps its value.
+    await showTab('timeline');
+    await page.keyboard.press('Control+Shift+KeyA');
+    await clickClip(ids[0]!);
+    await showTab('mixer');
+    expect(await page.textContent('[data-stem-scope]')).toContain('1 selected clip (of 2 on');
+    await dragCap(`stem-${game}-hitsoundsDb`, 50);
+    const moved = await savedWhen(page, (t) => hits(t).some((db) => db < -1));
+    const [a, b] = ids.map((id) => gameClips(moved).find((clip) => clip.id === id)!.stems);
+    expect(a!.hitsoundsDb).toBeLessThan(-1);
+    expect(b!.hitsoundsDb).toBe(0);
+    // With both selected the fader says mixed, and its cap is hollow with a bar for the range.
+    await showTab('timeline');
+    await clickClip(ids[1]!, true);
+    await showTab('mixer');
+    expect(await page.textContent(HITS)).toBe('mixed');
+    expect(
+      await page.locator(`[data-fader="stem-${game}-hitsoundsDb"].mx-fader--mixed`).count(),
+    ).toBe(1);
+    await shot('mixer-stems-mixed');
+  });
+
+  it('keep the differences between the clips with Alt, and set them all level without it', async () => {
+    const game = gameTrack(await savedTimeline(page)).id;
+    const before = hits(await savedTimeline(page));
+    const gap = before[1]! - before[0]!;
+    await dragCap(`stem-${game}-hitsoundsDb`, 30, 'Alt');
+    const shifted = hits(await savedWhen(page, (t) => Math.abs(hits(t)[1]! - before[1]!) > 1));
+    expect(shifted[1]! - shifted[0]!).toBeCloseTo(gap, 1);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => hits(t).every((db, i) => db === before[i]));
+    // Without Alt every clip takes the level of the fader.
+    await dragCap(`stem-${game}-hitsoundsDb`, 30);
+    const level = hits(await savedWhen(page, (t) => hits(t)[0] === hits(t)[1]));
+    expect(level[0]).toBe(level[1]);
+    // A double-click on the stem puts them all at 0 dB.
+    await page.dblclick(`[data-fader="stem-${game}-hitsoundsDb"] .mx-fader__cap`);
+    await savedWhen(page, (t) => hits(t).every((db) => db === 0));
+  });
+
+  it('are the clip’s own in the inspector: one clip, or several together with Mixed where they differ', async () => {
+    await showTab('timeline');
+    await page.keyboard.press('Control+Shift+KeyA');
+    await clickClip(ids[1]!);
+    const field = page.locator(FIELD);
     await field.waitFor({ state: 'visible' });
     await field.fill('-4');
     await page.keyboard.press('Enter');
-    await savedWhen(page, (t) => hits(t) === -4);
+    // Only the clip selected changes.
+    expect(hits(await savedWhen(page, (t) => hits(t)[1] === -4))).toEqual([0, -4]);
+    // Both selected: the row says Mixed and shows no value; the mixer says the same.
+    await clickClip(ids[0]!, true);
+    await field.waitFor({ state: 'visible' });
+    expect(await field.inputValue()).toBe('');
+    expect(await field.getAttribute('placeholder')).toBe('Mixed');
     await showTab('mixer');
-    expect(await page.textContent(HITS)).toContain('-4.0');
+    expect(await page.textContent(HITS)).toBe('mixed');
     await showTab('timeline');
+    // A value typed is written to each clip selected, one step.
+    await field.fill('-9');
+    await page.keyboard.press('Enter');
+    await savedWhen(page, (t) => hits(t).every((db) => db === -9));
+    expect(await field.getAttribute('placeholder')).not.toBe('Mixed');
     await page.keyboard.press('Control+KeyZ');
-    await savedWhen(page, (t) => hits(t) === 0);
+    await savedWhen(page, (t) => hits(t)[0] === 0 && hits(t)[1] === -4);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => hits(t).every((db) => db === 0));
   });
 });
 
