@@ -38,6 +38,7 @@ import type {
 import { OrdError } from '../errors.ts';
 import { overlapsAny } from '../installs/folder-overlap.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
+import { jobLine, jobSummary, onlineSummary } from './job-log.ts';
 import { OutputFile } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
 import { readQueue, writeQueue } from './queue-store.ts';
@@ -120,6 +121,8 @@ export interface ExportQueueOptions {
   osuFolders?(): Promise<string[]>;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
+  /** Writes one line about a step of a job to the application's log (never one per frame). */
+  note?(message: string): void;
   /**
    * The measuring mode (`ORD_EXPORT_PROFILE=1`): the folder the profile of each export is written
    * to when it is done (the summary is also logged with `info`). Off when absent.
@@ -224,6 +227,8 @@ export class ExportQueue {
         peakLimited: null,
       };
       this.entries.push({ item, folder: null, partFile: null, audioFile: null });
+      this.log(item.id, `queued: ${jobSummary(job)}`);
+      this.log(item.id, `online data: ${onlineSummary(job.online)}`);
       await this.changed();
       if (!this.paused) this.options.wake();
       return copyItem(item);
@@ -236,6 +241,7 @@ export class ExportQueue {
       if (entry.item.state === 'queued') {
         entry.item.state = 'cancelled';
         entry.item.finishedAt = this.now();
+        this.log(id, 'cancelled before it started');
         await this.changed();
       } else if (entry.item.state === 'running') {
         entry.item.state = 'cancelling';
@@ -349,15 +355,34 @@ export class ExportQueue {
     return this.write(id, (active) => active.writeFile(position, data));
   }
 
+  /** Empties the built-in encoder's file so that its next attempt writes from the start. */
+  restartFile(id: string): Promise<void> {
+    return this.write(id, (active) => active.restartFile());
+  }
+
   writeAudio(id: string, position: number, data: Uint8Array): Promise<void> {
     return this.write(id, (active) => active.writeAudio(position, data));
   }
 
   /** `threads`: the encoder's threads, 0 for ffmpeg's own choice. */
   startFfmpeg(id: string, format: RawFrameFormat, threads = 0): Promise<void> {
-    return this.write(id, async (active) =>
-      active.startFfmpeg(await this.ffmpegExecutable(active.job), format, threads),
-    );
+    return this.write(id, async (active) => {
+      const { encoder } = active.job.video;
+      // The encoder and the input only: the file names are the user's.
+      this.log(
+        id,
+        `starting ffmpeg: ${encoder.kind === 'ffmpeg' ? encoder.encoder : 'none'}, input ` +
+          `${format.pixelFormat} ${format.width}x${format.height} at ${format.fps} fps, ` +
+          `${threads === 0 ? 'automatic' : threads} threads`,
+      );
+      await active.startFfmpeg(await this.ffmpegExecutable(active.job), format, threads);
+    });
+  }
+
+  /** A line from the render window about job `id`'s step; ignored when the job is not running. */
+  note(id: string, message: string): void {
+    const entry = this.entries.find((candidate) => candidate.item.id === id);
+    if (entry && isRunning(entry)) this.log(id, message);
   }
 
   /**
@@ -413,6 +438,11 @@ export class ExportQueue {
       entry.item.finishedAt = this.now();
       entry.partFile = null;
       entry.audioFile = null;
+      this.log(
+        id,
+        `finished: ${bytes} bytes, ${warnings.length} warnings, ` +
+          `${(((entry.item.finishedAt ?? 0) - (entry.item.startedAt ?? 0)) / 1000).toFixed(1)} s`,
+      );
       await this.changed();
       this.wakeIfDue();
       return copyItem(entry.item);
@@ -564,9 +594,11 @@ export class ExportQueue {
       entry.item.state = 'failed';
       entry.item.error = userMessage(error, 'The video file could not be created.');
       entry.item.finishedAt = this.now();
+      this.log(entry.item.id, `failed to start: ${entry.item.error}`);
       await this.changed();
       return null;
     }
+    this.log(entry.item.id, 'started');
     await this.changed();
     return {
       id: entry.item.id,
@@ -605,6 +637,7 @@ export class ExportQueue {
     entry.item.state = cancelled ? 'cancelled' : 'failed';
     entry.item.error = cancelled ? null : (message ?? 'The export failed.');
     entry.item.finishedAt = this.now();
+    this.log(entry.item.id, cancelled ? 'cancelled' : `failed: ${entry.item.error}`);
     await this.changed();
     this.wakeIfDue();
   }
@@ -648,6 +681,11 @@ export class ExportQueue {
   private activeFiles(): Set<string> {
     if (!this.active) return new Set();
     return new Set([this.active.output.partPath, this.active.audioFile]);
+  }
+
+  /** Writes one line about job `id` to the log. */
+  private log(id: string, message: string): void {
+    this.options.note?.(jobLine(id, message));
   }
 
   private wakeIfDue(): void {

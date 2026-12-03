@@ -45,6 +45,11 @@ export interface ExportProgress {
   frames: number;
   renderFps: number | null;
   etaSeconds: number | null;
+  /**
+   * Set once the built-in encoder's hardware attempt stopped answering and the export started
+   * again with software encoding; the panel says so.
+   */
+  softwareRetry?: true;
 }
 
 export interface ExportQueueItem {
@@ -251,6 +256,11 @@ export interface ExportChannels {
    */
   'ffmpeg.status': { request: EmptyRequest; response: FfmpegInfo };
   /**
+   * Looks for ffmpeg again, as `ffmpeg.status` does but whatever it kept (a "not found" lasts
+   * until then): for a program installed while the app runs.
+   */
+  'ffmpeg.refresh': { request: EmptyRequest; response: FfmpegInfo };
+  /**
    * Uses the ffmpeg `token` names (from `dialog.pickExecutable`; NOT_FOUND for a token the main
    * process does not know), or finds one again when null; then as `ffmpeg.status`.
    */
@@ -281,6 +291,12 @@ export interface ExportChannels {
     request: { id: string; position: number; data: ArrayBuffer };
     response: null;
   };
+  /**
+   * Render window, built-in encoder: empties the output file, so that the muxer of a new attempt
+   * writes the video again from byte 0 (after a hardware encoder stopped answering). Call it
+   * once no write of the abandoned attempt is on its way.
+   */
+  'exportWorker.restartFile': { request: { id: string }; response: null };
   /**
    * Render window, ffmpeg: writes the mixed audio, 32-bit float little-endian, interleaved
    * stereo at 48 kHz, at byte `position` of a temporary file. All of it is written before
@@ -317,6 +333,11 @@ export interface ExportChannels {
    */
   'exportWorker.profile': { request: { id: string; render: ProfileSide }; response: null };
   /**
+   * Render window: one line about a step of job `id` for the application's log file (at most
+   * 500 characters; never a player's name or a secret). Ignored when the job is not running.
+   */
+  'exportWorker.note': { request: { id: string; message: string }; response: null };
+  /**
    * Render window: everything is written; closes the file (or waits for ffmpeg) and names it.
    * `warnings` (at most `MAX_EXPORT_WARNINGS`) go on the finished item, and `peakLimited` (null
    * when the loudness reached its target or is not normalised) with them.
@@ -344,6 +365,7 @@ export const EXPORT_IPC_CHANNELS = [
   'export.setPaused',
   'export.showFile',
   'ffmpeg.status',
+  'ffmpeg.refresh',
   'ffmpeg.configure',
   'ffmpeg.testEncoders',
   'dialog.pickExecutable',
@@ -352,10 +374,12 @@ export const EXPORT_IPC_CHANNELS = [
   'exportWorker.next',
   'exportWorker.progress',
   'exportWorker.writeFile',
+  'exportWorker.restartFile',
   'exportWorker.writeAudio',
   'exportWorker.startFfmpeg',
   'exportWorker.writeFrames',
   'exportWorker.profile',
+  'exportWorker.note',
   'exportWorker.finish',
   'exportWorker.fail',
 ] as const satisfies readonly (keyof ExportChannels)[];

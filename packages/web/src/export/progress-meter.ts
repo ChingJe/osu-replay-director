@@ -13,14 +13,17 @@ const REPORT_INTERVAL_MS = 250;
 
 export class ProgressMeter {
   private readonly frames: number;
+  private readonly softwareRetry: boolean;
   private phase: ExportProgress['phase'] = 'preparing';
   private frame = 0;
   /** Recent (time, frames drawn) samples, oldest first, covering the speed window. */
   private samples: { time: number; frame: number }[] = [];
   private lastReport = Number.NEGATIVE_INFINITY;
 
-  constructor(frames: number) {
+  /** `softwareRetry`: the export started again with software encoding; every report says so. */
+  constructor(frames: number, softwareRetry = false) {
     this.frames = frames;
+    this.softwareRetry = softwareRetry;
   }
 
   /** Enters `phase`; the next `due` reports it at once. */
@@ -61,6 +64,7 @@ export class ProgressMeter {
       frames: this.frames,
       renderFps,
       etaSeconds,
+      ...(this.softwareRetry ? { softwareRetry: true as const } : {}),
     };
   }
 }

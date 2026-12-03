@@ -37,6 +37,8 @@ const MAX_WRITE_BYTES = 256 * 1024 * 1024;
 const MAX_FILE_BYTES = 64 * 1024 ** 3;
 /** Longest failure message from the render window. */
 const MAX_MESSAGE_LENGTH = 1000;
+/** The longest line the render window may write to the log. */
+const MAX_NOTE_LENGTH = 500;
 /** Largest raw frame side accepted (8K). */
 const MAX_FRAME_SIDE = 8192;
 /** The most encoder threads a job may ask ffmpeg for. */
@@ -88,8 +90,12 @@ function isNullOrNonNegative(value: unknown): boolean {
 
 /** An `ExportProgress`: a known phase, `frame <= frames`, and optional rates. */
 function isProgress(value: unknown): boolean {
+  const keys = ['phase', 'frame', 'frames', 'renderFps', 'etaSeconds'];
+  // Set only after the hardware encoder stopped answering.
+  const retry = isPlainObject(value) && Object.hasOwn(value, 'softwareRetry');
+  if (retry && value.softwareRetry !== true) return false;
   return (
-    hasExactKeys(value, ['phase', 'frame', 'frames', 'renderFps', 'etaSeconds']) &&
+    hasExactKeys(value, retry ? [...keys, 'softwareRetry'] : keys) &&
     PROGRESS_PHASES.includes(value.phase) &&
     isCount(value.frame) &&
     isCount(value.frames) &&
@@ -177,6 +183,7 @@ export const EXPORT_VALIDATORS: {
     hasExactKeys(value, ['paused']) && typeof value.paused === 'boolean',
   'export.showFile': idRequest(isJobId),
   'ffmpeg.status': isEmptyRequest,
+  'ffmpeg.refresh': isEmptyRequest,
   'ffmpeg.configure': (value) =>
     hasExactKeys(value, ['token']) && (value.token === null || isOfferToken(value.token)),
   'ffmpeg.testEncoders': isEmptyRequest,
@@ -188,6 +195,7 @@ export const EXPORT_VALIDATORS: {
   'exportWorker.progress': (value) =>
     hasExactKeys(value, ['id', 'progress']) && isJobId(value.id) && isProgress(value.progress),
   'exportWorker.writeFile': isWriteAtRequest,
+  'exportWorker.restartFile': idRequest(isJobId),
   'exportWorker.writeAudio': isWriteAtRequest,
   'exportWorker.startFfmpeg': (value) =>
     hasExactKeys(value, ['id', 'format', 'threads']) &&
@@ -213,6 +221,10 @@ export const EXPORT_VALIDATORS: {
   },
   'exportWorker.profile': (value) =>
     hasExactKeys(value, ['id', 'render']) && isJobId(value.id) && isProfileSide(value.render),
+  'exportWorker.note': (value) =>
+    hasExactKeys(value, ['id', 'message']) &&
+    isJobId(value.id) &&
+    isText(value.message, MAX_NOTE_LENGTH),
   'exportWorker.finish': (value) =>
     hasExactKeys(value, ['id', 'warnings', 'peakLimited']) &&
     isJobId(value.id) &&

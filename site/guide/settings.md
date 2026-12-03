@@ -16,7 +16,7 @@ it does and what it starts as.
 | **Version**           | The version of the app and the system it runs on.                                                                                                                                                                           |         |
 | **Library folder**    | Where imported beatmaps, skins and replays are kept. **Open folder** shows it.                                                                                                                                              |         |
 | **Cache folder**      | Where the app keeps what it can make again: the osu! API cache and temporary export files.                                                                                                                                  |         |
-| **Log files**         | Where errors and warnings are written. Attach them to a bug report; they stay on this computer.                                                                                                                             |         |
+| **Log files**         | Where errors, warnings and the steps of each export are written. Attach them to a bug report; they stay on this computer.                                                                                                   |         |
 | **Check for updates** | Looks at the project's GitHub releases page when the app starts, at most once a day, and tells you about a newer version. Nothing is installed. **Check now** asks at once; a notice then offers **Open the release page**. | On      |
 
 The **Settings file** row, which exports and imports the settings that go with you, is under
@@ -112,6 +112,7 @@ size, frame rate, quality, blur, folder and file name here as the new defaults. 
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | **Encoder**                     | **Built-in**, or **FFmpeg** with hardware encoders and AAC audio.                                                       | Built-in                                               |
 | **Video codec**                 | H.264 plays everywhere; AV1 is smaller at the same quality but slower.                                                  | H.264                                                  |
+| **Hardware acceleration**       | **Auto**: the graphics card's encoder, software if it stops responding. **Software only**: the processor.               | Auto                                                   |
 | **FFmpeg**                      | Your own ffmpeg, and **Test encoders** to find which hardware encoders work. Shown only when **Encoder** is **FFmpeg**. | Found on the `PATH`                                    |
 | **Resolution**                  | 1280 × 720 to 3840 × 2160.                                                                                              | 1920 × 1080                                            |
 | **Frame rate**                  | 30, 60, 120 or 240 fps.                                                                                                 | 60 fps                                                 |

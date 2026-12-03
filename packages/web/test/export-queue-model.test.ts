@@ -56,6 +56,23 @@ describe('the queue panel’s words', () => {
     expect(progressShare({ ...progress, phase: 'finishing' })).toBe(1);
   });
 
+  it('say that the export started again in software, until it draws frames', () => {
+    const retry = { ...progress, softwareRetry: true as const };
+    const waiting = 'Hardware encoder stopped responding — retrying with software encoding';
+    expect(progressText({ ...retry, phase: 'preparing', frame: 0 })).toBe(waiting);
+    expect(progressText({ ...retry, phase: 'audio', frame: 0, renderFps: null })).toBe(waiting);
+    expect(progressText(retry)).toBe(
+      'Rendering 1,234 / 5,678 frames · software encoding · 85.2 fps · 1:05 left',
+    );
+    expect(progressText({ ...retry, phase: 'finishing' })).toBe(
+      'Finishing · software encoding · 85.2 fps · 1:05 left',
+    );
+    // Without the flag nothing changes.
+    expect(progressText({ ...progress, phase: 'audio', frame: 0 })).toBe(
+      'Mixing the audio · 85.2 fps · 1:05 left',
+    );
+  });
+
   it('says when the peak ceiling held the loudness short, only on a finished item', () => {
     const peakLimited = { reachedLufs: -16.14, targetLufs: -14 };
     expect(loudnessNote(item({ state: 'done', peakLimited }))).toBe(

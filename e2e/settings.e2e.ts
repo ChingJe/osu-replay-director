@@ -44,6 +44,7 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
       clientId: null as number | null,
       tested: false,
       folderChosen: true,
+      refreshes: 0,
     };
     (globalThis as Record<string, unknown>).__settingsFake = state;
     const status = () => ({
@@ -103,6 +104,9 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
           return { ok: true, value: status() };
         case 'ffmpeg.status':
           return { ok: true, value: ffmpeg(chosen) };
+        case 'ffmpeg.refresh':
+          state.refreshes++;
+          return { ok: true, value: ffmpeg(chosen) };
         case 'ffmpeg.configure':
           chosen = request.token !== null;
           return { ok: true, value: ffmpeg(chosen) };
@@ -139,6 +143,14 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
       return value === undefined ? original(event, channel, request) : value;
     });
   });
+}
+
+/** How many times the page asked ffmpeg to be looked for again (`ffmpeg.refresh`). */
+function fakeRefreshes(): Promise<number> {
+  return launched.app.evaluate(
+    () =>
+      (globalThis as unknown as Record<string, { refreshes: number }>).__settingsFake!.refreshes,
+  );
 }
 
 async function setFake(change: Partial<FakeState>): Promise<void> {
@@ -433,6 +445,29 @@ describe('the settings screen', () => {
     expect(await page.$(`${list}.is-open`)).toBeNull();
   });
 
+  it('chooses Auto or Software only for the built-in encoder, which stays when the codec changes', async () => {
+    await openSettings('video');
+    const encoder = async () =>
+      ((await stored()).export as { video: { encoder: unknown } }).video.encoder;
+    expect(await page.$('[data-setting="hardware"]')).not.toBeNull();
+    await page.click('[data-segmented="hardware"] [data-value="software"]');
+    expect(await encoder()).toEqual({ kind: 'webcodecs', codec: 'h264', hardware: 'software' });
+    await page.click('[data-segmented="codec"] [data-value="av1"]');
+    expect(await encoder()).toEqual({ kind: 'webcodecs', codec: 'av1', hardware: 'software' });
+    // Auto is the absence of the field, as in every earlier version.
+    await page.click('[data-segmented="hardware"] [data-value="auto"]');
+    expect(await encoder()).toEqual({ kind: 'webcodecs', codec: 'av1' });
+    await page.click('[data-segmented="codec"] [data-value="h264"]');
+    // The choice is the built-in encoder's: with ffmpeg the row is gone.
+    await page.click('[data-segmented="encoder"] [data-value="ffmpeg"]');
+    await page.waitForSelector('[data-setting="ffmpeg"]');
+    expect(await page.$('[data-setting="hardware"]')).toBeNull();
+    // Back to the defaults: nothing of the export settings is stored any more.
+    await page.click('[data-segmented="encoder"] [data-value="webcodecs"]');
+    await page.waitForSelector('[data-setting="hardware"]');
+    expect((await stored()).export).toBeUndefined();
+  });
+
   it('shows ffmpeg not found, then found with its encoders', async () => {
     await openSettings('video');
     expect(await page.getAttribute('[data-setting="encoder"] [data-tip]', 'data-tip')).toBe(
@@ -445,6 +480,32 @@ describe('the settings screen', () => {
     expect(await page.textContent('[data-field="ffmpeg-state"]')).toContain('Not found');
     expect(await page.$('[data-setting="ffmpeg"] [data-note="warning"]')).not.toBeNull();
     expect(await page.$('[data-setting="codec"]')).toBeNull();
+    // The hint says how to install it and to search again, and links to ffmpeg's download page.
+    expect(await page.textContent('[data-field="ffmpeg-hint"]')).toContain(
+      'then choose Search again.',
+    );
+    expect(await page.getAttribute('[data-field="ffmpeg-hint"] a', 'href')).toBe(
+      'https://ffmpeg.org/download.html',
+    );
+    // The answer is kept for the run: Search again asks the main process once more, and the
+    // row follows what it finds.
+    const asked = await fakeRefreshes();
+    await page.click('[data-action="ffmpeg-search"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-action="ffmpeg-search"]:not([disabled])'),
+    );
+    expect(await fakeRefreshes()).toBe(asked + 1);
+    expect(await page.$('[data-ffmpeg="missing"]')).not.toBeNull();
+    await setFake({ ffmpeg: 'found' });
+    await page.click('[data-action="ffmpeg-search"]');
+    await page.waitForSelector('[data-ffmpeg="found"]');
+    expect(await fakeRefreshes()).toBe(asked + 2);
+    expect(await page.textContent('[data-setting="ffmpeg"] [data-field="path"]')).toBe(
+      '/opt/fake/ffmpeg',
+    );
+    await setFake({ ffmpeg: 'missing' });
+    await page.click('[data-action="ffmpeg-search"]');
+    await page.waitForSelector('[data-ffmpeg="missing"]');
     // The audio is AAC with ffmpeg.
     expect(await page.$('[data-select="aac-bitrate"]')).not.toBeNull();
     await shot('settings-ffmpeg-missing.png');

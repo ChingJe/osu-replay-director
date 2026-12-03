@@ -13,7 +13,11 @@ import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE, frameTimestampUs } from '@or
 import { Muxer, StreamTarget } from 'mp4-muxer';
 import { IpcCallError } from '../../ipc.ts';
 import type { Pcm } from '../audio/mix-types.ts';
+import type { JobNote } from '../job-note.ts';
+import { withStallingHardware } from '../test-hook.ts';
 import { audioEncoderConfig, videoEncoderConfig } from './codecs.ts';
+import type { Acceleration } from './codecs.ts';
+import { EncoderStalledError, EncoderWatch } from './encoder-watch.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 
 /** The WebCodecs classes the encoder uses: the browser's, or stand-ins in tests. */
@@ -34,7 +38,8 @@ const WRITE_CHUNK_BYTES = 8 * 1024 * 1024;
 const MAX_PENDING_WRITE_BYTES = 64 * 1024 * 1024;
 
 function browserWebCodecs(): WebCodecsApi {
-  return { VideoEncoder, AudioEncoder, VideoFrame, AudioData };
+  // A test build can make the graphics card's video encoder stall (see `withStallingHardware`).
+  return withStallingHardware({ VideoEncoder, AudioEncoder, VideoFrame, AudioData });
 }
 
 function codecName(video: VideoSettings): string {
@@ -50,17 +55,17 @@ async function isSupported(check: () => Promise<{ supported?: boolean }>): Promi
   }
 }
 
-/** Resolves once `encoder` holds fewer than `limit` items to encode. */
-async function belowQueue(
-  encoder: VideoEncoder | AudioEncoder,
-  limit: number,
-  failed: () => boolean,
-): Promise<void> {
-  while (encoder.encodeQueueSize >= limit && encoder.state === 'configured' && !failed()) {
-    await new Promise<void>((resolve) => {
-      encoder.addEventListener('dequeue', () => resolve(), { once: true });
-    });
-  }
+/** What the built-in encoder is given besides the job. */
+export interface WebCodecsOptions {
+  /** Writes a line about a step to the application's log (one per step, never one per frame). */
+  note?: JobNote;
+  /**
+   * The encoder the browser may use for the video: `no-preference` (the default) includes the
+   * graphics card's, `prefer-software` the CPU's only.
+   */
+  acceleration?: Acceleration;
+  /** Called about once a second while the encoder is waited for (to report progress and see a cancel). */
+  onWait?: () => void;
 }
 
 /** The encoder for a job whose encoder is `webcodecs`; rejects when this computer cannot encode it. */
@@ -68,20 +73,25 @@ export async function createWebCodecsEncoder(
   job: ExportJob,
   sink: ExportSink,
   api: WebCodecsApi = browserWebCodecs(),
+  options: WebCodecsOptions = {},
 ): Promise<ExportEncoder> {
   const { video } = job;
-  const videoConfig = videoEncoderConfig(video);
+  const acceleration = options.acceleration ?? 'no-preference';
+  const videoConfig = videoEncoderConfig(video, acceleration);
   const audioConfig = audioEncoderConfig();
   const [videoOk, audioOk] = await Promise.all([
     isSupported(() => api.VideoEncoder.isConfigSupported(videoConfig)),
     isSupported(() => api.AudioEncoder.isConfigSupported(audioConfig)),
   ]);
   if (!videoOk) {
+    const settings = `${codecName(video)} video at ${video.width}×${video.height}, ${video.fps} fps`;
     throw new IpcCallError(
       'ENCODER_UNAVAILABLE',
-      `This computer cannot encode ${codecName(video)} video at ${video.width}×${video.height}, ` +
-        `${video.fps} fps with the built-in encoder. Choose another codec, a smaller size or a ` +
-        'lower frame rate, or use ffmpeg.',
+      acceleration === 'prefer-software'
+        ? `This computer has no software encoder for ${settings} in the built-in encoder. ` +
+            'Choose FFmpeg in Settings → Video export, or another codec, a smaller size or a lower frame rate.'
+        : `This computer cannot encode ${settings} with the built-in encoder. Choose another ` +
+            'codec, a smaller size or a lower frame rate, or use ffmpeg.',
     );
   }
   if (!audioOk) {
@@ -90,7 +100,11 @@ export async function createWebCodecsEncoder(
       'This computer cannot encode Opus audio with the built-in encoder. Use ffmpeg instead.',
     );
   }
-  return new WebCodecsEncoder(video, videoConfig, audioConfig, sink, api);
+  return new WebCodecsEncoder(video, videoConfig, audioConfig, sink, api, {
+    note: options.note ?? (() => {}),
+    hardware: acceleration !== 'prefer-software',
+    ...(options.onWait ? { onWait: options.onWait } : {}),
+  });
 }
 
 class WebCodecsEncoder implements ExportEncoder {
@@ -110,6 +124,13 @@ class WebCodecsEncoder implements ExportEncoder {
   #audioFrames = 0;
   #cancelled = false;
   #failure: Error | null = null;
+  readonly #note: JobNote;
+  readonly #watch: EncoderWatch;
+  /** Whether the video encoder may be the graphics card's. */
+  readonly #hardwareVideo: boolean;
+  #firstChunkSeen = false;
+  /** Frames given to the video encoder whose chunk has not come out. */
+  #outstanding = 0;
 
   constructor(
     video: VideoSettings,
@@ -117,7 +138,16 @@ class WebCodecsEncoder implements ExportEncoder {
     audioConfig: AudioEncoderConfig,
     sink: ExportSink,
     api: WebCodecsApi,
+    { note, hardware, onWait }: { note: JobNote; hardware: boolean; onWait?: () => void },
   ) {
+    this.#note = note;
+    this.#hardwareVideo = hardware;
+    this.#watch = new EncoderWatch({
+      hardware,
+      ...(onWait ? { onWait } : {}),
+      // Frames taken in and never output, found while drawing rather than at the end.
+      onBacklogStall: (error) => this.#stall(error),
+    });
     this.#video = video;
     this.#api = api;
     this.#sink = sink;
@@ -142,12 +172,31 @@ class WebCodecsEncoder implements ExportEncoder {
       firstTimestampBehavior: 'strict',
     });
     this.#videoEncoder = new api.VideoEncoder({
-      output: (chunk, metadata) => this.#mux(() => this.#muxer.addVideoChunk(chunk, metadata)),
+      output: (chunk, metadata) => {
+        if (!this.#firstChunkSeen) {
+          this.#firstChunkSeen = true;
+          this.#note(
+            `the video encoder produced its first chunk, after ${this.#nextFrame} frames were given`,
+          );
+        }
+        this.#outstanding--;
+        this.#watch.touch();
+        this.#watch.backlog(this.#outstanding);
+        this.#mux(() => this.#muxer.addVideoChunk(chunk, metadata));
+      },
       error: (error) => this.#fail(error),
     });
     this.#videoEncoder.configure(videoConfig);
+    this.#note(
+      `built-in encoder configured: ${videoConfig.codec} ${videoConfig.width}x${videoConfig.height}, ` +
+        `${video.fps} fps, ${Math.round((videoConfig.bitrate ?? 0) / 1000)} kbit/s, ` +
+        `hardware acceleration ${videoConfig.hardwareAcceleration ?? 'default'}`,
+    );
     this.#audioEncoder = new api.AudioEncoder({
-      output: (chunk, metadata) => this.#mux(() => this.#muxer.addAudioChunk(chunk, metadata)),
+      output: (chunk, metadata) => {
+        this.#watch.touch();
+        this.#mux(() => this.#muxer.addAudioChunk(chunk, metadata));
+      },
       error: (error) => this.#fail(error),
     });
     this.#audioEncoder.configure(audioConfig);
@@ -181,7 +230,7 @@ class WebCodecsEncoder implements ExportEncoder {
       } finally {
         data.close();
       }
-      await belowQueue(this.#audioEncoder, MAX_ENCODE_QUEUE, () => this.#stopped());
+      await this.#belowQueue(this.#audioEncoder);
       this.#check();
     }
   }
@@ -190,7 +239,7 @@ class WebCodecsEncoder implements ExportEncoder {
     this.#check();
     if (this.#audioEnded) throw new Error('The audio was ended already.');
     this.#audioEnded = true;
-    await this.#audioEncoder.flush().catch((error: unknown) => this.#fail(error));
+    await this.#flush(this.#audioEncoder);
     this.#check();
   }
 
@@ -212,10 +261,12 @@ class WebCodecsEncoder implements ExportEncoder {
     });
     try {
       this.#videoEncoder.encode(frame, { keyFrame: index % (fps * 2) === 0 });
+      this.#outstanding++;
+      this.#watch.backlog(this.#outstanding);
     } finally {
       frame.close();
     }
-    await belowQueue(this.#videoEncoder, MAX_ENCODE_QUEUE, () => this.#stopped());
+    await this.#belowQueue(this.#videoEncoder);
     while (this.#pendingBytes > MAX_PENDING_WRITE_BYTES && !this.#stopped()) {
       await new Promise<void>((resolve) => {
         this.#writeDone = resolve;
@@ -226,7 +277,7 @@ class WebCodecsEncoder implements ExportEncoder {
 
   async finish(): Promise<void> {
     this.#check();
-    await this.#videoEncoder.flush().catch((error: unknown) => this.#fail(error));
+    await this.#flush(this.#videoEncoder);
     this.#check();
     this.#mux(() => this.#muxer.finalize());
     this.#closeEncoders();
@@ -238,8 +289,57 @@ class WebCodecsEncoder implements ExportEncoder {
     this.#cancelled = true;
     this.#closeEncoders();
     this.#writeDone?.();
+    // Whatever waits for the encoder looks again and sees the cancel.
+    this.#watch.wake();
   }
 
+  async settled(): Promise<void> {
+    // Writes already on their way end (they are never started after a cancel or a failure).
+    await this.#writes;
+  }
+
+  /**
+   * Resolves once `encoder` holds fewer than `MAX_ENCODE_QUEUE` items to encode; throws
+   * `EncoderStalledError` when it shows no sign of life for too long meanwhile.
+   */
+  async #belowQueue(encoder: VideoEncoder | AudioEncoder): Promise<void> {
+    const hardware = encoder === this.#videoEncoder && this.#hardwareVideo;
+    while (
+      encoder.encodeQueueSize >= MAX_ENCODE_QUEUE &&
+      encoder.state === 'configured' &&
+      !this.#stopped()
+    ) {
+      try {
+        await this.#watch.nextSign(hardware);
+      } catch (error) {
+        this.#stall(error);
+        throw error;
+      }
+    }
+  }
+
+  /** Flushes `encoder`; a stall or any failure fails the encoder (the next check throws it). */
+  async #flush(encoder: VideoEncoder | AudioEncoder): Promise<void> {
+    try {
+      await this.#watch.guard(
+        encoder.flush(),
+        encoder === this.#videoEncoder && this.#hardwareVideo,
+      );
+    } catch (error) {
+      this.#stall(error);
+    }
+  }
+
+  /** Makes `error` the encoder's failure, as a stall is noted in the log. */
+  #stall(error: unknown): void {
+    if (error instanceof EncoderStalledError) {
+      this.#note(
+        `the ${error.hardware ? 'hardware' : 'software'} encoder gave no sign of life ` +
+          `for ${error.timeoutMs / 1000} s after ${this.#nextFrame} frames were given`,
+      );
+    }
+    this.#fail(error);
+  }
   #stopped(): boolean {
     return this.#cancelled || this.#failure !== null;
   }
@@ -263,6 +363,7 @@ class WebCodecsEncoder implements ExportEncoder {
     }
     this.#closeEncoders();
     this.#writeDone?.();
+    this.#watch.wake();
   }
 
   #mux(add: () => void): void {
@@ -275,6 +376,7 @@ class WebCodecsEncoder implements ExportEncoder {
   }
 
   #closeEncoders(): void {
+    this.#watch.stop();
     for (const encoder of [this.#videoEncoder, this.#audioEncoder]) {
       if (encoder.state !== 'closed') encoder.close();
     }

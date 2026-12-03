@@ -17,6 +17,8 @@
 import { BrowserWindow } from 'electron';
 import type { ExportPageApi } from '@ord/core';
 import { invisibleWindowOptions } from './background-windows.ts';
+import { logRenderWindow } from './render-window-log.ts';
+import type { RenderWindowLog } from './render-window-log.ts';
 import { secureWebPreferences } from './window-access.ts';
 
 export interface RenderWindowOptions {
@@ -26,6 +28,8 @@ export interface RenderWindowOptions {
   pageUrl: string;
   /** Test runs on a desktop (see `background-windows.ts`): the window is created fully transparent on Windows. */
   background?: boolean;
+  /** Where the window's own events are written (the application's log); nowhere when absent. */
+  log?: RenderWindowLog;
 }
 
 /** Creates the hidden render window and loads the export page. */
@@ -41,6 +45,7 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
   // It never goes anywhere else and opens nothing.
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  if (options.log) logRenderWindow(window.webContents, options.log);
   void window.loadURL(options.pageUrl);
   return window;
 }

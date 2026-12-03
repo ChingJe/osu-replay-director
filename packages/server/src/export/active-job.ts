@@ -81,6 +81,14 @@ export class ActiveJob {
     await this.output.writeAt(position, data);
   }
 
+  /** Empties the video written so far (the built-in encoder starts its file again). */
+  async restartFile(): Promise<void> {
+    if (this.usesFfmpeg) {
+      throw new OrdError('BAD_REQUEST', 'This export is encoded by ffmpeg.');
+    }
+    await this.output.restart();
+  }
+
   async writeAudio(position: number, data: Uint8Array): Promise<void> {
     if (!this.usesFfmpeg || this.encoder) {
       throw new OrdError('BAD_REQUEST', 'This export takes no more audio.');

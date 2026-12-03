@@ -88,6 +88,10 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
       await exports.writeFile(id, position, bytesOf(data));
       return null;
     },
+    'exportWorker.restartFile': async ({ id }) => {
+      await exports.restartFile(id);
+      return null;
+    },
     'exportWorker.writeAudio': async ({ id, position, data }) => {
       await exports.writeAudio(id, position, bytesOf(data));
       return null;
@@ -102,6 +106,10 @@ export function createExportHandlers(context: ExportHandlerContext): ExportHandl
     },
     'exportWorker.profile': async ({ id, render }) => {
       exports.setRenderProfile(id, render);
+      return null;
+    },
+    'exportWorker.note': async ({ id, message }) => {
+      exports.note(id, message);
       return null;
     },
     'exportWorker.finish': ({ id, warnings, peakLimited }) =>

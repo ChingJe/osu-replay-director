@@ -93,7 +93,12 @@ async function start(name: string): Promise<AppServices> {
       throw new Error('No network in tests.');
     },
     emit: () => {},
-    log: { info: () => {}, warn: (message) => warnings.push(message), error: () => {} },
+    log: {
+      info: () => {},
+      note: () => {},
+      warn: (message) => warnings.push(message),
+      error: () => {},
+    },
   });
   services.push(started);
   return started;

@@ -3,8 +3,10 @@
 ## Where are the log files?
 
 **Settings → General → Log files** shows the folder where the app writes what went wrong: errors,
-warnings and files it could not read. They stay on your computer. Attach them when you report a
-problem.
+warnings and files it could not read. Each video you export also leaves a few lines, one for each
+step (queued, started, loaded, the encoder set up, finished or failed), so that a report of an export
+that never finished shows how far it got. They hold no player names. The files stay on your computer.
+Attach them when you report a problem.
 
 ## The app does not start
 
@@ -82,6 +84,19 @@ sound is silent. See [Media](/guide/media) to relink them.
   choose. That row shows only while **Encoder** there is set to **FFmpeg**.
 - Make sure the output **Folder** exists and has free space.
 - H.264 plays almost everywhere. AV1 is smaller but some players cannot show it.
+
+## An export stays at "Rendering 0 / N"
+
+The built-in encoder usually uses the graphics card's video encoder, and on some computers its driver
+accepts frames and never gives anything back. The export then shows **Rendering 0 / N** and does not
+move. If the encoder gives nothing for 10 seconds, the app now starts the export over from the first
+frame with software encoding, which runs on the processor, and the row says **Hardware encoder stopped
+responding — retrying with software encoding**. It is slower, but otherwise unchanged.
+
+If the export still fails or stops, choose **FFmpeg** as the **Encoder** in **Settings → Video export**,
+with **Software x264 (CPU)**, or with the encoder of your graphics card's maker (NVIDIA NVENC, Intel
+QSV or AMD AMF) after **Test encoders**. Updating the graphics driver, or installing another version of
+it, may also help. The log files (see above) show how far the export got.
 
 ## I changed a style but the video looks the same
 

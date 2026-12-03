@@ -34,6 +34,8 @@ import {
   skinFromParts,
 } from '../layout-presets/layout-preset-look.ts';
 import { projectOf } from '../project/project.ts';
+import type { Acceleration } from './encode/codecs.ts';
+import { encodeWithFallback, hardwareChoiceOf } from './encode/hardware-fallback.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import type { Pcm } from './audio/mix-types.ts';
@@ -45,6 +47,7 @@ import { ExportFailure } from './export-failure.ts';
 import { loadExport } from './export-load.ts';
 import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
+import { describeError, jobNote } from './job-note.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
@@ -83,6 +86,9 @@ function workerSink(id: string, profiling: boolean, frames: FrameSender | null):
     writeAudio: async (position, data) => {
       await call('exportWorker.writeAudio', { id, position, data });
     },
+    restartFile: async () => {
+      await call('exportWorker.restartFile', { id });
+    },
     startFfmpeg: async (format, threads) => {
       await call('exportWorker.startFfmpeg', { id, format, threads });
     },
@@ -108,6 +114,7 @@ async function ffmpegPerformance(): Promise<PerformancePrefs> {
 /** Runs one job to its end; never rejects. */
 async function runJob(work: ExportWork): Promise<void> {
   const { id, job } = work;
+  const note = jobNote(id);
   const profiler = createProfiler(work.profile === true);
   let meter = new ProgressMeter(0);
   const abort = new AbortController();
@@ -120,90 +127,127 @@ async function runJob(work: ExportWork): Promise<void> {
       throw new CancelledError();
     }
   };
-  let encoder: ExportEncoder | null = null;
+  // Set inside `attempt`: the casts keep the checker from taking them for `null` where they are let go of.
+  let encoder = null as ExportEncoder | null;
   let frameSender: FrameSender | null = null;
-  let renderer: FrameRenderer | null = null;
+  let renderer = null as FrameRenderer | null;
   let loaded: LoadedExport | null = null;
+  // A cancel (seen by a progress report) also stops the encoder, which may be what is waited for.
+  abort.signal.addEventListener('abort', () => encoder?.cancel(), { once: true });
   try {
     await report(true);
     loaded = await loadExport(job);
-    exposeExportHook(id, loaded);
-    meter = new ProgressMeter(loaded.frameCount);
+    const ready = loaded;
+    exposeExportHook(id, ready);
+    note(
+      `loaded: ${ready.frameCount} frames from frame ${ready.firstFrame}, ` +
+        `${ready.warnings.length} warnings`,
+    );
+    meter = new ProgressMeter(ready.frameCount);
     // Read again: the main window may have changed it since the last job.
     const { ffmpegFramesInFlight: framesInFlight, ffmpegThreads } = await ffmpegPerformance();
     // Frames for ffmpeg go over a channel of their own, from a worker (see `openFrameSender`).
     if (job.video.encoder.kind === 'ffmpeg') frameSender = await openFrameSender(bridge());
-    // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
-    encoder = await createExportEncoder(
-      job,
-      workerSink(id, profiler.enabled, frameSender),
-      (layout) => {
-        if (!renderer) throw new Error('No frame renderer.');
-        return renderer.frameSource(layout);
-      },
-      { profiler, framesInFlight, threads: ffmpegThreads },
-    );
-    meter.enter('audio');
-    await report(true);
-    let peakLimited: PeakLimitedLoudness | null = null;
-    const recorder = new AudioRecorder(id, 'mix', EXPORT_SAMPLE_RATE, EXPORT_AUDIO_CHANNELS);
-    // The mix goes to the encoder as it is made: no more than a block of it is held.
-    const audioEncoder = encoder;
-    const sendBlock = async (block: Pcm): Promise<void> => {
-      recorder.add(block);
-      await audioEncoder.addAudio(block);
+    const sink = workerSink(id, profiler.enabled, frameSender);
+    /** What the attempt that made the file leaves for the end of the job. */
+    const made: { peakLimited: PeakLimitedLoudness | null; warnings: string[] } = {
+      peakLimited: null,
+      warnings: [],
     };
-    const audioWarnings: string[] = [];
-    await exportAudio(loaded, sendBlock, {
-      onWarning: (message) => audioWarnings.push(message),
-      onPeakLimited: (limited) => {
-        peakLimited = limited;
+    /** One whole attempt: the encoder, the mix, every frame, the end of the file. */
+    const attempt = async (acceleration: Acceleration): Promise<void> => {
+      // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
+      const current = await createExportEncoder(
+        job,
+        sink,
+        (layout) => {
+          if (!renderer) throw new Error('No frame renderer.');
+          return renderer.frameSource(layout);
+        },
+        { profiler, framesInFlight, threads: ffmpegThreads },
+        { note, acceleration, onWait: () => void report().catch(() => {}) },
+      );
+      encoder = current;
+      meter.enter('audio');
+      await report(true);
+      let peakLimited: PeakLimitedLoudness | null = null;
+      const recorder = new AudioRecorder(id, 'mix', EXPORT_SAMPLE_RATE, EXPORT_AUDIO_CHANNELS);
+      // The mix goes to the encoder as it is made: no more than a block of it is held.
+      const sendBlock = async (block: Pcm): Promise<void> => {
+        recorder.add(block);
+        await current.addAudio(block);
+      };
+      const audioWarnings: string[] = [];
+      await exportAudio(ready, sendBlock, {
+        onWarning: (message) => audioWarnings.push(message),
+        onPeakLimited: (limited) => {
+          peakLimited = limited;
+        },
+        // A cancel seen here aborts the mix (through `abort`).
+        signal: abort.signal,
+        onProgress: () => {
+          void report().catch(() => {});
+        },
+        // Only a test build looks at the sound each file handed to the mixer.
+        ...(__ORD_TEST_HOOKS__
+          ? { onMediaSound: mediaSoundRecorder(id), onPlan: (plan) => recordMixPlan(id, plan) }
+          : {}),
+      });
+      recorder.finish();
+      const drawing = await createFrameRenderer(ready);
+      renderer = drawing;
+      note(`frame renderer ready on ${drawing.adapter ?? 'an unnamed graphics adapter'}`);
+      await current.endAudio();
+      meter.enter('video');
+      await report(true);
+      const started = performance.now();
+      // The frames of the job's range (the whole video without one): the encoder counts from 0.
+      for (let index = 0; index < ready.frameCount; index++) {
+        profiler.beginFrame(index);
+        const frame = ready.firstFrame + index;
+        await profiler.timeAsync('draw', () => drawing.render(frame));
+        recordFrameHash(id, index, drawing.canvas);
+        await current.addFrame(drawing.canvas, index);
+        meter.drawn(index + 1, performance.now());
+        await report();
+      }
+      const seconds = (performance.now() - started) / 1000;
+      const drew =
+        `Drew ${ready.frameCount} frames in ${seconds.toFixed(1)} s ` +
+        `(${(ready.frameCount / Math.max(seconds, 1e-3)).toFixed(1)} fps).`;
+      console.info(drew);
+      note(drew);
+      meter.enter('finishing');
+      await report(true);
+      await current.finish();
+      made.peakLimited = peakLimited;
+      made.warnings = [...audioWarnings, ...drawing.warnings];
+    };
+    await encodeWithFallback({
+      choice: hardwareChoiceOf(job.video.encoder),
+      attempt,
+      // The graphics card's encoder stopped answering: what the attempt made is let go of, the
+      // user is told, and the file is emptied for the attempt in software.
+      beforeRetry: async () => {
+        note('the hardware encoder stopped responding: starting over with software encoding');
+        encoder?.cancel();
+        await encoder?.settled?.();
+        encoder = null;
+        renderer?.dispose();
+        renderer = null;
+        meter = new ProgressMeter(ready.frameCount, true);
+        await report(true);
+        await sink.restartFile();
       },
-      // A cancel seen here aborts the mix (through `abort`).
-      signal: abort.signal,
-      onProgress: () => {
-        void report().catch(() => {});
-      },
-      // Only a test build looks at the sound each file handed to the mixer.
-      ...(__ORD_TEST_HOOKS__
-        ? { onMediaSound: mediaSoundRecorder(id), onPlan: (plan) => recordMixPlan(id, plan) }
-        : {}),
     });
-    recorder.finish();
-    renderer = await createFrameRenderer(loaded);
-    await encoder.endAudio();
-    meter.enter('video');
-    await report(true);
-    const started = performance.now();
-    // The frames of the job's range (the whole video without one): the encoder counts from 0.
-    for (let index = 0; index < loaded.frameCount; index++) {
-      profiler.beginFrame(index);
-      const drawing = renderer;
-      const frame = loaded.firstFrame + index;
-      await profiler.timeAsync('draw', () => drawing.render(frame));
-      recordFrameHash(id, index, renderer.canvas);
-      await encoder.addFrame(renderer.canvas, index);
-      meter.drawn(index + 1, performance.now());
-      await report();
-    }
-    const seconds = (performance.now() - started) / 1000;
-    console.info(
-      `Drew ${loaded.frameCount} frames in ${seconds.toFixed(1)} s ` +
-        `(${(loaded.frameCount / Math.max(seconds, 1e-3)).toFixed(1)} fps).`,
-    );
-    meter.enter('finishing');
-    await report(true);
-    await encoder.finish();
     const rendered = profiler.report();
     if (rendered) await call('exportWorker.profile', { id, render: rendered });
-    const warnings = [...loaded.warnings, ...audioWarnings, ...renderer.warnings].slice(
-      0,
-      MAX_EXPORT_WARNINGS,
-    );
-    await call('exportWorker.finish', { id, warnings, peakLimited });
+    const warnings = [...ready.warnings, ...made.warnings].slice(0, MAX_EXPORT_WARNINGS);
+    await call('exportWorker.finish', { id, warnings, peakLimited: made.peakLimited });
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);
+      note(`error: ${describeError(error)}`);
     }
     encoder?.cancel();
     const message = abort.signal.aborted

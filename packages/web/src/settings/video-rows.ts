@@ -8,6 +8,7 @@
 
 import {
   AAC_BITRATES,
+  builtInEncoder,
   DEFAULT_FILE_NAME_TEMPLATE,
   tokensFor,
   FRAME_RATES,
@@ -28,6 +29,7 @@ import type {
   QualityPreset,
   VideoSettings,
   WebCodecsCodec,
+  WebCodecsHardware,
 } from '@ord/core';
 import { el } from '../dom.ts';
 import type { ExportPrefs } from '../prefs/export-prefs.ts';
@@ -37,6 +39,8 @@ import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { fileNamePreview, fileNameWarnings } from './file-name-preview.ts';
+import { ffmpegHint } from './ffmpeg-hint.ts';
+import type { HintPart } from './ffmpeg-hint.ts';
 import { slider } from '../ui/slider.ts';
 import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
@@ -95,7 +99,7 @@ export function encoderControl(ctx: SettingsContext): HTMLElement {
     value: exportPrefs(ctx).video.encoder.kind,
     onChange: (kind) => {
       setVideo(ctx, {
-        encoder: kind === 'ffmpeg' ? DEFAULT_FFMPEG : { kind: 'webcodecs', codec: 'h264' },
+        encoder: kind === 'ffmpeg' ? DEFAULT_FFMPEG : builtInEncoder('h264'),
       });
       if (kind === 'ffmpeg' && ctx.data.ffmpeg === null)
         findFfmpeg(ctx, () => call('ffmpeg.status', {}));
@@ -105,8 +109,13 @@ export function encoderControl(ctx: SettingsContext): HTMLElement {
   }).element;
 }
 
-export function codecControl(ctx: SettingsContext): HTMLElement {
+/** The built-in encoder's settings as they are now (the defaults when ffmpeg is the encoder). */
+function currentBuiltIn(ctx: SettingsContext): Extract<EncoderSettings, { kind: 'webcodecs' }> {
   const { encoder } = exportPrefs(ctx).video;
+  return encoder.kind === 'webcodecs' ? encoder : builtInEncoder('h264');
+}
+
+export function codecControl(ctx: SettingsContext): HTMLElement {
   return new Segmented<WebCodecsCodec>({
     label: 'Video codec',
     name: 'codec',
@@ -114,8 +123,27 @@ export function codecControl(ctx: SettingsContext): HTMLElement {
       { value: 'h264', label: 'H.264' },
       { value: 'av1', label: 'AV1' },
     ],
-    value: encoder.kind === 'webcodecs' ? encoder.codec : 'h264',
-    onChange: (codec) => setVideo(ctx, { encoder: { kind: 'webcodecs', codec } }),
+    value: currentBuiltIn(ctx).codec,
+    // The hardware choice is the built-in encoder's too: it stays when the codec changes. The
+    // encoder is read when the choice is made, not when the row was built.
+    onChange: (codec) =>
+      setVideo(ctx, { encoder: builtInEncoder(codec, currentBuiltIn(ctx).hardware) }),
+  }).element;
+}
+
+/** Which video encoder the built-in encoder may use (`EncoderSettings.hardware`; absent is Auto). */
+export function hardwareControl(ctx: SettingsContext): HTMLElement {
+  return new Segmented<WebCodecsHardware>({
+    label: 'Hardware acceleration',
+    name: 'hardware',
+    options: [
+      { value: 'auto', label: 'Auto' },
+      { value: 'software', label: 'Software only' },
+    ],
+    value: currentBuiltIn(ctx).hardware ?? 'auto',
+    // Auto is stored as no field at all, so that the choice reads the same as before it existed.
+    onChange: (hardware) =>
+      setVideo(ctx, { encoder: builtInEncoder(currentBuiltIn(ctx).codec, hardware) }),
   }).element;
 }
 
@@ -134,6 +162,16 @@ export function findFfmpeg(ctx: SettingsContext, request: () => Promise<FfmpegIn
     });
 }
 
+/** A piece of the install hint as an element or text. */
+function hintNode(part: HintPart): Node | string {
+  if (part.kind === 'text') return part.text;
+  if (part.kind === 'code') return el('code', { class: 'mono', text: part.text });
+  return el('a', {
+    text: part.text,
+    attrs: { href: part.href, target: '_blank', rel: 'noreferrer' },
+  });
+}
+
 export function ffmpegControl(ctx: SettingsContext): HTMLElement {
   const info = ctx.data.ffmpeg;
   const busy = ctx.data.ffmpegBusy;
@@ -145,6 +183,14 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
       .catch((error: unknown) => ctx.report(error));
   });
   browse.disabled = busy;
+  // The answer is kept for the whole run: a program installed meanwhile is found only by asking again.
+  const searchAgain = actionButton(
+    'Search again',
+    'ffmpeg-search',
+    () => findFfmpeg(ctx, () => call('ffmpeg.refresh', {})),
+    'btn--ghost',
+  );
+  searchAgain.disabled = busy;
   const head: HTMLElement[] = [];
   if (busy) head.push(statusBadge('busy', 'Looking for ffmpeg…'));
   else if (info === null) head.push(statusBadge('off', 'Not looked for yet'));
@@ -156,6 +202,7 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
     el('div', { class: 'setting-path-row' }, [
       pathText(info?.path ?? null, 'No ffmpeg found on the PATH or in the usual places'),
       browse,
+      searchAgain,
       ...(info?.userChosen
         ? [
             actionButton(
@@ -172,9 +219,11 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
     children.push(
       note('warning', [
         icon('triangle-alert'),
-        el('span', {
-          text: 'FFmpeg is not part of the app. Install it (for example with winget or scoop) or choose its file, or use the built-in encoder.',
-        }),
+        el(
+          'span',
+          { attrs: { 'data-field': 'ffmpeg-hint' } },
+          ffmpegHint(ctx.data.app?.platform ?? null).map(hintNode),
+        ),
       ]),
     );
   }

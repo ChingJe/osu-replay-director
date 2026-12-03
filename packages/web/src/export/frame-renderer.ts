@@ -15,6 +15,7 @@ import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
 import type { FrameSource } from './frame-source.ts';
+import { graphicsAdapterName } from './graphics-adapter.ts';
 import { createRgbaReader } from './gl-frame-reader.ts';
 import type { FrameReader } from './gl-frame-reader.ts';
 import { testWantsRgbaFrames } from './test-hook.ts';
@@ -39,6 +40,8 @@ export interface FrameRenderer {
    * version does not draw (`describeStyleWarning`).
    */
   readonly warnings: readonly string[];
+  /** The graphics adapter drawing the frames, as its driver names it; null when it gives no name. */
+  readonly adapter: string | null;
   dispose(): void;
 }
 
@@ -95,6 +98,10 @@ class ExportFrameRenderer implements FrameRenderer {
 
   get warnings(): readonly string[] {
     return this.renderer.warnings;
+  }
+
+  get adapter(): string | null {
+    return graphicsAdapterName(this.game.pixiRenderer.gl as WebGL2RenderingContext);
   }
 
   frameSource(layout: YuvLayout): FrameSource {

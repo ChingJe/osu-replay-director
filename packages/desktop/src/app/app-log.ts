@@ -1,7 +1,9 @@
 /**
  * The application's log in the main process: Electron's `logs` folder, written through
  * `LogFile` (rotation, secrets removed), beside the console. Warnings and errors go to the file;
- * plain information stays on the console, which keeps the file to what a report needs.
+ * plain information stays on the console, which keeps the file to what a report needs, except
+ * what `note` writes: one line per step of an export, so that a report of a video that never
+ * came out shows how far it got.
  *
  * The log records what the user is shown and what nobody caught: the services' failures, the
  * requests of the page that failed (the channel and the error's code and message, never the
@@ -21,6 +23,8 @@ export interface AppLog {
   /** Writes the count of repeated entries still waiting (when the application ends). */
   flush(): void;
   info(message: string): void;
+  /** Writes `message` to the file as information, and to the console. */
+  note(message: string): void;
   warn(message: string, error?: unknown): void;
   error(message: string, error?: unknown): void;
 }
@@ -44,6 +48,10 @@ export function createAppLog(folder: string, sink: ConsoleSink = console): AppLo
     write: (level, message, more) => file.write(level, message, more),
     flush: () => file.flush(),
     info: (message) => sink.log(message),
+    note(message) {
+      sink.log(message);
+      file.write('info', message);
+    },
     warn(message, error) {
       sink.warn(message, ...detail(error));
       file.write('warn', message, error);

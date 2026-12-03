@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>ord-helper</AssemblyName>
     <RootNamespace>OrdHelper</RootNamespace>
-    <Version>0.2.2</Version>
+    <Version>0.2.3</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Published as a folder, not a single file: Realm's native library would otherwise be
          extracted to a temporary folder at start-up. Not trimmed: the dynamic Realm API uses

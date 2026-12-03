@@ -45,6 +45,7 @@ const VALID: Record<string, unknown[]> = {
   'export.setPaused': [{ paused: true }],
   'export.showFile': [{ id: 'a' }],
   'ffmpeg.status': [{}],
+  'ffmpeg.refresh': [{}],
   // A token of a picked program is covered with the dialog in handlers.test.ts.
   'ffmpeg.configure': [{ token: null }],
   'ffmpeg.testEncoders': [{}],
@@ -55,11 +56,13 @@ const VALID: Record<string, unknown[]> = {
   'exportWorker.progress': [
     { id: 'a', progress },
     { id: 'a', progress: { ...progress, renderFps: null, etaSeconds: null } },
+    { id: 'a', progress: { ...progress, softwareRetry: true } },
   ],
   'exportWorker.writeFile': [
     { id: 'a', position: 0, data: bytes },
     { id: 'a', position: 1024, data: new Uint8Array(4) },
   ],
+  'exportWorker.restartFile': [{ id: 'a' }],
   'exportWorker.writeAudio': [{ id: 'a', position: 0, data: bytes }],
   'exportWorker.startFfmpeg': [
     { id: 'a', format, threads: 0 },
@@ -79,6 +82,10 @@ const VALID: Record<string, unknown[]> = {
         counters: { frames: 3, maxInFlight: 1 },
       },
     },
+  ],
+  'exportWorker.note': [
+    { id: 'a', message: 'loaded: 100 frames' },
+    { id: 'a', message: 'x'.repeat(500) },
   ],
   'exportWorker.finish': [
     { id: 'a', warnings: [], peakLimited: null },
@@ -146,6 +153,7 @@ const INVALID: Record<string, unknown[]> = {
   'dialog.pickOutputFolder': [{}, { title: 'x'.repeat(201) }],
   'export.checkOutputFolder': [{}, { folder: '' }, { folder: `${absolute}\0` }, { folder: 1 }],
   'export.queue': [{ a: 1 }],
+  'ffmpeg.refresh': [{ a: 1 }],
   'export.cancel': [{}, { id: '' }, { id: '../x' }, { id: 'a'.repeat(65) }, { id: 1 }],
   'export.remove': [{ ids: [] }, { ids: ['a b'] }, { ids: 'a' }],
   'export.move': [{ id: 'a', index: -1 }, { id: 'a', index: 1.5 }, { id: 'a' }],
@@ -167,7 +175,10 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', progress: { ...progress, frame: 101 } },
     { id: 'a', progress: { ...progress, renderFps: -1 } },
     { id: 'a', progress: { ...progress, extra: 1 } },
+    { id: 'a', progress: { ...progress, softwareRetry: false } },
+    { id: 'a', progress: { ...progress, softwareRetry: 'yes' } },
   ],
+  'exportWorker.restartFile': [{}, { id: '' }, { id: '../a' }, { id: 'a', extra: 1 }],
   'exportWorker.writeFile': [
     { id: 'a', position: -1, data: bytes },
     { id: 'a', position: 0, data: new ArrayBuffer(0) },
@@ -220,6 +231,13 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', warnings: Array.from({ length: 21 }, () => 'warning'), peakLimited: null },
     { id: 'a', warnings: [], peakLimited: { reachedLufs: 'loud', targetLufs: -14 } },
     { id: 'a', warnings: [], peakLimited: { reachedLufs: -20 } },
+  ],
+  'exportWorker.note': [
+    { id: 'a', message: '' },
+    { id: 'a', message: 'x'.repeat(501) },
+    { id: '../a', message: 'loaded' },
+    { id: 'a' },
+    { id: 'a', message: 'loaded', extra: 1 },
   ],
   'exportWorker.fail': [
     { id: 'a', message: '' },
@@ -289,6 +307,7 @@ const NO_FFMPEG: FfmpegInfo = {
 /** What the channels that are written already answer to the requests above. */
 const ANSWERS: Record<string, unknown> = {
   'ffmpeg.status': NO_FFMPEG,
+  'ffmpeg.refresh': NO_FFMPEG,
   'ffmpeg.configure': NO_FFMPEG,
   'ffmpeg.testEncoders': NO_FFMPEG,
   'dialog.pickExecutable': null,
@@ -311,6 +330,7 @@ function reaching<T>(service: string): T {
 function setup() {
   const ffmpeg: FfmpegService = {
     status: async () => NO_FFMPEG,
+    refresh: async () => NO_FFMPEG,
     configure: async () => NO_FFMPEG,
     testEncoders: async () => NO_FFMPEG,
     executable: async () => '/usr/bin/ffmpeg',

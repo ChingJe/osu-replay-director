@@ -66,7 +66,14 @@ function readProgress(value: unknown): ExportProgress | null {
     return null;
   }
   if (!nullableNumber(renderFps) || !nullableNumber(etaSeconds)) return null;
-  return { phase: phase as ExportProgress['phase'], frame, frames, renderFps, etaSeconds };
+  return {
+    phase: phase as ExportProgress['phase'],
+    frame,
+    frames,
+    renderFps,
+    etaSeconds,
+    ...(value.softwareRetry === true ? { softwareRetry: true as const } : {}),
+  };
 }
 
 /** Whether the item `value` is a job of an earlier format version that has not finished. */

@@ -225,7 +225,7 @@ export function layoutPresetChanges(
     push('export', 'Quality', before.video.quality, after.video.quality);
     const encoder = (video: typeof before.video) =>
       video.encoder.kind === 'webcodecs'
-        ? `built-in ${video.encoder.codec}`
+        ? `built-in ${video.encoder.codec}${video.encoder.hardware === 'software' ? ' (software only)' : ''}`
         : `FFmpeg ${video.encoder.encoder}`;
     push('export', 'Encoder', encoder(before.video), encoder(after.video));
     if (

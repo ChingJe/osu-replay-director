@@ -12,6 +12,7 @@
 import {
   CLASSIC_THEME,
   AAC_BITRATES,
+  builtInEncoder,
   DEFAULT_FILE_NAME_TEMPLATE,
   DEFAULT_VIDEO_SETTINGS,
   FFMPEG_VIDEO_ENCODERS,
@@ -21,6 +22,7 @@ import {
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
+  WEBCODECS_HARDWARE,
 } from '@ord/core';
 import type { EncoderSettings, OutputSettings, SettingsObject, VideoSettings } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
@@ -180,7 +182,10 @@ function parseEncoder(value: unknown): EncoderSettings {
   }
   if (source.kind === 'webcodecs') {
     const codec = fallback.kind === 'webcodecs' ? fallback.codec : 'h264';
-    return { kind: 'webcodecs', codec: optionOr(WEBCODECS_CODECS, source.codec, codec) };
+    return builtInEncoder(
+      optionOr(WEBCODECS_CODECS, source.codec, codec),
+      optionOr(WEBCODECS_HARDWARE, source.hardware, 'auto'),
+    );
   }
   return { ...fallback };
 }

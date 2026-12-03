@@ -44,7 +44,7 @@ async function start(name: string, osu: { stable: string; lazer: string } | null
       throw new Error('No network in tests.');
     },
     emit: () => {},
-    log: { info: () => {}, warn: () => {}, error: () => {} },
+    log: { info: () => {}, note: () => {}, warn: () => {}, error: () => {} },
   });
   started.push(services);
   return services;
