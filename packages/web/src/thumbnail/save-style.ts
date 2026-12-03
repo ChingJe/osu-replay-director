@@ -135,12 +135,13 @@ export async function saveThumbnailStyle(
   const style = currentStyles().get(design.styleId);
   const target = await askTarget(applied, `${style?.name ?? 'My'} thumbnail`);
   if (target === null) return null;
-  const files = layoutPresetAssets({ thumb: design }, await refreshAssets());
+  // The values typed in the Data tab belong to this play: the style keeps the design only, and
+  // its files are those of the design (the player's own avatar is not one of them).
+  const parts: LayoutPresetParts = { thumb: withoutPlayValues(design) };
+  const files = layoutPresetAssets(parts, await refreshAssets());
   if (files === null) {
     throw new Error('A picture of the thumbnail is not in the library any more; choose it again.');
   }
-  // The values typed in the Data tab belong to this play: the style keeps the design only.
-  const parts: LayoutPresetParts = { thumb: withoutPlayValues(design) };
   if (target.youtube) parts.youtube = { ...youtube };
   if (target.kind === 'layoutPreset') {
     const { stored } = target;

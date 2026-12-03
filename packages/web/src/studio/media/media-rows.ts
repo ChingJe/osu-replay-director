@@ -78,12 +78,14 @@ export interface MediaUse {
   readonly clips: number;
   /** The card clips that have an option that names it. */
   readonly cards: number;
+  /** The clips that show it as a picture of their player. */
+  readonly pictures: number;
 }
 
 /** The clips and cards of `project` that use the file `sha256`. */
 export function mediaUse(project: MediaProject, sha256: string): MediaUse {
-  const { clips, cards } = assetUses(project.timeline, sha256, currentStyles());
-  return { clips: clips.length, cards: cards.length };
+  const { clips, cards, pictures } = assetUses(project.timeline, sha256, currentStyles());
+  return { clips: clips.length, cards: cards.length, pictures: pictures.length };
 }
 
 /** "2 clips · 1 card"; "Not used yet" for a file nothing of the project uses. */
@@ -91,6 +93,7 @@ export function useText(use: MediaUse): string {
   const parts = [
     use.clips > 0 ? plural(use.clips, 'clip') : null,
     use.cards > 0 ? plural(use.cards, 'card') : null,
+    use.pictures > 0 ? plural(use.pictures, 'player picture') : null,
   ].filter((part) => part !== null);
   return parts.length === 0 ? 'Not used yet' : parts.join(' · ');
 }

@@ -13,12 +13,13 @@ import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { choiceWithoutAsset, jobAssetHashes } from '../style-packs/style-assets.ts';
-import { PICTURE_FIELDS, playerPictures } from '../styles/player-overrides.ts';
+import { PICTURE_FIELDS } from '../styles/player-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { SceneChoiceOptions } from '../style-packs/style-assets.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { clipEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';
+import type { ElementClipType } from './edit-timeline.ts';
 import { trackLabel } from './ops/draft.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 
@@ -46,12 +47,47 @@ export interface AssetCardUse {
 /** The look of new cards of a project: each kind's style and option values. */
 export type AssetScenes = Readonly<Partial<Record<SceneKind, readonly SceneChoiceOptions[]>>>;
 
+/** An element or card clip that shows the file as a picture of its player (it stays; the picture goes). */
+export interface AssetPictureUse {
+  readonly id: string;
+  /** The card's scene, or null for an element. */
+  readonly scene: SceneKind | null;
+  /** The element's type, or null for a card. */
+  readonly type: ElementClipType | null;
+  /** The picture fields it has the file in. */
+  readonly fields: readonly ('avatar' | 'cover')[];
+}
+
 /** Where a time line uses a file. */
 export interface AssetUses {
   /** The card clips whose options name the file, in the order of their tracks. */
   readonly cards: readonly AssetCardUse[];
   /** The clips that would go with them, in the order of their tracks. */
   readonly clips: readonly AssetClipUse[];
+  /** The clips that show the file as a picture of their player: the picture is taken off, the clip stays. */
+  readonly pictures: readonly AssetPictureUse[];
+}
+
+/** The element and card clips that show the file `sha256` as a picture of their player. */
+function playerPictureUses(timeline: Readonly<EditTimeline>, sha256: string): AssetPictureUse[] {
+  const found: AssetPictureUse[] = [];
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
+      const fields = (PICTURE_FIELDS as readonly ('avatar' | 'cover')[]).filter(
+        (field) => clip.player?.[field]?.asset?.sha256 === sha256,
+      );
+      if (fields.length > 0) {
+        found.push({
+          id: clip.id,
+          scene: clip.kind === 'scene' ? clip.scene : null,
+          type: clip.kind === 'element' ? clip.type : null,
+          fields,
+        });
+      }
+    }
+  }
+  return found;
 }
 
 /** Where `timeline` uses the file `sha256`. */
@@ -101,19 +137,7 @@ export function assetUses(
       }
     }
   }
-  return { cards, clips };
-}
-
-/** The element and card clips that show the file `sha256` as a picture of their player. */
-function playerPictureClips(timeline: Readonly<EditTimeline>, sha256: string): Set<string> {
-  const found = new Set<string>();
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
-      if (playerPictures(clip.player).some((asset) => asset.sha256 === sha256)) found.add(clip.id);
-    }
-  }
-  return found;
+  return { cards, clips, pictures: playerPictureUses(timeline, sha256) };
 }
 
 /** `clip` without the player pictures that are the file `sha256` (the data's picture shows again). */
@@ -151,7 +175,7 @@ export function removeAssetUses(
   scenes: AssetScenes = {},
 ): AssetRemoval {
   const uses = assetUses(timeline, sha256, registry);
-  const pictured = playerPictureClips(timeline, sha256);
+  const pictured = new Set(uses.pictures.map((use) => use.id));
   let scenesNaming = false;
   const cleared = Object.fromEntries(
     Object.entries(scenes).map(([kind, looks]) => {

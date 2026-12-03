@@ -126,7 +126,7 @@ describe('assetUses', () => {
   });
 
   it('is empty for a file nothing uses', () => {
-    expect(assetUses(scenario(), 'e'.repeat(64))).toEqual({ cards: [], clips: [] });
+    expect(assetUses(scenario(), 'e'.repeat(64))).toEqual({ cards: [], clips: [], pictures: [] });
   });
 
   it('does not take a hash written under an option that is no file for a use', () => {
