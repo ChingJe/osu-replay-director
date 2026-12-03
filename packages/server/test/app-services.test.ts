@@ -44,7 +44,7 @@ async function start(): Promise<AppServices> {
       throw new Error('No network in tests.');
     },
     emit: (event, payload) => events.push([event, payload]),
-    log: { info: () => {}, warn: () => {}, error: () => {} },
+    log: { info: () => {}, note: () => {}, warn: () => {}, error: () => {} },
   });
 }
 

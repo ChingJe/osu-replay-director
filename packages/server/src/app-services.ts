@@ -105,6 +105,8 @@ export interface AppServicesOptions {
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
   log: {
     info(message: string): void;
+    /** Information the log file keeps (`info` stays on the console): one line per step of an export. */
+    note(message: string): void;
     warn(message: string, error?: unknown): void;
     error(message: string, error?: unknown): void;
   };
@@ -345,6 +347,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onProgress: (id, progress) => emit('export.progress', { id, progress }),
     wake: () => emit('exportWorker.wake', {}),
     warn: (message, error) => log.warn(message, error),
+    note: (message) => log.note(message),
     ...(options.exportProfileFolder === undefined
       ? {}
       : { profile: { folder: options.exportProfileFolder, info: (message) => log.info(message) } }),

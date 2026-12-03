@@ -132,6 +132,25 @@ describe('the built-in encoder (WebCodecs and mp4-muxer)', () => {
     expect(audio?.sampleTimes.length).toBe(3);
   });
 
+  it('notes its configuration and the first chunk the video encoder produced, once', async () => {
+    const notes: string[] = [];
+    const { sink } = memorySink();
+    const encoder = await createWebCodecsEncoder(job(), sink, fakeWebCodecs(), {
+      note: (message) => notes.push(message),
+    });
+    expect(notes).toEqual([
+      'built-in encoder configured: avc1.64001f 1280x720, 30 fps, 8800 kbit/s, hardware acceleration no-preference',
+    ]);
+    await writeAudio(encoder, silence(1));
+    for (let k = 0; k < 6; k++) await encoder.addFrame(canvas(), k);
+    await encoder.finish();
+    expect(notes.slice(1)).toEqual([
+      expect.stringMatching(
+        /^the video encoder produced its first chunk, after \d+ frames were given$/,
+      ),
+    ]);
+  });
+
   it('writes AV1 video', async () => {
     const [video] = readMp4Tracks(
       await encode(3, { encoder: { kind: 'webcodecs', codec: 'av1' } }),

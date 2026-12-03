@@ -40,6 +40,7 @@ const VALUES = {
 let root: string;
 let changes: ExportQueueState[];
 let shown: string[];
+let notes: string[];
 
 async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pickFolder'>> = {}) {
   const exports = await ExportQueue.open({
@@ -53,6 +54,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     onChange: (state) => changes.push(state),
     onProgress: () => {},
     wake: () => {},
+    note: (message) => notes.push(message),
   });
   const storage: StorageService = {
     usage: vi.fn(async () => ({ songs: 1, skins: 2, replays: 3, apiCache: 4, exportTemp: 5 })),
@@ -101,6 +103,7 @@ beforeEach(async () => {
   root = await mkdtemp(path.join(os.tmpdir(), 'ord-export-handlers-'));
   changes = [];
   shown = [];
+  notes = [];
 });
 
 afterEach(async () => {
@@ -212,6 +215,28 @@ describe('export handlers', () => {
       value: { items: [], paused: false },
     });
     expect(changes.length).toBeGreaterThan(3);
+  });
+
+  it('write the worker’s notes of a running job to the log, and ignore the others', async () => {
+    const { dispatch } = await setup();
+    const queued = await dispatch('export.enqueue', { job: sampleExportJob() });
+    const id = (queued as { value: { id: string } }).value.id;
+    // Not started yet: nothing to say about.
+    expect(await dispatch('exportWorker.note', { id, message: 'too early' })).toEqual({
+      ok: true,
+      value: null,
+    });
+    await dispatch('exportWorker.next', {});
+    expect(await dispatch('exportWorker.note', { id, message: 'loaded: 10 frames' })).toEqual({
+      ok: true,
+      value: null,
+    });
+    // An id the queue does not know is ignored too (the line is not a request to the queue).
+    await dispatch('exportWorker.note', { id: 'nobody', message: 'stray' });
+    const lines = notes.filter(
+      (line) => line.includes('loaded') || line.includes('early') || line.includes('stray'),
+    );
+    expect(lines).toEqual([`Export ${id.slice(0, 8)}: loaded: 10 frames`]);
   });
 
   it('hand the worker no job while the context does not allow the next', async () => {

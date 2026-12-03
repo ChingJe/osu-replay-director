@@ -13,6 +13,7 @@ import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE, frameTimestampUs } from '@or
 import { Muxer, StreamTarget } from 'mp4-muxer';
 import { IpcCallError } from '../../ipc.ts';
 import type { Pcm } from '../audio/mix-types.ts';
+import type { JobNote } from '../job-note.ts';
 import { audioEncoderConfig, videoEncoderConfig } from './codecs.ts';
 import type { ExportEncoder, ExportSink } from './video-encoder.ts';
 
@@ -63,11 +64,18 @@ async function belowQueue(
   }
 }
 
+/** What the built-in encoder is given besides the job. */
+export interface WebCodecsOptions {
+  /** Writes a line about a step to the application's log (one per step, never one per frame). */
+  note?: JobNote;
+}
+
 /** The encoder for a job whose encoder is `webcodecs`; rejects when this computer cannot encode it. */
 export async function createWebCodecsEncoder(
   job: ExportJob,
   sink: ExportSink,
   api: WebCodecsApi = browserWebCodecs(),
+  options: WebCodecsOptions = {},
 ): Promise<ExportEncoder> {
   const { video } = job;
   const videoConfig = videoEncoderConfig(video);
@@ -90,7 +98,14 @@ export async function createWebCodecsEncoder(
       'This computer cannot encode Opus audio with the built-in encoder. Use ffmpeg instead.',
     );
   }
-  return new WebCodecsEncoder(video, videoConfig, audioConfig, sink, api);
+  return new WebCodecsEncoder(
+    video,
+    videoConfig,
+    audioConfig,
+    sink,
+    api,
+    options.note ?? (() => {}),
+  );
 }
 
 class WebCodecsEncoder implements ExportEncoder {
@@ -110,6 +125,8 @@ class WebCodecsEncoder implements ExportEncoder {
   #audioFrames = 0;
   #cancelled = false;
   #failure: Error | null = null;
+  readonly #note: JobNote;
+  #firstChunkSeen = false;
 
   constructor(
     video: VideoSettings,
@@ -117,7 +134,9 @@ class WebCodecsEncoder implements ExportEncoder {
     audioConfig: AudioEncoderConfig,
     sink: ExportSink,
     api: WebCodecsApi,
+    note: JobNote,
   ) {
+    this.#note = note;
     this.#video = video;
     this.#api = api;
     this.#sink = sink;
@@ -142,10 +161,23 @@ class WebCodecsEncoder implements ExportEncoder {
       firstTimestampBehavior: 'strict',
     });
     this.#videoEncoder = new api.VideoEncoder({
-      output: (chunk, metadata) => this.#mux(() => this.#muxer.addVideoChunk(chunk, metadata)),
+      output: (chunk, metadata) => {
+        if (!this.#firstChunkSeen) {
+          this.#firstChunkSeen = true;
+          this.#note(
+            `the video encoder produced its first chunk, after ${this.#nextFrame} frames were given`,
+          );
+        }
+        this.#mux(() => this.#muxer.addVideoChunk(chunk, metadata));
+      },
       error: (error) => this.#fail(error),
     });
     this.#videoEncoder.configure(videoConfig);
+    this.#note(
+      `built-in encoder configured: ${videoConfig.codec} ${videoConfig.width}x${videoConfig.height}, ` +
+        `${video.fps} fps, ${Math.round((videoConfig.bitrate ?? 0) / 1000)} kbit/s, ` +
+        `hardware acceleration ${videoConfig.hardwareAcceleration ?? 'default'}`,
+    );
     this.#audioEncoder = new api.AudioEncoder({
       output: (chunk, metadata) => this.#mux(() => this.#muxer.addAudioChunk(chunk, metadata)),
       error: (error) => this.#fail(error),

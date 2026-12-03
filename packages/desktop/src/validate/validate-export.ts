@@ -37,6 +37,8 @@ const MAX_WRITE_BYTES = 256 * 1024 * 1024;
 const MAX_FILE_BYTES = 64 * 1024 ** 3;
 /** Longest failure message from the render window. */
 const MAX_MESSAGE_LENGTH = 1000;
+/** The longest line the render window may write to the log. */
+const MAX_NOTE_LENGTH = 500;
 /** Largest raw frame side accepted (8K). */
 const MAX_FRAME_SIDE = 8192;
 /** The most encoder threads a job may ask ffmpeg for. */
@@ -213,6 +215,10 @@ export const EXPORT_VALIDATORS: {
   },
   'exportWorker.profile': (value) =>
     hasExactKeys(value, ['id', 'render']) && isJobId(value.id) && isProfileSide(value.render),
+  'exportWorker.note': (value) =>
+    hasExactKeys(value, ['id', 'message']) &&
+    isJobId(value.id) &&
+    isText(value.message, MAX_NOTE_LENGTH),
   'exportWorker.finish': (value) =>
     hasExactKeys(value, ['id', 'warnings', 'peakLimited']) &&
     isJobId(value.id) &&
