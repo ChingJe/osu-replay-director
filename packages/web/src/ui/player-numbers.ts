@@ -18,7 +18,7 @@ export interface NumberKind {
 const rounded = (value: number): string => String(Math.round(value * 100) / 100);
 
 /** A whole number within `limits`. */
-function wholeNumber(limits: { min: number; max: number }, none: boolean): NumberKind {
+export function wholeNumber(limits: { min: number; max: number }, none: boolean): NumberKind {
   return {
     parse(raw) {
       if (none && /^(none|-|—)$/i.test(raw)) return null;

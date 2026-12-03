@@ -6,7 +6,7 @@
  */
 
 import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
-import type { LayoutRect, SceneData } from '@ord/core';
+import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
 import { lookKey, isWholeLink } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -20,6 +20,7 @@ import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
 import type { PanelContext } from './context.ts';
+import type { RowSelection } from './row-selection.ts';
 import { keepTyping } from './keep-typing.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import { projectPanel } from './project-panel.ts';
@@ -39,6 +40,12 @@ export interface InspectorConfig {
   readonly styleFolds: StyleFolds;
   /** The acronyms of the replay's mods. */
   replayMods(): readonly string[];
+  /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
+  boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** Changes whenever what the boards are made of changes (an answer arrived). */
+  boardsVersion(): number;
+  /** The rows selected in the Rows list, shared with the monitor. */
+  readonly rowSelection: RowSelection;
   /** The boxes the elements are drawn in now (see `PlanInput.resolvedRects`). */
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
@@ -92,6 +99,8 @@ export class Inspector {
       ]),
       this.body,
     ]);
+    // A row picked on the monitor or in the list: the panel shows its fields.
+    config.rowSelection.subscribe(() => this.update());
   }
 
   /**
@@ -131,6 +140,10 @@ export class Inspector {
       drawn?.height,
       assetsVersion(),
       installedPacks(),
+      // The scores a leaderboard's rows are listed from arrived.
+      this.config.boardsVersion(),
+      // The rows selected in the Rows list.
+      this.config.rowSelection.rowsFor(state.selected.clips),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skin & gameplay section, and the settings it resets to.
@@ -194,6 +207,8 @@ export class Inspector {
       files: this.config.files,
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
+      boardRows: (query) => this.config.boardRows(query),
+      rowSelection: this.config.rowSelection,
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
       reveal: (id) => this.config.reveal(id),

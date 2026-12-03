@@ -17,6 +17,7 @@ import { styleRows } from './element-rows.ts';
 import { stemRows } from './stem-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
+import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, infoRow, section, withTip } from './parts.ts';
 
@@ -40,6 +41,13 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   if (cards.length === found.length && cards.every((c) => c.scene === cards[0]!.scene)) {
     rows.push(...cardStyleRows(ctx, cards));
   }
+  // The rows of the leaderboards among them: listed together, and a change reaches the ones that list the row.
+  rows.push(
+    ...clipRowRows(
+      ctx,
+      found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : [])),
+    ),
+  );
   // The player values: every selected element and card whose style shows the player, whatever
   // their types, is edited together.
   rows.push(

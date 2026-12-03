@@ -41,6 +41,7 @@ import type { PanelContext } from './context.ts';
 import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
 import { styleRows } from './element-rows.ts';
+import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, note } from './parts.ts';
 import { transformRows } from './transform-rows.ts';
@@ -135,6 +136,7 @@ function elementRows(
       ctx.replayMods,
       clipFileTypes(clip) !== null,
     ),
+    ...clipRowRows(ctx, [clip]),
     ...clipPlayerRows(ctx, [clip]),
   ];
   if (media !== null) {

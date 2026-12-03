@@ -49,6 +49,7 @@ import type { VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
+import { RowSelection } from './panel/row-selection.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 
@@ -367,6 +368,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     preview: () => (preview.ready ? preview : null),
     setPlayhead: (ms, how) => timeline.setPlayhead(ms, how),
   });
+  // The rows selected in the Rows list: the monitor selects them too.
+  const rowSelection = new RowSelection();
   const monitor = new Monitor({
     view: config.view,
     state,
@@ -386,6 +389,9 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   const inspector = new Inspector({
     state,
+    rowSelection,
+    boardRows: (query) => config.controller.current?.session.widgetFeed?.rowsOf(query) ?? null,
+    boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
     defaults: () => config.prefs(),
     facts: () => config.facts,
     frameMs: () => config.frameMs(),

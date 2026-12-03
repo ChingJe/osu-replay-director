@@ -1,0 +1,67 @@
+/* The inspector's Rows section: the scores a leaderboard lists, each with a tick. */
+
+.studio-rows {
+  margin: 2px var(--space-1-5) 0;
+  max-height: 236px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--color-field);
+}
+.studio-rows__none {
+  padding: var(--space-2);
+  color: var(--color-text-3);
+}
+.studio-rows__row {
+  display: grid;
+  grid-template-columns: 16px 22px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 2px var(--space-1-5);
+  cursor: default;
+}
+.studio-rows__row:hover {
+  background: var(--color-surface-2, var(--color-surface-1));
+}
+.studio-rows__row.is-selected {
+  background: var(--color-accent-soft, var(--color-surface-2));
+}
+.studio-rows__row.is-off .studio-rows__name,
+.studio-rows__row.is-off .studio-rows__value,
+.studio-rows__row.is-off .studio-rows__place {
+  opacity: 0.45;
+}
+.studio-rows__row.is-edited .studio-rows__name {
+  color: var(--color-accent-hover, var(--color-accent));
+}
+.studio-rows__place {
+  color: var(--color-text-3);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.studio-rows__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.studio-rows__name i {
+  margin-left: var(--space-1);
+  color: var(--color-text-3);
+  font-style: normal;
+}
+.studio-rows__origin {
+  color: var(--color-text-3);
+  font-size: 10px;
+}
+.studio-rows__value {
+  min-width: 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.studio-rows__foot {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px var(--space-1-5) var(--space-1-5);
+  color: var(--color-text-3);
+  font-size: 10px;
+}

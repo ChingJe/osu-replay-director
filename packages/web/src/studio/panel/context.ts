@@ -4,12 +4,13 @@
  * drawing, so that the parts read plain values.
  */
 
-import type { LayoutRect, SceneData } from '@ord/core';
+import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
+import type { RowSelection } from './row-selection.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 
 export interface PanelContext {
@@ -37,6 +38,10 @@ export interface PanelContext {
   readonly boxes: ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it; null before (the cards' tiles show a made-up play then). */
   readonly sceneData: SceneData | null;
+  /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
+  boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** The rows selected in the Rows list. */
+  readonly rowSelection: RowSelection;
   /** The acronyms of the replay's mods (a leaderboard's "Same as replay"). */
   readonly replayMods: readonly string[];
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
