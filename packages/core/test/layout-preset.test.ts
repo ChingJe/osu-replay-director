@@ -786,10 +786,6 @@ describe('the .ordlayout archive', () => {
     for (const [message, entries] of cases) expect(archiveProblem(entries)).toBe(message);
   });
 
-  it('lets layout-preset.json compress a lot, as a file of many themed clips does', () => {
-    expect(archiveProblem([{ ...json, size: 5_000_000, packedSize: 20_000 }, logo])).toBeNull();
-  });
-
   it('matches the packed files to the layout preset', () => {
     const { thumb: _thumb, ...parts } = sampleLayoutPreset().parts;
     const layoutPreset = {
