@@ -23,6 +23,38 @@ export function watchPage(page: PageEvents, guard: CloseGuard): void {
   }
 }
 
+/** What {@link quitWhenStarted} needs of the application. */
+export interface QuitWhenStartedOptions {
+  /** How long the quit waits for the start to end, ms. */
+  boundMs: number;
+  /** Whether the services exist now. */
+  started(): boolean;
+  /** The ordinary quit, which ends the services first. */
+  quit(): void;
+  exit(code: number): void;
+}
+
+/**
+ * A quit that came while the services were still being built (the window was closed at once):
+ * once they exist it goes the ordinary way, which ends them. A start that does not end within
+ * `boundMs` must not leave an invisible process holding the single-instance lock, so the
+ * application then exits as it is; a start that fails is handled by whoever started it.
+ */
+export function quitWhenStarted(starting: Promise<unknown>, options: QuitWhenStartedOptions): void {
+  let timer: NodeJS.Timeout | undefined;
+  const bound = new Promise<'bound'>((resolve) => {
+    timer = setTimeout(() => resolve('bound'), options.boundMs);
+  });
+  void Promise.race([starting.then(() => 'ended' as const), bound]).then(
+    (outcome) => {
+      clearTimeout(timer);
+      if (outcome === 'ended' && options.started()) options.quit();
+      else options.exit(0);
+    },
+    () => clearTimeout(timer),
+  );
+}
+
 /**
  * The `before-quit` event: while the page has not agreed, the quit is held back; once it has,
  * `proceed` ends the services and quits (which comes back here and goes through).

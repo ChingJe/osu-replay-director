@@ -98,6 +98,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'window.isFullScreen': async () => false,
     'window.setFullScreen': async () => null,
     'window.closeAnswer': async () => null,
+    'window.setBackground': async () => null,
     ...rejectingServiceHandlers(),
     ...overrides,
   };
@@ -424,6 +425,31 @@ describe('request validation', () => {
     const bad: unknown[] = [{}, { on: 1 }, { on: 'true' }, { on: true, window: 2 }, null, []];
     for (const request of bad) expect(isValidRequest('window.setFullScreen', request)).toBe(false);
     expect(isValidRequest('window.isFullScreen', { on: true })).toBe(false);
+  });
+
+  it('takes only a #rrggbb colour as the window background', () => {
+    for (const color of ['#0d1016', '#0D1016', '#ffffff']) {
+      expect(isValidRequest('window.setBackground', { color })).toBe(true);
+    }
+    const bad: unknown[] = [
+      {},
+      { color: '' },
+      { color: '#fff' },
+      { color: '0d1016' },
+      { color: '#0d101' },
+      { color: '#0d10166' },
+      { color: '#0d101g' },
+      { color: 'red' },
+      { color: 'url(x)' },
+      { color: '#0d1016;}' },
+      { color: 0x0d1016 },
+      { color: '#0d1016', extra: 1 },
+      null,
+      [],
+    ];
+    for (const request of bad) {
+      expect(isValidRequest('window.setBackground', request), JSON.stringify(request)).toBe(false);
+    }
   });
 
   it('rejects objects with symbol keys', () => {
