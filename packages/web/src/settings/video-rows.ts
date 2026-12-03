@@ -39,6 +39,8 @@ import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { fileNamePreview, fileNameWarnings } from './file-name-preview.ts';
+import { ffmpegHint } from './ffmpeg-hint.ts';
+import type { HintPart } from './ffmpeg-hint.ts';
 import { slider } from '../ui/slider.ts';
 import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
@@ -160,6 +162,16 @@ export function findFfmpeg(ctx: SettingsContext, request: () => Promise<FfmpegIn
     });
 }
 
+/** A piece of the install hint as an element or text. */
+function hintNode(part: HintPart): Node | string {
+  if (part.kind === 'text') return part.text;
+  if (part.kind === 'code') return el('code', { class: 'mono', text: part.text });
+  return el('a', {
+    text: part.text,
+    attrs: { href: part.href, target: '_blank', rel: 'noreferrer' },
+  });
+}
+
 export function ffmpegControl(ctx: SettingsContext): HTMLElement {
   const info = ctx.data.ffmpeg;
   const busy = ctx.data.ffmpegBusy;
@@ -171,6 +183,14 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
       .catch((error: unknown) => ctx.report(error));
   });
   browse.disabled = busy;
+  // The answer is kept for the whole run: a program installed meanwhile is found only by asking again.
+  const searchAgain = actionButton(
+    'Search again',
+    'ffmpeg-search',
+    () => findFfmpeg(ctx, () => call('ffmpeg.refresh', {})),
+    'btn--ghost',
+  );
+  searchAgain.disabled = busy;
   const head: HTMLElement[] = [];
   if (busy) head.push(statusBadge('busy', 'Looking for ffmpeg…'));
   else if (info === null) head.push(statusBadge('off', 'Not looked for yet'));
@@ -182,6 +202,7 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
     el('div', { class: 'setting-path-row' }, [
       pathText(info?.path ?? null, 'No ffmpeg found on the PATH or in the usual places'),
       browse,
+      searchAgain,
       ...(info?.userChosen
         ? [
             actionButton(
@@ -198,9 +219,11 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
     children.push(
       note('warning', [
         icon('triangle-alert'),
-        el('span', {
-          text: 'FFmpeg is not part of the app. Install it (for example with winget or scoop) or choose its file, or use the built-in encoder.',
-        }),
+        el(
+          'span',
+          { attrs: { 'data-field': 'ffmpeg-hint' } },
+          ffmpegHint(ctx.data.app?.platform ?? null).map(hintNode),
+        ),
       ]),
     );
   }

@@ -154,6 +154,7 @@ function setup(results: ImportResult[] = []) {
     answerClose: vi.fn(),
     ffmpeg: {
       status: vi.fn(async () => FFMPEG_INFO),
+      refresh: vi.fn(async () => FFMPEG_INFO),
       configure: vi.fn(async () => ({ ...FFMPEG_INFO, userChosen: true })),
       testEncoders: vi.fn(async () => FFMPEG_INFO),
       executable: vi.fn(async () => '/usr/bin/ffmpeg'),
@@ -456,6 +457,8 @@ describe('ffmpeg channels', () => {
     expect((await handlers['ffmpeg.configure']({ token })).userChosen).toBe(true);
     await handlers['ffmpeg.configure']({ token: null });
     expect(await handlers['ffmpeg.testEncoders']({})).toEqual(FFMPEG_INFO);
+    expect(await handlers['ffmpeg.refresh']({})).toEqual(FFMPEG_INFO);
+    expect(context.ffmpeg.refresh).toHaveBeenCalledTimes(1);
     expect(context.ffmpeg.configure).toHaveBeenNthCalledWith(1, '/opt/ffmpeg');
     expect(context.ffmpeg.configure).toHaveBeenNthCalledWith(2, null);
     expect(context.ffmpeg.testEncoders).toHaveBeenCalledTimes(1);

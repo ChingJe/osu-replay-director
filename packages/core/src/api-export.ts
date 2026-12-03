@@ -250,6 +250,11 @@ export interface ExportChannels {
    */
   'ffmpeg.status': { request: EmptyRequest; response: FfmpegInfo };
   /**
+   * Looks for ffmpeg again, as `ffmpeg.status` does but whatever it kept (a "not found" lasts
+   * until then): for a program installed while the app runs.
+   */
+  'ffmpeg.refresh': { request: EmptyRequest; response: FfmpegInfo };
+  /**
    * Uses the ffmpeg `token` names (from `dialog.pickExecutable`; NOT_FOUND for a token the main
    * process does not know), or finds one again when null; then as `ffmpeg.status`.
    */
@@ -354,6 +359,7 @@ export const EXPORT_IPC_CHANNELS = [
   'export.setPaused',
   'export.showFile',
   'ffmpeg.status',
+  'ffmpeg.refresh',
   'ffmpeg.configure',
   'ffmpeg.testEncoders',
   'dialog.pickExecutable',
