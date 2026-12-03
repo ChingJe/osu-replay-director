@@ -209,18 +209,38 @@ describe('the history of a leaderboard clip with its own player values', () => {
     expect(names(source(Q, { name: 'Another' })!.states[0]!)).toContain('Another');
   });
 
-  it('keeps two rows apart that the clip typed the same name for (they are told by the row’s id)', () => {
+  it('keeps two rows of one name apart (they are told by the row’s id, not by the name)', () => {
+    const two = (id: string, pp: number) => ({
+      id,
+      name: 'Same',
+      score: 1,
+      accuracy: 0.9,
+      combo: 1,
+      mods: '',
+      pp,
+    });
     const board: LeaderboardSource = {
-      scores: [score('Alpha', 200), score('Bravo', 50)],
+      scores: [],
       order: 'pp',
-      rows: {
-        edits: { 's:200': { name: 'Same', pp: 40 }, 's:50': { name: 'Same', pp: 41 } },
-        added: [],
-      },
+      rows: { edits: {}, added: [two('x', 150), two('y', 100)] },
     };
-    const history = leaderboardHistory(sources({ leaderboard: board }), RECORD, Q)!;
-    const rows = history.states[0]!.filter((item) => item.name === 'Same');
-    expect(rows).toHaveLength(2);
-    expect(new Set(rows.map((item) => item.pp)).size).toBe(2);
+    // The play passes the second row, then the first: each row has the rank 2 in some state.
+    const points = [
+      { time: 1000, starRating: 1, pp: 120, fcPp: 200 },
+      { time: 2000, starRating: 1, pp: 200, fcPp: 200 },
+    ];
+    const moving = sources({
+      leaderboard: board,
+      performance: { ...sources().performance!, points },
+    });
+    const history = leaderboardHistory(moving, RECORD, Q)!;
+    const others = history.states.map((state) =>
+      state.filter((item) => item.live !== true).map((item) => item.pp),
+    );
+    expect(others).toEqual([
+      [150, 100],
+      [150, 100],
+      [150, 100],
+    ]);
   });
 });
