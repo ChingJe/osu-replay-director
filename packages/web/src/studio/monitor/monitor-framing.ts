@@ -55,6 +55,7 @@ export function framingHandles(
         styleId: clip.styleId,
         options: clip.options,
         player,
+        rows: clip.kind === 'element' ? clip.rows : undefined,
       }),
     ),
   ];
