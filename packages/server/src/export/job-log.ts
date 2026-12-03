@@ -41,14 +41,18 @@ export function jobSummary(job: ExportJob): string {
 
 /**
  * What of the osu! website the job carries (it asks the website nothing when it runs): how many
- * scores, pictures and the like, and whether some requests of the leaderboard failed.
+ * leaderboards (one per filter and order a clip asks for) and the scores on each, the
+ * pictures and the like, and whether some requests of a leaderboard failed.
  */
 export function onlineSummary(online: ExportOnline): string {
   const parts: string[] = [];
   if (online.beatmap !== null) parts.push('beatmap');
-  if (online.leaderboard !== null) {
+  if (online.boards.length > 0) {
+    const counts = online.boards.map((board) => board.scores?.length ?? 0).join(', ');
+    const incomplete = online.boards.some((board) => board.incomplete);
+    const noun = online.boards.length === 1 ? 'leaderboard' : 'leaderboards';
     parts.push(
-      `leaderboard ${online.leaderboard.length} scores${online.leaderboardIncomplete ? ' (some requests failed)' : ''}`,
+      `${online.boards.length} ${noun} (${counts} scores)${incomplete ? ' (some requests failed)' : ''}`,
     );
   }
   if (online.player !== null) parts.push('player');
