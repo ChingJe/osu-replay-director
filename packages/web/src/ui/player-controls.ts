@@ -266,8 +266,10 @@ const NO_COUNTRY = '-';
 
 /** A country chosen from the ISO codes; the data's own is selected while the target follows it. */
 export function countryControl(config: CountryControlConfig): HTMLElement {
-  const shown = config.value === undefined ? config.data : config.value;
-  const codes = [...new Set([...COUNTRY_CODES, ...(config.data === null ? [] : [config.data])])];
+  // Codes are compared in capitals, as they are stored; the data's may come in any case.
+  const data = config.data === null ? null : config.data.toUpperCase();
+  const shown = config.value === undefined ? data : config.value;
+  const codes = [...new Set([...COUNTRY_CODES, ...(data === null ? [] : [data])])];
   const select = new Select<string>({
     label: 'Country',
     name: 'player-country',
