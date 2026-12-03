@@ -50,6 +50,8 @@ export interface FrameCase {
   readonly layoutPreset?: string;
   /** The song under the intro cards the project is made with (the setting's `Song preview`). */
   readonly introMusic?: 'preview';
+  /** The accent colour of the export settings the app runs with, which the classic theme follows. */
+  readonly exportAccent?: string;
   /** The failure effect the time line has instead of the project's. */
   readonly failureStyle?: 'classic' | 'freeze';
   /**
