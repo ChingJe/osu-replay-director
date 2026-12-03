@@ -416,6 +416,8 @@ describe('the stem faders', () => {
     expect(after[0]).toBe(after[1]);
     expect(await page.textContent(HITS)).not.toBe('mixed');
     expect(gameTrack(await savedTimeline(page))).not.toHaveProperty('stems');
+    // The drag leaves the selection alone: still nothing selected, so still all of the clips.
+    expect(await page.textContent('[data-stem-scope]')).toContain('all 2 clips on');
     await shot('mixer-stems-all');
     // One drag, one step, for both clips.
     await page.keyboard.press('Control+KeyZ');
@@ -440,6 +442,8 @@ describe('the stem faders', () => {
     const [a, b] = ids.map((id) => gameClips(moved).find((clip) => clip.id === id)!.stems);
     expect(a!.hitsoundsDb).toBeLessThan(-1);
     expect(b!.hitsoundsDb).toBe(0);
+    // The selection is the same after the drag: the first clip alone.
+    expect(await page.textContent('[data-stem-scope]')).toContain('1 selected clip (of 2 on');
     // With both selected the fader says mixed, and its cap is hollow with a bar for the range.
     await showTab('timeline');
     await clickClip(ids[1]!, true);
@@ -467,6 +471,31 @@ describe('the stem faders', () => {
     // A double-click on the stem puts them all at 0 dB.
     await page.dblclick(`[data-fader="stem-${game}-hitsoundsDb"] .mx-fader__cap`);
     await savedWhen(page, (t) => hits(t).every((db) => db === 0));
+  });
+
+  it('are off on a locked track, with the reason, and do not try to edit it', async () => {
+    const game = gameTrack(await savedTimeline(page)).id;
+    const before = hits(await savedTimeline(page));
+    expect(
+      await page.evaluate(
+        (id) => window.__ordTestEdit!({ op: 'setTrack', track: id, patch: { locked: true } }),
+        game,
+      ),
+    ).toBeNull();
+    await showTab('mixer');
+    const fader = `[data-fader="stem-${game}-hitsoundsDb"]`;
+    await page.locator(`${fader}.mx-fader--off`).waitFor();
+    expect(await page.getAttribute(`[data-stem="hitsoundsDb"]`, 'data-tip')).toContain('locked');
+    await dragCap(`stem-${game}-hitsoundsDb`, 50);
+    await page.dblclick(`${fader} .mx-fader__cap`);
+    // Nothing changed, and there is no refusal in the status line.
+    expect(hits(await savedTimeline(page))).toEqual(before);
+    expect(await page.textContent('[data-studio="status-line"]')).not.toContain('is locked');
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setTrack', track: id, patch: { locked: false } }),
+      game,
+    );
+    await page.locator(`${fader}.mx-fader--off`).waitFor({ state: 'detached' });
   });
 
   it('are the clip’s own in the inspector: one clip, or several together with Mixed where they differ', async () => {
