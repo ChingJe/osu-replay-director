@@ -26,7 +26,7 @@ import { savedClipIdsOfType, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { saveShot } from './shots.ts';
-import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
+import { BOARD_DATA_DEFAULTS, layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import { settledBox, stillBox } from './layout.ts';
 
 let launched: LaunchedApp;
@@ -251,7 +251,7 @@ describe('layout presets', () => {
       await page.click(`[data-layout-preset="builtin:${set}"]`);
       await page.waitForSelector(`[data-layout-preset="builtin:${set}"][aria-pressed="true"]`);
       const thumbnail = await thumbnailStyle(`builtin:thumbnail.${set}`);
-      expect(thumbnail.options).toEqual({ accent: 'accent' });
+      expect(thumbnail.options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
       expect(thumbnail.layers).toEqual([]);
     }
     // Stable+ has none of its own: the thumbnail stays in the style the last preset gave.
