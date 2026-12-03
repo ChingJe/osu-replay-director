@@ -22,7 +22,7 @@ import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
 import type { ThumbnailFacts } from '../src/thumbnail/thumbnail-data.ts';
 import { newThumbnailDesign, withoutPlayValues } from '../src/thumbnail/edit.ts';
 import type { PlayerOverrides } from '../src/styles/player-overrides.ts';
-import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
+import { clipOf, ok, refused } from './edit-ops-fixtures.ts';
 import { background, element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 
 const PICTURE = 'b'.repeat(64);
