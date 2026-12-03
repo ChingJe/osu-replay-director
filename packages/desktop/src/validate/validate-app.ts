@@ -1,4 +1,5 @@
 /** Request checks of the app and its window (the `app.*` and `window.*` channels of `IpcContract`). */
+import { isWindowBackground } from '@ord/core';
 import type { IpcChannel } from '@ord/core';
 import { hasExactKeys, isBytes, isEmptyRequest } from './request-shapes.ts';
 
@@ -60,6 +61,8 @@ export const APP_VALIDATORS: { readonly [C in AppChannel]: (request: unknown) =>
   'app.saveCapture': isCaptureRequest,
   'window.isFullScreen': isEmptyRequest,
   'window.setFullScreen': isFullScreenRequest,
+  'window.setBackground': (value) =>
+    hasExactKeys(value, ['color']) && isWindowBackground(value.color),
   'window.closeAnswer': (value) =>
     hasExactKeys(value, ['answer']) &&
     (value.answer === 'ready' ||

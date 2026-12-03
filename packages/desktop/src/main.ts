@@ -41,11 +41,15 @@ import { CliExport, interruptListener } from './cli/cli-export.ts';
 import { isTestHooksBuild } from './app/build-flags.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
 import { createDispatcher } from './ipc/dispatcher.ts';
+import type { Dispatch } from './ipc/dispatcher.ts';
+import { startupDispatch } from './ipc/startup-dispatch.ts';
 import { createCloseGuard } from './windows/close-guard.ts';
 import { beforeQuit, watchPage } from './windows/quit-flow.ts';
 import { createHandlers } from './handlers/handlers.ts';
 import { keychainEncryption } from './app/keychain.ts';
-import { handleOrdRequest } from './app/protocol.ts';
+import { createEarlyProtocolHandler } from './app/early-protocol.ts';
+import type { OrdRequestOptions } from './app/protocol.ts';
+import { createStartupGate } from './app/startup-gate.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { createRenderWindow, pageReplayJob } from './windows/render-window.ts';
 import { RenderWindowKeeper } from './windows/render-window-keeper.ts';
@@ -55,6 +59,12 @@ import {
   rememberingDialogs,
 } from './files/dialog-folders.ts';
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './files/output-folders.ts';
+import {
+  BOOT_BACKGROUND_FILE,
+  DEFAULT_BOOT_BACKGROUND,
+  createBootBackground,
+} from './files/boot-background.ts';
+import type { BootBackground } from './files/boot-background.ts';
 import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 import { acceptFramePorts } from './ipc/frame-channel.ts';
 import {
@@ -62,7 +72,7 @@ import {
   backgroundWindowOptions,
   backgroundWindowsRequested,
   emulateFullScreen,
-  showWhenReady,
+  showNow,
 } from './windows/background-windows.ts';
 import {
   channelAllowed,
@@ -179,6 +189,23 @@ app.on('will-quit', () => appLog.flush());
 
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
+/**
+ * The window is shown before the services are built, so what depends on them waits at these
+ * gates: the page's IPC calls for the dispatcher, its `ord://` requests for the file server's
+ * options. A wait that runs out answers with an error saying so (see startup-gate.ts).
+ */
+const SERVICES_TIMEOUT_MS = 60_000;
+const dispatchGate = createStartupGate<Dispatch>('The application', SERVICES_TIMEOUT_MS);
+const filesGate = createStartupGate<OrdRequestOptions>('The library', SERVICES_TIMEOUT_MS);
+/** The background colour of the last run, for the window and the loading page (read before the window is made). */
+let bootBackground: BootBackground | null = null;
+/** The services being built, until they are; the window may be closed meanwhile (see `before-quit`). */
+let starting: Promise<unknown> | null = null;
+/**
+ * End-to-end tests hold the services back (never in a packaged build) to look at the window
+ * while they are not there yet; `ordTestReleaseServices()` lets them start.
+ */
+const holdServices = !packaged && process.env.ORD_TEST_HOLD_SERVICES === '1';
 /** The command line's run, when started with `--export`. */
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
@@ -288,7 +315,7 @@ function createWindow(): BrowserWindow {
     show: false,
     title: 'osu-replay-director',
     icon: appPaths.icon,
-    backgroundColor: '#15151c',
+    backgroundColor: bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
     ...backgroundWindowOptions(
       backgroundWindows,
       screen.getAllDisplays().map((display) => display.bounds),
@@ -296,7 +323,8 @@ function createWindow(): BrowserWindow {
     ),
     webPreferences: secureWebPreferences(preload, { devTools }),
   });
-  showWhenReady(window, backgroundWindows);
+  // Shown at once, with the loading page the page's HTML starts with (index.html).
+  showNow(window, backgroundWindows);
   if (backgroundWindows) emulateFullScreen(window);
 
   // The page follows the window's full screen (the player's fullscreen button shows it, and its
@@ -361,8 +389,22 @@ const SHUTDOWN_TIMEOUT_MS = 3000;
 // the app from quitting.
 let shuttingDown = false;
 let servicesClosed = false;
+/** A quit is waiting for the services that are still being built. */
+let quitWaiting = false;
 app.on('before-quit', (event) => {
-  if (!services) return;
+  if (!services) {
+    // The window was closed while the services were still being built: they are ended first,
+    // like any others, once they exist.
+    if (starting !== null && !quitWaiting) {
+      quitWaiting = true;
+      void starting.then(
+        () => app.quit(),
+        () => {},
+      );
+    }
+    if (starting !== null) event.preventDefault();
+    return;
+  }
   const started = services;
   // The window's `closed` and `window-all-closed` also ask to quit; while the services are still
   // closing, those requests must not let the process exit under them (an import's temporary file
@@ -445,244 +487,288 @@ async function runCommandLine(
   app.exit(code);
 }
 
+/**
+ * What needs none of the services, set up before the window is made: the `ord://` files (the
+ * page's own at once, the others as the services are ready), the permissions of the pages and
+ * the IPC channels, whose calls wait for the dispatcher (see startup-dispatch.ts).
+ */
+function installEarlyHandlers(): void {
+  protocol.handle(
+    'ord',
+    createEarlyProtocolHandler({
+      webDist: devServer ? null : appPaths.webDist,
+      background: () => bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
+      services: filesGate,
+    }),
+  );
+  const waitingDispatch = startupDispatch(dispatchGate);
+
+  // Only the main window's own page may write text to the clipboard (its Copy buttons); every
+  // other permission is refused (see `permissionAllowed`).
+  const appUrl = (url: string): boolean => isAppUrl(url, devServer);
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
+    callback(
+      permissionAllowed(
+        { contents, permission, url: details.requestingUrl, isMainFrame: details.isMainFrame },
+        mainWindow?.webContents,
+        appUrl,
+      ),
+    ),
+  );
+  session.defaultSession.setPermissionCheckHandler(
+    (contents, permission, requestingOrigin, details) =>
+      permissionAllowed(
+        {
+          contents,
+          permission,
+          url: details.requestingUrl ?? requestingOrigin,
+          isMainFrame: details.isMainFrame,
+        },
+        mainWindow?.webContents,
+        appUrl,
+      ),
+  );
+
+  const handleFrom =
+    (allowed: typeof channelAllowed) =>
+    (event: IpcMainInvokeEvent, channel: unknown, request: unknown) => {
+      const from = senderWindow(
+        event,
+        { main: mainWindow, render: renderWindows?.current ?? null },
+        (url) => isAppUrl(url, devServer),
+      );
+      if (!allowed(from, channel, request)) {
+        return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
+      }
+      return waitingDispatch(channel, request);
+    };
+  ipcMain.handle(INVOKE_CHANNEL, handleFrom(channelAllowed));
+  // Only the preload calls this one, with the paths of dropped files it read itself.
+  ipcMain.handle(DROP_CHANNEL, handleFrom(dropAllowed));
+}
+
+/**
+ * Builds the services and everything that stands on them (the dispatcher, the render window, the
+ * file server's options), then lets the waiting calls of the page through. Runs beside the main
+ * window's start, not before it.
+ */
+async function buildServices(): Promise<AppServices> {
+  if (holdServices) {
+    await new Promise<void>((release) => {
+      (globalThis as { ordTestReleaseServices?: () => void }).ordTestReleaseServices = release;
+    });
+  }
+  const started = await createAppServices({
+    dataDir,
+    dataDirFixed: isDataDirFixed(),
+    cacheDir,
+    settingsDir: app.getPath('userData'),
+    shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE, BOOT_BACKGROUND_FILE],
+    helperExecutable: appPaths.helper,
+    builtinSkins: appPaths.builtinSkins,
+    webDist: devServer ? null : appPaths.webDist,
+    // The test overrides of the osu! folders are for development builds only.
+    pathOverrides: !packaged,
+    appVersion: app.getVersion(),
+    encryption,
+    defaultVideoFolder: defaultVideoFolder(),
+    // Bundled beside this script (build.mjs).
+    mediaWorker: path.join(here, 'media-inspect-worker.mjs'),
+    indexWorker: path.join(here, 'media-index-worker.mjs'),
+    // The measuring mode of exports: each export's timings go to the application's log folder.
+    ...(process.env.ORD_EXPORT_PROFILE === '1' ? { exportProfileFolder: app.getPath('logs') } : {}),
+    // Chromium's network stack, so that the system's proxy settings apply.
+    fetch: (url, init) => net.fetch(url, init),
+    // Only a packaged build looks for a newer version (see update-feed.ts).
+    updateFetch: updateFeedFor(packaged, process.env),
+    emit: sendEvent,
+    log: appLog,
+  });
+  services = started;
+  // A command line export computes the pp of its own play only (when its video shows them),
+  // not of the whole library.
+  started.start({ libraryPerformance: command.kind !== 'export' });
+
+  // The tests count the bytes read through `ord://` (never in a packaged build).
+  const counted: Record<string, number> = {};
+  const counting = !packaged && process.env.ORD_TEST_COUNT_SERVED === '1';
+  if (counting) (globalThis as { __ordServed?: Record<string, number> }).__ordServed = counted;
+  filesGate.open({
+    roots: started.roots,
+    listings: started.listings,
+    onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
+    ...(counting
+      ? {
+          onServed: (host: string, bytes: number) => {
+            counted[host] = (counted[host] ?? 0) + bytes;
+          },
+        }
+      : {}),
+  });
+
+  // Each kind of file dialog opens in the folder it was last used in.
+  const fileDialogs = rememberingDialogs(
+    createDialogFolders(path.join(app.getPath('userData'), DIALOG_FOLDERS_FILE), {
+      // Exported videos and thumbnails go to the same folder until the user picks another.
+      'export-thumbnail': defaultVideoFolder(),
+    }),
+    {
+      open: async (options) => {
+        const result = mainWindow
+          ? await dialog.showOpenDialog(mainWindow, options)
+          : await dialog.showOpenDialog(options);
+        return result.canceled ? [] : result.filePaths;
+      },
+      save: async (options) => {
+        const result = mainWindow
+          ? await dialog.showSaveDialog(mainWindow, options)
+          : await dialog.showSaveDialog(options);
+        return result.canceled || result.filePath === '' ? null : result.filePath;
+      },
+    },
+  );
+  const handlers = createHandlers({
+    warn: (message, error) => appLog.warn(message, error),
+    log: appLog,
+    library: started.library,
+    libraryLocation: started.libraryLocation,
+    trashItem,
+    openFolder,
+    cacheDir,
+    performance: started.performance,
+    ffmpeg: started.ffmpeg,
+    osuApi: started.osuApi,
+    pictures: started.pictures,
+    exports: started.exports,
+    storage: started.storage,
+    layoutPresets: started.layoutPresets,
+    stylePacks: started.stylePacks,
+    projects: started.projects,
+    assets: started.assets,
+    peaks: started.peaks,
+    imports: started.imports,
+    mediaFiles: started.mediaFiles,
+    assetUsage: (sha256, places) => started.assetUsage(sha256, places),
+    settings: started.settings,
+    updates: started.updates,
+    captureEnabled: isTestHooksBuild(),
+    appInfo: { version: app.getVersion(), platform: process.platform, dataDir, cacheDir },
+    showOpenDialog: fileDialogs.open,
+    showSaveDialog: fileDialogs.save,
+    pickFolder: async (title) => {
+      const options = { title, properties: ['openDirectory' as const] };
+      const result = mainWindow
+        ? await dialog.showOpenDialog(mainWindow, options)
+        : await dialog.showOpenDialog(options);
+      return result.canceled ? null : (result.filePaths[0] ?? null);
+    },
+    showInFolder: (file) => shell.showItemInFolder(file),
+    outputFolders: createOutputFolders(path.join(app.getPath('userData'), OUTPUT_FOLDERS_FILE)),
+    isFullScreen: () => mainWindow?.isFullScreen() ?? false,
+    setFullScreen: (on) => mainWindow?.setFullScreen(on),
+    answerClose: (answer) => closeGuard.answer(answer),
+    setBackground: async (color) => {
+      mainWindow?.setBackgroundColor(color);
+      await bootBackground?.remember(color).catch((error: unknown) => {
+        // Only the next start's first colour is lost: the page works as it is.
+        appLog.warn('The window background colour could not be kept.', error);
+      });
+    },
+    // A changed library also starts computing the new items' pp.
+    emit: started.emit,
+    allowsNextJob,
+  });
+  const dispatch = createDispatcher(
+    handlers,
+    (error) => appLog.error('IPC handler failed:', error),
+    (channel, error) => {
+      // A cancelled job is the user's own doing.
+      if (error.code !== 'CANCELLED') {
+        appLog.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`);
+      }
+    },
+  );
+
+  // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);
+  // never in a packaged build, whatever its environment.
+  const testWorker = !packaged && process.env.ORD_TEST_EXPORT_WORKER === '1';
+  if (!testWorker) {
+    renderWindows = new RenderWindowKeeper({
+      create: () =>
+        createRenderWindow({
+          preload,
+          pageUrl: pages.render,
+          background: backgroundWindows,
+          log: {
+            note: (message) => appLog.note(message),
+            warn: (message) => appLog.warn(message),
+          },
+        }),
+      lost: () => {
+        for (const item of started.exports.state().items) {
+          if (item.state !== 'running' && item.state !== 'cancelling') continue;
+          void started.exports
+            .fail(item.id, 'The renderer stopped unexpectedly.')
+            .catch((error: unknown) => console.error('Could not fail the export:', error));
+        }
+      },
+      // The window keeps going away before it takes a job: the job it would take fails.
+      gaveUp: () => {
+        if (!allowsNextJob()) return;
+        void started.exports
+          .failNextQueued('The renderer could not start: it stopped several times in a row.')
+          .catch((error: unknown) => console.error('Could not fail the export:', error));
+      },
+    });
+    renderWindows.queueChanged(started.exports.state());
+  }
+  if (testWorker) {
+    (globalThis as { ordTestExportWorker?: unknown }).ordTestExportWorker = (
+      channel: IpcChannel,
+      request: unknown,
+    ): Promise<IpcResult<unknown>> =>
+      isWorkerChannel(channel)
+        ? dispatch(channel, request)
+        : Promise.resolve({
+            ok: false,
+            error: { code: 'BAD_REQUEST', message: 'Not a worker channel.' },
+          });
+  }
+
+  // Only the render window's page may open a channel for its frames; any other sender's ports
+  // are closed unread.
+  ipcMain.on(FRAME_PORT_CHANNEL, (event) => {
+    const from = senderWindow(
+      event,
+      { main: mainWindow, render: renderWindows?.current ?? null },
+      (url) => isAppUrl(url, devServer),
+    );
+    acceptFramePorts(from, event.ports, dispatch);
+  });
+  dispatchGate.open(dispatch);
+  return started;
+}
+
 app
   .whenReady()
   .then(async () => {
     if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
     // Before any window: no application menu at all.
     Menu.setApplicationMenu(null);
-    const started = await createAppServices({
-      dataDir,
-      dataDirFixed: isDataDirFixed(),
-      cacheDir,
-      settingsDir: app.getPath('userData'),
-      shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE],
-      helperExecutable: appPaths.helper,
-      builtinSkins: appPaths.builtinSkins,
-      webDist: devServer ? null : appPaths.webDist,
-      // The test overrides of the osu! folders are for development builds only.
-      pathOverrides: !packaged,
-      appVersion: app.getVersion(),
-      encryption,
-      defaultVideoFolder: defaultVideoFolder(),
-      // Bundled beside this script (build.mjs).
-      mediaWorker: path.join(here, 'media-inspect-worker.mjs'),
-      indexWorker: path.join(here, 'media-index-worker.mjs'),
-      // The measuring mode of exports: each export's timings go to the application's log folder.
-      ...(process.env.ORD_EXPORT_PROFILE === '1'
-        ? { exportProfileFolder: app.getPath('logs') }
-        : {}),
-      // Chromium's network stack, so that the system's proxy settings apply.
-      fetch: (url, init) => net.fetch(url, init),
-      // Only a packaged build looks for a newer version (see update-feed.ts).
-      updateFetch: updateFeedFor(packaged, process.env),
-      emit: sendEvent,
-      log: appLog,
-    });
-    services = started;
-    // A command line export computes the pp of its own play only (when its video shows them),
-    // not of the whole library.
-    started.start({ libraryPerformance: command.kind !== 'export' });
-
-    // The tests count the bytes read through `ord://` (never in a packaged build).
-    const counted: Record<string, number> = {};
-    const counting = !packaged && process.env.ORD_TEST_COUNT_SERVED === '1';
-    if (counting) (globalThis as { __ordServed?: Record<string, number> }).__ordServed = counted;
-    protocol.handle('ord', (request) =>
-      handleOrdRequest(request, {
-        roots: started.roots,
-        listings: started.listings,
-        onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
-        ...(counting
-          ? {
-              onServed: (host: string, bytes: number) => {
-                counted[host] = (counted[host] ?? 0) + bytes;
-              },
-            }
-          : {}),
-      }),
+    bootBackground = await createBootBackground(
+      path.join(app.getPath('userData'), BOOT_BACKGROUND_FILE),
     );
-
-    // Each kind of file dialog opens in the folder it was last used in.
-    const fileDialogs = rememberingDialogs(
-      createDialogFolders(path.join(app.getPath('userData'), DIALOG_FOLDERS_FILE), {
-        // Exported videos and thumbnails go to the same folder until the user picks another.
-        'export-thumbnail': defaultVideoFolder(),
-      }),
-      {
-        open: async (options) => {
-          const result = mainWindow
-            ? await dialog.showOpenDialog(mainWindow, options)
-            : await dialog.showOpenDialog(options);
-          return result.canceled ? [] : result.filePaths;
-        },
-        save: async (options) => {
-          const result = mainWindow
-            ? await dialog.showSaveDialog(mainWindow, options)
-            : await dialog.showSaveDialog(options);
-          return result.canceled || result.filePath === '' ? null : result.filePath;
-        },
-      },
-    );
-    const handlers = createHandlers({
-      warn: (message, error) => appLog.warn(message, error),
-      log: appLog,
-      library: started.library,
-      libraryLocation: started.libraryLocation,
-      trashItem,
-      openFolder,
-      cacheDir,
-      performance: started.performance,
-      ffmpeg: started.ffmpeg,
-      osuApi: started.osuApi,
-      pictures: started.pictures,
-      exports: started.exports,
-      storage: started.storage,
-      layoutPresets: started.layoutPresets,
-      stylePacks: started.stylePacks,
-      projects: started.projects,
-      assets: started.assets,
-      peaks: started.peaks,
-      imports: started.imports,
-      mediaFiles: started.mediaFiles,
-      assetUsage: (sha256, places) => started.assetUsage(sha256, places),
-      settings: started.settings,
-      updates: started.updates,
-      captureEnabled: isTestHooksBuild(),
-      appInfo: { version: app.getVersion(), platform: process.platform, dataDir, cacheDir },
-      showOpenDialog: fileDialogs.open,
-      showSaveDialog: fileDialogs.save,
-      pickFolder: async (title) => {
-        const options = { title, properties: ['openDirectory' as const] };
-        const result = mainWindow
-          ? await dialog.showOpenDialog(mainWindow, options)
-          : await dialog.showOpenDialog(options);
-        return result.canceled ? null : (result.filePaths[0] ?? null);
-      },
-      showInFolder: (file) => shell.showItemInFolder(file),
-      outputFolders: createOutputFolders(path.join(app.getPath('userData'), OUTPUT_FOLDERS_FILE)),
-      isFullScreen: () => mainWindow?.isFullScreen() ?? false,
-      setFullScreen: (on) => mainWindow?.setFullScreen(on),
-      answerClose: (answer) => closeGuard.answer(answer),
-      // A changed library also starts computing the new items' pp.
-      emit: started.emit,
-      allowsNextJob,
-    });
-    const dispatch = createDispatcher(
-      handlers,
-      (error) => appLog.error('IPC handler failed:', error),
-      (channel, error) => {
-        // A cancelled job is the user's own doing.
-        if (error.code !== 'CANCELLED') {
-          appLog.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`);
-        }
-      },
-    );
-
-    // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);
-    // never in a packaged build, whatever its environment.
-    const testWorker = !packaged && process.env.ORD_TEST_EXPORT_WORKER === '1';
-    if (!testWorker) {
-      renderWindows = new RenderWindowKeeper({
-        create: () =>
-          createRenderWindow({
-            preload,
-            pageUrl: pages.render,
-            background: backgroundWindows,
-            log: {
-              note: (message) => appLog.note(message),
-              warn: (message) => appLog.warn(message),
-            },
-          }),
-        lost: () => {
-          for (const item of started.exports.state().items) {
-            if (item.state !== 'running' && item.state !== 'cancelling') continue;
-            void started.exports
-              .fail(item.id, 'The renderer stopped unexpectedly.')
-              .catch((error: unknown) => console.error('Could not fail the export:', error));
-          }
-        },
-        // The window keeps going away before it takes a job: the job it would take fails.
-        gaveUp: () => {
-          if (!allowsNextJob()) return;
-          void started.exports
-            .failNextQueued('The renderer could not start: it stopped several times in a row.')
-            .catch((error: unknown) => console.error('Could not fail the export:', error));
-        },
-      });
-      renderWindows.queueChanged(started.exports.state());
-    }
-    if (testWorker) {
-      (globalThis as { ordTestExportWorker?: unknown }).ordTestExportWorker = (
-        channel: IpcChannel,
-        request: unknown,
-      ): Promise<IpcResult<unknown>> =>
-        isWorkerChannel(channel)
-          ? dispatch(channel, request)
-          : Promise.resolve({
-              ok: false,
-              error: { code: 'BAD_REQUEST', message: 'Not a worker channel.' },
-            });
-    }
-
-    // Only the main window's own page may write text to the clipboard (its Copy buttons); every
-    // other permission is refused (see `permissionAllowed`).
-    const appUrl = (url: string): boolean => isAppUrl(url, devServer);
-    session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
-      callback(
-        permissionAllowed(
-          { contents, permission, url: details.requestingUrl, isMainFrame: details.isMainFrame },
-          mainWindow?.webContents,
-          appUrl,
-        ),
-      ),
-    );
-    session.defaultSession.setPermissionCheckHandler(
-      (contents, permission, requestingOrigin, details) =>
-        permissionAllowed(
-          {
-            contents,
-            permission,
-            url: details.requestingUrl ?? requestingOrigin,
-            isMainFrame: details.isMainFrame,
-          },
-          mainWindow?.webContents,
-          appUrl,
-        ),
-    );
-
-    const handleFrom =
-      (allowed: typeof channelAllowed) =>
-      (event: IpcMainInvokeEvent, channel: unknown, request: unknown) => {
-        const from = senderWindow(
-          event,
-          { main: mainWindow, render: renderWindows?.current ?? null },
-          (url) => isAppUrl(url, devServer),
-        );
-        if (!allowed(from, channel, request)) {
-          return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
-        }
-        return dispatch(channel, request);
-      };
-    ipcMain.handle(INVOKE_CHANNEL, handleFrom(channelAllowed));
-    // Only the preload calls this one, with the paths of dropped files it read itself.
-    ipcMain.handle(DROP_CHANNEL, handleFrom(dropAllowed));
-    // Only the render window's page may open a channel for its frames; any other sender's ports
-    // are closed unread.
-    ipcMain.on(FRAME_PORT_CHANNEL, (event) => {
-      const from = senderWindow(
-        event,
-        { main: mainWindow, render: renderWindows?.current ?? null },
-        (url) => isAppUrl(url, devServer),
-      );
-      acceptFramePorts(from, event.ports, dispatch);
-    });
-
+    installEarlyHandlers();
     if (command.kind === 'export') {
+      const started = await buildServices();
       await runCommandLine(started, command);
       return;
     }
+    // The window is shown while the services are built, with the loading page.
+    const building = buildServices();
+    starting = building;
     mainWindow = createWindow();
+    await building;
   })
   .catch(async (error: unknown) => {
     console.error('Failed to start:', error);

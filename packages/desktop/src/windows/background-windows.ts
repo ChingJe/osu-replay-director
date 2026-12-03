@@ -79,9 +79,13 @@ export function backgroundWindowOptions(
     : {};
 }
 
-/** Shows `window` when it is ready: with the focus, or without it when `background` is set. */
-export function showWhenReady(window: BrowserWindow, background: boolean): void {
-  window.once('ready-to-show', () => (background ? window.showInactive() : window.show()));
+/**
+ * Shows `window` now, as soon as it is made (its page draws a loading screen until the interface
+ * is ready): with the focus, or without it when `background` is set.
+ */
+export function showNow(window: BrowserWindow, background: boolean): void {
+  if (background) window.showInactive();
+  else window.show();
 }
 
 /**

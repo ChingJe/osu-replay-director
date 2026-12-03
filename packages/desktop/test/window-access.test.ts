@@ -178,6 +178,7 @@ describe('channelAllowed', () => {
       'shell.openFolder',
       'window.setFullScreen',
       'window.closeAnswer',
+      'window.setBackground',
       42,
     ]) {
       expect(channelAllowed('render', channel)).toBe(false);

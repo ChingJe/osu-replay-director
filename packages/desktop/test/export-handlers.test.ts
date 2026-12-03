@@ -78,6 +78,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     isFullScreen: () => false,
     setFullScreen: () => {},
     answerClose: () => {},
+    setBackground: async () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     layoutPresets: {} as LayoutPresetService,
     stylePacks: {} as never,

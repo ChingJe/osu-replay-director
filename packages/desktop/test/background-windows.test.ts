@@ -8,6 +8,7 @@ import {
   emulateFullScreen,
   invisibleWindowOptions,
   positionOutside,
+  showNow,
 } from '../src/windows/background-windows.ts';
 
 describe('backgroundWindowsRequested', () => {
@@ -19,6 +20,30 @@ describe('backgroundWindowsRequested', () => {
 
   it('is ignored by a packaged build', () => {
     expect(backgroundWindowsRequested(true, { ORD_TEST_BACKGROUND_WINDOWS: '1' })).toBe(false);
+  });
+});
+
+describe('showNow', () => {
+  /** A window that records how it was shown. */
+  function recording(): { window: BrowserWindow; shown: string[] } {
+    const shown: string[] = [];
+    const window = {
+      show: () => shown.push('show'),
+      showInactive: () => shown.push('showInactive'),
+    } as unknown as BrowserWindow;
+    return { window, shown };
+  }
+
+  it('shows the window with the focus, at once', () => {
+    const { window, shown } = recording();
+    showNow(window, false);
+    expect(shown).toEqual(['show']);
+  });
+
+  it('shows a test window without the focus, so that it never takes it from the person at the machine', () => {
+    const { window, shown } = recording();
+    showNow(window, true);
+    expect(shown).toEqual(['showInactive']);
   });
 });
 
