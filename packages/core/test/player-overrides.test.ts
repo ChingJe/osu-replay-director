@@ -10,15 +10,16 @@ import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { playerFieldsOf } from '../src/edit/stored-options.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import type { StyleDefinition } from '../src/styles/registry.ts';
-import { playerValues, sceneDataWithPlayer } from '../src/scenes/player-values.ts';
+import { playerValues, sceneDataWithPlayer, shownPlace } from '../src/scenes/player-values.ts';
 import type { PlayerSource } from '../src/scenes/player-values.ts';
 import {
   PICTURE_FRAME_LIMITS,
-  checkPlayerOverrides,
   framedPictureRect,
-  playerFieldsOfNames,
-  playerNamesInText,
-} from '../src/styles/player-overrides.ts';
+  movedPictureFrame,
+  zoomedPictureFrame,
+} from '../src/styles/picture-frame.ts';
+import { checkPlayerOverrides } from '../src/styles/player-overrides.ts';
+import { playerFieldsOfNames, playerNamesInText } from '../src/styles/player-names.ts';
 import type { PlayerOverrides } from '../src/styles/player-overrides.ts';
 import type { OsuUser } from '../src/api-osu.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
@@ -298,18 +299,62 @@ describe('what a clip shows of the player', () => {
     expect(playerValues({ pp: 10 }, { name: 'Auto', online: null }).pp).toBe(10);
   });
 
-  it('puts a place typed for a card on its board, with no mods filter, and shares nothing', () => {
+  it('gives a card the values typed for it and shares nothing', () => {
     const data = {
       player: { name: 'A', online: USER },
       online: { leaderboardRank: 7, leaderboardFilter: 'DT' },
     } as unknown as SceneData;
     const before = JSON.stringify(data);
-    const typed = sceneDataWithPlayer(data, { place: 2 });
-    expect(typed.online).toMatchObject({ leaderboardRank: 2, leaderboardFilter: null });
-    expect(typed.player.overrides).toEqual({ place: 2 });
-    // The data every card shares is not changed, and a card with no place of its own is the data.
+    const typed = sceneDataWithPlayer(data, { name: 'B', place: 2 });
+    expect(typed.player.overrides).toEqual({ name: 'B', place: 2 });
+    // The data every card shares is not changed, and a card with no values of its own is the data.
     expect(JSON.stringify(data)).toBe(before);
     expect(sceneDataWithPlayer(data, undefined)).toBe(data);
-    expect(sceneDataWithPlayer(data, { name: 'B' }).online).toBe(data.online);
+  });
+
+  it('writes the place typed for a card, with no mods filter, with or without the website’s data', () => {
+    const online = { leaderboardRank: 7, leaderboardFilter: 'DT' };
+    const base = (data: object) => ({ player: { name: 'A', online: null }, ...data }) as SceneData;
+    // The card's own board, when no place was typed.
+    expect(shownPlace(base({ online }))).toEqual({ rank: 7, filter: 'DT' });
+    expect(shownPlace(base({ online: null }))).toEqual({ rank: null, filter: null });
+    // A typed place is the user's value: it shows without the website, and has no filter.
+    const typed = (value: number | null, data: object) =>
+      shownPlace(sceneDataWithPlayer(base(data), { place: value }));
+    expect(typed(2, { online })).toEqual({ rank: 2, filter: null });
+    expect(typed(2, { online: null })).toEqual({ rank: 2, filter: null });
+    expect(typed(null, { online })).toEqual({ rank: null, filter: null });
+  });
+});
+
+describe('the framing a picture is moved and zoomed by', () => {
+  const frame = { w: 100, h: 100 };
+  const picture = { w: 400, h: 200 };
+  const start = { x: 0, y: 0, scale: 1 };
+
+  it('follows the pointer along the side the picture overflows', () => {
+    // 400x200 covering 100x100 is 200x100: 100 px overflow across, none down.
+    const next = movedPictureFrame(frame, picture, start, 25, 30);
+    // Picture right by 25 px of an overflow of 100 px (x = -1 is its right edge): -0.5.
+    expect(next).toEqual({ x: -0.5, y: 0, scale: 1 });
+  });
+
+  it('stays within the limits and cannot move a side it fits', () => {
+    expect(movedPictureFrame(frame, picture, start, 10_000, 0).x).toBe(-1);
+    expect(movedPictureFrame(frame, picture, start, -10_000, 0).x).toBe(1);
+    expect(movedPictureFrame(frame, picture, start, 0, 40).y).toBe(0);
+    // Zoomed in, the other side overflows too.
+    expect(movedPictureFrame(frame, picture, { ...start, scale: 2 }, 0, 25).y).toBeCloseTo(-0.5);
+  });
+
+  it('zooms by the wheel within the scale limits', () => {
+    expect(zoomedPictureFrame(start, -100).scale).toBeGreaterThan(1);
+    expect(zoomedPictureFrame(start, 100).scale).toBe(1);
+    expect(zoomedPictureFrame({ ...start, scale: 4 }, -1000).scale).toBe(4);
+    // Only the scale changes.
+    expect(zoomedPictureFrame({ x: 0.3, y: -0.2, scale: 2 }, -50)).toMatchObject({
+      x: 0.3,
+      y: -0.2,
+    });
   });
 });

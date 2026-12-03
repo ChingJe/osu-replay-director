@@ -297,7 +297,15 @@ describe('the pictures of the player are uses of their file', () => {
       ok: true,
       changed: false,
     });
-    expect(assetUses(typed(), PICTURE, BUILTIN_STYLES)).toEqual({ cards: [], clips: [] });
+    // They are listed as uses, though: the dialog tells which clips lose their picture.
+    expect(assetUses(typed(), PICTURE, BUILTIN_STYLES)).toEqual({
+      cards: [],
+      clips: [],
+      pictures: [
+        { id: 'a', scene: null, type: 'playerInfo', fields: ['avatar'] },
+        { id: 'card', scene: 'results', type: null, fields: ['avatar'] },
+      ],
+    });
   });
 
   it('keeps the other values of the clip and a picture that is another file', () => {

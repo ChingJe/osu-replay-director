@@ -8,7 +8,7 @@ import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
-import { DEFAULT_PICTURE_FRAME } from '../styles/player-overrides.ts';
+import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import type { FramedPicture } from '../styles/player-overrides.ts';
 import { SAMPLE_FILE, optionSamples } from './clip-properties.ts';
 

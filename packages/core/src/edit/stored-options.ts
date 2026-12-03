@@ -8,11 +8,8 @@ import { BOARD_DATA_KEYS, boardQueryFromOptions, boardQueryKey } from '../widget
 import type { BoardQuery } from '../widgets/board-query.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
-import {
-  PLAYER_FIELDS,
-  playerFieldsOfNames,
-  playerNamesInText,
-} from '../styles/player-overrides.ts';
+import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
+import { playerFieldsOfNames, playerNamesInText } from '../styles/player-names.ts';
 import type { PlayerField } from '../styles/player-overrides.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';

@@ -5,12 +5,13 @@
  * pictures reads the player's name or picture too.
  */
 
-import { playerFieldsOfNames } from '../styles/player-overrides.ts';
+import { playerFieldsOfNames } from '../styles/player-names.ts';
 import type { PlayerField } from '../styles/player-overrides.ts';
 import type { StylePackManifest } from './types.ts';
 
 /** The names of the player's values, read as themselves: not the tail of a longer name. */
-const PLAYER_NAME = /(?<![\w.])(?:player\.[A-Za-z]+|online\.leaderboardRank)(?![\w])/g;
+const PLAYER_NAME =
+  /(?<![\w.])(?:player\.[A-Za-z]+|online\.leaderboardRank|leaderboard\.liveRank)(?![\w])/g;
 const ROW_NAME = /(?<![\w.])item\.name(?![\w.])/;
 const ROW_PICTURE = /(?<![\w.])item\.avatar(?![\w.])/;
 const ROWS = /(?<![\w.])leaderboard\.rows(?![\w.])/;

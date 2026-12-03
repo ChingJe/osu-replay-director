@@ -14,7 +14,7 @@ import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
-import { playerValues } from './player-values.ts';
+import { playerValues, shownPlace } from './player-values.ts';
 import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
@@ -351,9 +351,9 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'play.calculator':
       return play.calculator;
     case 'online.leaderboardRank':
-      return formatRank(online?.leaderboardRank ?? null);
+      return formatRank(shownPlace(data).rank);
     case 'online.leaderboardFilter':
-      return online?.leaderboardFilter ?? null;
+      return shownPlace(data).filter;
     case 'online.totalPp':
       return online?.totalPpBefore == null || online.totalPpAfter == null
         ? null

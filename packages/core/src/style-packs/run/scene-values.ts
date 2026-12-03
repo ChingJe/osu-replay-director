@@ -25,8 +25,9 @@ import {
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
-import { playerValues } from '../../scenes/player-values.ts';
-import type { PlayerPicture, PlayerValues } from '../../scenes/player-values.ts';
+import { playerValues, shownPlace } from '../../scenes/player-values.ts';
+import type { PlayerValues } from '../../scenes/player-values.ts';
+import { playerPictureValue } from './player-picture.ts';
 import { topPlayHasCover, topPlayRank } from '../../scenes/scene-pictures.ts';
 import { SCENE_FIELDS, sceneText } from '../../scenes/scene-data.ts';
 import type { SceneData, SceneField } from '../../scenes/scene-data.ts';
@@ -81,7 +82,7 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'play.countMiss': (d) => d.play.counts.countMiss,
   'play.failedAt': (d) => d.play.failed?.atMs ?? null,
   'play.failedFraction': (d) => d.play.failed?.fraction ?? null,
-  'online.leaderboardRank': (d) => d.online?.leaderboardRank ?? null,
+  'online.leaderboardRank': (d) => shownPlace(d).rank,
   'online.totalPp': (d) => d.online?.totalPpAfter ?? null,
 };
 
@@ -91,16 +92,6 @@ function shownPlayer(data: SceneData): PlayerValues {
     name: data.player.name,
     online: data.player.online,
   });
-}
-
-/**
- * A picture of the player as a value: the user's own in its frame, none for a picture switched
- * off, else `data` (what the website has; null when it has none).
- */
-function playerPicture(picture: PlayerPicture, data: Value): Value {
-  if (picture === null) return null;
-  if (picture.source === 'data') return data;
-  return { kind: 'image', source: 'library', id: picture.asset.sha256, frame: picture.frame };
 }
 
 /** The mods of a play as the items of `play.modList`: Classic is left out of a stable play. */
@@ -224,8 +215,7 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   const shown = shownPlayer(data);
   set(
     'player.avatar',
-    playerPicture(
-      shown.avatar,
+    playerPictureValue(shown.avatar, () =>
       user === null ? null : { kind: 'image', source: 'avatar', id: String(user.userId) },
     ),
   );
@@ -236,7 +226,10 @@ export function sceneValues(data: SceneData): Map<string, Value> {
       : { kind: 'image', source: 'beatmap', id: 'background' },
   );
   set('play.auto', play.auto);
-  set('player.cover', playerPicture(shown.cover, websitePicture(data, user?.coverUrl)));
+  set(
+    'player.cover',
+    playerPictureValue(shown.cover, () => websitePicture(data, user?.coverUrl)),
+  );
   set(
     'player.badgeImages',
     (user?.badgeList ?? []).flatMap((badge): Item[] => {

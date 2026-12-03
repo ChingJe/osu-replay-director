@@ -4,7 +4,7 @@
  * value is plain data; evaluating never keeps anything between frames.
  */
 
-import type { PictureFrame } from '../../styles/player-overrides.ts';
+import type { PictureFrame } from '../../styles/picture-frame.ts';
 
 /** A colour: red, green and blue 0–255, alpha 0–1. */
 export interface Colour {

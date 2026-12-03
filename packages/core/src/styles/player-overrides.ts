@@ -6,7 +6,7 @@
  * clip changes no other, a layout preset does not keep them, and splitting a clip copies them.
  *
  * Which fields a clip offers is decided by the player names its style reads (`player.name`,
- * `player.avatar`…), see `playerFieldsOfNames`, so a style of a pack is covered without a list of
+ * `player.avatar`…), see `playerFieldsOfNames` (`player-names.ts`), so a style of a pack is covered without a list of
  * styles.
  */
 
@@ -14,52 +14,8 @@ import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { fail, integer, number, object, oneOf, pattern, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
-
-/**
- * How a picture of the user's sits in the frame the style draws: the picture covers the frame (as
- * CSS `object-fit: cover` would), is scaled up by `scale` (1 to 4) and moved by `x` and `y` (-1 to
- * 1: the share of the part that overflows the frame, so that the picture always covers it).
- */
-export interface PictureFrame {
-  x: number;
-  y: number;
-  scale: number;
-}
-
-/** The framing a picture starts with: filling the frame, centred. */
-export const DEFAULT_PICTURE_FRAME: Readonly<PictureFrame> = Object.freeze({
-  x: 0,
-  y: 0,
-  scale: 1,
-});
-
-/**
- * Where a picture of `picture` pixels lies in a frame of `frame` pixels (its top left, from the
- * frame's, and its size): covering the frame, scaled up by the framing's scale and moved by its
- * offsets. The one geometry the cards, the elements, the thumbnail and the inspector draw a framed
- * picture by.
- */
-export function framedPictureRect(
-  frame: Readonly<{ w: number; h: number }>,
-  picture: Readonly<{ w: number; h: number }>,
-  framing: Readonly<PictureFrame>,
-): { x: number; y: number; w: number; h: number } {
-  const factor = Math.max(frame.w / picture.w, frame.h / picture.h) * framing.scale;
-  const w = picture.w * factor;
-  const h = picture.h * factor;
-  return {
-    x: (frame.w - w) * (0.5 + framing.x / 2),
-    y: (frame.h - h) * (0.5 + framing.y / 2),
-    w,
-    h,
-  };
-}
-
-/** Limits of {@link PictureFrame}. */
-export const PICTURE_FRAME_LIMITS = Object.freeze({
-  offset: Object.freeze({ min: -1, max: 1 }),
-  scale: Object.freeze({ min: 1, max: 4 }),
-});
+import { PICTURE_FRAME_LIMITS } from './picture-frame.ts';
+import type { PictureFrame } from './picture-frame.ts';
 
 /**
  * A picture the user chose, under the frame the style draws (the frame is a mask over it). `asset`
@@ -209,50 +165,4 @@ export function playerPictures(player: Readonly<PlayerOverrides> | undefined): A
 /** The fields `player` overrides, in the inspector's order. */
 export function overriddenFields(player: Readonly<PlayerOverrides> | undefined): PlayerField[] {
   return PLAYER_FIELDS.filter((field) => player !== undefined && Object.hasOwn(player, field));
-}
-
-// ---- Which fields a style reads ----------------------------------------------------------
-
-/**
- * The field each name of a play's or a card's values stands for, by the name before any suffix:
- * `player.name` and its text `player.name.text` are the name. A name that is not here is not a
- * player value that can be overridden (`player.badges`, `player.monthlyPlays`…).
- */
-const NAME_FIELDS: Readonly<Record<string, PlayerField>> = Object.freeze({
-  'player.name': 'name',
-  'player.avatar': 'avatar',
-  'player.country': 'country',
-  'player.countryName': 'country',
-  'player.globalRank': 'globalRank',
-  'player.countryRank': 'countryRank',
-  'player.pp': 'pp',
-  'player.accuracy': 'accuracy',
-  'player.level': 'level',
-  'player.playCount': 'playCount',
-  'player.playTime': 'playTime',
-  'player.cover': 'cover',
-  'online.leaderboardRank': 'place',
-});
-
-/** The fields the names `names` read (each a name of the values of a play or a card), in the inspector's order. */
-export function playerFieldsOfNames(names: Iterable<string>): PlayerField[] {
-  const found = new Set<PlayerField>();
-  for (const name of names) {
-    // `player.name.text` is the text of `player.name`.
-    const field = NAME_FIELDS[name] ?? NAME_FIELDS[name.replace(/\.text$/, '')];
-    if (field !== undefined) found.add(field);
-  }
-  return PLAYER_FIELDS.filter((field) => found.has(field));
-}
-
-/** The names a text with tokens (`{player}`, `{player.pp}`) reads, as the names of the values. */
-export function playerNamesInText(template: string): string[] {
-  const names: string[] = [];
-  for (const [, token] of template.matchAll(/\{([A-Za-z.]+)\}/g)) {
-    // The short tokens of the player's name and of the play's place on the board.
-    names.push(
-      token === 'player' ? 'player.name' : token === 'rank' ? 'online.leaderboardRank' : token!,
-    );
-  }
-  return names;
 }

@@ -9,7 +9,8 @@
 import type { OsuUser } from '../api-osu.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import type { SceneData } from './scene-data.ts';
-import type { PictureFrame, PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
+import type { PictureFrame } from '../styles/picture-frame.ts';
+import type { PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
 
 /** What the data says of the player: the replay's name and the website's profile. */
 export interface PlayerSource {
@@ -49,35 +50,39 @@ export interface PlayerValues {
 /** Seconds in an hour (the play time is typed in hours). */
 const HOUR = 3600;
 
+let regionNames: Intl.DisplayNames | null | undefined;
+
 /**
  * The name of the country `code` in English (`Finland`); the code itself when the platform does
  * not know it.
  */
 export function countryNameOf(code: string): string {
+  if (regionNames === undefined) {
+    try {
+      regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+    } catch {
+      regionNames = null;
+    }
+  }
   try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
+    return regionNames?.of(code) ?? code;
   } catch {
     return code;
   }
 }
 
 /** Whether `player` has a value of its own for `field`. */
-export function overrides(
-  player: Readonly<PlayerOverrides> | undefined,
-  field: PlayerField,
-): boolean {
+function typed(player: Readonly<PlayerOverrides> | undefined, field: PlayerField): boolean {
   return player !== undefined && Object.hasOwn(player, field);
 }
 
 /** `field` of `player` when it has one of its own, else `data`. */
-export function ownOr<F extends PlayerField, T>(
+function ownOr<F extends PlayerField, T>(
   player: Readonly<PlayerOverrides> | undefined,
   field: F,
   data: T,
 ): T | Exclude<PlayerOverrides[F], undefined> {
-  return overrides(player, field)
-    ? (player![field] as Exclude<PlayerOverrides[F], undefined>)
-    : data;
+  return typed(player, field) ? (player![field] as Exclude<PlayerOverrides[F], undefined>) : data;
 }
 
 /** The picture `field` of `player` stands for. */
@@ -120,18 +125,26 @@ export function playerValues(
 }
 
 /**
- * `data` as a card with `player` shows it: the card's own values for the player, and the place on
- * the board the card typed in. The data itself is shared between cards and is not changed.
+ * `data` as a card with `player` shows it: the card's own values for the player. The data itself is
+ * shared between cards and is not changed.
  */
 export function sceneDataWithPlayer(
   data: SceneData,
   player: Readonly<PlayerOverrides> | undefined,
 ): SceneData {
-  if (player === undefined) return data;
-  // A place typed in has no filter: it is not a place among some mods' scores.
-  const online =
-    data.online !== null && overrides(player, 'place')
-      ? { ...data.online, leaderboardRank: player.place ?? null, leaderboardFilter: null }
-      : data.online;
-  return { ...data, player: { ...data.player, overrides: player }, online };
+  return player === undefined ? data : { ...data, player: { ...data.player, overrides: player } };
+}
+
+/**
+ * The place the card writes: the one typed for the card (whatever the data has, and with or
+ * without the website's data: it is the user's value), else the place on the card's own board.
+ * `filter` names the mods the place is among; a typed place has none.
+ */
+export function shownPlace(data: SceneData): { rank: number | null; filter: string | null } {
+  const own = data.player.overrides;
+  if (typed(own, 'place')) return { rank: own!.place ?? null, filter: null };
+  return {
+    rank: data.online?.leaderboardRank ?? null,
+    filter: data.online?.leaderboardFilter ?? null,
+  };
 }
