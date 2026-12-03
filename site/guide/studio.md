@@ -133,6 +133,13 @@ other clips: splitting a clip copies its style, options and transform, and the t
 look different. A clip shows where it lies on the timeline; to hide it, disable it (Shift+E) or
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
 
+Every element, card and failure effect has a theme of its own, which gives its style its colours,
+fonts and plate. Under the style picker an **Accent** row sets the accent colour of the selected
+clip's theme (a swatch and a hex field); with several clips selected it reads **Mixed** when their
+accents differ, and a colour you set goes to every one of them. A clip you add starts with the theme
+of the first clip of the video, and each clip keeps its own after that. The thumbnail has a theme of
+its own too: its **Accent** (in the thumbnail's header) does not change the video.
+
 The same goes for the cards: the intro cards (the player and the beatmap) and the results card each
 have their own style and options. Select a card clip and the inspector chooses its Style, as for an
 element; select several cards of one kind (Ctrl+click) to change them together. Splitting a card
@@ -144,12 +151,12 @@ its kind on the timeline, or, when the timeline has none, the first look the pro
 preset has for that kind of card. So a style you chose for the player card carries over to one you add later.
 
 The default intro cards are in the **Arc** style, a banner over a panel, in the colours and the
-type of the project's theme. The player card shows the player's cover, badges, plays per month and
+type of the card's own theme. The player card shows the player's cover, badges, plays per month and
 a few facts (each can be switched off in the style's options) and, without the osu! API or for
 Auto, a title bar with what is being played. The beatmap card shows the CS, AR, OD and HP bars (a
 white tick marks the value before the replay's mods), the difficulty over time and a row of facts.
 Whatever data is missing is left out and the card closes up around the rest. The results card has
-the same four looks (Arc, Block, Hairline and Arcade), and the project's theme sets its colours.
+the same four looks (Arc, Block, Hairline and Arcade), and the card's theme sets its colours.
 Its **Credit** option draws a small "made with osu-replay-director" line in the bottom left corner;
 it is on for new cards; a card in a project saved before the option existed has it off. Switch it
 on or off in the card's options.

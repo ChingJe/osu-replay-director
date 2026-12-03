@@ -97,7 +97,6 @@ you do not want kept.
 **Choose parts…** is folded away in the save, apply and export dialogs. Open it to leave a whole part
 out. The parts are:
 
-- **Widget look & accent colour**
 - **Scene cards**
 - **Intro, outro, failure & mix**
 - **Elements & tracks**
@@ -107,6 +106,8 @@ out. The parts are:
 - **Thumbnail style**
 - **YouTube title & description**
 
+The colours of the elements, the cards and the thumbnail belong to those clips, so they go with
+**Elements & tracks**, **Scene cards** and **Thumbnail style**; there is no part of their own.
 The dialog counts how many parts are ticked. Apply only the parts you want when, for example, the
 cards of one layout preset should go with the tracks of another.
 
