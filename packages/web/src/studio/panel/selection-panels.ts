@@ -16,6 +16,7 @@ import type { PanelContext } from './context.ts';
 import { styleRows } from './element-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
+import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, infoRow, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
@@ -38,6 +39,16 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   if (cards.length === found.length && cards.every((c) => c.scene === cards[0]!.scene)) {
     rows.push(...cardStyleRows(ctx, cards));
   }
+  // The player values: every selected element and card whose style shows the player, whatever
+  // their types, is edited together.
+  rows.push(
+    ...clipPlayerRows(
+      ctx,
+      found.flatMap((place) =>
+        place.clip.kind === 'element' || place.clip.kind === 'scene' ? [place.clip] : [],
+      ),
+    ),
+  );
   // Reset reaches every clip that has a transform; its values are not edited for several at once.
   const moved = found.filter((place) => 'transform' in place.clip);
   if (moved.length > 0) {

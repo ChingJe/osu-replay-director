@@ -3,7 +3,8 @@
  * lists what can be done with it and runs the same edits the buttons and keys do.
  */
 
-import { clickedClips, clipPlaces, isWholeLink, linkOf } from '@ord/core/edit';
+import { clickedClips, clipPlaces, clipsShowingPlayer, isWholeLink, linkOf } from '@ord/core/edit';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { addVideoSound, soundOffer } from '../media/video-sound.ts';
@@ -69,6 +70,7 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
   // A selected link (a picture and its sound) offers its clicked clip's file too.
   const file = clips.length === 1 || isWholeLink(timeline, clips) ? host.fileOf(id) : null;
   const sound = soundOffer(timeline, id);
+  const showing = clipsShowingPlayer(timeline, currentStyles());
   return [
     item('split', 'Split at the playhead', 'scissors', () => host.split(false)),
     item('split-one', 'Split this side only', 'scissors', () => host.split(true), {
@@ -90,6 +92,15 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
     ),
     item('link', 'Link', 'link', () => linkSelection(state), { disabled: clips.length < 2 }),
     item('unlink', 'Unlink', 'unlink', () => unlinkSelection(state), { disabled: !linked }),
+    item(
+      'select-player',
+      'Select Clips That Show the Player',
+      'mouse-pointer',
+      () => state.select({ clips: showing.map((clip) => clip.id) }),
+      showing.length === 0
+        ? { disabled: true, tip: 'No clip of the time line shows the player' }
+        : {},
+    ),
     ...(sound === null
       ? []
       : [

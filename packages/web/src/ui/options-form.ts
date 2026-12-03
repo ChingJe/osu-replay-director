@@ -37,7 +37,10 @@ export function formRow(label: string, control: HTMLElement, prop?: string): HTM
  * committed or drawn. The browser's change event alone would miss text the inspector gave back to a field drawn again while it was typed in (it does
  * not report a value set by the page), and would leave it uncommitted.
  */
-function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => void): () => void {
+export function whenDone(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  commit: () => void,
+): () => void {
   let last = field.value;
   const done = (): void => {
     // A field drawn over (its text given to the field that replaced it) commits nothing. The

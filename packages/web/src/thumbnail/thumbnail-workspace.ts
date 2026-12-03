@@ -396,7 +396,7 @@ export class ThumbnailWorkspace {
     const design = this.config.state.project.thumbnail;
     return {
       design,
-      data: thumbnailData(this.sources.data?.facts ?? NO_FACTS, design.fields),
+      data: thumbnailData(this.sources.data?.facts ?? NO_FACTS, design.fields, design.player),
       theme: this.config.theme(),
       pictures: this.sources.pictures(),
     };
@@ -499,6 +499,16 @@ export class ThumbnailWorkspace {
             else fields[token] = source;
             this.commit({ ...state.committed.thumbnail, fields }, `{${token}}`);
           },
+          player: () => state.project.thumbnail.player,
+          setPlayer: (player, label) => {
+            const next = { ...state.committed.thumbnail };
+            if (player === undefined) delete next.player;
+            else next.player = player;
+            this.commit(next, label);
+          },
+          dataCountry: () => this.sources.data?.facts.values.country || null,
+          files: libraryFileChooser(this.config.toast),
+          toast: (message) => this.config.toast(message, 'error'),
           boardRows: () =>
             this.config.styleRows.board(
               thumbnailBoardInput({
