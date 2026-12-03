@@ -30,7 +30,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, describe, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
@@ -85,6 +85,7 @@ import {
   FRAME_BOARDS,
   exportedThumbnailHash,
   expectProjectOpened,
+  expectThemes,
   putProjectFile,
 } from './frame-project-file.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
@@ -105,6 +106,12 @@ const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
  * differs and in one that does not: the pictures of two builds of the same frames can then be set
  * side by side.
  */
+/**
+ * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the first card clip of each
+ * case after its project is opened: a control run, which must differ from the baseline (a compare
+ * that cannot tell one clip's accent apart would pass for nothing).
+ */
+const CONTROL_ACCENT = process.env.ORD_FRAME_CONTROL_ACCENT;
 const EXTRA_PICTURES = (process.env.ORD_FRAME_PICTURES ?? '')
   .split(',')
   .map((frame) => Number(frame.trim()))
@@ -304,6 +311,16 @@ async function cutOut(
   return timeline;
 }
 
+/** Sets the accent of the first card clip of the open project, as the inspector's accent row does. */
+async function changeFirstCardAccent(accent: string): Promise<void> {
+  const { timeline } = (await savedProject(page)).project;
+  const card = timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'scene');
+  if (card === undefined) throw new Error('The project has no card clip');
+  const edit: TimelineEdit = { op: 'setAccent', clips: [card.id], accent };
+  const refused = await page.evaluate((e) => window.__ordTestEdit!(e), edit);
+  expect(refused, 'the accent edit').toBeNull();
+}
+
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
 async function prepareStudio(c: FrameCase): Promise<void> {
   if (c.introMusic || c.exportAccent) {
@@ -338,6 +355,8 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await putProjectFile(page, launched, c.projectFile);
     await openReplayStudio(page, play);
     await expectProjectOpened(page, c.projectFile);
+    if (c.expectTheme !== undefined) await expectThemes(page, c.expectTheme);
+    if (CONTROL_ACCENT !== undefined) await changeFirstCardAccent(CONTROL_ACCENT);
   }
   if (c.layoutPreset) {
     await page.click('[data-tab="layouts"]');

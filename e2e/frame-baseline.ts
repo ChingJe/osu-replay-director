@@ -65,6 +65,11 @@ export interface FrameCase {
    * is upgraded when the play opens with it, which is what such a case checks.
    */
   readonly projectFile?: string;
+  /**
+   * The theme every clip of the project must carry once the file is opened (the version that keeps
+   * a theme on each clip upgrades a file of one that kept one theme for the project).
+   */
+  readonly expectTheme?: { readonly baseId: string; readonly accent: string };
   /** The online data is made up (a global board and boards by mods), as in the other tests. */
   readonly madeUpOnline?: boolean;
   /** The picture the thumbnail workspace exports is hashed too. */
