@@ -12,6 +12,9 @@ import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { Corner } from './monitor-gesture.ts';
 import { chooseHit, grabbedHit, hitsAt } from './monitor-pick.ts';
 import type { LastPick, PickSurface, PickTarget, Point } from './monitor-pick.ts';
+import type { RowPick } from './monitor-rows.ts';
+import { nextSelection } from '../panel/row-selection.ts';
+import type { RowSelection } from '../panel/row-selection.ts';
 import { zoomedPictureFrame } from '@ord/core';
 import { frameEdit, frameSession } from './monitor-framing.ts';
 import type { FramingHandle } from './monitor-framing.ts';
@@ -34,6 +37,12 @@ export interface MonitorInputConfig {
   readonly surface: PickSurface;
   /** The playhead, video ms. */
   playhead(): number;
+  /** The rows selected in the inspector's Rows list, which a click on a row of a leaderboard here selects too. */
+  readonly rows: {
+    readonly selection: RowSelection;
+    /** The row of a leaderboard layer drawn at `point`; null when it is on none. */
+    at(target: PickTarget, point: Point): RowPick | null;
+  };
 }
 
 /** A press that may become a drag. */
@@ -299,6 +308,14 @@ export class MonitorInput {
       return;
     }
     const hit = hits[index]!;
+    const row = this.config.rows.at(hit, from);
+    const onSelected = selected.includes(hit.clipId);
+    // On a row of a selected leaderboard Ctrl and Shift change the rows selected, as in the list.
+    if (row !== null && onSelected && (ctrl || event.shiftKey)) {
+      this.last = null;
+      this.pickRow(selected, row, event);
+      return;
+    }
     if (ctrl) {
       this.last = null;
       this.toggle(hit.clipId);
@@ -307,17 +324,34 @@ export class MonitorInput {
     const again = selected.length === 1 && selected[0] === hit.clipId && !event.altKey;
     if (again) {
       // The clip grabbed is the one selected: it is dragged, and a click that moves nothing goes
-      // a layer deeper on the same spot.
+      // a layer deeper on the same spot, or selects the row of a leaderboard it is on.
       const at = this.config.playhead();
       const session = moveClips(this.config.targets(), selected, at, from);
-      this.begin(event, session, () => this.pickByClick(click, from));
+      this.begin(
+        event,
+        session,
+        row === null
+          ? () => this.pickByClick(click, from)
+          : () => this.pickRow(selected, row, event),
+      );
       return;
     }
     this.remember(click, hits, index);
     this.selectClips([hit.clipId]);
+    if (row !== null) this.config.rows.selection.set([hit.clipId], [row.id]);
     // Selecting a card can move the playhead to it: the drag starts from the frame as it is now.
     const at = this.config.playhead();
     this.begin(event, moveClips(this.config.targets(), [hit.clipId], at, from), null);
+  }
+
+  /** Selects the row `row` in the Rows list of the clips `clips`, as a click in the list does. */
+  private pickRow(
+    clips: readonly string[],
+    row: RowPick,
+    event: Pick<MouseEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>,
+  ): void {
+    const { selection } = this.config.rows;
+    selection.set(clips, nextSelection(row.order, selection.rowsFor(clips), row.id, event));
   }
 
   private remember(

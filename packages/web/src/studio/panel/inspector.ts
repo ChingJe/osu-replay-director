@@ -6,9 +6,9 @@
  */
 
 import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
-import type { LayoutRect, SceneData } from '@ord/core';
+import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
 import { lookKey, isWholeLink } from '@ord/core/edit';
-import type { PlayFacts } from '@ord/core/edit';
+import type { ElementClip, PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { installedPacks } from '../../render/pack/installed-packs.ts';
@@ -19,7 +19,11 @@ import { isScrubbing } from '../../ui/number-scrub.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
-import type { PanelContext } from './context.ts';
+import type { PanelContext, RowPictures } from './context.ts';
+import { ROWS_HOST, drawRows } from './board-rows.ts';
+import type { RowSelection } from './row-selection.ts';
+import { drawnRows } from '../../render/pack/board-row-sites.ts';
+import { RowsListCache, keptScroll } from './rows-list-cache.ts';
 import { keepTyping } from './keep-typing.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import { projectPanel } from './project-panel.ts';
@@ -39,6 +43,14 @@ export interface InspectorConfig {
   readonly styleFolds: StyleFolds;
   /** The acronyms of the replay's mods. */
   replayMods(): readonly string[];
+  /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
+  boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** Changes whenever what the boards are made of changes (an answer arrived). */
+  boardsVersion(): number;
+  /** The rows selected in the Rows list, shared with the monitor. */
+  readonly rowSelection: RowSelection;
+  /** Where the pictures of a leaderboard's rows are. */
+  rowPictures(): RowPictures;
   /** The boxes the elements are drawn in now (see `PlanInput.resolvedRects`). */
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
@@ -92,6 +104,8 @@ export class Inspector {
       ]),
       this.body,
     ]);
+    // A row picked on the monitor or in the list: the panel shows its fields.
+    config.rowSelection.subscribe(() => this.update());
   }
 
   /**
@@ -131,6 +145,8 @@ export class Inspector {
       drawn?.height,
       assetsVersion(),
       installedPacks(),
+      // The rows selected in the Rows list.
+      this.config.rowSelection.rowsFor(state.selected.clips),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skin & gameplay section, and the settings it resets to.
@@ -157,7 +173,10 @@ export class Inspector {
       active.type !== 'range'
         ? active
         : null;
-    if (same(this.shown, shown)) return;
+    if (same(this.shown, shown)) {
+      this.drawRowsAgain(typing);
+      return;
+    }
     // The playhead moving does not take a field away from the user typing in it.
     if (typing !== null && this.shown !== null && same(this.shown.slice(0, 5), shown.slice(0, 5))) {
       this.shown = shown;
@@ -194,12 +213,51 @@ export class Inspector {
       files: this.config.files,
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
+      boardRows: (query) => this.config.boardRows(query),
+      boardsVersion: this.config.boardsVersion(),
+      rowSelection: this.config.rowSelection,
+      rowsList: this.rowsList,
+      drawnRows: (clip) => drawnRows(lookKey(clip)),
+      rowPictures: this.config.rowPictures(),
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),
     };
+  }
+
+  /** The Rows list built last (see `RowsListCache`). */
+  private readonly rowsList = new RowsListCache();
+  /** The rows that were selected when the panel was last drawn (a change scrolls the list to them). */
+  private pickedRows: readonly unknown[] | null = null;
+
+  /** What `boardsVersion` was when the Rows section was last drawn. */
+  private rowsVersion = -1;
+
+  /**
+   * The scores of a leaderboard arrived: the Rows section is drawn again, and nothing else of the
+   * panel (the combination being built in the Data section, say, is kept).
+   */
+  private drawRowsAgain(typing: HTMLInputElement | HTMLTextAreaElement | null): void {
+    const version = this.config.boardsVersion();
+    if (version === this.rowsVersion) return;
+    this.rowsVersion = version;
+    const host = this.body.querySelector<HTMLElement>(`.${ROWS_HOST}`);
+    if (host === null) return;
+    const { timeline } = this.config.state;
+    const clips = (host.dataset.clips ?? '')
+      .split(',')
+      .map((id) => elementClipOf(timeline, id))
+      .filter((clip): clip is ElementClip => clip !== undefined);
+    const scrolled = host.querySelector('.studio-rows')?.scrollTop ?? 0;
+    // A field of the section being typed in keeps its text and focus, as in a full redraw.
+    const held = typing !== null && host.contains(typing) ? typing : null;
+    if (held !== null) held.dataset.replaced = '';
+    host.replaceChildren(...drawRows(this.context(), clips));
+    const list = host.querySelector('.studio-rows');
+    if (list !== null) list.scrollTop = scrolled;
+    if (held !== null) keepTyping(held, this.body);
   }
 
   private draw(): void {
@@ -215,7 +273,21 @@ export class Inspector {
     } else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
     else if (selected.tracks.length > 0) rows = trackPanel(ctx, selected.tracks);
     else rows = projectPanel(ctx);
+    // The Rows list keeps where it was scrolled to while it is the list of the same clips; a
+    // row that was selected since (from the monitor, say) is scrolled into view.
+    this.rowsVersion = this.config.boardsVersion();
+    const key = shownKey(state.selected);
+    const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
+    const before = this.body.dataset.shows;
     this.body.replaceChildren(...rows);
-    this.body.dataset.shows = shownKey(state.selected);
+    this.body.dataset.shows = key;
+    const list = this.body.querySelector<HTMLElement>('.studio-rows');
+    if (list === null) return;
+    list.scrollTop = keptScroll(before, key, scrolled);
+    const picked = this.config.rowSelection.rowsFor(state.selected.clips);
+    if (picked !== this.pickedRows) {
+      this.pickedRows = picked;
+      list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+    }
   }
 }

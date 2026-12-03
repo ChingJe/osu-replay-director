@@ -4,12 +4,15 @@
  * drawing, so that the parts read plain values.
  */
 
-import type { LayoutRect, SceneData } from '@ord/core';
-import type { PlayFacts } from '@ord/core/edit';
+import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
+import type { ElementClip, PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
+import type { RowSelection } from './row-selection.ts';
+import type { RowsListCache } from './rows-list-cache.ts';
+import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 
 export interface PanelContext {
@@ -37,6 +40,18 @@ export interface PanelContext {
   readonly boxes: ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it; null before (the cards' tiles show a made-up play then). */
   readonly sceneData: SceneData | null;
+  /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
+  boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** Changes whenever scores of a leaderboard arrive (what `boardRows` lists is another). */
+  readonly boardsVersion: number;
+  /** The rows selected in the Rows list. */
+  readonly rowSelection: RowSelection;
+  /** The list built last for the Rows section (kept while what it shows is the same). */
+  readonly rowsList: RowsListCache;
+  /** The rows the leaderboard clip draws now, with their places (see `drawnRows`); null when it draws none. */
+  drawnRows(clip: Readonly<ElementClip>): readonly DrawnRow[] | null;
+  /** How the rows' pictures are found. */
+  readonly rowPictures: RowPictures;
   /** The acronyms of the replay's mods (a leaderboard's "Same as replay"). */
   readonly replayMods: readonly string[];
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
@@ -45,4 +60,14 @@ export interface PanelContext {
   openMixer(): void;
   /** The library's files were read again or changed: reads them and draws what shows them. */
   refreshFiles(): void;
+}
+
+/** Where the pictures of a leaderboard's rows are (the website's, by the player's id). */
+export interface RowPictures {
+  /** Another one whenever the pictures known change. */
+  readonly key: unknown;
+  /** The id of the player of the play, when the website knows it. */
+  readonly playerId: number | null;
+  /** The address of the website's picture of the player `userId`; null when there is none. */
+  avatarUrl(userId: number | null): string | null;
 }

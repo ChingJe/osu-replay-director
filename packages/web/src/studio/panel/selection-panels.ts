@@ -17,6 +17,7 @@ import { styleRows } from './element-rows.ts';
 import { stemRows } from './stem-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
+import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { accentRowOf } from './look-edits.ts';
 import { actions, button, head, infoRow, section, withTip } from './parts.ts';
@@ -44,6 +45,13 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     rows.push(...cardStyleRows(ctx, cards));
     styled = true;
   }
+  // The rows of the leaderboards among them: listed together, and a change reaches the ones that list the row.
+  rows.push(
+    ...clipRowRows(
+      ctx,
+      found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : [])),
+    ),
+  );
   // The accent of the clips' own themes is written to each of them, whatever they are (a style
   // section has the row when the clips share one).
   const themed = found.flatMap((place) =>

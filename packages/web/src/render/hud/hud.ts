@@ -218,12 +218,13 @@ export class Hud {
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
       const stack = 'below' in clipLook && clipLook.below ? below : front;
-      // Each element is drawn with its own theme and player values.
+      // Each element is drawn with its own theme, player values and rows.
       const own = {
         ...context,
         theme: clipLook.theme,
         colours: widgetColours(clipLook.theme),
         player: clipLook.player,
+        rows: clipLook.rows,
         siteKey: lookKey(clipLook),
       };
       const part =

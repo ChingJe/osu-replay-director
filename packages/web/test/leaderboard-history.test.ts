@@ -178,3 +178,69 @@ describe('the source of the leaderboard history', () => {
     expect(source(small)).toBe(source(small));
   });
 });
+
+describe('the history of a leaderboard clip with its own player values', () => {
+  /** A board with two scores of the player (id 100) and one of another. */
+  const mine = (pp: number): OsuScore => ({
+    ...score('Website Name', pp),
+    user: { userId: 100, username: 'Website Name', countryCode: 'NZ', avatarUrl: null },
+  });
+  const own = sources({
+    leaderboard: { scores: [score('Alpha', 200), mine(90)], order: 'pp' },
+    player: { userId: 100 } as WidgetSources['player'],
+  });
+
+  it('names the player’s other scores as the clip does, and not as the website does', () => {
+    const typed = leaderboardHistory(own, RECORD, Q, { name: 'Typed Name' })!;
+    expect(names(typed.states[0]!)).toEqual(['Alpha', 'Typed Name', 'Typed Name']);
+    // Without the clip's values the website's name stays.
+    expect(names(leaderboardHistory(own, RECORD, Q)!.states[0]!)).toEqual([
+      'Alpha',
+      'Website Name',
+      'Player',
+    ]);
+  });
+
+  it('is made again for other player values, and kept for the same', () => {
+    const source = leaderboardHistorySource(() => own, RECORD);
+    const first = source(Q, { name: 'Typed Name' });
+    expect(source(Q, { name: 'Typed Name' })).toBe(first);
+    expect(source(Q, { name: 'Another' })).not.toBe(first);
+    expect(names(source(Q, { name: 'Another' })!.states[0]!)).toContain('Another');
+  });
+
+  it('keeps two rows of one name apart (they are told by the row’s id, not by the name)', () => {
+    const two = (id: string, pp: number) => ({
+      id,
+      name: 'Same',
+      score: 1,
+      accuracy: 0.9,
+      combo: 1,
+      mods: '',
+      pp,
+    });
+    const board: LeaderboardSource = {
+      scores: [],
+      order: 'pp',
+      rows: { edits: {}, added: [two('x', 150), two('y', 100)] },
+    };
+    // The play passes the second row, then the first: each row has the rank 2 in some state.
+    const points = [
+      { time: 1000, starRating: 1, pp: 120, fcPp: 200 },
+      { time: 2000, starRating: 1, pp: 200, fcPp: 200 },
+    ];
+    const moving = sources({
+      leaderboard: board,
+      performance: { ...sources().performance!, points },
+    });
+    const history = leaderboardHistory(moving, RECORD, Q)!;
+    const others = history.states.map((state) =>
+      state.filter((item) => item.live !== true).map((item) => item.pp),
+    );
+    expect(others).toEqual([
+      [150, 100],
+      [150, 100],
+      [150, 100],
+    ]);
+  });
+});

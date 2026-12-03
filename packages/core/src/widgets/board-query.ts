@@ -6,6 +6,8 @@
  */
 
 import type { OptionValue } from '../styles/option-schema.ts';
+import { noRows } from './board-rows.ts';
+import type { BoardRows } from './board-rows.ts';
 import {
   DEFAULT_MODS_FILTER,
   MODS_OPTION_KEYS,
@@ -29,6 +31,11 @@ export interface BoardQuery {
   /** How many of the scores the API gave the board lists. */
   size: LeaderboardSize;
   mods: LeaderboardModsFilter;
+  /**
+   * The rows the clip changed (a leaderboard only): they decide which rows of the scores the
+   * board lists and what they show, not which scores are asked of the website.
+   */
+  rows?: BoardRows;
 }
 
 /** The global leaderboard ranked by pp: what an owner that stored nothing asks for. */
@@ -92,3 +99,24 @@ export function boardQueryKey(query: Readonly<BoardQuery>): string {
 
 /** The key of each query object made so far (queries are not changed once made). */
 const keys = new WeakMap<Readonly<BoardQuery>, string>();
+
+/** A number for each set of rows seen, so that the same rows have the same view key. */
+const rowsIds = new WeakMap<object, number>();
+let rowsMade = 0;
+
+/**
+ * What names the board a query makes for drawing: {@link boardQueryKey} and the rows it changes.
+ * Queries with the same data but other rows load the same scores and draw other boards. The rows
+ * are told apart by identity (stored rows are not changed, an edit makes new ones).
+ */
+export function boardViewKey(query: Readonly<BoardQuery>): string {
+  const key = boardQueryKey(query);
+  // Rows that change nothing make the board the scores give.
+  if (query.rows === undefined || noRows(query.rows)) return key;
+  let id = rowsIds.get(query.rows);
+  if (id === undefined) {
+    id = ++rowsMade;
+    rowsIds.set(query.rows, id);
+  }
+  return `${key}#${id}`;
+}

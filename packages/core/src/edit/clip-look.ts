@@ -6,6 +6,7 @@
 import type { StyledType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import type { BoardRows } from '../widgets/board-rows.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 
 /**
@@ -20,6 +21,8 @@ export interface StyledLook {
   theme: Readonly<ComponentTheme>;
   /** The player values it shows in place of the data's; they are part of what is drawn. */
   player?: PlayerOverrides | undefined;
+  /** The rows a leaderboard changed; part of what is drawn. */
+  rows?: BoardRows | undefined;
 }
 
 /**
@@ -64,21 +67,34 @@ export function styleKey(
 }
 
 /**
- * The look of a clip as a string: its type, its style, its options, its theme and the player values it shows.
- * Clips with the same key are drawn by one part. A card's type is its scene's name
- * (`playerCard`...), which no element type shares, so the key of a card never equals an element's.
- * A clip with no player values has no part for them in its key.
+ * The look of a clip as a string: its type, its style, its options, its theme, the player values it
+ * shows and the rows it changed. Clips with the same key are drawn by one part. A card's type is
+ * its scene's name (`playerCard`...), which no element type shares, so the key of a card never
+ * equals an element's. A clip with neither player values nor rows has no part for them in its key.
  */
 export function lookKey(clip: Readonly<StyledLook>): string {
   const key = styleKey(clip);
-  return clip.player === undefined ? key : `${key.slice(0, -1)},${playerKey(clip.player)}]`;
+  const own: string[] = [];
+  if (clip.player !== undefined) own.push(pairsKey(clip.player));
+  if (clip.rows !== undefined) own.push(rowsKey(clip.rows));
+  return own.length === 0 ? key : `${key.slice(0, -1)},${own.join(',')}]`;
 }
 
-/** The player values as a string, their fields in a fixed order. */
-function playerKey(player: Readonly<PlayerOverrides>): string {
+/** An object's fields as a string, in a fixed order. */
+function pairsKey(fields: Readonly<object>): string {
   return JSON.stringify(
-    Object.keys(player)
+    Object.keys(fields)
       .sort()
-      .map((field) => [field, player[field as keyof PlayerOverrides]]),
+      .map((field) => [field, (fields as Record<string, unknown>)[field]]),
   );
+}
+
+/** The rows a leaderboard changed as a string: the edits in the order of their ids. */
+function rowsKey(rows: Readonly<BoardRows>): string {
+  return JSON.stringify({
+    edits: Object.keys(rows.edits)
+      .sort()
+      .map((id) => [id, pairsKey(rows.edits[id]!)]),
+    added: rows.added.map(pairsKey),
+  });
 }

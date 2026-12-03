@@ -3,12 +3,12 @@
  * among them by its value so far.
  */
 
-import type { OsuScore } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
+import { boardRowEntries, scoreValue } from './board-row-entries.ts';
+import type { BoardRowEntry } from './board-row-entries.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
 import type { LeaderboardSize } from './leaderboard-size.ts';
 import type {
-  LeaderboardOrder,
   LeaderboardRow,
   LeaderboardSource,
   LiveBoard,
@@ -16,46 +16,20 @@ import type {
   WidgetSources,
 } from './widget-data.ts';
 
-/**
- * A website score's value in the leaderboard's order; null for a score the board leaves out.
- * By score a play is compared with scores of its own client: a stable play with stable's
- * (legacy) total, which a score set only in lazer lacks (stable's own leaderboard shows no such
- * score), and a lazer play with the standardised total.
- */
-export function scoreValue(
-  score: OsuScore,
-  order: LeaderboardOrder,
-  stablePlay: boolean,
-): number | null {
-  if (order === 'pp') return score.pp ?? 0;
-  return stablePlay ? score.legacyTotalScore : score.totalScore;
-}
-
-function websiteRow(score: OsuScore, value: number, stablePlay: boolean): LeaderboardRow {
-  return {
-    rank: 0,
-    username: score.user.username,
-    userId: score.user.userId,
-    pp: score.pp,
-    score: value,
-    total: stablePlay ? score.legacyTotalScore : score.totalScore,
-    accuracy: score.accuracy,
-    maxCombo: score.maxCombo,
-    misses: score.statistics.miss,
-    mods: score.mods.map((mod) => mod.acronym),
-    grade: score.rank,
-    live: false,
-  };
-}
+export { scoreValue };
 
 /** The board's rows sorted for one order, size and client; see `sortedWebsiteRows`. */
 interface SortedRows {
-  readonly scores: readonly OsuScore[];
+  readonly scores: LeaderboardSource['scores'];
   readonly limits: LeaderboardSource['limits'];
   readonly size: LeaderboardSize;
   readonly order: LeaderboardSource['order'];
   readonly stablePlay: boolean;
-  /** Best first, ranks not set. */
+  readonly taken: LeaderboardSource['taken'];
+  readonly changed: LeaderboardSource['rows'];
+  /** Every row there is, listed or not, best first (see `boardRowEntries`). */
+  readonly entries: readonly BoardRowEntry[];
+  /** The rows the board lists, best first, ranks not set. */
   readonly rows: readonly LeaderboardRow[];
   /**
    * Whether the board came back full: more scores exist below the rows (a request that came back
@@ -68,9 +42,9 @@ const sortedCache = new WeakMap<LeaderboardSource, SortedRows>();
 
 /**
  * The board's rows in the order's value, best first (equal values keep the website's order): the
- * first `size` of the source's scores as they came, sorted. They are fixed for a playback while
- * `widgetFrameAt` asks for them every frame, so they are built and sorted once per leaderboard,
- * order, size and client.
+ * first `size` of the source's scores as they came, with what the clip typed for them and the rows
+ * it added (`boardRowEntries`), sorted. They are fixed for a playback while `widgetFrameAt` asks
+ * for them every frame, so they are built and sorted once per leaderboard, order, size and client.
  */
 function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): SortedRows {
   const size = source.size ?? DEFAULT_LEADERBOARD_SIZE;
@@ -81,27 +55,43 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     cached.order === source.order &&
     cached.limits === source.limits &&
     cached.size === size &&
-    cached.stablePlay === stablePlay
+    cached.stablePlay === stablePlay &&
+    cached.taken === source.taken &&
+    cached.changed === source.rows
   ) {
     return cached;
   }
-  const rows = source.scores.slice(0, size).flatMap((score) => {
-    const value = scoreValue(score, source.order, stablePlay);
-    return value === null ? [] : [websiteRow(score, value, stablePlay)];
-  });
-  // A stable sort: equal values stay in the website's order.
-  rows.sort((a, b) => b.score - a.score);
+  const entries = boardRowEntries(source, stablePlay);
+  // The size cuts what the clip listed: more than `size` rows only where it added some.
+  const rows = entries
+    .filter((entry) => entry.shown)
+    .slice(0, size)
+    .map((entry) => entry.row);
   const sorted: SortedRows = {
     scores: source.scores,
     limits: source.limits,
     size,
     order: source.order,
     stablePlay,
+    taken: source.taken,
+    changed: source.rows,
+    entries,
     rows,
     full: (source.limits?.length ?? 0) > 0 || source.scores.length > size,
   };
   sortedCache.set(source, sorted);
   return sorted;
+}
+
+/**
+ * Every row of the board `source` names (the listed ones and those left off), best first, for the
+ * inspector's list; see `boardRowEntries`.
+ */
+export function boardRows(
+  source: LeaderboardSource,
+  sources: Pick<WidgetSources, 'client'>,
+): readonly BoardRowEntry[] {
+  return sortedWebsiteRows(source, sources.client === 'stable').entries;
 }
 
 /** How many of `rows` (best first) have a value equal to or higher than `value`. */

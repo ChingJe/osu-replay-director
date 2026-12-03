@@ -5,7 +5,7 @@
  */
 
 import type { PlayRecord } from '../../hud/play-record.ts';
-import { boardQueryKey } from '../../widgets/board-query.ts';
+import { boardViewKey } from '../../widgets/board-query.ts';
 import type { PlaceInputs } from '../../widgets/leaderboard-places.ts';
 import {
   leaderboardPlaces,
@@ -14,6 +14,9 @@ import {
 } from '../../widgets/leaderboard-places.ts';
 import { PlaceTimeline } from './follow-places.ts';
 import type { PlaceSource } from './play-data.ts';
+
+/** The most timelines kept at once. */
+const MAX_KEPT = 32;
 
 /**
  * The timeline of the places for a play, from the sources of the frame that asks and the board
@@ -26,10 +29,12 @@ export function leaderboardPlaceSource(record: PlayRecord): PlaceSource {
   return (sources, query) => {
     const inputs = sources === null ? null : placeInputs(sources, query);
     if (sources === null || inputs === null) return null;
-    const key = boardQueryKey(query);
+    const key = boardViewKey(query);
     const kept = made.get(key);
     if (kept !== undefined && samePlaceInputs(kept.inputs, inputs)) return kept.timeline;
     const timeline = new PlaceTimeline(leaderboardPlaces(sources, record, query));
+    // Every edit of a leaderboard's rows is another board: the oldest are let go.
+    if (made.size >= MAX_KEPT) made.clear();
     made.set(key, { inputs, timeline });
     return timeline;
   };

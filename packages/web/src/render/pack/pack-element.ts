@@ -10,10 +10,11 @@
  */
 
 import type { Texture } from 'pixi.js';
-import { boardQueryFromOptions, shownPictureReads } from '@ord/core';
+import { boardQueryFromOptions, noRows, shownPictureReads } from '@ord/core';
 import type {
   AvatarRef,
   BoardQuery,
+  BoardRows,
   ComponentTheme,
   FrameNode,
   HitWindows,
@@ -29,6 +30,7 @@ import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
 import { liveTextValues } from '../hud/live-text.ts';
+import { drawnRowsOf, registerDrawnRows, registerRowSites, rowSitesOf } from './board-row-sites.ts';
 import { framedSitesOf, registerFramedSites } from './framed-sites.ts';
 import { fillTemplates, liveTemplates } from './pack-params.ts';
 import type { LiveTemplate } from './pack-params.ts';
@@ -48,6 +50,8 @@ export interface PackElementInit {
   readonly background: () => Texture | null;
   /** The player values the element shows in place of the data's (its clip's own); absent: the data's. */
   readonly player?: Readonly<PlayerOverrides> | undefined;
+  /** The rows the element changed (a leaderboard); the board it draws has them. */
+  readonly rows?: Readonly<BoardRows> | undefined;
   /** The key of the clip's look: the frames of its framed pictures are listed under it. */
   readonly siteKey?: string | undefined;
 }
@@ -92,7 +96,10 @@ export class PackElement implements HudElement {
   private readonly board: Readonly<BoardQuery>;
   /** The player values the element shows in place of the data's. */
   private readonly player: Readonly<PlayerOverrides> | undefined;
-  /** Takes this element's framed pictures out of the list of frames (see `framed-sites.ts`). */
+  /**
+   * Takes this element's framed pictures and rows out of the lists of frames (see
+   * `framed-sites.ts`, `board-row-sites.ts`).
+   */
   private unlisted: (() => void) | null = null;
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
@@ -107,12 +114,28 @@ export class PackElement implements HudElement {
     this.media = init.media;
     this.background = init.background;
     this.hitWindows = init.hitWindows;
-    this.board = boardQueryFromOptions(init.options);
+    this.board = {
+      ...boardQueryFromOptions(init.options),
+      ...(init.rows === undefined || noRows(init.rows) ? {} : { rows: init.rows as BoardRows }),
+    };
     this.player = init.player;
     if (init.siteKey !== undefined) {
-      this.unlisted = registerFramedSites(init.siteKey, () =>
+      const framed = registerFramedSites(init.siteKey, () =>
         framedSitesOf(this.renderer.nodes, this.renderer.scope.box),
       );
+      const rows = registerRowSites(init.siteKey, () =>
+        rowSitesOf(this.renderer.nodes, this.renderer.scope.box),
+      );
+      const drawn = registerDrawnRows(init.siteKey, () =>
+        this.renderer.program.values.includes('leaderboard.rows')
+          ? drawnRowsOf(this.renderer.scope.values.get('leaderboard.rows'), this.board.order)
+          : null,
+      );
+      this.unlisted = () => {
+        framed();
+        rows();
+        drawn();
+      };
     }
     this.renderer = new PackRenderer({
       pack: init.pack,
@@ -149,7 +172,8 @@ export class PackElement implements HudElement {
         // The history of the play is built the first time a pack that reads it is drawn. It is
         // read through the sources the rows come from, which a replaced leaderboard has changed.
         scope.play = program.needsPlay
-          ? (state.packPlay?.get().through(state.widgetSources ?? null, this.board) ?? null)
+          ? (state.packPlay?.get().through(state.widgetSources ?? null, this.board, this.player) ??
+            null)
           : null;
         readPackValues(
           scope.values,

@@ -25,6 +25,7 @@ import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
 import { setAccent } from './set-theme.ts';
 import { resetPlayer, setPlayer } from './set-player.ts';
+import { addRows, removeRows, resetRows, setRows } from './set-rows.ts';
 import { resetTransform, setAnchor, setSize } from './transform.ts';
 import { setClipSpeed } from './speed-clip.ts';
 import { splitAll, splitClips } from './split.ts';
@@ -103,6 +104,14 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setPlayer(draft, edit);
     case 'resetPlayer':
       return resetPlayer(draft, edit);
+    case 'setRows':
+      return setRows(draft, edit);
+    case 'addRows':
+      return addRows(draft, edit);
+    case 'removeRows':
+      return removeRows(draft, edit);
+    case 'resetRows':
+      return resetRows(draft, edit);
     case 'setStems':
       return setStems(draft, edit);
     case 'resetTransform':

@@ -12,18 +12,21 @@ import {
   DEFAULT_LEADERBOARD_SIZE,
   LEADERBOARD_SIZE,
   boardQueryKey,
+  boardViewKey,
   exportBoardKey,
   fullBoardLimits,
   isUploadedScore,
   leaderboardRequests,
   mergeLeaderboards,
   modsFilterLabel,
+  noRows,
   rankingOrder,
   uploadedValueFloor,
 } from '@ord/core';
 import type {
   BoardLookup,
   BoardQuery,
+  BoardRows,
   ExportBoard,
   LeaderboardOrder,
   LeaderboardSize,
@@ -43,6 +46,9 @@ const LISTED: ReadonlySet<OsuRankStatus> = new Set(['ranked', 'approved', 'quali
 function hasLeaderboard(status: OsuRankStatus): boolean {
   return LISTED.has(status);
 }
+
+/** The most boards kept at once (clips with the same settings share one; each edit of rows makes another). */
+const MAX_BOARDS = 64;
 
 /** How many scores a request for a leaderboard asks the website for. */
 const LEADERBOARD_REQUEST_SIZE = LEADERBOARD_SIZE;
@@ -79,6 +85,7 @@ export function leaderboardSource(
   filter = '',
   limits: readonly OsuScore[] = [],
   size: LeaderboardSize = DEFAULT_LEADERBOARD_SIZE,
+  rows?: Readonly<BoardRows>,
 ): LeaderboardSource | null {
   if (scores === null) return null;
   const ranked = rankingOrder(scores, order, play.client, play.hasPp);
@@ -100,6 +107,9 @@ export function leaderboardSource(
     order: ranked,
     filter,
     ...(floor === null ? {} : { knownFrom: floor }),
+    // The score of the play itself stays known, for a leaderboard that lists it again.
+    ...(taken.length === 0 ? {} : { taken: [...taken] }),
+    ...(rows === undefined || noRows(rows) ? {} : { rows: rows as BoardRows }),
   };
 }
 
@@ -294,7 +304,8 @@ export class BoardPool {
    * the answers are the same; null without a leaderboard.
    */
   boardFor(query: Readonly<BoardQuery>): LeaderboardSource | null {
-    const key = boardQueryKey(query);
+    // Boards of the same scores with other rows are other boards.
+    const key = boardViewKey(query);
     if (this.boards.has(key)) return this.boards.get(key)!;
     const loaded = this.play === null ? null : this.merged(query);
     const board =
@@ -307,7 +318,10 @@ export class BoardPool {
             modsFilterLabel(query.mods, this.replayMods),
             loaded.limits,
             query.size,
+            query.rows,
           );
+    // Every edit of a clip's rows makes another board of the same scores: the oldest are let go.
+    if (this.boards.size >= MAX_BOARDS) this.boards.clear();
     this.boards.set(key, board);
     return board;
   }

@@ -122,7 +122,7 @@ export function clipDrawInput(
   let owner: BoardOwner | null = null;
   if (clip.kind === 'element') {
     look = lookOf(sources.styles, clip.type, clip);
-    owner = { type: clip.type, styleId: clip.styleId, options: clip.options };
+    owner = { type: clip.type, styleId: clip.styleId, options: clip.options, rows: clip.rows };
   } else if (clip.kind === 'scene') {
     look = lookOf(sources.styles, clip.scene, clip);
     owner = { type: clip.scene, styleId: clip.styleId, options: clip.options };

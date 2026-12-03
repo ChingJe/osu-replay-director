@@ -101,7 +101,7 @@ export const PLAYER_LIMITS = Object.freeze({
 const COUNTRY_CODE = /^[A-Z]{2}$/;
 
 /** Throws `Invalid` at the first field of `value` that is not a framed picture. */
-function checkFramedPicture(value: unknown, path: string): void {
+export function checkFramedPicture(value: unknown, path: string): void {
   const fields = object(value, path, ['asset', 'frame']);
   if (fields.asset !== null) {
     const asset = object(fields.asset, `${path}.asset`, ['sha256', 'type', 'name']);

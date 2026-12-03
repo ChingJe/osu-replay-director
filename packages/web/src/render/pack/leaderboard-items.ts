@@ -12,13 +12,32 @@ import {
 import type {
   Item,
   LeaderboardRow,
+  RowId,
   PlayerOverrides,
+  PlayerPicture,
   ReplayRank,
   RulesClient,
   Value,
   WidgetSources,
 } from '@ord/core';
 import { avatarOf } from '../media/pictures.ts';
+
+/**
+ * Names the row an item of `leaderboard.rows` was made from. A symbol, so that no expression of a
+ * style can read it and a copy of the item (a follow's window copies its rows) keeps it.
+ */
+const ROW_ID = Symbol('leaderboard row id');
+
+/**
+ * The row an item of `leaderboard.rows` was made from, so that a node a style drew for the item
+ * can be told from the row it shows (the monitor selects a row by clicking it). Undefined for an
+ * item of another list, and for the play's own row.
+ */
+export function rowIdOfItem(item: unknown): RowId | undefined {
+  return typeof item === 'object' && item !== null
+    ? (item as { [ROW_ID]?: RowId })[ROW_ID]
+    : undefined;
+}
 
 export function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
   const sha256 = avatarOf(sources, userId);
@@ -32,24 +51,36 @@ export function gradeColourOf(grade: ReplayRank): Value {
 
 /**
  * The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of
- * them. The play's own row (`live`) shows the name and the picture `player` gives, the leaderboard
- * clip's own values for the player; the other rows are the website's.
+ * them. The play's own row (`live`) and the other rows of the same player (`playerId`: the
+ * website's scores of the player) show the name and the picture `player` gives, the leaderboard
+ * clip's own values for the player, unless the clip typed a name or picture for that row; the other
+ * rows are the website's, with what the clip typed for them.
  */
 export function leaderboardRowItems(
   rows: readonly LeaderboardRow[],
   sources: Readonly<WidgetSources> | null,
   client: RulesClient,
   player?: Readonly<PlayerOverrides>,
+  playerId: number | null = sources?.player?.userId ?? null,
 ): Item[] {
   return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => {
-    // The play's own row is the player: it shows the leaderboard clip's own name and picture.
-    const own = row.live ? playerValues(player, { name: row.username, online: null }) : null;
+    // The play's own row is the player, and so are the player's other scores: they show the
+    // leaderboard clip's own name and picture, except for what was typed for the row itself.
+    const isPlayer = row.live || (playerId !== null && row.userId === playerId);
+    const own = isPlayer ? playerValues(player, { name: row.username, online: null }) : null;
     const website = (): Value => avatarRef(sources, row.userId);
-    return {
+    const typed = row.typed;
+    const avatar: PlayerPicture =
+      typed?.avatar !== undefined
+        ? typed.avatar.asset === null
+          ? null
+          : { source: 'own', asset: typed.avatar.asset, frame: typed.avatar.frame }
+        : (own?.avatar ?? { source: 'data' });
+    const made: Item = {
       rank: row.rank,
       'rank.text': row.rank === null ? '—' : String(row.rank),
-      name: own?.name ?? row.username,
-      avatar: own === null ? website() : playerPictureValue(own.avatar, website),
+      name: typed?.name === true ? row.username : (own?.name ?? row.username),
+      avatar: playerPictureValue(avatar, website),
       pp: row.pp,
       score: row.score,
       'score.total': row.total,
@@ -62,5 +93,8 @@ export function leaderboardRowItems(
       'accuracy.text': formatAccuracy(row.accuracy, client),
       live: row.live,
     };
+    // The play's own row has no id: it is not one of the rows that are picked.
+    if (row.id !== undefined) (made as { [ROW_ID]?: RowId })[ROW_ID] = row.id;
+    return made;
   });
 }

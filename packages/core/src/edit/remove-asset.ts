@@ -15,6 +15,8 @@ import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { choiceWithoutAsset, jobAssetHashes } from '../style-packs/style-assets.ts';
 import { PICTURE_FIELDS } from '../styles/player-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import { boardRowsPictures, noRows } from '../widgets/board-rows.ts';
+import type { BoardRows } from '../widgets/board-rows.ts';
 import type { SceneChoiceOptions } from '../style-packs/style-assets.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { clipEnd } from './clips.ts';
@@ -56,6 +58,8 @@ export interface AssetPictureUse {
   readonly type: ElementClipType | null;
   /** The picture fields it has the file in. */
   readonly fields: readonly ('avatar' | 'cover')[];
+  /** How many rows of the leaderboard clip show the file as their picture. */
+  readonly rows: number;
 }
 
 /** Where a time line uses a file. */
@@ -77,12 +81,17 @@ function playerPictureUses(timeline: Readonly<EditTimeline>, sha256: string): As
       const fields = (PICTURE_FIELDS as readonly ('avatar' | 'cover')[]).filter(
         (field) => clip.player?.[field]?.asset?.sha256 === sha256,
       );
-      if (fields.length > 0) {
+      const rows =
+        clip.kind === 'element'
+          ? boardRowsPictures(clip.rows).filter((asset) => asset.sha256 === sha256).length
+          : 0;
+      if (fields.length > 0 || rows > 0) {
         found.push({
           id: clip.id,
           scene: clip.kind === 'scene' ? clip.scene : null,
           type: clip.kind === 'element' ? clip.type : null,
           fields,
+          rows,
         });
       }
     }
@@ -140,14 +149,30 @@ export function assetUses(
   return { cards, clips, pictures: playerPictureUses(timeline, sha256) };
 }
 
-/** `clip` without the player pictures that are the file `sha256` (the data's picture shows again). */
-function withoutPlayerPicture(clip: { player?: PlayerOverrides }, sha256: string): void {
+/**
+ * `clip` without the player pictures and the pictures of rows that are the file `sha256` (the
+ * data's picture shows again).
+ */
+function withoutPlayerPicture(
+  clip: { player?: PlayerOverrides; rows?: BoardRows },
+  sha256: string,
+): void {
   const player = clip.player;
-  if (player === undefined) return;
-  for (const field of PICTURE_FIELDS as readonly ('avatar' | 'cover')[]) {
-    if (player[field]?.asset?.sha256 === sha256) delete player[field];
+  if (player !== undefined) {
+    for (const field of PICTURE_FIELDS as readonly ('avatar' | 'cover')[]) {
+      if (player[field]?.asset?.sha256 === sha256) delete player[field];
+    }
+    if (Object.keys(player).length === 0) delete clip.player;
   }
-  if (Object.keys(player).length === 0) delete clip.player;
+  const rows = clip.rows;
+  if (rows === undefined) return;
+  for (const [id, edit] of Object.entries(rows.edits)) {
+    if (edit.avatar?.asset?.sha256 !== sha256) continue;
+    delete edit.avatar;
+    if (Object.keys(edit).length === 0) delete rows.edits[id];
+  }
+  for (const row of rows.added) if (row.avatar?.asset?.sha256 === sha256) delete row.avatar;
+  if (noRows(rows)) delete clip.rows;
 }
 
 /** What taking a file out of a project came to. */

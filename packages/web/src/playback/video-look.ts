@@ -63,6 +63,7 @@ export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Stac
         options: clip.options,
         theme: clip.theme,
         ...(clip.player === undefined ? {} : { player: clip.player }),
+        ...(clip.rows === undefined ? {} : { rows: clip.rows }),
         below: playfieldAt >= 0 && index < playfieldAt,
       });
     }

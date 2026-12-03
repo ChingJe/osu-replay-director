@@ -14,9 +14,10 @@ import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
 import { lastIndexAtOrBefore } from '../../math.ts';
-import { boardQueryKey } from '../../widgets/board-query.ts';
+import { boardViewKey } from '../../widgets/board-query.ts';
 import { DEFAULT_BOARD_QUERY } from '../../widgets/board-query.ts';
 import type { BoardQuery } from '../../widgets/board-query.ts';
+import type { PlayerOverrides } from '../../styles/player-overrides.ts';
 import type { WidgetSources } from '../../widgets/widget-data.ts';
 import type { PackBeatmap } from './beatmap-facts.ts';
 import type { Easing } from './easing.ts';
@@ -51,10 +52,14 @@ export interface ListHistory {
 }
 
 /**
- * Gives the history of a list value for the board the asking element ranks the play among; null
- * while what it is made from is not known yet.
+ * Gives the history of a list value for the board the asking element ranks the play among, with
+ * the player values that element shows in place of the data's (the rows of the player are named
+ * as the element names them); null while what it is made from is not known yet.
  */
-export type ListHistorySource = (board: Readonly<BoardQuery>) => ListHistory | null;
+export type ListHistorySource = (
+  board: Readonly<BoardQuery>,
+  player?: Readonly<PlayerOverrides>,
+) => ListHistory | null;
 
 /**
  * Gives when the play's row of the leaderboard changed its place over the play (what a
@@ -110,6 +115,8 @@ export class PackPlayData {
   readonly #sources: Readonly<WidgetSources> | null;
   /** The board the play is seen through: the asking element's own. */
   readonly #board: Readonly<BoardQuery>;
+  /** The player values the asking element shows in place of the data's, if it has its own. */
+  readonly #player: Readonly<PlayerOverrides> | undefined;
   /** The last `through` view: a frame asks for the same one again and again. */
   #view: PackPlayData | null = null;
 
@@ -123,6 +130,7 @@ export class PackPlayData {
     places: PlaceSource | null = null,
     sources: Readonly<WidgetSources> | null = null,
     board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
+    player?: Readonly<PlayerOverrides>,
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
@@ -133,26 +141,34 @@ export class PackPlayData {
     this.#places = places;
     this.#sources = sources;
     this.#board = board;
+    this.#player = player;
   }
 
   /**
    * This play as a frame whose widgets' `sources` are those sees it, for an element that ranks
    * the play among the board `board` names: the places of the play's row are those of that frame's
    * leaderboard, so a frame drawn from sources that were replaced since (another filter) still
-   * lists names and places of the same leaderboard.
+   * lists names and places of the same leaderboard. `player` is what the element shows of the
+   * player in place of the data's.
    */
   through(
     sources: Readonly<WidgetSources> | null,
     board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
+    player?: Readonly<PlayerOverrides>,
   ): PackPlayData {
-    if (sources === this.#sources && boardQueryKey(board) === boardQueryKey(this.#board)) {
+    if (
+      sources === this.#sources &&
+      boardViewKey(board) === boardViewKey(this.#board) &&
+      player === this.#player
+    ) {
       return this;
     }
     let view = this.#view;
     if (
       view === null ||
       view.#sources !== sources ||
-      boardQueryKey(view.#board) !== boardQueryKey(board)
+      view.#player !== player ||
+      boardViewKey(view.#board) !== boardViewKey(board)
     ) {
       view = new PackPlayData(
         this.clockRate,
@@ -164,6 +180,7 @@ export class PackPlayData {
         this.#places,
         sources,
         board,
+        player,
       );
       this.#view = view;
     }
@@ -180,7 +197,7 @@ export class PackPlayData {
    * what it is made from (the website's answers) is not known yet.
    */
   listHistory(name: string): ListHistory | null {
-    return this.#lists.get(name)?.(this.#board) ?? null;
+    return this.#lists.get(name)?.(this.#board, this.#player) ?? null;
   }
 
   /**

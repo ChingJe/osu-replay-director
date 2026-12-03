@@ -75,12 +75,13 @@ export class ElementLayers {
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
-      // Each element is drawn with its own theme and player values.
+      // Each element is drawn with its own theme, player values and rows.
       const own = {
         ...context,
         theme: clipLook.theme,
         colours: widgetColours(clipLook.theme),
         player: clipLook.player,
+        rows: clipLook.rows,
         siteKey: lookKey(clipLook),
       };
       const part =

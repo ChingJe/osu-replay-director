@@ -29,8 +29,10 @@ import type { AppliedMod } from '../mods.ts';
 import type { Grade } from '../rules/types.ts';
 import type { TextValues } from '../text-template.ts';
 import type { RulesClient } from '../types.ts';
-import { boardQueryKey } from './board-query.ts';
+import { boardViewKey } from './board-query.ts';
 import type { BoardQuery } from './board-query.ts';
+import type { BoardRows, RowId } from './board-rows.ts';
+import type { FramedPicture } from '../styles/player-overrides.ts';
 import { liveLeaderboard } from './leaderboard.ts';
 import type { LeaderboardSize } from './leaderboard-size.ts';
 import { lastAtOrBefore } from './timed.ts';
@@ -78,6 +80,17 @@ export interface LeaderboardSource {
    * place unknown for the play itself. Absent: the board kept every score.
    */
   knownFrom?: number;
+  /**
+   * The website's scores the board left off because they are the play itself (see `knownFrom`):
+   * a leaderboard clip can list them again. Absent: none was left off.
+   */
+  taken?: OsuScore[];
+  /**
+   * The rows the clip this board is for changed (see `BoardRows`): which rows are listed, what
+   * they show and the rows it added, all ranked by what they show. Absent: the board as the
+   * website gives it.
+   */
+  rows?: BoardRows;
 }
 
 /**
@@ -189,6 +202,13 @@ export interface LeaderboardRow {
   grade: ReplayRank;
   /** The live row of the play being shown. */
   live: boolean;
+  /** What names the row inside its board; the live row has none. */
+  id?: RowId;
+  /**
+   * What the clip typed for the row's name and picture: a row of the player follows the clip's
+   * Player values for what was not typed here.
+   */
+  typed?: { name: boolean; avatar: FramedPicture | undefined };
 }
 
 /** What every information widget shows at one instant. */
@@ -273,7 +293,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
     grade,
     strainPosition: difficulty === null ? null : strainPositionAt(difficulty, time),
     board: (query) => {
-      const key = boardQueryKey(query);
+      const key = boardViewKey(query);
       if (boards.has(key)) return boards.get(key)!;
       const source = sources.boards(query);
       const board =

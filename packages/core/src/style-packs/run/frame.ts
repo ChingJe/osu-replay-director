@@ -387,7 +387,10 @@ class FrameBuilder {
           }
         }
         const resolved = this.node(repeat.item, parent);
-        if (resolved !== null) children.push(resolved);
+        if (resolved !== null) {
+          if (repeat.each !== null) (resolved as Mutable<FrameBase>).item = scope.item;
+          children.push(resolved);
+        }
       }
     } finally {
       scope.item = item;

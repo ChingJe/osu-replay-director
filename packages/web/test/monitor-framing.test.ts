@@ -117,6 +117,18 @@ describe('the frames the monitor offers', () => {
     ]);
   });
 
+  it('are still found on a leaderboard that keeps rows of its own', () => {
+    const board = {
+      ...own,
+      type: 'leaderboard',
+      rows: { edits: { 's:1': { shown: false } }, added: [] },
+    } as unknown as ElementClip;
+    show(board, [IMAGE]);
+    expect(framingHandles(board, target(1), size)).toHaveLength(1);
+    // The sites are those of the look with the rows: a key without them finds none.
+    expect(framedSites(lookKey({ ...board, rows: undefined }))).toEqual([]);
+  });
+
   it('are none for a clip with no picture of its own, or one the pack does not draw', () => {
     show(own, [IMAGE]);
     expect(framingHandles(clip(undefined), target(1), size)).toEqual([]);
