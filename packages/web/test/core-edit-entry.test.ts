@@ -1,6 +1,7 @@
 // The edit time line is reached through its own entry point, `@ord/core/edit`, from the renderer.
-import { builtinSceneChoices } from '@ord/core';
-import { BUILTIN_STYLES, DEFAULT_PRESET_TRACKS } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
+import { builtinSceneChoices, CLASSIC_THEME } from '@ord/core';
+import { BUILTIN_STYLES } from '@ord/core';
 import {
   DEFAULT_TIMELINE_RULES,
   applyEdit,
@@ -54,6 +55,7 @@ describe('@ord/core/edit', () => {
       styles: BUILTIN_STYLES,
       boxOnStyleChange: () => 'keep',
       keepsAspect: () => false,
+      fallbackTheme: CLASSIC_THEME,
       facts,
       frameMs: 20,
       mediaLengths: new Map(),

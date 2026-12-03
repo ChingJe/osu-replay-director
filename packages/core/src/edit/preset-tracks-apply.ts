@@ -4,7 +4,7 @@
  * editor. A new time line takes the tracks whole (`layLayoutPresetTracks`).
  *
  * Tracks are matched by id. On a track both have, the clips, cuts and transitions stay where the
- * user put them; each element clip takes the look (style, options, anchor, box) and the animated
+ * user put them; each element clip takes the look (style, options, theme, anchor, box) and the animated
  * properties of the saved clip of its type that fits it best. Tracks only the layout preset has
  * are added; tracks only the project has are removed when they hold nothing but the game's and
  * the application's own elements (the skin's HUD, the widgets), and stay otherwise.
@@ -198,6 +198,7 @@ export function applyLayoutPresetTracks(
       const element = clip as ElementClip;
       element.styleId = taken.saved.styleId;
       element.options = copyData(taken.saved.options);
+      element.theme = copyData(taken.saved.theme);
       element.anchor = taken.saved.anchor;
       if (takeTransform(element.transform, taken.saved.transform)) keptKeyframes++;
     }

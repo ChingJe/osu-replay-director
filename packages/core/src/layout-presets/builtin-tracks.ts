@@ -7,7 +7,9 @@
  * more), the user's own over the cards.
  */
 
+import { copyData } from '../field-checks.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import { REPLAY_ELEMENT_TYPES } from '../edit/clips.ts';
 import { CLIP_DEFAULTS, foldered, restingTransform } from '../edit/element-tracks.ts';
 import { elementCategory } from '../edit/element-look.ts';
@@ -38,7 +40,10 @@ export interface BuiltinTrackEntry {
 }
 
 /** The clip an entry makes: over the whole play, reading the replay in step with the playfield. */
-function entryClip(entry: Readonly<BuiltinTrackEntry>): LayoutPresetElementClip {
+function entryClip(
+  entry: Readonly<BuiltinTrackEntry>,
+  theme: Readonly<ComponentTheme>,
+): LayoutPresetElementClip {
   const styleId = `builtin:${entry.type}.${entry.style}`;
   const style = BUILTIN_STYLES.get(styleId);
   if (style === undefined) throw new Error(`No built-in style ${styleId}`);
@@ -49,6 +54,7 @@ function entryClip(entry: Readonly<BuiltinTrackEntry>): LayoutPresetElementClip 
     type: entry.type,
     styleId,
     options: resolveOptions(style.options, entry.options ?? {}).values,
+    theme: copyData(theme),
     anchor: 'auto',
     replay: REPLAY_ELEMENT_TYPES.includes(entry.type) ? { offset: 0 } : null,
     media: { inPoint: 0, speed: 1 },
@@ -63,12 +69,15 @@ function entryClip(entry: Readonly<BuiltinTrackEntry>): LayoutPresetElementClip 
 /**
  * The tracks part for `entries`, bottom to top as a new time line has them: the background, the
  * playfield, the entries over the playfield in their order (folders by category), the cards, then
- * the entries of the user's own kinds.
+ * the entries of the user's own kinds. Every clip is drawn with a copy of `theme`.
  */
-export function builtinTracks(entries: readonly BuiltinTrackEntry[]): LayoutPresetTracks {
+export function builtinTracks(
+  entries: readonly BuiltinTrackEntry[],
+  theme: Readonly<ComponentTheme>,
+): LayoutPresetTracks {
   const tracks: { track: LayoutPresetVideoTrack; category: ElementCategory }[] = entries.map(
     (entry) => {
-      const clip = entryClip(entry);
+      const clip = entryClip(entry, theme);
       return {
         category: elementCategory(clip),
         track: {

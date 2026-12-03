@@ -19,7 +19,8 @@ export type ProjectSurface =
 /**
  * Why an edit may stay on the project: the replay's source, the output's canvas, the master bus, a
  * switch of a track (it holds clips, it draws nothing), the project's text and lists, the
- * transition on its own cut, or the thumbnail's own layers.
+ * transition on its own cut, the thumbnail's own layers, or a setting that only gives a new clip
+ * its first value (the clip keeps a copy and follows the setting no more).
  */
 export type ProjectEditCategory =
   | 'replay source'
@@ -30,6 +31,7 @@ export type ProjectEditCategory =
   | 'link between its own clips'
   | 'thumbnail layers'
   | 'youtube text'
+  | 'seed of new clips'
   | 'layout preset';
 
 /** An edit that is not made on a clip. */
@@ -153,12 +155,6 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     what: 'the volume and the loudness of the whole mix',
   },
   {
-    id: 'thumbnail:accent',
-    surface: 'thumbnail',
-    category: 'violation',
-    what: 'the accent of the component theme, kept by the project',
-  },
-  {
     id: 'thumbnail:layers',
     surface: 'thumbnail',
     category: 'thumbnail layers',
@@ -191,8 +187,8 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
   {
     id: 'settings:exportAccent',
     surface: 'settings',
-    category: 'violation',
-    what: 'the accent of the classic theme of every project that has no theme of its own',
+    category: 'seed of new clips',
+    what: 'the accent a new video’s classic theme starts with (existing clips keep their own)',
   },
   {
     id: 'layoutPreset:apply',

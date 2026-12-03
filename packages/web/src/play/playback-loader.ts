@@ -174,7 +174,6 @@ export async function loadPlayback(
       facts,
       target: options.target,
       markers,
-      videoPrefs: () => ctx.videoPrefs,
       frameMs: () => project.frameMs(),
       prefs: () => ({ ...loadPrefs(), volume: ctx.volume }),
       setListenVolume: (listen) => {
@@ -252,7 +251,7 @@ export function showLoadedPlayback(
   });
   // The time line is there now: the renderer draws the video by it (the playfield, the
   // elements), which it was made without.
-  setup.renderer.setVideo(projectVideoLook(project.video, ctx.videoPrefs, ctx.timing));
+  setup.renderer.setVideo(projectVideoLook(project.video, ctx.timing));
   exposeProjectHook(() => project.snapshot());
   exposeEditHook((edit) => {
     const result = project.editOpen(edit);

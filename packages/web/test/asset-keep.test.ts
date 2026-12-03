@@ -31,7 +31,6 @@ function savedHashes(saved: unknown): Set<string> {
 
 function project(timeline: EditTimeline = newTimeline()): StudioProject {
   return {
-    theme: null,
     scenes: builtinSceneLooks(),
     timeline,
     inOut: { in: null, out: null },

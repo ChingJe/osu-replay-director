@@ -12,7 +12,6 @@
 import type {
   Anchor,
   BaseResult,
-  ComponentTheme,
   HitCounts,
   HitRecord,
   HitResult,
@@ -423,13 +422,11 @@ export interface StackedLook extends PartLook {
 }
 
 /**
- * How the video looks around the play: the looks of its element clips (what the HUD draws and in
- * which style, in the order of the time line's tracks) and the colours the info elements use (the
- * theme). Without `looks` (no time line yet) only the playfield is drawn.
+ * How the video looks around the play: the looks of its element clips (what the HUD draws, in
+ * which style and with which theme, in the order of the time line's tracks). Without `looks` (no time line yet) only the playfield is drawn.
  */
 export interface VideoLook {
   readonly looks?: readonly (PartLook | StackedLook)[];
-  readonly theme: Readonly<ComponentTheme>;
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
   /**

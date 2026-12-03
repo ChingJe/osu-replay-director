@@ -31,13 +31,7 @@ import {
   resolveComboColours,
   subframePlans,
 } from '@ord/core';
-import type {
-  FrameKeys,
-  ComponentTheme,
-  LayoutRect,
-  MotionBlurSettings,
-  SceneData,
-} from '@ord/core';
+import type { FrameKeys, LayoutRect, MotionBlurSettings, SceneData } from '@ord/core';
 import { FramePlanner, clipLayers, elementClipFile, lookKey } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
@@ -90,7 +84,6 @@ export interface PlanRenderSetup {
 /** What the time line and the look of the video are, which an edit of the project changes. */
 export interface PlanProject {
   readonly timeline: EditTimeline;
-  readonly theme: Readonly<ComponentTheme>;
   /** The hashes of the files the library does not have: their clips draw the placeholder. */
   readonly absent: ReadonlySet<string>;
   /** Missing files by hash, with the name the placeholder shows (`PlanInput.offline`). */
@@ -146,6 +139,7 @@ export class PlanRenderer {
           type: clip.type,
           styleId: clip.styleId,
           options: clip.options,
+          theme: clip.theme,
           ...(clip.player === undefined ? {} : { player: clip.player }),
           ...(clip.rows === undefined ? {} : { rows: clip.rows }),
         };
@@ -153,7 +147,7 @@ export class PlanRenderer {
         else lost.set(key, look);
       }
     }
-    const elements = game.elementLayers({ looks: [...looks.values()], theme: project.theme });
+    const elements = game.elementLayers({ looks: [...looks.values()] });
     this.elements = elements;
     elements.layout(game.frameLayout);
     this.warnings = elements.warnings.map(describeStyleWarning);
@@ -190,7 +184,6 @@ export class PlanRenderer {
       makeShot: (index) => this.makeShot(index),
       scenes: project.scenes,
       sceneData: project.sceneData,
-      theme: project.theme,
       elements,
       result: project.result,
       resolvedRects,
@@ -374,7 +367,6 @@ export interface PlanGameInput {
   };
   /** The video's size in pixels. */
   readonly size: { readonly width: number; readonly height: number };
-  readonly theme: Readonly<ComponentTheme>;
 }
 
 /**
@@ -410,7 +402,7 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
       automaticCursorSize: look.automaticCursorSize,
       hideHit300: look.hideHit300,
     },
-    video: { theme: input.theme },
+    video: {},
   });
 }
 

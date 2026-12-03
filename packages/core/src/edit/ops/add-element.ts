@@ -12,6 +12,7 @@
 import { playfieldVideoSpans } from '../appearance.ts';
 import { clipEnd, REPLAY_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import type { ElementClip, PlayfieldClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
+import { newClipTheme } from '../clip-theme.ts';
 import { elementCategory, newElementLook } from '../element-look.ts';
 import { CATEGORY_GROUPS, CLIP_DEFAULTS, restingTransform, videoTrack } from '../element-tracks.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from '../limits.ts';
@@ -158,6 +159,7 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
   const { type } = edit;
   const look = newElementLook(type, null, draft.ctx.styles);
   if (look === null) refuse(`No style draws a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
+  const theme = newClipTheme(draft.tl, draft.ctx.fallbackTheme);
   const runs = clipRuns(draft, edit);
   const taken = allIds(draft);
   const clips: ElementClip[] = [];
@@ -170,6 +172,7 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
       ...CLIP_DEFAULTS,
       type,
       ...look,
+      theme,
       anchor: 'auto',
       duration: run.duration,
       replay: run.replay,

@@ -10,9 +10,8 @@ import {
   NATURAL_TUNING_DEFAULTS,
   CLASSIC_THEME,
   builtinSceneChoices,
-  classicThemeWithAccent,
 } from '../packages/core/src/index.ts';
-import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
+import { defaultPresetTracks } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
@@ -65,13 +64,12 @@ export function sampleExportJob(): ExportJob {
         ignoreBeatmapSkin: false,
       },
       stylePacks: [],
-      theme: classicThemeWithAccent(CLASSIC_THEME.accent),
       assets: [],
     },
     timeline: buildEditTimeline({
       cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
-      tracks: DEFAULT_PRESET_TRACKS,
+      tracks: defaultPresetTracks(CLASSIC_THEME),
       facts: SAMPLE_FACTS,
     }),
     video: DEFAULT_VIDEO_SETTINGS,

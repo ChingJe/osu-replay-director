@@ -183,7 +183,6 @@ function showcase(): ProjectVideo {
   const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
   const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
   return {
-    theme: applied.theme,
     scenes: applied.scenes,
     timeline: newTimeline(applied.tracks),
   } as unknown as ProjectVideo;

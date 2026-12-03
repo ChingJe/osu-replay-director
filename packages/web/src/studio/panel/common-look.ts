@@ -10,6 +10,9 @@ import type { OptionValue, OptionValues, StyleDefinition } from '@ord/core';
 import type { StyledLook } from '@ord/core/edit';
 import type { StyledType } from '@ord/core';
 
+/** What of a clip's look is shared: its theme is its own, so it is not compared here. */
+type LookIdentity = Pick<StyledLook, 'type' | 'styleId' | 'options'>;
+
 export interface CommonLook {
   /** The type all the clips are of; null when they are not all of one type (no Style is shown). */
   readonly type: StyledType | null;
@@ -28,8 +31,8 @@ export interface CommonLook {
  * then not looked at.
  */
 export function commonLook(
-  clips: readonly StyledLook[],
-  valuesOf: (clip: StyledLook) => OptionValues | null,
+  clips: readonly LookIdentity[],
+  valuesOf: (clip: LookIdentity) => OptionValues | null,
 ): CommonLook {
   const first = clips[0];
   if (first === undefined) return { type: null, styleId: null, options: {}, mixed: new Set() };
@@ -55,7 +58,7 @@ export function commonLook(
  */
 export function drawnValuesIn(
   styles: readonly Pick<StyleDefinition, 'id' | 'type' | 'options'>[],
-): (clip: StyledLook) => OptionValues | null {
+): (clip: LookIdentity) => OptionValues | null {
   return (clip) => {
     const style = styles.find((entry) => entry.id === clip.styleId);
     return style === undefined ? null : resolveStoredOptions(style, clip.options).values;

@@ -1,7 +1,8 @@
 /**
- * A video export job: what is played (a replay or Auto), how it looks (the theme and
- * scenes), its time line (the edit time line: the tracks of clips that make the video and its
- * sound, see `edit/`), and how the video and its audio are encoded and named.
+ * A video export job: what is played (a replay or Auto), how it looks (the skin, the style packs
+ * and files), its time line (the edit time line: the tracks of clips that make the video and its
+ * sound, see `edit/`; every clip carries its own style, options and theme), and how the video and
+ * its audio are encoded and named.
  *
  * A job is plain data. The page builds it from what the player shows (the skin, the time line
  * the user edited, whose mix is the video's sound: the volumes the user listens at are not part
@@ -20,7 +21,6 @@ import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
-import type { ComponentTheme } from '../theme/theme.ts';
 import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { ExportOnline } from './online.ts';
 
@@ -118,7 +118,6 @@ export interface ExportLook {
    * job was made (see `job-packs.ts`); empty when every one is in a style of the application's own.
    */
   stylePacks: InstalledStylePack[];
-  theme: ComponentTheme;
   /**
    * Every file the job reads, each once and no others, with the name it had when it was added
    * (shown on the placeholder of a missing file): the files the time line's element and card clips name

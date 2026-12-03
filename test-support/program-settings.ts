@@ -9,6 +9,7 @@
  * is where in (`programClipsOf` in `edit-timeline.ts`).
  */
 import { builtinSceneChoices } from '../packages/core/src/scenes/scene-styles.ts';
+import { CLASSIC_THEME } from '../packages/core/src/theme/theme.ts';
 import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
 import type { FailureStyle } from '../packages/core/src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
@@ -21,7 +22,7 @@ import { playEnd } from '../packages/core/src/edit/play-facts.ts';
 import type { EditTimeline, PlayfieldClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import type { SceneKind } from '../packages/core/src/scene-kinds.ts';
-import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
+import { defaultPresetTracks } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import type { LayoutPresetTracks } from '../packages/core/src/edit/preset-tracks.ts';
 
 /** A kept part of the play, in beatmap time. */
@@ -117,6 +118,7 @@ function apply(timeline: EditTimeline, input: BridgeInput, edit: TimelineEdit): 
     frameMs: input.frameMs,
     mediaLengths: new Map(),
     resolvedRects: new Map(),
+    fallbackTheme: CLASSIC_THEME,
   });
   if (!result.ok) throw new RangeError(`The time line could not be cut: ${result.reason}`);
   return result.timeline;
@@ -223,7 +225,7 @@ function bridgeTimeline(program: Readonly<ProgramSettings>, input: BridgeInput):
   let timeline = buildEditTimeline({
     cards: builtinSceneChoices(),
     rules: rulesOf(program),
-    tracks: input.tracks ?? DEFAULT_PRESET_TRACKS,
+    tracks: input.tracks ?? defaultPresetTracks(CLASSIC_THEME),
     facts,
   });
   const rate = facts.play.clockRate;

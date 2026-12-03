@@ -183,7 +183,11 @@ interface SceneLook {
 
 /** The look of a scene in the style `styleId` with `options` (completed with the defaults). */
 function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues): SceneLook {
-  const choice = resolveSceneChoice(kind, { styleId, options }, BUILTIN_STYLES).choice;
+  const choice = resolveSceneChoice(
+    kind,
+    { styleId, options, theme: CLASSIC_THEME },
+    BUILTIN_STYLES,
+  ).choice;
   const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === choice.styleId)!;
   const manifest = { ...pack.manifest, scene: pack.manifest.scene! };
   return { pack: { manifest, sha256: null }, options: choice.options };
@@ -244,7 +248,8 @@ window.__sceneHarness = {
     }
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     const theme =
-      preset?.parts.theme ?? classicThemeWithAccent(shot.accent ?? CLASSIC_THEME.accent);
+      preset?.parts.scenes.playerCard[0]?.theme ??
+      classicThemeWithAccent(shot.accent ?? CLASSIC_THEME.accent);
     const avatar = shot.online ? await pictureUrl(256, 256, [250, 290]) : null;
     const view: SceneView = await createScenePackView(
       { pack: look.pack, options: look.options, theme, data },

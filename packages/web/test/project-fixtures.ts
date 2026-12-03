@@ -1,7 +1,8 @@
 // Helpers of the tests of the studio's project: the facts of a play, a project loaded or made
 // for it, and a studio state over it (its edits read the facts and a 60 fps frame).
-import { builtinSceneChoices } from '@ord/core';
-import { BUILTIN_STYLES, DEFAULT_PRESET_TRACKS } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
+import { builtinSceneChoices, CLASSIC_THEME } from '@ord/core';
+import { BUILTIN_STYLES } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, applyEdit, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, ElementClipType, PlayFacts } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -74,6 +75,7 @@ export const STYLE_CONTEXT = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
+  fallbackTheme: CLASSIC_THEME,
 };
 
 /** An edit context for `facts` on a 60 fps grid, with no media lengths and no drawn boxes. */

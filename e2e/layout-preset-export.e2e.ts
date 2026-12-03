@@ -117,10 +117,16 @@ function inPreset(id: string, name: string): ExportJob {
   expect(applied.warnings.scenes).toEqual([]);
   const job = structuredClone(base);
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), applied.tracks);
-  job.look.theme = applied.theme;
   for (const card of cardClipsOf(job.timeline)) {
     card.styleId = applied.scenes[card.scene][0]!.styleId;
     card.options = structuredClone(applied.scenes[card.scene][0]!.options);
+    card.theme = structuredClone(applied.scenes[card.scene][0]!.theme);
+  }
+  // The failure effect is drawn in the theme of the results card, as a project starts with it.
+  for (const track of job.timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'fail') clip.theme = structuredClone(applied.scenes.results[0]!.theme);
+    }
   }
   job.output.fileNameTemplate = name;
   return job;

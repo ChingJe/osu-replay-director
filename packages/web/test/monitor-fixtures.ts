@@ -38,7 +38,6 @@ export function targetsOf(timeline: EditTimeline, at = T): PickTarget[] {
 
 export function project(timeline: EditTimeline): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline,
     inOut: { in: null, out: null },

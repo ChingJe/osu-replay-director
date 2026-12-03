@@ -24,7 +24,7 @@ exports[`reading a layout preset file > refuses a name with no place, a folder, 
 
 exports[`reading a layout preset file > refuses a name with no place, a folder, a symbolic link and a name used twice > twice 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: layout-preset.json is listed twice."`;
 
-exports[`reading a layout preset file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: layout-preset.json is larger than 4194304 bytes."`;
+exports[`reading a layout preset file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: layout-preset.json is larger than 25165824 bytes."`;
 
 exports[`reading a layout preset file > refuses a size beyond the limit, a lie about the size and a bomb > lie 1`] = `"INVALID_ARCHIVE: This is not a usable layout preset: it is damaged."`;
 

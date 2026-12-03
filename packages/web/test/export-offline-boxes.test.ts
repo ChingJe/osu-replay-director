@@ -2,6 +2,7 @@
  * The boxes of the looks whose file is missing: they have no part in the export, but their
  * clips draw the placeholder, so the compositor needs their box.
  */
+import { CLASSIC_THEME } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import type { ElementLook } from '@ord/core/edit';
 import { ADDED_ELEMENT_BOX, styleDefaultBox } from '../src/render/hud/hud-styles.ts';
@@ -13,6 +14,7 @@ function picture(extra: Partial<ElementLook> = {}): ElementLook {
     type: 'image',
     styleId: 'builtin:image.plain',
     options: { file: SHA, fit: 'contain' },
+    theme: CLASSIC_THEME,
     ...extra,
   };
 }

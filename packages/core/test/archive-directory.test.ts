@@ -146,11 +146,13 @@ describe.each(FORMATS)('the directory check of a $name archive', (format) => {
 });
 
 describe('what only some formats check', () => {
-  it('lets a project.json compress as far as it does and a manifest of other formats not', () => {
+  it('lets a project.json and a layout-preset.json compress as far as they do, a style.json not', () => {
     expect(projectArchiveProblem([file('project.json', 100_000, 1)])).toBeNull();
-    expect(archiveProblem([file('layout-preset.json', 100_000, 1)])).toBe(
-      'layout-preset.json unpacks to more than 100 times its size',
-    );
+    expect(archiveProblem([file('layout-preset.json', 100_000, 1)])).toBeNull();
+    // What replaces the ratio for a layout preset: its size limit.
+    expect(
+      archiveProblem([file('layout-preset.json', LAYOUT_PRESET_LIMITS.jsonBytes + 1, 1)]),
+    ).toBe(`layout-preset.json is larger than ${LAYOUT_PRESET_LIMITS.jsonBytes} bytes`);
     expect(styleArchiveProblem([file('style.json', 100_000, 1)])).toBe(
       'style.json unpacks to more than 100 times its size',
     );

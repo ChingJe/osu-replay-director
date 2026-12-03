@@ -22,7 +22,9 @@ import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import { linkOf } from '../links.ts';
 import { BEATMAP_VIDEO_TRACK, isBeatmapVideoTrack } from '../beatmap-video.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
+import { newClipTheme } from '../clip-theme.ts';
 import { elementCategory, elementClipFile, linkedSoundsOf } from '../element-look.ts';
+import type { ComponentTheme } from '../../theme/theme.ts';
 import { fileMediaClips, fileSoundClips } from '../file-media.ts';
 import type { FileItem, MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { AssetRef } from '../../asset-refs.ts';
@@ -232,7 +234,7 @@ interface Made {
  * clips of each sound track. A file's clips end by the longest video at the latest; a file after
  * that is left out (the first has to fit).
  */
-function fileGroups(files: readonly FileItem[], at: number): Made {
+function fileGroups(files: readonly FileItem[], at: number, theme: Readonly<ComponentTheme>): Made {
   const video: { clips: NewClip[]; owners: number[] } = { clips: [], owners: [] };
   const audio: { clips: NewClip[]; owners: number[]; stream: number }[] = [];
   let cursor = at;
@@ -247,7 +249,7 @@ function fileGroups(files: readonly FileItem[], at: number): Made {
       return;
     }
     const duration = Math.max(MIN_CLIP_MS, Math.min(file.duration, room));
-    const made = fileMediaClips({ ...file, duration }, cursor);
+    const made = fileMediaClips({ ...file, duration }, cursor, theme);
     if (made === null) refuse('There is no style to show that file');
     for (const clip of made.video) {
       video.clips.push(clip);
@@ -294,12 +296,14 @@ function groupsOf(
   at: number,
 ): Made | null {
   const { item } = edit;
+  // What is put in looks like what is there.
+  const theme = newClipTheme(draft.tl, draft.ctx.fallbackTheme);
   if (item.kind === 'row') {
     if (item.items.length === 0) refuse('There is no file to place');
-    return fileGroups(item.items, at);
+    return fileGroups(item.items, at, theme);
   }
-  if (item.kind !== 'project') return fileGroups([item], at);
-  const made = projectMediaClips(item.item, draft.tl, draft.ctx.facts, edit.params, at);
+  if (item.kind !== 'project') return fileGroups([item], at, theme);
+  const made = projectMediaClips(item.item, draft.tl, draft.ctx.facts, edit.params, at, theme);
   if (made === null) return null;
   const groups: PlaceGroup[] = [];
   const group = (lane: 'video' | 'audio', clips: readonly NewClip[]): PlaceGroup => ({

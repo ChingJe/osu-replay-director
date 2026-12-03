@@ -12,6 +12,9 @@ import {
   classicThemeWithAccent,
   layoutPresetChanges,
   layoutPresetWithParts,
+  CLASSIC_THEME,
+  SCENE_KINDS,
+  savedElementClips,
 } from '@ord/core';
 import { BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
@@ -41,11 +44,16 @@ import {
   elementClipsOf,
   layoutPresetTracksOf,
   timelineStructure,
+  withClipTheme,
 } from '@ord/core/edit';
 import type { ElementClip, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
 
 const SCENES = builtinSceneLooks();
+
+/** Every theme of the looks of new cards. */
+const scenesThemes = (scenes: StudioProject['scenes']) =>
+  SCENE_KINDS.flatMap((kind) => scenes[kind].map((look) => look.theme));
 const FRAME_MS = 1000 / 60;
 /** The default lengths of the card fades the play follows. */
 const INTRO_OUT_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
@@ -87,6 +95,112 @@ function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DE
     missingSkin: skin?.missingSkin ?? null,
   };
 }
+
+describe('the theme a layout preset of the earlier format leaves behind', () => {
+  const PINK = classicThemeWithAccent('#ff5fa2');
+  const LEGACY_ACCENT = { ...CLASSIC_THEME, accent: '#00ff88' };
+
+  it('stays with a part that carries a theme, and goes with the others', () => {
+    const file = { ...sampleLayoutPreset(), parts: { ...sampleLayoutPreset().parts, theme: PINK } };
+    for (const part of ['tracks', 'scenes', 'thumb'] as const) {
+      expect(layoutPresetWithParts(file, ['skin', part]).parts, part).toEqual({
+        skin: file.parts.skin,
+        [part]: file.parts[part],
+        theme: PINK,
+      });
+    }
+    // Chosen only for the skin, the cursor, the timeline…: no theme to paste.
+    for (const part of ['skin', 'cursor', 'timeline', 'export', 'youtube'] as const) {
+      expect(layoutPresetWithParts(file, [part]).parts, part).not.toHaveProperty('theme');
+    }
+    // Nothing chosen from a file that has other parts leaves nothing (the theme is no part).
+    expect(layoutPresetWithParts(file, []).parts).toEqual({});
+    // A file that has no such theme gets none.
+    expect(layoutPresetWithParts(sampleLayoutPreset(), ['tracks']).parts).not.toHaveProperty(
+      'theme',
+    );
+    // A file that holds nothing but the theme keeps it, with no part chosen; as a copy.
+    const only = { ...sampleLayoutPreset(), parts: { theme: PINK } };
+    expect(layoutPresetWithParts(only, []).parts).toEqual({ theme: PINK });
+    expect(layoutPresetWithParts(only, []).parts.theme).not.toBe(only.parts.theme);
+  });
+
+  it('is not pasted when the parts applied carry no theme, whole file or some of it', () => {
+    const base = project();
+    const file = {
+      ...sampleLayoutPreset(),
+      parts: { ...sampleLayoutPreset().parts, theme: LEGACY_ACCENT },
+    };
+    const themes = (p: StudioProject) => JSON.stringify([p.timeline, p.scenes, p.thumbnail]);
+    const before = themes(base);
+    // A whole file whose only parts are the skin, the cursor and the video settings.
+    const bare = {
+      ...file,
+      parts: {
+        skin: file.parts.skin!,
+        cursor: file.parts.cursor!,
+        export: file.parts.export!,
+        theme: LEGACY_ACCENT,
+      },
+    };
+    expect(themes(applied(bare, base).project)).toBe(before);
+    // Some parts of the file that carry none, as the dialogs hand them over.
+    for (const part of ['skin', 'cursor', 'export', 'youtube'] as const) {
+      const chosen = layoutPresetWithParts(file, [part]);
+      expect(themes(applied(chosen, base).project), part).toBe(before);
+    }
+  });
+
+  it('is pasted into every clip, card and the thumbnail when it is all the file has', () => {
+    const base = project();
+    const { project: next } = applied(
+      { ...sampleLayoutPreset(), parts: { theme: LEGACY_ACCENT } },
+      base,
+    );
+    const clips = [...elementClipsOf(next.timeline), ...cardClipsOf(next.timeline)];
+    expect(clips.length).toBeGreaterThan(0);
+    for (const clip of clips) expect(clip.theme).toEqual(LEGACY_ACCENT);
+    for (const theme of scenesThemes(next.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
+    expect(next.thumbnail.theme).toEqual(LEGACY_ACCENT);
+  });
+
+  it('is pasted where the parts chosen do not reach, and the saved clips keep their own themes', () => {
+    const file = sampleLayoutPreset();
+    const chosen = layoutPresetWithParts(
+      { ...file, parts: { ...file.parts, theme: LEGACY_ACCENT } },
+      ['tracks'],
+    );
+    const { project: next } = applied(chosen, project());
+    // The clips the tracks brought have the themes saved with them.
+    const saved = savedElementClips(file.parts.tracks!).map((clip) => clip.theme);
+    expect(elementClipsOf(next.timeline).map((clip) => clip.theme)).toEqual(
+      expect.arrayContaining(saved.slice(0, 1)),
+    );
+    // The cards and the thumbnail take the theme of the file.
+    for (const card of cardClipsOf(next.timeline)) expect(card.theme).toEqual(LEGACY_ACCENT);
+    for (const theme of scenesThemes(next.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
+    expect(next.thumbnail.theme).toEqual(LEGACY_ACCENT);
+  });
+
+  it('is pasted into what the scenes or the thumbnail chosen do not reach, as well', () => {
+    const file = sampleLayoutPreset();
+    const withTheme = { ...file, parts: { ...file.parts, theme: LEGACY_ACCENT } };
+    const base = project();
+    const cardsChosen = applied(layoutPresetWithParts(withTheme, ['scenes']), base).project;
+    // The elements and the thumbnail take it; the cards keep the look saved with them.
+    for (const clip of elementClipsOf(cardsChosen.timeline)) {
+      expect(clip.theme).toEqual(LEGACY_ACCENT);
+    }
+    expect(cardsChosen.thumbnail.theme).toEqual(LEGACY_ACCENT);
+    expect(cardsChosen.scenes.results[0]!.theme).toEqual(file.parts.scenes!.results[0]!.theme);
+    const thumbChosen = applied(layoutPresetWithParts(withTheme, ['thumb']), base).project;
+    expect(thumbChosen.thumbnail.theme).toEqual(file.parts.thumb!.theme);
+    for (const clip of elementClipsOf(thumbChosen.timeline)) {
+      expect(clip.theme).toEqual(LEGACY_ACCENT);
+    }
+    for (const theme of scenesThemes(thumbChosen.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
+  });
+});
 
 describe('a layout preset applied, and the look saved again', () => {
   it('gives back every part as it was', () => {
@@ -130,7 +244,7 @@ describe('a layout preset applied, and the look saved again', () => {
     });
 
     it('of an earlier preset are not given to a new project', () => {
-      const look = lookFromParts(sampleLayoutPreset().parts, DEFAULT_PREFS);
+      const look = lookFromParts(sampleLayoutPreset().parts);
       expect(look.thumbnail!.fields).toEqual({});
       expect(look.thumbnail!.layers.length).toBeGreaterThan(0);
     });
@@ -177,7 +291,13 @@ describe('a layout preset applied, and the look saved again', () => {
     for (const name of ['Stable+', 'No HUD']) {
       const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === name)!;
       const change = projectFromParts(builtin.parts, base, prefs, newState(base).editContext());
-      expect(change.theme, name).toBeNull();
+      const themes = [...elementClipsOf(change.timeline!), ...cardClipsOf(change.timeline!)].map(
+        (clip) => clip.theme,
+      );
+      expect(themes.length, name).toBeGreaterThan(0);
+      for (const theme of [...themes, ...scenesThemes(change.scenes!)]) {
+        expect(theme, name).toEqual(classicThemeWithAccent('#ff5fa2'));
+      }
     }
   });
 
@@ -187,28 +307,36 @@ describe('a layout preset applied, and the look saved again', () => {
     const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name === 'Stable+')!;
     const context = newState(base).editContext();
     const next = { ...base, ...projectFromParts(builtin.parts, base, prefs, context) };
-    expect(next.theme).toBeNull();
     const now = currentParts({ project: next, prefs, skinName: null });
-    const accentChanges = (saved: LayoutPresetParts, current: typeof now) =>
+    const themeChanges = (saved: LayoutPresetParts, current: typeof now) =>
       layoutPresetChanges(partsAsApplied(saved, prefs), current, tracksContext(next)).filter(
-        (change) => change.label === 'Accent colour',
+        (change) => change.label.endsWith('theme') || change.part === 'tracks',
       );
-    expect(accentChanges(builtin.parts, now)).toEqual([]);
-    // The accent chosen in the project afterwards is a change.
-    const chosen = currentParts({
-      project: { ...next, theme: classicThemeWithAccent('#00ff00') },
-      prefs,
-      skinName: null,
-    });
-    expect(accentChanges(builtin.parts, chosen)).toHaveLength(1);
+    expect(themeChanges(builtin.parts, now)).toEqual([]);
+    // An accent chosen in the project afterwards is a change.
+    const chosen = structuredClone(next);
+    chosen.timeline = withClipTheme(chosen.timeline, classicThemeWithAccent('#00ff00'), [
+      'element',
+      'scene',
+      'fail',
+    ]);
+    chosen.scenes = Object.fromEntries(
+      SCENE_KINDS.map((kind) => [
+        kind,
+        chosen.scenes[kind].map((look) => ({ ...look, theme: classicThemeWithAccent('#00ff00') })),
+      ]),
+    ) as StudioProject['scenes'];
+    expect(
+      themeChanges(builtin.parts, currentParts({ project: chosen, prefs, skinName: null })).length,
+    ).toBeGreaterThan(0);
     // Saved from this project and applied again: no change, and the accent is kept.
     const saved = currentParts({ project: next, prefs, skinName: null });
     const again = { ...next, ...projectFromParts(saved, next, prefs, context) };
-    expect(again.theme).toBeNull();
-    expect(accentChanges(saved, currentParts({ project: again, prefs, skinName: null }))).toEqual(
+    expect(themeChanges(saved, currentParts({ project: again, prefs, skinName: null }))).toEqual(
       [],
     );
-    expect(saved.theme!.accent).toBe('#ff5fa2');
+    expect(saved.scenes!.results[0]!.theme.accent).toBe('#ff5fa2');
+    expect(savedElementClips(saved.tracks!)[0]!.theme.accent).toBe('#ff5fa2');
   });
 
   it('keeps the classic theme following the accent', () => {
@@ -216,7 +344,6 @@ describe('a layout preset applied, and the look saved again', () => {
     const classic = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: null });
     expect(classic.skin).toBeUndefined();
     const change = projectFromParts(classic, base, DEFAULT_PREFS, newState(base).editContext());
-    expect(change.theme).toBeNull();
     expect(change.scenes).toEqual(base.scenes);
     // Another results style is chosen: on the card (the look of new cards is not what is saved).
     const chosen = structuredClone(base);
@@ -256,7 +383,9 @@ describe('a layout preset applied, and the look saved again', () => {
     // Every card is in the style of its kind (the card restyled by hand too), the look of new
     // cards follows, and nothing about when the cards are changed.
     for (const card of cardClipsOf(next.timeline)) {
-      expect({ styleId: card.styleId, options: card.options }).toEqual(scenes[card.scene][0]);
+      expect({ styleId: card.styleId, options: card.options, theme: card.theme }).toEqual(
+        scenes[card.scene][0],
+      );
     }
     expect(next.scenes).toEqual(scenes);
     expect(next.scenes).not.toBe(scenes);
@@ -284,7 +413,11 @@ describe('a layout preset applied, and the look saved again', () => {
     const base = project();
     const applied = projectFromParts({ scenes }, base, DEFAULT_PREFS, newState(base).editContext());
     const built = loadProject('replay:1', scenes, projectMemory());
-    expect(applied.timeline).toEqual(built.timeline);
+    // A new project draws its elements in the theme of its cards, which an applied look of the
+    // cards alone leaves to the elements the project has: the clips are otherwise the same.
+    expect(
+      withClipTheme(applied.timeline!, block.parts.scenes.playerCard[0]!.theme, ['element']),
+    ).toEqual(built.timeline);
   });
 
   it('saves the look of the first card of each kind, and the look of new cards for a kind with none', () => {
@@ -308,7 +441,9 @@ describe('a layout preset applied, and the look saved again', () => {
         ...base,
         scenes: {
           ...base.scenes,
-          beatmapCard: [{ styleId: 'builtin:beatmapCard.block', options: {} }],
+          beatmapCard: [
+            { styleId: 'builtin:beatmapCard.block', options: {}, theme: CLASSIC_THEME },
+          ],
         },
       },
       prefs: DEFAULT_PREFS,
@@ -362,7 +497,8 @@ describe('a layout preset applied, and the look saved again', () => {
       id: 'again',
       start: results!.start + 600_000,
     });
-    const looks = (...ids: string[]) => ids.map((styleId) => ({ styleId, options: {} }));
+    const looks = (...ids: string[]) =>
+      ids.map((styleId) => ({ styleId, options: {}, theme: CLASSIC_THEME }));
     const apply = (scenes: NonNullable<ReturnType<typeof currentParts>['scenes']>) =>
       projectFromParts({ scenes }, base, DEFAULT_PREFS, newState(base).editContext()).timeline!;
     const styles = (timeline: StudioProject['timeline']) =>
@@ -391,7 +527,10 @@ describe('a layout preset applied, and the look saved again', () => {
   it('follows what was saved: the look of new cards, and the layout preset the project is made with', () => {
     const base = project();
     const parts = {
-      scenes: { ...base.scenes, results: [{ styleId: 'builtin:results.block', options: {} }] },
+      scenes: {
+        ...base.scenes,
+        results: [{ styleId: 'builtin:results.block', options: {}, theme: CLASSIC_THEME }],
+      },
     };
     expect(followingSaved(base, parts, 'layoutPreset:1')).toEqual({
       layoutPresetId: 'layoutPreset:1',
@@ -453,13 +592,13 @@ describe('the look saved to a layout preset', () => {
   });
 
   it('keeps the parts the look cannot give now, and only the parts the layout preset has', () => {
-    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['theme', 'skin']);
+    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['scenes', 'skin']);
     const now = currentParts({ project: project(), prefs: DEFAULT_PREFS, skinName: null });
     const saved = layoutPresetSavedTo(layoutPreset, now);
-    expect(Object.keys(saved.parts)).toEqual(['theme', 'skin']);
+    expect(Object.keys(saved.parts)).toEqual(['scenes', 'skin']);
     // The skin's name is not known now: the layout preset keeps its skin part.
     expect(saved.parts.skin).toEqual(layoutPreset.parts.skin);
-    expect(saved.parts.theme).toEqual(now.theme);
+    expect(saved.parts.scenes).toEqual(now.scenes);
     expect(checkLayoutPreset(saved)).toBeNull();
   });
 });
@@ -795,7 +934,6 @@ describe('the parts in words', () => {
     expect(
       LAYOUT_PRESET_PARTS.map((part) => [PART_TITLES[part], partSummary(layoutPreset, part)]),
     ).toEqual([
-      ['Widget look & accent colour', '#ff5fa2 · from director'],
       ['Scene cards', expect.stringContaining('Results: Arc')],
       [
         'Intro, outro, failure & mix',
@@ -832,7 +970,7 @@ describe('the parts in words', () => {
     const unnormalised = structuredClone(layoutPreset);
     unnormalised.parts.timeline!.mix.master = { volumeDb: -3, normalize: false, targetLufs: -14 };
     expect(partSummary(unnormalised, 'timeline')).toMatch(/ · master -3 dB, not normalised$/);
-    expect(partSummary(layoutPresetWithParts(layoutPreset, ['theme']), 'tracks')).toBe('');
+    expect(partSummary(layoutPresetWithParts(layoutPreset, ['skin']), 'tracks')).toBe('');
     expect(BUILTIN_LAYOUT_PRESETS.length).toBeGreaterThan(0);
   });
 });

@@ -28,7 +28,6 @@ describe('the label of a dragged element', () => {
   it('carries the plan’s note', () => {
     const state = newState(
       {
-        theme: null,
         scenes: {},
         timeline: newTimeline(),
         inOut: { in: null, out: null },

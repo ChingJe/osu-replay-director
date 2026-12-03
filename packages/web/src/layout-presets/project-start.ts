@@ -8,7 +8,8 @@
  * whatever becomes of the layout preset it was made with.
  */
 
-import type { LayoutPreset } from '@ord/core';
+import { SCENE_KINDS, defaultPresetTracks, legacyThemePaste, withFollowedAccent } from '@ord/core';
+import type { ComponentTheme, LayoutPreset } from '@ord/core';
 import { lookFromParts } from './layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
@@ -16,6 +17,7 @@ import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.t
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
 import { defaultLook, layoutPresetLook, skinOfPrefs, withStart } from '../project/project.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
+import type { ProjectScenes } from '../playback/video-look.ts';
 
 /** Reads the layout preset of the library with this id; null when the library has none. */
 export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
@@ -32,24 +34,37 @@ function defaultStart(inputs: StartInputs, notice: string | null): Start {
   return { look: defaultLook(inputs.scenes), rules: null, tracks: null, notice };
 }
 
-/** What a layout preset's parts give a new project; the parts it lacks stay the default look's. */
+/**
+ * What a layout preset's parts give a new project; the parts it lacks stay the default look's. A
+ * theme that a layout preset of version 1 has for parts it lacks (see `LayoutPresetParts.theme`)
+ * is the theme of those parts when it is used at all (see `legacyThemePaste`).
+ */
 function startFromLayoutPreset(
   id: string | null,
   layoutPreset: LayoutPreset,
   inputs: StartInputs,
 ): Start {
   const { parts } = layoutPreset;
-  const rules = parts.timeline ?? null;
+  const theme = legacyThemePaste(parts)?.theme;
   const base = defaultLook(inputs.scenes);
+  const themed = <T extends { theme: ComponentTheme }>(holder: T): T =>
+    theme === undefined ? holder : { ...holder, theme: structuredClone(theme) };
+  const made = lookFromParts(parts);
   return {
     look: {
       ...base,
-      ...lookFromParts(parts, inputs.prefs),
-      scenes: structuredClone(parts.scenes ?? base.scenes),
+      ...made,
+      ...(parts.thumb === undefined ? { thumbnail: themed(base.thumbnail) } : {}),
+      scenes:
+        parts.scenes !== undefined
+          ? structuredClone(parts.scenes)
+          : (Object.fromEntries(
+              SCENE_KINDS.map((kind) => [kind, base.scenes[kind].map(themed)]),
+            ) as ProjectScenes),
       layoutPresetId: id,
     },
-    rules,
-    tracks: parts.tracks ?? null,
+    rules: parts.timeline ?? null,
+    tracks: parts.tracks ?? (theme === undefined ? null : defaultPresetTracks(theme)),
     notice: null,
   };
 }
@@ -79,13 +94,18 @@ async function startOf(
   if (layoutPresetId === null) {
     const look = layoutPresetLook(selected.id);
     if (look === null) return gone('The layout preset');
+    const base = defaultLook(inputs.scenes);
     return {
       start: {
         look: {
-          ...defaultLook(inputs.scenes),
-          theme: look.theme,
+          ...base,
           scenes: look.scenes,
-          ...(look.thumbnail === null ? {} : { thumbnail: look.thumbnail }),
+          // A preset with no thumbnail of its own leaves the default design, in the preset's theme
+          // so that the thumbnail looks like the rest of the video it starts.
+          thumbnail: look.thumbnail ?? {
+            ...base.thumbnail,
+            theme: structuredClone(look.scenes.playerCard[0]?.theme ?? base.thumbnail.theme),
+          },
           layoutPresetId: selected.id,
         },
         rules: null,
@@ -144,9 +164,9 @@ async function startedFrom(
 
 /**
  * `opened` with what it starts from, when it is a new project: the layout preset given for it, else
- * the layout preset the user chose before, and the skin and gameplay look of the settings now. A
- * stored project is left as it is, and so is a new project's look when no layout preset is chosen.
- * A choice that is gone is told, and forgotten when `forgetsGone`.
+ * the layout preset the user chose before, the skin and gameplay look of the settings now, and the
+ * classic theme in the accent of the settings wherever the look has the classic theme. A stored
+ * project is left as it is. A choice that is gone is told, and forgotten when `forgetsGone`.
  */
 export async function startNewProject(
   opened: OpenedProject,
@@ -155,7 +175,25 @@ export async function startNewProject(
 ): Promise<OpenedProject> {
   if (opened.kept !== null) return opened;
   const started = await startedFrom(opened, inputs, sources);
-  return { ...started, look: { ...started.look, ...skinOfPrefs(inputs.prefs) } };
+  // Fixed here, once: a clip keeps the accent it starts with when the settings' accent changes.
+  const themed = withFollowedAccent(
+    {
+      scenes: started.look.scenes,
+      thumb: started.look.thumbnail,
+      ...(started.tracks === null ? {} : { tracks: started.tracks }),
+    },
+    inputs.prefs.export.accent,
+  );
+  return {
+    ...started,
+    look: {
+      ...started.look,
+      scenes: themed.scenes!,
+      thumbnail: themed.thumb!,
+      ...skinOfPrefs(inputs.prefs),
+    },
+    tracks: themed.tracks ?? null,
+  };
 }
 
 /**

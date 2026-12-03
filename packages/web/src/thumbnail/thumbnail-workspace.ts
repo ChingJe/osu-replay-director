@@ -14,7 +14,6 @@ import type {
   AssetRef,
   BoardQuery,
   PictureFrame,
-  ComponentTheme,
   ThumbnailDesign,
   ThumbnailElement,
 } from '@ord/core';
@@ -78,8 +77,6 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
 export interface ThumbnailWorkspaceConfig {
   readonly state: StudioState;
   readonly styleRows: ThumbnailStyleRows;
-  /** The project's component theme as the video has it (the accent is shared). */
-  theme(): Readonly<ComponentTheme>;
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   replayMods(): readonly string[];
   /** The data of the project's own play. */
@@ -208,12 +205,17 @@ export class ThumbnailWorkspace {
       class: 'studio-colour',
       attrs: { type: 'color', 'aria-label': 'Accent colour', 'data-thumb': 'accent' },
     });
-    const accent = (): void =>
-      state.preview({ theme: { ...this.config.theme(), accent: this.accentPicker.value } });
+    // The accent is the thumbnail's own: no clip of the video follows it.
+    const accent = (): void => {
+      const design = state.project.thumbnail;
+      state.preview({
+        thumbnail: { ...design, theme: { ...design.theme, accent: this.accentPicker.value } },
+      });
+    };
     this.accentPicker.addEventListener('input', accent);
     this.accentPicker.addEventListener('change', () => {
       accent();
-      state.finish('Accent colour');
+      state.finish('Thumbnail accent');
     });
     this.zoom = el('span', { class: 'studio-readout' });
     const head = el('div', { class: 'studio-panel__head thumb-head' }, [
@@ -221,13 +223,9 @@ export class ThumbnailWorkspace {
         'span',
         {
           class: 'thumb-accent',
-          attrs: { 'data-tip': 'Shared with the video’s widgets and scenes' },
+          attrs: { 'data-tip': 'The accent colour of this thumbnail' },
         },
-        [
-          el('span', { text: 'Accent' }),
-          this.accentPicker,
-          el('span', { class: 'faint', text: 'shared with the video' }),
-        ],
+        [el('span', { text: 'Accent' }), this.accentPicker],
       ),
       createSwitch({
         label: 'Snap',
@@ -355,8 +353,7 @@ export class ThumbnailWorkspace {
       this.selected = STYLE_LAYER;
     }
     this.sources.follow(design);
-    if (document.activeElement !== this.accentPicker)
-      this.accentPicker.value = this.config.theme().accent;
+    if (document.activeElement !== this.accentPicker) this.accentPicker.value = design.theme.accent;
     this.undoButton.disabled = state.undoLabel === null;
     this.redoButton.disabled = state.redoLabel === null;
     this.canvas.draw();
@@ -372,14 +369,14 @@ export class ThumbnailWorkspace {
 
   /** What the style tiles are drawn from: they are drawn again only when it changes. */
   private styleKey(): string {
-    const { design, data, theme } = this.scene();
+    const { design, data } = this.scene();
     return JSON.stringify([
       design.styleId,
       design.options,
       data.values,
       data.mods,
       data.status,
-      theme,
+      design.theme,
       this.arrivals,
       installedPacks().map((pack) => pack.sha256),
     ]);
@@ -400,7 +397,6 @@ export class ThumbnailWorkspace {
     return {
       design,
       data: thumbnailData(this.sources.data?.facts ?? NO_FACTS, design.fields, design.player),
-      theme: this.config.theme(),
       pictures: this.sources.pictures(),
     };
   }
@@ -557,7 +553,7 @@ export class ThumbnailWorkspace {
         element: () => findElement(state.project.thumbnail, this.selected),
         current: (id) => findElement(state.committed.thumbnail, id),
         data: () => this.scene().data,
-        accent: () => this.config.theme().accent,
+        accent: () => state.project.thumbnail.theme.accent,
         preview: (id, change) => this.preview(id, change),
         finish: (label) => state.finish(label),
         commit: (id, change, label) => this.change(id, change, label),

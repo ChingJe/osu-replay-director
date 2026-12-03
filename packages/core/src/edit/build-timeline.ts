@@ -73,7 +73,7 @@ export interface BuildInput {
   backgrounds?: Readonly<BackgroundDefaults>;
   /**
    * The tracks laid over the structure: a layout preset's, or the default look's
-   * (`DEFAULT_PRESET_TRACKS`).
+   * (`defaultPresetTracks`).
    */
   tracks: Readonly<LayoutPresetTracks>;
   facts: Readonly<PlayFacts>;
@@ -108,7 +108,8 @@ function sequenceClips(
   const failed = play.failTime !== null;
   if (failed) {
     const { style, effectMs } = rules.failure;
-    clips.push({ id: 'fail', ...failClip(at, style, effectMs) });
+    // The stamp is drawn with the theme of the results card that follows it.
+    clips.push({ id: 'fail', ...failClip(at, style, effectMs, cards.results.theme) });
     at += effectMs;
   }
   card('results', 'results', rules.outro.results);

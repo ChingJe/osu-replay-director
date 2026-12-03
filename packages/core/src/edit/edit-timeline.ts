@@ -17,6 +17,7 @@ import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { FailureStyle } from './play-facts.ts';
@@ -269,6 +270,12 @@ export interface SceneClip extends ClipBase {
    */
   options: OptionValues;
   /**
+   * The component theme this card is drawn with: the colours and fonts its options' roles
+   * (`accent`, `text`...) and the style's `theme.*` values stand for. It is the clip's own, like
+   * its options: no other clip follows it.
+   */
+  theme: ComponentTheme;
+  /**
    * The player values this card shows in place of the data's (see `PlayerOverrides`); absent: it
    * shows the data's. They are the clip's own: no other card follows them, and a layout preset
    * does not keep them.
@@ -292,6 +299,8 @@ export interface SceneClip extends ClipBase {
 export interface FailClip extends ClipBase {
   kind: 'fail';
   style: FailureStyle;
+  /** The component theme the stamp and its line are drawn with (the clip's own). */
+  theme: ComponentTheme;
   /** `FAIL_CLIP_LIMITS`: 500–3,000 ms. */
   duration: number;
   transform: ClipTransform;
@@ -321,6 +330,12 @@ export interface ElementClip extends ClipBase {
    * videos are asset options (by hash).
    */
   options: OptionValues;
+  /**
+   * The component theme this element is drawn with: the colours and fonts its options' roles
+   * (`accent`, `text`...) and the style's `theme.*` values stand for. It is the clip's own, like
+   * its options: no other clip follows it.
+   */
+  theme: ComponentTheme;
   /** The player values this element shows in place of the data's, as on a card (`SceneClip.player`). */
   player?: PlayerOverrides;
   /**

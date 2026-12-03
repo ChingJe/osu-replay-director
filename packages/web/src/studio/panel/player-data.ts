@@ -125,6 +125,7 @@ function drawnFrameOf(clip: StyledClip, sha256: string): { w: number; h: number 
     type: clip.kind === 'scene' ? clip.scene : clip.type,
     styleId: clip.styleId,
     options: clip.options,
+    theme: clip.theme,
     player: clip.player,
     rows: clip.kind === 'element' ? clip.rows : undefined,
   });

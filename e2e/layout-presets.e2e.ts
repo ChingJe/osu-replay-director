@@ -12,7 +12,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { ExportJob, ExportWork, IpcResult, StoredLayoutPreset } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -153,7 +153,6 @@ describe('layout presets', () => {
     saved = await layoutPresetNamed(page, 'Channel look');
     expect(saved.layoutPreset.manifest.baseLayoutPreset).toBe('builtin:showcase');
     expect(Object.keys(saved.layoutPreset.parts)).toEqual([
-      'theme',
       'scenes',
       'timeline',
       'tracks',
@@ -342,6 +341,10 @@ describe('layout presets', () => {
     expect(await page.textContent(`${dialog} [data-action="confirm"]`)).toBe('Apply');
     await shot('layout-presets-apply-confirm');
     await block.locator('summary').click();
+    // The colours belong to the clips, the cards and the thumbnail: no part of their own.
+    expect(await page.locator(`${dialog} [data-part-row]`).count()).toBe(8);
+    expect(await page.locator(`${dialog} [data-part="theme"]`).count()).toBe(0);
+    expect(await page.textContent(dialog)).not.toContain('Widget look');
     await page.setChecked(`${dialog} [data-part="youtube"]`, false);
     expect(await page.textContent(`${dialog} [data-action="confirm"]`)).toMatch(
       /^Apply \d+ parts$/,
@@ -351,7 +354,7 @@ describe('layout presets', () => {
     await page.waitForSelector(dialog, { state: 'detached' });
     await page.waitForFunction(() =>
       [...document.querySelectorAll('.toast')].some((toast) =>
-        toast.textContent?.includes('Applied 9 parts of Channel look'),
+        toast.textContent?.includes('Applied 8 parts of Channel look'),
       ),
     );
     // Every part was applied: the project is now one made with the layout preset.
@@ -424,11 +427,7 @@ describe('layout presets', () => {
     expect(preview).toContain('Channel look');
     expect(preview).toContain('by Tester');
     expect(preview).toContain('Channel look.ordlayout');
-    for (const title of [
-      'Elements & tracks',
-      'Widget look & accent colour',
-      'Skin & gameplay look',
-    ]) {
+    for (const title of ['Elements & tracks', 'Skin & gameplay look']) {
       expect(preview).toContain(title);
     }
     // Nothing is written before Import.
@@ -456,12 +455,16 @@ describe('layout presets', () => {
     expect(
       elementLooksOf(job).map(({ type, styleId, options }) => ({ type, styleId, options })),
     ).toEqual(savedClips.map(({ type, styleId, options }) => ({ type, styleId, options })));
-    expect(job.look.theme).toEqual(imported.layoutPreset.parts.theme);
+    // Every clip of the layout preset carries its own theme into the job.
+    expect(elementClipsOf(job.timeline).map((clip) => clip.theme)).toEqual(
+      savedClips.map((clip) => clip.theme),
+    );
     for (const card of cardClipsOf(job.timeline)) {
       const saved = imported.layoutPreset.parts.scenes![card.scene]![0]!;
       // The job's options are complete; the layout preset's only the ones it names.
       expect(card.styleId).toBe(saved.styleId);
       expect(card.options).toMatchObject(saved.options);
+      expect(card.theme).toEqual(saved.theme);
     }
     expect(job.video).toEqual(imported.layoutPreset.parts.export!.video);
   });

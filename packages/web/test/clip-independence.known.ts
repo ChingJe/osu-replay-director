@@ -23,8 +23,6 @@ const PLAYFIELD =
   'The skin and the gameplay look are kept by the project and drawn into every playfield.';
 const HITSOUNDS =
   'Whether the skin’s hit sounds replace the beatmap’s is kept by the project and applies to every game sound clip.';
-const THEME =
-  'The accent of the component theme is kept by the project (or by the settings for the classic theme) and drawn into every clip and the thumbnail.';
 const AUTO =
   'The mods and the cursor Auto plays with are kept in the settings, so a change reaches every project that plays Auto.';
 
@@ -37,25 +35,6 @@ const on = (
 
 const GAME_SOUND = ['gameplayAudio'];
 const PLAYFIELD_ONLY = ['playfield'];
-const STYLED = [
-  'element:accuracy',
-  'element:combo',
-  'element:countdown',
-  'element:health',
-  'element:hitError',
-  'element:judgements',
-  'element:keys',
-  'element:leaderboard',
-  'element:playerInfo',
-  'element:pp',
-  'element:progress',
-  'element:score',
-  'element:skip',
-  'scene:beatmapCard',
-  'scene:playerCard',
-  'scene:results',
-  'thumbnail',
-];
 
 export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
   ...on('project', PLAYFIELD, PLAYFIELD_ONLY, [
@@ -73,6 +52,5 @@ export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
     [...GAME_SOUND, ...PLAYFIELD_ONLY],
     ['project:ignoreBeatmapHitsounds'],
   ),
-  ...on('project', THEME, STYLED, ['thumbnail:accent', 'settings:exportAccent']),
   ...on('project', AUTO, PLAYFIELD_ONLY, ['play:autoMods', 'play:autoCursor']),
 ];

@@ -1,12 +1,8 @@
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '@ord/core';
-import {
-  CLASSIC_THEME,
-  DEFAULT_PRESET_TRACKS,
-  builtinSceneChoices,
-  checkExportJob,
-} from '@ord/core';
+import { CLASSIC_THEME, builtinSceneChoices, checkExportJob } from '@ord/core';
 import type { ExportSource } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
@@ -52,7 +48,6 @@ function project(
   facts: PlayFacts = FACTS,
 ): ProjectVideo & Pick<StudioProject, 'skinId' | 'gameplay'> & { timeline: EditTimeline } {
   return {
-    theme: null,
     ...skinOfPrefs(DEFAULT_PREFS),
     timeline: programTimeline(
       { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
@@ -158,7 +153,14 @@ describe('buildExportJob', () => {
       ignoreBeatmapColours: false,
       ignoreBeatmapSkin: true,
     });
-    expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });
+    // The accent of the settings seeds the clips of a new project (see `withFollowedAccent`); a
+    // job carries the themes its clips have, whatever the settings say now.
+    const themes = [...elementClipsOf(job.timeline), ...cardClipsOf(job.timeline)].map(
+      (clip) => clip.theme,
+    );
+    expect(themes.length).toBeGreaterThan(10);
+    for (const theme of themes) expect(theme).toEqual(CLASSIC_THEME);
+    expect(job.look).not.toHaveProperty('theme');
     expect(job.look).not.toHaveProperty('scenes');
     expect(cardClipsOf(job.timeline).map((card) => card.styleId)).toEqual([
       'builtin:playerCard.arc',
@@ -421,16 +423,14 @@ describe('buildExportJob', () => {
 });
 
 describe('a project’s look', () => {
-  it('draws in its theme, or the classic theme with the accent of the export settings', () => {
-    const prefs = {
-      export: { ...DEFAULT_PREFS.export, accent: '#123456' },
-    };
-    expect(projectVideoLook(project(), prefs).theme).toEqual({
-      ...CLASSIC_THEME,
-      accent: '#123456',
-    });
-    expect(projectVideoLook(project(), DEFAULT_PREFS).theme).toEqual(CLASSIC_THEME);
-    const own = { ...CLASSIC_THEME, accent: '#abcdef' };
-    expect(projectVideoLook({ ...project(), theme: own }, prefs).theme).toEqual(own);
+  it('draws each clip in its own theme', () => {
+    const drawn = project();
+    const [first, second] = elementClipsOf(drawn.timeline);
+    first!.theme = { ...CLASSIC_THEME, accent: '#abcdef' };
+    second!.theme = { ...CLASSIC_THEME, accent: '#123456' };
+    const looks = projectVideoLook(drawn).looks!;
+    const accents = looks.map((look) => look.theme.accent);
+    expect(accents).toContain('#abcdef');
+    expect(accents).toContain('#123456');
   });
 });

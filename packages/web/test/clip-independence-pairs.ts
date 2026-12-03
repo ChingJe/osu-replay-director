@@ -1,6 +1,7 @@
 // Builds the pairs of clips the independence checks edit: for any kind of clip, A and B, the two halves
 // of one clip of the time line (so that they start out identical). Shared by the unit test and the
 // end-to-end test, which start from a time line and the edit context of their own.
+import { CLASSIC_THEME } from '@ord/core';
 import type { StyleRegistry } from '@ord/core';
 import { applyEdit, ownerOf } from '@ord/core/edit';
 import type {
@@ -28,6 +29,7 @@ export function contextFor(styles: StyleRegistry, facts: PlayFacts): EditContext
     styles,
     boxOnStyleChange: () => 'keep',
     keepsAspect: () => false,
+    fallbackTheme: CLASSIC_THEME,
     facts,
     frameMs: FRAME_MS,
     mediaLengths: new Map([
@@ -86,6 +88,7 @@ function withOwnerClip(
       fadeInMs: 0,
       fadeOutMs: 0,
       style: 'classic',
+      theme: CLASSIC_THEME,
       duration: 1500,
       transform: {
         rect: null,

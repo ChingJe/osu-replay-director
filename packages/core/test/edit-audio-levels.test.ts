@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { dbGain, volumeLineGain } from '../src/edit/audio-levels.ts';
 import type { SongClip } from '../src/edit/edit-timeline.ts';
 import { failAudio, levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
@@ -136,6 +137,7 @@ describe('audioSchedule: volume line', () => {
       fadeInMs: 0,
       fadeOutMs: 0,
       style: 'classic',
+      theme: CLASSIC_THEME,
       duration: 1500,
       transform: value.video[0]!.clips[0]!.transform,
     });

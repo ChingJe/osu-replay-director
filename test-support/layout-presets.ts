@@ -9,6 +9,7 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   DEFAULT_VIDEO_SETTINGS,
+  CLASSIC_THEME,
   applyBuiltinLayoutPreset,
 } from '../packages/core/src/index.ts';
 import type { LayoutPreset } from '../packages/core/src/index.ts';
@@ -21,11 +22,22 @@ import {
 } from '../packages/core/src/layout-presets/layout-preset.ts';
 import { newElement, newThumbnailDesign } from '../packages/core/src/thumbnail/edit.ts';
 
+/** The accent every clip, card and the thumbnail of {@link sampleLayoutPreset} draws with. */
+export const SAMPLE_ACCENT = '#ff5fa2';
+
 /** A complete layout preset of every part (no files), in the Showcase preset's look. */
 export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
   const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
   const applied = applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES);
   const rules = structuredClone(DEFAULT_TIMELINE_RULES);
+  for (const entry of applied.tracks.video) {
+    if ('clips' in entry) {
+      for (const clip of entry.clips) clip.theme = { ...clip.theme, accent: SAMPLE_ACCENT };
+    }
+  }
+  for (const choices of Object.values(applied.scenes)) {
+    for (const choice of choices) choice.theme = { ...choice.theme, accent: SAMPLE_ACCENT };
+  }
   return {
     format: LAYOUT_PRESET_FORMAT,
     version: LAYOUT_PRESET_FORMAT_VERSION,
@@ -39,7 +51,6 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
     },
     parts: {
       tracks: applied.tracks,
-      theme: { ...applied.theme, accent: '#ff5fa2' },
       scenes: applied.scenes,
       timeline: {
         ...rules,
@@ -68,6 +79,7 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
       },
       thumb: {
         ...newThumbnailDesign(),
+        theme: { ...CLASSIC_THEME, accent: SAMPLE_ACCENT },
         layers: [newElement('image', 'user-1', 'Face')],
         fields: { rank: { kind: 'manual', value: '1' } },
       },
@@ -156,7 +168,9 @@ export function layoutPresetWithScenePack(
   name = 'Look with a card pack',
 ): LayoutPreset {
   const layoutPreset = sampleLayoutPreset(name);
-  layoutPreset.parts.scenes!.results = [{ styleId: pack.id, options }];
+  layoutPreset.parts.scenes!.results = [
+    { styleId: pack.id, options, theme: { ...CLASSIC_THEME, accent: SAMPLE_ACCENT } },
+  ];
   layoutPreset.stylePacks = [{ ...pack }];
   return layoutPreset;
 }

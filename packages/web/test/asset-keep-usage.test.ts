@@ -49,7 +49,6 @@ function saveWithPicture(file: string): void {
       createdAt: 0,
     },
     {
-      theme: null,
       scenes: builtinSceneChoices(),
       timeline,
       thumbnail: newThumbnailDesign(),

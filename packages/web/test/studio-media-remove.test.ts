@@ -4,7 +4,7 @@
  * end-to-end test's.)
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { validateStylePack } from '@ord/core';
+import { validateStylePack, CLASSIC_THEME } from '@ord/core';
 import type { AssetRef, StylePackManifest } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
@@ -32,7 +32,6 @@ const ref = (sha256: string, name: string): AssetRef => ({ sha256, type: 'png', 
 
 function project(media: AssetRef[]): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: withElement(newTimeline(), 'image', PICTURE).timeline,
     inOut: { in: null, out: null },
@@ -89,13 +88,14 @@ describe('projectWithout with a card that shows the file', () => {
     const choice = {
       styleId: 'example:playerCard.plain',
       options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
+      theme: CLASSIC_THEME,
     };
     const base = {
       ...project([ref(CARD_PICTURE, 'card.png')]),
       scenes: {
         playerCard: [choice],
-        beatmapCard: [{ styleId: 'builtin:beatmapCard.arc', options: {} }],
-        results: [{ styleId: 'builtin:results.arc', options: {} }],
+        beatmapCard: [{ styleId: 'builtin:beatmapCard.arc', options: {}, theme: CLASSIC_THEME }],
+        results: [{ styleId: 'builtin:results.arc', options: {}, theme: CLASSIC_THEME }],
       },
     };
     // The card clip is in the style too (the look new cards take is a copy of it).

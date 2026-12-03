@@ -2,6 +2,7 @@
  * Framing a picture of the user's on the monitor: which frames the selected clip offers, and how a
  * drag moves the picture under its frame (through the layer's own transform, whatever it is).
  */
+import { CLASSIC_THEME } from '@ord/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameNode } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
@@ -39,6 +40,7 @@ const clip = (player: ElementClip['player']): ElementClip =>
     type: 'playerInfo',
     styleId: 'builtin:x',
     options: {},
+    theme: CLASSIC_THEME,
     ...(player === undefined ? {} : { player }),
   }) as unknown as ElementClip;
 

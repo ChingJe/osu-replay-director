@@ -1,6 +1,6 @@
 /**
  * The project the studio edits for one replay (or one difficulty played by Auto): the video's
- * layout, its component theme, the look of its scenes, its time line and which layout preset it started
+ * layout, the look of its scenes, its time line and which layout preset it started
  * from, and the video's thumbnail with whose data it shows and its YouTube title and description
  * templates. The preview draws it and an export of it renders it, so that what the studio shows
  * is the video.
@@ -17,11 +17,10 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
-  DEFAULT_PRESET_TRACKS,
   DEFAULT_YOUTUBE_TEMPLATES,
   applyBuiltinLayoutPreset,
   checkAssetRefs,
-  checkComponentTheme,
+  defaultPresetTracks,
   checkGameplayLook,
   checkYoutubeTemplates,
   keptThumbnailDesign,
@@ -36,7 +35,6 @@ import {
 } from '@ord/core';
 import type {
   AssetRef,
-  ComponentTheme,
   ExportLoudness,
   GameplayLook,
   ProjectPlay,
@@ -78,8 +76,6 @@ export interface InOut {
 export type StoredLoudness = ExportLoudness;
 
 export interface StudioProject {
-  /** The component theme; null for the classic theme with the export settings' accent. */
-  theme: ComponentTheme | null;
   /**
    * The look new cards take when the time line has no card of their kind (a card put in from the
    * media list takes the look of the first one there is). Not drawn anywhere; set by a new project
@@ -124,7 +120,7 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  'theme' | 'scenes' | 'skinId' | 'gameplay' | 'layoutPresetId' | 'thumbnail' | 'youtube'
+  'scenes' | 'skinId' | 'gameplay' | 'layoutPresetId' | 'thumbnail' | 'youtube'
 >;
 
 /** The skin and gameplay look a new project takes: the player's choices now. */
@@ -176,7 +172,8 @@ function readScenes(value: unknown): ProjectScenes | null {
  * and values).
  */
 function readThumbnail(value: unknown): ThumbnailDesign {
-  const kept = keptThumbnailDesign(value);
+  // A thumbnail whose theme cannot be read has the classic theme.
+  const kept = keptThumbnailDesign(value, CLASSIC_THEME);
   if (kept === null) {
     console.warn('The thumbnail kept with this project could not be read; it starts again.');
     return newThumbnailDesign();
@@ -199,26 +196,14 @@ function readYoutube(value: unknown): YoutubeTemplates {
   }
 }
 
-function readTheme(value: unknown): ComponentTheme | null | undefined {
-  if (value === null) return null;
-  try {
-    checkComponentTheme(value, 'theme');
-    return value as ComponentTheme;
-  } catch {
-    return undefined;
-  }
-}
-
 /** The look stored as `value`, or null when it does not pass (a field missing included). */
 function readLook(value: unknown): ProjectLook | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
-  const theme = readTheme(source.theme);
   const scenes = readScenes(source.scenes);
   const skinId = readSkinId(source.skinId);
   const gameplay = readGameplay(source.gameplay);
   if (
-    theme === undefined ||
     scenes === null ||
     skinId === null ||
     gameplay === null ||
@@ -233,7 +218,6 @@ function readLook(value: unknown): ProjectLook | null {
     stored?.startsWith('builtin:') === true &&
     !BUILTIN_LAYOUT_PRESETS.some((preset) => preset.id === stored);
   return {
-    theme,
     scenes,
     skinId,
     gameplay,
@@ -292,13 +276,12 @@ function readKept(value: unknown): KeptProject | null {
 }
 
 /**
- * The look of a project nobody has edited: the classic theme, with
- * `scenes`, and the default skin and gameplay look (a new project is given the player's choices
+ * The look of a project nobody has edited: the classic theme in every card of `scenes` and in the
+ * thumbnail (`startNewProject` gives them the accent of the settings), and the default skin and gameplay look (a new project is given the player's choices
  * where it starts, see `startNewProject`).
  */
 export function defaultLook(scenes: SceneDefaults): ProjectLook {
   return {
-    theme: null,
     scenes: copyScenes(scenes),
     ...skinOfPrefs(DEFAULT_PREFS),
     layoutPresetId: null,
@@ -439,6 +422,15 @@ function backgroundsOf(scenes: ProjectScenes, gameplayDim: number): BackgroundDe
   };
 }
 
+/**
+ * The tracks of a video made without a layout preset: the default look's elements, drawn with the
+ * theme of the project's look for new player cards (the classic theme in the settings' accent in
+ * a new project), so that they look like its cards.
+ */
+function defaultTracksOf(look: Pick<ProjectLook, 'scenes'>): LayoutPresetTracks {
+  return defaultPresetTracks(look.scenes.playerCard[0]?.theme ?? CLASSIC_THEME);
+}
+
 /** What laying a layout preset's tracks could not do as the layout preset has it, in words. */
 export function layingNotes(laid: { unplaced: number; dropped: number }): string[] {
   const notes: string[] = [];
@@ -491,12 +483,12 @@ export function projectOf(
     try {
       let timeline: EditTimeline;
       try {
-        timeline = build(laidTracks ?? DEFAULT_PRESET_TRACKS);
+        timeline = build(laidTracks ?? defaultTracksOf(look));
       } catch (error) {
         // Tracks that do not fit this play (a limit) are not the play's problem: its time line
         // is made with the default look's.
         if (!(error instanceof RangeError) || laidTracks === null) throw error;
-        timeline = build(DEFAULT_PRESET_TRACKS);
+        timeline = build(defaultTracksOf(look));
         notes = [
           ...notes,
           `The layout preset's tracks could not be laid on this play: ${error.message}`,
@@ -580,7 +572,7 @@ export function layoutPresetFallbacks(layoutPresetId: string): number {
 
 /** The look the built-in preset `layoutPresetId` gives, or null when unknown. */
 export function layoutPresetLook(layoutPresetId: string):
-  | (Pick<StudioProject, 'theme' | 'scenes'> & {
+  | (Pick<StudioProject, 'scenes'> & {
       tracks: LayoutPresetTracks;
       /** The preset's own thumbnail design; null when it has none (the default one stays). */
       thumbnail: StudioProject['thumbnail'] | null;
@@ -589,11 +581,8 @@ export function layoutPresetLook(layoutPresetId: string):
   const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
   if (builtin === undefined) return null;
   const applied = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
-  // The classic theme follows the export settings' accent, as the default look does.
-  const classic = JSON.stringify(applied.theme) === JSON.stringify(CLASSIC_THEME);
   return {
     tracks: applied.tracks,
-    theme: classic ? null : applied.theme,
     scenes: applied.scenes,
     thumbnail: applied.thumb,
   };

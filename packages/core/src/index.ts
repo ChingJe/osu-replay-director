@@ -323,18 +323,12 @@ export type {
   StylePackRelation,
 } from './api-style-packs.ts';
 export type { FontRole } from './theme/theme.ts';
-export {
-  CLASSIC_THEME,
-  FONT_IDS,
-  FONT_ROLES,
-  checkComponentTheme,
-  classicThemeWithAccent,
-} from './theme/theme.ts';
+export { CLASSIC_THEME, FONT_IDS, FONT_ROLES, classicThemeWithAccent } from './theme/theme.ts';
 export { applyBuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
   BUILTIN_LAYOUT_PRESETS,
-  DEFAULT_PRESET_TRACKS,
+  defaultPresetTracks,
 } from './layout-presets/builtin-layout-presets.ts';
 export {
   LAYOUT_PRESET_FORMAT,
@@ -352,6 +346,7 @@ export type {
 export { checkLayoutPreset } from './layout-presets/check-layout-preset.ts';
 export { packingBlock, packingBlockText, planPacking } from './layout-presets/packing.ts';
 export { readLayoutPresetJson } from './layout-presets/read-layout-preset.ts';
+export { withFollowedAccent } from './layout-presets/followed-accent.ts';
 export {
   LAYOUT_PRESET_FILE_EXTENSION,
   LAYOUT_PRESET_JSON_NAME,
@@ -368,6 +363,8 @@ export {
   packStyleIds,
   partsAssetHashes,
   layoutPresetWithParts,
+  legacyThemePaste,
+  holdsOnlyLegacyTheme,
   skinByName,
 } from './layout-presets/layout-preset-parts.ts';
 export { savedElementClips } from './edit/preset-tracks.ts';

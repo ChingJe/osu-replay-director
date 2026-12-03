@@ -70,7 +70,6 @@ const HERE: PlaceOptions = { params: () => PARAMS, gone: () => false, select: tr
 
 function project(): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },

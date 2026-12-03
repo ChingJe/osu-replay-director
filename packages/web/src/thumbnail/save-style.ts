@@ -3,8 +3,8 @@
  * layers and the values typed for its tokens; never whose play it shows) becomes the thumbnail part of a layout preset, and the
  * YouTube title and description templates its YouTube part unless the user leaves them out;
  * either into the layout preset the project was made with or as a new layout preset of those parts alone.
- * The pictures it shows (the layers' and those the style's options name) are packed with the layout preset, and so is the style's pack when it is an installed one. The accent stays the layout preset's (its theme
- * part).
+ * The pictures it shows (the layers' and those the style's options name) are packed with the layout preset, and so is the style's pack when it is an installed one. The accent colour and the rest of the thumbnail's theme are
+ * part of the design.
  */
 
 import {
@@ -93,7 +93,7 @@ function askTarget(applied: StoredLayoutPreset | null, suggested: string): Promi
         'Include the YouTube title / description templates',
       ]),
       el('ul', { class: 'thumb-notes' }, [
-        el('li', { text: 'The accent colour stays the layout preset’s (shared with the video).' }),
+        el('li', { text: 'The thumbnail’s accent colour is saved with it.' }),
         el('li', {
           text: 'Your own pictures are kept in the library and packed with the layout preset.',
         }),

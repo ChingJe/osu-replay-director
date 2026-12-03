@@ -15,13 +15,11 @@ import { drawnSceneTiming, lengthText } from '../../scenes/drawn-timing.ts';
 import { infoRow, withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
-import { lookEdits } from './look-edits.ts';
+import { accentOf, lookEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { styleSection } from './style-section.ts';
 import { sceneStillThumb } from '../style/scene-still-thumb.ts';
-import { projectTheme } from '../../playback/video-look.ts';
-import { loadPrefs } from '../../prefs/prefs-store.ts';
 
 /** What the "Length" row tells beside the clip's length, as a tip. */
 function lengthTip(naturalMs: number): string {
@@ -80,6 +78,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     type: card.scene,
     styleId: card.styleId,
     options: card.options,
+    theme: card.theme,
   }));
   const look = commonLook(looks, drawn);
   const single = cards.length === 1 ? first : null;
@@ -97,11 +96,13 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     styles,
     folds: ctx.styleFolds,
     files: ctx.files,
+    theme: first.theme,
+    accent: accentOf(state, cards),
     thumb: (style) =>
       sceneStillThumb(
         style,
         style.id === look.styleId ? resolveOptions(style.options, options).values : null,
-        projectTheme(state.project, loadPrefs()),
+        first.theme,
         ctx.sceneData,
       ),
     ...lookEdits(

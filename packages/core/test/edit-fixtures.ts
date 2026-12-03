@@ -1,5 +1,6 @@
 // Small builders of edit time lines for the tests of `src/edit`.
 import type { AssetRef } from '../src/asset-refs.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import type {
@@ -104,6 +105,7 @@ export function scene(
     scene: 'playerCard',
     styleId: 'builtin:playerCard.arc',
     options: {},
+    theme: CLASSIC_THEME,
     duration,
     inPoint: 0,
   };
@@ -114,7 +116,16 @@ export function scene(
 }
 
 export function fail(id: string, start: number, duration = 1500): FailClip {
-  return { id, kind: 'fail', start, ...CLIP, style: 'freeze', duration, transform: transform() };
+  return {
+    id,
+    kind: 'fail',
+    start,
+    ...CLIP,
+    style: 'freeze',
+    theme: CLASSIC_THEME,
+    duration,
+    transform: transform(),
+  };
 }
 
 export function element(
@@ -132,6 +143,7 @@ export function element(
     type,
     styleId: ELEMENT_TYPE_INFO[type].defaultStyle,
     options: type === 'video' ? { file: CLIP_FILE.sha256 } : {},
+    theme: CLASSIC_THEME,
     anchor: 'auto',
     duration,
     replay: null,

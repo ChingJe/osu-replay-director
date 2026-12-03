@@ -5,6 +5,8 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { CLASSIC_THEME } from '../theme/theme.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
@@ -22,12 +24,18 @@ import {
 /** The prefix of the ids of the layers. */
 const LAYER_PREFIX = 'user-';
 
-/** A design in the default style, with its options at their defaults, without layers. */
-export function newThumbnailDesign(): ThumbnailDesign {
+/**
+ * A design in the default style, with its options at their defaults, without layers, in a copy
+ * of `theme` (the classic theme without one).
+ */
+export function newThumbnailDesign(
+  theme: Readonly<ComponentTheme> = CLASSIC_THEME,
+): ThumbnailDesign {
   const style = BUILTIN_STYLES.get(defaultStyleId(THUMBNAIL_TYPE))!;
   return {
     styleId: style.id,
     options: defaultOptions(style.options),
+    theme: copyData(theme),
     styleHidden: false,
     layers: [],
     fields: {},

@@ -3,7 +3,7 @@
  * project missing a scene (or any field) is rebuilt, presets set them, stored styles this version
  * does not have fall back, and a scene change is a step of the history.
  */
-import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '@ord/core';
+import { DEFAULT_BOARD_QUERY, boardQueryToOptions, CLASSIC_THEME } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
@@ -72,6 +72,7 @@ describe('the scenes of a project', () => {
         {
           styleId: 'builtin:playerCard.block',
           options: { accent: 'accent', cover: true, badges: true, playCount: false, facts: true },
+          theme: CLASSIC_THEME,
         },
       ],
     };
@@ -86,13 +87,15 @@ describe('the scenes of a project', () => {
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
-      results: [{ styleId: 'builtin:results.poster', options: { big: true } }],
+      results: [
+        { styleId: 'builtin:results.poster', options: { big: true }, theme: CLASSIC_THEME },
+      ],
     };
     saveProject('replay:1', { ...project, scenes }, store);
     const read = loadProject('replay:1', CENTRED, store);
     // Kept as it was: the pack may come back, and then the card is drawn in it again.
     expect(read.scenes.results).toEqual([
-      { styleId: 'builtin:results.poster', options: { big: true } },
+      { styleId: 'builtin:results.poster', options: { big: true }, theme: CLASSIC_THEME },
     ]);
     expect(resolveSceneChoice('results', read.scenes.results[0]!, currentStyles()).choice).toEqual({
       styleId: 'builtin:results.arc',
@@ -103,6 +106,7 @@ describe('the scenes of a project', () => {
         credit: true,
         ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
       },
+      theme: CLASSIC_THEME,
     });
   });
 
@@ -263,7 +267,7 @@ describe('presets and scenes', () => {
       {
         scenes: {
           ...state.project.scenes,
-          results: [{ styleId: 'builtin:results.block', options: {} }],
+          results: [{ styleId: 'builtin:results.block', options: {}, theme: CLASSIC_THEME }],
         },
       },
       'Style of Results',

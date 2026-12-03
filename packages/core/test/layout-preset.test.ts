@@ -26,6 +26,7 @@ import {
 import type { LayoutPreset, LayoutPresetPart } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { newElement, newThumbnailDesign } from '../src/thumbnail/edit.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
@@ -92,6 +93,7 @@ function sampleTracks(): LayoutPresetTracks {
         type: 'image',
         styleId: 'builtin:image.plain',
         options: { asset: HASH_A },
+        theme: CLASSIC_THEME,
         anchor: 'auto',
         replay: null,
         media: { inPoint: 0, speed: 1 },
@@ -163,7 +165,6 @@ function sampleLayoutPreset(): LayoutPreset {
       baseLayoutPreset: 'builtin:showcase',
     },
     parts: {
-      theme: applied.theme,
       scenes: applied.scenes,
       timeline: structuredClone(DEFAULT_TIMELINE_RULES),
       tracks: sampleTracks(),
@@ -331,8 +332,27 @@ describe('checkLayoutPreset', () => {
         ),
       ],
       [
+        'parts.scenes.results[0].theme.fonts.body must be one of',
+        edited((p) => (p.parts.scenes!.results[0]!.theme.fonts.body = 'Comic Sans' as never)),
+      ],
+      [
+        'parts.thumb.theme.accent must be a colour',
+        edited((p) => (p.parts.thumb!.theme.accent = 'pink')),
+      ],
+      [
+        '.clips[0].theme.accent must be a colour',
+        edited((p) => (trackOf(p, 'pp').clip.theme.accent = 'pink')),
+      ],
+      [
+        // A file made by version 1 may still carry the theme as a part of its own.
         'parts.theme.fonts.body must be one of',
-        edited((p) => (p.parts.theme!.fonts.body = 'Comic Sans' as never)),
+        edited(
+          (p) =>
+            (p.parts.theme = {
+              ...CLASSIC_THEME,
+              fonts: { ...CLASSIC_THEME.fonts, body: 'Comic Sans' as never },
+            }),
+        ),
       ],
       [
         'parts.scenes.results[0].styleId must be a style of the results scene',
@@ -531,7 +551,7 @@ describe('the tracks part', () => {
       HASH_S,
     ]);
     // Without the tracks there is nothing to show: no file of theirs is packed.
-    const without = layoutPresetWithParts(layoutPreset, ['theme']);
+    const without = layoutPresetWithParts(layoutPreset, ['scenes']);
     expect(without.assets).toEqual([]);
     expect(check(without)).toBeNull();
   });
@@ -668,13 +688,13 @@ describe('reading layout preset JSON', () => {
       error: 'layout-preset.json is not valid JSON',
     });
     // Longer than the limit in UTF-16 code units: refused without counting its bytes.
-    expect(readLayoutPresetJson(' '.repeat(4 * 1024 * 1024 + 1), REGISTRY)).toEqual({
-      error: 'layout-preset.json must be at most 4194304 bytes',
+    expect(readLayoutPresetJson(' '.repeat(24 * 1024 * 1024 + 1), REGISTRY)).toEqual({
+      error: 'layout-preset.json must be at most 25165824 bytes',
     });
-    // 4 MB counted in UTF-8: two million two-byte characters plus a little more.
-    const big = JSON.stringify({ ...sampleLayoutPreset(), padding: 'é'.repeat(2_100_000) });
+    // 24 MB counted in UTF-8: twelve million two-byte characters plus a little more.
+    const big = JSON.stringify({ ...sampleLayoutPreset(), padding: 'é'.repeat(12_700_000) });
     expect(readLayoutPresetJson(big, REGISTRY)).toEqual({
-      error: 'layout-preset.json must be at most 4194304 bytes',
+      error: 'layout-preset.json must be at most 25165824 bytes',
     });
     expect(
       readLayoutPresetJson(JSON.stringify({ ...sampleLayoutPreset(), padding: 1 }), REGISTRY),
@@ -749,8 +769,8 @@ describe('the .ordlayout archive', () => {
       ],
       ['notes.txt has no place in a layout preset', [json, { ...logo, name: 'notes.txt' }]],
       [
-        'layout-preset.json is larger than 4194304 bytes',
-        [{ ...json, size: 5 * 1024 * 1024, packedSize: 5 * 1024 * 1024 }],
+        'layout-preset.json is larger than 25165824 bytes',
+        [{ ...json, size: 25 * 1024 * 1024, packedSize: 25 * 1024 * 1024 }],
       ],
       [
         `${logo.name} unpacks to more than 100 times its size`,

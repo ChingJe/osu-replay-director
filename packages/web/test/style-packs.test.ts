@@ -4,7 +4,13 @@
  * packs a layout preset lists.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, builtinSceneChoices, defaultOptions, newThumbnailDesign } from '@ord/core';
+import {
+  BUILTIN_STYLES,
+  builtinSceneChoices,
+  defaultOptions,
+  newThumbnailDesign,
+  CLASSIC_THEME,
+} from '@ord/core';
 import type { InstalledStylePack, OptionSpec } from '@ord/core';
 import {
   applyEdit,
@@ -237,7 +243,7 @@ describe('removing a pack', () => {
 
   it('does not count the look kept for new cards, which is not in the video', () => {
     const base = project();
-    base.scenes.results = { styleId: 'example:results.plain', options: {} };
+    base.scenes.results = { styleId: 'example:results.plain', options: {}, theme: CLASSIC_THEME };
     expect(packUse('example:results.plain', base, []).elements).toEqual([]);
   });
 

@@ -10,7 +10,6 @@ import { SKIN_STEP, SWITCH_ROWS, withSwitch } from '../project/skin-gameplay.ts'
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
-import { projectVideoLook } from '../playback/video-look.ts';
 import type { SkinInfo } from '@ord/core';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
@@ -365,10 +364,6 @@ function mountOnce(
   return {
     dispose,
     setPrefs(_look, nextVolume) {
-      ctx.videoPrefs = loadPrefs();
-      controller.current?.renderer.setVideo(
-        projectVideoLook(project.video, ctx.videoPrefs, ctx.timing),
-      );
       // The beatmap's skin elements, hit sounds and colours, and the play's extent in the
       // studio (which the intro skip changes), are set when a playback loads: it loads again,
       // where it was. In the studio they are the project's, whatever the settings become.

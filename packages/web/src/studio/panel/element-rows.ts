@@ -12,7 +12,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
-import { lookEdits } from './look-edits.ts';
+import { accentOf, lookEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import { styleSection } from './style-section.ts';
 
@@ -50,6 +50,8 @@ export function styleRows(
     styles,
     folds,
     files,
+    theme: first.theme,
+    accent: accentOf(state, elements),
     ...lookEdits(state, clips, type),
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.

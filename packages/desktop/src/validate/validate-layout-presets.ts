@@ -26,11 +26,13 @@ function isName(value: unknown): value is string {
   return isText(value, LAYOUT_PRESET_LIMITS.name) && value.trim() !== '';
 }
 
-/** Distinct parts of `LAYOUT_PRESET_PARTS`, at least one. */
+/**
+ * Distinct parts of `LAYOUT_PRESET_PARTS`. None is allowed: a file of version 1 may hold only the
+ * theme, which is no part, and the service refuses a choice that leaves nothing.
+ */
 function isParts(value: unknown): boolean {
   return (
     Array.isArray(value) &&
-    value.length > 0 &&
     value.every((part) => (LAYOUT_PRESET_PARTS as readonly unknown[]).includes(part)) &&
     new Set(value).size === value.length
   );

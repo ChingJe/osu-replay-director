@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { LayoutRect } from '@ord/core';
-import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { clipLooks, projectVideoLook } from '../src/playback/video-look.ts';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
@@ -19,7 +18,6 @@ function setup(): {
   clips: { id: string; start: number }[];
 } {
   const state = newState({
-    theme: null,
     scenes: {} as never,
     timeline: newTimeline(),
     inOut: { in: null, out: null },
@@ -114,11 +112,7 @@ describe('the look of the plain player', () => {
     clip.transform.rect = { x: 10, y: 20, width: 300, height: 200 };
     const playfield = (): LayoutRect | null => ({ x: 1, y: 2, width: 3, height: 4 });
     const look = projectVideoLook(
-      {
-        theme: null,
-        timeline: state.timeline,
-      },
-      DEFAULT_PREFS,
+      { timeline: state.timeline },
       { clock: () => null, shown: () => null, playfield },
     );
     // The looks are those of the time line's clips.

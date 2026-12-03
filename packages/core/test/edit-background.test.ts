@@ -1,5 +1,7 @@
 // The background clip: the beatmap's picture under each scene of a new time line, its checks, its
 // layer in the frame plan, how the edits treat it, and how it follows the scenes when they move.
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { applyTimelineRules } from '../src/edit/apply-rules.ts';
@@ -17,7 +19,6 @@ import { applyLayoutPresetScenes } from '../src/edit/preset-scenes-apply.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import {
   background,
   FACTS,
@@ -308,6 +309,7 @@ describe('the background follows its scenes', () => {
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep' as const,
     keepsAspect: () => false,
+    fallbackTheme: CLASSIC_THEME,
     mediaLengths: new Map(),
     resolvedRects: new Map(),
   };
@@ -385,7 +387,11 @@ describe('applyLayoutPresetScenes', () => {
   const backgroundOf = (_scene: SceneKind, choice: Readonly<SceneChoice>): BackgroundLook =>
     backgrounds[choice.styleId]!;
   // The look of each card of a kind, in order (one each here); `scenes` is the first of each.
-  const BLOCK_X = { styleId: 'builtin:results.block', options: { accent: 'x' } };
+  const BLOCK_X = {
+    styleId: 'builtin:results.block',
+    options: { accent: 'x' },
+    theme: CLASSIC_THEME,
+  };
   const looks = {
     playerCard: [builtinSceneChoices().playerCard],
     beatmapCard: [builtinSceneChoices().beatmapCard],
@@ -450,8 +456,8 @@ describe('applyLayoutPresetScenes', () => {
     ] as const) {
       cardsTrack(before).clips.push({ ...structuredClone(results), id, start });
     }
-    const arc = { styleId: 'builtin:results.arc', options: {} };
-    const hair = { styleId: 'builtin:results.hairline', options: {} };
+    const arc = { styleId: 'builtin:results.arc', options: {}, theme: CLASSIC_THEME };
+    const hair = { styleId: 'builtin:results.hairline', options: {}, theme: CLASSIC_THEME };
     const styleIds = (value: EditTimeline) =>
       orderedCardsOf(value, 'results').map((card) => card.styleId);
     // Three cards, two looks: the last look is repeated.

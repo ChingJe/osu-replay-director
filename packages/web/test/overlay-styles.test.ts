@@ -4,6 +4,7 @@
  * draws without the play's widget values, a leaderboard, a layout preset or the key history (offline,
  * no osu! API, no helper) without throwing.
  */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { NO_KEYS } from '@ord/core';
 import { Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
@@ -12,7 +13,6 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
-  DEFAULT_PRESET_TRACKS,
   applyBuiltinLayoutPreset,
   defaultOptions,
   defaultSkinIni,
@@ -84,6 +84,7 @@ function looksOf(tracks: typeof DEFAULT_PRESET_TRACKS): Look[] {
     type: clip.type,
     styleId: clip.styleId,
     options: clip.options,
+    theme: clip.theme,
     rect: clip.transform.rect,
   }));
 }
@@ -235,7 +236,7 @@ describe('the overlay styles', () => {
 
   it('are drawn by the HUD from a preset with no warning', () => {
     const preset = applyBuiltinLayoutPreset(BUILTIN_LAYOUT_PRESETS[1]!, BUILTIN_STYLES);
-    const look = hudLookOf(newTimeline(preset.tracks), { theme: preset.theme });
+    const look = hudLookOf(newTimeline(preset.tracks));
     const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, look);
     expect(hud.warnings).toEqual([]);
     hud.layout(FULL_HD);

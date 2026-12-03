@@ -47,7 +47,12 @@ export function resolveClipLooks(
       if (clip.kind === 'scene') {
         // A card is never left out: every scene has a style of its own.
         const { choice, warning, issues } = resolveSceneChoice(clip.scene, clip, registry);
-        const key = styleKey({ type: clip.scene, styleId: clip.styleId, options: clip.options });
+        const key = styleKey({
+          type: clip.scene,
+          styleId: clip.styleId,
+          options: clip.options,
+          theme: clip.theme,
+        });
         if ((warning !== null || issues.length > 0) && !warnings.has(key)) {
           warnings.set(key, {
             type: clip.scene,

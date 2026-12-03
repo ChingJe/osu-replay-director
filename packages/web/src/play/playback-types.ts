@@ -153,8 +153,6 @@ export interface PlayContext {
   volume: VolumeSettings;
   /** The settings the playback's look reads now (background dim, cursor size, intro skip). */
   look: PlaybackPrefs;
-  /** The settings the video's look reads (the scenes' accent), read again when they change. */
-  videoPrefs: Prefs;
   disposed: boolean;
   /** Sets the volumes on the output, the music and (once loaded) the effects. */
   applyVolumes(): void;

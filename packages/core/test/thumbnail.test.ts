@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
@@ -377,6 +378,7 @@ describe('a design kept that does not pass', () => {
       styleId: 'someone:thumbnail.nice',
       options: { dim: 40 },
       styleHidden: true,
+      theme: design.theme,
       layers: [
         ...design.layers,
         { ...design.layers[1], id: 'user-1', name: 'twice' },
@@ -387,7 +389,7 @@ describe('a design kept that does not pass', () => {
       fields: { player: { kind: 'manual', value: 'Me' }, nope: { kind: 'source' } },
     };
     expect(check(broken)).not.toBeNull();
-    const kept = keptThumbnailDesign(broken);
+    const kept = keptThumbnailDesign(broken, CLASSIC_THEME);
     expect(kept?.dropped).toBe(5);
     expect(kept?.design).toMatchObject({
       styleId: 'someone:thumbnail.nice',
@@ -401,23 +403,49 @@ describe('a design kept that does not pass', () => {
 
   it('starts in the default style for a style that is not one of a thumbnail', () => {
     expect(
-      keptThumbnailDesign({
-        styleId: 'builtin:pp.classic',
-        options: { x: 1 },
-        layers: [],
-        fields: 3,
-      })?.design,
+      keptThumbnailDesign(
+        {
+          styleId: 'builtin:pp.classic',
+          options: { x: 1 },
+          layers: [],
+          fields: 3,
+        },
+        CLASSIC_THEME,
+      )?.design,
     ).toEqual({
       styleId: 'builtin:thumbnail.arc',
       options: {},
       styleHidden: false,
       layers: [],
       fields: {},
+      theme: CLASSIC_THEME,
     });
-    expect(keptThumbnailDesign({ styleId: '!', layers: [] })?.design.styleId).toBe(
+    expect(keptThumbnailDesign({ styleId: '!', layers: [] }, CLASSIC_THEME)?.design.styleId).toBe(
       'builtin:thumbnail.arc',
     );
-    expect(keptThumbnailDesign('nothing')).toBeNull();
-    expect(keptThumbnailDesign({ layers: 'no' })).toBeNull();
+    expect(keptThumbnailDesign('nothing', CLASSIC_THEME)).toBeNull();
+    expect(keptThumbnailDesign({ layers: 'no' }, CLASSIC_THEME)).toBeNull();
+  });
+
+  it('keeps the theme of the design when it is sound, and takes the given one, counted, when it is not', () => {
+    const own = { ...CLASSIC_THEME, accent: '#12ab34' };
+    const design = { ...newThumbnailDesign(), theme: own };
+    expect(keptThumbnailDesign(design, CLASSIC_THEME)).toEqual({ design, dropped: 0 });
+    const { theme: _theme, ...without } = design;
+    const lost = keptThumbnailDesign(without, { ...CLASSIC_THEME, accent: '#ab3412' });
+    expect(lost?.design.theme.accent).toBe('#ab3412');
+    expect(lost?.dropped).toBe(1);
+    const bad = keptThumbnailDesign(
+      { ...design, theme: { ...own, accent: 'pink' } },
+      CLASSIC_THEME,
+    );
+    expect(bad?.design.theme).toEqual(CLASSIC_THEME);
+    expect(bad?.dropped).toBe(1);
+  });
+
+  it('is refused without a theme of its own or with one that is not a theme', () => {
+    const { theme: _theme, ...without } = newThumbnailDesign();
+    expect(check(without)).toMatch(/theme/);
+    expect(check({ ...newThumbnailDesign(), theme: { accent: '#fff' } })).toMatch(/theme/);
   });
 });

@@ -243,12 +243,15 @@ export interface ResolvedHudStyle {
   readonly warning: StyleWarning | null;
 }
 
+/** What choosing the style a clip is drawn in reads of its look: the theme only colours it. */
+type HudStyleLook = Pick<ElementLook, 'type' | 'styleId' | 'options'>;
+
 /**
  * The style `look` is drawn in (see the module's notes), or the warning that it is not
  * drawn at all.
  */
 export function resolveHudStyle(
-  look: Readonly<ElementLook>,
+  look: Readonly<HudStyleLook>,
 ): ResolvedHudStyle | { readonly warning: StyleWarning } {
   const { style, warning } = resolveStyle(drawnWithPacks().drawn, look.type, look.styleId);
   if (style === null) return { warning: warning! };
@@ -264,7 +267,7 @@ export function resolveHudStyle(
  * own gets), without making the part; null for a style that places itself (the skin's), whose
  * box depends on the skin, or one that is not drawn.
  */
-export function styleDefaultBox(look: Readonly<ElementLook>): LayoutRect | null {
+export function styleDefaultBox(look: Readonly<HudStyleLook>): LayoutRect | null {
   const resolved = resolveHudStyle(look);
   if (!('style' in resolved) || resolved.style.placement === 'anchored') return null;
   return { ...resolved.style.defaultBox };

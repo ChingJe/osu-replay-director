@@ -13,6 +13,7 @@ import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionSpec, OptionValues } from '../styles/option-schema.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { EditTimeline, ElementClip, MediaAudioClip } from './edit-timeline.ts';
@@ -30,6 +31,8 @@ export interface ElementLook {
   type: ElementType;
   styleId: string;
   options: OptionValues;
+  /** The component theme it is drawn with. */
+  theme: ComponentTheme;
   /** The player values it shows in place of the data's; absent: the data's. */
   player?: PlayerOverrides | undefined;
   /** The rows a leaderboard changed; absent: the board as the website gives it. */

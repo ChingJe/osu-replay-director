@@ -147,6 +147,8 @@ window.__cardShots = {
     if (manifest === undefined) throw new Error(`${shot.pack} is not a built-in pack`);
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     if (preset === undefined) throw new Error(`${shot.preset} is not a built-in layout preset`);
+    // A built-in preset draws everything in one theme: the cards' is the preset's.
+    const sceneTheme = preset.parts.scenes.playerCard[0]!.theme;
     const data = dataOf(shot);
     // The pictures the website gives, by the name of the hash the scene data holds for them.
     const byKey = new Map<string, string>();
@@ -185,7 +187,7 @@ window.__cardShots = {
       {
         pack,
         options: shot.options ?? {},
-        theme: shot.bright === true ? darkText(preset.parts.theme) : preset.parts.theme,
+        theme: shot.bright === true ? darkText(sceneTheme) : sceneTheme,
         data,
         media,
       },

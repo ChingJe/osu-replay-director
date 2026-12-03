@@ -162,9 +162,14 @@ function describeLight(id: string, preset: string): void {
           .flatMap((track) => track.clips)
           .find((clip) => clip.kind === 'playfield')!;
         length = (play.outPoint - play.inPoint) / project.timeline.clockRate;
-        // The theme's text colour is the set's ink: set dark, the set follows.
-        const theme = project.theme as { colours: { text: string } };
-        theme.colours.text = DARK_TEXT;
+        // The theme's text colour is the set's ink: set dark in every clip's own theme, the set follows.
+        type Themed = { theme: { colours: { text: string } } };
+        const inks: Themed[] = [
+          ...project.timeline.video.flatMap((track) => track.clips as unknown as Themed[]),
+          ...Object.values(project.scenes as Record<string, Themed[]>).flat(),
+          project.thumbnail as unknown as Themed,
+        ].filter((holder) => holder.theme !== undefined);
+        for (const holder of inks) holder.theme.colours.text = DARK_TEXT;
         for (const track of project.timeline.video) {
           const own = track.clips.some(
             (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.type),

@@ -34,23 +34,21 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 2;
 
 /**
  * The parts a layout preset can have:
- * - `theme`: the component theme (widget look, accent colour, fonts).
- * - `scenes`: for each kind of card, the style and option values of each card of the kind on the
- *   time line, in the order of the cards (at least one).
+ * - `scenes`: for each kind of card, the style, option values and component theme of each card of
+ *   the kind on the time line, in the order of the cards (at least one).
  * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
  *   failure screen and the music of the intro and outro.
  * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (each
- *   element clip with its own look; timed against the structure of a play, so that they fit
+ *   element clip with its own look and theme; timed against the structure of a play, so that they fit
  *   another), the playfield's place and the links between them.
  * - `skin`: the skin by name, and how the gameplay looks with it.
  * - `cursor`: Auto's cursor.
  * - `export`: the video settings and the file name template.
- * - `thumb`: the thumbnail's design: its style, options and layers with their text templates.
+ * - `thumb`: the thumbnail's design: its style, options, theme and layers with their text templates.
  *   The values typed for its tokens belong to one play and are not kept.
  * - `youtube`: the title and description templates.
  */
 export const LAYOUT_PRESET_PARTS = [
-  'theme',
   'scenes',
   'timeline',
   'tracks',
@@ -79,6 +77,14 @@ export interface LayoutPresetManifest {
 }
 
 export interface LayoutPresetParts {
+  /**
+   * Only in a layout preset that version 1 (0.1.0 to 0.2.2) wrote with a theme but without all of
+   * the parts that carry one now (tracks, scenes and thumb): the theme the missing parts would
+   * have had. Applying such a layout preset pastes it into the project's clips of those parts
+   * once, but only when the parts applied include one of the three, or when the file holds
+   * nothing else; a file applied for its other parts leaves the project's themes as they are. It
+   * is never written by this version and is not one of the parts a user chooses.
+   */
   theme?: ComponentTheme;
   scenes?: SceneLooks;
   timeline?: TimelineRules;
@@ -147,8 +153,12 @@ export const LAYOUT_PRESET_LIMITS = Object.freeze({
   /** The YouTube templates: a title of 100 characters and a description of 5,000, filled in. */
   youtubeTitle: YOUTUBE_TEMPLATE_LIMITS.title,
   youtubeDescription: YOUTUBE_TEMPLATE_LIMITS.description,
-  /** `layout-preset.json`, bytes. */
-  jsonBytes: 4 * 1024 * 1024,
+  /**
+   * `layout-preset.json`, bytes. Written with indentation, a layout preset that holds as many
+   * clips as a time line may have (each with its own theme and the largest set of options) and as
+   * many keyframes is about 13 MB.
+   */
+  jsonBytes: 24 * 1024 * 1024,
   /** One style pack file, bytes (a pack's own limit; see the style pack format). */
   stylePackBytes: 20 * 1024 * 1024,
   /** Most style packs one layout preset carries. */

@@ -41,7 +41,6 @@ const FRAME = 1000 / 60;
 
 function project(): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },

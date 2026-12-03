@@ -8,11 +8,11 @@
 // main process grows by at most 250 MB while the file is added and indexed, the bytes
 // `ord://asset/` served are under a twentieth of the file, and the video's own sound (a 440 Hz
 // tone) is in the exported sound.
+import { DEFAULT_PRESET_TRACKS } from '../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { appendFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';

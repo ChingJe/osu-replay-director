@@ -50,21 +50,6 @@
     "reason": "A selection command or a description of a selection: it selects, it stores no value."
   },
   {
-    "file": "packages/web/src/thumbnail/save-style.ts",
-    "text": "(shared with the video)",
-    "reason": "Known; removed when the accent colour belongs to each clip and to the thumbnail instead of the video."
-  },
-  {
-    "file": "packages/web/src/thumbnail/thumbnail-workspace.ts",
-    "text": "Shared with the video’s widgets and scenes",
-    "reason": "Known; removed when the accent colour belongs to each clip and to the thumbnail instead of the video."
-  },
-  {
-    "file": "packages/web/src/thumbnail/thumbnail-workspace.ts",
-    "text": "shared with the video",
-    "reason": "Known; removed when the accent colour belongs to each clip and to the thumbnail instead of the video."
-  },
-  {
     "file": "packages/web/src/help/topics.ts",
     "text": "selects every clip on its tracks",
     "reason": "A selection command or a description of a selection: it selects, it stores no value."

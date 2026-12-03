@@ -544,7 +544,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       },
       libraryFileChooser((message, kind) => config.toast(message, kind)),
     ),
-    theme: () => config.theme(),
     replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
     pause: () => config.controller.pause(),
     toast: (message, kind) => config.toast(message, kind),

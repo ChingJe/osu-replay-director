@@ -406,7 +406,7 @@ describeWithFfmpeg('the video element', () => {
     }, file);
     await invoke(page, 'layoutPresets.exportFile', {
       id: stored.id,
-      parts: ['tracks', 'theme', 'scenes', 'timeline', 'skin', 'cursor', 'export'],
+      parts: ['tracks', 'scenes', 'timeline', 'skin', 'cursor', 'export'],
       author: '',
     });
 

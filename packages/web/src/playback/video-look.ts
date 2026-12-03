@@ -1,14 +1,11 @@
 /**
  * How a project's video looks, as the preview draws it and an export of it renders it: the looks
- * of the clips of its time line, its theme (the classic theme with the export settings' accent
- * when it has none of its own).
+ * of the clips of its time line, each with its own theme.
  */
 
-import { classicThemeWithAccent } from '@ord/core';
-import type { ComponentTheme, SceneLooks } from '@ord/core';
+import type { SceneLooks } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { Prefs } from '../prefs/prefs.ts';
 import type {
   StackedLook,
   ElementClock,
@@ -22,7 +19,6 @@ export type ProjectScenes = SceneLooks;
 
 /** What of a project decides how its video looks. */
 export interface ProjectVideo {
-  readonly theme: ComponentTheme | null;
   /** The time line; null before the play is loaded (the failure effect is then the default). */
   readonly timeline: EditTimeline | null;
 }
@@ -33,15 +29,7 @@ export interface ProjectVideo {
  * of the video again.
  */
 export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
-  return before.theme === after.theme && before.timeline === after.timeline;
-}
-
-/** The theme of `project`: its own, or the classic theme with the export settings' accent. */
-export function projectTheme(
-  project: Pick<ProjectVideo, 'theme'>,
-  prefs: Pick<Prefs, 'export'>,
-): ComponentTheme {
-  return project.theme ?? classicThemeWithAccent(prefs.export.accent);
+  return before.timeline === after.timeline;
 }
 
 /** What the player's renderer reads of the time line: the element clock, what each clip shows and where the playfield is. */
@@ -73,6 +61,7 @@ export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Stac
         type: clip.type,
         styleId: clip.styleId,
         options: clip.options,
+        theme: clip.theme,
         ...(clip.player === undefined ? {} : { player: clip.player }),
         ...(clip.rows === undefined ? {} : { rows: clip.rows }),
         below: playfieldAt >= 0 && index < playfieldAt,
@@ -89,14 +78,9 @@ export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Stac
  * videos on `timing.clock` (see `VideoLook.clock`). Without a time line (the play is not loaded
  * yet) only the playfield is drawn.
  */
-export function projectVideoLook(
-  project: ProjectVideo,
-  prefs: Pick<Prefs, 'export'>,
-  timing?: VideoTiming,
-): VideoLook {
+export function projectVideoLook(project: ProjectVideo, timing?: VideoTiming): VideoLook {
   return {
     ...(project.timeline === null ? {} : { looks: clipLooks(project.timeline) }),
-    theme: projectTheme(project, prefs),
     ...(timing === undefined
       ? {}
       : { clock: timing.clock, shown: timing.shown, playfield: timing.playfield }),

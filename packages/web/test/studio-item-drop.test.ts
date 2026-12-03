@@ -55,7 +55,6 @@ type LibraryItem = import('../src/studio/library/library-add.ts').LibraryItem;
 
 function project(): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },
