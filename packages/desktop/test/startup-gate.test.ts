@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { StartupTimeoutError, createStartupGate } from '../src/app/startup-gate.ts';
+import { StartupTimeoutError, createStartupGate, withinLimit } from '../src/app/startup-gate.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -64,5 +64,28 @@ describe('createStartupGate', () => {
     gate.open('first');
     gate.open('second');
     await expect(gate.wait()).resolves.toBe('first');
+  });
+});
+
+describe('withinLimit', () => {
+  it('gives the result of work that ends in time, and leaves no timer', async () => {
+    await expect(withinLimit(Promise.resolve(5), 'The library', 1000)).resolves.toBe(5);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('passes on the failure of work that fails in time', async () => {
+    await expect(
+      withinLimit(Promise.reject(new Error('disk')), 'The library', 1000),
+    ).rejects.toThrow('disk');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('fails, naming what it waited for, when the work takes longer', async () => {
+    const outcome = expect(
+      withinLimit(new Promise<never>(() => {}), 'The library', 600_000),
+    ).rejects.toThrow('The library did not finish starting within 600 seconds.');
+    await vi.advanceTimersByTimeAsync(600_000);
+    await outcome;
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

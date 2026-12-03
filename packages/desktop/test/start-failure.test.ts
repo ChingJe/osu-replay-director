@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { failStart } from '../src/app/start-failure.ts';
+import type { StartFailureDeps } from '../src/app/start-failure.ts';
+
+/** The calls the failure path makes, in order. */
+function setup(overrides: Partial<StartFailureDeps> = {}) {
+  const calls: string[] = [];
+  const deps: StartFailureDeps = {
+    log: {
+      error: (message, error) =>
+        calls.push(`log: ${message} ${error instanceof Error ? error.message : String(error)}`),
+      flush: () => calls.push('flush'),
+    },
+    closeServices: async () => {
+      calls.push('close');
+    },
+    showError: (title, message) => calls.push(`box: ${title} | ${message}`),
+    exit: (code) => calls.push(`exit ${code}`),
+    ...overrides,
+  };
+  return { calls, deps };
+}
+
+describe('failStart', () => {
+  it('logs the failure, ends the services, flushes the log, tells the person and exits with 1, in that order', async () => {
+    const { calls, deps } = setup();
+    await failStart(new Error('The library could not be opened.'), deps);
+    expect(calls).toEqual([
+      'log: Failed to start The library could not be opened.',
+      'close',
+      'flush',
+      'box: osu-replay-director could not start | The library could not be opened.',
+      'exit 1',
+    ]);
+  });
+
+  it('says something for an error that has no message, or is no error', async () => {
+    for (const error of [new Error(''), '', undefined]) {
+      const { calls, deps } = setup();
+      await failStart(error, deps);
+      const box = calls.find((call) => call.startsWith('box:'));
+      expect(box, String(error)).toMatch(/\| \S+/);
+    }
+    const { calls, deps } = setup();
+    await failStart('disk full', deps);
+    expect(calls).toContain('box: osu-replay-director could not start | disk full');
+  });
+
+  it('exits without a box where there is nobody to tell', async () => {
+    const { calls, deps } = setup({ showError: null });
+    await failStart(new Error('x'), deps);
+    expect(calls.some((call) => call.startsWith('box:'))).toBe(false);
+    expect(calls.at(-1)).toBe('exit 1');
+  });
+
+  it('exits even when the message box fails', async () => {
+    const { calls, deps } = setup({
+      showError: () => {
+        throw new Error('no display');
+      },
+    });
+    await expect(failStart(new Error('x'), deps)).rejects.toThrow('no display');
+    expect(calls.at(-1)).toBe('exit 1');
+  });
+});

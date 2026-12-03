@@ -2,7 +2,7 @@
 // rest) are still being built: what the page asks of them waits, the loading page names the step
 // only after half a second, and it goes away when the library has drawn. The test holds the
 // services back (`ORD_TEST_HOLD_SERVICES`) to look at the window while they are not there yet.
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright';
@@ -32,8 +32,8 @@ interface Held {
 const opened: Held[] = [];
 
 /** Starts the app with its services held back, on the folders of `tempDir`. */
-async function launchHeld(tempDir: string): Promise<Held> {
-  const env = appEnvironment(tempDir, { ORD_TEST_HOLD_SERVICES: '1' });
+async function launchHeld(tempDir: string, extraEnv: Record<string, string> = {}): Promise<Held> {
+  const env = appEnvironment(tempDir, { ORD_TEST_HOLD_SERVICES: '1', ...extraEnv });
   const { app, page } = await launchDrawing(() =>
     electron.launch({
       executablePath: appLaunch.executablePath,
@@ -211,4 +211,41 @@ describe('start-up', () => {
     await release(app);
     expect(await settlesWithin(exited, 30_000)).toBe(true);
   }, 120_000);
+
+  it('quits within a bound when the window is closed and the services never come', async () => {
+    const { app } = await launchHeld(await newTempDir());
+    const exited = new Promise<void>((resolve) => app.process().once('exit', () => resolve()));
+    await app.evaluate(({ BrowserWindow }) => {
+      for (const window of BrowserWindow.getAllWindows()) window.close();
+    });
+    // The bound is ten seconds; an invisible process that held the single-instance lock for good
+    // would fail this.
+    expect(await settlesWithin(exited, 40_000)).toBe(true);
+  }, 120_000);
+
+  it('ends a start that is stuck as a failed start: logged, and the app exits with 1', async () => {
+    const tempDir = await newTempDir();
+    const { app, page } = await launchHeld(tempDir, { ORD_TEST_STARTUP_LIMIT_MS: '3000' });
+    const proc = app.process();
+    const exit = new Promise<number | null>((resolve) =>
+      proc.once('exit', (code) => resolve(code)),
+    );
+    // Until the limit the page just waits (the loading page stays; no settings error appears).
+    expect(await page.evaluate(() => document.getElementById('boot') !== null)).toBe(true);
+    expect(await settlesWithin(exit, 30_000)).toBe(true);
+    expect(await exit).toBe(1);
+    const logged = await findInFiles(tempDir, 'Failed to start');
+    expect(logged).toBe(true);
+  }, 120_000);
 });
+
+/** Whether a file under `folder` holds `text`. */
+async function findInFiles(folder: string, text: string): Promise<boolean> {
+  for (const entry of await readdir(folder, { withFileTypes: true })) {
+    const file = path.join(folder, entry.name);
+    if (entry.isDirectory()) {
+      if (await findInFiles(file, text)) return true;
+    } else if ((await readFile(file, 'utf8').catch(() => '')).includes(text)) return true;
+  }
+  return false;
+}

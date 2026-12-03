@@ -14,6 +14,19 @@ export class StartupTimeoutError extends Error {
   }
 }
 
+/** Resolves with `work`'s result, or rejects with a {@link StartupTimeoutError} naming `what` when it takes longer than `limitMs`. */
+export async function withinLimit<T>(work: Promise<T>, what: string, limitMs: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new StartupTimeoutError(what, limitMs)), limitMs);
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface StartupGate<T> {
   /** The thing, once it is ready; undefined before. */
   current(): T | undefined;

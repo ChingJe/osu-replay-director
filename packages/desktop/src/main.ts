@@ -25,13 +25,11 @@ import {
   protocol,
   safeStorage,
   screen,
-  session,
   shell,
 } from 'electron';
 import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
 import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
-import type { IpcMainInvokeEvent } from 'electron';
 import { APP_USER_MODEL_ID, windowKeyAction } from './app/app-menu.ts';
 import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/app-paths.ts';
 import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
@@ -42,14 +40,15 @@ import { isTestHooksBuild } from './app/build-flags.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
 import { createDispatcher } from './ipc/dispatcher.ts';
 import type { Dispatch } from './ipc/dispatcher.ts';
+import { installEarlyHandlers } from './ipc/early-handlers.ts';
 import { startupDispatch } from './ipc/startup-dispatch.ts';
 import { createCloseGuard } from './windows/close-guard.ts';
-import { beforeQuit, watchPage } from './windows/quit-flow.ts';
+import { beforeQuit, quitWhenStarted, watchPage } from './windows/quit-flow.ts';
 import { createHandlers } from './handlers/handlers.ts';
 import { keychainEncryption } from './app/keychain.ts';
-import { createEarlyProtocolHandler } from './app/early-protocol.ts';
 import type { OrdRequestOptions } from './app/protocol.ts';
-import { createStartupGate } from './app/startup-gate.ts';
+import { createStartupGate, withinLimit } from './app/startup-gate.ts';
+import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
 import { createRenderWindow, pageReplayJob } from './windows/render-window.ts';
 import { RenderWindowKeeper } from './windows/render-window-keeper.ts';
@@ -65,7 +64,7 @@ import {
   createBootBackground,
 } from './files/boot-background.ts';
 import type { BootBackground } from './files/boot-background.ts';
-import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
+import { EVENT_CHANNEL, FRAME_PORT_CHANNEL } from './shared.ts';
 import { acceptFramePorts } from './ipc/frame-channel.ts';
 import {
   backgroundSwitches,
@@ -74,14 +73,7 @@ import {
   emulateFullScreen,
   showNow,
 } from './windows/background-windows.ts';
-import {
-  channelAllowed,
-  dropAllowed,
-  isWorkerChannel,
-  permissionAllowed,
-  secureWebPreferences,
-  senderWindow,
-} from './windows/window-access.ts';
+import { isWorkerChannel, secureWebPreferences, senderWindow } from './windows/window-access.ts';
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -190,17 +182,36 @@ app.on('will-quit', () => appLog.flush());
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
 /**
+ * How long the services may take to be built, ms: a cold disk or a big library can take long, and
+ * the window shows its loading page meanwhile, so the limit is only for a start that is stuck.
+ * End-to-end tests shorten it (`ORD_TEST_STARTUP_LIMIT_MS`, never in a packaged build), and then
+ * a failed start is reported on stderr instead of in a message box.
+ */
+const testStartupLimit = packaged ? NaN : Number(process.env.ORD_TEST_STARTUP_LIMIT_MS);
+const STARTUP_LIMIT_MS = Number.isFinite(testStartupLimit) ? testStartupLimit : 10 * 60 * 1000;
+/** The gates wait a little longer than the limit, so that a stuck start ends as a failed start, not as errors in the page. */
+const GATE_SLACK_MS = 10_000;
+/** How long a quit waits for services that are still being built, ms. */
+const QUIT_WAIT_MS = 10_000;
+/**
  * The window is shown before the services are built, so what depends on them waits at these
  * gates: the page's IPC calls for the dispatcher, its `ord://` requests for the file server's
  * options. A wait that runs out answers with an error saying so (see startup-gate.ts).
  */
-const SERVICES_TIMEOUT_MS = 60_000;
-const dispatchGate = createStartupGate<Dispatch>('The application', SERVICES_TIMEOUT_MS);
-const filesGate = createStartupGate<OrdRequestOptions>('The library', SERVICES_TIMEOUT_MS);
+const dispatchGate = createStartupGate<Dispatch>(
+  'The application',
+  STARTUP_LIMIT_MS + GATE_SLACK_MS,
+);
+const filesGate = createStartupGate<OrdRequestOptions>(
+  'The library',
+  STARTUP_LIMIT_MS + GATE_SLACK_MS,
+);
 /** The background colour of the last run, for the window and the loading page (read before the window is made). */
 let bootBackground: BootBackground | null = null;
 /** The services being built, until they are; the window may be closed meanwhile (see `before-quit`). */
 let starting: Promise<unknown> | null = null;
+/** A quit is waiting for the services that are still being built; nothing more is started then. */
+let quitWaiting = false;
 /**
  * End-to-end tests hold the services back (never in a packaged build) to look at the window
  * while they are not there yet; `ordTestReleaseServices()` lets them start.
@@ -389,20 +400,22 @@ const SHUTDOWN_TIMEOUT_MS = 3000;
 // the app from quitting.
 let shuttingDown = false;
 let servicesClosed = false;
-/** A quit is waiting for the services that are still being built. */
-let quitWaiting = false;
 app.on('before-quit', (event) => {
   if (!services) {
     // The window was closed while the services were still being built: they are ended first,
     // like any others, once they exist.
-    if (starting !== null && !quitWaiting) {
-      quitWaiting = true;
-      void starting.then(
-        () => app.quit(),
-        () => {},
-      );
+    if (starting !== null) {
+      event.preventDefault();
+      if (!quitWaiting) {
+        quitWaiting = true;
+        quitWhenStarted(starting, {
+          boundMs: QUIT_WAIT_MS,
+          started: () => services !== null,
+          quit: () => app.quit(),
+          exit: (code) => app.exit(code),
+        });
+      }
     }
-    if (starting !== null) event.preventDefault();
     return;
   }
   const started = services;
@@ -485,66 +498,6 @@ async function runCommandLine(
   const code = await run.run();
   await closeServices(started);
   app.exit(code);
-}
-
-/**
- * What needs none of the services, set up before the window is made: the `ord://` files (the
- * page's own at once, the others as the services are ready), the permissions of the pages and
- * the IPC channels, whose calls wait for the dispatcher (see startup-dispatch.ts).
- */
-function installEarlyHandlers(): void {
-  protocol.handle(
-    'ord',
-    createEarlyProtocolHandler({
-      webDist: devServer ? null : appPaths.webDist,
-      background: () => bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
-      services: filesGate,
-    }),
-  );
-  const waitingDispatch = startupDispatch(dispatchGate);
-
-  // Only the main window's own page may write text to the clipboard (its Copy buttons); every
-  // other permission is refused (see `permissionAllowed`).
-  const appUrl = (url: string): boolean => isAppUrl(url, devServer);
-  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) =>
-    callback(
-      permissionAllowed(
-        { contents, permission, url: details.requestingUrl, isMainFrame: details.isMainFrame },
-        mainWindow?.webContents,
-        appUrl,
-      ),
-    ),
-  );
-  session.defaultSession.setPermissionCheckHandler(
-    (contents, permission, requestingOrigin, details) =>
-      permissionAllowed(
-        {
-          contents,
-          permission,
-          url: details.requestingUrl ?? requestingOrigin,
-          isMainFrame: details.isMainFrame,
-        },
-        mainWindow?.webContents,
-        appUrl,
-      ),
-  );
-
-  const handleFrom =
-    (allowed: typeof channelAllowed) =>
-    (event: IpcMainInvokeEvent, channel: unknown, request: unknown) => {
-      const from = senderWindow(
-        event,
-        { main: mainWindow, render: renderWindows?.current ?? null },
-        (url) => isAppUrl(url, devServer),
-      );
-      if (!allowed(from, channel, request)) {
-        return { ok: false, error: { code: 'BAD_REQUEST', message: 'Untrusted sender.' } };
-      }
-      return waitingDispatch(channel, request);
-    };
-  ipcMain.handle(INVOKE_CHANNEL, handleFrom(channelAllowed));
-  // Only the preload calls this one, with the paths of dropped files it read itself.
-  ipcMain.handle(DROP_CHANNEL, handleFrom(dropAllowed));
 }
 
 /**
@@ -720,7 +673,8 @@ async function buildServices(): Promise<AppServices> {
           .catch((error: unknown) => console.error('Could not fail the export:', error));
       },
     });
-    renderWindows.queueChanged(started.exports.state());
+    // No render window is made for a quit that is already on its way.
+    if (!quitWaiting) renderWindows.queueChanged(started.exports.state());
   }
   if (testWorker) {
     (globalThis as { ordTestExportWorker?: unknown }).ordTestExportWorker = (
@@ -758,21 +712,36 @@ app
     bootBackground = await createBootBackground(
       path.join(app.getPath('userData'), BOOT_BACKGROUND_FILE),
     );
-    installEarlyHandlers();
+    installEarlyHandlers({
+      devServer,
+      files: {
+        webDist: devServer ? null : appPaths.webDist,
+        background: () => bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
+        services: filesGate,
+      },
+      dispatch: startupDispatch(dispatchGate),
+      windows: () => ({ main: mainWindow, render: renderWindows?.current ?? null }),
+    });
     if (command.kind === 'export') {
       const started = await buildServices();
       await runCommandLine(started, command);
       return;
     }
     // The window is shown while the services are built, with the loading page.
+    mainWindow = createWindow();
     const building = buildServices();
     starting = building;
-    mainWindow = createWindow();
-    await building;
+    await withinLimit(building, 'The library', STARTUP_LIMIT_MS);
   })
-  .catch(async (error: unknown) => {
-    console.error('Failed to start:', error);
-    // The command line may have failed with a job running: cancel it and save the queue.
-    if (services) await closeServices(services);
-    app.exit(1);
-  });
+  .catch((error: unknown) =>
+    failStart(error, {
+      log: appLog,
+      // The command line may have failed with a job running: cancel it and save the queue.
+      closeServices: () => (services ? closeServices(services) : Promise.resolve()),
+      showError:
+        command.kind === 'export' || Number.isFinite(testStartupLimit)
+          ? null
+          : (title, message) => dialog.showErrorBox(title, message),
+      exit: (code) => app.exit(code),
+    }),
+  );
