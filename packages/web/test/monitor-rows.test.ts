@@ -1,5 +1,6 @@
 /** The row of a leaderboard a point on the monitor is on, from the rows its clip draws now. */
 import { afterEach, describe, expect, it } from 'vitest';
+import { CLASSIC_THEME } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { lookKey } from '@ord/core/edit';
 import { registerRowSites } from '../src/render/pack/board-row-sites.ts';
@@ -13,6 +14,7 @@ const clip = (type: ElementClip['type']): ElementClip =>
     type,
     styleId: 'builtin:x',
     options: {},
+    theme: CLASSIC_THEME,
   }) as unknown as ElementClip;
 
 /** A layer of a 200 x 100 box at (100, 50), drawn at twice its size from the origin... plus (10, 20). */

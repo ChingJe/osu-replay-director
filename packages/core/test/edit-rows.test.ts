@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
-import { lookKey } from '../src/edit/clip-look.ts';
+import { lookKey, styleKey } from '../src/edit/clip-look.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
@@ -333,7 +333,8 @@ describe('the look of a clip', () => {
       rows: { edits: { 's:2': { combo: 1 }, 's:1': { pp: 1, name: 'X' } }, added: [] },
     };
     expect(lookKey(a)).toBe(lookKey(b));
-    expect(lookKey(plain)).toBe(JSON.stringify(['leaderboard', plain.styleId, []]));
+    // With no rows the key is the style's own, as it was before rows existed.
+    expect(lookKey(plain)).toBe(styleKey(plain));
   });
 
   it('puts the rows in the board query of a leaderboard only, which has the same data key', () => {
