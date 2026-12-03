@@ -39,13 +39,10 @@ export class EncoderStalledError extends IpcCallError {
 export interface EncoderWatchOptions {
   /** Called about once a second while something waits (so the export can report progress and see a cancel). */
   onWait?: () => void;
-  /** Overrides {@link ENCODER_STALL_MS} (tests). */
-  timeoutMs?: number;
 }
 
 export class EncoderWatch {
   readonly #onWait: (() => void) | undefined;
-  readonly #timeoutMs: number;
   /** The waits' timers, started over at each sign of life. */
   readonly #restarts = new Set<() => void>();
   /** The waits that end at the next sign of life. */
@@ -53,7 +50,6 @@ export class EncoderWatch {
 
   constructor(options: EncoderWatchOptions) {
     this.#onWait = options.onWait;
-    this.#timeoutMs = options.timeoutMs ?? ENCODER_STALL_MS;
   }
 
   /** The encoder showed a sign of life (or the export was stopped: the waits look again). */
@@ -88,8 +84,8 @@ export class EncoderWatch {
       const start = (): void => {
         clearTimeout(stall);
         stall = setTimeout(
-          () => end(() => reject(new EncoderStalledError(hardware, this.#timeoutMs))),
-          this.#timeoutMs,
+          () => end(() => reject(new EncoderStalledError(hardware, ENCODER_STALL_MS))),
+          ENCODER_STALL_MS,
         );
       };
       const tick = this.#onWait ? setInterval(this.#onWait, WAIT_TICK_MS) : undefined;

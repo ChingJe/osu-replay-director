@@ -64,8 +64,6 @@ export interface WebCodecsOptions {
   acceleration?: Acceleration;
   /** Called about once a second while the encoder is waited for (to report progress and see a cancel). */
   onWait?: () => void;
-  /** How long the encoder may show no sign of life before it counts as stalled, ms (tests). */
-  stallMs?: number;
 }
 
 /** The encoder for a job whose encoder is `webcodecs`; rejects when this computer cannot encode it. */
@@ -105,7 +103,6 @@ export async function createWebCodecsEncoder(
     hardware: acceleration !== 'prefer-software',
     watch: new EncoderWatch({
       ...(options.onWait ? { onWait: options.onWait } : {}),
-      ...(options.stallMs === undefined ? {} : { timeoutMs: options.stallMs }),
     }),
   });
 }
