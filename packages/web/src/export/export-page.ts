@@ -45,6 +45,7 @@ import { ExportFailure } from './export-failure.ts';
 import { loadExport } from './export-load.ts';
 import type { LoadedExport } from './export-load.ts';
 import { createFrameRenderer } from './frame-renderer.ts';
+import { describeError, jobNote } from './job-note.ts';
 import type { FrameRenderer } from './frame-renderer.ts';
 import { createProfiler } from './export-profile.ts';
 import { ProgressMeter } from './progress-meter.ts';
@@ -108,6 +109,7 @@ async function ffmpegPerformance(): Promise<PerformancePrefs> {
 /** Runs one job to its end; never rejects. */
 async function runJob(work: ExportWork): Promise<void> {
   const { id, job } = work;
+  const note = jobNote(id);
   const profiler = createProfiler(work.profile === true);
   let meter = new ProgressMeter(0);
   const abort = new AbortController();
@@ -128,6 +130,10 @@ async function runJob(work: ExportWork): Promise<void> {
     await report(true);
     loaded = await loadExport(job);
     exposeExportHook(id, loaded);
+    note(
+      `loaded: ${loaded.frameCount} frames from frame ${loaded.firstFrame}, ` +
+        `${loaded.warnings.length} warnings`,
+    );
     meter = new ProgressMeter(loaded.frameCount);
     // Read again: the main window may have changed it since the last job.
     const { ffmpegFramesInFlight: framesInFlight, ffmpegThreads } = await ffmpegPerformance();
@@ -142,6 +148,7 @@ async function runJob(work: ExportWork): Promise<void> {
         return renderer.frameSource(layout);
       },
       { profiler, framesInFlight, threads: ffmpegThreads },
+      { note },
     );
     meter.enter('audio');
     await report(true);
@@ -171,6 +178,7 @@ async function runJob(work: ExportWork): Promise<void> {
     });
     recorder.finish();
     renderer = await createFrameRenderer(loaded);
+    note(`frame renderer ready on ${renderer.adapter ?? 'an unnamed graphics adapter'}`);
     await encoder.endAudio();
     meter.enter('video');
     await report(true);
@@ -187,10 +195,11 @@ async function runJob(work: ExportWork): Promise<void> {
       await report();
     }
     const seconds = (performance.now() - started) / 1000;
-    console.info(
+    const drew =
       `Drew ${loaded.frameCount} frames in ${seconds.toFixed(1)} s ` +
-        `(${(loaded.frameCount / Math.max(seconds, 1e-3)).toFixed(1)} fps).`,
-    );
+      `(${(loaded.frameCount / Math.max(seconds, 1e-3)).toFixed(1)} fps).`;
+    console.info(drew);
+    note(drew);
     meter.enter('finishing');
     await report(true);
     await encoder.finish();
@@ -204,6 +213,7 @@ async function runJob(work: ExportWork): Promise<void> {
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
       console.error('The export failed:', error);
+      note(`error: ${describeError(error)}`);
     }
     encoder?.cancel();
     const message = abort.signal.aborted

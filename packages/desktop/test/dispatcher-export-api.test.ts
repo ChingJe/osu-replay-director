@@ -80,6 +80,10 @@ const VALID: Record<string, unknown[]> = {
       },
     },
   ],
+  'exportWorker.note': [
+    { id: 'a', message: 'loaded: 100 frames' },
+    { id: 'a', message: 'x'.repeat(500) },
+  ],
   'exportWorker.finish': [
     { id: 'a', warnings: [], peakLimited: null },
     {
@@ -220,6 +224,13 @@ const INVALID: Record<string, unknown[]> = {
     { id: 'a', warnings: Array.from({ length: 21 }, () => 'warning'), peakLimited: null },
     { id: 'a', warnings: [], peakLimited: { reachedLufs: 'loud', targetLufs: -14 } },
     { id: 'a', warnings: [], peakLimited: { reachedLufs: -20 } },
+  ],
+  'exportWorker.note': [
+    { id: 'a', message: '' },
+    { id: 'a', message: 'x'.repeat(501) },
+    { id: '../a', message: 'loaded' },
+    { id: 'a' },
+    { id: 'a', message: 'loaded', extra: 1 },
   ],
   'exportWorker.fail': [
     { id: 'a', message: '' },

@@ -585,7 +585,15 @@ app
     if (!testWorker) {
       renderWindows = new RenderWindowKeeper({
         create: () =>
-          createRenderWindow({ preload, pageUrl: pages.render, background: backgroundWindows }),
+          createRenderWindow({
+            preload,
+            pageUrl: pages.render,
+            background: backgroundWindows,
+            log: {
+              note: (message) => appLog.note(message),
+              warn: (message) => appLog.warn(message),
+            },
+          }),
         lost: () => {
           for (const item of started.exports.state().items) {
             if (item.state !== 'running' && item.state !== 'cancelling') continue;

@@ -92,6 +92,7 @@ let wakes: number;
 let ffmpegInfo: FfmpegInfo;
 let describeJob: ExportQueueOptions['describe'];
 let warnings: string[];
+let notes: string[];
 
 function options(): ExportQueueOptions {
   return {
@@ -107,6 +108,7 @@ function options(): ExportQueueOptions {
     },
     now: () => ++clock,
     warn: (message) => warnings.push(message),
+    note: (message) => notes.push(message),
   };
 }
 
@@ -145,6 +147,7 @@ beforeEach(async () => {
   ffmpeg.failWrite = null;
   ffmpeg.onFinish = null;
   warnings = [];
+  notes = [];
 });
 
 afterEach(async () => {
@@ -783,5 +786,82 @@ describe('ExportQueue: measuring mode', () => {
     await queue.writeFrames(item.id, new Uint8Array(frameBytes));
     await queue.finish(item.id);
     await expect(readdir(path.join(root, 'logs'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+});
+
+describe('ExportQueue: the log', () => {
+  const shortId = (id: string) => id.slice(0, 8);
+
+  it('writes one line per step of a job, never one per frame or one with a name', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(jobNamed('{player} {title}'));
+    const id = shortId(item.id);
+    expect(notes).toEqual([
+      `Export ${id}: queued: 1920x1080, 60 fps, quality high, no motion blur, built-in H.264, whole video`,
+      `Export ${id}: online data: none`,
+    ]);
+    await queue.next();
+    queue.progress(item.id, PROGRESS);
+    queue.note(item.id, 'loaded: 10 frames');
+    await queue.writeFile(item.id, 0, new Uint8Array([1, 2, 3]));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await queue.finish(item.id, ['a warning']);
+    expect(notes.slice(2)).toEqual([
+      `Export ${id}: started`,
+      `Export ${id}: loaded: 10 frames`,
+      `Export ${id}: finished: 3 bytes, 1 warnings, 0.0 s`,
+    ]);
+    // Neither the title nor the file name (they hold the player's name) is in any line.
+    expect(notes.join('\n')).not.toMatch(/Artist|Song|Auto/);
+  });
+
+  it('writes what a failed, cancelled or never started job ends with', async () => {
+    const queue = await openQueue();
+    const failing = await queue.enqueue(jobNamed('a'));
+    const cancelling = await queue.enqueue(jobNamed('b'));
+    const waiting = await queue.enqueue(jobNamed('c'));
+    notes.length = 0;
+    await queue.next();
+    await queue.fail(failing.id, 'The encoder stopped.');
+    await queue.next();
+    await queue.cancel(cancelling.id);
+    await queue.fail(cancelling.id, 'Cancelled.');
+    await queue.cancel(waiting.id);
+    expect(notes.map((line) => line.replace(/^Export [0-9a-f]{8}: /, ''))).toEqual([
+      'started',
+      'failed: The encoder stopped.',
+      'started',
+      'cancelled',
+      'cancelled before it started',
+    ]);
+  });
+
+  it('ignores a line about a job that is not running', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(jobNamed('a'));
+    notes.length = 0;
+    queue.note(item.id, 'waiting job');
+    queue.note('no-such-job', 'unknown job');
+    await queue.next();
+    await queue.fail(item.id, 'x');
+    queue.note(item.id, 'finished job');
+    expect(notes.filter((line) => /waiting job|unknown job|finished job/.test(line))).toEqual([]);
+  });
+
+  it('writes the ffmpeg step with its encoder and input, without a path', async () => {
+    const queue = await openQueue();
+    const item = await queue.enqueue(ffmpegJob());
+    await queue.next();
+    await queue.writeAudio(item.id, 0, new Uint8Array(4));
+    await queue.startFfmpeg(
+      item.id,
+      { width: 1920, height: 1080, fps: 60, pixelFormat: 'nv12' },
+      0,
+    );
+    const line = notes.find((candidate) => candidate.includes('starting ffmpeg'));
+    expect(line).toBe(
+      `Export ${shortId(item.id)}: starting ffmpeg: libx264, input nv12 1920x1080 at 60 fps, automatic threads`,
+    );
+    expect(line).not.toContain('/');
   });
 });

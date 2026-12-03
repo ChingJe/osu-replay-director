@@ -311,6 +311,11 @@ export interface ExportChannels {
    */
   'exportWorker.profile': { request: { id: string; render: ProfileSide }; response: null };
   /**
+   * Render window: one line about a step of job `id` for the application's log file (at most
+   * 500 characters; never a player's name or a secret). Ignored when the job is not running.
+   */
+  'exportWorker.note': { request: { id: string; message: string }; response: null };
+  /**
    * Render window: everything is written; closes the file (or waits for ffmpeg) and names it.
    * `warnings` (at most `MAX_EXPORT_WARNINGS`) go on the finished item, and `peakLimited` (null
    * when the loudness reached its target or is not normalised) with them.
@@ -350,6 +355,7 @@ export const EXPORT_IPC_CHANNELS = [
   'exportWorker.startFfmpeg',
   'exportWorker.writeFrames',
   'exportWorker.profile',
+  'exportWorker.note',
   'exportWorker.finish',
   'exportWorker.fail',
 ] as const satisfies readonly (keyof ExportChannels)[];
