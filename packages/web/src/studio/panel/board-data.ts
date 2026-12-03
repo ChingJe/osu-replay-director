@@ -12,6 +12,7 @@
 
 import {
   BOARD_DATA_KEYS,
+  BOARD_SCORES_FROM_KEY,
   COMBINATION_MODS,
   LEADERBOARD_SIZES,
   LEADERBOARD_SIZE_KEY,
@@ -30,6 +31,8 @@ import {
   modsOfCombination,
   readsBoard,
   requestCount,
+  scoresFromOf,
+  usesWebsite,
 } from '@ord/core';
 import type {
   BoardOwner,
@@ -38,6 +41,7 @@ import type {
   LeaderboardOrder,
   LeaderboardSize,
   OptionValue,
+  ScoresFrom,
 } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -62,6 +66,25 @@ const COMBOS_PROP = `option:${MODS_OPTION_KEYS.combos}`;
 
 /** The request count above which the line that shows it turns amber. */
 const MANY_REQUESTS = 12;
+
+/** What each choice of Scores from lists, for the tooltips. */
+const SCORES_FROM_CHOICES: readonly { value: ScoresFrom; label: string; tip: string }[] = [
+  {
+    value: 'website',
+    label: 'Website',
+    tip: 'The difficulty’s leaderboard on the osu! website.',
+  },
+  {
+    value: 'local',
+    label: 'Local replays',
+    tip: 'The replays of this difficulty in your library: stable, lazer and imported, anyone’s. No website requests.',
+  },
+  {
+    value: 'both',
+    label: 'Both',
+    tip: 'The website’s scores and your local replays; a local replay of a score the website lists shows once.',
+  },
+];
 
 /** What the SD and PF switches do, for their tooltips. */
 const KEEP_TIPS = {
@@ -148,12 +171,18 @@ function requestsText(n: number): string {
   return `${n} request${n === 1 ? '' : 's'}`;
 }
 
+/** Where the clip `target` takes its scores from. */
+function targetFrom(target: BoardDataTarget): ScoresFrom {
+  return scoresFromOf(boardQueryFromOptions(target.options));
+}
+
 /** The values of the data options of `options`, by key (a missing one is the default). */
 function valuesOf(options: Readonly<Record<string, unknown>>): Record<string, OptionValue> {
   const query = boardQueryFromOptions(options);
   return {
     order: query.order,
     [LEADERBOARD_SIZE_KEY]: String(query.size),
+    [BOARD_SCORES_FROM_KEY]: scoresFromOf(query),
     ...modsFilterToOptions(query.mods),
   };
 }
@@ -195,6 +224,28 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
       ? 'Which scores the place this clip writes is among. This clip’s own: the leaderboards keep theirs.'
       : 'One edit sets it in every selected clip that has it.';
   const rows: HTMLElement[] = [withTip(section('Data'), tip)];
+
+  if (input.hasOption(BOARD_SCORES_FROM_KEY)) {
+    const from = new Segmented<ScoresFrom>({
+      label: 'Scores from',
+      name: 'leaderboard-scores-from',
+      options: SCORES_FROM_CHOICES.map(({ value, label }) => ({ value, label })),
+      value: same(BOARD_SCORES_FROM_KEY) as ScoresFrom | null,
+      onChange: (value) => setAll(BOARD_SCORES_FROM_KEY, value),
+    });
+    for (const { value, tip: choiceTip } of SCORES_FROM_CHOICES) {
+      from.element.querySelector<HTMLElement>(`[data-value="${value}"]`)!.dataset.tip = choiceTip;
+    }
+    rows.push(
+      stackRow(
+        'Scores from',
+        from.element,
+        `option:${BOARD_SCORES_FROM_KEY}`,
+        undefined,
+        mixed(BOARD_SCORES_FROM_KEY),
+      ),
+    );
+  }
 
   if (input.hasOption('order')) {
     const order = new Segmented<LeaderboardOrder>({
@@ -263,7 +314,12 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
   } else {
     for (const [key] of VARIANTS) rows.push(parked(`option:${MODS_OPTION_KEYS[key]}`));
   }
-  rows.push(requestsRow(filters, replayMods));
+  rows.push(
+    requestsRow(
+      filters.filter((_, index) => usesWebsite({ scoresFrom: targetFrom(targets[index]!) })),
+      replayMods,
+    ),
+  );
   return rows;
 }
 
