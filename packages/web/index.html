@@ -1,11 +1,107 @@
 <!doctype html>
-<html lang="en" data-booting>
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>osu-replay-director</title>
+    <!-- The main process answers this with the colour the window had last time (the theme's
+         background); a development server has no such file and the default below applies. -->
+    <link rel="stylesheet" href="ord://app/boot-theme.css" />
+    <!-- The loading page: plain HTML and CSS that draw before the interface's script has run.
+         The application's script removes it once the library has drawn (src/boot-screen.ts). -->
+    <style>
+      html {
+        background: var(--boot-bg, #15151c);
+      }
+      body {
+        margin: 0;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        background: var(--boot-bg, #15151c);
+        font:
+          12px/16px 'Inter',
+          'Segoe UI',
+          'Noto Sans',
+          system-ui,
+          sans-serif,
+          'Noto Sans TC',
+          'Microsoft JhengHei';
+      }
+      .boot__mark {
+        width: clamp(40px, 11vh, 72px);
+        height: clamp(40px, 11vh, 72px);
+      }
+      /* Nothing is said while the start is quick: the step appears only after half a second. */
+      .boot__step {
+        margin: 0;
+        min-height: 16px;
+        color: #93939d;
+        opacity: 0;
+        animation: boot-step-show 0s linear 500ms forwards;
+      }
+      @keyframes boot-step-show {
+        to {
+          opacity: 1;
+        }
+      }
+      #boot.is-leaving {
+        pointer-events: none;
+        animation: boot-leave 120ms linear forwards;
+      }
+      @keyframes boot-leave {
+        to {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot.is-leaving {
+          animation: none;
+          opacity: 0;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status" aria-live="polite">
+      <svg class="boot__mark" viewBox="0 0 256 256" aria-hidden="true">
+        <circle cx="128" cy="128" r="122" fill="#0b0b0d" />
+        <circle cx="128" cy="128" r="109" fill="#1f2733" />
+        <clipPath id="boot-disc"><circle cx="128" cy="128" r="100" /></clipPath>
+        <g clip-path="url(#boot-disc)" fill="#fff">
+          <polygon points="66,76.14 2,186.99 130,186.99" fill-opacity="0.07" />
+          <polygon points="150,-2.55 75,127.35 225,127.35" fill-opacity="0.05" />
+          <polygon points="186,127.91 127,230.1 245,230.1" fill-opacity="0.08" />
+          <polygon points="108,160.92 62,240.59 154,240.59" fill-opacity="0.05" />
+          <polygon points="58,29.53 16,102.28 100,102.28" fill-opacity="0.04" />
+          <polygon points="206,74.15 168,139.96 244,139.96" fill-opacity="0.06" />
+        </g>
+        <path
+          d="M54 137A18 18 0 1 0 90 137A18 18 0 1 0 54 137Z"
+          fill="none"
+          stroke="#6aa8ff"
+          stroke-width="22"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M120 155V135A16 16 0 0 1 136 119M166 137A18 18 0 1 0 202 137A18 18 0 1 0 166 137ZM202 91V155"
+          fill="none"
+          stroke="#f2f2f4"
+          stroke-width="22"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <circle cx="128" cy="128" r="109" fill="none" stroke="#f2f2f4" stroke-width="18" />
+      </svg>
+      <p id="boot-step" class="boot__step">Loading the interface…</p>
+    </div>
     <main id="app"></main>
     <script type="module" src="/src/main.ts"></script>
   </body>
