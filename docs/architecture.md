@@ -87,6 +87,12 @@ does) and `cli/` (the command line). The modules at the top of `packages/desktop
 - The main process (`main.ts`) creates the windows, registers the `ord://` protocol
   (`app/protocol.ts`) and answers the renderer's `window.ord.invoke` calls. `preload.ts` runs in
   the sandboxed preload context and exposes `window.ord`.
+- The main window is made and shown as soon as Electron is ready, with the loading page that
+  `packages/web/index.html` starts with, while the services are still being built (the command
+  line builds them first, as there is no window). What needs the services waits at a gate for a
+  limited time: the page's IPC calls (`ipc/startup-dispatch.ts`) and its `ord://` requests
+  (`app/early-protocol.ts`, which serves the page's own files at once). The colour of the window
+  and of the loading page is the one the last run's theme had (`files/boot-background.ts`).
 - A call goes through `ipc/dispatcher.ts`, which refuses a channel that is not in the contract
   (`core/src/api*.ts`) and any request that does not have exactly the expected shape. The shapes
   are the `validate/validate-*.ts` files, one per group of channels, built from the small checks in

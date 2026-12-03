@@ -16,7 +16,7 @@ afterAll(async () => {
 
 describe('a window in the background', () => {
   it('is shown to the app yet off every screen and without the focus', async () => {
-    // The window is shown a moment after the launch (when its page is ready to show).
+    // The window is shown as soon as the app has made it, a moment after the launch.
     const read = () =>
       launched.app.evaluate(({ BrowserWindow, screen }) => {
         const window = BrowserWindow.getAllWindows()[0]!;
