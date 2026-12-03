@@ -193,6 +193,7 @@ describe('which fields a style offers', () => {
       id: 'test:text.mine',
       type: 'text',
       name: 'Mine',
+      needs: [],
       options: [],
       players: ['pp', 'name'],
     };
