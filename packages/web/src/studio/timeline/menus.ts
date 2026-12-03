@@ -78,8 +78,8 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
       null,
       () => state.select({ clips: showing.map((clip) => clip.id) }),
       showing.length === 0
-        ? { disabled: true, tip: 'No clip of the time line shows the player' }
-        : {},
+        ? { separated: true, disabled: true, tip: 'No clip of the time line shows the player' }
+        : { separated: true },
     ),
     item('split', 'Split at the playhead', 'scissors', () => host.split(false)),
     item('split-one', 'Split this side only', 'scissors', () => host.split(true), {
