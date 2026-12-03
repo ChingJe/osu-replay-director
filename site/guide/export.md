@@ -68,6 +68,19 @@ The built-in encoder needs nothing else. If you have [FFmpeg](https://ffmpeg.org
 That row and **Test encoders** appear only when **Encoder** there is set to **FFmpeg**. Then
 the **ffmpeg** encoder offers the encoders it found and an audio bitrate.
 
+The app looks for ffmpeg the first time it needs it, on the `PATH` and in the usual places of the package managers
+(winget, scoop, Chocolatey, `C:\ffmpeg`, and `/usr/bin` on Linux), and keeps the answer. If it finds
+none, the row says so and shows how to install it:
+
+- **Windows:** run `winget install Gyan.FFmpeg` in a terminal (or `scoop install ffmpeg`, or
+  `choco install ffmpeg`), or download a build from [ffmpeg.org](https://ffmpeg.org/download.html).
+- **Linux:** install your distribution's ffmpeg package (`sudo apt install ffmpeg` on Debian and
+  Ubuntu), or download a build from the same page.
+
+Then choose **Search again** on the row: it looks once more, so you do not have to restart the app.
+**Browse…** picks the file yourself when ffmpeg is somewhere else; the app then uses only that one, and
+**Find automatically** goes back to searching.
+
 With ffmpeg, each frame is drawn, read back from the graphics card and handed to ffmpeg, which
 answers when it has taken it. **Settings → Performance → Frames in flight to ffmpeg** sets how many
 frames may be on that way at once: 1 to 16, 3 to start with. Each takes about 3 MB at 1080p (12 MB at

@@ -123,6 +123,7 @@ function rejectingServiceHandlers() {
     'export.setPaused': reject,
     'export.showFile': reject,
     'ffmpeg.status': reject,
+    'ffmpeg.refresh': reject,
     'ffmpeg.configure': reject,
     'ffmpeg.testEncoders': reject,
     'dialog.pickExecutable': reject,

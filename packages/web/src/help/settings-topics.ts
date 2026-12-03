@@ -275,6 +275,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'FFmpeg and its encoders',
     [
       'The app looks for ffmpeg on the PATH and in the usual install places (winget, scoop, Chocolatey, C:\\ffmpeg, /usr/bin). “Browse…” chooses the file yourself; the app then uses only that one.',
+      'If none is found, install one: download a build from ffmpeg.org/download.html, or on Windows run winget install Gyan.FFmpeg (or scoop install ffmpeg, or choco install ffmpeg), or on Linux install your distribution’s ffmpeg package. Then choose “Search again”: the app looks the first time it needs ffmpeg and keeps the answer, so a program installed while it runs is found only that way. “Browse…” picks the file when it is somewhere else.',
       '“Test encoders” tries each hardware encoder with a one-frame video, which shows which of them work with your graphics card and driver. Only encoders that work (or have not been tried) can be chosen.',
     ],
     ['ffmpeg', 'path', 'nvenc', 'qsv', 'amf', 'x264', 'hardware', 'gpu', 'test'],

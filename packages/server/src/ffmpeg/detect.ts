@@ -354,6 +354,12 @@ export async function testEncoders(info: FfmpegInfo, run: RunProgram): Promise<F
  */
 export interface FfmpegService {
   status(): Promise<FfmpegInfo>;
+  /**
+   * Looks for ffmpeg again (the chosen file, else PATH and the usual places), whatever `status`
+   * kept: the answer lasts for the whole run, a "not found" included, so this is how a program
+   * installed meanwhile is found without restarting.
+   */
+  refresh(): Promise<FfmpegInfo>;
   configure(path: string | null): Promise<FfmpegInfo>;
   testEncoders(): Promise<FfmpegInfo>;
   /** The executable of a working ffmpeg; rejects with FFMPEG_UNAVAILABLE when there is none. */
@@ -394,6 +400,7 @@ export function createFfmpegService(options: {
 
   const service: FfmpegService = {
     status: () => current ?? lookUp(),
+    refresh: () => lookUp(),
     async configure(chosen) {
       current = null;
       await mkdir(path.dirname(settingsFile), { recursive: true });

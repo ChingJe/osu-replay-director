@@ -511,8 +511,10 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'ffmpeg',
     category: 'video',
     label: 'FFmpeg',
-    description: 'Your own ffmpeg; hardware encoders are found by trying them once.',
-    keywords: 'ffmpeg path nvenc qsv amf x264 hardware gpu test encoders browse',
+    description:
+      'Your own ffmpeg; hardware encoders are found by trying them once. Search again finds one installed while the app runs.',
+    keywords:
+      'ffmpeg path nvenc qsv amf x264 hardware gpu test encoders browse search again install winget not found',
     help: 'settings-ffmpeg',
     wide: true,
   },

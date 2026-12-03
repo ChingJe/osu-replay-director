@@ -463,6 +463,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createExportHandlers(context),
     // ffmpeg.
     'ffmpeg.status': () => context.ffmpeg.status(),
+    'ffmpeg.refresh': () => context.ffmpeg.refresh(),
     'ffmpeg.configure': ({ token }) =>
       context.ffmpeg.configure(token === null ? null : executables.path(token)),
     'ffmpeg.testEncoders': () => context.ffmpeg.testEncoders(),

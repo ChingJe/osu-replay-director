@@ -45,6 +45,7 @@ const VALID: Record<string, unknown[]> = {
   'export.setPaused': [{ paused: true }],
   'export.showFile': [{ id: 'a' }],
   'ffmpeg.status': [{}],
+  'ffmpeg.refresh': [{}],
   // A token of a picked program is covered with the dialog in handlers.test.ts.
   'ffmpeg.configure': [{ token: null }],
   'ffmpeg.testEncoders': [{}],
@@ -152,6 +153,7 @@ const INVALID: Record<string, unknown[]> = {
   'dialog.pickOutputFolder': [{}, { title: 'x'.repeat(201) }],
   'export.checkOutputFolder': [{}, { folder: '' }, { folder: `${absolute}\0` }, { folder: 1 }],
   'export.queue': [{ a: 1 }],
+  'ffmpeg.refresh': [{ a: 1 }],
   'export.cancel': [{}, { id: '' }, { id: '../x' }, { id: 'a'.repeat(65) }, { id: 1 }],
   'export.remove': [{ ids: [] }, { ids: ['a b'] }, { ids: 'a' }],
   'export.move': [{ id: 'a', index: -1 }, { id: 'a', index: 1.5 }, { id: 'a' }],
@@ -305,6 +307,7 @@ const NO_FFMPEG: FfmpegInfo = {
 /** What the channels that are written already answer to the requests above. */
 const ANSWERS: Record<string, unknown> = {
   'ffmpeg.status': NO_FFMPEG,
+  'ffmpeg.refresh': NO_FFMPEG,
   'ffmpeg.configure': NO_FFMPEG,
   'ffmpeg.testEncoders': NO_FFMPEG,
   'dialog.pickExecutable': null,
@@ -327,6 +330,7 @@ function reaching<T>(service: string): T {
 function setup() {
   const ffmpeg: FfmpegService = {
     status: async () => NO_FFMPEG,
+    refresh: async () => NO_FFMPEG,
     configure: async () => NO_FFMPEG,
     testEncoders: async () => NO_FFMPEG,
     executable: async () => '/usr/bin/ffmpeg',

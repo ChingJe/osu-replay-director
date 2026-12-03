@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo } from '@ord/core';
@@ -445,6 +445,34 @@ describe('createFfmpegService', () => {
 
     expect((await service.configure(null)).userChosen).toBe(false);
     expect(JSON.parse(await readFile(settingsFile, 'utf8'))).toEqual({ path: null });
+  });
+
+  it('keeps a "not found" until it is asked to look again, and then finds a program installed meanwhile', async () => {
+    const settingsFile = path.join(root, 'ffmpeg.json');
+    const chosen = path.join(root, 'later-ffmpeg');
+    await writeFile(settingsFile, JSON.stringify({ path: chosen }));
+    const { run, calls } = fakeRun({ [chosen]: FFMPEG });
+    const service = createFfmpegService({ settingsFile, run });
+    // Not there yet: the answer is kept for the whole run.
+    expect((await service.status()).found).toBe(false);
+    await writeFile(chosen, '');
+    expect((await service.status()).found).toBe(false);
+    expect(calls).toEqual([]);
+
+    // Search again finds it, and what `status` says from then on is that.
+    const found = await service.refresh();
+    expect(found).toMatchObject({ found: true, path: chosen, userChosen: true });
+    const runs = calls.length;
+    expect(runs).toBeGreaterThan(0);
+    expect(await service.status()).toEqual(found);
+    expect(await service.executable()).toBe(chosen);
+    expect(calls.length).toBe(runs);
+
+    // And it looks again, rather than repeating itself, once the file is gone.
+    await rm(chosen);
+    expect((await service.refresh()).found).toBe(false);
+    expect((await service.status()).found).toBe(false);
+    await expect(service.executable()).rejects.toMatchObject({ code: 'FFMPEG_UNAVAILABLE' });
   });
 
   it('rejects with FFMPEG_UNAVAILABLE when there is no working ffmpeg', async () => {
