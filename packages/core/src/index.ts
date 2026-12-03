@@ -320,12 +320,7 @@ export type {
   StylePackRelation,
 } from './api-style-packs.ts';
 export type { FontRole } from './theme/theme.ts';
-export {
-  CLASSIC_THEME,
-  FONT_IDS,
-  FONT_ROLES,
-  classicThemeWithAccent,
-} from './theme/theme.ts';
+export { CLASSIC_THEME, FONT_IDS, FONT_ROLES, classicThemeWithAccent } from './theme/theme.ts';
 export { applyBuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export type { BuiltinLayoutPreset } from './layout-presets/builtin-layout-preset.ts';
 export {
