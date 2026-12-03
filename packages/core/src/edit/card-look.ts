@@ -18,11 +18,16 @@ export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] 
   );
 }
 
-/** The key of a card's look (see `lookKey`): its scene, style and options. */
+/** The key of a card's look (see `lookKey`): its scene, style and options, and the player values it shows. */
 export function cardLookKey(
-  card: Readonly<Pick<SceneClip, 'scene' | 'styleId' | 'options'>>,
+  card: Readonly<Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'player'>>,
 ): string {
-  return lookKey({ type: card.scene, styleId: card.styleId, options: card.options });
+  return lookKey({
+    type: card.scene,
+    styleId: card.styleId,
+    options: card.options,
+    player: card.player,
+  });
 }
 
 /** Every clip that has a style and options of its own, the element clips and the cards (enabled or not). */

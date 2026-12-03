@@ -8,7 +8,9 @@ import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
-import { optionSamples } from './clip-properties.ts';
+import { DEFAULT_PICTURE_FRAME } from '../styles/player-overrides.ts';
+import type { FramedPicture } from '../styles/player-overrides.ts';
+import { SAMPLE_FILE, optionSamples } from './clip-properties.ts';
 
 /** One thing a person can change about the thumbnail's style, found in the schemas of its styles. */
 export interface ThumbnailProperty {
@@ -20,6 +22,13 @@ export interface ThumbnailProperty {
   /** The design with `value` set. */
   edit(design: Readonly<ThumbnailDesign>, value: unknown, styles: StyleRegistry): ThumbnailDesign;
 }
+
+/** Pictures of the user's to set as the avatar: a file (one the check does not look up) and none. */
+const SAMPLE_AVATAR: FramedPicture = {
+  asset: { sha256: SAMPLE_FILE, type: 'png', name: 'sample.png' },
+  frame: { x: 0.5, y: -0.5, scale: 2 },
+};
+const NO_AVATAR: FramedPicture = { asset: null, frame: { ...DEFAULT_PICTURE_FRAME } };
 
 /**
  * The properties of the thumbnail's style: whether it is shown, the style itself, and one for each
@@ -34,6 +43,27 @@ export function thumbnailProperties(styles: StyleRegistry): ThumbnailProperty[] 
   const optionSpecOf = (design: Readonly<ThumbnailDesign>, registry: StyleRegistry, key: string) =>
     registry.get(design.styleId)?.options.find((entry) => entry.key === key);
   return [
+    {
+      id: 'thumbnail:player:avatar',
+      applies: () => true,
+      samples: (design) =>
+        [SAMPLE_AVATAR, NO_AVATAR].filter(
+          (value) => JSON.stringify(value) !== JSON.stringify(design.player?.avatar),
+        ),
+      edit: (design, value) => ({
+        ...design,
+        player: { ...design.player, avatar: value as FramedPicture },
+      }),
+    },
+    {
+      id: 'thumbnail:player:country',
+      applies: () => true,
+      samples: (design) => ['FI', null].filter((value) => value !== design.player?.country),
+      edit: (design, value) => ({
+        ...design,
+        player: { ...design.player, country: value as string | null },
+      }),
+    },
     {
       id: 'thumbnail:styleHidden',
       applies: () => true,

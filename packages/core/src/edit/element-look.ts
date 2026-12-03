@@ -11,6 +11,7 @@ import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionSpec, OptionValues } from '../styles/option-schema.ts';
+import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { EditTimeline, ElementClip, MediaAudioClip } from './edit-timeline.ts';
@@ -28,6 +29,8 @@ export interface ElementLook {
   type: ElementType;
   styleId: string;
   options: OptionValues;
+  /** The player values it shows in place of the data's; absent: the data's. */
+  player?: PlayerOverrides | undefined;
 }
 
 /**

@@ -4,6 +4,8 @@
  * value is plain data; evaluating never keeps anything between frames.
  */
 
+import type { PictureFrame } from '../../styles/player-overrides.ts';
+
 /** A colour: red, green and blue 0–255, alpha 0–1. */
 export interface Colour {
   readonly kind: 'colour';
@@ -51,6 +53,11 @@ export interface ImageRef {
   readonly kind: 'image';
   readonly source: 'pack' | 'library' | 'avatar' | 'picture' | 'beatmap';
   readonly id: string;
+  /**
+   * How a picture the user chose sits in the frame the node draws it in (the picture covers the
+   * frame, and is scaled and moved by this); absent: the node's `fit` decides.
+   */
+  readonly frame?: PictureFrame;
 }
 
 /** One entry of a list value (`hitError.marks`): its fields by name. */
@@ -153,6 +160,14 @@ export function sameValue(a: Value, b: Value): boolean {
   if (isColour(a) && isColour(b)) {
     return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
   }
-  if (isImage(a) && isImage(b)) return a.source === b.source && a.id === b.id;
+  if (isImage(a) && isImage(b)) {
+    return (
+      a.source === b.source &&
+      a.id === b.id &&
+      a.frame?.x === b.frame?.x &&
+      a.frame?.y === b.frame?.y &&
+      a.frame?.scale === b.frame?.scale
+    );
+  }
   return a === b;
 }

@@ -229,6 +229,7 @@ export function modsOf(value: string): string[] {
 export function thumbnailData(
   facts: Readonly<ThumbnailFacts>,
   fields: ThumbnailDesign['fields'],
+  player?: ThumbnailDesign['player'],
 ): ThumbnailData {
   const values: Partial<Record<TextToken, string>> = { ...facts.values };
   const manual = new Set<TextToken>();
@@ -240,6 +241,9 @@ export function thumbnailData(
     values[token] = source.value;
     manual.add(token);
   }
+  // A country typed for the thumbnail (none: no country) is the `{country}`, whatever was typed as a field.
+  if (player !== undefined && Object.hasOwn(player, 'country'))
+    values.country = player.country ?? '';
   const status: StatusFacts = {
     rank: manual.has('rank') ? countOf(values.rank ?? '') : facts.status.rank,
     topPlay: facts.status.topPlay,

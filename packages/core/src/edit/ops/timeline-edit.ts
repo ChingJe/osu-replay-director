@@ -10,6 +10,7 @@
 
 import type { Anchor, BoxOnStyleChange, LayoutRect } from '../../styles/reference-frame.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
+import type { PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type {
   AudioClip,
@@ -180,6 +181,13 @@ export type TimelineEdit =
   | { op: 'setLook'; clips: string[]; styleId: string }
   | { op: 'setLook'; clips: string[]; option: { key: string; value: OptionValue } }
   | { op: 'setLook'; clips: string[]; resetOptions: true }
+  /**
+   * Set one player value (what the clip shows of the player instead of the data's) on the element
+   * and card clips whose style shows it; the others are left as they are. Each clip's own.
+   */
+  | { op: 'setPlayer'; clips: string[]; field: PlayerField; value: PlayerOverrides[PlayerField] }
+  /** Put player values back to the data's on clips: the fields given, else all of them. */
+  | { op: 'resetPlayer'; clips: string[]; fields?: PlayerField[] }
   /**
    * Put the transform of clips back to its default place: the box of the style, no offset, 100 %,
    * not turned, opaque, not cropped, no keyframes, and an element's anchor automatic. Clips with

@@ -20,6 +20,7 @@ import type { Fields } from '../field-checks.ts';
 import { ANCHORS, LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
+import { checkPlayerOverrides } from '../styles/player-overrides.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
@@ -232,8 +233,14 @@ export function checkVideoClip(
 ): VideoClip {
   const { kind: found, extra } = clipFields(value, path, VIDEO_CLIP_KEYS);
   const kind = found as VideoClip['kind'];
-  const fields = object(value, path, [...CLIP_KEYS, ...extra]);
+  const fields = object(
+    value,
+    path,
+    [...CLIP_KEYS, ...extra],
+    kind === 'scene' || kind === 'element' ? ['player'] : [],
+  );
   checkClipBase(fields, path);
+  if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
   let length: number;
   switch (kind) {
     case 'background':

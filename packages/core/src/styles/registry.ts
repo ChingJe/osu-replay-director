@@ -16,6 +16,7 @@ import { ELEMENT_TYPE_INFO, isElementType } from './element-types.ts';
 import type { StyledType, ThumbnailType } from './element-types.ts';
 import { schemaProblem } from './option-schema.ts';
 import type { OptionSchema } from './option-schema.ts';
+import type { PlayerField } from './player-overrides.ts';
 
 /** `<namespace>:<type>.<name>`; the namespace of the application's own styles is `builtin`. */
 export const STYLE_ID = /^[a-z][a-z0-9-]{0,31}:[a-z][a-zA-Z0-9]{0,31}\.[a-z0-9][a-z0-9-]{0,47}$/;
@@ -50,6 +51,11 @@ export interface StyleDefinition {
   name: string;
   options: OptionSchema;
   needs: readonly StyleNeed[];
+  /**
+   * The player values the style reads (its name, its pictures, the figures of the profile), found
+   * in what it reads: the fields a clip drawn in it can override. Absent: it reads none.
+   */
+  players?: readonly PlayerField[];
   /** Set for the style of an installed style pack; the application's own styles have none. */
   pack?: StylePackInfo;
 }

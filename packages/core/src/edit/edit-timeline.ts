@@ -17,6 +17,7 @@ import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
+import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { FailureStyle } from './play-facts.ts';
 
 /**
@@ -271,6 +272,12 @@ export interface SceneClip extends ClipBase {
    * its options: none are shared with another card.
    */
   options: OptionValues;
+  /**
+   * The player values this card shows in place of the data's (see `PlayerOverrides`); absent: it
+   * shows the data's. They are the clip's own: no other card follows them, and a layout preset
+   * does not keep them.
+   */
+  player?: PlayerOverrides;
   /** `SCENE_CLIP_LIMITS`: from 1,000 ms to the longest video. */
   duration: number;
   /**
@@ -318,6 +325,8 @@ export interface ElementClip extends ClipBase {
    * videos are asset options (by hash).
    */
   options: OptionValues;
+  /** The player values this element shows in place of the data's, as on a card (`SceneClip.player`). */
+  player?: PlayerOverrides;
   /** How the box keeps its place in an output that is not 16:9; not animated. */
   anchor: Anchor;
   /** At least 100 ms. */

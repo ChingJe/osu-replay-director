@@ -13,6 +13,7 @@
 
 import type { AssetRef } from '../asset-refs.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
+import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { TextToken } from '../text-template.ts';
 
 /** The reference canvas every design is laid out on. */
@@ -181,6 +182,12 @@ export interface ThumbnailDesign {
   layers: ThumbnailElement[];
   /** Each token's source; a token not listed comes from the data source. */
   fields: Partial<Record<TextToken, FieldSource>>;
+  /**
+   * The picture of the player (the avatar layer and what a style draws as `player.avatar`) and the
+   * country (`{country}`) typed for this thumbnail, in place of the data's. Kept with the project
+   * like `fields`: a layout preset does not keep it. Absent: the data's.
+   */
+  player?: Pick<PlayerOverrides, 'avatar' | 'country'>;
 }
 
 /** The limits of a design; data beyond them is refused, never cut. */

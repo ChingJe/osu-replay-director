@@ -23,6 +23,7 @@ import {
 } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
 import { checkKnownOptionValues, checkOptionShape } from '../styles/option-schema.ts';
+import { checkPlayerOverrides, playerPictures } from '../styles/player-overrides.ts';
 import { STYLE_ID, defaultStyleId, styleIdType } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { tokensFor } from '../text-template.ts';
@@ -181,6 +182,15 @@ function checkElement(value: unknown, path: string): string {
   return id;
 }
 
+/** Throws `Invalid` at the first field of `value` that is not the thumbnail's player values (a picture and a country). */
+function checkThumbnailPlayer(value: unknown, path: string): void {
+  checkPlayerOverrides(value, path);
+  for (const key of Object.keys(value as object)) {
+    if (key !== 'avatar' && key !== 'country')
+      fail(path, 'an object with the fields avatar, country');
+  }
+}
+
 /**
  * Throws `Invalid` at the first field of `value` that is not a field of a `ThumbnailDesign`: a
  * style id of the thumbnail type with the shape of its option values (checked against the style's
@@ -189,7 +199,12 @@ function checkElement(value: unknown, path: string): string {
  * values only for the thumbnail's tokens.
  */
 export function checkThumbnailDesign(value: unknown, path: string, registry?: StyleRegistry): void {
-  const fields = object(value, path, ['styleId', 'options', 'styleHidden', 'layers', 'fields']);
+  const fields = object(
+    value,
+    path,
+    ['styleId', 'options', 'styleHidden', 'layers', 'fields'],
+    ['player'],
+  );
   const styleId = pattern(fields.styleId, `${path}.styleId`, STYLE_ID, 'a style id');
   if (styleIdType(styleId) !== THUMBNAIL_TYPE) fail(`${path}.styleId`, 'a style of a thumbnail');
   checkOptionShape(fields.options, `${path}.options`);
@@ -207,6 +222,7 @@ export function checkThumbnailDesign(value: unknown, path: string, registry?: St
     if (ids.has(id)) fail(`${at}.id`, 'an id no other layer has');
     ids.add(id);
   }
+  if (fields.player !== undefined) checkThumbnailPlayer(fields.player, `${path}.player`);
   const tokens = tokensFor('thumbnail');
   const sources = record(
     fields.fields,
@@ -286,19 +302,30 @@ export function keptThumbnailDesign(
       dropped++;
     }
   }
-  return {
-    design: { styleId, options, styleHidden: stored.styleHidden === true, layers, fields },
-    dropped,
+  const kept: ThumbnailDesign = {
+    styleId,
+    options,
+    styleHidden: stored.styleHidden === true,
+    layers,
+    fields,
   };
+  if (stored.player !== undefined) {
+    if (firstProblem(() => checkThumbnailPlayer(stored.player, 'player')) === null) {
+      kept.player = stored.player as NonNullable<ThumbnailDesign['player']>;
+    } else {
+      dropped++;
+    }
+  }
+  return { design: kept, dropped };
 }
 
-/** The pictures of the asset folder the layers of `design` show, in their order. */
+/** The pictures of the asset folder the layers of `design` and its player picture show, in their order. */
 function pictures(design: Readonly<ThumbnailDesign> | undefined): AssetRef[] {
   const found: AssetRef[] = [];
   for (const layer of design?.layers ?? []) {
     if (layer.type === 'image' && typeof layer.source !== 'string') found.push(layer.source);
   }
-  return found;
+  return [...found, ...playerPictures(design?.player)];
 }
 
 /**

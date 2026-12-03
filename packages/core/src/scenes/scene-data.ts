@@ -13,6 +13,8 @@ import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
+import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import { playerValues } from './player-values.ts';
 import { modLabel } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
@@ -42,6 +44,11 @@ export interface SceneData {
      */
     utcOffset?: number | null;
     online: OsuUser | null;
+    /**
+     * What the card shows of the player in place of the above (its clip's own values); absent:
+     * the replay's and the website's. Read through `playerValues`.
+     */
+    overrides?: PlayerOverrides;
   };
   beatmap: {
     title: string;
@@ -228,32 +235,35 @@ export type SceneField = (typeof SCENE_FIELDS)[number];
 export function sceneText(data: SceneData, field: SceneField): string | null {
   const { player, beatmap, play, online } = data;
   const user = player.online;
+  const shown = playerValues(player.overrides, { name: player.name, online: user });
   const website = beatmap.online;
   switch (field) {
     case 'player.name':
-      return player.name;
+      return shown.name;
     case 'player.playedAt':
       return player.playedAt === null
         ? null
         : zonedDateToken(player.playedAt, player.utcOffset ?? null);
     case 'player.country':
-      return user?.countryCode ?? null;
+      return shown.country;
     case 'player.countryName':
-      return user?.countryName ?? null;
+      return shown.countryName;
     case 'player.globalRank':
-      return formatRank(user?.globalRank ?? null);
+      return formatRank(shown.globalRank);
     case 'player.countryRank':
-      return formatRank(user?.countryRank ?? null);
+      return formatRank(shown.countryRank);
     case 'player.pp':
-      return user?.pp == null ? null : formatPp(user.pp);
+      return shown.pp === null ? null : formatPp(shown.pp);
     case 'player.accuracy':
-      return user?.accuracy == null ? null : `${formatAccuracy(user.accuracy, play.client)}%`;
+      return shown.accuracy === null ? null : `${formatAccuracy(shown.accuracy, play.client)}%`;
     case 'player.playCount':
-      return user ? formatCount(user.playCount) : null;
+      return shown.playCount === null ? null : formatCount(shown.playCount);
     case 'player.playTime':
-      return user ? `${formatCount(Math.floor(user.playTimeSeconds / 3600))} h` : null;
+      return shown.playTimeSeconds === null
+        ? null
+        : `${formatCount(Math.floor(shown.playTimeSeconds / 3600))} h`;
     case 'player.level':
-      return user ? formatCount(Math.floor(user.level)) : null;
+      return shown.level === null ? null : formatCount(Math.floor(shown.level));
     case 'player.badges':
       return user ? formatCount(user.badges) : null;
     case 'beatmap.title':

@@ -9,7 +9,7 @@
 
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
-import { lookKey } from '../edit/clip-look.ts';
+import { styleKey } from '../edit/clip-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -71,7 +71,7 @@ function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     if (
-      lookKey(a) !== lookKey(b) ||
+      styleKey(a) !== styleKey(b) ||
       a.anchor !== b.anchor ||
       !sameData(a.transform, b.transform) ||
       !sameData(a.replay, b.replay)

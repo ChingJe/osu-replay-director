@@ -8,6 +8,12 @@ import { BOARD_DATA_KEYS, boardQueryFromOptions, boardQueryKey } from '../widget
 import type { BoardQuery } from '../widgets/board-query.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
+import {
+  PLAYER_FIELDS,
+  playerFieldsOfNames,
+  playerNamesInText,
+} from '../styles/player-overrides.ts';
+import type { PlayerField } from '../styles/player-overrides.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
@@ -66,6 +72,26 @@ export function readsBoard(styles: StyleRegistry, owner: BoardOwner): boolean {
       typeof values[spec.key] === 'string' &&
       (values[spec.key] as string).includes('{rank}'),
   );
+}
+
+/**
+ * The player values the clip `owner` shows, as the fields it can override: those its style reads
+ * (`StyleDefinition.players`) and those a text option of it writes with a token (`{player}`,
+ * `{player.pp}`), as the options are resolved (a style it falls back to has its defaults). What
+ * does not show a value is drawn without it, whatever the clip stored.
+ */
+export function playerFieldsOf(styles: StyleRegistry, owner: BoardOwner): PlayerField[] {
+  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  if (style === null) return [];
+  const names: string[] = [];
+  const { values } = resolveStoredOptions(style, warning === null ? owner.options : {});
+  for (const spec of style.options) {
+    const value = values[spec.key];
+    if (spec.kind === 'template' && typeof value === 'string')
+      names.push(...playerNamesInText(value));
+  }
+  const fields = new Set([...(style.players ?? []), ...playerFieldsOfNames(names)]);
+  return PLAYER_FIELDS.filter((field) => fields.has(field));
 }
 
 /**
