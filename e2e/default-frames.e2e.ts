@@ -107,7 +107,7 @@ const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
  * side by side.
  */
 /**
- * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the first card clip of each
+ * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the results card of each
  * case after its project is opened: a control run, which must differ from the baseline (a compare
  * that cannot tell one clip's accent apart would pass for nothing).
  */
@@ -311,11 +311,13 @@ async function cutOut(
   return timeline;
 }
 
-/** Sets the accent of the first card clip of the open project, as the inspector's accent row does. */
-async function changeFirstCardAccent(accent: string): Promise<void> {
+/** Sets the accent of the results card of the open project, as the inspector's accent row does. */
+async function changeResultsCardAccent(accent: string): Promise<void> {
   const { timeline } = (await savedProject(page)).project;
-  const card = timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'scene');
-  if (card === undefined) throw new Error('The project has no card clip');
+  const card = timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip) => clip.kind === 'scene' && clip.scene === 'results');
+  if (card === undefined) throw new Error('The project has no results card');
   const edit: TimelineEdit = { op: 'setAccent', clips: [card.id], accent };
   const refused = await page.evaluate((e) => window.__ordTestEdit!(e), edit);
   expect(refused, 'the accent edit').toBeNull();
@@ -356,7 +358,7 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await openReplayStudio(page, play);
     await expectProjectOpened(page, c.projectFile);
     if (c.expectTheme !== undefined) await expectThemes(page, c.expectTheme);
-    if (CONTROL_ACCENT !== undefined) await changeFirstCardAccent(CONTROL_ACCENT);
+    if (CONTROL_ACCENT !== undefined) await changeResultsCardAccent(CONTROL_ACCENT);
   }
   if (c.layoutPreset) {
     await page.click('[data-tab="layouts"]');
