@@ -15,6 +15,7 @@
 import {
   BUILTIN_LAYOUT_PRESETS,
   LAYOUT_PRESET_FILE_EXTENSION,
+  LAYOUT_PRESET_PARTS,
   layoutPresetChanges,
   layoutPresetWithParts,
 } from '@ord/core';
@@ -473,7 +474,11 @@ export class LayoutsTab {
       const chosen = layoutPresetWithParts(stored.layoutPreset, parts).parts;
       void this.readSkins().then(() => {
         // Every part: the project is then made with it; some: it keeps the one it had.
-        const whole = parts.length === Object.keys(stored.layoutPreset.parts).length;
+        // The theme of a version 1 file is no part to choose: the parts the user can tick are these.
+        const whole =
+          parts.length ===
+          LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(stored.layoutPreset.parts, part))
+            .length;
         const applied = this.applyParts(
           chosen,
           whole ? layoutPresetKey(stored.id) : null,

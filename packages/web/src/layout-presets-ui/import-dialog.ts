@@ -19,7 +19,7 @@ import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { formatBytes } from '../text-format.ts';
 import { partSummary } from './part-summaries.ts';
-import { partRow } from './layout-preset-dialogs.ts';
+import { LEGACY_THEME_NOTE, partRow } from './layout-preset-dialogs.ts';
 
 /** What the user chose to import. */
 export interface ImportChoice {
@@ -171,6 +171,8 @@ export function openImportDialog(
   const rows = LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).map(
     (part) => partRow(part, partSummary(layoutPreset, part), true, partNotes(preview, part)),
   );
+  // The theme of a version 1 file is no part to tick; it goes with the file.
+  const legacyTheme = layoutPreset.parts.theme !== undefined;
   const name = el('input', {
     attrs: {
       type: 'text',
@@ -213,6 +215,7 @@ export function openImportDialog(
       { class: 'layout-preset-parts' },
       rows.map((entry) => entry.row),
     ),
+    ...(legacyTheme ? [el('p', { class: 'faint', text: LEGACY_THEME_NOTE })] : []),
     ...(preview.stylePacks.length === 0
       ? []
       : [
@@ -258,7 +261,7 @@ export function openImportDialog(
       `${parts.length} of ${rows.length} parts` +
       (files.length > 0 ? ` · ${formatBytes(bytes)} of files will be copied` : '');
     const named = merge.checked || name.value.trim() !== '';
-    go.disabled = parts.length === 0 || !named;
+    go.disabled = (parts.length === 0 && !legacyTheme) || !named;
     go.textContent =
       parts.length === 0 ? 'Import' : `Import ${parts.length} part${parts.length === 1 ? '' : 's'}`;
     name.disabled = merge.checked;

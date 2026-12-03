@@ -106,6 +106,13 @@ function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPr
   };
 }
 
+/** Refuses a choice of parts that leaves a layout preset with nothing in it. */
+function refuseNothing(layoutPreset: Readonly<LayoutPreset>): void {
+  if (Object.keys(layoutPreset.parts).length === 0) {
+    throw new OrdError('BAD_REQUEST', 'Choose at least one part.');
+  }
+}
+
 /** Where the file of a style pack read from an archive is kept while the archive is handled. */
 function packFile(scratch: string, pack: Pick<LayoutPresetStylePack, 'sha256'>): string {
   return path.join(scratch, `${pack.sha256}.ordstyle`);
@@ -272,6 +279,7 @@ export class LayoutPresetService {
   ): Promise<void> {
     const { layoutPreset } = await this.#store.get(id);
     const chosen = await this.#withInstalledPacks(layoutPresetWithParts(layoutPreset, parts));
+    refuseNothing(chosen);
     chosen.manifest.author = author.trim().slice(0, LAYOUT_PRESET_LIMITS.author);
     // Only a file that can be imported again is written.
     const problem = checkLayoutPreset(chosen);
@@ -478,6 +486,7 @@ export class LayoutPresetService {
         (pack) => packFile(scratch, pack),
       );
       const chosen = layoutPresetWithParts(read, parts);
+      refuseNothing(chosen);
       const undo = await this.#installPacks(chosen, scratch, stylePacks);
       if (newName === null) return { layoutPreset: chosen, stored: null };
       chosen.manifest.name = newName;

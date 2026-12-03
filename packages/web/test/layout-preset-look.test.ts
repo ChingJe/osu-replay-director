@@ -96,6 +96,54 @@ function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DE
   };
 }
 
+describe('the theme a layout preset of the earlier format leaves behind', () => {
+  const PINK = classicThemeWithAccent('#ff5fa2');
+  const LEGACY_ACCENT = { ...CLASSIC_THEME, accent: '#00ff88' };
+
+  it('goes with the parts chosen from the file, whichever they are', () => {
+    const file = { ...sampleLayoutPreset(), parts: { ...sampleLayoutPreset().parts, theme: PINK } };
+    expect(layoutPresetWithParts(file, ['skin']).parts).toEqual({
+      skin: file.parts.skin,
+      theme: PINK,
+    });
+    // A file that has no such theme gets none.
+    expect(layoutPresetWithParts(sampleLayoutPreset(), ['skin']).parts).not.toHaveProperty('theme');
+    // A copy: the file's own theme is not shared.
+    expect(layoutPresetWithParts(file, []).parts.theme).not.toBe(file.parts.theme);
+  });
+
+  it('is pasted into every clip, card and the thumbnail when it is all the file has', () => {
+    const base = project();
+    const { project: next } = applied(
+      { ...sampleLayoutPreset(), parts: { theme: LEGACY_ACCENT } },
+      base,
+    );
+    const clips = [...elementClipsOf(next.timeline), ...cardClipsOf(next.timeline)];
+    expect(clips.length).toBeGreaterThan(0);
+    for (const clip of clips) expect(clip.theme).toEqual(LEGACY_ACCENT);
+    for (const theme of scenesThemes(next.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
+    expect(next.thumbnail.theme).toEqual(LEGACY_ACCENT);
+  });
+
+  it('is pasted where the parts chosen do not reach, and the saved clips keep their own themes', () => {
+    const file = sampleLayoutPreset();
+    const chosen = layoutPresetWithParts(
+      { ...file, parts: { ...file.parts, theme: LEGACY_ACCENT } },
+      ['tracks'],
+    );
+    const { project: next } = applied(chosen, project());
+    // The clips the tracks brought have the themes saved with them.
+    const saved = savedElementClips(file.parts.tracks!).map((clip) => clip.theme);
+    expect(elementClipsOf(next.timeline).map((clip) => clip.theme)).toEqual(
+      expect.arrayContaining(saved.slice(0, 1)),
+    );
+    // The cards and the thumbnail take the theme of the file.
+    for (const card of cardClipsOf(next.timeline)) expect(card.theme).toEqual(LEGACY_ACCENT);
+    for (const theme of scenesThemes(next.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
+    expect(next.thumbnail.theme).toEqual(LEGACY_ACCENT);
+  });
+});
+
 describe('a layout preset applied, and the look saved again', () => {
   it('gives back every part as it was', () => {
     const layoutPreset = sampleLayoutPreset();

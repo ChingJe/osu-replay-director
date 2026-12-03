@@ -61,7 +61,7 @@ export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
 
 /**
  * `layoutPreset` with only those of `parts` it has, and only the files they still use (a copy that
- * shares nothing with it). The result passes `checkLayoutPreset` when `layoutPreset` does.
+ * shares nothing with it), and the legacy theme of a version 1 file when it has one. The result passes `checkLayoutPreset` when `layoutPreset` does.
  */
 export function layoutPresetWithParts(
   layoutPreset: Readonly<LayoutPreset>,
@@ -74,6 +74,9 @@ export function layoutPresetWithParts(
       (kept as Record<string, unknown>)[part] = copyData(layoutPreset.parts[part]);
     }
   }
+  // The theme of a version 1 file is not a part a user chooses: it goes with the file, and is
+  // pasted into the clips of the parts the file lacks when the layout preset is applied.
+  if (layoutPreset.parts.theme !== undefined) kept.theme = copyData(layoutPreset.parts.theme);
   const used = partsAssetHashes(kept, registry);
   const packIds = packStyleIds(kept);
   return {

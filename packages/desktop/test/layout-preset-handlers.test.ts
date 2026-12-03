@@ -186,6 +186,9 @@ describe('layout preset requests', () => {
     ['layoutPresets.dropFile', { path: file }],
     ['layoutPresets.previewImport', { token }],
     ['layoutPresets.import', { token, sha256, parts: ['skin'], name: 'Mine', stylePacks: {} }],
+    // A file of version 1 may hold only the theme, which is no part: none is chosen.
+    ['layoutPresets.exportFile', { id: 'abc', parts: [], author: '' }],
+    ['layoutPresets.import', { token, sha256, parts: [], name: 'Colours', stylePacks: {} }],
     ['layoutPresets.import', { token, sha256, parts: ['skin'], name: null, stylePacks: {} }],
   ];
   const invalid: [string, unknown][] = [
@@ -198,7 +201,6 @@ describe('layout preset requests', () => {
     ['layoutPresets.rename', { id: 'abc', name: '' }],
     ['layoutPresets.rename', { id: 'abc', name: '   ' }],
     ['layoutPresets.rename', { id: 'abc', name: 'x'.repeat(81) }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: [], author: '' }],
     ['layoutPresets.exportFile', { id: 'abc', parts: ['skin', 'skin'], author: '' }],
     ['layoutPresets.exportFile', { id: 'abc', parts: ['yt'], author: '' }],
     ['layoutPresets.exportFile', { id: 'abc', parts: ['skin'], author: 'x'.repeat(81) }],

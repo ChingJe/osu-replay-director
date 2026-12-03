@@ -83,6 +83,10 @@ export function confirmLayoutPresetDelete(name: string): Promise<boolean> {
   });
 }
 
+/** What a file of version 1 says of the colours it holds besides its parts. */
+export const LEGACY_THEME_NOTE =
+  'This file was made by an older version. It also holds the colours of its widgets and cards; they are set on every clip it applies to.';
+
 /** A part's row: a checkbox, its title and what the layout preset has in it. */
 export function partRow(
   part: LayoutPresetPart,
@@ -116,6 +120,11 @@ export interface PartsBlock {
   chosen(): LayoutPresetPart[];
   /** Whether every part the layout preset has is ticked. */
   all(): boolean;
+  /**
+   * Whether the layout preset has the theme a version 1 file leaves behind: it is no part to tick,
+   * and goes with the file, so a file of nothing else can still be used.
+   */
+  readonly legacyTheme: boolean;
   /** Calls `run` whenever a tick changes. */
   onChange(run: () => void): void;
 }
@@ -137,6 +146,7 @@ export function partsBlock(
         notes[part] === undefined ? [] : [el('small', { class: 'faint', text: notes[part] })],
       ),
   );
+  const legacyTheme = layoutPreset.parts.theme !== undefined;
   const count = el('span', { class: 'faint layout-preset-parts-block__count' });
   const element = el(
     'details',
@@ -148,6 +158,7 @@ export function partsBlock(
         { class: 'layout-preset-parts' },
         rows.map((entry) => entry.row),
       ),
+      ...(legacyTheme ? [el('p', { class: 'faint', text: LEGACY_THEME_NOTE })] : []),
     ],
   );
   const chosen = (): LayoutPresetPart[] =>
@@ -166,7 +177,7 @@ export function partsBlock(
     });
   }
   sync();
-  return { element, chosen, all, onChange: (run) => listeners.push(run) };
+  return { element, chosen, all, legacyTheme, onChange: (run) => listeners.push(run) };
 }
 
 /**
@@ -198,7 +209,7 @@ export function openApplyDialog(
   });
   const update = (): void => {
     const n = block.chosen().length;
-    go.disabled = n === 0;
+    go.disabled = n === 0 && !block.legacyTheme;
     go.textContent = block.all() ? 'Apply' : `Apply ${n} part${n === 1 ? '' : 's'}`;
   };
   block.onChange(update);
@@ -263,7 +274,7 @@ export function openExportDialog(
     );
   });
   const update = (): void => {
-    go.disabled = block.chosen().length === 0;
+    go.disabled = block.chosen().length === 0 && !block.legacyTheme;
   };
   block.onChange(update);
   update();
