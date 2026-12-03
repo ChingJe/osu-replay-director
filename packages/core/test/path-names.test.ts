@@ -13,9 +13,9 @@ describe('pathsToFileNames', () => {
   });
 
   it('cuts a POSIX path and a network share', () => {
-    expect(
-      pathsToFileNames('EACCES: permission denied, open /srv/data/my files/app/x.json'),
-    ).toBe('EACCES: permission denied, open x.json');
+    expect(pathsToFileNames('EACCES: permission denied, open /srv/data/my files/app/x.json')).toBe(
+      'EACCES: permission denied, open x.json',
+    );
     expect(pathsToFileNames(String.raw`failed: \\nas\share\replays\a.osr.`)).toBe('failed: a.osr.');
   });
 
