@@ -93,7 +93,7 @@ export function legacyThemeNote(onlyTheme: boolean): string {
     'This file was made by an older version. It also holds the colours of its widgets and cards; they are copied into the clips of your project, once, when ';
   return onlyTheme
     ? `${made}it is applied.`
-    : `${made}${PART_TITLES.tracks}, ${PART_TITLES.scenes} or ${PART_TITLES.thumb} is applied.`;
+    : `${made}any of ${PART_TITLES.tracks}, ${PART_TITLES.scenes} or ${PART_TITLES.thumb} is applied.`;
 }
 
 /** A part's row: a checkbox, its title and what the layout preset has in it. */

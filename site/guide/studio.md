@@ -134,7 +134,7 @@ look different. A clip shows where it lies on the timeline; to hide it, disable 
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
 
 Every element, card and failure effect has a theme of its own, which gives its style its colours,
-fonts and plate. Under the style picker an **Accent** row sets the accent colour of the selected
+fonts and plate. Under the style picker a **Theme accent** row sets the accent colour of the selected
 clip's theme (a swatch and a hex field); with several clips selected it reads **Mixed** when their
 accents differ, and a colour you set goes to every one of them. A clip you add starts with the theme
 of the first clip of the video, and each clip keeps its own after that. The thumbnail has a theme of

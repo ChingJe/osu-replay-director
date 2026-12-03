@@ -59,20 +59,12 @@ export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
   return new Set([...ids].filter((id) => !id.startsWith('builtin:')));
 }
 
-/**
- * Where the theme a version 1 layout preset leaves behind (see `LayoutPresetParts.theme`) is
- * pasted when `parts` are applied; null when it is not pasted at all. It goes with the parts that
- * carry a theme (the tracks, the scenes and the thumbnail) and with a file that holds nothing else;
- * a file applied for other parts only (the skin, the cursor…) leaves every theme of the project
- * as it is. Where it goes: the clips and the looks of the kinds the parts do not bring
- * themselves (the saved clips, the cards' looks and the thumbnail keep the themes saved with
- * them).
- */
+/** Where the theme of a version 1 layout preset is pasted (see {@link legacyThemePaste}). */
 export interface LegacyThemePaste {
   readonly theme: ComponentTheme;
   /** The element clips take it (the parts have no tracks). */
   readonly elements: boolean;
-  /** The cards, the failure effect and the looks of new cards take it (the parts have no scenes). */
+  /** The cards, the failure effect and the looks of new cards take it (no scenes in the parts). */
   readonly cards: boolean;
   /** The thumbnail takes it (the parts have no thumbnail). */
   readonly thumbnail: boolean;
@@ -88,7 +80,15 @@ function hasThemedPart(parts: Readonly<LayoutPresetParts>): boolean {
   return parts.tracks !== undefined || parts.scenes !== undefined || parts.thumb !== undefined;
 }
 
-/** See {@link LegacyThemePaste}. */
+/**
+ * Where the theme a version 1 layout preset leaves behind (see `LayoutPresetParts.theme`) is
+ * pasted when `parts` are applied; null when it is not pasted at all. It goes with the parts that
+ * carry a theme (the tracks, the scenes and the thumbnail) and with a file that holds nothing else;
+ * a file applied for other parts only (the skin, the cursor…) leaves every theme of the project
+ * as it is. Where it goes: the clips and the looks of the kinds the parts do not bring
+ * themselves (the saved clips, the cards' looks and the thumbnail keep the themes saved with
+ * them).
+ */
 export function legacyThemePaste(parts: Readonly<LayoutPresetParts>): LegacyThemePaste | null {
   const { theme } = parts;
   if (theme === undefined) return null;
@@ -180,8 +180,8 @@ function carryWhatCardsNeed(job: ExportJob, styles: StyleRegistry): void {
  * library's skin of the layout preset's skin name (ignored when the layout preset has no skin
  * part).
  *
- * Throws a `RangeError` when the layout preset's frame rate is not the job's: the job's time line is
- * cut at its own frames, so the layout preset's video settings cannot replace the job's.
+ * Throws a `RangeError` when the layout preset's frame rate is not the job's: the job's time line
+ * is cut at its own frames, so the layout preset's video settings cannot replace the job's.
  */
 export function applyLayoutPresetToJob(
   job: Readonly<ExportJob>,
@@ -191,9 +191,9 @@ export function applyLayoutPresetToJob(
   const result = copyData(job) as ExportJob;
   const { parts } = layoutPreset;
   // A theme the layout preset has is pasted into the clips that take it: the legacy theme of a
-  // version 1 file (see `legacyThemePaste`) into the clips the parts do not bring, and each look of
-  // a card into the cards. The classic theme follows the accent of the export settings, which the job
-  // already has, so it changes nothing, as when a layout preset is applied in the app.
+  // version 1 file (see `legacyThemePaste`) into the clips the parts do not bring, and each look
+  // of a card into the cards. The classic theme follows the accent of the export settings, which
+  // the job already has, so it changes nothing, as when a layout preset is applied in the app.
   const take = (clip: { theme: ComponentTheme }, theme: Readonly<ComponentTheme>): void => {
     if (!sameData(theme, CLASSIC_THEME)) clip.theme = copyData(theme) as ComponentTheme;
   };
