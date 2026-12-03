@@ -381,7 +381,9 @@ describe('.ordlayout files', () => {
   it('refuse a choice that leaves nothing of a file', async () => {
     const layoutPresets = service();
     const file = await writeArchive('in.ordlayout', layoutPresetArchive(sampleLayoutPreset()));
-    await expect(layoutPresets.import(file, await fileHash(file), [], 'None')).rejects.toMatchObject({
+    await expect(
+      layoutPresets.import(file, await fileHash(file), [], 'None'),
+    ).rejects.toMatchObject({
       code: 'BAD_REQUEST',
       message: 'Choose at least one part.',
     });

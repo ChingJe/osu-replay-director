@@ -103,7 +103,8 @@ export async function expectThemes(page: Page, expected: ExpectedTheme): Promise
     scenes: Record<string, { theme?: unknown }[]>;
     thumbnail: { theme?: unknown };
   };
-  for (const looks of Object.values(scenes)) for (const look of looks) add('card looks', look.theme);
+  for (const looks of Object.values(scenes))
+    for (const look of looks) add('card looks', look.theme);
   add('thumbnail', thumbnail.theme);
   for (const kind of ['element clips', 'scene clips', 'card looks', 'thumbnail']) {
     if ((found.get(kind) ?? []).length === 0) throw new Error(`The project has no ${kind}`);

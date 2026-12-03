@@ -18,7 +18,13 @@ describe('the theme roles a colour option offers', () => {
 
   it('are those of the thumbnail for the thumbnail’s style', () => {
     const roles = colourRoles('thumbnail');
-    expect(roles.map((role) => role.value)).toEqual(['accent', 'text', 'muted', 'surface', 'custom']);
+    expect(roles.map((role) => role.value)).toEqual([
+      'accent',
+      'text',
+      'muted',
+      'surface',
+      'custom',
+    ]);
     for (const role of roles.slice(0, 4)) expect(role.tip).toMatch(/^This thumbnail’s /);
   });
 });
