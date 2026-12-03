@@ -141,7 +141,11 @@ describe('a pack of a thumbnail', () => {
       (project) => thumbnailOf(project).styleId === PACK_ID,
     );
     // Every option at its default.
-    expect(thumbnailOf(saved).options).toEqual({ colour: '#2040c0', size: 120, ...BOARD_DATA_DEFAULTS });
+    expect(thumbnailOf(saved).options).toEqual({
+      colour: '#2040c0',
+      size: 120,
+      ...BOARD_DATA_DEFAULTS,
+    });
     expect(await page.textContent('[data-thumb="layers"] [data-layer="style"]')).toContain(
       'Style · Probe probe',
     );
@@ -218,7 +222,11 @@ describe('a pack of a thumbnail', () => {
       page,
       (project) => thumbnailOf(project).styleId === PACK_ID,
     );
-    expect(thumbnailOf(back).options).toEqual({ colour: '#2040c0', size: 120, ...BOARD_DATA_DEFAULTS });
+    expect(thumbnailOf(back).options).toEqual({
+      colour: '#2040c0',
+      size: 120,
+      ...BOARD_DATA_DEFAULTS,
+    });
     expect(thumbnailOf(back).layers).toEqual(thumbnailOf(before).layers);
     await expectPixel([0.02, 0.02], BLUE);
     // The layer's text is drawn over the pack's picture.
