@@ -203,9 +203,9 @@ describe('.ordlayout files', () => {
       'Mine',
     );
     const out = path.join(root, 'out.ordlayout');
-    await layoutPresets.exportFile(stored!.id, ['theme', 'skin'], ' Me ', out);
+    await layoutPresets.exportFile(stored!.id, ['scenes', 'skin'], ' Me ', out);
     const themeOnly = await readLayoutPresetArchive(out);
-    expect(Object.keys(themeOnly.parts)).toEqual(['theme', 'skin']);
+    expect(Object.keys(themeOnly.parts)).toEqual(['scenes', 'skin']);
     expect(themeOnly.assets).toEqual([]);
     expect(themeOnly.manifest.author).toBe('Me');
     await layoutPresets.exportFile(stored!.id, ['tracks'], '', out);
@@ -225,7 +225,7 @@ describe('.ordlayout files', () => {
     // An author the layout preset check refuses: no file is written that could not be imported.
     const refused = path.join(root, 'refused.ordlayout');
     await expect(
-      layoutPresets.exportFile(stored!.id, ['theme'], 'a\0b', refused),
+      layoutPresets.exportFile(stored!.id, ['skin'], 'a\0b', refused),
     ).rejects.toMatchObject({
       code: 'BAD_REQUEST',
       message: expect.stringMatching(/cannot be exported/),
@@ -262,7 +262,7 @@ describe('.ordlayout files', () => {
       'in.ordlayout',
       layoutPresetArchive(layoutPreset, new Map([[layoutPreset.assets[0]!.sha256, TINY_PNG]])),
     );
-    const parts: LayoutPresetPart[] = ['theme', 'timeline', 'export'];
+    const parts: LayoutPresetPart[] = ['skin', 'timeline', 'export'];
     const { stored } = await layoutPresets.import(file, await fileHash(file), parts, 'Some parts');
     expect(stored!.layoutPreset).toEqual({
       ...layoutPresetWithParts(layoutPreset, parts),
@@ -806,7 +806,6 @@ describe('the command line', () => {
       // The parts the app applies, as a layout preset that passes the same check as a saved one.
       expect(found.parts.tracks).toEqual(builtin.parts.tracks);
       expect(found.parts.scenes).toEqual(builtin.parts.scenes);
-      expect(found.parts.theme).toEqual(builtin.parts.theme);
       expect(found.parts.thumb).toEqual(builtin.parts.thumb);
       expect(found.stylePacks).toEqual([]);
       expect(checkLayoutPreset(found)).toBeNull();

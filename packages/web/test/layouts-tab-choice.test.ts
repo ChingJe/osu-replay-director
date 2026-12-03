@@ -2,8 +2,9 @@
  * Which built-in or saved layout preset the Layouts tab remembers as the one new projects start from: the one
  * applied (also by Revert), saved to, or saved as; not a layout preset that has no tracks.
  */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, builtinSceneLooks, newThumbnailDesign } from '@ord/core';
+import { builtinSceneLooks, newThumbnailDesign } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';

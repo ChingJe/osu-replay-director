@@ -1,6 +1,6 @@
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';

@@ -3,8 +3,9 @@
  * once it is gone (and only those), nothing is asked when it freed none or when they could not be
  * checked, and a failure is told as what it was.
  */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks } from '@ord/core';
 import type { StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';

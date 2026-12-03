@@ -1,6 +1,7 @@
 // The model of element clips that own their look: the edits that change it (setLook, addElement,
 // split), its keys and resolving, saving and laying the clips that are seen only at times, and
 // what a project changed of the layout preset it was made from.
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -11,10 +12,7 @@ import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import {
-  BUILTIN_LAYOUT_PRESETS,
-  DEFAULT_PRESET_TRACKS,
-} from '../src/layout-presets/builtin-layout-presets.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';

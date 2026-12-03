@@ -295,9 +295,11 @@ describe('the HUD from element clips', () => {
     // Another style option is another look: the parts are made again.
     const restyled = withChanges(timeline, { pp: { options: { showFc: false } } });
     expect(hud.retarget(hudLookOf(restyled))).toBe(false);
-    expect(hud.retarget(hudLookOf(moved, { theme: { ...CLASSIC_THEME, accent: '#123456' } }))).toBe(
-      false,
-    );
+    // Another theme is another look too: it is each clip's own.
+    const themed = withChanges(timeline, {
+      pp: { theme: { ...CLASSIC_THEME, accent: '#123456' } },
+    });
+    expect(hud.retarget(hudLookOf(themed))).toBe(false);
   });
 
   it('gives each look’s box in reference pixels, the skin’s by where the skin draws it', () => {

@@ -89,8 +89,8 @@ describe('the style packs of a layout preset', () => {
   it('keeps only the packs the chosen parts use when it is cut down to parts', () => {
     const preset = layoutPresetWithPack(PACK);
     expect(layoutPresetWithParts(preset, ['tracks']).stylePacks).toEqual([PACK]);
-    expect(layoutPresetWithParts(preset, ['theme']).stylePacks).toEqual([]);
-    expect(checkLayoutPreset(layoutPresetWithParts(preset, ['theme', 'cursor']))).toBeNull();
+    expect(layoutPresetWithParts(preset, ['skin']).stylePacks).toEqual([]);
+    expect(checkLayoutPreset(layoutPresetWithParts(preset, ['skin', 'cursor']))).toBeNull();
     const cut = layoutPresetWithParts(preset, ['tracks']);
     cut.stylePacks[0]!.version = '9.9.9';
     expect(preset.stylePacks[0]!.version).toBe('1.0.0');
@@ -131,7 +131,7 @@ describe('the style packs of a layout preset’s scenes', () => {
   it('keeps the pack of a scene only with the scenes part', () => {
     const preset = withScenePack();
     expect(layoutPresetWithParts(preset, ['scenes']).stylePacks).toEqual([SCENE_PACK]);
-    expect(layoutPresetWithParts(preset, ['tracks', 'theme']).stylePacks).toEqual([]);
+    expect(layoutPresetWithParts(preset, ['tracks', 'skin']).stylePacks).toEqual([]);
     expect(checkLayoutPreset(layoutPresetWithParts(preset, ['scenes']))).toBeNull();
     // Both a scene's pack and an element's are kept with both parts.
     const both = withScenePack((p) => {
@@ -270,7 +270,7 @@ describe('library pictures chosen for a card pack asset parameter', () => {
     const scenes = layoutPresetWithParts(preset, ['scenes'], registry);
     expect(scenes.assets.map((asset) => asset.sha256)).toEqual([PICTURE]);
     expect(checkLayoutPreset(scenes, registry)).toBeNull();
-    const theme = layoutPresetWithParts(preset, ['theme'], registry);
+    const theme = layoutPresetWithParts(preset, ['skin'], registry);
     expect(theme.assets).toEqual([]);
   });
 });

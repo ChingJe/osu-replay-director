@@ -3,9 +3,9 @@
  * picture a card shares its link with (the background under it), and is not shown when the link
  * has no sound for the picture to follow.
  */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import { buildEditTimeline, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';

@@ -26,6 +26,7 @@ import {
 import type { LayoutPreset, LayoutPresetPart } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { newElement, newThumbnailDesign } from '../src/thumbnail/edit.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
@@ -92,6 +93,7 @@ function sampleTracks(): LayoutPresetTracks {
         type: 'image',
         styleId: 'builtin:image.plain',
         options: { asset: HASH_A },
+        theme: CLASSIC_THEME,
         anchor: 'auto',
         replay: null,
         media: { inPoint: 0, speed: 1 },
@@ -163,7 +165,6 @@ function sampleLayoutPreset(): LayoutPreset {
       baseLayoutPreset: 'builtin:showcase',
     },
     parts: {
-      theme: applied.theme,
       scenes: applied.scenes,
       timeline: structuredClone(DEFAULT_TIMELINE_RULES),
       tracks: sampleTracks(),
@@ -331,8 +332,27 @@ describe('checkLayoutPreset', () => {
         ),
       ],
       [
+        'parts.scenes.results[0].theme.fonts.body must be one of',
+        edited((p) => (p.parts.scenes!.results[0]!.theme.fonts.body = 'Comic Sans' as never)),
+      ],
+      [
+        'parts.thumb.theme.accent must be a colour',
+        edited((p) => (p.parts.thumb!.theme.accent = 'pink')),
+      ],
+      [
+        '.clips[0].theme.accent must be a colour',
+        edited((p) => (trackOf(p, 'pp').clip.theme.accent = 'pink')),
+      ],
+      [
+        // A file made by version 1 may still carry the theme as a part of its own.
         'parts.theme.fonts.body must be one of',
-        edited((p) => (p.parts.theme!.fonts.body = 'Comic Sans' as never)),
+        edited(
+          (p) =>
+            (p.parts.theme = {
+              ...CLASSIC_THEME,
+              fonts: { ...CLASSIC_THEME.fonts, body: 'Comic Sans' as never },
+            }),
+        ),
       ],
       [
         'parts.scenes.results[0].styleId must be a style of the results scene',
@@ -531,7 +551,7 @@ describe('the tracks part', () => {
       HASH_S,
     ]);
     // Without the tracks there is nothing to show: no file of theirs is packed.
-    const without = layoutPresetWithParts(layoutPreset, ['theme']);
+    const without = layoutPresetWithParts(layoutPreset, ['scenes']);
     expect(without.assets).toEqual([]);
     expect(check(without)).toBeNull();
   });

@@ -1,7 +1,8 @@
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { BEATMAP_VIDEO_TRACK, beatmapVideoSpan } from '../src/edit/beatmap-video.ts';
@@ -26,6 +27,7 @@ const CONTEXT: EditContext = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
+  fallbackTheme: CLASSIC_THEME,
   mediaLengths: new Map(),
   resolvedRects: new Map(),
 };

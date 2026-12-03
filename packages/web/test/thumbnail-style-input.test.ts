@@ -3,7 +3,7 @@
  * design whose style is not installed, the changes act on the style it is drawn in.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { CLASSIC_THEME, newThumbnailDesign, thumbnailData } from '@ord/core';
+import { newThumbnailDesign, thumbnailData } from '@ord/core';
 import type { ThumbnailDesign } from '@ord/core';
 import { thumbnailStyleInput } from '../src/thumbnail/style-input.ts';
 import type { ThumbnailScene } from '../src/thumbnail/render.ts';
@@ -17,7 +17,6 @@ function host(styleId: string) {
       { values: {}, status: { rank: null, topPlay: null, misses: null, sliderBreaks: null } },
       {},
     ),
-    theme: CLASSIC_THEME,
     pictures: { background: null, avatar: null, assets: new Map() },
   };
   return {

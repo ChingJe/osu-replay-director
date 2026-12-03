@@ -2,6 +2,7 @@
 // about the point the compositor scales it about: the centre of its clip's rectangle, else of the
 // playfield (a failure effect, a play), or the frame's centre (a card). The drawn picture must
 // then be the picture before, scaled about the anchor, also when the clip is scaled and turned.
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
@@ -18,6 +19,7 @@ const CONTEXT: EditContext = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
+  fallbackTheme: CLASSIC_THEME,
   facts: FACTS,
   frameMs: 20,
   mediaLengths: new Map(),

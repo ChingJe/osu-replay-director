@@ -32,7 +32,6 @@ const { addAndReport, isBeingAdded, planElement } =
 
 function project(): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },

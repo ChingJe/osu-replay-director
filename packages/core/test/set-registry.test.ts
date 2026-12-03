@@ -28,7 +28,9 @@ describe('the sets of styles', () => {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === `builtin:${tokens.id}`);
       expect(preset, tokens.id).toBeDefined();
       expect(preset!.name).toBe(tokens.name);
-      expect(preset!.parts.theme).toBe(tokens.theme);
+      for (const clip of savedElementClips(preset!.parts.tracks)) {
+        expect(clip.theme, tokens.id).toEqual(tokens.theme);
+      }
       const own = savedElementClips(preset!.parts.tracks).filter((element) =>
         element.styleId.endsWith(`.${tokens.id}`),
       );

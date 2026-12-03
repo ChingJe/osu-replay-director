@@ -1,5 +1,6 @@
 // Helpers of the tests of the edit operations: a context on a 50 fps grid (20 ms frames), and
 // `ok` / `refused`, which also check that the input is never changed and the result is valid.
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { expect } from 'vitest';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -23,6 +24,7 @@ export const CTX: EditContext = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
+  fallbackTheme: CLASSIC_THEME,
   facts: FACTS,
   frameMs: 20,
   mediaLengths: new Map(),

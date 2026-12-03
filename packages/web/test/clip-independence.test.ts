@@ -80,7 +80,7 @@ type Snapshot = Map<string, string>;
 function world(timeline: EditTimeline): World {
   return {
     timeline,
-    project: { theme: null, ...skinOfPrefs(DEFAULT_PREFS) },
+    project: skinOfPrefs(DEFAULT_PREFS),
     prefs: { export: DEFAULT_PREFS.export, auto: DEFAULT_PREFS.auto },
     auto: true,
     thumbnail: newThumbnailDesign(),

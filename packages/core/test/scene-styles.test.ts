@@ -13,6 +13,7 @@ import {
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { createStyleRegistry, registryWithPacks } from '../src/styles/registry.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 
@@ -29,6 +30,7 @@ describe('scene styles', () => {
         expect(builtinSceneChoice(kind, style.id)).toEqual({
           styleId: style.id,
           options: Object.fromEntries(style.options.map((option) => [option.key, option.default])),
+          theme: CLASSIC_THEME,
         });
       }
     }
@@ -100,9 +102,13 @@ describe('resolveSceneLooks', () => {
         playerCard: [builtinSceneChoices().playerCard],
         beatmapCard: [builtinSceneChoices().beatmapCard],
         results: [
-          { styleId: 'builtin:results.block', options: {} },
-          { styleId: 'builtin:results.poster', options: {} },
-          { styleId: 'builtin:results.hairline', options: { topPlays: false } },
+          { styleId: 'builtin:results.block', options: {}, theme: CLASSIC_THEME },
+          { styleId: 'builtin:results.poster', options: {}, theme: CLASSIC_THEME },
+          {
+            styleId: 'builtin:results.hairline',
+            options: { topPlays: false },
+            theme: CLASSIC_THEME,
+          },
         ],
       },
       BUILTIN_STYLES,
@@ -123,19 +129,25 @@ describe('resolveSceneLooks', () => {
     expect(choices.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      theme: CLASSIC_THEME,
     });
     const { scenes, warnings } = resolveFirst(
       {
         ...choices,
-        results: { styleId: 'builtin:results.poster', options: { big: true } },
+        results: {
+          styleId: 'builtin:results.poster',
+          options: { big: true },
+          theme: CLASSIC_THEME,
+        },
         // A style of another scene.
-        beatmapCard: { styleId: 'builtin:playerCard.block', options: {} },
+        beatmapCard: { styleId: 'builtin:playerCard.block', options: {}, theme: CLASSIC_THEME },
       },
       BUILTIN_STYLES,
     );
     expect(scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      theme: CLASSIC_THEME,
     });
     expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.arc'));
     expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
@@ -149,7 +161,11 @@ describe('resolveSceneLooks', () => {
     const { scenes, warnings } = resolveFirst(
       {
         ...builtinSceneChoices(),
-        results: { styleId: 'builtin:results.block', options: { topPlays: false, extra: 1 } },
+        results: {
+          styleId: 'builtin:results.block',
+          options: { topPlays: false, extra: 1 },
+          theme: CLASSIC_THEME,
+        },
       },
       BUILTIN_STYLES,
     );
@@ -176,22 +192,31 @@ describe('resolveSceneLooks', () => {
     const registry = registryWithPacks(BUILTIN_STYLES, [checked('playerCard'), checked('results')]);
     const choices = {
       ...builtinSceneChoices(),
-      playerCard: { styleId: 'example:playerCard.plain', options: { bar: false, extra: 1 } },
+      playerCard: {
+        styleId: 'example:playerCard.plain',
+        options: { bar: false, extra: 1 },
+        theme: CLASSIC_THEME,
+      },
     };
     const kept = resolveFirst(choices, registry);
     expect(kept.warnings).toEqual([]);
     expect(kept.scenes.playerCard).toEqual({
       styleId: 'example:playerCard.plain',
       options: { bar: false, colour: '#ff5050', size: 96 },
+      theme: CLASSIC_THEME,
     });
     // A pack of the results is not a player card's style.
     const wrong = resolveFirst(
-      { ...choices, playerCard: { styleId: 'example:results.plain', options: {} } },
+      {
+        ...choices,
+        playerCard: { styleId: 'example:results.plain', options: {}, theme: CLASSIC_THEME },
+      },
       registry,
     );
     expect(wrong.scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      theme: CLASSIC_THEME,
     });
     expect(wrong.warnings.map((w) => [w.scene, w.style.problem, w.style.fallback])).toEqual([
       ['playerCard', 'wrongType', 'builtin:playerCard.arc'],
@@ -201,6 +226,7 @@ describe('resolveSceneLooks', () => {
     expect(gone.scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      theme: CLASSIC_THEME,
     });
     expect(gone.warnings.map((w) => [w.scene, w.style.problem, w.style.styleId])).toEqual([
       ['playerCard', 'unknown', 'example:playerCard.plain'],
@@ -221,16 +247,25 @@ describe('resolveSceneLooks', () => {
     ]);
     const lost = {
       ...builtinSceneChoices(),
-      playerCard: { styleId: 'example:playerCard.gone', options: { bar: false } },
+      playerCard: {
+        styleId: 'example:playerCard.gone',
+        options: { bar: false },
+        theme: CLASSIC_THEME,
+      },
     };
     expect(resolveFirst(lost, registry).scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { bar: true },
+      theme: CLASSIC_THEME,
     });
     // The same option kept when the style is the scene's own.
     const own = {
       ...lost,
-      playerCard: { styleId: 'builtin:playerCard.arc', options: { bar: false } },
+      playerCard: {
+        styleId: 'builtin:playerCard.arc',
+        options: { bar: false },
+        theme: CLASSIC_THEME,
+      },
     };
     expect(resolveFirst(own, registry).scenes.playerCard.options).toEqual({ bar: false });
   });

@@ -5,7 +5,13 @@
  * video again only for a change of the video.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { THUMBNAIL_LIMITS, keptThumbnailDesign, newElement, newThumbnailDesign } from '@ord/core';
+import {
+  THUMBNAIL_LIMITS,
+  keptThumbnailDesign,
+  newElement,
+  newThumbnailDesign,
+  CLASSIC_THEME,
+} from '@ord/core';
 import type { TextElement, ThumbnailDesign } from '@ord/core';
 import { addElement, duplicateElement, updateElement } from '../src/thumbnail/design-edit.ts';
 import { PictureCache } from '../src/thumbnail/pictures.ts';
@@ -37,7 +43,7 @@ describe('edits of a thumbnail', () => {
     expect(title).toMatchObject({ x: 4096, w: 0, rotation: 30 });
     expect(title.style.size).toBe(400);
     // What the check takes is kept whole.
-    expect(keptThumbnailDesign(edited)).toEqual({ design: edited, dropped: 0 });
+    expect(keptThumbnailDesign(edited, CLASSIC_THEME)).toEqual({ design: edited, dropped: 0 });
   });
 
   it('add and duplicate nothing past the limit of layers', () => {
@@ -139,9 +145,7 @@ describe('long texts', () => {
 
 describe('the video drawn again', () => {
   it('only for a change of the video, not of the thumbnail alone', () => {
-    const video = { theme: null, scenes: {}, timeline: {} } as never as Parameters<
-      typeof sameVideo
-    >[0];
+    const video = { scenes: {}, timeline: {} } as never as Parameters<typeof sameVideo>[0];
     expect(sameVideo(video, { ...video })).toBe(true);
     expect(sameVideo(video, { ...video, timeline: {} as never })).toBe(false);
   });

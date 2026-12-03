@@ -1,5 +1,7 @@
 // Applying a layout preset's tracks to a time line that is already cut: the user's clip times stay,
 // the look is the layout preset's (`applyLayoutPresetTracks`).
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { Animated, EditTimeline, ElementClip, VideoTrack } from '../src/edit/edit-timeline.ts';
@@ -15,10 +17,7 @@ import type {
   LayoutPresetVideoTrack,
 } from '../src/edit/preset-tracks.ts';
 import { builtinTracks } from '../src/layout-presets/builtin-tracks.ts';
-import {
-  BUILTIN_LAYOUT_PRESETS,
-  DEFAULT_PRESET_TRACKS,
-} from '../src/layout-presets/builtin-layout-presets.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { audioTrack, CLIP_FILE, element, facts, media } from './edit-fixtures.ts';
 import { BARE_TRACKS, PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 
@@ -287,15 +286,18 @@ describe('the tracks added and the tracks removed', () => {
     timeline.links.push({ id: 'link-video-1', clips: ['video-1', 'voice-1'], fadesLinked: true });
     return timeline;
   }
-  const small = builtinTracks([
-    {
-      id: 'pp',
-      type: 'pp',
-      style: 'classic',
-      rect: rect(9),
-    },
-    { id: 'combo-new', type: 'combo', style: 'classic', rect: rect(8) },
-  ]);
+  const small = builtinTracks(
+    [
+      {
+        id: 'pp',
+        type: 'pp',
+        style: 'classic',
+        rect: rect(9),
+      },
+      { id: 'combo-new', type: 'combo', style: 'classic', rect: rect(8) },
+    ],
+    CLASSIC_THEME,
+  );
 
   it('removes the tracks of HUD and info elements the layout preset lacks, and their links', () => {
     const timeline = project();
@@ -405,11 +407,14 @@ describe('the tracks added and the tracks removed', () => {
 
 describe('the order of the tracks', () => {
   const preset = presetWith(BARE_TRACKS, (tracks) => {
-    const hud = builtinTracks([
-      { id: 'pp', type: 'pp', style: 'classic', rect: rect(1) },
-      { id: 'combo-new', type: 'combo', style: 'classic', rect: rect(2) },
-      { id: 'note', type: 'text', style: 'plain', rect: rect(3) },
-    ]);
+    const hud = builtinTracks(
+      [
+        { id: 'pp', type: 'pp', style: 'classic', rect: rect(1) },
+        { id: 'combo-new', type: 'combo', style: 'classic', rect: rect(2) },
+        { id: 'note', type: 'text', style: 'plain', rect: rect(3) },
+      ],
+      CLASSIC_THEME,
+    );
     tracks.video = hud.video;
     tracks.groups = hud.groups;
   });

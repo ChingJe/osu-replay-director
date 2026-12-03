@@ -62,7 +62,7 @@ describe('layout preset handlers', () => {
       layoutPreset: sampleLayoutPreset('A/B: C.'),
     });
     await mkdir(path.dirname(target));
-    const name = await handlers['layoutPresets.exportFile']({ id, parts: ['theme'], author: 'Me' });
+    const name = await handlers['layoutPresets.exportFile']({ id, parts: ['skin'], author: 'Me' });
     expect(name).toBe('chosen.ordlayout');
     expect(context.showSaveDialog).toHaveBeenCalledWith(
       {
@@ -86,7 +86,7 @@ describe('layout preset handlers', () => {
     // The dialog was answered "chosen"; "chosen.ordlayout" is another file, already there.
     await writeFile(`${target}.ordlayout`, 'mine');
     await expect(
-      handlers['layoutPresets.exportFile']({ id, parts: ['theme'], author: '' }),
+      handlers['layoutPresets.exportFile']({ id, parts: ['skin'], author: '' }),
     ).rejects.toMatchObject({
       code: 'BAD_REQUEST',
       message: expect.stringMatching(/already there/),
@@ -94,7 +94,7 @@ describe('layout preset handlers', () => {
     expect(await readFile(`${target}.ordlayout`, 'utf-8')).toBe('mine');
     // A file chosen with the extension was asked about by the dialog, and is replaced.
     const { handlers: again } = setup(`${target}.ordlayout`);
-    expect(await again['layoutPresets.exportFile']({ id, parts: ['theme'], author: '' })).toBe(
+    expect(await again['layoutPresets.exportFile']({ id, parts: ['skin'], author: '' })).toBe(
       'chosen.ordlayout',
     );
     expect((await readFile(`${target}.ordlayout`)).subarray(0, 2).toString()).toBe('PK');
@@ -107,7 +107,7 @@ describe('layout preset handlers', () => {
       layoutPreset: sampleLayoutPreset(),
     });
     expect(
-      await handlers['layoutPresets.exportFile']({ id, parts: ['theme'], author: '' }),
+      await handlers['layoutPresets.exportFile']({ id, parts: ['skin'], author: '' }),
     ).toBeNull();
     context.showOpenDialog = vi.fn(async () => []);
     expect(await setupWith(context)['layoutPresets.pickFile']({})).toBeNull();
@@ -132,7 +132,7 @@ describe('layout preset handlers', () => {
     const { stored } = await fresh['layoutPresets.import']({
       token: picked,
       sha256: preview.sha256,
-      parts: ['theme'],
+      parts: ['skin'],
       name: 'Mine',
       stylePacks: {},
     });
@@ -180,8 +180,8 @@ describe('layout preset requests', () => {
     ['layoutPresets.rename', { id: 'abc', name: 'x' }],
     ['layoutPresets.duplicate', { id: 'abc' }],
     ['layoutPresets.delete', { id: 'abc' }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['tracks', 'theme'], author: '' }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['theme'], author: 'Ünïcode 名前' }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['tracks', 'skin'], author: '' }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['skin'], author: 'Ünïcode 名前' }],
     ['layoutPresets.pickFile', {}],
     ['layoutPresets.dropFile', { path: file }],
     ['layoutPresets.previewImport', { token }],
@@ -199,12 +199,12 @@ describe('layout preset requests', () => {
     ['layoutPresets.rename', { id: 'abc', name: '   ' }],
     ['layoutPresets.rename', { id: 'abc', name: 'x'.repeat(81) }],
     ['layoutPresets.exportFile', { id: 'abc', parts: [], author: '' }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['theme', 'theme'], author: '' }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['skin', 'skin'], author: '' }],
     ['layoutPresets.exportFile', { id: 'abc', parts: ['yt'], author: '' }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['theme'], author: 'x'.repeat(81) }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['theme'], author: 'a\0b' }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['theme'], author: 'a\nb' }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['theme'], author: 'a\u007fb' }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['skin'], author: 'x'.repeat(81) }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['skin'], author: 'a\0b' }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['skin'], author: 'a\nb' }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['skin'], author: 'a\u007fb' }],
     ['layoutPresets.dropFile', { path: 'relative.ordlayout' }],
     ['layoutPresets.dropFile', { path: '' }],
     ['layoutPresets.dropFile', { path: '\\\\host\\share\\b.ordlayout' }],

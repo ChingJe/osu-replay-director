@@ -2,6 +2,7 @@
  * What the timeline's keys and buttons make of the selection (split, delete, link, group…), and
  * what the monitor names a frame of the plan.
  */
+import { CLASSIC_THEME } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { framePlanAt, linkOf } from '@ord/core/edit';
 import { frameCard, frameName, playTimeOf } from '../src/studio/monitor/frame-name.ts';
@@ -23,7 +24,6 @@ import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },
@@ -190,6 +190,7 @@ describe('a group row', () => {
               type: 'pp',
               styleId: 'builtin:pp.classic',
               options: {},
+              theme: CLASSIC_THEME,
               anchor: 'auto',
               duration: 2000,
               replay: null,

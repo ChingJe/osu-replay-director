@@ -1,6 +1,7 @@
 /** The project an export job without a playback starts from. */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks } from '@ord/core';
 import type { LayoutPreset, ProjectSummary } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';

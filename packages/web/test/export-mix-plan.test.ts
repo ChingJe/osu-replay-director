@@ -1,8 +1,9 @@
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TIMELINE_RULES, audioSchedule, buildEditTimeline } from '@ord/core/edit';
 import type { AudioSchedule, EditTimeline, PlayFacts } from '@ord/core/edit';
-import { DEFAULT_PRESET_TRACKS, HitSoundFlags, gainAt } from '@ord/core';
+import { HitSoundFlags, gainAt } from '@ord/core';
 import type { AssetRef, GainCurve, HitSoundInfo } from '@ord/core';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
 import type { Level } from '@ord/core/edit';
