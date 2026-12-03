@@ -86,7 +86,10 @@ describe('the themes of a layout preset in a job', () => {
     it('changes no theme when the parts carry none', () => {
       const base = sampleExportJob();
       const { skin, cursor } = sampleLayoutPreset().parts;
-      const layoutPreset = { ...sampleLayoutPreset(), parts: { skin, cursor, theme: GREEN } };
+      const layoutPreset = {
+        ...sampleLayoutPreset(),
+        parts: { skin: skin!, cursor: cursor!, theme: GREEN },
+      };
       expect(themes(applyLayoutPresetToJob(base, layoutPreset, ''))).toBe(themes(base));
       // As the dialogs hand it over: the parts chosen from a file that has more.
       const file = {
