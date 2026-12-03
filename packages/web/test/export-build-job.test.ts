@@ -339,6 +339,41 @@ describe('buildExportJob', () => {
     expect(checkExportJob(hidden)).toBeNull();
   });
 
+  it('lists the pictures a clip shows as the player, as the files of the job', () => {
+    const sha256 = 'd'.repeat(64);
+    const shown = project();
+    const added = withElement(shown.timeline, 'playerInfo');
+    shown.timeline = added.timeline;
+    const clip = elementClipsOf(shown.timeline).find((entry) => entry.id === added.id)!;
+    const frame = { x: 0.5, y: -0.25, scale: 2 };
+    clip.player = { avatar: { asset: { sha256, type: 'webp', name: 'me.webp' }, frame } };
+    const assets = new Map([
+      [
+        sha256,
+        {
+          sha256,
+          type: 'webp' as const,
+          name: 'me.webp',
+          bytes: 9,
+          durationMs: null,
+          lastUsedMs: 0,
+        },
+      ],
+    ]);
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: shown, assets });
+    expect(job.look.assets).toEqual([{ sha256, type: 'webp', name: 'me.webp' }]);
+    // The values travel with the clip in the timeline, picture framing included.
+    expect(elementClipsOf(job.timeline).find((entry) => entry.id === added.id)!.player).toEqual({
+      avatar: { asset: { sha256, type: 'webp', name: 'me.webp' }, frame },
+    });
+    expect(checkExportJob(job)).toBeNull();
+    // A picture switched off names no file.
+    clip.player = { avatar: { asset: null, frame } };
+    expect(
+      buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: shown }).look.assets,
+    ).toEqual([]);
+  });
+
   it('lists a video the library lost as a file of a kind a video clip takes', () => {
     const sha256 = 'c'.repeat(64);
     const withVideo = project();

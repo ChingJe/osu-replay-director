@@ -73,7 +73,11 @@ export function withoutMissingPictures(
   values: Map<string, Value>,
   images: { readonly avatar: unknown; readonly background: unknown },
 ): void {
-  if (images.avatar === null) values.set('player.avatar', null);
+  // Only the website's picture can be missing; one of the user's own is held by the library's media.
+  const avatar = values.get('player.avatar') as ImageRef | null | undefined;
+  if (images.avatar === null && avatar?.source === 'avatar') {
+    values.set('player.avatar', null);
+  }
   if (images.background === null) values.set('beatmap.background', null);
 }
 

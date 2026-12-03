@@ -18,6 +18,7 @@ import type {
   BoardQuery,
   ComponentTheme,
   GameplayLook,
+  PlayerOverrides,
   StyledType,
   StyleRegistry,
   ThumbnailDesign,
@@ -68,6 +69,8 @@ export interface ClipDrawInput {
     gameplay: DrawnGameplay;
     auto: { mods: AutoSettings['mods']; cursor: AutoSettings['cursor'] } | null;
   } | null;
+  /** The player values the clip shows in place of the data's (a card or an element); null when it has none. */
+  readonly player: PlayerOverrides | null;
   /** What the clip's own Data asks for, for a clip that shows the play's place on a leaderboard. */
   readonly board: BoardQuery | null;
   /** A sound clip as it is stored, with the levels of its track's game sound and whether the skin's hit sounds replace the beatmap's. */
@@ -161,6 +164,7 @@ export function clipDrawInput(
               : null,
           }
         : null,
+    player: clip.kind === 'element' || clip.kind === 'scene' ? (clip.player ?? null) : null,
     board:
       owner !== null && readsBoard(sources.styles, owner)
         ? boardQueryOf(sources.styles, owner)

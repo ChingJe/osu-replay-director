@@ -149,13 +149,13 @@ export type LookFromParts = Partial<Pick<StudioProject, 'theme' | 'thumbnail' | 
 /**
  * The theme (none of its own when it is the classic theme with the settings' accent), thumbnail
  * and YouTube text that `parts` give; nothing for a part it does not have. The thumbnail has no
- * typed values but the project's own `fields` (a preset holds none). Shared by
+ * typed values but the project's own `fields` and `player` (a preset holds none). Shared by
  * applying a layout preset to a project and by a new project starting from one.
  */
 export function lookFromParts(
   parts: Readonly<LayoutPresetParts>,
   prefs: Pick<Prefs, 'export'>,
-  fields: ThumbnailDesign['fields'] = {},
+  own: Pick<ThumbnailDesign, 'fields' | 'player'> = { fields: {} },
 ): LookFromParts {
   const look: LookFromParts = {};
   if (parts.theme !== undefined) {
@@ -163,9 +163,15 @@ export function lookFromParts(
       ? null
       : structuredClone(parts.theme);
   }
-  // The values typed for one play are not a preset's; the project keeps its own (`fields`).
+  // The values typed for one play are not a preset's; the project keeps its own (`fields` and
+  // the player's avatar and country).
   if (parts.thumb !== undefined) {
-    look.thumbnail = { ...structuredClone(parts.thumb), fields: structuredClone(fields) };
+    const thumbnail: ThumbnailDesign = {
+      ...structuredClone(parts.thumb),
+      fields: structuredClone(own.fields),
+    };
+    if (own.player !== undefined) thumbnail.player = structuredClone(own.player);
+    look.thumbnail = thumbnail;
   }
   if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
   return look;
@@ -221,7 +227,7 @@ export function projectFromParts(
   warn: (message: string) => void = (message) => console.warn(message),
   inform: (message: string) => void = () => {},
 ): Partial<StudioProject> {
-  const change: Partial<StudioProject> = lookFromParts(parts, prefs, project.thumbnail?.fields);
+  const change: Partial<StudioProject> = lookFromParts(parts, prefs, project.thumbnail);
   let timeline = project.timeline;
   let rulesApplied = false;
   if (parts.timeline !== undefined) {

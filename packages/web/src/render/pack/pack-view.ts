@@ -7,7 +7,7 @@
 
 import { BlurFilter, Container, Graphics, NineSliceSprite, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { colourNumber } from '@ord/core';
+import { colourNumber, framedPictureRect } from '@ord/core';
 import type {
   Colour,
   EllipseFrame,
@@ -327,9 +327,23 @@ class ImageView extends NodeView {
     sprite.position.set(0, 0);
   }
 
-  /** Fits the picture into the box like CSS's `object-fit`, centred. */
+  /**
+   * Fits the picture into the box like CSS's `object-fit`, centred; a picture the user framed
+   * covers the box and sits where its framing puts it (the box is a mask over it).
+   */
   #fit(sprite: Sprite, texture: Texture, node: ImageFrame): void {
     const { width, height } = node;
+    const framing = node.src.frame;
+    if (framing !== undefined) {
+      const at = framedPictureRect(
+        { w: width, h: height },
+        { w: texture.width, h: texture.height },
+        framing,
+      );
+      sprite.scale.set(at.w / texture.width, at.h / texture.height);
+      sprite.position.set(at.x, at.y);
+      return;
+    }
     let scaleX = width / texture.width;
     let scaleY = height / texture.height;
     if (node.fit === 'none') {
@@ -350,7 +364,7 @@ class ImageView extends NodeView {
   /** Cuts the picture to the box when it overflows it or has rounded corners. */
   #cut(sprite: Sprite | NineSliceSprite, node: ImageFrame): void {
     const rounded = node.radius.some((radius) => radius > 0);
-    const overflows = node.fit === 'cover' || node.fit === 'none';
+    const overflows = node.fit === 'cover' || node.fit === 'none' || node.src.frame !== undefined;
     const wanted = rounded || overflows;
     if (!wanted) {
       if (this.masked) {

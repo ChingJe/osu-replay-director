@@ -18,7 +18,14 @@ import {
   statusToken,
 } from '@ord/core';
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
-import type { BoardQuery, StatusFacts, TextValues, WidgetFrame, WidgetSources } from '@ord/core';
+import type {
+  BoardQuery,
+  PlayerOverrides,
+  StatusFacts,
+  TextValues,
+  WidgetFrame,
+  WidgetSources,
+} from '@ord/core';
 import type { HudState } from '../types.ts';
 
 /**
@@ -47,15 +54,18 @@ function liveStatusFacts(
 
 /**
  * The values of the text tokens at the frame of `state`; `{rank}` is the place among the board
- * `board` names (the Data of the text that is filled in).
+ * `board` names (the Data of the text that is filled in), and `{player}` the name `player` gives
+ * (the clip's own values for the player), else the replay's.
  */
 export function liveTextValues(
   state: Readonly<HudState>,
   board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
+  player?: Readonly<PlayerOverrides>,
 ): TextValues {
   const sources = state.widgetSources ?? null;
   const frame = state.widgets ?? null;
   const values: Record<string, string> = { ...sources?.playText };
+  if (player?.name !== undefined) values.player = player.name;
   values.acc = formatAccuracy(state.accuracy, state.client);
   values.combo = String(state.maxCombo ?? state.combo);
   values.misses = String(state.judgements.countMiss);

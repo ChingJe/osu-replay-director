@@ -20,6 +20,7 @@ import type {
   ImageRef,
   LayoutRect,
   OptionValues,
+  PlayerOverrides,
   Value,
 } from '@ord/core';
 import type { AssetMedia, Picture } from '../media/asset-media.ts';
@@ -44,6 +45,8 @@ export interface PackElementInit {
   readonly media: AssetMedia;
   /** The beatmap's background as loaded; null without one. Read as it is drawn. */
   readonly background: () => Texture | null;
+  /** The player values the element shows in place of the data's (its clip's own); absent: the data's. */
+  readonly player?: Readonly<PlayerOverrides> | undefined;
 }
 
 /** The lines of the wrapping texts under `nodes`, placed by the groups' offsets and scales. */
@@ -84,6 +87,8 @@ export class PackElement implements HudElement {
   private readonly hitWindows: Readonly<HitWindows>;
   /** The board this element ranks the play among: its own Data options say which. */
   private readonly board: Readonly<BoardQuery>;
+  /** The player values the element shows in place of the data's. */
+  private readonly player: Readonly<PlayerOverrides> | undefined;
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
   /** The template parameters that are filled in again every frame. */
@@ -98,6 +103,7 @@ export class PackElement implements HudElement {
     this.background = init.background;
     this.hitWindows = init.hitWindows;
     this.board = boardQueryFromOptions(init.options);
+    this.player = init.player;
     this.renderer = new PackRenderer({
       pack: init.pack,
       options: init.options,
@@ -145,13 +151,14 @@ export class PackElement implements HudElement {
           state.packBeatmap ?? null,
           this.background() !== null,
           this.board,
+          this.player,
         );
         scope.time = time;
         if (this.liveParams.length > 0) {
           fillTemplates(
             renderer.params as Map<string, Value>,
             this.liveParams,
-            liveTextValues(state, this.board),
+            liveTextValues(state, this.board, this.player),
           );
         }
       },

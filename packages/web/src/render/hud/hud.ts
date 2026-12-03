@@ -219,10 +219,12 @@ export class Hud {
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
       const stack = 'below' in clipLook && clipLook.below ? below : front;
+      // Each element is drawn with its own player values.
+      const own = { ...context, player: clipLook.player };
       const part =
         style.placement === 'box'
-          ? style.create(context, options, style.defaultBox)
-          : style.create(context, options);
+          ? style.create(own, options, style.defaultBox)
+          : style.create(own, options);
       if (style.placement === 'fill') {
         (part as FillingElement).resize(style.defaultBox.width, style.defaultBox.height);
       }

@@ -76,10 +76,12 @@ export class ElementLayers {
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
+      // Each element is drawn with its own player values.
+      const own = { ...context, player: clipLook.player };
       const part =
         style.placement === 'box'
-          ? style.create(context, options, style.defaultBox)
-          : style.create(context, options);
+          ? style.create(own, options, style.defaultBox)
+          : style.create(own, options);
       part.setVisible(true);
       const front = new Container();
       front.addChild(part.display);

@@ -15,6 +15,7 @@ import { stillPack } from '../render/pack/still-pack.ts';
 import type { StillPictures, StillRequest } from '../render/pack/still-pack.ts';
 import { loadThumbnailFonts } from './fonts.ts';
 import type { Picture } from './render-shapes.ts';
+import { shownAvatar } from './shown-avatar.ts';
 import type { ThumbnailPictures, ThumbnailScene } from './render.ts';
 
 /** The pack of the thumbnail style `styleId`: a built-in one or an installed one. */
@@ -70,9 +71,15 @@ function stillPictures(pictures: ThumbnailPictures): StillPictures {
 function valuesOf(scene: ThumbnailScene): Map<string, Value> {
   const values = thumbnailValues(scene.data);
   const { pictures } = scene;
+  // The picture the design chose in place of the website's avatar, with its framing.
+  const { picture, frame, sha256 } = shownAvatar(scene.design, pictures);
   values.set(
     'player.avatar',
-    pictures.avatar === null ? null : { kind: 'image', source: 'avatar', id: 'avatar' },
+    picture === null
+      ? null
+      : sha256 === null || frame === null
+        ? { kind: 'image', source: 'avatar', id: 'avatar' }
+        : { kind: 'image', source: 'library', id: sha256, frame },
   );
   values.set(
     'beatmap.background',

@@ -9,6 +9,7 @@ import { builtinSceneLooks } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_YOUTUBE_TEMPLATES, newElement, newThumbnailDesign } from '@ord/core';
 import type { ThumbnailElement } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { newState, newTimeline, SKIN_LOOK, withElement } from './project-fixtures.ts';
 
@@ -21,6 +22,7 @@ const { keepWhileOpen, pageAssetKeep } = await import('../src/project/asset-keep
 type StudioProject = import('../src/project/project.ts').StudioProject;
 
 const hash = (c: string): string => c.repeat(64);
+const FRAME = { x: 0, y: 0, scale: 1 };
 
 /** The hashes the text of `project` holds: what the main process reads of a saved project. */
 function savedHashes(saved: unknown): Set<string> {
@@ -61,6 +63,24 @@ describe('the files a saved project names', () => {
       source: { sha256: hash('c'), type: 'png', name: 'me.png' },
     });
     expect(savedHashes({ ...project(), thumbnail })).toEqual(new Set([hash('c')]));
+  });
+
+  it('are those of the pictures a clip or the thumbnail shows as the player', () => {
+    const timeline = withElement(newTimeline(), 'playerInfo').timeline;
+    const clip = elementClipsOf(timeline).find((entry) => entry.type === 'playerInfo')!;
+    clip.player = {
+      avatar: { asset: { sha256: hash('7'), type: 'png', name: 'me.png' }, frame: FRAME },
+    };
+    const thumbnail = { ...newThumbnailDesign() };
+    thumbnail.player = {
+      avatar: { asset: { sha256: hash('8'), type: 'webp', name: 'you.webp' }, frame: FRAME },
+    };
+    expect(savedHashes({ ...project(timeline), thumbnail })).toEqual(
+      new Set([hash('7'), hash('8')]),
+    );
+    // A picture switched off names no file.
+    clip.player = { avatar: { asset: null, frame: FRAME } };
+    expect(savedHashes(project(timeline))).toEqual(new Set());
   });
 
   it('are those of the sound files on its time line', () => {

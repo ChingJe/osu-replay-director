@@ -4,11 +4,12 @@
  * square frame).
  */
 
-import { statusKind } from '@ord/core';
+import { DEFAULT_PICTURE_FRAME, framedPictureRect, statusKind } from '@ord/core';
 import type {
   BadgeElement,
   ImageElement,
   ModsElement,
+  PictureFrame,
   RectElement,
   StatusKind,
   ThumbnailColour,
@@ -20,12 +21,22 @@ import type { Box, Canvas2D } from './paint.ts';
 /** A decoded picture to draw. */
 export type Picture = ImageBitmap | HTMLCanvasElement | OffscreenCanvas;
 
-/** Draws `picture` covering `box` (cropped to its proportions, centred). */
-function cover(context: Canvas2D, picture: Picture, box: Box): void {
-  const scale = Math.max(box.w / picture.width, box.h / picture.height);
-  const w = picture.width * scale;
-  const h = picture.height * scale;
-  context.drawImage(picture, box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h);
+/**
+ * Draws `picture` covering `box` (cropped to its proportions, centred), or as `framing` places it
+ * (a picture of the user's: the box is a mask over it).
+ */
+function cover(
+  context: Canvas2D,
+  picture: Picture,
+  box: Box,
+  framing: Readonly<PictureFrame> | null = null,
+): void {
+  const at = framedPictureRect(
+    { w: box.w, h: box.h },
+    { w: picture.width, h: picture.height },
+    framing ?? DEFAULT_PICTURE_FRAME,
+  );
+  context.drawImage(picture, box.x + at.x, box.y + at.y, at.w, at.h);
 }
 
 export function drawRect(context: Canvas2D, element: Readonly<RectElement>, accent: string): void {
@@ -240,12 +251,13 @@ export function drawImage(
   picture: Picture | null,
   name: string,
   accent: string,
+  framing: Readonly<PictureFrame> | null = null,
 ): void {
   context.globalAlpha = element.alpha;
   context.save();
   framePath(context, element);
   context.clip();
-  if (picture !== null) cover(context, picture, element);
+  if (picture !== null) cover(context, picture, element, framing);
   else if (element.source === 'avatar') placeholderAvatar(context, element, name);
   else {
     context.fillStyle = '#333a48';
