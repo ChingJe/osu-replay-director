@@ -79,3 +79,57 @@ export function rowSites(key: string): readonly RowSite[] {
   const sets = owners.get(key);
   return sets === undefined ? [] : [...sets].flatMap((read) => read());
 }
+
+/** One row of the board a style drew from, as its list `leaderboard.rows` has it now. */
+export interface DrawnRow {
+  /** The row's id; undefined for the play's own row. */
+  readonly id: RowId | undefined;
+  readonly live: boolean;
+  /** The place the row has (what the style draws as its rank); null for none. */
+  readonly rank: number | null;
+  readonly name: string;
+  /** The row's value in the board's order (pp or total score); null for none. */
+  readonly value: number | null;
+}
+
+const boards = new Map<string, Set<() => readonly DrawnRow[] | null>>();
+
+/** Lists the board `read` gives under `key` until the returned function is called. */
+export function registerDrawnRows(key: string, read: () => readonly DrawnRow[] | null): () => void {
+  const set = boards.get(key) ?? new Set<() => readonly DrawnRow[] | null>();
+  boards.set(key, set);
+  set.add(read);
+  return () => {
+    set.delete(read);
+    if (set.size === 0) boards.delete(key);
+  };
+}
+
+/**
+ * The rows the clip look `key` draws now, with the places it draws them in: the places of the
+ * inspector's list are these. Null when no view of it draws a board (the clip is out of its time,
+ * or its style does not read the rows).
+ */
+export function drawnRows(key: string): readonly DrawnRow[] | null {
+  for (const read of boards.get(key) ?? []) {
+    const rows = read();
+    if (rows !== null) return rows;
+  }
+  return null;
+}
+
+/** The rows of the items of a style's `leaderboard.rows` list, in `order`'s value. */
+export function drawnRowsOf(items: unknown, order: 'pp' | 'score'): DrawnRow[] | null {
+  if (!Array.isArray(items)) return null;
+  return items.map((item: Record<string, unknown>) => {
+    const value = order === 'pp' ? item.pp : item['score.total'];
+    const rank = item.rank;
+    return {
+      id: rowIdOfItem(item),
+      live: item.live === true,
+      rank: typeof rank === 'number' ? rank : null,
+      name: typeof item.name === 'string' ? item.name : '',
+      value: typeof value === 'number' ? value : null,
+    };
+  });
+}

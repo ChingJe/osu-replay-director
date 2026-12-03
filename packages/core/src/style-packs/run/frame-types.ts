@@ -86,7 +86,8 @@ export interface FrameBase {
   /**
    * The list item the node was made for, when it is what a `repeat` over a list made for one of
    * its items; left out otherwise. The host that made the list can tell which of its entries the
-   * node shows (the monitor picks a leaderboard's row this way). Not part of what is drawn.
+   * node shows (the monitor picks a leaderboard's row this way). Not part of what is drawn, and
+   * not part of the pack format: a pack cannot read it.
    */
   readonly item?: unknown;
 }

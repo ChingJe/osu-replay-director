@@ -30,7 +30,7 @@ import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
 import { liveTextValues } from '../hud/live-text.ts';
-import { rowSitesOf, registerRowSites } from './board-row-sites.ts';
+import { drawnRowsOf, registerDrawnRows, registerRowSites, rowSitesOf } from './board-row-sites.ts';
 import { framedSitesOf, registerFramedSites } from './framed-sites.ts';
 import { fillTemplates, liveTemplates } from './pack-params.ts';
 import type { LiveTemplate } from './pack-params.ts';
@@ -96,7 +96,10 @@ export class PackElement implements HudElement {
   private readonly board: Readonly<BoardQuery>;
   /** The player values the element shows in place of the data's. */
   private readonly player: Readonly<PlayerOverrides> | undefined;
-  /** Takes this element's framed pictures and rows out of the lists of frames (see `framed-sites.ts`, `board-row-sites.ts`). */
+  /**
+   * Takes this element's framed pictures and rows out of the lists of frames (see
+   * `framed-sites.ts`, `board-row-sites.ts`).
+   */
   private unlisted: (() => void) | null = null;
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
@@ -123,9 +126,15 @@ export class PackElement implements HudElement {
       const rows = registerRowSites(init.siteKey, () =>
         rowSitesOf(this.renderer.nodes, this.renderer.scope.box),
       );
+      const drawn = registerDrawnRows(init.siteKey, () =>
+        this.renderer.program.values.includes('leaderboard.rows')
+          ? drawnRowsOf(this.renderer.scope.values.get('leaderboard.rows'), this.board.order)
+          : null,
+      );
       this.unlisted = () => {
         framed();
         rows();
+        drawn();
       };
     }
     this.renderer = new PackRenderer({
@@ -163,7 +172,8 @@ export class PackElement implements HudElement {
         // The history of the play is built the first time a pack that reads it is drawn. It is
         // read through the sources the rows come from, which a replaced leaderboard has changed.
         scope.play = program.needsPlay
-          ? (state.packPlay?.get().through(state.widgetSources ?? null, this.board) ?? null)
+          ? (state.packPlay?.get().through(state.widgetSources ?? null, this.board, this.player) ??
+            null)
           : null;
         readPackValues(
           scope.values,

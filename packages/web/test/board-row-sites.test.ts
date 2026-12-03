@@ -4,7 +4,14 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameNode, LeaderboardRow, RulesClient } from '@ord/core';
-import { registerRowSites, rowSites, rowSitesOf } from '../src/render/pack/board-row-sites.ts';
+import {
+  drawnRows,
+  drawnRowsOf,
+  registerDrawnRows,
+  registerRowSites,
+  rowSites,
+  rowSitesOf,
+} from '../src/render/pack/board-row-sites.ts';
 import { leaderboardRowItems } from '../src/render/pack/leaderboard-items.ts';
 
 const CLIENT = { name: 'stable' } as unknown as RulesClient;
@@ -88,5 +95,35 @@ describe('the rows listed for a look', () => {
     expect(rowSites('other')).toEqual([]);
     stops.pop()!();
     expect(rowSites('look')).toEqual([]);
+  });
+});
+
+describe('the board a style drew from', () => {
+  it('lists the rows as the style has them: id, place, name and the value of the board’s order', () => {
+    const items = leaderboardRowItems(
+      [
+        { ...row('s:1'), rank: 2 },
+        { ...row(undefined, true), rank: 1, pp: 55.5, total: 4000 },
+      ],
+      null,
+      CLIENT,
+    );
+    expect(drawnRowsOf(items, 'pp')).toEqual([
+      { id: 's:1', live: false, rank: 2, name: 'Someone', value: 100 },
+      { id: undefined, live: true, rank: 1, name: 'Someone', value: 55.5 },
+    ]);
+    expect(drawnRowsOf(items, 'score')!.map((entry) => entry.value)).toEqual([1000, 4000]);
+    expect(drawnRowsOf(null, 'pp')).toBeNull();
+  });
+
+  it('is listed for a look while a view draws it, the first view that draws one answering', () => {
+    const stops = [
+      registerDrawnRows('look', () => null),
+      registerDrawnRows('look', () => [{ id: 's:1', live: false, rank: 1, name: 'A', value: 1 }]),
+    ];
+    expect(drawnRows('look')!.map((entry) => entry.name)).toEqual(['A']);
+    expect(drawnRows('other')).toBeNull();
+    for (const stop of stops) stop();
+    expect(drawnRows('look')).toBeNull();
   });
 });
