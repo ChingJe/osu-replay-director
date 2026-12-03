@@ -1,4 +1,4 @@
-// End-to-end check of the Accent row of the inspector and of the thumbnail's own accent, on a
+// End-to-end check of the Theme accent row of the inspector and of the thumbnail's own accent, on a
 // synthetic map played by Auto: a card clip shows the accent of its own theme and sets it for that
 // clip alone (the monitor draws the card in the new colour, no other clip changes); two cards that
 // differ read Mixed and a colour set goes to both; one undo gives both accents back; and the
@@ -61,13 +61,13 @@ async function monitorHash(): Promise<string> {
   return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
 }
 
-/** Types a colour in the text field of the Accent row and commits it. */
+/** Types a colour in the text field of the Theme accent row and commits it. */
 async function typeAccent(colour: string): Promise<void> {
   await page.fill(FIELD, colour);
   await page.press(FIELD, 'Enter');
 }
 
-describe('the Accent row of the inspector', () => {
+describe('the Theme accent row of the inspector', () => {
   it('shows the accent of the clip selected and sets it for that clip alone', async () => {
     await selectClipAndShow(page, '[data-clip="player-card"]');
     await page.waitForSelector(ROW);

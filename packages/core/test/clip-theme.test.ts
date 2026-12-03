@@ -38,7 +38,7 @@ describe('setAccent', () => {
       accent: PINK,
     });
     expect(theme(next, 'text-1')).toEqual({ ...CLASSIC_THEME, accent: PINK });
-    expect(label).toBe('Accent of Text');
+    expect(label).toBe('Theme accent of Text');
     // Nothing else changed: another element of the same type, a card, a failure effect.
     for (const id of ['text-2', 'card', 'fail-1']) expect(theme(next, id)).toEqual(CLASSIC_THEME);
   });
@@ -51,7 +51,7 @@ describe('setAccent', () => {
     });
     for (const id of ['card', 'fail-1', 'text-2']) expect(theme(next, id).accent).toBe(PINK);
     expect(theme(next, 'text-1').accent).toBe(CLASSIC_THEME.accent);
-    expect(label).toBe('Accent of 3 clips');
+    expect(label).toBe('Theme accent of 3 clips');
   });
 
   it('leaves the rest of the theme as the clip has it', () => {

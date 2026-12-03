@@ -469,7 +469,7 @@ export function accentRow(config: {
 }): HTMLElement {
   const { accent, onChange } = config;
   const picker = el('input', {
-    attrs: { type: 'color', value: accent ?? '#808080', 'aria-label': 'Accent colour' },
+    attrs: { type: 'color', value: accent ?? '#808080', 'aria-label': 'Theme accent colour' },
   });
   const swatch = el('span', { class: 'studio-swatch' }, [picker]);
   if (accent === null) swatch.classList.add('studio-swatch--mixed');
@@ -480,7 +480,7 @@ export function accentRow(config: {
       value: accent ?? '',
       maxlength: '7',
       placeholder: accent === null ? 'Mixed' : '',
-      'aria-label': 'Accent colour as text',
+      'aria-label': 'Theme accent colour as text',
       'data-field': 'theme-accent',
     },
   });
@@ -509,7 +509,7 @@ export function accentRow(config: {
     field.blur();
   });
   const row = formRow(
-    'Accent',
+    'Theme accent',
     el('div', { class: 'studio-colour-pair' }, [
       swatch,
       el('label', { class: 'input input--sm' }, [field]),

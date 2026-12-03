@@ -30,6 +30,6 @@ export function setAccent(draft: Draft, edit: SetAccent): Outcome {
     clip.theme = { ...clip.theme, accent: edit.accent };
   }
   return {
-    label: `Accent of ${clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`}`,
+    label: `Theme accent of ${clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`}`,
   };
 }

@@ -1,5 +1,5 @@
 /**
- * The Accent row of the inspector, without its DOM: what it shows for the clips selected and the
+ * The Theme accent row of the inspector, without its DOM: what it shows for the clips selected and the
  * edit it makes. Every clip has a theme of its own, so setting the accent edits the clips selected
  * and no other, in one step of the history.
  */
@@ -57,7 +57,7 @@ describe('the accent row of the inspector', () => {
     const before = accents(state);
     const [a, b, c] = elementClipsOf(state.timeline);
     accentOf(state, [a!, b!, c!]).onChange(PINK);
-    expect(state.undoLabel).toBe('Accent of 3 clips');
+    expect(state.undoLabel).toBe('Theme accent of 3 clips');
     state.undo();
     expect(accents(state)).toEqual(before);
     expect(state.undoLabel).toBeNull();
