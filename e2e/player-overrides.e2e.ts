@@ -13,7 +13,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
-import { drawnFrameHashes, runExport } from './export-run.ts';
+import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -113,6 +113,19 @@ beforeAll(async () => {
   await openAutoStudio(launched);
   first = await addPlayerInfo();
   second = await addPlayerInfo();
+  // Beside the first, not over it: both are drawn, and neither hides the other.
+  const moved = await page.evaluate(
+    (id) =>
+      window.__ordTestEdit!({
+        op: 'setProperty',
+        clip: id,
+        property: 'position',
+        at: null,
+        value: [0, 400],
+      }),
+    second,
+  );
+  if (moved !== null) throw new Error(`The edit was refused: ${moved}`);
 }, 240_000);
 
 afterAll(async () => {
@@ -210,6 +223,8 @@ describeWithFfmpeg('the player values of a clip', () => {
     delete (
       elementClipsOf(plain.timeline).find((entry) => entry.id === first) as { player?: unknown }
     ).player;
+    // A file no clip shows is not one of the job's files.
+    plain.look.assets = [];
     const without = await runExport(page, quickJob(plain, out, 'without', range));
     expect(without.error).toBeNull();
     // Only the picture removed: the name still differs from the data's.
@@ -219,6 +234,7 @@ describeWithFfmpeg('the player values of a clip', () => {
         player: { avatar?: unknown };
       }
     ).player.avatar;
+    nameOnly.look.assets = [];
     const named = await runExport(page, quickJob(nameOnly, out, 'named', range));
     expect(named.error).toBeNull();
 
@@ -240,6 +256,19 @@ describeWithFfmpeg('the player values of a clip', () => {
     );
     const middle = (withValues.progress?.frames ?? 0) / 30 / 2;
     const at = (name: string, item: { fileName: string }) => path.join(out, item.fileName ?? name);
+    // The frames, for the eye.
+    await mkdir(exportFramesDir('player-overrides'), { recursive: true });
+    for (const [name, item] of [
+      ['with', withValues],
+      ['without', without],
+      ['named', named],
+    ] as const) {
+      extractFrame(
+        at(name, item),
+        middle,
+        path.join(exportFramesDir('player-overrides'), `${name}.png`),
+      );
+    }
     expect(magentaPixels(rgbFrame(at('with', withValues), middle))).toBeGreaterThan(200);
     expect(magentaPixels(rgbFrame(at('without', without), middle))).toBe(0);
     expect(magentaPixels(rgbFrame(at('named', named), middle))).toBe(0);
