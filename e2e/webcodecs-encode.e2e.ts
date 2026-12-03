@@ -28,6 +28,8 @@ async function bundleEncodeTest(): Promise<string> {
     configFile: false,
     logLevel: 'silent',
     root,
+    // The encoders read this flag for the app's test hooks; this page has none.
+    define: { __ORD_TEST_HOOKS__: 'false' },
     build: {
       write: false,
       minify: false,
