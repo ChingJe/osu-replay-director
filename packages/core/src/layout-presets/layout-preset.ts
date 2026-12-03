@@ -153,8 +153,11 @@ export const LAYOUT_PRESET_LIMITS = Object.freeze({
   /** The YouTube templates: a title of 100 characters and a description of 5,000, filled in. */
   youtubeTitle: YOUTUBE_TEMPLATE_LIMITS.title,
   youtubeDescription: YOUTUBE_TEMPLATE_LIMITS.description,
-  /** `layout-preset.json`, bytes. */
-  jsonBytes: 4 * 1024 * 1024,
+  /**
+   * `layout-preset.json`, bytes. Every saved element clip carries its own theme, so a layout
+   * preset of a full time line (2,000 clips, written with indentation) is about 5 MB.
+   */
+  jsonBytes: 8 * 1024 * 1024,
   /** One style pack file, bytes (a pack's own limit; see the style pack format). */
   stylePackBytes: 20 * 1024 * 1024,
   /** Most style packs one layout preset carries. */

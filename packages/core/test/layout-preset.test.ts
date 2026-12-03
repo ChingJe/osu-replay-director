@@ -688,19 +688,51 @@ describe('reading layout preset JSON', () => {
       error: 'layout-preset.json is not valid JSON',
     });
     // Longer than the limit in UTF-16 code units: refused without counting its bytes.
-    expect(readLayoutPresetJson(' '.repeat(4 * 1024 * 1024 + 1), REGISTRY)).toEqual({
-      error: 'layout-preset.json must be at most 4194304 bytes',
+    expect(readLayoutPresetJson(' '.repeat(8 * 1024 * 1024 + 1), REGISTRY)).toEqual({
+      error: 'layout-preset.json must be at most 8388608 bytes',
     });
-    // 4 MB counted in UTF-8: two million two-byte characters plus a little more.
-    const big = JSON.stringify({ ...sampleLayoutPreset(), padding: 'é'.repeat(2_100_000) });
+    // 8 MB counted in UTF-8: four million two-byte characters plus a little more.
+    const big = JSON.stringify({ ...sampleLayoutPreset(), padding: 'é'.repeat(4_300_000) });
     expect(readLayoutPresetJson(big, REGISTRY)).toEqual({
-      error: 'layout-preset.json must be at most 4194304 bytes',
+      error: 'layout-preset.json must be at most 8388608 bytes',
     });
     expect(
       readLayoutPresetJson(JSON.stringify({ ...sampleLayoutPreset(), padding: 1 }), REGISTRY),
     ).toMatchObject({
       error: expect.stringMatching(/^layoutPreset must be an object with the fields/),
     });
+  });
+
+  it('reads a layout preset whose tracks hold as many clips as a time line may have', () => {
+    const preset = sampleLayoutPreset();
+    const { video } = preset.parts.tracks!;
+    const skip = video.find((entry) => 'clips' in entry && entry.id === 'skip');
+    if (skip === undefined || !('clips' in skip)) throw new Error('The sample has no Skip track');
+    // A track holds 33 clips at most: sixty of them are close to the time line's own limit.
+    const crowd = Array.from({ length: 60 }, (_, track) => ({
+      ...structuredClone(skip),
+      id: `crowd-${track}`,
+      group: null,
+      clips: Array.from({ length: 33 }, (_, n) => ({
+        ...structuredClone(skip.clips[0]!),
+        id: `crowd-${track}-${n}`,
+      })),
+    }));
+    const places = video.filter((entry) => 'role' in entry);
+    preset.parts.tracks = {
+      ...preset.parts.tracks!,
+      video: [places[0]!, places[1]!, ...crowd, places[2]!],
+      audio: preset.parts.tracks!.audio.filter((entry) => 'role' in entry),
+      links: [],
+      groups: [],
+    };
+    preset.parts = { tracks: preset.parts.tracks };
+    preset.assets = [];
+    const json = `${JSON.stringify(preset, null, 2)}\n`;
+    // Written as the library writes it: more than the earlier limit, within the current one.
+    expect(json.length).toBeGreaterThan(4 * 1024 * 1024);
+    const read = readLayoutPresetJson(json, REGISTRY);
+    expect('error' in read ? read.error : null).toBeNull();
   });
 
   it('refuses the time line part of an older format by its fields', () => {
@@ -769,8 +801,8 @@ describe('the .ordlayout archive', () => {
       ],
       ['notes.txt has no place in a layout preset', [json, { ...logo, name: 'notes.txt' }]],
       [
-        'layout-preset.json is larger than 4194304 bytes',
-        [{ ...json, size: 5 * 1024 * 1024, packedSize: 5 * 1024 * 1024 }],
+        'layout-preset.json is larger than 8388608 bytes',
+        [{ ...json, size: 9 * 1024 * 1024, packedSize: 9 * 1024 * 1024 }],
       ],
       [
         `${logo.name} unpacks to more than 100 times its size`,
