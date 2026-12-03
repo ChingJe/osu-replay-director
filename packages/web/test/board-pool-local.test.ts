@@ -1,0 +1,309 @@
+/**
+ * The library's replays on a leaderboard (`BoardPool` with `Scores from` Local or Both): read once
+ * for the play whatever the number of clips that list them, asked of no website, the replay being
+ * played left out, limited by each clip's mods filter, and carried by an export job so that the
+ * video lists exactly what the preview did.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BOARD_QUERY, modsFilterFromOptions } from '@ord/core';
+import type {
+  BoardQuery,
+  ExportBoard,
+  ExportLocal,
+  IpcChannel,
+  IpcResult,
+  OrdBridge,
+  OsuScore,
+  ReplayInfo,
+} from '@ord/core';
+import { BoardPool } from '../src/playback/board-pool.ts';
+import { askThrough } from '../src/playback/online-play.ts';
+
+const MD5 = '0123456789abcdef0123456789abcdef';
+const BEATMAP = { beatmapId: 42, status: 'ranked' } as never;
+const UNRANKED = { beatmapId: 42, status: 'graveyard' } as never;
+
+/** A content id of 32 hex digits made from `n`. */
+const hash = (n: number): string => n.toString(16).padStart(32, '0');
+
+/** A replay of the difficulty; what a test changes is given. */
+function replay(n: number, change: Partial<ReplayInfo> = {}): ReplayInfo {
+  return {
+    id: `imported:${hash(n)}`,
+    fileName: `${n}.osr`,
+    beatmapMd5: MD5,
+    playerName: `Local ${n}`,
+    client: 'lazer',
+    version: 30_000_000,
+    mods: [],
+    timestamp: 0,
+    counts: { n300: 100, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
+    score: 1_000_000 + n,
+    maxCombo: 100,
+    perfect: true,
+    pp: 100 + n,
+    ...change,
+  };
+}
+
+/** A made-up score of the website of `user`, `pp` and `total`. */
+function website(user: number, pp: number, total: number): OsuScore {
+  return {
+    scoreId: user * 1000 + total,
+    legacyScoreId: null,
+    user: { userId: user, username: `Web ${user}`, countryCode: null, avatarUrl: null },
+    beatmapId: 42,
+    mods: [],
+    statistics: { great: 1, ok: 0, meh: 0, miss: 0 },
+    maxCombo: 1,
+    accuracy: 1,
+    rank: 'S',
+    pp,
+    totalScore: total,
+    legacyTotalScore: null,
+    endedAt: 0,
+    passed: true,
+    hasReplay: false,
+  } as unknown as OsuScore;
+}
+
+const WEBSITE = [website(1, 500, 5_000_000), website(2, 150, 900_000)];
+
+/**
+ * A bridge answering the library's replays and the website's global leaderboard, logging the calls.
+ * `lists` is what the library lists (it filters by the MD5 asked for, as the real one does).
+ */
+function bridgeOf(lists: ReplayInfo[], failing = false) {
+  const calls: { channel: IpcChannel; request: unknown }[] = [];
+  const bridge: Pick<OrdBridge, 'invoke'> = {
+    invoke: async (channel, request) => {
+      calls.push({ channel, request });
+      if (channel === 'library.listReplays') {
+        if (failing) {
+          return { ok: false, error: { code: 'INTERNAL', message: 'x' } } as IpcResult<never>;
+        }
+        const md5 = (request as { beatmapMd5?: string }).beatmapMd5;
+        const value = lists.filter((info) => md5 === undefined || info.beatmapMd5 === md5);
+        return { ok: true, value } as IpcResult<never>;
+      }
+      if (channel === 'osuApi.cachedLeaderboard') {
+        return { ok: true, value: null } as IpcResult<never>;
+      }
+      if (channel === 'osuApi.leaderboard') {
+        return {
+          ok: true,
+          value: { beatmapId: 42, mods: [], scores: WEBSITE },
+        } as IpcResult<never>;
+      }
+      return { ok: false, error: { code: 'INTERNAL', message: 'x' } } as IpcResult<never>;
+    },
+  };
+  return { bridge, calls };
+}
+
+const count = (calls: { channel: IpcChannel }[], channel: IpcChannel): number =>
+  calls.filter((call) => call.channel === channel).length;
+
+const LOCAL: BoardQuery = { ...DEFAULT_BOARD_QUERY, scoresFrom: 'local' };
+const BOTH: BoardQuery = { ...DEFAULT_BOARD_QUERY, scoresFrom: 'both' };
+
+/** A pool for the play that has been given the replays of the library. */
+function poolOf(
+  bridge: Pick<OrdBridge, 'invoke'>,
+  options: { beatmap?: never; playedId?: string | null; md5?: string } = {},
+): BoardPool {
+  const pool = new BoardPool(options.beatmap ?? BEATMAP, [], 'lazer', askThrough(bridge), {
+    md5: options.md5 ?? MD5,
+    playedId: options.playedId ?? null,
+  });
+  pool.setPlay({ client: 'lazer', hasPp: true });
+  return pool;
+}
+
+/** The names a board lists by pp, best first (the website's scores and the replays alike). */
+function listed(pool: BoardPool, query: BoardQuery): string[] {
+  const board = pool.boardFor(query);
+  const rows = [
+    ...(board?.scores ?? []).map((s) => [s.user.username, s.pp ?? 0] as const),
+    ...(board?.local ?? []).map((row) => [row.name, row.pp ?? 0] as const),
+  ];
+  return rows.sort((a, b) => b[1] - a[1]).map(([name]) => name);
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('a board of local replays', () => {
+  it('asks the website for nothing and reads the library once, for every clip that lists them', async () => {
+    const { bridge, calls } = bridgeOf([replay(1), replay(2)]);
+    const pool = poolOf(bridge);
+    const other: BoardQuery = { ...LOCAL, order: 'score', size: 50 };
+    await pool.ensure([LOCAL, other]);
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(1);
+    expect(calls.find((call) => call.channel === 'library.listReplays')!.request).toEqual({
+      beatmapMd5: MD5,
+    });
+    // Not one request of the website: 0 requests.
+    expect(count(calls, 'osuApi.leaderboard')).toBe(0);
+    expect(count(calls, 'osuApi.cachedLeaderboard')).toBe(0);
+    expect(pool.requestCount(LOCAL)).toBe(0);
+    expect(listed(pool, LOCAL)).toEqual(['Local 2', 'Local 1']);
+  });
+
+  it('is asked for only by a clip that lists them: a board of the website reads no library', async () => {
+    const { bridge, calls } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge);
+    await pool.ensure([DEFAULT_BOARD_QUERY]);
+    expect(count(calls, 'library.listReplays')).toBe(0);
+    expect(count(calls, 'osuApi.leaderboard')).toBe(1);
+    expect(pool.boardFor(DEFAULT_BOARD_QUERY)!.local).toBeUndefined();
+    // A clip that lists them later reads the library then, and the website is not asked again.
+    await pool.ensure([DEFAULT_BOARD_QUERY, BOTH]);
+    expect(count(calls, 'library.listReplays')).toBe(1);
+    expect(count(calls, 'osuApi.leaderboard')).toBe(1);
+  });
+
+  it('leaves out the replay being played, and the replays of other difficulties', async () => {
+    const { bridge } = bridgeOf([replay(1), replay(2), replay(3, { beatmapMd5: 'f'.repeat(32) })]);
+    const pool = poolOf(bridge, { playedId: `stable:${hash(1)}` });
+    await pool.ensure([LOCAL]);
+    expect(pool.boardFor(LOCAL)!.local!.map((row) => row.name)).toEqual(['Local 2']);
+  });
+
+  it('knows when the replays are read, and whether a board is on its way', async () => {
+    const { bridge } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge);
+    expect(pool.isAsked(LOCAL)).toBe(false);
+    expect(pool.isLoaded([LOCAL])).toBe(false);
+    const done = pool.ensure([LOCAL]);
+    expect(pool.isAsked(LOCAL)).toBe(true);
+    expect(pool.isLoaded([LOCAL])).toBe(false);
+    await done;
+    expect(pool.isLoaded([LOCAL])).toBe(true);
+  });
+
+  it('gives the same object for the same settings, and changes it when the replays come', async () => {
+    const { bridge } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge);
+    const before = pool.boardFor(LOCAL);
+    expect(before!.local).toEqual([]);
+    const version = pool.version;
+    await pool.ensure([LOCAL]);
+    expect(pool.version).toBeGreaterThan(version);
+    const after = pool.boardFor(LOCAL);
+    expect(after).not.toBe(before);
+    expect(pool.boardFor(LOCAL)).toBe(after);
+    expect(pool.boardFor({ ...LOCAL })).toBe(after);
+  });
+
+  it('lists the replays of a difficulty the website does not rank', async () => {
+    const { bridge, calls } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge, { beatmap: UNRANKED });
+    await pool.ensure([LOCAL, BOTH, DEFAULT_BOARD_QUERY]);
+    expect(pool.boardFor(LOCAL)!.local).toHaveLength(1);
+    // Both lists the replays where the website has no leaderboard.
+    expect(pool.boardFor(BOTH)).toMatchObject({ scores: [] });
+    expect(pool.boardFor(BOTH)!.local).toHaveLength(1);
+    // The website's own board is none.
+    expect(pool.boardFor(DEFAULT_BOARD_QUERY)).toBeNull();
+    expect(count(calls, 'osuApi.leaderboard')).toBe(0);
+  });
+
+  it('lists no replay when the library cannot list them, and says so', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { bridge } = bridgeOf([replay(1)], true);
+    const pool = poolOf(bridge);
+    await pool.ensure([LOCAL]);
+    expect(pool.boardFor(LOCAL)!.local).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(pool.isLoaded([LOCAL])).toBe(true);
+  });
+
+  it('lists a replay only where the clip’s mods filter lists its mods', async () => {
+    const { bridge } = bridgeOf([
+      replay(1, { mods: [{ acronym: 'DT' }] }),
+      replay(2, { mods: [{ acronym: 'HR' }] }),
+      replay(3),
+    ]);
+    const pool = poolOf(bridge);
+    const dt: BoardQuery = {
+      ...LOCAL,
+      mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT' }),
+    };
+    await pool.ensure([LOCAL, dt]);
+    expect(pool.boardFor(LOCAL)!.local).toHaveLength(3);
+    expect(pool.boardFor(dt)!.local!.map((row) => row.name)).toEqual(['Local 1']);
+    // Still not a request of the website, whatever the filter names.
+    expect(pool.requestCount(dt)).toBe(0);
+  });
+});
+
+describe('a board of both', () => {
+  it('lists the website’s scores and the replays, and asks the website as a board of it would', async () => {
+    const { bridge, calls } = bridgeOf([replay(1), replay(2)]);
+    const pool = poolOf(bridge);
+    await pool.ensure([DEFAULT_BOARD_QUERY, BOTH, LOCAL]);
+    // One request of the website for both boards that list its scores; one reading of the library.
+    expect(count(calls, 'osuApi.leaderboard')).toBe(1);
+    expect(count(calls, 'library.listReplays')).toBe(1);
+    expect(pool.requestCount(BOTH)).toBe(1);
+    expect(listed(pool, BOTH)).toEqual(['Web 1', 'Web 2', 'Local 2', 'Local 1']);
+    expect(pool.boardFor(BOTH)!.scores.map((s) => s.user.username)).toEqual(['Web 1', 'Web 2']);
+    expect(pool.boardFor(DEFAULT_BOARD_QUERY)!.local).toBeUndefined();
+  });
+
+  it('is its own board, with the same scores as the website’s', async () => {
+    const { bridge } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge);
+    await pool.ensure([DEFAULT_BOARD_QUERY, BOTH]);
+    expect(pool.boardFor(BOTH)).not.toBe(pool.boardFor(DEFAULT_BOARD_QUERY));
+    expect(pool.boardFor(BOTH)!.scores).toEqual(pool.boardFor(DEFAULT_BOARD_QUERY)!.scores);
+  });
+});
+
+describe('the replays as an export job keeps them', () => {
+  it('keeps the rows exactly when a board lists them, and no board of the website for Local alone', async () => {
+    const { bridge } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge);
+    const queries = [DEFAULT_BOARD_QUERY, BOTH, LOCAL];
+    await pool.ensure(queries);
+    expect(pool.exportedLocal([DEFAULT_BOARD_QUERY])).toBeNull();
+    expect(pool.exportedLocal(queries)!.rows.map((row) => row.name)).toEqual(['Local 1']);
+    // The website's board of one filter, once: Local adds none of its own.
+    expect(pool.exported(queries)).toHaveLength(1);
+    expect(pool.exported([LOCAL])).toEqual([]);
+  });
+
+  it('is what the video draws: a pool made of the job lists the same rows as the preview, asking nothing', async () => {
+    const { bridge } = bridgeOf([replay(1), replay(2), replay(3, { client: 'stable' })]);
+    const preview = poolOf(bridge, { playedId: `imported:${hash(2)}` });
+    const queries = [DEFAULT_BOARD_QUERY, BOTH, LOCAL];
+    await preview.ensure(queries);
+    const boards = preview.exported(queries);
+    const local = preview.exportedLocal(queries);
+    // The job travels as JSON.
+    const job = JSON.parse(JSON.stringify({ boards, local })) as {
+      boards: ExportBoard[];
+      local: ExportLocal | null;
+    };
+
+    const drawn = new BoardPool(BEATMAP, [], 'lazer');
+    drawn.setPlay({ client: 'lazer', hasPp: true });
+    drawn.seed(job.boards, job.local);
+    for (const query of queries) {
+      expect(drawn.boardFor(query)).toEqual(preview.boardFor(query));
+    }
+    // Nothing is asked of a pool that has no way to ask, and the rows need no reading.
+    expect(drawn.isLoaded([LOCAL])).toBe(true);
+    // The replay being played is not among them; a replay of the other client is.
+    expect(drawn.boardFor(BOTH)!.local!.map((row) => row.name)).toEqual(['Local 1', 'Local 3']);
+  });
+
+  it('lists nothing from a job that kept no rows', () => {
+    const drawn = new BoardPool(BEATMAP, [], 'lazer');
+    drawn.setPlay({ client: 'lazer', hasPp: true });
+    drawn.seed([], null);
+    expect(drawn.boardFor(LOCAL)!.local).toEqual([]);
+    expect(drawn.isLoaded([LOCAL])).toBe(true);
+  });
+});

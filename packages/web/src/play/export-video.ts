@@ -34,6 +34,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
     const open = () =>
       !ctx.disposed && ctx.loaded === asked.loaded && controller.current?.session === asked.session;
     try {
+      // The video's own boards: the thumbnail is no part of a job.
+      const boards = projectBoardQueries(project.state!.committed.timeline);
       // What the website told the preview, pictures and all, before a job is made of it.
       const online = await previewOnline(
         askThrough(window.ord!),
@@ -42,8 +44,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         {
           waiting: () => showToast('Preparing online data…'),
           open,
-          // The video's own boards: the thumbnail is no part of a job.
-          boards: projectBoardQueries(project.state!.committed.timeline),
+          boards,
           play: () => {
             const sources = asked.session?.widgetSources;
             return sources == null ? null : scenePlayOf(sources);
@@ -63,6 +64,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       await openProjectExport({
         source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now()),
         online,
+        // Read with the boards just above, so that the job carries what the preview lists.
+        local: asked.session?.widgetFeed?.exportedLocal(boards) ?? null,
         prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,
         state: project.state!,

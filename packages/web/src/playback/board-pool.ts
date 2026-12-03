@@ -6,6 +6,10 @@
  * difficulty and a mods combination, whatever the number of clips that need it (the order and
  * the size only sort and cut the answers). Boards are kept by what their query decides, so clips with
  * the same settings get the same board object and nothing is ranked again for them.
+ *
+ * A board that takes its scores from Local or Both lists the library's replays of the difficulty
+ * as well (`LocalRow`): they are read once for the play (the replay shown is not among them), asked
+ * of no website, and shared by every clip that lists them.
  */
 
 import {
@@ -17,17 +21,24 @@ import {
   fullBoardLimits,
   isUploadedScore,
   leaderboardRequests,
+  localRowsFor,
+  localRowsOf,
   mergeLeaderboards,
   modsFilterLabel,
   noRows,
   rankingOrder,
   uploadedValueFloor,
+  usesLocal,
+  usesWebsite,
+  websiteQueries,
 } from '@ord/core';
 import type {
   BoardLookup,
   BoardQuery,
   BoardRows,
   ExportBoard,
+  ExportLocal,
+  LocalRow,
   LeaderboardOrder,
   LeaderboardSize,
   LeaderboardSource,
@@ -86,6 +97,7 @@ export function leaderboardSource(
   limits: readonly OsuScore[] = [],
   size: LeaderboardSize = DEFAULT_LEADERBOARD_SIZE,
   rows?: Readonly<BoardRows>,
+  local?: readonly LocalRow[],
 ): LeaderboardSource | null {
   if (scores === null) return null;
   const ranked = rankingOrder(scores, order, play.client, play.hasPp);
@@ -110,6 +122,7 @@ export function leaderboardSource(
     // The score of the play itself stays known, for a leaderboard that lists it again.
     ...(taken.length === 0 ? {} : { taken: [...taken] }),
     ...(rows === undefined || noRows(rows) ? {} : { rows: rows as BoardRows }),
+    ...(local === undefined ? {} : { local }),
   };
 }
 
@@ -121,6 +134,14 @@ export interface LoadedBoard {
   incomplete: boolean;
   /** The lowest score of every request that came back full; see `LeaderboardSource.limits`. */
   limits: OsuScore[];
+}
+
+/** Where the library's replays of the play's difficulty are read from, and which one is the play itself. */
+export interface LocalReplays {
+  /** The MD5 of the difficulty's `.osu`. */
+  md5: string;
+  /** The library id of the replay being shown (it is not another play); null for Auto. */
+  playedId: string | null;
 }
 
 /** What names one request of the website: the difficulty and the mods asked for. */
@@ -141,6 +162,12 @@ export class BoardPool {
   private readonly boards = new Map<string, LeaderboardSource | null>();
   /** The merged scores of boards seeded from a job, by `exportBoardKey`. */
   private readonly seeded = new Map<string, LoadedBoard>();
+  /** Where the library's replays are read from; null: there is nothing to read them from. */
+  private readonly localReplays: LocalReplays | null;
+  /** The library's replays of the difficulty once read (or seeded from a job); null until then. */
+  private localRows: readonly LocalRow[] | null = null;
+  /** The read of the library's replays, while it is being made. */
+  private localPending: Promise<void> | null = null;
   /** The boards the user was warned of: not again while the same board is made. */
   private readonly warned = new Set<string>();
   private play: RankedPlay | null = null;
@@ -150,17 +177,21 @@ export class BoardPool {
    * `beatmap` is the difficulty on the website (null: it has no leaderboard to ask), `replayMods`
    * the acronyms of the play's mods ("same as replay" lists those) and `client` the play's. `ask`
    * makes the requests; without it only what is {@link seed}ed or {@link record}ed is known.
+   * `local` says where the library's replays are read from (through `ask`); without it a board
+   * that lists them lists none.
    */
   constructor(
     beatmap: OsuBeatmap | null,
     replayMods: readonly string[],
     client: RulesClient,
     ask: Ask | null = null,
+    local: LocalReplays | null = null,
   ) {
     this.beatmap = beatmap;
     this.replayMods = replayMods;
     this.client = client;
     this.ask = ask;
+    this.localReplays = local;
   }
 
   /** The boards as the sources use them: asked with a query, answered with the board it names. */
@@ -184,6 +215,8 @@ export class BoardPool {
 
   /** The requests (lists of mods) the website is asked for to make the board `query` names. */
   requestsOf(query: Readonly<BoardQuery>): string[][] {
+    // The library's replays are not asked of the website.
+    if (!usesWebsite(query)) return [];
     if (this.beatmap === null || !hasLeaderboard(this.beatmap.status)) return [];
     return query.mods.mode === 'global' ? [[]] : leaderboardRequests(query.mods, this.replayMods);
   }
@@ -193,19 +226,55 @@ export class BoardPool {
     return this.requestsOf(query).length;
   }
 
-  /** Whether every request the board `query` names has an answer or is being asked. */
+  /**
+   * Whether every request the board `query` names has an answer or is being asked, and the
+   * library's replays it lists are read or being read.
+   */
   isAsked(query: Readonly<BoardQuery>): boolean {
+    if (usesLocal(query) && !this.localKnown() && this.localPending === null) return false;
     return this.requestsOf(query).every((mods) => {
       const key = requestKey(mods);
       return this.answers.has(key) || this.pending.has(key);
     });
   }
 
-  /** Whether every request of every board of `queries` has its answer (none is on its way). */
+  /** Whether every request of every board of `queries` has its answer and its replays are read (none is on its way). */
   isLoaded(queries: readonly Readonly<BoardQuery>[]): boolean {
-    return queries.every((query) =>
-      this.requestsOf(query).every((mods) => this.answers.has(requestKey(mods))),
+    return queries.every(
+      (query) =>
+        (!usesLocal(query) || this.localKnown()) &&
+        this.requestsOf(query).every((mods) => this.answers.has(requestKey(mods))),
     );
+  }
+
+  /** Whether the library's replays are known: read, seeded, or there is nowhere to read them from. */
+  private localKnown(): boolean {
+    return this.localRows !== null || this.localReplays === null || this.ask === null;
+  }
+
+  /** The library's replays of the difficulty (none while they are not read). */
+  private localRowsNow(): readonly LocalRow[] {
+    return this.localRows ?? [];
+  }
+
+  /** Reads the library's replays once, the first time a board needs them. */
+  private loadLocal(): Promise<void> {
+    const { ask, localReplays } = this;
+    if (this.localKnown() || ask === null || localReplays === null) return Promise.resolve();
+    this.localPending ??= (async () => {
+      const replays = await ask('library.listReplays', { beatmapMd5: localReplays.md5 });
+      // A library that cannot list them lists none: the board shows what else it lists.
+      if (replays === null) console.warn('The library’s replays could not be listed.');
+      this.localRows = localRowsOf(replays ?? [], localReplays.md5, localReplays.playedId);
+      this.localPending = null;
+      this.changed();
+    })();
+    return this.localPending;
+  }
+
+  /** The library's replays as a job keeps them; null when none of `queries` lists them. */
+  exportedLocal(queries: readonly Readonly<BoardQuery>[]): ExportLocal | null {
+    return queries.some(usesLocal) ? { rows: [...this.localRowsNow()] } : null;
   }
 
   /** The answer of a request of the website arrived (null: it failed). */
@@ -225,6 +294,7 @@ export class BoardPool {
       for (const mods of this.requestsOf(query)) wanted.set(requestKey(mods), mods);
     }
     const waits: Promise<void>[] = [];
+    if (queries.some(usesLocal)) waits.push(this.loadLocal());
     for (const [key, mods] of wanted) {
       if (this.answers.has(key)) continue;
       let loading = this.pending.get(key);
@@ -269,6 +339,8 @@ export class BoardPool {
 
   /** The scores the board `query` names is made of: merged from its requests; null when none answered. */
   merged(query: Readonly<BoardQuery>): LoadedBoard | null {
+    // A board of the library's replays alone has none of the website's.
+    if (!usesWebsite(query)) return { scores: [], incomplete: false, limits: [] };
     const stored = this.seeded.get(boardId(query));
     if (stored !== undefined) return stored;
     const requests = this.requestsOf(query);
@@ -307,7 +379,15 @@ export class BoardPool {
     // Boards of the same scores with other rows are other boards.
     const key = boardViewKey(query);
     if (this.boards.has(key)) return this.boards.get(key)!;
-    const loaded = this.play === null ? null : this.merged(query);
+    let loaded = this.play === null ? null : this.merged(query);
+    // A board that lists the library's replays too lists them where the website has no scores.
+    if (usesLocal(query) && this.play !== null) {
+      loaded = {
+        scores: loaded?.scores ?? [],
+        incomplete: loaded?.incomplete ?? false,
+        limits: loaded?.limits ?? [],
+      };
+    }
     const board =
       loaded === null || loaded.scores === null || this.play === null
         ? null
@@ -319,6 +399,9 @@ export class BoardPool {
             loaded.limits,
             query.size,
             query.rows,
+            usesLocal(query)
+              ? localRowsFor(this.localRowsNow(), query.mods, this.replayMods)
+              : undefined,
           );
     // Every edit of a clip's rows makes another board of the same scores: the oldest are let go.
     if (this.boards.size >= MAX_BOARDS) this.boards.clear();
@@ -333,11 +416,12 @@ export class BoardPool {
 
   /**
    * The boards of `queries` as an export job keeps them: each filter once (and, for a filtered
-   * one, each order), with the scores merged from the answers.
+   * one, each order), with the scores merged from the answers; a board of the library's replays
+   * alone has none of the website's to keep.
    */
   exported(queries: readonly Readonly<BoardQuery>[]): ExportBoard[] {
     const boards = new Map<string, ExportBoard>();
-    for (const query of queries) {
+    for (const query of websiteQueries(queries)) {
       const { filter, order } = exportBoardKey(query);
       const key = `${filter}|${String(order)}`;
       if (boards.has(key)) continue;
@@ -353,9 +437,13 @@ export class BoardPool {
     return [...boards.values()];
   }
 
-  /** Makes the boards a job kept the ones this pool answers with (the export asks the website nothing). */
-  seed(boards: readonly ExportBoard[]): void {
+  /**
+   * Makes the boards and the library's replays a job kept the ones this pool answers with (the
+   * export asks the website nothing and reads no library).
+   */
+  seed(boards: readonly ExportBoard[], local: Readonly<ExportLocal> | null = null): void {
     this.seeded.clear();
+    this.localRows = local === null ? null : [...local.rows];
     for (const board of boards) {
       this.seeded.set(`${board.filter}|${String(board.order)}`, {
         scores: board.scores,
