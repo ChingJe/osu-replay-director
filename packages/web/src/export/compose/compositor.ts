@@ -23,7 +23,7 @@
  */
 
 import { playEnd } from '@ord/core/edit';
-import { referenceScale } from '@ord/core';
+import { referenceScale, sameData } from '@ord/core';
 import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
@@ -71,7 +71,6 @@ export interface CompositorInput {
   readonly scenes: ReadonlyMap<string, SceneView>;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
-  readonly theme: Readonly<ComponentTheme>;
   readonly elements: ElementLayers;
   /** What elements show where the play's result is (cards, or no play). */
   readonly result: Readonly<HudState>;
@@ -96,7 +95,8 @@ export class Compositor {
   /** The colour a background clip fills the frame with when the beatmap has no picture. */
   private readonly solid = new Graphics();
   private solidColour: string | null = null;
-  private readonly effects = new Map<string, FailureEffect>();
+  /** The failure effects, by the id of their clip. */
+  private readonly effects = new Map<string, { effect: FailureEffect; theme: ComponentTheme }>();
   private readonly failClips = new Map<string, FailClip>();
   /** The playbacks the plan being composed reads, by session. */
   private shotsOfSession = new Map<string, Shot>();
@@ -117,6 +117,12 @@ export class Compositor {
     this.failClips.clear();
     for (const track of timeline.video) {
       for (const clip of track.clips) if (clip.kind === 'fail') this.failClips.set(clip.id, clip);
+    }
+    // The effect of a clip that is gone goes with it.
+    for (const [id, made] of this.effects) {
+      if (this.failClips.has(id)) continue;
+      made.effect.destroy();
+      this.effects.delete(id);
     }
   }
 
@@ -461,21 +467,30 @@ export class Compositor {
 
   // ---- the failure effect ------------------------------------------------------------------------
 
-  private effectFor(style: FailLayer['style']): FailureEffect | null {
-    const { sceneData, theme } = this.input;
-    if (sceneData === null) return null;
-    let effect = this.effects.get(style);
-    if (effect === undefined) {
-      effect = createFailureEffect(style, { data: sceneData, theme, colour: 'below' });
-      this.effects.set(style, effect);
+  /** The failure effect of the clip of `layer`, made in the clip's own theme; null without scene data (or the clip). */
+  private effectFor(layer: Pick<FailLayer, 'style' | 'clipId'>): FailureEffect | null {
+    const { sceneData } = this.input;
+    const clip = this.failClips.get(layer.clipId);
+    if (sceneData === null || clip === undefined) return null;
+    const made = this.effects.get(clip.id);
+    // An effect is drawn in its clip's theme: a clip given another theme gets another effect.
+    if (made !== undefined && (made.theme === clip.theme || sameData(made.theme, clip.theme))) {
+      return made.effect;
     }
+    made?.effect.destroy();
+    const effect = createFailureEffect(layer.style, {
+      data: sceneData,
+      theme: clip.theme,
+      colour: 'below',
+    });
+    this.effects.set(clip.id, { effect, theme: clip.theme });
     return effect;
   }
 
   /** The beatmap time the playback of a failure effect's clip shows at the layer's progress. */
   private failTimeOf(layer: Pick<FailLayer, 'style' | 'clipId' | 'progress'>): number {
     const { facts } = this.input;
-    const effect = this.effectFor(layer.style);
+    const effect = this.effectFor(layer);
     const failAt = facts.play.failTime ?? playEnd(facts.play);
     if (effect === null) return failAt;
     const effectMs = this.failClips.get(layer.clipId)?.duration ?? 1;
@@ -490,7 +505,7 @@ export class Compositor {
   ): void {
     const { game, size } = this.input;
     const { placement } = layer;
-    const effect = this.effectFor(layer.style);
+    const effect = this.effectFor(layer);
     const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
     shot.session.update();
     const look = game.stageLook;
@@ -620,7 +635,7 @@ export class Compositor {
     if (this.disposed) return;
     this.disposed = true;
     for (const shot of this.pool.shots()) shot.session.stop();
-    for (const effect of this.effects.values()) effect.destroy();
+    for (const { effect } of this.effects.values()) effect.destroy();
     this.effects.clear();
     this.offline.destroy();
     this.black.destroy();

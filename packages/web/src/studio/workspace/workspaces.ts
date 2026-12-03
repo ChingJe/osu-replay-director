@@ -6,7 +6,7 @@
  * player's), and the studio goes back to the video's when it is closed.
  */
 
-import type { BoardQuery, ComponentTheme } from '@ord/core';
+import type { BoardQuery } from '@ord/core';
 import { el } from '../../dom.ts';
 import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../../keys/shortcuts.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
@@ -33,7 +33,6 @@ export interface StudioWorkspacesConfig {
   readonly layoutPresets: LayoutPresetLibrary;
   /** The thumbnail's style picker and the rows under it (the studio's own style section). */
   readonly styleRows: ThumbnailStyleRows;
-  theme(): Readonly<ComponentTheme>;
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   replayMods(): readonly string[];
   pause(): void;
@@ -95,7 +94,6 @@ export class StudioWorkspaces {
     this.workspace ??= new ThumbnailWorkspace({
       state: config.state,
       styleRows: config.styleRows,
-      theme: () => config.theme(),
       replayMods: () => config.replayMods(),
       projectData: (query) => config.thumbnail.projectData(query),
       layoutPresets: config.layoutPresets,

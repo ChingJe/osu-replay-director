@@ -15,6 +15,8 @@ import { resolveSceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { cardClipsOf, orderedCardsOf, styledClipsOf } from '../edit/card-look.ts';
+import { themedClipsOf } from '../edit/clip-theme.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { savedElementClips } from '../edit/preset-tracks.ts';
 import { jobAssetHashes, layoutAssetHashes } from '../style-packs/style-assets.ts';
@@ -120,7 +122,7 @@ function carryWhatCardsNeed(job: ExportJob, styles: StyleRegistry): void {
 
 /**
  * `job` in the look of `layoutPreset`: each part the layout preset has takes the place of the job's (the
- * theme, and each card clip's look resolved against the application's styles and the packs the job
+ * legacy theme, and each card clip's look and theme resolved against the application's styles and the packs the job
  * carries; the skin, as `skinId`, and the gameplay look; Auto's cursor when Auto plays; the video
  * settings and the file name template); the parts it lacks are left as they are. The layout preset's tracks are not
  * applied here: the clips of the job's time line are cut to its play, so the job is made from the
@@ -137,10 +139,15 @@ export function applyLayoutPresetToJob(
 ): ExportJob {
   const result = copyData(job) as ExportJob;
   const { parts } = layoutPreset;
-  // The classic theme follows the accent of the export settings (the job already has it with
-  // that accent), as it does when a layout preset is applied in the app.
-  if (parts.theme !== undefined && !sameData(parts.theme, CLASSIC_THEME)) {
-    result.look.theme = copyData(parts.theme);
+  // A theme the layout preset has is pasted into the clips that take it: the legacy theme of a
+  // version 1 file (see `LayoutPresetParts.theme`) into every themed clip, and each look of a card
+  // into the cards. The classic theme follows the accent of the export settings, which the job
+  // already has, so it changes nothing, as when a layout preset is applied in the app.
+  const take = (clip: { theme: ComponentTheme }, theme: Readonly<ComponentTheme>): void => {
+    if (!sameData(theme, CLASSIC_THEME)) clip.theme = copyData(theme) as ComponentTheme;
+  };
+  if (parts.theme !== undefined) {
+    for (const clip of themedClipsOf(result.timeline)) take(clip, parts.theme);
   }
   if (parts.scenes !== undefined) {
     // The packs the job carries are the ones its cards can be drawn in.
@@ -151,7 +158,14 @@ export function applyLayoutPresetToJob(
         const { choice } = resolveSceneChoice(kind, looks[Math.min(n, looks.length - 1)]!, styles);
         card.styleId = choice.styleId;
         card.options = choice.options;
+        take(card, looks[Math.min(n, looks.length - 1)]!.theme);
       }
+    }
+    // The failure effect takes the theme of the results card, as in the app.
+    const stamp = parts.scenes.results[0]?.theme;
+    if (stamp !== undefined) {
+      for (const clip of themedClipsOf(result.timeline))
+        if (clip.kind === 'fail') take(clip, stamp);
     }
     carryWhatCardsNeed(result, styles);
   }

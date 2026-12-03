@@ -10,6 +10,7 @@
 
 import { resolveStyle } from '@ord/core';
 import type {
+  ComponentTheme,
   InstalledStylePack,
   OptionSpec,
   OptionValue,
@@ -18,13 +19,11 @@ import type {
   StyledType,
 } from '@ord/core';
 import { el } from '../../dom.ts';
-import { projectTheme } from '../../playback/video-look.ts';
-import { loadPrefs } from '../../prefs/prefs-store.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
 import { currentStyles, packSourceOf } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
-import { optionRows } from '../../ui/options-form.ts';
+import { accentRow, optionRows } from '../../ui/options-form.ts';
 import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style/style-fold.ts';
@@ -64,6 +63,19 @@ export interface StyleSectionInput {
   readonly hidden?: (spec: OptionSpec) => boolean;
   /** Rows the caller puts between the note and the form for the style in use (the leaderboard's data). */
   readonly before?: (style: StyleDefinition) => HTMLElement[];
+  /**
+   * The theme whose colours the roles of the colour options stand for (the swatches show them):
+   * the clip's own, or that of the first when several are shown.
+   */
+  readonly theme: Readonly<ComponentTheme>;
+  /**
+   * The accent row of the clips' own themes: their accent (null: they differ) and what setting it
+   * does. Without it the section has no such row.
+   */
+  readonly accent?: {
+    readonly value: string | null;
+    readonly onChange: (accent: string) => void;
+  };
 }
 
 /** The picker's button for the style `entry`. */
@@ -217,9 +229,8 @@ function optionSections(
   ]);
 }
 
-/** What the project theme's roles stand for: the swatches of the colour options show them. */
-function roleColours(state: StudioState): RoleColours {
-  const { accent, colours } = projectTheme(state.project, loadPrefs());
+/** What the theme's roles stand for: the swatches of the colour options show them. */
+function roleColours({ accent, colours }: Readonly<ComponentTheme>): RoleColours {
   return { accent, text: colours.text, muted: colours.muted, surface: colours.surface };
 }
 
@@ -281,7 +292,7 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
         input.options,
         input.onOption,
         input.files,
-        roleColours(input.state),
+        roleColours(input.theme),
         input.mixed,
       ),
     );
@@ -292,7 +303,13 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   return parts;
 }
 
-/** The section's rows: picker, then the details. */
+/** The section's rows: picker, the accent row (for clips that have a theme), then the details. */
 export function styleSection(input: StyleSectionInput): HTMLElement[] {
-  return [...(input.styles.length > 0 ? [stylePicker(input)] : []), ...styleDetails(input)];
+  return [
+    ...(input.styles.length > 0 ? [stylePicker(input)] : []),
+    ...(input.accent === undefined
+      ? []
+      : [accentRow({ accent: input.accent.value, onChange: input.accent.onChange })]),
+    ...styleDetails(input),
+  ];
 }

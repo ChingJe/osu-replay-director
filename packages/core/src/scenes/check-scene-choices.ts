@@ -1,6 +1,6 @@
 /**
  * The check of the scenes a layout preset or a project carries (the look of new cards): for each
- * scene its style and the style's option values (`SceneChoice`), or the first wrong field's path
+ * scene its style, the style's option values and the component theme (`SceneChoice`), or the first wrong field's path
  * (`field-checks.ts`).
  */
 
@@ -9,6 +9,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { checkKnownOptionValues, checkOptionShape } from '../styles/option-schema.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { checkComponentTheme } from '../theme/theme.ts';
 
 /** Most looks one kind of card can have saved (a card each). */
 const MAX_LOOKS = 256;
@@ -27,10 +28,11 @@ export function checkStoredScenes(value: unknown, path: string, registry?: Style
     if (looks.length === 0) fail(`${path}.${kind}`, 'at least one look');
     for (const [n, look] of looks.entries()) {
       const at = `${path}.${kind}[${n}]`;
-      const scene = object(look, at, ['styleId', 'options']);
+      const scene = object(look, at, ['styleId', 'options', 'theme']);
       const styleId = pattern(scene.styleId, `${at}.styleId`, STYLE_ID, 'a style id');
       if (styleIdType(styleId) !== kind) fail(`${at}.styleId`, `a style of the ${kind} scene`);
       checkOptionShape(scene.options, `${at}.options`);
+      checkComponentTheme(scene.theme, `${at}.theme`);
       checkKnownOptionValues(
         registry?.get(styleId)?.options,
         scene.options as Record<string, unknown>,

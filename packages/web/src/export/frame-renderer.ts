@@ -81,7 +81,6 @@ class ExportFrameRenderer implements FrameRenderer {
       },
       {
         timeline: job.timeline,
-        theme: job.look.theme,
         absent: loaded.absent,
         offline: loaded.offline.names,
         scenes,
@@ -145,7 +144,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView
   for (const card of cardClipsOf(job.timeline)) {
     looks.set(cardLookKey(card), {
       kind: card.scene,
-      choice: { styleId: card.styleId, options: card.options },
+      choice: { styleId: card.styleId, options: card.options, theme: card.theme },
       player: card.player,
     });
   }
@@ -157,7 +156,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView
         scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...choice })),
         player,
       );
-      const view = await createSceneView(choice, data, job.look.theme, {
+      const view = await createSceneView(choice, data, {
         avatar: loaded.avatarUrl,
       });
       view.layout({ width: job.video.width, height: job.video.height });
@@ -183,7 +182,6 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
       play: loaded.play.play,
       look: job.look.gameplay,
       size: job.video,
-      theme: job.look.theme,
     });
     const scenes = await createScenes(loaded);
     return new ExportFrameRenderer(loaded, host, game, scenes);

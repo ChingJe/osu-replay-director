@@ -18,7 +18,7 @@ import type { TracksContext } from './tracks-changes.ts';
 
 export interface LayoutPresetChange {
   part: LayoutPresetPart;
-  /** What changed, in English ("Accent colour"). */
+  /** What changed, in English ("Player card"). */
   label: string;
   /**
    * As the layout preset has it, and as it is now, in words; `from` is empty when the change is only
@@ -103,21 +103,6 @@ export function layoutPresetChanges(
     if (!sameData(from, to)) changes.push({ part, label, from: words(from), to: words(to) });
   };
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
-  if (saved.theme !== undefined && now.theme !== undefined) {
-    push('theme', 'Accent colour', saved.theme.accent, now.theme.accent);
-    const { accent: _a, ...savedRest } = saved.theme;
-    const { accent: _b, ...nowRest } = now.theme;
-    const keys = Object.keys(savedRest).filter(
-      (key) =>
-        !sameData(
-          (savedRest as Record<string, unknown>)[key],
-          (nowRest as Record<string, unknown>)[key],
-        ),
-    );
-    if (keys.length > 0) {
-      changes.push({ part: 'theme', label: 'Widget look', from: '', to: keys.join(', ') });
-    }
-  }
   if (saved.scenes !== undefined && now.scenes !== undefined) {
     for (const kind of SCENE_KINDS) {
       const was = saved.scenes[kind];
@@ -143,6 +128,9 @@ export function layoutPresetChanges(
           push('scenes', label, styleName(before.styleId), styleName(after.styleId));
         } else if (!sameData(completed(before), completed(after))) {
           changes.push({ part: 'scenes', label: `${label} options`, from: '', to: 'changed' });
+        }
+        if (!sameData(before.theme, after.theme)) {
+          changes.push({ part: 'scenes', label: `${label} theme`, from: '', to: 'changed' });
         }
       }
     }
@@ -257,6 +245,9 @@ export function layoutPresetChanges(
       push('thumb', 'Thumbnail style', styleName(before.styleId), styleName(after.styleId));
     } else if (!sameData(before.options, after.options)) {
       changes.push({ part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' });
+    }
+    if (!sameData(before.theme, after.theme)) {
+      changes.push({ part: 'thumb', label: 'Thumbnail theme', from: '', to: 'changed' });
     }
     if (before.styleHidden !== after.styleHidden) {
       push(

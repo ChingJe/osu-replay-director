@@ -5,10 +5,9 @@
 
 import type { ProjectPlay } from '@ord/core';
 import type { MusicPlayer } from '../audio/music-player.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import { applyAudibleVolume } from '../audio/volume-sync.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
-import { loadPrefs } from '../prefs/prefs-store.ts';
-import type { Prefs } from '../prefs/prefs.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
 import { windowFullScreen } from '../window-full-screen.ts';
 import { showLoadFailure } from './playback-chrome.ts';
@@ -54,14 +53,13 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       stage: chrome.stage,
       showHit300: options.showHit300,
       look: () => ctx.look,
-      video: () => projectVideoLook(project.video, ctx.videoPrefs, ctx.timing),
+      video: () => projectVideoLook(project.video, ctx.timing),
       boards: () => project.boardQueries,
       hudHidden: () => controller.hudHidden,
     },
     loaded: null,
     volume: options.volume,
     look: options.playback,
-    videoPrefs: loadPrefs(),
     disposed: false,
     applyVolumes: () =>
       applyAudibleVolume(ctx.volume, { master, music, effects: ctx.loaded?.bank ?? null }),

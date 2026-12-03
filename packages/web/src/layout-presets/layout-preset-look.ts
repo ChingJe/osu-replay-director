@@ -3,8 +3,8 @@
  * studio's project, and the player's settings for what a project does not keep), and the look a
  * layout preset's parts give.
  *
- * A project keeps the theme, the look of new cards, the skin and how the gameplay looks, the time line (whose
- * element clips carry their own looks), the thumbnail and the YouTube text; Auto's cursor and the video export settings are the
+ * A project keeps the look of new cards, the skin and how the gameplay looks, the time line (whose
+ * clips carry their own looks and themes), the thumbnail and the YouTube text; Auto's cursor and the video export settings are the
  * player's settings, so applying a layout preset sets those there, as the player's own menus do.
  * No volume the user listens at is among them: the mix is the project's (the time line rules).
  */
@@ -14,16 +14,15 @@ import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
-  CLASSIC_THEME,
-  classicThemeWithAccent,
   layoutPresetWithParts,
+  SCENE_KINDS,
   packStyleIds,
   sameData,
   skinByName,
+  withFollowedAccent,
   withoutPlayValues,
 } from '@ord/core';
 import type {
-  ComponentTheme,
   LayoutPreset,
   LayoutPresetAsset,
   LayoutPresetParts,
@@ -38,11 +37,11 @@ import {
   applyTimelineRules,
   layoutPresetTracksOf,
   timelineRulesOf,
+  withClipTheme,
   withPlaySide,
 } from '@ord/core/edit';
 import type { AppliedTracks } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
-import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { cardBackgroundOf, layingNotes } from '../project/project.ts';
@@ -53,7 +52,7 @@ import { installedPacks } from '../render/pack/installed-packs.ts';
 export interface LookSources {
   readonly project: Pick<
     StudioProject,
-    'theme' | 'scenes' | 'skinId' | 'gameplay' | 'timeline' | 'thumbnail' | 'youtube'
+    'scenes' | 'skinId' | 'gameplay' | 'timeline' | 'thumbnail' | 'youtube'
   >;
   readonly prefs: Pick<Prefs, 'auto' | 'export'>;
   /** The project's frame length, ms (the tracks' anchors are rounded to it). */
@@ -71,7 +70,6 @@ export interface LookSources {
 export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName } = sources;
   const parts: LayoutPresetParts = structuredClone({
-    theme: projectTheme(project, prefs),
     scenes: cardLooksOf(project.timeline, project.scenes),
     timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
     tracks: layoutPresetTracksOf(project.timeline, sources.frameMs),
@@ -117,52 +115,31 @@ export function followingSaved(
 }
 
 /**
- * Whether `theme` is the classic theme as the project shows it with the settings' `accent`: the
- * default classic theme (a layout preset made without choosing a colour, as the built-in ones) or
- * the classic theme in that accent. Such a theme is kept as none of its own, so the project follows
- * the settings' accent. The one rule of applying a layout preset and of comparing with it.
- */
-function followsAccent(theme: Readonly<ComponentTheme>, accent: string): boolean {
-  return sameData(theme, CLASSIC_THEME) || sameData(theme, classicThemeWithAccent(accent));
-}
-
-/**
- * `parts` as applying them would show the theme and the YouTube text: a theme that follows the
- * accent has the settings' accent, and a text that is an earlier default is today's. For
- * comparing the project's look with the layout preset's.
+ * `parts` as applying them would show their themes: the classic theme (the default one, or in the
+ * settings' accent) is in the settings' accent (`withFollowedAccent`). For comparing the project's
+ * look with the layout preset's.
  */
 export function partsAsApplied(
   parts: Readonly<LayoutPresetParts>,
   prefs: Pick<Prefs, 'export'>,
 ): Readonly<LayoutPresetParts> {
-  const { theme } = parts;
-  const shown: LayoutPresetParts = { ...parts };
-  if (theme !== undefined && followsAccent(theme, prefs.export.accent)) {
-    shown.theme = classicThemeWithAccent(prefs.export.accent);
-  }
-  return shown;
+  return withFollowedAccent(parts, prefs.export.accent);
 }
 
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */
-export type LookFromParts = Partial<Pick<StudioProject, 'theme' | 'thumbnail' | 'youtube'>>;
+export type LookFromParts = Partial<Pick<StudioProject, 'thumbnail' | 'youtube'>>;
 
 /**
- * The theme (none of its own when it is the classic theme with the settings' accent), thumbnail
- * and YouTube text that `parts` give; nothing for a part it does not have. The thumbnail has no
- * typed values but the project's own `fields` and `player` (a preset holds none). Shared by
- * applying a layout preset to a project and by a new project starting from one.
+ * The thumbnail and YouTube text that `parts` give; nothing for a part it does not have. The
+ * thumbnail has no typed values but the project's own `fields` and `player` (a preset holds none).
+ * The theme is the thumbnail's own: it comes with the design. Shared by applying a layout preset
+ * to a project and by a new project starting from one.
  */
 export function lookFromParts(
   parts: Readonly<LayoutPresetParts>,
-  prefs: Pick<Prefs, 'export'>,
   own: Pick<ThumbnailDesign, 'fields' | 'player'> = { fields: {} },
 ): LookFromParts {
   const look: LookFromParts = {};
-  if (parts.theme !== undefined) {
-    look.theme = followsAccent(parts.theme, prefs.export.accent)
-      ? null
-      : structuredClone(parts.theme);
-  }
   // The values typed for one play are not a preset's; the project keeps its own (`fields` and
   // the player's avatar and country).
   if (parts.thumb !== undefined) {
@@ -212,22 +189,26 @@ export function appliedNotes(
  * What applying the parts of `parts` changes of `project`: the time line's element and sound
  * tracks when the layout preset has tracks (`applyLayoutPresetTracks`: the clips keep their times
  * and cuts and take the layout preset's look; the structure tracks, the sound of the play and the
- * cards and the user's cuts of the play stay; without a tracks part the elements are not touched),
- * the theme (none of its own when it is the classic theme with the settings' accent), the scenes,
- * the time line's cards, failure screen and music, the thumbnail (whose data it shows stays the
+ * cards and the user's cuts of the play stay; without a tracks part the elements are not touched;
+ * each clip takes the theme of the saved clip, the classic theme in the settings' accent), the
+ * scenes (their themes too), the time line's cards, failure screen and music, the thumbnail (whose data it shows stays the
  * project's) and the YouTube text. Throws a `LayoutPresetApplyError`, having changed nothing, when the
  * tracks cannot be applied. `warn` is told what could not be done as the layout preset has
- * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed).
+ * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed). A
+ * layout preset that has a theme of version 1 but not all of the parts that carry one pastes it into
+ * the clips of the parts it lacks, once (see `LayoutPresetParts.theme`).
  */
 export function projectFromParts(
-  parts: Readonly<LayoutPresetParts>,
-  project: Pick<StudioProject, 'timeline'> & Partial<Pick<StudioProject, 'thumbnail'>>,
+  given: Readonly<LayoutPresetParts>,
+  project: Pick<StudioProject, 'timeline'> & Partial<Pick<StudioProject, 'thumbnail' | 'scenes'>>,
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
   inform: (message: string) => void = () => {},
 ): Partial<StudioProject> {
-  const change: Partial<StudioProject> = lookFromParts(parts, prefs, project.thumbnail);
+  // The classic theme is in the settings' accent, as in a new project.
+  const parts = withFollowedAccent(given, prefs.export.accent);
+  const change: Partial<StudioProject> = lookFromParts(parts, project.thumbnail);
   let timeline = project.timeline;
   let rulesApplied = false;
   if (parts.timeline !== undefined) {
@@ -269,6 +250,24 @@ export function projectFromParts(
     const restyled = applyLayoutPresetScenes(timeline, scenes, cardBackgroundOf);
     if (!sameData(restyled, timeline)) timeline = restyled;
     change.scenes = scenes;
+  }
+  if (parts.theme !== undefined) {
+    // What the parts that carry a theme do not reach takes the preset's theme.
+    const kinds: ('element' | 'scene' | 'fail')[] = [];
+    if (parts.tracks === undefined) kinds.push('element');
+    if (parts.scenes === undefined) kinds.push('scene', 'fail');
+    if (kinds.length > 0) timeline = withClipTheme(timeline, parts.theme, kinds);
+    if (parts.scenes === undefined && project.scenes !== undefined) {
+      change.scenes = Object.fromEntries(
+        SCENE_KINDS.map((kind) => [
+          kind,
+          project.scenes![kind].map((look) => ({ ...look, theme: structuredClone(parts.theme!) })),
+        ]),
+      ) as ProjectScenes;
+    }
+    if (parts.thumb === undefined && project.thumbnail !== undefined) {
+      change.thumbnail = { ...project.thumbnail, theme: structuredClone(parts.theme) };
+    }
   }
   if (timeline !== project.timeline) change.timeline = timeline;
   return change;

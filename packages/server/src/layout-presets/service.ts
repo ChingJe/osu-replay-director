@@ -88,7 +88,7 @@ function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
  * shown.
  */
 function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPreset {
-  const { tracks, scenes, theme, thumb } = builtin.parts;
+  const { tracks, scenes, thumb } = builtin.parts;
   return {
     format: LAYOUT_PRESET_FORMAT,
     version: LAYOUT_PRESET_FORMAT_VERSION,
@@ -100,7 +100,7 @@ function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPr
       description: builtin.description,
       baseLayoutPreset: builtin.id,
     },
-    parts: structuredClone({ tracks, scenes, theme, ...(thumb === undefined ? {} : { thumb }) }),
+    parts: structuredClone({ tracks, scenes, ...(thumb === undefined ? {} : { thumb }) }),
     assets: [],
     stylePacks: [],
   };

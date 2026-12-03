@@ -54,6 +54,7 @@ export function framingHandles(
         type: clip.kind === 'scene' ? clip.scene : clip.type,
         styleId: clip.styleId,
         options: clip.options,
+        theme: clip.theme,
         player,
       }),
     ),

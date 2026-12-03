@@ -6,7 +6,25 @@
 
 import type { StyledType } from '@ord/core';
 import type { StudioState } from '../../project/studio-state.ts';
+import { accentRow } from '../../ui/options-form.ts';
 import type { StyleSectionInput } from './style-section.ts';
+
+/**
+ * The accent row of the clips `clips` (clips that have a theme): the accent they share (null when
+ * they differ) and setting one, which is one `setAccent` of those clips, one step of the history.
+ */
+export function accentOf(
+  state: StudioState,
+  clips: readonly { readonly id: string; readonly theme: { readonly accent: string } }[],
+): NonNullable<StyleSectionInput['accent']> {
+  const ids = clips.map((clip) => clip.id);
+  const first = clips[0]?.theme.accent ?? null;
+  const same = clips.every((clip) => clip.theme.accent === first);
+  return {
+    value: same ? first : null,
+    onChange: (accent) => void state.edit({ op: 'setAccent', clips: ids, accent }),
+  };
+}
 
 /**
  * The handlers of a Style section for the clips `clips`, which are all of `type` (an element's type,
@@ -29,4 +47,13 @@ export function lookEdits(
       void state.edit({ op: 'setLook', clips: ids, option: { key, value } }),
     onReset: () => void state.edit({ op: 'setLook', clips: ids, resetOptions: true }),
   };
+}
+
+/** The accent row of `clips` (clips that have a theme), for a panel that has no style section to put it in. */
+export function accentRowOf(
+  state: StudioState,
+  clips: readonly { readonly id: string; readonly theme: { readonly accent: string } }[],
+): HTMLElement {
+  const { value, onChange } = accentOf(state, clips);
+  return accentRow({ accent: value, onChange });
 }

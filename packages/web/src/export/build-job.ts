@@ -18,7 +18,6 @@ import type {
   GameplayLook,
 } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
-import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
@@ -65,7 +64,6 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       stylePacks: installedPacks().filter((pack) =>
         styled.some((clip) => clip.styleId === pack.manifest.id),
       ),
-      theme: projectTheme(project, prefs),
       assets: layoutAssets({ clips: styled }, input.assets ?? new Map(), timeline),
     },
     timeline,

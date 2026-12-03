@@ -1,9 +1,9 @@
 /**
- * Makes the view of a scene from what a project or a job keeps of it (a style and its option
- * values): a card is a `ScenePackView` of its pack, built in or installed.
+ * Makes the view of a scene from what a project or a job keeps of it (a style, its option values
+ * and its theme): a card is a `ScenePackView` of its pack, built in or installed.
  */
 
-import type { ComponentTheme, SceneChoice, SceneData } from '@ord/core';
+import type { SceneChoice, SceneData } from '@ord/core';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
 import { createScenePackView } from './scene-pack-view.ts';
 import type { ScenePackSource } from './scene-pack-view.ts';
@@ -28,14 +28,13 @@ export function scenePackOf(styleId: string): ScenePackSource | undefined {
 export async function createSceneView(
   choice: Readonly<SceneChoice>,
   data: SceneData,
-  theme: Readonly<ComponentTheme>,
   images: { avatar: string | null },
   siteKey?: string,
 ): Promise<SceneView> {
   const pack = scenePackOf(choice.styleId);
   if (pack !== undefined) {
     return createScenePackView(
-      { pack, options: choice.options, theme, data, siteKey },
+      { pack, options: choice.options, theme: choice.theme, data, siteKey },
       { avatar: images.avatar, background: data.beatmap.backgroundUrl },
     );
   }

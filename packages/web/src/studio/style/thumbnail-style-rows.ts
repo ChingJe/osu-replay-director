@@ -42,6 +42,8 @@ export function thumbnailStyleRows(
     describeType,
     folds,
     files,
+    // The thumbnail's own theme.
+    theme: state.project.thumbnail.theme,
     // The board data have a tab of their own, which the thumbnail's options do not repeat.
     hidden: (spec) => isBoardDataKey(spec.key),
     ...input,

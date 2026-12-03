@@ -11,6 +11,7 @@ import type { AssetRef, AssetType } from '../asset-refs.ts';
 import {
   HEX_COLOUR,
   boolean,
+  copyData,
   fail,
   firstProblem,
   list,
@@ -27,6 +28,8 @@ import { checkPlayerOverrides, playerPictures } from '../styles/player-overrides
 import { STYLE_ID, defaultStyleId, styleIdType } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { tokensFor } from '../text-template.ts';
+import { checkComponentTheme } from '../theme/theme.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import {
   BADGE_SOURCES,
   FILL_DIRECTIONS,
@@ -202,7 +205,7 @@ export function checkThumbnailDesign(value: unknown, path: string, registry?: St
   const fields = object(
     value,
     path,
-    ['styleId', 'options', 'styleHidden', 'layers', 'fields'],
+    ['styleId', 'options', 'theme', 'styleHidden', 'layers', 'fields'],
     ['player'],
   );
   const styleId = pattern(fields.styleId, `${path}.styleId`, STYLE_ID, 'a style id');
@@ -213,6 +216,7 @@ export function checkThumbnailDesign(value: unknown, path: string, registry?: St
     fields.options as Record<string, unknown>,
     `${path}.options`,
   );
+  checkComponentTheme(fields.theme, `${path}.theme`);
   boolean(fields.styleHidden, `${path}.styleHidden`);
   const layers = list(fields.layers, `${path}.layers`, THUMBNAIL_LIMITS.layers);
   const ids = new Set<string>();
@@ -248,11 +252,13 @@ export function checkThumbnailDesign(value: unknown, path: string, registry?: St
  * What can be kept of a design that does not pass the check (one kept by an older or damaged
  * page): its style when it is a thumbnail style's id (the default's otherwise, with the default's
  * options: another style's options mean nothing there), its options when they are of the right
- * shape, the layers that pass on their own (the first of each id, up to the limit) and the fields
- * that do; null when `value` is no design at all. `dropped` counts what is left out.
+ * shape, its theme when it passes (`fallbackTheme`'s copy otherwise), the layers that pass on their
+ * own (the first of each id, up to the limit) and the fields that do; null when `value` is no
+ * design at all. `dropped` counts what is left out.
  */
 export function keptThumbnailDesign(
   value: unknown,
+  fallbackTheme: Readonly<ComponentTheme>,
 ): { design: ThumbnailDesign; dropped: number } | null {
   if (typeof value !== 'object' || value === null) return null;
   const stored = value as Fields;
@@ -267,6 +273,12 @@ export function keptThumbnailDesign(
   if (styleOk && firstProblem(() => checkOptionShape(stored.options, 'options')) === null) {
     options = stored.options as ThumbnailDesign['options'];
   } else if (styleOk) {
+    dropped++;
+  }
+  let theme: ComponentTheme = copyData(fallbackTheme);
+  if (firstProblem(() => checkComponentTheme(stored.theme, 'theme')) === null) {
+    theme = stored.theme as ComponentTheme;
+  } else {
     dropped++;
   }
   const layers: ThumbnailElement[] = [];
@@ -292,6 +304,7 @@ export function keptThumbnailDesign(
     const alone = {
       styleId,
       options: {},
+      theme,
       styleHidden: false,
       layers: [],
       fields: { [token]: source },
@@ -305,6 +318,7 @@ export function keptThumbnailDesign(
   const kept: ThumbnailDesign = {
     styleId,
     options,
+    theme,
     styleHidden: stored.styleHidden === true,
     layers,
     fields,

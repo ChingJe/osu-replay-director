@@ -11,7 +11,9 @@
  *    today's default;
  * 3. the board each clip ranks the play among is written into it (`board-data-upgrade.ts`);
  * 4. the levels of the game sound that a sound track kept are written into its game sound clips
- *    (`sound-levels-step.ts`).
+ *    (`sound-levels-step.ts`);
+ * 5. the component theme of the video is written into every element, card and failure clip, the
+ *    looks of new cards and the thumbnail (`theme-step.ts`).
  *
  * The upgrade works on the JSON as it was read, and only goes into what it knows: a part that is
  * not shaped as expected is left as it is, for the checks that follow to report, so the upgrade
@@ -25,6 +27,7 @@ import { addedOptionsStep } from './added-options.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
 import { upgradedSoundTracks } from './sound-levels-step.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
+import { projectWithThemes } from './theme-step.ts';
 
 /** The format version of a stored project (and of a layout preset and an export job). */
 const STORED_FORMAT_VERSION = 2;
@@ -33,6 +36,8 @@ const STORED_FORMAT_VERSION = 2;
 export interface UpgradeContext {
   /** The styles the clips are drawn in now: the application's own and the installed packs'. */
   readonly styles: StyleRegistry;
+  /** The accent of the export settings now: the classic theme of a project with no theme of its own is drawn in it. */
+  readonly accent: string;
 }
 
 /**
@@ -46,7 +51,7 @@ export function upgradeStoredProject(
   context: UpgradeContext,
 ): unknown {
   if (version >= STORED_FORMAT_VERSION || !isPlainObject(stored)) return stored;
-  const { styles } = context;
+  const { styles, accent } = context;
   const complete = addedOptionsStep(styles);
   const timeline = isPlainObject(stored.timeline) ? stored.timeline : null;
   // The options are completed first: what the first leaderboard asked for is read from them.
@@ -66,5 +71,5 @@ export function upgradeStoredProject(
   if ('scenes' in stored) project.scenes = stepScenes(stored.scenes, both);
   if ('thumbnail' in stored) project.thumbnail = stepThumbnail(stored.thumbnail, both);
   if ('youtube' in stored) project.youtube = upgradedStoredYoutube(stored.youtube);
-  return project;
+  return projectWithThemes(project, accent);
 }

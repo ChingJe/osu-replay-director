@@ -118,7 +118,7 @@ export function styleRequest(
   return {
     pack,
     options,
-    theme: scene.theme,
+    theme: scene.design.theme,
     pictures: stillPictures(scene.pictures),
     fill: (frame) => {
       frame.values = values;

@@ -21,7 +21,6 @@ import { MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
 import { assetReferences } from '../style-packs/style-assets.ts';
-import { checkComponentTheme } from '../theme/theme.ts';
 import {
   MAX_TEMPLATE_LENGTH,
   checkGameplayLook,
@@ -70,7 +69,7 @@ function checkLook(
   packs: InstalledStylePack[];
   styles: StyleRegistry;
 } {
-  const fields = object(value, path, ['skinId', 'gameplay', 'stylePacks', 'theme', 'assets']);
+  const fields = object(value, path, ['skinId', 'gameplay', 'stylePacks', 'assets']);
   checkLibraryId(fields.skinId, `${path}.skinId`);
   checkGameplayLook(fields.gameplay, `${path}.gameplay`);
   // The packs are checked first: the clips may name their styles.
@@ -78,7 +77,6 @@ function checkLook(
     clips: clipStyles(timeline),
   });
   const styles = jobStyles(packs);
-  checkComponentTheme(fields.theme, `${path}.theme`);
   checkAssetRefs(fields.assets, `${path}.assets`);
   return { assets: fields.assets as AssetRef[], packs, styles };
 }

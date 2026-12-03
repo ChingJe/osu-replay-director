@@ -14,6 +14,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import type { AudioClip, EditTimeline, VideoClip } from './edit-timeline.ts';
 import {
@@ -167,6 +168,8 @@ export interface ProjectMediaClips {
  * - a card as long as the rules say;
  * - the failure effect as long as the rules say, with its sound (which a link joins to it).
  *
+ * A card takes its look from `params`; the failure effect is drawn with a copy of `theme`.
+ *
  * `null` when the play has nothing for the item (no failure).
  */
 export function projectMediaClips(
@@ -175,6 +178,7 @@ export function projectMediaClips(
   facts: Readonly<PlayFacts>,
   params: Readonly<ProjectMediaParams>,
   at: number,
+  theme: Readonly<ComponentTheme>,
 ): ProjectMediaClips | null {
   if (!projectMediaAvailable(item, facts)) return null;
   const { rules } = params;
@@ -228,7 +232,7 @@ export function projectMediaClips(
     default: {
       const { style, effectMs } = rules.failure;
       return {
-        video: [failClip(at, style, effectMs)],
+        video: [failClip(at, style, effectMs, theme)],
         audio: [
           gameplayAudioClip(at, { part: 'fail', duration: effectMs }, rules.mix.gameplay.stems),
         ],

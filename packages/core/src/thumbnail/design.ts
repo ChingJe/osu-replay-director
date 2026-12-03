@@ -7,14 +7,15 @@
  * source each time it is drawn, so that one design (a layout preset's thumbnail part) gives
  * every play its own thumbnail.
  *
- * Colours are `#rrggbb` in lower case, or `accent`: the accent of the video's component theme,
- * shared with its widgets and scenes.
+ * Colours are `#rrggbb` in lower case, or `accent`: the accent of the thumbnail's own component
+ * theme (`ThumbnailDesign.theme`).
  */
 
 import type { AssetRef } from '../asset-refs.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { TextToken } from '../text-template.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 
 /** The reference canvas every design is laid out on. */
 export const THUMBNAIL_FRAME = Object.freeze({ width: 1280, height: 720 });
@@ -176,6 +177,12 @@ export interface ThumbnailDesign {
   styleId: string;
   /** The style's option values. */
   options: OptionValues;
+  /**
+   * The component theme of the thumbnail: what the style's colour and font roles and `theme.*`
+   * values stand for, and what the layers' `accent` colour is. It is the thumbnail's own: the
+   * video's clips keep theirs.
+   */
+  theme: ComponentTheme;
   /** Whether the style's picture is hidden (the layers then stand on black). */
   styleHidden: boolean;
   /** The user's layers, back to front. */
