@@ -45,10 +45,12 @@ export async function createBootBackground(file: string): Promise<BootBackground
       if (!isWindowBackground(next)) return Promise.reject(new Error('Not a #rrggbb colour.'));
       const normal = next.toLowerCase();
       if (normal === color) return saving;
-      color = normal;
+      // The colour in use changes only once it is written: after a failed write the next
+      // request for it tries again.
       const save = saving.then(async () => {
         await mkdir(path.dirname(file), { recursive: true });
         await writeFileAtomic(file, `${JSON.stringify({ color: normal })}\n`);
+        color = normal;
       });
       // A failed save does not stop the later ones.
       saving = save.catch(() => {});

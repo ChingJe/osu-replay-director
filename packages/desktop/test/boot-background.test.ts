@@ -77,6 +77,18 @@ describe('createBootBackground', () => {
     expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ color: '#000000' });
   });
 
+  it('keeps using the colour it had when a write fails, and writes again when asked once more', async () => {
+    const background = await createBootBackground(file);
+    // A folder where the file belongs: the file cannot be written there.
+    await mkdir(file);
+    await expect(background.remember('#0d1016')).rejects.toThrow();
+    expect(background.current()).toBe(DEFAULT_BOOT_BACKGROUND);
+    await rm(file, { recursive: true });
+    await background.remember('#0d1016');
+    expect(background.current()).toBe('#0d1016');
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ color: '#0d1016' });
+  });
+
   it('refuses what is not a #rrggbb colour and keeps the one it has', async () => {
     const background = await createBootBackground(file);
     for (const bad of ['', 'red', '#fff', '#12345g', 'url(x)']) {
