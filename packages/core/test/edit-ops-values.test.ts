@@ -288,7 +288,7 @@ describe('clip fields', () => {
     );
     expect(refused(scenario(), patch('e1', { loop: true }))).toContain('not a sound file');
     expect(refused(scenario(), patch('pa1', { stems: { musicDb: 0 } }))).toContain(
-      'no game sound levels',
+      'no stems',
     );
     expect(refused(scenario(), patch('m1', { gainDb: 30 }))).toContain('Not a valid gain');
     expect(refused(scenario(), patch('m1', { fadeInMs: 9000 }))).toContain('Not a valid fade in');

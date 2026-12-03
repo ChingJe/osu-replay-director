@@ -10,7 +10,6 @@ const FIELD_NAMES: Readonly<Record<string, string>> = Object.freeze({
   gainDb: 'gain',
   fadeInMs: 'fade in',
   fadeOutMs: 'fade out',
-  stems: 'game sound levels',
   loop: 'loop',
   style: 'style',
   dim: 'dimming',

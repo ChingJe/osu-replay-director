@@ -27,7 +27,8 @@ describe('setStems', () => {
     // The clip on the same track keeps its own.
     expect(stemsOf(result.timeline, SECOND)).toEqual({ musicDb: 0, hitsoundsDb: 0, effectsDb: 0 });
     expect(result.label).toBe('Set Music of ‘Game audio’');
-    expect(result.select).toEqual([FIRST]);
+    // The selection is the caller's: a fader of the mixer acts on it and must not change it.
+    expect(result.select).toBeUndefined();
   });
 
   it('sets the clips named to the same value', () => {
@@ -43,6 +44,14 @@ describe('setStems', () => {
     const result = ok(base, setStems([FIRST, SECOND], 'effectsDb', 'offset', 4));
     expect(stemsOf(result.timeline, FIRST).effectsDb).toBe(-2);
     expect(stemsOf(result.timeline, SECOND).effectsDb).toBe(4);
+  });
+
+  it('keeps an offset to a tenth of a dB, with no float noise', () => {
+    const base = ok(scenario(), setStems([FIRST], 'musicDb', 'set', -6)).timeline;
+    // -6 + -0.2 is -6.199999999999999 in floating point.
+    const result = ok(base, setStems([FIRST, SECOND], 'musicDb', 'offset', -0.2));
+    expect(stemsOf(result.timeline, FIRST).musicDb).toBe(-6.2);
+    expect(stemsOf(result.timeline, SECOND).musicDb).toBe(-0.2);
   });
 
   it('keeps an offset within the range of a level, clip by clip', () => {
@@ -119,7 +128,7 @@ describe('setStems', () => {
         track: track.id,
         patch: { stems: { musicDb: 1, hitsoundsDb: 0, effectsDb: 0 } },
       } as TimelineEdit),
-    ).toContain('no game sound levels to set');
+    ).toContain('no stems to set');
   });
 });
 
