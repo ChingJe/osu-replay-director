@@ -23,6 +23,7 @@ import type { PanelContext, RowPictures } from './context.ts';
 import { ROWS_HOST, drawRows } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
 import { drawnRows } from '../../render/pack/board-row-sites.ts';
+import { ModsDraft } from './mods-draft.ts';
 import { RowsListCache, keptScroll } from './rows-list-cache.ts';
 import { keepTyping } from './keep-typing.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
@@ -217,6 +218,7 @@ export class Inspector {
       boardsVersion: this.config.boardsVersion(),
       rowSelection: this.config.rowSelection,
       rowsList: this.rowsList,
+      modsDraft: this.modsDraft,
       drawnRows: (clip) => drawnRows(lookKey(clip)),
       rowPictures: this.config.rowPictures(),
       boxes: this.config.boxes(),
@@ -229,6 +231,8 @@ export class Inspector {
 
   /** The Rows list built last (see `RowsListCache`). */
   private readonly rowsList = new RowsListCache();
+  /** The mods picked for the next leaderboard combination (see `ModsDraft`). */
+  private readonly modsDraft = new ModsDraft();
   /** The rows that were selected when the panel was last drawn (a change scrolls the list to them). */
   private pickedRows: readonly unknown[] | null = null;
 
