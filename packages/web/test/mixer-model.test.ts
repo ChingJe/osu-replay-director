@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { masterGain } from '@ord/core/edit';
+import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import { LoudnessStatus, measuredReading } from '../src/studio/preview/loudness-status.ts';
 import {
   MeterState,
@@ -16,7 +17,10 @@ import {
   nudgeOf,
   parseDb,
   placeToDb,
+  scopeText,
   spread,
+  stemChange,
+  stemTargets,
 } from '../src/studio/mixer/mixer-model.ts';
 
 describe('the fader law', () => {
@@ -78,6 +82,47 @@ describe('spread', () => {
   });
 });
 
+function timeline(): EditTimeline {
+  const clip = (id: string): GameplayAudioClip =>
+    ({
+      id,
+      kind: 'gameplayAudio',
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+    }) as unknown as GameplayAudioClip;
+  return {
+    audio: [
+      { id: 'a1', clips: [clip('p1'), clip('p2'), clip('p3')] },
+      { id: 'a2', clips: [{ id: 'm1', kind: 'media' }] },
+    ],
+  } as unknown as EditTimeline;
+}
+
+describe('what the stem faders act on', () => {
+  it('is the selected game sound clips of the track, else all of them', () => {
+    const none = stemTargets(timeline(), [], 'a1');
+    expect(none.mode).toBe('all');
+    expect(none.list.map((clip) => clip.id)).toEqual(['p1', 'p2', 'p3']);
+    const some = stemTargets(timeline(), ['p2', 'p3', 'm1', 'elsewhere'], 'a1');
+    expect(some.mode).toBe('selected');
+    expect(some.list.map((clip) => clip.id)).toEqual(['p2', 'p3']);
+    // A selection on another track does not count.
+    expect(stemTargets(timeline(), ['m1'], 'a1').mode).toBe('all');
+    expect(stemTargets(timeline(), [], 'a2').list).toEqual([]);
+    // A track that is not there has none.
+    expect(stemTargets(timeline(), ['p1'], 'a9').list).toEqual([]);
+  });
+
+  it('says which clips in the line under the faders', () => {
+    expect(scopeText(stemTargets(timeline(), [], 'a1'), 'A1')).toBe('all 3 clips on A1');
+    expect(scopeText(stemTargets(timeline(), ['p2'], 'a1'), 'A1')).toBe(
+      '1 selected clip (of 3 on A1)',
+    );
+    expect(scopeText(stemTargets(timeline(), ['p1', 'p2', 'p3'], 'a1'), 'A1')).toBe(
+      '3 selected clips',
+    );
+  });
+});
+
 describe('the meter', () => {
   it('maps -60 to +6 dBFS onto its height', () => {
     expect(meterFraction(0)).toBe(0);
@@ -116,7 +161,7 @@ describe('the master gain the meters divide by (the schedule’s own rule)', () 
 });
 
 describe('the stem faders’ scale', () => {
-  it('reaches +24 dB, where a track’s stem can be, and keeps the track scale at +12', () => {
+  it('reaches +24 dB, where a clip’s stem can be, and keeps the track scale at +12', () => {
     expect(STEM_SCALE.max).toBe(24);
     expect(dbToPlace(24, STEM_SCALE)).toBe(1);
     expect(dbToPlace(18, STEM_SCALE)).toBeLessThan(1);
@@ -134,6 +179,23 @@ describe('the stem faders’ scale', () => {
     // The ends of the scale hold.
     expect(nudgeOf(spread([24]), 0.5, STEM_SCALE).db).toBe(24);
     expect(nudgeOf(spread([-60]), -0.5, STEM_SCALE).db).toBe(-60);
+  });
+
+  it('moves values that differ all by the step, so that their differences stay', () => {
+    const mixed = spread([-3, 18]);
+    const tick = nudgeOf(mixed, 0.5, STEM_SCALE);
+    expect(tick.alt).toBe(true);
+    // The edit is an offset of 0.5 for every clip: no clip is set to the mean.
+    expect(stemChange(tick.db, { alt: tick.alt, base: mixed.value })).toEqual({
+      mode: 'offset',
+      value: 0.5,
+    });
+  });
+
+  it('turns an Alt drag into an offset from where it began, and a plain drag into a level', () => {
+    // Pressed at the mean +9 of two clips and dragged to +12: both go up 3 dB.
+    expect(stemChange(12, { alt: true, base: 9 })).toEqual({ mode: 'offset', value: 3 });
+    expect(stemChange(12, { alt: false, base: 9 })).toEqual({ mode: 'set', value: 12 });
   });
 
   it('reaches a base above +12 without a jump on the first move', () => {

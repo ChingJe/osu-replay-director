@@ -139,7 +139,11 @@ describe('planMix', () => {
 
   it('puts skin sounds on the effects stem and hit sounds on the hit sounds stem', () => {
     const value = timeline();
-    for (const track of value.audio) track.stems = { musicDb: -6, hitsoundsDb: -12, effectsDb: 6 };
+    for (const clip of value.audio.flatMap((track) => track.clips)) {
+      if (clip.kind === 'gameplayAudio') {
+        clip.stems = { musicDb: -6, hitsoundsDb: -12, effectsDb: 6 };
+      }
+    }
     const schedule = scheduleOf(value);
     const sounds: TimedSound[] = [
       { time: 5000, action: { type: 'hit', info: INFO } },

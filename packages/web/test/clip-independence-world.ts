@@ -159,22 +159,6 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
     },
     mayChange: [],
   }),
-  'mixer:stems': (state, ctx) => {
-    const track = state.timeline.audio.find((entry) => entry.id === OTHER_AUDIO_TRACK)!;
-    return {
-      state: {
-        ...state,
-        timeline: timelineEdit(state, ctx, [
-          {
-            op: 'setTrack',
-            track: track.id,
-            patch: { stems: { ...track.stems, musicDb: -6 } },
-          },
-        ]),
-      },
-      mayChange: [],
-    };
-  },
   'thumbnail:accent': (state) => ({
     state: { ...state, project: { ...state.project, theme: classicThemeWithAccent('#ff00ff') } },
     mayChange: [],
