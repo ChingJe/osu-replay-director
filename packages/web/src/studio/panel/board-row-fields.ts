@@ -311,7 +311,11 @@ export function rowFields(
       })
       .map((row) => row.id);
     ctx.rowSelection.set(allClipIds, ids);
-    ctx.state.say(`Selected the ${ids.length} rows named ${wanted}.`);
+    ctx.state.say(
+      ids.length === 1
+        ? `Selected the row named ${wanted}.`
+        : `Selected the ${ids.length} rows named ${wanted}.`,
+    );
   });
   tools.push(select);
   if (addedOnly) {

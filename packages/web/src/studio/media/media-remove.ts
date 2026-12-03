@@ -57,6 +57,15 @@ function range(use: AssetClipUse): string {
   return `${formatSeconds(use.start)}–${formatSeconds(use.end)}`;
 }
 
+/** What a clip that shows the file as a picture says: its player's pictures and the rows' own. */
+function pictureUseText(use: AssetUses['pictures'][number]): string {
+  const parts = [
+    use.fields.length > 0 ? `${use.fields.join(' and ')} of the player` : null,
+    use.rows > 0 ? `${use.rows} ${use.rows === 1 ? 'row' : 'rows'}` : null,
+  ].filter((part) => part !== null);
+  return `${parts.join(' and ')} · the picture is taken off`;
+}
+
 /** The rows of what a removal takes along: each clip with its track and time. */
 function usesList(uses: AssetUses): HTMLElement {
   return el('ul', { class: 'studio-removal', attrs: { 'data-removal-list': '' } }, [
@@ -77,9 +86,7 @@ function usesList(uses: AssetUses): HTMLElement {
         el('b', {
           text: use.scene === null ? ELEMENT_TYPE_INFO[use.type!].name : sceneName(use.scene),
         }),
-        el('span', {
-          text: `${use.fields.join(' and ')} of the player · the picture is taken off`,
-        }),
+        el('span', { text: pictureUseText(use) }),
       ]),
     ),
   ]);
