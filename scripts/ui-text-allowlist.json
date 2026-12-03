@@ -68,5 +68,10 @@
     "file": "packages/web/src/help/topics.ts",
     "text": "selects every clip on its tracks",
     "reason": "A selection command or a description of a selection: it selects, it stores no value."
+  },
+  {
+    "file": "packages/web/src/studio/panel/player-data.ts",
+    "text": "Select every clip that shows the player",
+    "reason": "A selection command: it selects, it stores no value."
   }
 ]

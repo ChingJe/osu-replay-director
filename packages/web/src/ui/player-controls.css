@@ -53,7 +53,7 @@
   align-items: center;
   margin: 2px var(--space-1-5) var(--space-1-5) 108px;
 }
-.player-framing--cover {
+.player-framing--wide {
   grid-template-columns: minmax(0, 1fr);
   margin-left: var(--space-1-5);
 }
@@ -80,16 +80,16 @@
   cursor: move;
   touch-action: none;
 }
-.player-frame--avatar {
-  width: 72px;
-  height: 72px;
-}
-.player-frame--cover {
+.player-frame--wide {
   width: 100%;
-  aspect-ratio: 282 / 54;
 }
 .player-frame img {
   position: absolute;
   max-width: none;
   pointer-events: none;
+}
+
+/* The clips selected differ on a field: its field says so in italics, as the data rows do. */
+.studio-player-field .input input.is-mixed::placeholder {
+  font-style: italic;
 }

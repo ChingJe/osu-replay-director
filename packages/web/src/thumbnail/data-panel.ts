@@ -25,13 +25,16 @@ export interface DataPanelConfig {
   player(): ThumbnailDesign['player'];
   /** Sets the thumbnail's player values (undefined: none typed), as one step called `label`. */
   setPlayer(player: ThumbnailDesign['player'], label: string): void;
-  /** The country the data gives for the play, as a code; null when it gives none. */
-  dataCountry(): string | null;
+  /** What the data gives for each token, before anything typed by hand; null while it is read. */
+  sourceValues(): TextValues | null;
   readonly files: FileChooser;
   toast(message: string): void;
   /** The rows that say which scores the thumbnail's place is among (its own Data), above the tokens. */
   boardRows(): HTMLElement[];
 }
+
+/** The tokens the Player section edits, as the Fields list's rows would. */
+const PLAYER_TOKENS: readonly TextToken[] = ['player', 'rank'];
 
 /** The tab's content. */
 export function dataContent(config: DataPanelConfig): HTMLElement[] {
@@ -40,10 +43,13 @@ export function dataContent(config: DataPanelConfig): HTMLElement[] {
   const fields = config.fields();
   const player = config.player();
   const rows = tokensFor('thumbnail')
-    // The country is the Player section's; one typed as a field before it was kept still shows.
-    .filter(
-      (token) =>
-        token !== 'country' || (fields.country?.kind === 'manual' && player?.country === undefined),
+    // The name, the rank and the country are the Player section's rows (the name and the rank
+    // keep their value in the same field of the design as here); a country typed as a field before
+    // the section existed still shows, so that it can be given back.
+    .filter((token) =>
+      token === 'country'
+        ? fields.country?.kind === 'manual' && player?.country === undefined
+        : !PLAYER_TOKENS.includes(token),
     )
     .map((token) => {
       const manual = fields[token]?.kind === 'manual' ? (fields[token] as { value: string }) : null;
@@ -116,7 +122,61 @@ function resetButton(label: string, name: string, shown: boolean, onClick: () =>
   return button;
 }
 
-/** The thumbnail's own avatar and country: the values it shows in place of the data's. */
+/**
+ * A row for `token` typed by hand, as a Fields row would store it (a `manual` source of the design's
+ * `fields`): empty follows the data, whose value is the hint. `whole`: only a whole number.
+ */
+function tokenRow(config: DataPanelConfig, token: TextToken, whole: boolean): HTMLElement {
+  const stored = config.fields()[token];
+  const typed = stored?.kind === 'manual' ? stored.value : '';
+  const source = config.sourceValues()?.[token] ?? '';
+  const input = el('input', {
+    attrs: {
+      type: 'text',
+      maxlength: '500',
+      value: typed,
+      placeholder: source === '' ? '—' : source,
+      'aria-label': `{${token}}`,
+      'data-thumb-manual': token,
+    },
+  });
+  let kept = typed;
+  const done = (): void => {
+    const raw = input.value.trim();
+    if (raw === kept) return;
+    if (whole && raw !== '' && !/^\d+$/.test(raw)) {
+      input.value = kept;
+      input.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    input.removeAttribute('aria-invalid');
+    kept = raw;
+    config.setField(token, raw === '' ? undefined : { kind: 'manual', value: raw });
+  };
+  input.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.key === 'Enter') {
+      done();
+      input.blur();
+    }
+  });
+  input.addEventListener('change', done);
+  input.addEventListener('blur', done);
+  const row = formRow(
+    `{${token}}`,
+    el('label', { class: 'input input--sm' }, [input]),
+    `player:${token}`,
+  );
+  row.classList.add('studio-row--player');
+  row.append(
+    resetButton(`{${token}}`, `thumb-player-reset-${token}`, typed !== '', () =>
+      config.setField(token, undefined),
+    ),
+  );
+  return row;
+}
+
+/** The thumbnail's own player values: the rows of the demo, each the value it shows in place of the data's. */
 function playerSection(config: DataPanelConfig): HTMLElement {
   const player = config.player();
   const set = (next: NonNullable<ThumbnailDesign['player']>, label: string): void =>
@@ -148,18 +208,20 @@ function playerSection(config: DataPanelConfig): HTMLElement {
         set({ ...player, avatar: { asset: own.asset, frame } }, 'Thumbnail avatar');
     },
   });
-  const avatarRow = formRow('Avatar', avatar.control, 'player:avatar');
+  const avatarRow = formRow('Avatar layer', avatar.control, 'player:avatar');
   avatarRow.classList.add('studio-row--player');
+  avatarRow.dataset.tip =
+    'A picture of your own sits under the layer’s frame. On the canvas, Shift+drag the layer moves it and the wheel over the layer zooms it.';
   avatarRow.append(
     resetButton('the avatar', 'thumb-player-reset-avatar', player?.avatar !== undefined, () =>
       without('avatar', 'Thumbnail avatar'),
     ),
   );
   const countryRow = formRow(
-    'Country',
+    '{country}',
     countryControl({
       value: player !== undefined && Object.hasOwn(player, 'country') ? player.country : undefined,
-      data: config.dataCountry(),
+      data: config.sourceValues()?.country || null,
       choose: (code) => set({ ...player, country: code }, 'Thumbnail country'),
     }),
     'player:country',
@@ -170,12 +232,17 @@ function playerSection(config: DataPanelConfig): HTMLElement {
       without('country', 'Thumbnail country'),
     ),
   );
-  return section('Player', [
-    hint(
-      'The avatar layer, the style’s picture and {country}. It belongs to this video, and a saved style does not keep it.',
-    ),
+  const heading = section('Player', [
+    tokenRow(config, 'player', false),
+    countryRow,
     avatarRow,
     ...(avatar.framing === null ? [] : [avatar.framing]),
-    countryRow,
+    tokenRow(config, 'rank', true),
   ]);
+  const head = heading.querySelector<HTMLElement>('.thumb-sec__head');
+  if (head !== null) {
+    head.dataset.tip =
+      'The thumbnail’s own name, country, avatar and place. They belong to this video, and a saved style does not keep them.';
+  }
+  return heading;
 }

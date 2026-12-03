@@ -72,6 +72,15 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
   const sound = soundOffer(timeline, id);
   const showing = clipsShowingPlayer(timeline, currentStyles());
   return [
+    item(
+      'select-player',
+      'Select Clips That Show the Player',
+      null,
+      () => state.select({ clips: showing.map((clip) => clip.id) }),
+      showing.length === 0
+        ? { disabled: true, tip: 'No clip of the time line shows the player' }
+        : {},
+    ),
     item('split', 'Split at the playhead', 'scissors', () => host.split(false)),
     item('split-one', 'Split this side only', 'scissors', () => host.split(true), {
       disabled: !linked,
@@ -92,15 +101,6 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
     ),
     item('link', 'Link', 'link', () => linkSelection(state), { disabled: clips.length < 2 }),
     item('unlink', 'Unlink', 'unlink', () => unlinkSelection(state), { disabled: !linked }),
-    item(
-      'select-player',
-      'Select Clips That Show the Player',
-      'mouse-pointer',
-      () => state.select({ clips: showing.map((clip) => clip.id) }),
-      showing.length === 0
-        ? { disabled: true, tip: 'No clip of the time line shows the player' }
-        : {},
-    ),
     ...(sound === null
       ? []
       : [

@@ -10,6 +10,8 @@ import {
   PICTURE_FRAME_LIMITS,
   countryNameOf,
   framedPictureRect,
+  movedPictureFrame,
+  zoomedPictureFrame,
 } from '@ord/core';
 import type { AssetRef, FramedPicture, PictureFrame } from '@ord/core';
 import { PLAYER_PICTURE_TYPES } from '@ord/core';
@@ -31,8 +33,15 @@ export const PICTURE_FRAMES = {
 const WHEEL_QUIET_MS = 300;
 
 export interface PictureControlConfig {
-  /** `avatar` or `cover`: the frame's proportions and the `data-field` names. */
+  /** `avatar` or `cover`: the `data-field` names, and the frame's proportions when `frame` is not given. */
   readonly field: keyof typeof PICTURE_FRAMES;
+  /**
+   * The frame the style puts the picture in, in any unit (only its proportions are used): the
+   * offsets of a framing are fractions of what overflows the frame, so a picture is placed
+   * the way the clip draws it only in a frame of the same proportions. Absent (the clip draws
+   * none at the playhead): the usual frame of the field.
+   */
+  readonly frameSize?: Readonly<{ w: number; h: number }> | undefined;
   /** The picture the target has of its own; undefined follows the data; `'mixed'` for clips that differ. */
   readonly value: FramedPicture | undefined | 'mixed';
   readonly files: FileChooser;
@@ -127,7 +136,8 @@ function framingEditor(
   asset: AssetRef,
   start: Readonly<PictureFrame>,
 ): HTMLElement {
-  const reference = PICTURE_FRAMES[config.field];
+  const reference = config.frameSize ?? PICTURE_FRAMES[config.field];
+  const ratio = reference.w / reference.h;
   const frame: PictureFrame = { ...start };
   const image = el('img', {
     attrs: { src: `ord://asset/${asset.sha256}`, alt: '', draggable: 'false' },
@@ -135,7 +145,7 @@ function framingEditor(
   const view = el(
     'div',
     {
-      class: `player-frame player-frame--${config.field}`,
+      class: `player-frame${ratio >= 2 ? ' player-frame--wide' : ''}`,
       attrs: {
         'data-studio': `player-frame-${config.field}`,
         'data-tip': 'Drag to move the picture inside the frame; the wheel zooms.',
@@ -143,6 +153,10 @@ function framingEditor(
     },
     [image],
   );
+  // The preview keeps the proportions of the frame: a wide one takes the row's width, the others
+  // a height of 72 pixels.
+  view.style.aspectRatio = `${reference.w} / ${reference.h}`;
+  if (ratio < 2) view.style.width = `${Math.round(72 * ratio)}px`;
   const reset = el('button', {
     class: 'btn btn--sm',
     text: 'Reset framing',
@@ -182,19 +196,19 @@ function framingEditor(
     view.setPointerCapture(event.pointerId);
     const from = { x: event.clientX, y: event.clientY, frame: { ...frame } };
     const pixels = view.getBoundingClientRect().width / reference.w;
-    const at = framedPictureRect(
-      reference,
-      { w: image.naturalWidth, h: image.naturalHeight },
-      from.frame,
-    );
     const move = (next: PointerEvent): void => {
       const dx = (next.clientX - from.x) / pixels;
       const dy = (next.clientY - from.y) / pixels;
-      const clamp = (value: number): number =>
-        Math.max(PICTURE_FRAME_LIMITS.offset.min, Math.min(PICTURE_FRAME_LIMITS.offset.max, value));
-      // The picture never leaves the frame uncovered, so a side it exactly fits cannot move.
-      if (at.w > reference.w) frame.x = clamp(from.frame.x + (2 * dx) / (reference.w - at.w));
-      if (at.h > reference.h) frame.y = clamp(from.frame.y + (2 * dy) / (reference.h - at.h));
+      Object.assign(
+        frame,
+        movedPictureFrame(
+          reference,
+          { w: image.naturalWidth, h: image.naturalHeight },
+          from.frame,
+          dx,
+          dy,
+        ),
+      );
       place();
     };
     const end = (): void => {
@@ -214,8 +228,7 @@ function framingEditor(
     'wheel',
     (event) => {
       event.preventDefault();
-      const { min, max } = PICTURE_FRAME_LIMITS.scale;
-      frame.scale = Math.max(min, Math.min(max, frame.scale * Math.exp(-event.deltaY * 0.0015)));
+      frame.scale = zoomedPictureFrame(frame, event.deltaY).scale;
       place();
       if (timer !== null) clearTimeout(timer);
       timer = setTimeout(keep, WHEEL_QUIET_MS);
@@ -243,7 +256,7 @@ function framingEditor(
       keep();
     },
   });
-  return el('div', { class: `player-framing player-framing--${config.field}` }, [
+  return el('div', { class: `player-framing${ratio >= 2 ? ' player-framing--wide' : ''}` }, [
     view,
     el('div', { class: 'player-framing__ctl' }, [
       el('label', { class: 'player-framing__scale' }, [el('span', { text: 'Scale' }), scale]),
@@ -263,6 +276,8 @@ export interface CountryControlConfig {
 
 /** The value of the "none" choice of {@link countryControl}. */
 const NO_COUNTRY = '-';
+/** The value of the "Mixed" choice shown when the clips differ. */
+const MIXED = 'mixed';
 
 /** A country chosen from the ISO codes; the data's own is selected while the target follows it. */
 export function countryControl(config: CountryControlConfig): HTMLElement {
@@ -275,11 +290,14 @@ export function countryControl(config: CountryControlConfig): HTMLElement {
     name: 'player-country',
     small: true,
     options: [
+      ...(shown === 'mixed' ? [{ value: MIXED, label: 'Mixed' }] : []),
       { value: NO_COUNTRY, label: '— None' },
       ...codes.map((code) => ({ value: code, label: `${code} · ${countryNameOf(code)}` })),
     ],
-    value: shown === 'mixed' ? null : (shown ?? NO_COUNTRY),
-    onChange: (value) => config.choose(value === NO_COUNTRY ? null : value),
+    value: shown === 'mixed' ? MIXED : (shown ?? NO_COUNTRY),
+    onChange: (value) => {
+      if (value !== MIXED) config.choose(value === NO_COUNTRY ? null : value);
+    },
   });
   return select.element;
 }

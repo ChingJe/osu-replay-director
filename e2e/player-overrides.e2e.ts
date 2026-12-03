@@ -164,6 +164,32 @@ describeWithFfmpeg('the player values of a clip', () => {
     );
   });
 
+  it('put back a number that is not one, and change nothing when the field is left again', async () => {
+    const field =
+      '[data-studio="inspector"] [data-prop="player:globalRank"] [data-field="player-globalRank"]';
+    const before = await playerOf(first);
+    await page.fill(field, 'abc');
+    await page.press(field, 'Enter');
+    await until(
+      () => page.getAttribute(field, 'aria-invalid'),
+      (invalid) => invalid === 'true',
+    );
+    expect(await page.inputValue(field)).toBe('');
+    expect(await playerOf(first)).toEqual(before);
+    // A rank typed as none is a value of its own: no rank.
+    await page.fill(field, 'none');
+    await page.press(field, 'Enter');
+    await until(
+      async () => (await playerOf(first)) as { globalRank?: number | null },
+      (player) => player.globalRank === null,
+    );
+    await page.click('[data-studio="player-reset-globalRank"]');
+    await until(
+      async () => (await playerOf(first)) as { globalRank?: number | null },
+      (player) => !('globalRank' in player),
+    );
+  });
+
   it('take a picture through the open dialog, framed as the Scale and Reset framing say', async () => {
     await answerImportDialog(launched.app, [picture]);
     await page.click('[data-prop="player:avatar"] [data-asset-pick="avatar"]');
@@ -192,6 +218,39 @@ describeWithFfmpeg('the player values of a clip', () => {
     expect(await playerOf(second)).toBeUndefined();
   });
 
+  it('are framed on the monitor: the wheel zooms the picture and a drag moves it under its frame', async () => {
+    await selectClip(page, first);
+    await waitForInspector(page, [first]);
+    const frame = page.locator('[data-studio="monitor-frame-avatar"]');
+    await frame.waitFor({ timeout: 30_000 });
+    const frameOf = async () =>
+      ((await playerOf(first)) as { avatar: { frame: { x: number; y: number; scale: number } } })
+        .avatar.frame;
+    const at = async () => {
+      const box = (await frame.boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    // A square picture fills a square frame: it can only be moved once it is zoomed.
+    const centre = await at();
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.wheel(0, -400);
+    await until(frameOf, (framing) => framing.scale > 1.2);
+    const zoomed = await frameOf();
+    expect(zoomed.x).toBe(0);
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await page.mouse.move(centre.x + 15, centre.y + 10, { steps: 5 });
+    await page.mouse.up();
+    // The picture follows the pointer: right and down is towards the left and top edges.
+    const moved = await until(frameOf, (framing) => framing.x < 0 && framing.y < 0);
+    expect(moved.scale).toBe(zoomed.scale);
+    // The other clip is untouched, and the clip itself did not move.
+    expect(await playerOf(second)).toBeUndefined();
+    expect(await frame.count()).toBe(1);
+    await page.click('[data-studio="player-reframe-avatar"]');
+    await until(frameOf, (framing) => framing.scale === 1 && framing.x === 0);
+  });
+
   it('are found by "Select Clips That Show the Player" in the clip menu', async () => {
     await page.click(`.tl-clip[data-clip="${first}"]`, { button: 'right' });
     await page.waitForSelector('[role="menu"] [data-item="select-player"]');
@@ -207,7 +266,7 @@ describeWithFfmpeg('the player values of a clip', () => {
     );
     // With both selected the section shows what they share: the clips differ in their names.
     await waitForInspector(page);
-    expect(await page.locator('[data-prop="player:name"] .studio-row__mixed').count()).toBe(1);
+    expect(await page.locator(`${NAME}`).getAttribute('placeholder')).toBe('Mixed');
   });
 
   it('reach the frames an export writes: the name and the picture', async () => {

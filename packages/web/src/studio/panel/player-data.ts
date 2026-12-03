@@ -12,18 +12,18 @@ import {
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
   isPictureField,
-  overrides,
   playerFieldsOf,
   playerValues,
 } from '@ord/core';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '@ord/core';
-import { clipsShowingPlayer } from '@ord/core/edit';
+import { clipsShowingPlayer, lookKey } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { framedSites } from '../../render/pack/framed-sites.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
-import { whenDone } from '../../ui/options-form.ts';
 import { countryControl, pictureControl } from '../../ui/player-controls.ts';
+import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { PanelContext } from './context.ts';
 import { withTip } from './parts.ts';
@@ -59,60 +59,19 @@ const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
 };
 
 /** Where the data's value of a field comes from, for the tip of a row. */
-const SOURCES: Partial<Record<PlayerField, string>> = { name: 'replay', place: 'worked out' };
+const SOURCES: Partial<Record<PlayerField, string>> = { name: 'replay', place: 'data' };
 
-/** How a number field is typed and shown. */
-interface NumberKind {
-  /** Typed text as the stored number; null: none (when the field takes none); undefined: not a value of the field. */
-  parse(raw: string): number | null | undefined;
-  /** The stored number as typed. */
-  format(value: number): string;
+/** What a tip says when the data has no value for the field. */
+function noneFrom(field: PlayerField): string {
+  if (field === 'place') return 'No place is worked out for this clip';
+  return `The ${SOURCES[field] ?? 'website'} gives none`;
 }
-
-/** `value` to at most two decimals, without trailing zeros. */
-const rounded = (value: number): string => String(Math.round(value * 100) / 100);
-
-/** A whole number within `limits`. */
-function wholeNumber(limits: { min: number; max: number }, none: boolean): NumberKind {
-  return {
-    parse(raw) {
-      if (none && /^(none|-|—)$/i.test(raw)) return null;
-      const text = raw.replace(/[#,\s]/g, '');
-      if (!/^\d+$/.test(text)) return undefined;
-      const value = Number(text);
-      return value >= limits.min && value <= limits.max ? value : undefined;
-    },
-    format: String,
-  };
-}
-
-/** A number within `limits`, typed with `scale` times its stored size (accuracy is typed in percent). */
-function decimalNumber(limits: { min: number; max: number }, scale = 1): NumberKind {
-  return {
-    parse(raw) {
-      const text = raw.replace(/[%\s,]/g, '');
-      if (!/^\d+(\.\d+)?$/.test(text)) return undefined;
-      const value = Number(text) / scale;
-      return value >= limits.min && value <= limits.max ? value : undefined;
-    },
-    format: (value) => rounded(value * scale),
-  };
-}
-
-const NUMBER_KINDS: Partial<Record<PlayerField, NumberKind>> = {
-  globalRank: wholeNumber(PLAYER_LIMITS.rank, true),
-  countryRank: wholeNumber(PLAYER_LIMITS.rank, true),
-  place: wholeNumber(PLAYER_LIMITS.place, true),
-  pp: decimalNumber(PLAYER_LIMITS.pp),
-  accuracy: decimalNumber(PLAYER_LIMITS.accuracy, 100),
-  level: decimalNumber(PLAYER_LIMITS.level),
-  playCount: wholeNumber(PLAYER_LIMITS.playCount, false),
-  playTime: wholeNumber(PLAYER_LIMITS.playTime, false),
-};
 
 /** What the clip's value of `field` is when it has one of its own: undefined when it follows the data. */
 function typedOf(clip: StyledClip, field: PlayerField): PlayerOverrides[PlayerField] {
-  return overrides(clip.player, field) ? clip.player![field] : undefined;
+  return clip.player !== undefined && Object.hasOwn(clip.player, field)
+    ? clip.player[field]
+    : undefined;
 }
 
 /** Whether the values of every clip are the same one. */
@@ -121,7 +80,12 @@ function allSame(values: readonly unknown[]): boolean {
 }
 
 /** The data's value of `field` as typed into a field, or '' when the data has none. */
-function dataText(field: PlayerField, data: ReturnType<typeof playerValues> | null): string {
+function dataText(
+  field: PlayerField,
+  data: ReturnType<typeof playerValues> | null,
+  place: number | null,
+): string {
+  if (field === 'place') return place === null ? '' : String(place);
   if (data === null) return '';
   const kind = NUMBER_KINDS[field];
   switch (field) {
@@ -136,11 +100,13 @@ function dataText(field: PlayerField, data: ReturnType<typeof playerValues> | nu
     case 'accuracy':
       return data.accuracy === null ? '' : kind!.format(data.accuracy);
     case 'level':
-      return data.level === null ? '' : kind!.format(data.level);
+      // As the card writes it: the whole level.
+      return data.level === null ? '' : String(Math.floor(data.level));
     case 'playCount':
       return data.playCount === null ? '' : String(data.playCount);
     case 'playTime':
-      return data.playTimeSeconds === null ? '' : String(Math.round(data.playTimeSeconds / 3600));
+      // As the card writes it: the whole hours.
+      return data.playTimeSeconds === null ? '' : String(Math.floor(data.playTimeSeconds / 3600));
     default:
       return '';
   }
@@ -151,6 +117,18 @@ function typedText(field: PlayerField, value: unknown): string {
   if (value === null) return 'none';
   if (typeof value === 'string') return value;
   return typeof value === 'number' ? NUMBER_KINDS[field]!.format(value) : '';
+}
+
+/** The frame the style puts the clip's picture `sha256` in now (its size in any unit); undefined when it draws none. */
+function drawnFrameOf(clip: StyledClip, sha256: string): { w: number; h: number } | undefined {
+  const key = lookKey({
+    type: clip.kind === 'scene' ? clip.scene : clip.type,
+    styleId: clip.styleId,
+    options: clip.options,
+    player: clip.player,
+  });
+  const site = framedSites(key).find((entry) => entry.sha256 === sha256);
+  return site === undefined ? undefined : { w: site.width, h: site.height };
 }
 
 /** The "Player" section of the clips `clips`: nothing when no clip's style shows the player. */
@@ -173,6 +151,11 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
           name: ctx.sceneData.player.name,
           online: ctx.sceneData.player.online,
         });
+  // The place the data works out for the play (the board of the card on show), as a hint.
+  const place =
+    ctx.sceneData?.online?.leaderboardFilter == null
+      ? (ctx.sceneData?.online?.leaderboardRank ?? null)
+      : null;
   const ids = (list: readonly { clip: StyledClip }[]): string[] =>
     list.map((entry) => entry.clip.id);
   const anyTyped = shown.some((entry) => entry.clip.player !== undefined);
@@ -184,7 +167,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
     if (those.length === 0) continue;
-    rows.push(fieldRow(ctx, field, those, data, clips.length));
+    rows.push(fieldRow(ctx, field, those, data, place, clips.length));
   }
   return rows;
 }
@@ -202,7 +185,7 @@ function heading(
     attrs: {
       type: 'button',
       'aria-label': 'Select clips that show the player',
-      'data-tip': 'Select the clips that show the player',
+      'data-tip': 'Select every clip that shows the player',
       'data-studio': 'player-select',
     },
   });
@@ -242,6 +225,7 @@ function fieldRow(
   field: PlayerField,
   those: readonly { clip: StyledClip }[],
   data: ReturnType<typeof playerValues> | null,
+  place: number | null,
   selected: number,
 ): HTMLElement {
   const { state } = ctx;
@@ -255,7 +239,7 @@ function fieldRow(
   const reset = (): void => {
     void state.edit({ op: 'resetPlayer', clips: [...ids], fields: [field] });
   };
-  const dataValue = dataText(field, data);
+  const dataValue = dataText(field, data, place);
   const from = SOURCES[field] ?? 'website';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
   if (selected > 1) {
@@ -265,7 +249,7 @@ function fieldRow(
   } else {
     tip +=
       dataValue === '' && !isPictureField(field) && field !== 'country'
-        ? `The ${from} gives none: the look leaves it out until one is typed.`
+        ? `${noneFrom(field)}: the look leaves it out until one is typed.`
         : `From the ${from}.`;
   }
 
@@ -273,8 +257,11 @@ function fieldRow(
   let below: HTMLElement | null = null;
   if (isPictureField(field)) {
     const value = mixed ? 'mixed' : (typed[0] as FramedPicture | undefined);
+    const own = those.length === 1 ? (typed[0] as FramedPicture | undefined) : undefined;
+    const drawn = own?.asset == null ? undefined : drawnFrameOf(those[0]!.clip, own.asset.sha256);
     const built = pictureControl({
       field,
+      frameSize: drawn,
       value,
       files: ctx.files,
       framing: those.length === 1,
@@ -300,10 +287,7 @@ function fieldRow(
     control = textControl(field, typed, mixed, dataValue, write, reset);
   }
 
-  const label = el('span', { class: 'studio-row__label' }, [
-    LABELS[field],
-    ...(mixed ? [el('span', { class: 'studio-row__mixed', text: 'Mixed' })] : []),
-  ]);
+  const label = el('span', { class: 'studio-row__label', text: LABELS[field] });
   const resetButton = el('button', {
     class: 'icon-btn icon-btn--sm player-reset',
     attrs: {
@@ -330,7 +314,11 @@ function fieldRow(
   );
 }
 
-/** The text field of a name or a number: empty follows the data, `none` is no value for a rank. */
+/**
+ * The text field of a name or a number: empty follows the data, `none` is no value for a rank. A
+ * text that is not a value of the field is put back as it was; what was last kept is remembered, so
+ * that leaving the field again (Enter, then the blur) changes nothing a second time.
+ */
 function textControl(
   field: PlayerField,
   typed: readonly unknown[],
@@ -340,36 +328,49 @@ function textControl(
   reset: () => void,
 ): HTMLElement {
   const kind = NUMBER_KINDS[field];
-  const text = mixed || typed[0] === undefined ? '' : typedText(field, typed[0]);
+  let kept = mixed || typed[0] === undefined ? '' : typedText(field, typed[0]);
   const input = el('input', {
+    class: mixed ? 'is-mixed' : '',
     attrs: {
       type: 'text',
-      value: text,
+      value: kept,
       placeholder: mixed ? 'Mixed' : dataValue === '' ? '—' : dataValue,
       maxlength: field === 'name' ? String(PLAYER_LIMITS.name) : '16',
       'aria-label': LABELS[field],
       'data-field': `player-${field}`,
     },
   });
-  const done = whenDone(input, () => {
+  const done = (): void => {
+    // A field drawn over (its text given to the one that replaced it) commits nothing.
+    if (!input.isConnected || 'replaced' in input.dataset) return;
     const raw = input.value.trim();
+    if (raw === kept) {
+      input.value = kept;
+      return;
+    }
     if (raw === '') {
+      kept = '';
       reset();
       return;
     }
     if (kind === undefined) {
+      kept = raw;
       write(raw);
       return;
     }
     const value = kind.parse(raw);
     if (value === undefined || (value === null && !NULLABLE_NUMBER_FIELDS.includes(field))) {
       // Not a value of the field: the field goes back to what the clip has.
-      input.value = text;
+      input.value = kept;
       input.setAttribute('aria-invalid', 'true');
       return;
     }
+    input.removeAttribute('aria-invalid');
+    kept = raw;
     write(value);
-  });
+  };
+  input.addEventListener('change', done);
+  input.addEventListener('blur', done);
   input.addEventListener('keydown', (event) => {
     event.stopPropagation();
     if (event.key !== 'Enter') return;
