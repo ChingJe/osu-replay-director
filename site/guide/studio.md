@@ -175,6 +175,19 @@ keeping its own settings. A new text with `{rank}` takes the place by PP, among 
 own Data: it is filled in when the text is made, so writing `{rank}` later does not follow a
 leaderboard.
 
+A leaderboard also has a **Rows** section that lists the scores it shows. Untick a row to leave it
+off, or tick it again; your own score on the website that is this replay is left off by default
+(marked `= replay`), and ticking it lists it next to the replay's row. Select a row (Ctrl or Shift for more rows) to change what it shows: its
+name, picture, score, accuracy, combo, mods and pp. A typed value wins over the score's own, and the
+board is ranked by the values it shows, so a typed score or pp moves the row. The **+** button adds a row of
+your own, **Select the rows with the same name** picks every row of one player, and the reset button
+puts the leaderboard back to the website's scores. The replay's own row cannot be changed here: its
+name and picture are the clip's Player values, and so are those of the player's other scores unless
+you type them in the row. The rows belong to the leaderboard clip: another leaderboard, a layout
+preset and a project that never touched them keep the website's scores, and a split copies them
+into both halves. With several leaderboards selected the list holds the rows of all of them and a
+change is written to the leaderboards that list the row.
+
 The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
 and the Arc, Block, Hairline and Arcade styles) can follow the player. With **List**
 set to **Follow player** (the default) the leaderboard shows a window of the whole list, up to 100
