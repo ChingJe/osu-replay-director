@@ -52,6 +52,27 @@ export async function putProjectFile(
   await writeFile(target, fileText({ ...given, id: onDisk.id, meta: onDisk.meta }));
 }
 
+/** The ids of every clip of a time line, sorted. */
+function clipIds(timeline: unknown): string[] {
+  const { video } = timeline as { video: { clips: { id: string }[] }[] };
+  return video.flatMap((track) => track.clips.map((clip) => clip.id)).sort();
+}
+
+/**
+ * Throws when the project the studio has opened is not the one of file `name`: a file the app
+ * cannot use is set aside and the play starts afresh, which would make the case compare a project
+ * nobody asked for.
+ */
+export async function expectProjectOpened(page: Page, name: string): Promise<void> {
+  const given = JSON.parse(await readFile(projectFilePath(name), 'utf8')) as StoredFile;
+  const opened = await savedProject(page);
+  const wanted = clipIds((given.project as { timeline: unknown }).timeline);
+  const got = clipIds(opened.project.timeline);
+  if (JSON.stringify(wanted) !== JSON.stringify(got)) {
+    throw new Error(`The play did not open with the project of ${name} (its clips are not there)`);
+  }
+}
+
 /** Where the made-up online data of the frame cases lives: the boards by mods. */
 export const FRAME_BOARDS = {
   DT: [

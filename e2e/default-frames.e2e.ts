@@ -81,7 +81,12 @@ import type {
   SpanCount,
   WindowDifference,
 } from './frame-baseline.ts';
-import { FRAME_BOARDS, exportedThumbnailHash, putProjectFile } from './frame-project-file.ts';
+import {
+  FRAME_BOARDS,
+  exportedThumbnailHash,
+  expectProjectOpened,
+  putProjectFile,
+} from './frame-project-file.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { invoke, launchApp, screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -326,6 +331,7 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     if (play === null) throw new Error(`${c.id}: a project file needs a replay`);
     await putProjectFile(page, launched, c.projectFile);
     await openReplayStudio(page, play);
+    await expectProjectOpened(page, c.projectFile);
   }
   if (c.layoutPreset) {
     await page.click('[data-tab="layouts"]');
