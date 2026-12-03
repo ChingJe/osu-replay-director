@@ -135,7 +135,7 @@ describe('projectWithout with a card that shows the file', () => {
     // The card's picture is the only use: no clip goes, but the card is edited.
     const result = projectWithoutAll(base, [CARD_PICTURE, SPARE]);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.uses).toEqual({ clips: 0, cards: 1 });
+    expect(result.uses).toEqual({ clips: 0, cards: 1, pictures: 0 });
     expect(cardClipsOf(result.change.timeline)).toHaveLength(cardClipsOf(base.timeline).length);
     const untouched = projectWithoutAll(base, [SPARE]);
     expect(untouched.ok && untouched.change.scenes).toBe(base.scenes);
