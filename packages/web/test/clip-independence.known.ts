@@ -19,8 +19,6 @@ export interface KnownViolation {
   readonly reason: string;
 }
 
-const STEMS =
-  'The levels of the game sound are kept on the track, so one edit changes every game sound clip on it.';
 const PLAYFIELD =
   'The skin and the gameplay look are kept by the project and drawn into every playfield.';
 const HITSOUNDS =
@@ -60,8 +58,6 @@ const STYLED = [
 ];
 
 export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
-  ...on('gameplayAudio', STEMS, GAME_SOUND, ['stem:musicDb', 'stem:hitsoundsDb', 'stem:effectsDb']),
-  ...on('project', STEMS, GAME_SOUND, ['mixer:stems']),
   ...on('project', PLAYFIELD, PLAYFIELD_ONLY, [
     'project:skin',
     'topbar:skin',

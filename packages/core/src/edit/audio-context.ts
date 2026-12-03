@@ -76,10 +76,11 @@ export function clipLevel(
   ]);
 }
 
-export function stemsOf(track: Readonly<AudioTrack>) {
+/** The levels of a game sound clip's song, hit sounds and skin sounds. */
+export function stemsOf(clip: Readonly<PlayAudio | FailAudio>) {
   return {
-    music: constantLevel(dbGain(track.stems.musicDb)),
-    hitsounds: constantLevel(dbGain(track.stems.hitsoundsDb)),
-    effects: constantLevel(dbGain(track.stems.effectsDb)),
+    music: constantLevel(dbGain(clip.stems.musicDb)),
+    hitsounds: constantLevel(dbGain(clip.stems.hitsoundsDb)),
+    effects: constantLevel(dbGain(clip.stems.effectsDb)),
   };
 }

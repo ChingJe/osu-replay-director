@@ -5,8 +5,7 @@
  */
 
 import { boolean, firstProblem, number, text } from '../../field-checks.ts';
-import { checkStems } from '../check-clips.ts';
-import type { GameStems, Group } from '../edit-timeline.ts';
+import type { Group } from '../edit-timeline.ts';
 import { EDIT_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import {
   findGroup,
@@ -79,7 +78,6 @@ export function addTrack(draft: Draft, edit: Extract<TimelineEdit, { op: 'addTra
           kind: 'audio',
           muted: false,
           volumeDb: 0,
-          stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
           clips: [],
         };
   list.splice(edit.index, 0, track);
@@ -132,10 +130,6 @@ const TRACK_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
     muted: FLAG,
     volumeDb: (value) =>
       number(value, fieldName('volumeDb'), VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max),
-    stems: (value) => {
-      checkStems(value, fieldName('stems'));
-      return { ...(value as GameStems) };
-    },
   },
 };
 

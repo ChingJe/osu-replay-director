@@ -314,8 +314,8 @@ describe('audioSchedule: failure', () => {
 
   it('plays the failsound at the effects stem of the failure sound', () => {
     const sound = failAudio('fs', 5000, 1500);
+    sound.stems.effectsDb = -6;
     const value = playTimeline([[0, 5000]]);
-    value.audio[0]!.stems.effectsDb = -6;
     value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(sound);
     const { oneShots } = schedule(value);

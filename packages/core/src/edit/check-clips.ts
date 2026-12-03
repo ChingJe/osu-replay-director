@@ -163,7 +163,7 @@ const VIDEO_CLIP_KEYS = {
 } as const;
 const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
-  gameplayAudio: ['part'],
+  gameplayAudio: ['part', 'stems'],
   song: ['inPoint', 'duration', 'speed'],
   media: ['source', 'inPoint', 'duration', 'stream', 'loop', 'speed', 'keepPitch'],
 } as const;
@@ -294,7 +294,7 @@ export function checkVideoClip(
   return value as VideoClip;
 }
 
-export function checkStems(value: unknown, path: string): void {
+function checkStems(value: unknown, path: string): void {
   const stems = object(value, path, ['musicDb', 'hitsoundsDb', 'effectsDb']);
   for (const key of ['musicDb', 'hitsoundsDb', 'effectsDb']) {
     number(stems[key], `${path}.${key}`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
@@ -363,6 +363,7 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
   let length: number;
   switch (kind) {
     case 'gameplayAudio':
+      checkStems(fields.stems, `${path}.stems`);
       if (part === 'play') {
         checkSourceRange(fields, path);
         length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;

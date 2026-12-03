@@ -425,7 +425,20 @@ describe('checkEditTimeline', () => {
       }),
     ).toMatch(/fadeOutMs must be with the fade in at most the clip/);
     expect(problem((v) => (v.audio[1].clips[0].gainDb = 25))).toMatch(/gainDb/);
-    expect(problem((v) => (v.audio[0].stems.musicDb = -61))).toMatch(/audio\[0\]\.stems\.musicDb/);
+    expect(problem((v) => (v.audio[0].clips[0].stems.musicDb = -61))).toMatch(
+      /audio\[0\]\.clips\[0\]\.stems\.musicDb/,
+    );
+    expect(problem((v) => (v.audio[0].clips[0].stems.effectsDb = 24.5))).toMatch(
+      /stems\.effectsDb/,
+    );
+    expect(problem((v) => delete v.audio[0].clips[0].stems)).toMatch(/stems/);
+    // A sound track has no levels of its own, and only game sound clips have any.
+    expect(
+      problem((v) => (v.audio[0].stems = { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 })),
+    ).toMatch(/audio\[0\]/);
+    expect(
+      problem((v) => (v.audio[1].clips[0].stems = { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 })),
+    ).toMatch(/audio\[1\]\.clips\[0\]/);
     expect(problem((v) => (v.audio[0].volumeDb = 12.5))).toMatch(/audio\[0\]\.volumeDb/);
     expect(
       problem(

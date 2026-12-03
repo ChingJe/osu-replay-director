@@ -377,6 +377,22 @@
   font: var(--weight-medium) 10.5px/14px var(--font-mono);
   color: var(--color-text);
 }
+.mx-stem__value--mixed {
+  color: var(--color-accent-hover);
+}
+/* The line that says which clips the stem faders act on. */
+.mx-stems__scope {
+  flex: none;
+  min-height: 30px;
+  padding: 0 8px 8px;
+  font-size: 10.5px;
+  line-height: 13px;
+  color: var(--color-text-3);
+}
+.mx-stems__scope b {
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent-hover);
+}
 
 /* The loudness section of the master strip. */
 .mx-loudness {

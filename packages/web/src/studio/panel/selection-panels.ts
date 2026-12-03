@@ -4,7 +4,7 @@
  */
 
 import { clipPlaces, linkOf } from '@ord/core/edit';
-import type { AudioTrack, VideoTrack } from '@ord/core/edit';
+import type { AudioTrack, GameplayAudioClip, VideoTrack } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
@@ -14,10 +14,11 @@ import { groupSelection } from '../timeline/actions.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { styleRows } from './element-rows.ts';
+import { stemRows } from './stem-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
 import { clipPlayerRows } from './player-data.ts';
-import { actions, button, head, infoRow, withTip } from './parts.ts';
+import { actions, button, head, infoRow, section, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
 export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLElement[] {
@@ -49,6 +50,19 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       ),
     ),
   );
+  // Game sound clips: their levels are written to each of them together (one step).
+  const gameSounds = found.flatMap((place): GameplayAudioClip[] =>
+    place.clip.kind === 'gameplayAudio' ? [place.clip] : [],
+  );
+  if (gameSounds.length > 0) {
+    rows.push(
+      withTip(
+        section('Game sound'),
+        'The levels of the selected game sound clips. Each clip keeps its own.',
+      ),
+      ...stemRows(ctx, gameSounds),
+    );
+  }
   // Reset reaches every clip that has a transform; its values are not edited for several at once.
   const moved = found.filter((place) => 'transform' in place.clip);
   if (moved.length > 0) {

@@ -49,7 +49,9 @@ describe('audioSchedule: levels multiply', () => {
 
   it('puts the stems of a gameplay sound in their own levels', () => {
     const value = playTimeline([[0, 4000]]);
-    value.audio[0]!.stems = { musicDb: -6, hitsoundsDb: 3, effectsDb: -60 };
+    const play = value.audio[0]!.clips[0]!;
+    if (play.kind !== 'gameplayAudio') throw new Error('a game sound clip');
+    play.stems = { musicDb: -6, hitsoundsDb: 3, effectsDb: -60 };
     const [sound] = schedule(value).gameplay;
     expect(sound!.stems.music).toStrictEqual({ constant: dbGain(-6), curves: [] });
     expect(sound!.stems.hitsounds).toStrictEqual({ constant: dbGain(3), curves: [] });
@@ -146,6 +148,7 @@ describe('audioSchedule: volume line', () => {
       gainDb: 0,
       fadeInMs: 0,
       fadeOutMs: 0,
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
       volume: [
         { id: 'p', at: 0, db: 0 },
         { id: 'q', at: 1000, db: -60 },

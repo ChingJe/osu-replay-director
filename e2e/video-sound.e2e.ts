@@ -175,7 +175,6 @@ describeWithLocalData('adding the sound of a video', [LOCAL_FILES.mediaSampleMan
         locked: false,
         muted: false,
         volumeDb: 0,
-        stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
         clips: [{ ...clip, id: `sound-${n}`, start: 0, duration: 1500 }],
       });
     }

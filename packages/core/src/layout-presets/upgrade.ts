@@ -62,6 +62,19 @@ function savedLeaderboards(tracks: unknown): StoredBoardClip[] {
 }
 
 /**
+ * `audio` (the saved sound tracks) without the levels of the game sound that version 1 kept on a
+ * track: the clips of game sound are not saved in a preset, so no clip is left to take them.
+ */
+function withoutTrackStems(audio: unknown): unknown {
+  if (!Array.isArray(audio)) return audio;
+  return audio.map((entry: unknown) => {
+    if (!isPlainObject(entry) || !('stems' in entry)) return entry;
+    const { stems: _stems, ...rest } = entry;
+    return rest;
+  });
+}
+
+/**
  * The preset `value` (the whole file, format version 1) as a version 2 file: the very value when
  * it is not shaped like a preset.
  */
@@ -70,7 +83,11 @@ export function upgradeLayoutPreset(value: unknown, styles: StyleRegistry): unkn
   const { parts } = value;
   const complete = addedOptionsStep(styles);
   const tracks = isPlainObject(parts.tracks)
-    ? { ...parts.tracks, video: stepTracks(parts.tracks.video, complete) }
+    ? {
+        ...parts.tracks,
+        video: stepTracks(parts.tracks.video, complete),
+        ...('audio' in parts.tracks ? { audio: withoutTrackStems(parts.tracks.audio) } : {}),
+      }
     : parts.tracks;
   const query = firstBoardQuery(styles, savedLeaderboards(tracks));
   const write = boardDataStep(styles, query);

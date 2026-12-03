@@ -1,10 +1,9 @@
 /**
- * The panel's rows for a sound clip: its gain, fades, whether a sound file loops, the points of its
- * volume line, and the levels of the game's sound (kept on its track). Every change is an edit of
- * the time line, one step of the history.
+ * The panel's rows for a sound clip: its gain, fades, whether a sound file loops and the points of
+ * its volume line. Every change is an edit of the time line, one step of the history.
  */
 
-import type { AudioClip, AudioTrack, GameStems, TimelineEdit } from '@ord/core/edit';
+import type { AudioClip, TimelineEdit } from '@ord/core/edit';
 import { linkedVideoOf } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { commitSoundLoop } from '../../project/loop-link.ts';
@@ -16,7 +15,7 @@ import { fadeFields, linkFadesRow } from './clip-fades.ts';
 import type { PanelContext } from './context.ts';
 import { button, section } from './parts.ts';
 
-/** The rows of the clip's sound itself: gain, fades, stems, loop, volume points. */
+/** The rows of the clip's sound itself: gain, fades, loop, volume points. */
 export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
   const { state } = ctx;
   const set = (
@@ -118,45 +117,4 @@ function volumePointRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
     );
   }
   return rows;
-}
-/** The track's levels of the game's sound (music, hit sounds, effects): one value for every game sound clip on it. */
-export function stemRows(
-  ctx: PanelContext,
-  track: Readonly<AudioTrack>,
-  trackName: string,
-): HTMLElement[] {
-  const { state } = ctx;
-  const edit = (key: keyof GameStems, value: number): TimelineEdit => ({
-    op: 'setTrack',
-    track: track.id,
-    patch: { stems: { ...track.stems, [key]: value } },
-  });
-  return [
-    ['musicDb', 'Music'],
-    ['hitsoundsDb', 'Hit sounds'],
-    ['effectsDb', 'Effects'],
-  ].map(([key, label]) => {
-    const field = key as keyof GameStems;
-    return formRow(
-      label!,
-      numberField({
-        value: track.stems[field],
-        name: `track-stem-${key}`,
-        unit: 'dB',
-        scrub: {
-          perPixel: 0.1,
-          min: -60,
-          max: 24,
-          decimals: 1,
-          live: (value) => state.previewEdit(edit(field, value)),
-          end: () => {
-            state.finish(`${label} of ${trackName}`);
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (value) => state.edit(edit(field, Math.min(24, Math.max(-60, value)))),
-      }),
-      `stem:${key}`,
-    );
-  });
 }

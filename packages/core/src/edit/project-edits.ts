@@ -153,12 +153,6 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     what: 'the volume and the loudness of the whole mix',
   },
   {
-    id: 'mixer:stems',
-    surface: 'mixer',
-    category: 'violation',
-    what: 'the levels of the game sound, kept on the track',
-  },
-  {
     id: 'thumbnail:accent',
     surface: 'thumbnail',
     category: 'violation',

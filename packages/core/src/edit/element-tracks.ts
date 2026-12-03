@@ -9,7 +9,6 @@ import type {
   AudioClip,
   AudioTrack,
   ClipTransform,
-  GameStems,
   Group,
   VideoClip,
   VideoTrack,
@@ -63,15 +62,9 @@ export function videoTrack(id: string, name: string, clips: VideoClip[]): VideoT
   };
 }
 
-export function audioTrack(
-  id: string,
-  name: string,
-  clips: AudioClip[],
-  volumeDb = 0,
-  stems: Readonly<GameStems> = { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
-): AudioTrack {
+export function audioTrack(id: string, name: string, clips: AudioClip[], volumeDb = 0): AudioTrack {
   const shared = { id, name: trackName(name), group: null, locked: false };
-  return { ...shared, kind: 'audio', muted: false, volumeDb, stems: { ...stems }, clips };
+  return { ...shared, kind: 'audio', muted: false, volumeDb, clips };
 }
 
 /**

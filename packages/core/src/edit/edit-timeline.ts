@@ -178,7 +178,7 @@ export interface VideoTransition {
 
 /**
  * Relative volumes (dB, 0 keeps the samples' own level) of the song, the hit sounds and the
- * skin's sounds; each -60 to +24 dB.
+ * skin's sounds of a game sound clip; each -60 to +24 dB.
  */
 export interface GameStems {
   musicDb: number;
@@ -195,11 +195,6 @@ export interface AudioTrack extends TrackBase {
   muted: boolean;
   /** -60 (taken as silence) to +12 dB; 0 dB keeps the volume (a gain of exactly 1). */
   volumeDb: number;
-  /**
-   * The levels of the game's sound on this track (the song, the hit sounds and the skin's
-   * sounds), applied to its game sound clips like the track's own fader. 0 dB keeps the level.
-   */
-  stems: GameStems;
   /** Sorted by start, not overlapping; gaps are silent. */
   clips: AudioClip[];
 }
@@ -441,6 +436,11 @@ export interface VolumePoint {
  */
 export type GameplayAudioClip = AudioClipBase & {
   kind: 'gameplayAudio';
+  /**
+   * The levels of this clip's game sound (the song, the hit sounds and the skin's sounds),
+   * applied like the clip's own gain. 0 dB keeps the level. Every game sound clip keeps its own.
+   */
+  stems: GameStems;
 } & (
     | {
         /** The sound of the beatmap range `[inPoint, outPoint)`, at the playfield clips' rate and pitch. */

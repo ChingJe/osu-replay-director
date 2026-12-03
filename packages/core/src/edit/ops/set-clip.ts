@@ -1,6 +1,6 @@
 /**
  * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, what an
- * element that reads the replay shows, its fades, an audio clip's gain and stems, a
+ * element that reads the replay shows, its fades, an audio clip's gain, a
  * sound's loop, a failure effect's style, a background clip's dimming and blur.
  */
 

@@ -242,8 +242,12 @@ never the picture on show, the sound being played or a video decoder used in the
 
 The **Mixer** tab has a strip for each sound track: a fader, **M** (mute) and **S** (solo, for the
 preview only), a level meter and a box to type the level. The game's sound has three more faders for
-the music, the hitsounds and the effects; they are levels of the track and apply to every game sound clip
-on it. Moving a game sound clip to another sound track gives it that track's levels, since the levels belong to the track. The **Master** strip at the right is the whole video, with
+the music, the hitsounds and the effects. Each game sound clip keeps its own three levels (they are
+also in the Inspector when a game sound clip is selected). The faders change the game sound clips of
+that track that are selected, or the track's game sound clips when none is selected; a line under the
+faders says which, and a fader says _mixed_ where those clips differ. Dragging sets those clips to
+the same level, **Alt** with the drag keeps the differences between them, and a double-click puts
+them back to 0 dB. A game sound clip moved to another track keeps its levels. The **Master** strip at the right is the whole video, with
 **Normalize loudness** to set the final level: with it on, the master volume is not applied. The
 final mix is brought to the target when the video is exported. The measure is of the whole video;
 an In to Out export is measured on its own. Hover the **Loudness** title in the mixer for the same
