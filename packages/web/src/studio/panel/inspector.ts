@@ -174,7 +174,7 @@ export class Inspector {
         ? active
         : null;
     if (same(this.shown, shown)) {
-      this.drawRowsAgain();
+      this.drawRowsAgain(typing);
       return;
     }
     // The playhead moving does not take a field away from the user typing in it.
@@ -239,7 +239,7 @@ export class Inspector {
    * The scores of a leaderboard arrived: the Rows section is drawn again, and nothing else of the
    * panel (the combination being built in the Data section, say, is kept).
    */
-  private drawRowsAgain(): void {
+  private drawRowsAgain(typing: HTMLInputElement | HTMLTextAreaElement | null): void {
     const version = this.config.boardsVersion();
     if (version === this.rowsVersion) return;
     this.rowsVersion = version;
@@ -251,9 +251,13 @@ export class Inspector {
       .map((id) => elementClipOf(timeline, id))
       .filter((clip): clip is ElementClip => clip !== undefined);
     const scrolled = host.querySelector('.studio-rows')?.scrollTop ?? 0;
+    // A field of the section being typed in keeps its text and focus, as in a full redraw.
+    const held = typing !== null && host.contains(typing) ? typing : null;
+    if (held !== null) held.dataset.replaced = '';
     host.replaceChildren(...drawRows(this.context(), clips));
     const list = host.querySelector('.studio-rows');
     if (list !== null) list.scrollTop = scrolled;
+    if (held !== null) keepTyping(held, this.body);
   }
 
   private draw(): void {

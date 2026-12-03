@@ -181,7 +181,7 @@ off, or tick it again; your own score on the website that is this replay is left
 name, picture, score, accuracy, combo, mods and pp. A typed value wins over the score's own, and the
 board is ranked by the values it shows, so a typed score or pp moves the row. The **+** button adds a row of
 your own, **Select the rows with the same name** picks every row of one player, and the reset button
-puts the leaderboard back to the website's scores. The replay's own row is always listed, among the scores in the place its value gives it (its tick is always on),
+puts the leaderboard back to the website's scores. The replay's own row is always listed, among the scores in the place its value gives it (its tick is always on; last, with no place, when several leaderboards are selected),
 and cannot be changed here: its
 name and picture are the clip's Player values, and so are those of the player's other scores unless
 you type them in the row. The rows belong to the leaderboard clip: another leaderboard, a layout

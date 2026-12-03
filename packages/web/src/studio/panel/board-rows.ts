@@ -12,6 +12,7 @@ import type { BoardQuery, BoardRowEntry, RowEdit, RowId } from '@ord/core';
 import type { ElementClip, TimelineEdit } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
+import { assetPictureUrl } from '../../thumbnail/pictures.ts';
 import { icon } from '../../ui/icons.ts';
 import type { PanelContext } from './context.ts';
 import { nextSelection } from './row-selection.ts';
@@ -127,9 +128,6 @@ function tick(ctx: PanelContext, row: UnionRow): HTMLInputElement {
   return box;
 }
 
-/** The address of a file of the project's library, shown as a picture. */
-const assetUrl = (sha256: string): string => `ord://asset/${sha256}`;
-
 /**
  * The picture a row shows: what was typed for it, else the clip's Player picture for a row of the
  * player (the play's own and the player's other scores), else the website's picture of the
@@ -138,12 +136,12 @@ const assetUrl = (sha256: string): string => `ord://asset/${sha256}`;
 function pictureOf(ctx: PanelContext, view: BoardView, entry: BoardRowEntry | null): string | null {
   const { rowPictures } = ctx;
   const typed = entry?.row.typed?.avatar;
-  if (typed !== undefined) return typed.asset === null ? null : assetUrl(typed.asset.sha256);
+  if (typed !== undefined) return typed.asset === null ? null : assetPictureUrl(typed.asset.sha256);
   const mine =
     entry === null || (rowPictures.playerId !== null && entry.row.userId === rowPictures.playerId);
   if (mine) {
     const own = view.clip.player?.avatar;
-    if (own !== undefined) return own.asset === null ? null : assetUrl(own.asset.sha256);
+    if (own !== undefined) return own.asset === null ? null : assetPictureUrl(own.asset.sha256);
     return rowPictures.avatarUrl(rowPictures.playerId);
   }
   return rowPictures.avatarUrl(entry.row.userId);
@@ -342,7 +340,9 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
   const drawn = ctx.drawnRows(views[0]!.clip);
   const ranks = new Map<RowId, number | null>();
   for (const row of drawn ?? []) if (row.id !== undefined) ranks.set(row.id, row.rank);
-  const live = liveOf(drawn);
+  // The replay's row has one place and value on each leaderboard: with several selected it is
+  // listed last with neither (the places of the scores are blank then too).
+  const live = several ? null : liveOf(drawn);
   const list = ctx.rowsList.get(listDeps(views, ctx, selected, live?.rank ?? null), () => {
     const lines = rows.map((row) =>
       listRow(
