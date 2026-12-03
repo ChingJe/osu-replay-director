@@ -85,7 +85,7 @@ export function confirmLayoutPresetDelete(name: string): Promise<boolean> {
 
 /** What a file of version 1 says of the colours it holds besides its parts. */
 export const LEGACY_THEME_NOTE =
-  'This file was made by an older version. It also holds the colours of its widgets and cards; they are set on every clip it applies to.';
+  'This file was made by an older version. It also holds the colours of its widgets and cards; they are copied into the clips of your project, once, when it is applied.';
 
 /** A part's row: a checkbox, its title and what the layout preset has in it. */
 export function partRow(
