@@ -29,6 +29,7 @@ import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
 import { liveTextValues } from '../hud/live-text.ts';
+import { framedSitesOf, registerFramedSites } from './framed-sites.ts';
 import { fillTemplates, liveTemplates } from './pack-params.ts';
 import type { LiveTemplate } from './pack-params.ts';
 import { PackRenderer } from './pack-renderer.ts';
@@ -47,6 +48,8 @@ export interface PackElementInit {
   readonly background: () => Texture | null;
   /** The player values the element shows in place of the data's (its clip's own); absent: the data's. */
   readonly player?: Readonly<PlayerOverrides> | undefined;
+  /** The key of the clip's look: the frames of its framed pictures are listed under it. */
+  readonly siteKey?: string | undefined;
 }
 
 /** The lines of the wrapping texts under `nodes`, placed by the groups' offsets and scales. */
@@ -89,6 +92,8 @@ export class PackElement implements HudElement {
   private readonly board: Readonly<BoardQuery>;
   /** The player values the element shows in place of the data's. */
   private readonly player: Readonly<PlayerOverrides> | undefined;
+  /** Takes this element's framed pictures out of the list of frames (see `framed-sites.ts`). */
+  private unlisted: (() => void) | null = null;
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
   /** The template parameters that are filled in again every frame. */
@@ -104,6 +109,11 @@ export class PackElement implements HudElement {
     this.hitWindows = init.hitWindows;
     this.board = boardQueryFromOptions(init.options);
     this.player = init.player;
+    if (init.siteKey !== undefined) {
+      this.unlisted = registerFramedSites(init.siteKey, () =>
+        framedSitesOf(this.renderer.nodes, this.renderer.scope.box),
+      );
+    }
     this.renderer = new PackRenderer({
       pack: init.pack,
       options: init.options,
@@ -221,6 +231,7 @@ export class PackElement implements HudElement {
   }
 
   destroy(): void {
+    this.unlisted?.();
     for (const picture of this.held.values()) this.media.release(picture);
     this.held.clear();
     this.renderer.destroy();

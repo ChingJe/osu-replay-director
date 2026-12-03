@@ -24,7 +24,7 @@ import type {
   SceneChoice,
   SceneKind,
 } from '@ord/core';
-import { clipLayers } from '@ord/core/edit';
+import { clipLayers, lookKey as clipLookKey } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
@@ -200,6 +200,7 @@ export class PreviewRenderer {
             ),
             project.theme,
             { avatar: scenes.avatarUrl },
+            clipLookKey({ type: kind, styleId: look.styleId, options: look.options, player }),
           ),
         (view) => {
           if (this.disposed) {

@@ -16,6 +16,7 @@
  */
 
 import { Container } from 'pixi.js';
+import { lookKey } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
 import { CLASSIC_THEME, ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
@@ -220,7 +221,7 @@ export class Hud {
       const { style, options } = resolved;
       const stack = 'below' in clipLook && clipLook.below ? below : front;
       // Each element is drawn with its own player values.
-      const own = { ...context, player: clipLook.player };
+      const own = { ...context, player: clipLook.player, siteKey: lookKey(clipLook) };
       const part =
         style.placement === 'box'
           ? style.create(own, options, style.defaultBox)

@@ -11,6 +11,7 @@
 import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { Container } from 'pixi.js';
+import { lookKey } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import type { SkinTextures } from '../skin-textures.ts';
@@ -77,7 +78,7 @@ export class ElementLayers {
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
       // Each element is drawn with its own player values.
-      const own = { ...context, player: clipLook.player };
+      const own = { ...context, player: clipLook.player, siteKey: lookKey(clipLook) };
       const part =
         style.placement === 'box'
           ? style.create(own, options, style.defaultBox)

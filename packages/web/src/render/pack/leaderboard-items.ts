@@ -5,6 +5,8 @@ import {
   formatAccuracy,
   gradeColour,
   gradeLetter,
+  playerPictureValue,
+  playerValues,
   STYLE_PACK_LIMITS,
 } from '@ord/core';
 import type {
@@ -23,13 +25,6 @@ export function avatarRef(sources: Readonly<WidgetSources> | null, userId: numbe
   return sha256 === null ? null : { kind: 'image', source: 'avatar', id: sha256 };
 }
 
-/** A picture the user chose for the player, in its frame; null when it is switched off. */
-function ownPicture(picture: NonNullable<PlayerOverrides['avatar']>): Value {
-  return picture.asset === null
-    ? null
-    : { kind: 'image', source: 'library', id: picture.asset.sha256, frame: picture.frame };
-}
-
 /** A grade's colour as the HUD draws it (`gradeColour` of the core). */
 export function gradeColourOf(grade: ReplayRank): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
@@ -46,24 +41,26 @@ export function leaderboardRowItems(
   client: RulesClient,
   player?: Readonly<PlayerOverrides>,
 ): Item[] {
-  return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => ({
-    rank: row.rank,
-    'rank.text': row.rank === null ? '—' : String(row.rank),
-    name: row.live ? (player?.name ?? row.username) : row.username,
-    avatar:
-      row.live && player?.avatar !== undefined
-        ? ownPicture(player.avatar)
-        : avatarRef(sources, row.userId),
-    pp: row.pp,
-    score: row.score,
-    'score.total': row.total,
-    accuracy: row.accuracy,
-    'combo.max': row.maxCombo,
-    'count.miss': row.misses,
-    mods: row.mods.filter((mod) => mod !== 'CL').join(''),
-    grade: gradeLetter(row.grade),
-    'grade.colour': gradeColourOf(row.grade),
-    'accuracy.text': formatAccuracy(row.accuracy, client),
-    live: row.live,
-  }));
+  return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => {
+    // The play's own row is the player: it shows the leaderboard clip's own name and picture.
+    const own = row.live ? playerValues(player, { name: row.username, online: null }) : null;
+    const website = (): Value => avatarRef(sources, row.userId);
+    return {
+      rank: row.rank,
+      'rank.text': row.rank === null ? '—' : String(row.rank),
+      name: own?.name ?? row.username,
+      avatar: own === null ? website() : playerPictureValue(own.avatar, website),
+      pp: row.pp,
+      score: row.score,
+      'score.total': row.total,
+      accuracy: row.accuracy,
+      'combo.max': row.maxCombo,
+      'count.miss': row.misses,
+      mods: row.mods.filter((mod) => mod !== 'CL').join(''),
+      grade: gradeLetter(row.grade),
+      'grade.colour': gradeColourOf(row.grade),
+      'accuracy.text': formatAccuracy(row.accuracy, client),
+      live: row.live,
+    };
+  });
 }

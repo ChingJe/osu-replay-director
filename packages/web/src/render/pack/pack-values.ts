@@ -11,7 +11,8 @@
 import {
   DEFAULT_BOARD_QUERY,
   formatAccuracy,
-  ownOr,
+  playerPictureValue,
+  playerValues,
   formatStars,
   gradeLetter,
   colourOfHex,
@@ -26,6 +27,7 @@ import type {
   PackBeatmap,
   PackPlayData,
   PlayerOverrides,
+  PlayerValues,
   Value,
   WidgetFrame,
   WidgetSources,
@@ -65,14 +67,14 @@ function leaderboardItems(frame: Frame): Value {
 }
 
 /**
- * The player's picture: one the user chose in its frame, none when it is switched off, else the
- * website's (`data`).
+ * The player as the element shows them: the website's values with the element's own on top; null
+ * before the data is read.
  */
-function playerPicture(player: Readonly<PlayerOverrides> | undefined, data: () => Value): Value {
-  const own = player?.avatar;
-  if (own === undefined) return data();
-  if (own.asset === null) return null;
-  return { kind: 'image', source: 'library', id: own.asset.sha256, frame: own.frame };
+function shownPlayer(frame: Frame): PlayerValues | null {
+  const { sources } = frame;
+  return sources === null
+    ? null
+    : playerValues(frame.player, { name: sources.playerName, online: sources.player });
 }
 
 const READERS: Readonly<Record<string, Reader>> = Object.freeze(
@@ -89,11 +91,16 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beat.inMeasure': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).inMeasure ?? null,
     'beat.bpm': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).bpm ?? null,
     kiai: (f: Frame) => f.beatmap?.kiaiAt(f.time) ?? false,
-    'player.name': (f: Frame) => f.player?.name ?? f.sources?.playerName ?? null,
-    'player.avatar': (f: Frame) =>
-      playerPicture(f.player, () => avatarRef(f.sources, f.sources?.player?.userId ?? null)),
-    'player.country': (f: Frame) =>
-      ownOr(f.player, 'country', f.sources?.player?.countryCode ?? null),
+    'player.name': (f: Frame) => shownPlayer(f)?.name ?? null,
+    'player.avatar': (f: Frame) => {
+      const shown = shownPlayer(f);
+      return shown === null
+        ? null
+        : playerPictureValue(shown.avatar, () =>
+            avatarRef(f.sources, f.sources?.player?.userId ?? null),
+          );
+    },
+    'player.country': (f: Frame) => shownPlayer(f)?.country ?? null,
     hp: (f: Frame) => f.state.health,
     combo: (f: Frame) => f.state.combo,
     'combo.max': (f: Frame) => f.state.maxCombo ?? f.state.combo,
@@ -147,19 +154,20 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'strains.readingPeak': (f: Frame) => readingPeak(f.sources?.difficulty?.strains),
     'strains.position': (f: Frame) => f.widgets?.strainPosition ?? null,
     'leaderboard.rows': leaderboardItems,
-    'leaderboard.liveRank': (f: Frame) => f.widgets?.board(f.board)?.liveRank ?? null,
+    'leaderboard.liveRank': (f: Frame) =>
+      f.player !== undefined && Object.hasOwn(f.player, 'place')
+        ? (f.player.place ?? null)
+        : (f.widgets?.board(f.board)?.liveRank ?? null),
     'leaderboard.order': (f: Frame) =>
       f.widgets?.board(f.board) == null ? null : (f.sources?.boards(f.board)?.order ?? 'pp'),
     'leaderboard.filter': (f: Frame) =>
       f.widgets?.board(f.board) == null ? null : (f.sources?.boards(f.board)?.filter ?? ''),
-    'player.globalRank': (f: Frame) =>
-      ownOr(f.player, 'globalRank', f.sources?.player?.globalRank ?? null),
-    'player.countryRank': (f: Frame) =>
-      ownOr(f.player, 'countryRank', f.sources?.player?.countryRank ?? null),
-    'player.pp': (f: Frame) => f.player?.pp ?? f.sources?.player?.pp ?? null,
-    'player.accuracy': (f: Frame) => f.player?.accuracy ?? f.sources?.player?.accuracy ?? null,
-    'player.playCount': (f: Frame) => f.player?.playCount ?? f.sources?.player?.playCount ?? null,
-    'player.level': (f: Frame) => f.player?.level ?? f.sources?.player?.level ?? null,
+    'player.globalRank': (f: Frame) => shownPlayer(f)?.globalRank ?? null,
+    'player.countryRank': (f: Frame) => shownPlayer(f)?.countryRank ?? null,
+    'player.pp': (f: Frame) => shownPlayer(f)?.pp ?? null,
+    'player.accuracy': (f: Frame) => shownPlayer(f)?.accuracy ?? null,
+    'player.playCount': (f: Frame) => shownPlayer(f)?.playCount ?? null,
+    'player.level': (f: Frame) => shownPlayer(f)?.level ?? null,
     'beatmap.title': (f: Frame) => f.sources?.playText?.title ?? null,
     'beatmap.artist': (f: Frame) => f.sources?.playText?.artist ?? null,
     'beatmap.version': (f: Frame) => f.sources?.playText?.diff ?? null,

@@ -81,5 +81,10 @@ export function liveTextValues(
     const rank = frame.board(board)?.liveRank ?? null;
     if (rank !== null) values.rank = String(rank);
   }
+  // A place typed for the text is its own, with or without the website's data.
+  if (player !== undefined && Object.hasOwn(player, 'place')) {
+    if (player.place == null) delete values.rank;
+    else values.rank = String(player.place);
+  }
   return values;
 }
