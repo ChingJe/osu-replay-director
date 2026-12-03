@@ -67,14 +67,15 @@ function leaderboardItems(frame: Frame): Value {
 }
 
 /**
- * The player as the element shows them: the website's values with the element's own on top; null
- * before the data is read.
+ * The player as the element shows them: the website's values with the element's own on top. Before
+ * the data is read the element's own values still show (over no data); null when it has none.
  */
 function shownPlayer(frame: Frame): PlayerValues | null {
-  const { sources } = frame;
-  return sources === null
-    ? null
-    : playerValues(frame.player, { name: sources.playerName, online: sources.player });
+  const { sources, player } = frame;
+  if (sources !== null) {
+    return playerValues(player, { name: sources.playerName, online: sources.player });
+  }
+  return player === undefined ? null : playerValues(player, { name: '', online: null });
 }
 
 const READERS: Readonly<Record<string, Reader>> = Object.freeze(
@@ -91,7 +92,9 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beat.inMeasure': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).inMeasure ?? null,
     'beat.bpm': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).bpm ?? null,
     kiai: (f: Frame) => f.beatmap?.kiaiAt(f.time) ?? false,
-    'player.name': (f: Frame) => shownPlayer(f)?.name ?? null,
+    // With no data and no name typed there is no name (not an empty one).
+    'player.name': (f: Frame) =>
+      f.sources === null && f.player?.name === undefined ? null : (shownPlayer(f)?.name ?? null),
     'player.avatar': (f: Frame) => {
       const shown = shownPlayer(f);
       return shown === null
