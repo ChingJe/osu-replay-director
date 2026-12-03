@@ -26,8 +26,6 @@ export interface RowEdit {
   shown?: boolean;
   name?: string;
   avatar?: FramedPicture;
-  /** An ISO 3166-1 alpha-2 code, upper case; null: no country. */
-  country?: string | null;
   /** The total score, in the units of the client the row's score was set on. */
   score?: number;
   /** 0–1. */
@@ -50,7 +48,6 @@ export interface AddedRow {
   /** null: the row has no pp. */
   pp: number | null;
   avatar?: FramedPicture;
-  country?: string | null;
 }
 
 /** The rows a leaderboard clip changed. */
@@ -64,7 +61,6 @@ export interface BoardRows {
 export const ROW_VALUE_FIELDS = [
   'name',
   'avatar',
-  'country',
   'score',
   'accuracy',
   'combo',
@@ -90,8 +86,7 @@ const ROW_ID = /^(?:s:[1-9]\d{0,15}|r:[0-9a-f]{8,64}|a:[A-Za-z0-9_-]{1,24})$/;
 /** The id an added row has inside its leaderboard. */
 const ADDED_ID = /^[A-Za-z0-9_-]{1,24}$/;
 /** Mods as typed: acronyms written together, upper case. */
-const ROW_MODS = /^[A-Z0-9]{0,16}$/;
-const COUNTRY_CODE = /^[A-Z]{2}$/;
+const ROW_MODS = /^(?:[A-Z0-9]{2}){0,8}$/;
 
 /** The id of the row of the website's score `score`. */
 export function rowIdOfScore(score: Readonly<Pick<OsuScore, 'scoreId'>>): RowId {
@@ -114,11 +109,12 @@ export function modsOfText(mods: string): string[] {
 }
 
 function checkMods(value: unknown, path: string): void {
-  pattern(value, path, ROW_MODS, 'up to 16 capital letters or digits');
-}
-
-function checkCountry(value: unknown, path: string): void {
-  if (value !== null) pattern(value, path, COUNTRY_CODE, 'a country code of two capital letters');
+  pattern(
+    value,
+    path,
+    ROW_MODS,
+    'up to 8 mods written together, each two capital letters or digits',
+  );
 }
 
 /** Checks the fields `fields` of a row edit that hold a value to type. */
@@ -127,7 +123,6 @@ function checkValues(fields: Fields, path: string): void {
   const { score, accuracy, combo, pp } = BOARD_ROWS_LIMITS;
   if (fields.name !== undefined) text(fields.name, at('name'), BOARD_ROWS_LIMITS.name);
   if (fields.avatar !== undefined) checkFramedPicture(fields.avatar, at('avatar'));
-  if (fields.country !== undefined) checkCountry(fields.country, at('country'));
   if (fields.score !== undefined) integer(fields.score, at('score'), score.min, score.max);
   if (fields.accuracy !== undefined)
     number(fields.accuracy, at('accuracy'), accuracy.min, accuracy.max);
@@ -150,7 +145,7 @@ function checkAddedRow(value: unknown, path: string): void {
     value,
     path,
     ['id', 'name', 'score', 'accuracy', 'combo', 'mods', 'pp'],
-    ['avatar', 'country'],
+    ['avatar'],
   );
   pattern(fields.id, `${path}.id`, ADDED_ID, 'letters, digits, - and _, up to 24');
   text(fields.name, `${path}.name`, BOARD_ROWS_LIMITS.name);
@@ -161,7 +156,6 @@ function checkAddedRow(value: unknown, path: string): void {
   checkMods(fields.mods, `${path}.mods`);
   if (fields.pp !== null) number(fields.pp, `${path}.pp`, pp.min, pp.max);
   if (fields.avatar !== undefined) checkFramedPicture(fields.avatar, `${path}.avatar`);
-  if (fields.country !== undefined) checkCountry(fields.country, `${path}.country`);
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   checkBoardRows,
   checkRowEdit,
   isRowId,
+  noRows,
   rowIdOfAdded,
 } from '../../widgets/board-rows.ts';
 import type { AddedRow, BoardRows, RowEdit, RowId } from '../../widgets/board-rows.ts';
@@ -48,10 +49,7 @@ function rowsOf(clip: ElementClip): BoardRows {
 
 /** Takes `rows` off `clip` when it holds nothing. */
 function tidy(clip: ElementClip): void {
-  const rows = clip.rows;
-  if (rows !== undefined && Object.keys(rows.edits).length === 0 && rows.added.length === 0) {
-    delete clip.rows;
-  }
+  if (noRows(clip.rows)) delete clip.rows;
 }
 
 /** Refuses a set of rows that is over the limits or not valid. */

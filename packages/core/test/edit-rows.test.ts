@@ -8,7 +8,11 @@ import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
+import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
+import { elementClipsOf } from '../src/edit/element-look.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { jobAssetHashes } from '../src/style-packs/style-assets.ts';
 import { BOARD_ROWS_LIMITS } from '../src/widgets/board-rows.ts';
@@ -100,6 +104,10 @@ describe('setRows', () => {
     expect(set('a', 's:1', { score: -1 })).toContain('Not a valid value');
     expect(set('a', 's:1', { accuracy: 1.5 })).toContain('Not a valid value');
     expect(set('a', 's:1', { mods: 'hd' })).toContain('Not a valid value');
+    // Mods are written two letters each; a stray letter is no mod.
+    expect(set('a', 's:1', { mods: 'HDD' })).toContain('Not a valid value');
+    // A country is not part of a row.
+    expect(set('a', 's:1', { country: 'NZ' })).toContain('Not a valid value');
     expect(set('a', 's:1', { name: '' })).toContain('Not a valid value');
     expect(set('a', 's:1', { name: 'x'.repeat(BOARD_ROWS_LIMITS.name + 1) })).toContain(
       'Not a valid value',
@@ -274,6 +282,21 @@ describe('a layout preset', () => {
     expect(JSON.stringify(layoutPresetTracksOf(typed, 20))).toBe(
       JSON.stringify(layoutPresetTracksOf(scenario(), 20)),
     );
+  });
+});
+
+describe('a layout preset applied to a time line', () => {
+  it('keeps the rows of a leaderboard clip that is already there, and the clip the preset brings has none', () => {
+    const before = projectOf(PROJECT_TRACKS);
+    const board = elementClipsOf(before).find((clip) => clip.type === 'leaderboard')!;
+    const typed = ok(before, { op: 'addRows', clips: [board.id], row: ADDED }).timeline;
+    const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:arc')!;
+    const after = applyLayoutPresetTracks(typed, preset.parts.tracks, { appears: {} }).timeline;
+    const boards = elementClipsOf(after).filter((clip) => clip.type === 'leaderboard');
+    expect(boards.length).toBeGreaterThan(0);
+    const kept = boards.find((clip) => clip.id === board.id)!;
+    expect(kept.rows?.added).toEqual([ADDED]);
+    expect(boards.filter((clip) => clip.id !== board.id && clip.rows !== undefined)).toEqual([]);
   });
 });
 
