@@ -64,6 +64,7 @@ import {
   pictureFrames,
   readBaseline,
   readCases,
+  writeBaselineThumbnail,
   sameDuration,
   volatileSpans,
   windowRange,
@@ -80,6 +81,8 @@ import type {
   SpanCount,
   WindowDifference,
 } from './frame-baseline.ts';
+import { FRAME_BOARDS, exportedThumbnailHash, putProjectFile } from './frame-project-file.ts';
+import { fakeOnlineAnswers } from './fake-online.ts';
 import { invoke, launchApp, screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, openReplayStudio } from './studio-elements.ts';
@@ -317,6 +320,12 @@ async function prepareStudio(c: FrameCase): Promise<void> {
       },
     ]);
     await openReplayStudio(page, imported!);
+  }
+  if (c.projectFile !== undefined) {
+    const play = imported;
+    if (play === null) throw new Error(`${c.id}: a project file needs a replay`);
+    await putProjectFile(page, launched, c.projectFile);
+    await openReplayStudio(page, play);
   }
   if (c.layoutPreset) {
     await page.click('[data-tab="layouts"]');
@@ -610,6 +619,11 @@ async function runCase(c: FrameCase): Promise<void> {
   if (MODE === 'compare' && c.cut && uncutTimeline !== null) {
     await checkCutResultsCard(c, job, uncutTimeline);
   }
+  if (c.thumbnail) {
+    const hash = await exportedThumbnailHash(launched, path.join(OUT_DIR, `${c.id}-${MODE}`));
+    if (MODE === 'record') await writeBaselineThumbnail(c.id, hash);
+    else expect(hash, `${c.id}: the hash of the exported thumbnail`).toBe(done.baseline.thumbnail);
+  }
   const hashed = done.baseline.windows.reduce((sum, w) => sum + w.hashes.length, 0);
   expect(hashed, `${c.id}: frames hashed`).toBeGreaterThan(0);
   const seconds = (Date.now() - started) / 1000;
@@ -652,6 +666,7 @@ function suite(): void {
           page = launched.page;
           render = watchRenderWindow(launched);
           videos = path.join(launched.tempDir, 'out');
+          if (c.madeUpOnline) await fakeOnlineAnswers(launched, { boards: FRAME_BOARDS });
           await runCase(c);
           expect(render.errors).toEqual([]);
         } finally {
