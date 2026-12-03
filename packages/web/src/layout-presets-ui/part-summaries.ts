@@ -90,7 +90,7 @@ export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPr
       const { video } = settings;
       const encoder =
         video.encoder.kind === 'webcodecs'
-          ? `built-in ${video.encoder.codec.toUpperCase()}`
+          ? `built-in ${video.encoder.codec.toUpperCase()}${video.encoder.hardware === 'software' ? ' (software)' : ''}`
           : `FFmpeg ${video.encoder.encoder}`;
       const blur = video.motionBlur.enabled ? `blur ${video.motionBlur.frames}` : 'no blur';
       return `${video.width}×${video.height} · ${video.fps} fps · ${encoder} · ${blur}`;

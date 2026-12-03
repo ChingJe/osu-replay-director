@@ -562,6 +562,17 @@ describe('applyOverrides', () => {
       motionBlur: { enabled: false },
       encoder: { kind: 'webcodecs', codec: 'av1' },
     });
+    // The hardware choice of the settings stays with the built-in encoder.
+    const software = {
+      ...job,
+      video: { ...job.video, encoder: { kind: 'webcodecs', codec: 'h264', hardware: 'software' } },
+    } as ExportJob;
+    expect(applyOverrides(software, { codec: 'av1' }, false).video.encoder).toEqual({
+      kind: 'webcodecs',
+      codec: 'av1',
+      hardware: 'software',
+    });
+    expect(applyOverrides(software, {}, false).video.encoder).toEqual(software.video.encoder);
     expect(applyOverrides(job, { encoder: 'webcodecs' }, false).video.encoder).toEqual({
       kind: 'webcodecs',
       codec: 'h264',

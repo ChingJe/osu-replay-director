@@ -47,6 +47,20 @@ The dialog also shows:
 - the video's length,
 - an estimate of the render time.
 
+### Hardware or software encoding
+
+The built-in encoder uses your graphics card's video encoder when there is one: it is the fastest
+way. **Settings → Video export → Hardware acceleration** has two choices:
+
+- **Auto** (the default) lets the encoder use the graphics card. If its driver stops answering (the
+  export would otherwise sit at **Rendering 0 / N**), the app waits 10 seconds, then starts the export
+  over from the first frame with software encoding and says so in the queue.
+- **Software only** always encodes on the processor, which is slower but does not depend on the
+  graphics driver. It is kept with the codec when you change the codec, and the export dialog does not
+  change it.
+
+If the software encoder stops as well, the export fails and suggests choosing FFmpeg.
+
 ### ffmpeg (optional)
 
 The built-in encoder needs nothing else. If you have [FFmpeg](https://ffmpeg.org/) on your computer,

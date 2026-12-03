@@ -201,6 +201,14 @@ export const WEBCODECS_CODECS = ['h264', 'av1'] as const;
 export type WebCodecsCodec = (typeof WEBCODECS_CODECS)[number];
 
 /**
+ * Which video encoder the built-in encoder may use. `auto`: the browser's choice, the graphics
+ * card's when there is one, and software encoding instead when that stops answering. `software`:
+ * the CPU's only.
+ */
+export const WEBCODECS_HARDWARE = ['auto', 'software'] as const;
+export type WebCodecsHardware = (typeof WEBCODECS_HARDWARE)[number];
+
+/**
  * The video encoders the application can drive in a user-installed ffmpeg, by ffmpeg's own
  * names: software H.264 (libx264), and the hardware encoders of NVIDIA (NVENC), Intel (Quick
  * Sync) and AMD (AMF). Which ones work on a computer is found by trying them (`ffmpeg.status`).
@@ -241,12 +249,27 @@ export const OPUS_BITRATE = 192_000;
 
 /**
  * Which encoder makes the file. Both write MP4 (H.264, HEVC or AV1 video), 48 kHz stereo.
- * - `webcodecs`: built in, nothing to install; Opus audio at {@link OPUS_BITRATE}.
+ * - `webcodecs`: built in, nothing to install; Opus audio at {@link OPUS_BITRATE}. `hardware`
+ *   absent is `auto` (what every version before it was added did).
  * - `ffmpeg`: the user's own ffmpeg (hardware encoders); AAC audio at `audioBitrate`.
  */
 export type EncoderSettings =
-  | { kind: 'webcodecs'; codec: WebCodecsCodec }
+  | { kind: 'webcodecs'; codec: WebCodecsCodec; hardware?: WebCodecsHardware }
   | { kind: 'ffmpeg'; encoder: FfmpegVideoEncoder; audioBitrate: AacBitrate };
+
+/**
+ * The built-in encoder with `codec`. Only Software only is written (as `hardware: 'software'`):
+ * Auto is the absence of the field, which is what every version before the choice existed saved,
+ * so a setting that was never changed reads and saves as it always did.
+ */
+export function builtInEncoder(
+  codec: WebCodecsCodec,
+  hardware?: WebCodecsHardware,
+): Extract<EncoderSettings, { kind: 'webcodecs' }> {
+  return hardware === 'software'
+    ? { kind: 'webcodecs', codec, hardware }
+    : { kind: 'webcodecs', codec };
+}
 
 export interface VideoSettings {
   /** One of {@link OUTPUT_RESOLUTIONS}. */

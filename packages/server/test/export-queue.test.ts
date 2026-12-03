@@ -813,7 +813,7 @@ describe('ExportQueue: the log', () => {
     const item = await queue.enqueue(jobNamed('{player} {title}'));
     const id = shortId(item.id);
     expect(notes).toEqual([
-      `Export ${id}: queued: 1920x1080, 60 fps, quality high, no motion blur, built-in H.264, whole video`,
+      `Export ${id}: queued: 1920x1080, 60 fps, quality high, no motion blur, built-in H.264, hardware auto, whole video`,
       `Export ${id}: online data: none`,
     ]);
     await queue.next();

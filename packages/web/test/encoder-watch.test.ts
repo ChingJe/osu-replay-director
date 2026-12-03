@@ -6,7 +6,11 @@ import {
   EncoderStalledError,
   EncoderWatch,
 } from '../src/export/encode/encoder-watch.ts';
-import { encodeWithFallback, firstAcceleration } from '../src/export/encode/hardware-fallback.ts';
+import {
+  encodeWithFallback,
+  firstAcceleration,
+  hardwareChoiceOf,
+} from '../src/export/encode/hardware-fallback.ts';
 import type { Acceleration } from '../src/export/encode/codecs.ts';
 
 // Only the timers the watch uses are faked; `untilTurns` needs the real `setImmediate`.
@@ -187,6 +191,18 @@ describe('encodeWithFallback', () => {
   it('starts with the browser’s choice, or with software when the user chose it', () => {
     expect(firstAcceleration('auto')).toBe('no-preference');
     expect(firstAcceleration('software')).toBe('prefer-software');
+  });
+
+  it('takes the choice from the job’s encoder: software only, else auto', () => {
+    expect(hardwareChoiceOf({ kind: 'webcodecs', codec: 'h264', hardware: 'software' })).toBe(
+      'software',
+    );
+    expect(hardwareChoiceOf({ kind: 'webcodecs', codec: 'h264', hardware: 'auto' })).toBe('auto');
+    // A job saved before the choice existed.
+    expect(hardwareChoiceOf({ kind: 'webcodecs', codec: 'av1' })).toBe('auto');
+    expect(hardwareChoiceOf({ kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 256_000 })).toBe(
+      'auto',
+    );
   });
 
   it('does one attempt when it works', async () => {

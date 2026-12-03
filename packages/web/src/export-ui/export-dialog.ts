@@ -10,6 +10,7 @@
 
 import {
   AAC_BITRATES,
+  builtInEncoder,
   FRAME_RATES,
   MAX_TEMPLATE_LENGTH,
   MOTION_BLUR_LIMITS,
@@ -23,6 +24,7 @@ import {
 } from '@ord/core';
 import type {
   BeatmapSetInfo,
+  EncoderSettings,
   ExportJob,
   FfmpegInfo,
   FfmpegVideoEncoder,
@@ -131,6 +133,10 @@ interface DialogContext {
 /** The encoder: built-in (with its codec) or ffmpeg (with its encoder and audio bitrate). */
 function encoderSection({ draft, update }: DialogContext) {
   let codecChoice = draft.video.encoder.kind === 'webcodecs' ? draft.video.encoder.codec : 'h264';
+  // The hardware choice of the settings goes with the built-in encoder; this dialog does not offer it.
+  const hardware =
+    draft.video.encoder.kind === 'webcodecs' ? draft.video.encoder.hardware : undefined;
+  const builtIn = (codec: 'h264' | 'av1'): EncoderSettings => builtInEncoder(codec, hardware);
   const encoderKind = new Segmented<'webcodecs' | 'ffmpeg'>({
     label: 'Encoder',
     name: 'export-encoder',
@@ -141,7 +147,7 @@ function encoderSection({ draft, update }: DialogContext) {
     value: draft.video.encoder.kind,
     onChange: (kind) => {
       if (kind === 'webcodecs') {
-        draft.video.encoder = { kind, codec: codecChoice };
+        draft.video.encoder = builtIn(codecChoice);
       } else {
         draft.video.encoder = {
           kind,
@@ -162,7 +168,7 @@ function encoderSection({ draft, update }: DialogContext) {
     value: codecChoice,
     onChange: (value) => {
       codecChoice = value;
-      draft.video.encoder = { kind: 'webcodecs', codec: value };
+      draft.video.encoder = builtIn(value);
       update();
     },
   });

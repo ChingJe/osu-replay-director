@@ -35,7 +35,7 @@ import {
 } from '../layout-presets/layout-preset-look.ts';
 import { projectOf } from '../project/project.ts';
 import type { Acceleration } from './encode/codecs.ts';
-import { encodeWithFallback } from './encode/hardware-fallback.ts';
+import { encodeWithFallback, hardwareChoiceOf } from './encode/hardware-fallback.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
 import type { Pcm } from './audio/mix-types.ts';
@@ -224,7 +224,7 @@ async function runJob(work: ExportWork): Promise<void> {
       made.warnings = [...audioWarnings, ...drawing.warnings];
     };
     await encodeWithFallback({
-      choice: 'auto',
+      choice: hardwareChoiceOf(job.video.encoder),
       attempt,
       // The graphics card's encoder stopped answering: what the attempt made is let go of, the
       // user is told, and the file is emptied for the attempt in software.

@@ -6,6 +6,7 @@
  * stalls too, or fails otherwise, fails the export: there is nothing left to fall back to.
  */
 
+import type { EncoderSettings } from '@ord/core';
 import type { Acceleration } from './codecs.ts';
 import { EncoderStalledError } from './encoder-watch.ts';
 
@@ -24,6 +25,11 @@ export interface HardwareFallback {
    * and empties the file the abandoned attempt wrote. May reject (a cancel): then there is no retry.
    */
   beforeRetry(): Promise<void>;
+}
+
+/** The choice a job's settings make: `auto` unless the built-in encoder is set to software only (ffmpeg has none). */
+export function hardwareChoiceOf(encoder: EncoderSettings): HardwareChoice {
+  return encoder.kind === 'webcodecs' && encoder.hardware === 'software' ? 'software' : 'auto';
 }
 
 /** The acceleration of the first attempt. */

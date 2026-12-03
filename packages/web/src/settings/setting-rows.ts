@@ -499,6 +499,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-encoder',
   },
   {
+    id: 'hardware',
+    category: 'video',
+    label: 'Hardware acceleration',
+    description:
+      'Auto uses the graphics card’s encoder and starts over in software when it stops responding. Software only always encodes on the processor.',
+    keywords: 'hardware software gpu acceleration encoder auto cpu stalls stuck',
+    help: 'settings-encoder',
+  },
+  {
     id: 'ffmpeg',
     category: 'video',
     label: 'FFmpeg',

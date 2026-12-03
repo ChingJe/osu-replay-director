@@ -254,9 +254,21 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Built-in encoder or FFmpeg',
     [
       'Built-in uses the encoder inside the app: nothing to install, H.264 or AV1 video and Opus audio. FFmpeg uses an ffmpeg you installed yourself: hardware encoders (NVIDIA NVENC, Intel QSV, AMD AMF) and AAC audio, which some video editors prefer.',
+      'Hardware acceleration (Built-in only): Auto lets the encoder use your graphics card, which is fastest, and if the card’s encoder stops responding the export starts over from the first frame with software encoding. Software only always encodes on the processor, which is slower but does not depend on the graphics driver.',
       'Both write MP4 files that YouTube accepts.',
     ],
-    ['encoder', 'webcodecs', 'ffmpeg', 'h264', 'av1', 'opus'],
+    [
+      'encoder',
+      'webcodecs',
+      'ffmpeg',
+      'h264',
+      'av1',
+      'opus',
+      'hardware',
+      'software',
+      'gpu',
+      'stuck',
+    ],
   ),
   topic(
     'settings-ffmpeg',
