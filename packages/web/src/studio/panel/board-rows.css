@@ -88,3 +88,8 @@
   color: var(--color-text-3);
   font-size: 10px;
 }
+
+/* The section's own element takes no room: its lines are laid out as the panel's rows are. */
+.studio-rows-host {
+  display: contents;
+}

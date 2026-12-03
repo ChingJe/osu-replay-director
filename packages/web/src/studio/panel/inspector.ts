@@ -8,7 +8,7 @@
 import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
 import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
 import { lookKey, isWholeLink } from '@ord/core/edit';
-import type { PlayFacts } from '@ord/core/edit';
+import type { ElementClip, PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { installedPacks } from '../../render/pack/installed-packs.ts';
@@ -20,6 +20,7 @@ import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
 import type { PanelContext, RowPictures } from './context.ts';
+import { ROWS_HOST, drawRows } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
 import { drawnRows } from '../../render/pack/board-row-sites.ts';
 import { RowsListCache, keptScroll } from './rows-list-cache.ts';
@@ -144,8 +145,6 @@ export class Inspector {
       drawn?.height,
       assetsVersion(),
       installedPacks(),
-      // The scores a leaderboard's rows are listed from arrived.
-      this.config.boardsVersion(),
       // The rows selected in the Rows list.
       this.config.rowSelection.rowsFor(state.selected.clips),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
@@ -174,7 +173,10 @@ export class Inspector {
       active.type !== 'range'
         ? active
         : null;
-    if (same(this.shown, shown)) return;
+    if (same(this.shown, shown)) {
+      this.drawRowsAgain();
+      return;
+    }
     // The playhead moving does not take a field away from the user typing in it.
     if (typing !== null && this.shown !== null && same(this.shown.slice(0, 5), shown.slice(0, 5))) {
       this.shown = shown;
@@ -230,6 +232,30 @@ export class Inspector {
   /** The rows that were selected when the panel was last drawn (a change scrolls the list to them). */
   private pickedRows: readonly unknown[] | null = null;
 
+  /** What `boardsVersion` was when the Rows section was last drawn. */
+  private rowsVersion = -1;
+
+  /**
+   * The scores of a leaderboard arrived: the Rows section is drawn again, and nothing else of the
+   * panel (the combination being built in the Data section, say, is kept).
+   */
+  private drawRowsAgain(): void {
+    const version = this.config.boardsVersion();
+    if (version === this.rowsVersion) return;
+    this.rowsVersion = version;
+    const host = this.body.querySelector<HTMLElement>(`.${ROWS_HOST}`);
+    if (host === null) return;
+    const { timeline } = this.config.state;
+    const clips = (host.dataset.clips ?? '')
+      .split(',')
+      .map((id) => elementClipOf(timeline, id))
+      .filter((clip): clip is ElementClip => clip !== undefined);
+    const scrolled = host.querySelector('.studio-rows')?.scrollTop ?? 0;
+    host.replaceChildren(...drawRows(this.context(), clips));
+    const list = host.querySelector('.studio-rows');
+    if (list !== null) list.scrollTop = scrolled;
+  }
+
   private draw(): void {
     const { state } = this.config;
     const selected = state.selected;
@@ -245,6 +271,7 @@ export class Inspector {
     else rows = projectPanel(ctx);
     // The Rows list keeps where it was scrolled to while it is the list of the same clips; a
     // row that was selected since (from the monitor, say) is scrolled into view.
+    this.rowsVersion = this.config.boardsVersion();
     const key = shownKey(state.selected);
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
     const before = this.body.dataset.shows;

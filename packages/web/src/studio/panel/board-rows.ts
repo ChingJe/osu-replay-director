@@ -301,8 +301,25 @@ function heading(ctx: PanelContext, views: readonly BoardView[], tip: string): H
   );
 }
 
-/** The Rows section of the leaderboards among `clips`: nothing when there is none. */
+/** The class of the element that holds the Rows section (the inspector draws it again on its own). */
+export const ROWS_HOST = 'studio-rows-host';
+
+/**
+ * The Rows section of the leaderboards among `clips`, in an element that takes no room of its own
+ * (`ROWS_HOST`); nothing when there is none. The scores of a leaderboard arrive while the
+ * inspector stays as it is (other controls of it hold what is being set up): the section is drawn
+ * again alone for them (`drawRows`).
+ */
 export function clipRowRows(ctx: PanelContext, clips: readonly ElementClip[]): HTMLElement[] {
+  const rows = drawRows(ctx, clips);
+  if (rows.length === 0) return [];
+  const host = el('div', { class: ROWS_HOST }, rows);
+  host.dataset.clips = clips.map((clip) => clip.id).join(',');
+  return [host];
+}
+
+/** The lines of the Rows section for `clips` (what `clipRowRows` holds); none for no leaderboard. */
+export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTMLElement[] {
   const views = viewsOf(ctx, clips);
   if (views.length === 0) return [];
   const clipIds = views.map((view) => view.clip.id);
