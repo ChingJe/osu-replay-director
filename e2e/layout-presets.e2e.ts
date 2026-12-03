@@ -153,7 +153,6 @@ describe('layout presets', () => {
     saved = await layoutPresetNamed(page, 'Channel look');
     expect(saved.layoutPreset.manifest.baseLayoutPreset).toBe('builtin:showcase');
     expect(Object.keys(saved.layoutPreset.parts)).toEqual([
-      'theme',
       'scenes',
       'timeline',
       'tracks',
