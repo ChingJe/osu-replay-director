@@ -24,6 +24,7 @@ import { currentStyles, packSourceOf } from '../../render/pack/installed-packs.t
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { accentRow, optionRows } from '../../ui/options-form.ts';
+import type { ThemeOwner } from '../../ui/options-form.ts';
 import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style/style-fold.ts';
@@ -222,10 +223,11 @@ function optionSections(
   files: FileChooser,
   roles: RoleColours,
   mixed: ReadonlySet<string> | undefined,
+  owner: ThemeOwner,
 ): HTMLElement[] {
   return optionGroups(schema, ungrouped).flatMap(([title, specs]) => [
     section(title),
-    ...optionRows(specs, values, onChange, files, schema, roles, mixed),
+    ...optionRows(specs, values, onChange, files, schema, roles, mixed, owner),
   ]);
 }
 
@@ -294,6 +296,7 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
         input.files,
         roleColours(input.theme),
         input.mixed,
+        input.type === 'thumbnail' ? 'thumbnail' : 'clip',
       ),
     );
     // Every style that has options can be put back to their defaults, whoever made it.

@@ -168,13 +168,20 @@ export function rangeControl(config: {
   return el('div', { class: 'studio-slider' }, [slider, field]);
 }
 
-const COLOUR_ROLES = [
-  { value: 'accent', label: 'Theme accent', tip: 'This clip’s accent colour' },
-  { value: 'text', label: 'Theme text', tip: 'This clip’s text colour' },
-  { value: 'muted', label: 'Theme muted', tip: 'This clip’s muted colour' },
-  { value: 'surface', label: 'Theme surface', tip: 'This clip’s surface colour' },
-  { value: 'custom', label: 'Custom', tip: 'A colour of your own' },
-] as const;
+/** What owns the theme whose roles a colour option picks from: a clip, or the thumbnail. */
+export type ThemeOwner = 'clip' | 'thumbnail';
+
+/** The choices of a colour option: the owner's theme roles, and a colour of the user's own. */
+export function colourRoles(owner: ThemeOwner) {
+  const whose = owner === 'thumbnail' ? 'This thumbnail’s' : 'This clip’s';
+  return [
+    { value: 'accent', label: 'Theme accent', tip: `${whose} accent colour` },
+    { value: 'text', label: 'Theme text', tip: `${whose} text colour` },
+    { value: 'muted', label: 'Theme muted', tip: `${whose} muted colour` },
+    { value: 'surface', label: 'Theme surface', tip: `${whose} surface colour` },
+    { value: 'custom', label: 'Custom', tip: 'A colour of your own' },
+  ] as const;
+}
 
 /** The colours the clip's theme roles stand for, as the swatch of a colour option shows them. */
 export interface RoleColours {
@@ -290,6 +297,7 @@ function control(
   value: OptionValue,
   files: FileChooser | null,
   roles: RoleColours,
+  owner: ThemeOwner,
   onChange: (value: OptionValue) => void,
   /** The value differs between the things shown: a choice has none selected. */
   blank = false,
@@ -326,7 +334,7 @@ function control(
         label: spec.label,
         name,
         small: true,
-        options: COLOUR_ROLES,
+        options: colourRoles(owner),
         value: blank ? null : custom ? 'custom' : (value as string),
         onChange(role) {
           // A role keeps the colour that was on show until the form is drawn again; a custom
@@ -570,6 +578,8 @@ export function optionRows(
   roles: RoleColours = NO_ROLE_COLOURS,
   /** Options that have no one value (several clips differ): the field is blank until one is set. */
   mixed: ReadonlySet<string> = NO_MIXED,
+  /** Whose theme the roles are: the tooltips of a colour option name it. */
+  owner: ThemeOwner = 'clip',
 ): HTMLElement[] {
   return schema.map((spec) => {
     const differs = mixed.has(spec.key);
@@ -578,7 +588,15 @@ export function optionRows(
       differs && (spec.kind === 'text' || spec.kind === 'template')
         ? ''
         : (values[spec.key] ?? spec.default);
-    const built = control(spec, shown, files, roles, (value) => onChange(spec.key, value), differs);
+    const built = control(
+      spec,
+      shown,
+      files,
+      roles,
+      owner,
+      (value) => onChange(spec.key, value),
+      differs,
+    );
     if (differs) blankControl(built);
     const row = formRow(spec.label, built, `option:${spec.key}`);
     if (differs) {
