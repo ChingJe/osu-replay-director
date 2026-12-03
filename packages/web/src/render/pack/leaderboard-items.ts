@@ -22,16 +22,21 @@ import type {
 } from '@ord/core';
 import { avatarOf } from '../media/pictures.ts';
 
-/** The row each item of `leaderboard.rows` was made from (see `rowIdOfItem`). */
-const rowIds = new WeakMap<object, RowId>();
+/**
+ * Names the row an item of `leaderboard.rows` was made from. A symbol, so that no expression of a
+ * style can read it and a copy of the item (a follow's window copies its rows) keeps it.
+ */
+const ROW_ID = Symbol('leaderboard row id');
 
 /**
  * The row an item of `leaderboard.rows` was made from, so that a node a style drew for the item
  * can be told from the row it shows (the monitor selects a row by clicking it). Undefined for an
- * item of another list.
+ * item of another list, and for the play's own row.
  */
 export function rowIdOfItem(item: unknown): RowId | undefined {
-  return typeof item === 'object' && item !== null ? rowIds.get(item) : undefined;
+  return typeof item === 'object' && item !== null
+    ? (item as { [ROW_ID]?: RowId })[ROW_ID]
+    : undefined;
 }
 
 export function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
@@ -89,7 +94,7 @@ export function leaderboardRowItems(
       live: row.live,
     };
     // The play's own row has no id: it is not one of the rows that are picked.
-    if (row.id !== undefined) rowIds.set(made, row.id);
+    if (row.id !== undefined) (made as { [ROW_ID]?: RowId })[ROW_ID] = row.id;
     return made;
   });
 }

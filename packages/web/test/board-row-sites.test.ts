@@ -46,7 +46,11 @@ const node = (y: number, item?: unknown, extra: object = {}): FrameNode =>
 describe('the rows drawn', () => {
   it('are the nodes made for the items of the rows, as fractions of the box', () => {
     const items = leaderboardRowItems([row('s:1'), row('s:2')], null, CLIENT);
-    const list = rowSitesOf([node(0, items[0]), node(30, items[1])], { width: 200, height: 100 });
+    // A follow's window makes a copy of each row it draws: the copy is the row all the same.
+    const list = rowSitesOf([node(0, items[0]), node(30, { ...items[1] })], {
+      width: 200,
+      height: 100,
+    });
     expect(list).toEqual([
       { id: 's:1', x: 0.05, y: 0, w: 0.5, h: 0.2 },
       { id: 's:2', x: 0.05, y: 0.3, w: 0.5, h: 0.2 },
