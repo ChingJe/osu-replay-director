@@ -117,6 +117,16 @@
   inset: 0;
   pointer-events: none;
 }
+.studio-framing {
+  position: absolute;
+  transform-origin: 50% 50%;
+  pointer-events: auto;
+  cursor: grab;
+  outline: 1.5px dashed var(--color-warning);
+}
+.studio-framing:active {
+  cursor: grabbing;
+}
 .studio-hover,
 .studio-sel {
   position: absolute;

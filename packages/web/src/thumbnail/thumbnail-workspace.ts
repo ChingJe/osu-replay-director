@@ -13,6 +13,7 @@ import type {
   AddableThumbnailType,
   AssetRef,
   BoardQuery,
+  PictureFrame,
   ComponentTheme,
   ThumbnailDesign,
   ThumbnailElement,
@@ -155,6 +156,8 @@ export class ThumbnailWorkspace {
       commit: (id, change, label) => this.change(id, change, label),
       committed: (id) => findElement(state.committed.thumbnail, id),
       snapping: () => this.snap,
+      framing: (id) => this.avatarFraming(id),
+      previewFraming: (frame) => this.previewAvatarFraming(frame),
       menu: (id, x, y) => this.menu(id, x, y),
     });
     this.library = new LibraryColumn({
@@ -421,6 +424,27 @@ export class ThumbnailWorkspace {
     this.commit(updateElement(this.config.state.committed.thumbnail, id, change), label);
   }
 
+  /** The framing of the picture the avatar layer `id` shows, when the design chose one and it is loaded. */
+  private avatarFraming(id: string) {
+    const design = this.config.state.committed.thumbnail;
+    const element = findElement(design, id);
+    const own = design.player?.avatar;
+    if (element?.type !== 'image' || element.source !== 'avatar' || own?.asset == null) return null;
+    const picture = this.sources.pictures().assets.get(own.asset.sha256);
+    if (picture === undefined || picture.width === 0) return null;
+    return { frame: own.frame, picture: { w: picture.width, h: picture.height } };
+  }
+
+  private previewAvatarFraming(frame: PictureFrame): void {
+    const { state } = this.config;
+    const design = state.committed.thumbnail;
+    const own = design.player?.avatar;
+    if (own?.asset == null) return;
+    state.preview({
+      thumbnail: { ...design, player: { ...design.player, avatar: { asset: own.asset, frame } } },
+    });
+  }
+
   private preview(id: string, change: Partial<ThumbnailElement>): void {
     const { state } = this.config;
     state.preview({ thumbnail: updateElement(state.committed.thumbnail, id, change) });
@@ -506,7 +530,7 @@ export class ThumbnailWorkspace {
             else next.player = player;
             this.commit(next, label);
           },
-          dataCountry: () => this.sources.data?.facts.values.country || null,
+          sourceValues: () => this.sources.data?.facts.values ?? null,
           files: libraryFileChooser(this.config.toast),
           toast: (message) => this.config.toast(message, 'error'),
           boardRows: () =>

@@ -12,10 +12,16 @@ import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { Corner } from './monitor-gesture.ts';
 import { chooseHit, grabbedHit, hitsAt } from './monitor-pick.ts';
 import type { LastPick, PickSurface, PickTarget, Point } from './monitor-pick.ts';
+import { zoomedPictureFrame } from '@ord/core';
+import { frameEdit, frameSession } from './monitor-framing.ts';
+import type { FramingHandle } from './monitor-framing.ts';
 import { moveClips, scaleClips, sizeClip } from './monitor-sessions.ts';
 import type { DragSession } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+
+/** How long a wheel turn waits for the next before the zoom of a picture is kept, ms. */
+const WHEEL_QUIET_MS = 250;
 
 /** How far (CSS pixels) the pointer moves before a press becomes a drag: a click moves nothing. */
 const DRAG_THRESHOLD = 3;
@@ -64,6 +70,14 @@ export class MonitorInput {
     /** What of the selection's own drawing it is on: its handles and shared box take the press. */
     over: 'handle' | 'multi' | null;
   } | null = null;
+  /** The frames of the selected clip's own pictures, as the monitor draws them. */
+  private frames: readonly FramingHandle[] = [];
+  /** A zoom of a picture by the wheel that is not yet kept as a step of the history. */
+  private zoom: {
+    handle: FramingHandle;
+    frame: FramingHandle['frame'];
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
   private readonly lifetime = new AbortController();
 
   constructor(config: MonitorInputConfig) {
@@ -87,6 +101,7 @@ export class MonitorInput {
     window.addEventListener('pointerup', (event) => this.backdropUp(event), listen);
     window.addEventListener('pointercancel', () => (this.backdropPress = null), listen);
     frame.addEventListener('contextmenu', (event) => this.menu(event), listen);
+    frame.addEventListener('wheel', (event) => this.wheel(event), { ...listen, passive: false });
     // What is selected changes what a press grabs (Alt picks beneath it, a press on the spot of the
     // last pick keeps it): the outline is worked out again when it changes under a still pointer.
     const unsubscribe = config.state.subscribe((change) => {
@@ -106,6 +121,11 @@ export class MonitorInput {
         listen,
       );
     }
+  }
+
+  /** The frames of the pictures a press or the wheel can move and zoom (those of the one clip selected). */
+  setFrames(handles: readonly FramingHandle[]): void {
+    this.frames = handles;
   }
 
   /** Whether a press is being dragged. */
@@ -163,6 +183,12 @@ export class MonitorInput {
     const handle = sizing ? undefined : (grabbed as Corner | undefined);
     const owner = node.closest<HTMLElement>('[data-box]')?.dataset.box;
     const from = view.point(event);
+    const framed = this.frameOf(node);
+    if (framed !== undefined && handle === undefined && !event.ctrlKey) {
+      // A press on the frame of a picture of the clip's own moves the picture, not the clip.
+      this.begin(event, frameSession(framed, from), null);
+      return;
+    }
     const ctrl = event.ctrlKey;
     const at = this.config.playhead();
     const targets = this.config.targets();
@@ -188,6 +214,35 @@ export class MonitorInput {
       return;
     }
     this.pick(event, from);
+  }
+
+  /** The frame of a picture `node` is part of, if it is. */
+  private frameOf(node: HTMLElement): FramingHandle | undefined {
+    const field = node.closest<HTMLElement>('[data-framing]')?.dataset.framing;
+    return this.frames.find((handle) => handle.field === field);
+  }
+
+  /** The wheel over a frame zooms the picture in it; the step is kept once the wheel is still. */
+  private wheel(event: WheelEvent): void {
+    // Ctrl+wheel zooms the monitor's picture itself.
+    if (event.ctrlKey || this.press !== null) return;
+    const handle = this.frameOf(event.target as HTMLElement);
+    if (handle === undefined) return;
+    event.preventDefault();
+    const { state } = this.config;
+    const before = this.zoom?.handle.field === handle.field ? this.zoom.frame : handle.frame;
+    const frame = zoomedPictureFrame(before, event.deltaY);
+    if (this.zoom !== null) clearTimeout(this.zoom.timer);
+    state.previewEdit(frameEdit(handle, frame));
+    const timer = setTimeout(() => this.keepZoom(), WHEEL_QUIET_MS);
+    this.zoom = { handle, frame, timer };
+  }
+
+  private keepZoom(): void {
+    const zoom = this.zoom;
+    if (zoom === null) return;
+    this.zoom = null;
+    this.config.state.finish('Zoom of the picture');
   }
 
   /**
@@ -317,6 +372,12 @@ export class MonitorInput {
 
   /** Takes back the drag in progress (Esc); returns whether there was one. */
   cancel(): boolean {
+    if (this.zoom !== null) {
+      clearTimeout(this.zoom.timer);
+      this.zoom = null;
+      this.config.state.cancel();
+      return true;
+    }
     const press = this.press;
     if (press === null) return false;
     this.press = null;
@@ -412,6 +473,7 @@ export class MonitorInput {
   }
 
   dispose(): void {
+    if (this.zoom !== null) clearTimeout(this.zoom.timer);
     this.lifetime.abort();
     cancelAnimationFrame(this.hoverFrame);
   }

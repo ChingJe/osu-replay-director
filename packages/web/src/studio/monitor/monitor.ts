@@ -8,14 +8,18 @@
  */
 
 import { VIDEO_TYPES } from '@ord/core';
+import { styledClipsOf } from '@ord/core/edit';
 import type { LayoutRect, SceneKind } from '@ord/core';
 import { assetName, assetType } from '../../assets/asset-catalogue.ts';
+import { watchFramedSites } from '../../render/pack/framed-sites.ts';
+import { framingHandles } from './monitor-framing.ts';
 import { MonitorInput } from './monitor-input.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickSurface, PickTarget } from './monitor-pick.ts';
 import { MonitorPeek } from './monitor-peek.ts';
 import { MonitorView } from './monitor-view.ts';
 import { peekTarget } from './peek-target.ts';
+import { pictureSizeOf } from './picture-size.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 export interface MonitorConfig {
@@ -37,6 +41,8 @@ export class Monitor {
   private readonly input: MonitorInput;
   private readonly peek = new MonitorPeek(assetName);
   private readonly stopPeek: () => void;
+  private readonly stopFrames: () => void;
+  private framesFrame = 0;
   /** The boxes held for files being prepared, drawn again when the picture changes size. */
   private held: Parameters<MonitorView['showPending']>[0] = [];
 
@@ -52,6 +58,15 @@ export class Monitor {
       playhead: () => config.playhead(),
     });
     this.shown.frame.append(this.peek.element);
+    // A view of a style draws its pictures a frame after the project changed: the frames the
+    // monitor outlines are worked out again then.
+    this.stopFrames = watchFramedSites(() => {
+      if (this.framesFrame !== 0) return;
+      this.framesFrame = requestAnimationFrame(() => {
+        this.framesFrame = 0;
+        this.draw();
+      });
+    });
     this.stopPeek = config.state.subscribe((change) => {
       if (change === 'project' || change === 'status') this.syncPeek();
     });
@@ -107,6 +122,15 @@ export class Monitor {
       items,
       shared: items.length >= 2 ? boundsOf(items.map((item) => item.quad)) : null,
     });
+    // The pictures of the one clip selected that the user chose can be framed on the picture.
+    const one = items.length === 1 ? items[0] : undefined;
+    const clip =
+      one === undefined
+        ? undefined
+        : styledClipsOf(state.timeline).find((entry) => entry.id === one.clipId);
+    const handles = framingHandles(clip, one, (sha256) => pictureSizeOf(sha256, () => this.draw()));
+    this.input.setFrames(handles);
+    this.shown.showFrames(handles);
   }
 
   /**
@@ -152,6 +176,8 @@ export class Monitor {
 
   dispose(): void {
     this.stopPeek();
+    this.stopFrames();
+    cancelAnimationFrame(this.framesFrame);
     this.peek.destroy();
     this.input.dispose();
     this.shown.dispose();

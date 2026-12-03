@@ -12,19 +12,20 @@
 // is applied. The style's own checks (another style, hiding it, the export at each size) are in
 // `thumbnail-style.e2e.ts`.
 // Screenshots go to test-results/e2e.
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchApp } from './launch.ts';
+import { solidPng } from '../test-support/images.ts';
+import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames, stillBox } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { saveShot } from './shots.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
-import { layoutPresetNamed } from './saved.ts';
+import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import { quietFor } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
@@ -32,6 +33,19 @@ const QUIET_MS = 300;
 
 let launched: LaunchedApp;
 let page: Page;
+
+/** The thumbnail's own avatar picture the saved project has (undefined when it has none). */
+function thumbnailAvatar(
+  project: unknown,
+): { asset: unknown; frame: { x: number; y: number; scale: number } } | undefined {
+  return (
+    project as {
+      thumbnail?: {
+        player?: { avatar?: { asset: unknown; frame: { x: number; y: number; scale: number } } };
+      };
+    }
+  ).thumbnail?.player?.avatar;
+}
 
 async function shot(name: string): Promise<void> {
   // The canvas is drawn once its fonts have loaded and the play's data is read.
@@ -266,7 +280,6 @@ describe('the thumbnail workspace', () => {
 
   it('takes a value typed by hand in the Data tab', async () => {
     await page.click('.thumb-insp [data-tab="data"]');
-    await page.uncheck('[data-thumb-from-source="player"]');
     await page.waitForSelector('[data-thumb-manual="player"]');
     await page.fill('[data-thumb-manual="player"]', 'Hand Typed');
     await page.press('[data-thumb-manual="player"]', 'Tab');
@@ -630,5 +643,60 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.click('.thumb-insp [data-tab="youtube"]');
     expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
+  });
+  it('frames the avatar’s own picture on the canvas: the wheel zooms it and Shift+drag moves it', async () => {
+    const folder = path.join(launched.tempDir, 'pictures');
+    await mkdir(folder, { recursive: true });
+    const file = path.join(folder, 'Face.png');
+    await writeFile(file, solidPng(96, 96, [255, 0, 255, 255]));
+    await answerImportDialog(launched.app, [file]);
+    // A picture layer that shows the player's avatar.
+    await page.click('.thumb-insp [data-tab="properties"]');
+    await page.click('[data-thumb-add="image"]');
+    await page.click('.thumb-insp button:has-text("Use avatar")');
+    await page.click('.thumb-insp [data-tab="data"]');
+    await page.click('[data-prop="player:avatar"] [data-asset-pick="avatar"]');
+    const frameOf = async () =>
+      (
+        await savedProjectWhen(page, (saved) => thumbnailAvatar(saved.project) !== undefined, {
+          timeoutMs: 30_000,
+        })
+      ).project;
+    await frameOf();
+    const centre = async () => {
+      const box = (await page.locator('[data-thumb="selection"]').boundingBox())!;
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    // A square picture fills the square layer: it can only be moved once it is zoomed.
+    const at = await centre();
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.wheel(0, -400);
+    const zoomed = await savedProjectWhen(
+      page,
+      (saved) => (thumbnailAvatar(saved.project)?.frame.scale ?? 1) > 1.2,
+    );
+    expect(thumbnailAvatar(zoomed.project)!.frame.x).toBe(0);
+    await page.keyboard.down('Shift');
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 15, at.y + 10, { steps: 5 });
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    const moved = await savedProjectWhen(
+      page,
+      (saved) => (thumbnailAvatar(saved.project)?.frame.x ?? 0) < 0,
+    );
+    expect(thumbnailAvatar(moved.project)!.frame.scale).toBe(
+      thumbnailAvatar(zoomed.project)!.frame.scale,
+    );
+    // Shift+drag moved the picture, not the layer.
+    const layer = (project: unknown) =>
+      (
+        project as { thumbnail: { layers: { source: unknown; x: number; y: number }[] } }
+      ).thumbnail.layers.find((entry) => entry.source === 'avatar');
+    expect(layer(moved.project)).toMatchObject({
+      x: layer(zoomed.project)!.x,
+      y: layer(zoomed.project)!.y,
+    });
   });
 });

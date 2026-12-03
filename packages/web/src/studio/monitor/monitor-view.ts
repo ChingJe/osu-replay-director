@@ -12,6 +12,7 @@ import { REFERENCE_FRAME } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { el } from '../../dom.ts';
 import { CORNERS } from './monitor-gesture.ts';
+import type { FramingHandle } from './monitor-framing.ts';
 import { keepTagInView, turnOfBox } from './monitor-tags.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
 import { SAFE_AREAS, safeRect } from '../../geometry/snapping.ts';
@@ -81,6 +82,9 @@ export class MonitorView {
   private readonly safe: HTMLElement;
   private readonly guides: HTMLElement;
   private readonly selection: HTMLElement;
+  /** The frames of the selected clip's own pictures (a press in one moves the picture under it). */
+  private readonly framing: HTMLElement;
+  private framingShown = '';
   private readonly hover: HTMLElement;
   private readonly hoverTag: HTMLElement;
   /** The "Media offline" cards over the pictures whose file is missing. */
@@ -124,6 +128,7 @@ export class MonitorView {
     this.safe.hidden = true;
     this.guides = el('div', { class: 'studio-guides' });
     this.selection = el('div', { class: 'studio-selection' });
+    this.framing = el('div', { class: 'studio-selection' });
     this.hoverTag = el('span', { class: 'studio-hover__tag' });
     this.hover = el('div', { class: 'studio-hover', attrs: { 'data-studio': 'hover' } }, [
       this.hoverTag,
@@ -145,6 +150,7 @@ export class MonitorView {
         this.pending,
         this.hover,
         this.selection,
+        this.framing,
         this.guides,
         this.dropBox,
       ],
@@ -313,6 +319,30 @@ export class MonitorView {
       const tag = node.querySelector<HTMLElement>('.studio-sel__tag');
       if (tag !== null) keepTagInView(tag, area, turnOfBox(node));
     }
+  }
+
+  /** Draws the frames of the pictures `handles` can be framed in (none: nothing). */
+  showFrames(handles: readonly FramingHandle[]): void {
+    const key = JSON.stringify([
+      handles.map((handle) => [handle.field, handle.quad]),
+      this.fit.scale,
+    ]);
+    if (key === this.framingShown) return;
+    this.framingShown = key;
+    this.framing.replaceChildren(
+      ...handles.map((handle) => {
+        const node = el('div', {
+          class: 'studio-framing',
+          attrs: {
+            'data-studio': `monitor-frame-${handle.field}`,
+            'data-framing': handle.field,
+            'data-tip': 'Drag to move the picture inside the frame; the wheel zooms.',
+          },
+        });
+        placeQuad(node, handle.quad, this.fit.scale);
+        return node;
+      }),
+    );
   }
 
   /** Outlines `target` in amber with its name (null: nothing); the cursor says it can be picked. */
