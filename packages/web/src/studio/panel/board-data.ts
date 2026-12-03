@@ -57,25 +57,6 @@ const VARIANTS = [
   ['pf', 'PF'],
 ] as const;
 
-/** The mods picked for the next combination of the clips `key` names (see {@link picksOf}). */
-let pending: { readonly key: string; readonly picks: Set<string> } | null = null;
-
-/**
- * The mods picked for the next combination, kept while the panel is drawn again for the same
- * clips: the studio draws it again for changes that are not the user's (a view that finished
- * drawing, a file's name that became known), and the picks must not go with them. Another set of
- * clips starts with none, and so does {@link forgetPicks}.
- */
-export function picksOf(key: string): Set<string> {
-  if (pending?.key !== key) pending = { key, picks: new Set() };
-  return pending.picks;
-}
-
-/** Lets go of the picks (the builder is not shown: the Mods mode is not Custom any more). */
-export function forgetPicks(): void {
-  pending = null;
-}
-
 /** The `data-prop` of the combination builder: the option that stores the combinations. */
 const COMBOS_PROP = `option:${MODS_OPTION_KEYS.combos}`;
 
@@ -273,16 +254,8 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
   const lead = filters[0]!;
   const sameMode = !mixed(MODS_OPTION_KEYS.mode);
   if (sameMode && lead.mode === 'custom') {
-    rows.push(
-      ...combinationRows(
-        lead,
-        edit,
-        mixed(MODS_OPTION_KEYS.combos),
-        picksOf(targets.map((target) => target.id).join(',')),
-      ),
-    );
+    rows.push(...combinationRows(lead, edit, mixed(MODS_OPTION_KEYS.combos)));
   } else {
-    forgetPicks();
     rows.push(parked(COMBOS_PROP));
   }
   if (sameMode && lead.mode !== 'global') {
@@ -304,8 +277,8 @@ function combinationRows(
   filter: LeaderboardModsFilter,
   edit: FilterEdit,
   mixed: boolean,
-  picks: Set<string>,
 ): HTMLElement[] {
+  const picks = new Set<string>();
   const nm = el('button', {
     class: 'btn btn--sm studio-scene',
     text: 'NM',
@@ -361,9 +334,6 @@ function combinationRows(
   }
   add.addEventListener('click', () => {
     const combination = combinationOf(picks);
-    // The combination is in the list now: the builder starts again.
-    picks.clear();
-    draw();
     edit((current) =>
       combinationRefusal(current, combination) === null
         ? { ...current, combos: [...current.combos, combination] }
