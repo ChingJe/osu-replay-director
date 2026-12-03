@@ -1,8 +1,4 @@
-import {
-  DEFAULT_LEADERBOARD_SIZE,
-  LEADERBOARD_SIZES,
-  LEADERBOARD_SIZE_KEY,
-} from '../../widgets/leaderboard-size.ts';
+import { BOARD_ORDER_OPTION, BOARD_SIZE_OPTION } from '../board-data-options.ts';
 import type { StyleNode, StyleParam } from '../types.ts';
 
 /** How many rows a leaderboard style shows (the live row is always one of them). */
@@ -10,33 +6,11 @@ export function rowsParam(fallback: number, max = 10, label = 'Rows'): StylePara
   return { key: 'rows', kind: 'number', label, default: fallback, min: 3, max, step: 1 };
 }
 
-/**
- * What the leaderboard ranks the play by; every leaderboard follows the first one's setting. A
- * new leaderboard ranks by pp; one stored without the option ranks by score
- * (`leaderboardOrderOf`).
- */
-export const ORDER_PARAM: StyleParam = {
-  key: 'order',
-  kind: 'enum',
-  label: 'Sort by',
-  default: 'pp',
-  choices: [
-    { value: 'pp', label: 'pp' },
-    { value: 'score', label: 'Score' },
-  ],
-};
+/** What the leaderboard ranks the play by (a clip of its own: no other clip reads it). */
+export const ORDER_PARAM: StyleParam = BOARD_ORDER_OPTION;
 
-/**
- * How many of the scores the osu! API gave the board lists, 50 or 100; every leaderboard follows
- * the first one's setting. One stored without the option lists 100 (`leaderboardSizeOf`).
- */
-export const SIZE_PARAM: StyleParam = {
-  key: LEADERBOARD_SIZE_KEY,
-  kind: 'enum',
-  label: 'Leaderboard size',
-  default: String(DEFAULT_LEADERBOARD_SIZE),
-  choices: LEADERBOARD_SIZES.map((size) => ({ value: String(size), label: String(size) })),
-};
+/** How many of the scores the osu! API gave the board lists, 50 or 100. */
+export const SIZE_PARAM: StyleParam = BOARD_SIZE_OPTION;
 
 /**
  * The variables the leaderboard styles share: the rows they draw (the first `rows`, with the

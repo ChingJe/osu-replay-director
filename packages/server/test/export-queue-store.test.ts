@@ -3,11 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ExportQueueItem } from '@ord/core';
 import { readQueue, writeQueue } from '../src/export/queue-store.ts';
-import {
-  boardOptionsOf,
-  sampleExportJob,
-  sampleJobWithEarlierBoard,
-} from '../../../test-support/export-job.ts';
+import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let root: string;
@@ -49,7 +45,7 @@ describe('the export queue file', () => {
     // Jobs of another format are dropped.
     for (const [id, version] of [
       ['b', 0],
-      ['c', 2],
+      ['c', 3],
       ['d', 11],
     ] as const) {
       const other = { ...item(id), job: { ...sampleExportJob(), version } };
@@ -61,27 +57,26 @@ describe('the export queue file', () => {
     expect(read.entries[0]!.item.job).toEqual(sampleExportJob());
   });
 
-  it('keeps the items of v0.1.0 whose leaderboards had not the options of following the play', async () => {
+  it('drops the jobs of format 1 and counts the ones that had not finished', async () => {
     const file = path.join(root, 'export-queue.json');
-    const old = sampleJobWithEarlierBoard('builtin:leaderboard.arc');
-    const entries = ['queued', 'done'].map((state, index) => ({
+    const old = { ...sampleExportJob(), version: 1 };
+    const states = ['queued', 'running', 'cancelling', 'done', 'failed', 'cancelled'] as const;
+    const entries = states.map((state, index) => ({
       item: { ...item(`old${index}`), job: old, state: state as ExportQueueItem['state'] },
       folder: null,
       partFile: null,
       audioFile: null,
     }));
-    // Written to the file as v0.1.0 wrote them: the job without the three options.
-    await writeFile(file, JSON.stringify({ version: 1, paused: false, entries }));
+    const current = { item: item('now'), folder: null, partFile: null, audioFile: null };
+    // Written to the file as 0.2.2 wrote it: jobs of format 1 among the item of this version.
+    await writeFile(
+      file,
+      JSON.stringify({ version: 1, paused: false, entries: [...entries, current] }),
+    );
     const read = await readQueue(file);
-    expect(read.entries.map((stored) => stored.item.id)).toEqual(['old0', 'old1']);
-    for (const { item: kept } of read.entries) {
-      // They draw the first rows, as when they were queued.
-      expect(boardOptionsOf(kept.job.timeline)).toMatchObject({
-        listMode: 'top',
-        anchor: 'bottom',
-        scrollTime: 300,
-      });
-    }
+    // Finished ones go too (their videos stay where they are); only the unfinished are counted.
+    expect(read.entries.map((stored) => stored.item.id)).toEqual(['now']);
+    expect(read.droppedOldJobs).toBe(3);
   });
 
   it('keeps the peak-limited loudness of finished items, and reads none from a damaged one', async () => {

@@ -1,5 +1,6 @@
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '@ord/core';
 import {
   CLASSIC_THEME,
   DEFAULT_PRESET_TRACKS,
@@ -205,6 +206,7 @@ describe('buildExportJob', () => {
       topPlays: true,
       ppSource: true,
       credit: true,
+      ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
     });
   });
 
@@ -362,8 +364,8 @@ describe('buildExportJob', () => {
     // The default look and scenes draw the player's picture alone (the player info, the cards).
     expect(job.online).toEqual({ ...online, avatars: [online.avatars[0]] });
     expect(checkExportJob(job)).toBeNull();
-    job.online!.leaderboard![0]!.pp = 1;
-    expect(online.leaderboard![0]!.pp).toBe(700);
+    job.online!.boards[0]!.scores![0]!.pp = 1;
+    expect(online.boards[0]!.scores![0]!.pp).toBe(700);
     expect(
       buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).online,
     ).toEqual(EMPTY_ONLINE);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '../src/widgets/board-query.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import type { SceneKind } from '../src/scene-kinds.ts';
 import type { SceneChoice } from '../src/scenes/scene-styles.ts';
@@ -61,6 +62,14 @@ describe('scene styles', () => {
         'topPlays=true',
         'ppSource=true',
         'credit=true',
+        // The board the card ranks the play among (see board-query.test.ts).
+        'order=pp',
+        'boardSize=100',
+        'modsMode=global',
+        'modsCombos=',
+        'modsHd=true',
+        'modsSd=true',
+        'modsPf=true',
       ]);
     }
   });
@@ -144,12 +153,14 @@ describe('resolveSceneLooks', () => {
       },
       BUILTIN_STYLES,
     );
-    // The card stored without the credit has none, as it had when it was stored.
+    // What the card did not store is the style's default (the upgrade of an old project writes
+    // what such a card drew into it).
     expect(scenes.results.options).toEqual({
       accent: 'accent',
       topPlays: false,
       ppSource: true,
-      credit: false,
+      credit: true,
+      ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
     });
     expect(warnings).toEqual([]);
   });

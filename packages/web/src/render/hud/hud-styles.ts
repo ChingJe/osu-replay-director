@@ -11,6 +11,7 @@
  * warning too.
  */
 
+import { keptBoardData } from '@ord/core';
 import type { Texture } from 'pixi.js';
 import {
   boxAfterStyleChange,
@@ -237,7 +238,10 @@ export function resolveHudStyle(
 ): ResolvedHudStyle | { readonly warning: StyleWarning } {
   const { style, warning } = resolveStyle(drawnWithPacks().drawn, look.type, look.styleId);
   if (style === null) return { warning: warning! };
-  const options = resolveStoredOptions(style, warning === null ? look.options : {}).values;
+  const options = resolveStoredOptions(
+    style,
+    warning === null ? look.options : keptBoardData(style, look.options),
+  ).values;
   return { id: style.id, style: hudStyleOf(style.id)!, options, warning };
 }
 

@@ -633,7 +633,7 @@ export class PreviewHost {
       (made) => {
         this.asking = false;
         if (made === null || this.disposed) return;
-        this.scenes = { data: made.data, avatarUrl: made.avatarUrl };
+        this.scenes = { data: made.data, dataFor: made.dataFor, avatarUrl: made.avatarUrl };
         // Not an edit of the project: only cards and the failure effect read it.
         this.scenesArrived = true;
       },

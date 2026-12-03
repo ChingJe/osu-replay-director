@@ -19,8 +19,6 @@ export interface KnownViolation {
   readonly reason: string;
 }
 
-const LEADERBOARD =
-  'The play’s place is worked out from the first leaderboard clip that is on, and every clip and the thumbnail that show it take the order, the size and the mods filter from there.';
 const STEMS =
   'The levels of the game sound are kept on the track, so one edit changes every game sound clip on it.';
 const PLAYFIELD =
@@ -39,14 +37,6 @@ const on = (
   properties: readonly string[],
 ): KnownViolation[] => properties.map((property) => ({ property, owner, reason, changes }));
 
-const LEADERBOARD_USERS = [
-  'element:leaderboard',
-  'element:playerInfo',
-  'scene:beatmapCard',
-  'scene:playerCard',
-  'scene:results',
-  'thumbnail',
-];
 const GAME_SOUND = ['gameplayAudio'];
 const PLAYFIELD_ONLY = ['playfield'];
 const STYLED = [
@@ -70,15 +60,6 @@ const STYLED = [
 ];
 
 export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
-  ...on('element:leaderboard', LEADERBOARD, LEADERBOARD_USERS, [
-    'option:order',
-    'option:boardSize',
-    'option:modsMode',
-    'option:modsCombos',
-    'option:modsHd',
-    'option:modsSd',
-    'option:modsPf',
-  ]),
   ...on('gameplayAudio', STEMS, GAME_SOUND, ['stem:musicDb', 'stem:hitsoundsDb', 'stem:effectsDb']),
   ...on('project', STEMS, GAME_SOUND, ['mixer:stems']),
   ...on('project', PLAYFIELD, PLAYFIELD_ONLY, [

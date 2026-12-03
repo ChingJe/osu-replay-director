@@ -7,7 +7,9 @@
 
 import type { StudioState } from '../../project/studio-state.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
+import { isBoardDataKey } from '@ord/core';
 import type { ThumbnailStyleInput, ThumbnailStyleRows } from '../../thumbnail/style-input.ts';
+import { boardDataRows } from '../panel/board-data.ts';
 import { styleDetails, stylePicker } from '../panel/style-section.ts';
 import type { StyleSectionInput } from '../panel/style-section.ts';
 import type { StyleFolds } from './style-fold.ts';
@@ -40,10 +42,21 @@ export function thumbnailStyleRows(
     describeType,
     folds,
     files,
+    // The board data have a tab of their own, which the thumbnail's options do not repeat.
+    hidden: (spec) => isBoardDataKey(spec.key),
     ...input,
   });
   return {
     picker: (input) => stylePicker(section(input)),
     details: (input) => styleDetails(section(input)),
+    board: (input) =>
+      boardDataRows({
+        targets: [{ id: 'thumbnail', options: input.options }],
+        current: () => input.current(),
+        write: (changes) => input.write(changes.map(({ key, value }) => ({ key, value }))),
+        replayMods: input.replayMods,
+        hasOption: input.hasOption,
+        leaderboards: false,
+      }),
   };
 }

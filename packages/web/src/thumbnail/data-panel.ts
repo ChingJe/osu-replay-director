@@ -17,6 +17,8 @@ export interface DataPanelConfig {
   fields(): ThumbnailDesign['fields'];
   /** Sets where `token` comes from (undefined: the source). */
   setField(token: TextToken, source: FieldSource | undefined): void;
+  /** The rows that say which scores the thumbnail's place is among (its own Data), above the tokens. */
+  boardRows(): HTMLElement[];
 }
 
 /** The tab's content. */
@@ -66,6 +68,7 @@ export function dataContent(config: DataPanelConfig): HTMLElement[] {
     return el('div', { class: 'thumb-field' }, [box, el('code', { text: `{${token}}` }), value]);
   });
   return [
+    ...config.boardRows(),
     section('Fields', [
       hint(label === null ? 'Reading the data…' : `The project’s own play: ${label}.`),
       hint(

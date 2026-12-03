@@ -254,11 +254,11 @@ export const SCENE_FIELD_NOTES: Readonly<
   'play.calculator': { description: 'Version of the pp calculator.' },
   'online.leaderboardRank': {
     description:
-      'Where the play’s row is on the leaderboard element at the end of the play, in its order and with its mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only.',
+      'Where the play’s row is on the card’s own board at the end of the play, in the card’s Data order and mods filter; no value when the place is not known. Read `online.leaderboardFilter` to know whether it is a place among some mods only.',
   },
   'online.leaderboardFilter': {
     description:
-      'The mods the leaderboard element is filtered by (`HDDT, HD`), so that `online.leaderboardRank` is a place among the scores of those mods only; no value for the global leaderboard.',
+      'The mods the card’s board is filtered by (`HDDT, HD`), so that `online.leaderboardRank` is a place among the scores of those mods only; no value for the global leaderboard.',
   },
   'online.totalPp': { description: 'The player’s total pp with this play.', unit: 'pp' },
 };
@@ -299,6 +299,12 @@ const ONLINE_FIELDS: ReadonlySet<string> = new Set([
   'online.totalPp',
 ]);
 
+/** The fields that read the play's place on the card's own board. */
+const BOARD_FIELDS: ReadonlySet<string> = new Set([
+  'online.leaderboardRank',
+  'online.leaderboardFilter',
+]);
+
 /** The fields that come from the pp calculator. */
 const PERFORMANCE_FIELDS: ReadonlySet<string> = new Set([
   'beatmap.stars',
@@ -310,7 +316,8 @@ const PERFORMANCE_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /** What the application must prepare for a scene field, by the data it comes from. */
-function fieldNeed(field: string): StyleNeed | undefined {
+function fieldNeed(field: string): StyleNeed | readonly StyleNeed[] | undefined {
+  if (BOARD_FIELDS.has(field)) return ['online', 'board'];
   if (ONLINE_FIELDS.has(field)) return 'online';
   return PERFORMANCE_FIELDS.has(field) ? 'performance' : undefined;
 }

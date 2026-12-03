@@ -147,3 +147,18 @@ export async function layoutPresetNamed(
 export function trackOf(timeline: EditTimeline, id: string): VideoTrack {
   return timeline.video.find((track) => track.id === id)!;
 }
+
+/**
+ * The board data (what a clip ranks the play by, how many scores it lists and which mods' scores)
+ * of a clip or thumbnail whose options are at their defaults; it is stored next to the style's own
+ * options.
+ */
+export const BOARD_DATA_DEFAULTS = {
+  order: 'pp',
+  boardSize: '100',
+  modsMode: 'global',
+  modsCombos: '',
+  modsHd: true,
+  modsSd: true,
+  modsPf: true,
+} as const;

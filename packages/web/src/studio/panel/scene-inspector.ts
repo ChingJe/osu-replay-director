@@ -6,7 +6,7 @@
  * monitor, which draws the card while its clip is selected.
  */
 
-import { resolveOptions } from '@ord/core';
+import { isBoardDataKey, resolveOptions } from '@ord/core';
 import type { SceneKind } from '@ord/core';
 import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -16,6 +16,7 @@ import { infoRow, withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits } from './look-edits.ts';
+import { clipBoardDataRows } from './board-data.ts';
 import { styleSection } from './style-section.ts';
 import { sceneStillThumb } from '../style/scene-still-thumb.ts';
 import { projectTheme } from '../../playback/video-look.ts';
@@ -107,8 +108,12 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
       cards.map((card) => card.id),
       kind,
     ),
-    // Several cards are not given one file together: a card's file is its own.
-    hidden: (spec) => single === null && spec.kind === 'asset',
+    hidden: (spec) =>
+      // Several cards are not given one file together: a card's file is its own.
+      (single === null && spec.kind === 'asset') ||
+      // The board data have a section of their own.
+      isBoardDataKey(spec.key),
+    before: () => clipBoardDataRows(state, cards, ctx.replayMods),
   });
 }
 

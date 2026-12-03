@@ -71,7 +71,6 @@ export const ARC_TOKENS: SetTokens = {
       kind: 'plain',
       mark: 4,
       markHeight: 34,
-      earlierDimmed: 0.82,
       avatar: { x: 30, side: 36, radius: 3 },
       nameX: { withAvatar: 74, without: 36 },
       fromRight: { pp: 36, miss: 94, combo: 116, mods: 32 },

@@ -7,6 +7,7 @@
  * draws shows up as a change to its file, to be read and then accepted (`vitest -u`).
  */
 import { describe, expect, it } from 'vitest';
+import { BOARD_DATA_KEYS } from '../src/widgets/board-query.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import {
   THUMBNAIL_ARC,
@@ -28,7 +29,7 @@ const SETS: readonly StylePackManifest[] = [
 ];
 
 describe('the thumbnail styles of the sets', () => {
-  it('are built-in thumbnail styles, Arc, Block, Hairline and Arcade, with only the accent to choose', () => {
+  it('are built-in thumbnail styles, Arc, Block, Hairline and Arcade, with the accent to choose and the board data', () => {
     expect(SETS.map((set) => [set.id, set.name])).toEqual([
       ['builtin:thumbnail.arc', 'Arc'],
       ['builtin:thumbnail.block', 'Block'],
@@ -37,7 +38,10 @@ describe('the thumbnail styles of the sets', () => {
     ]);
     for (const set of SETS) {
       expect(set).toMatchObject({ type: 'thumbnail', box: { width: 1280, height: 720 } });
-      expect(BUILTIN_STYLES.get(set.id)!.options.map((option) => option.key)).toEqual(['accent']);
+      expect(BUILTIN_STYLES.get(set.id)!.options.map((option) => option.key)).toEqual([
+        'accent',
+        ...BOARD_DATA_KEYS,
+      ]);
     }
   });
 

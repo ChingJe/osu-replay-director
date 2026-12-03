@@ -4,12 +4,15 @@
  * the play's rate, BPM range, length, background), the engine's run (the counts at the end or
  * the fail, the grade by the play's rules), the pp and, with the API, what the website gave.
  *
- * Nothing is fetched here: the widgets' sources carry the pp, the player's profile and the
- * beatmap's leaderboard, and the caller passes the website's beatmap and the player's best
+ * Nothing is fetched here: the widgets' sources carry the pp and the player's profile, and the
+ * caller passes the card's leaderboard (`board`), the website's beatmap and the player's best
  * scores. Online parts the caller does not have stay null, and what depends on them is not shown.
  */
 
+import { boardQueryKey } from '@ord/core';
 import type {
+  BoardQuery,
+  LeaderboardSource,
   OsuBeatmap,
   OsuScore,
   PictureRef,
@@ -21,8 +24,13 @@ import { pictureMap } from '../playback/online-pictures.ts';
 import { sceneOnline } from './scene-online.ts';
 
 export interface SceneDataInput {
-  /** The widgets' sources of the same play (pp, leaderboard, layout preset are shared). */
+  /** The widgets' sources of the same play (the pp, the player's profile). */
   widgets: WidgetSources;
+  /**
+   * The leaderboard the scene ranks the play among, which is the card's own: the place the data
+   * gives is the one the leaderboard element with the same settings shows. Null without one.
+   */
+  board: LeaderboardSource | null;
   /** What the rest of the play contributes; filled in by the player or the export. */
   play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator' | 'failed' | 'sliderBreaks'>;
   beatmap: Omit<SceneData['beatmap'], 'stars' | 'maxCombo' | 'strains' | 'online'>;
@@ -46,6 +54,26 @@ export interface SceneDataInput {
    * and badges and the covers of the best scores in view. A picture not listed is not shown.
    */
   pictures: readonly PictureRef[];
+}
+
+/**
+ * The scene data for the card that ranks the play among the board a query names, made once for
+ * each board (cards with the same settings share one): the same for every card but the place on
+ * the leaderboard.
+ */
+export function sceneDataFor(
+  input: Omit<SceneDataInput, 'board'>,
+): (query: Readonly<BoardQuery>) => SceneData {
+  const made = new Map<string, SceneData>();
+  return (query) => {
+    const key = boardQueryKey(query);
+    let data = made.get(key);
+    if (data === undefined) {
+      data = buildSceneData({ ...input, board: input.widgets.boards(query) });
+      made.set(key, data);
+    }
+    return data;
+  };
 }
 
 /** What the place of a play among the player's best scores depends on: its pp and whether it failed. */
@@ -72,14 +100,13 @@ export function scenePlayOf(widgets: WidgetSources): ScenePlay {
   };
 }
 
-export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
+export function buildSceneData(input: SceneDataInput): SceneData {
   const { widgets } = input;
   const failedAt = failedPlay(widgets);
   const { pp, failed, mods, client } = scenePlayOf(widgets);
   const difficulty = widgets.difficulty;
   const performance = widgets.performance;
-  const leaderboard = widgets.leaderboard?.scores ?? null;
-  return Promise.resolve({
+  return {
     player: {
       name: widgets.playerName,
       playedAt: input.playedAt,
@@ -104,18 +131,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
     },
     online: sceneOnline({
       player: widgets.player,
-      leaderboard,
-      leaderboardLimits: widgets.leaderboard?.limits ?? [],
-      leaderboardOrder: widgets.leaderboard?.order ?? 'score',
-      ...(widgets.leaderboard?.size === undefined
-        ? {}
-        : { leaderboardSize: widgets.leaderboard.size }),
-      ...(widgets.leaderboard?.knownFrom === undefined
-        ? {}
-        : { leaderboardKnownFrom: widgets.leaderboard.knownFrom }),
-      ...(widgets.leaderboard?.filter === undefined
-        ? {}
-        : { leaderboardFilter: widgets.leaderboard.filter }),
+      board: input.board,
       topPlays: input.topPlays,
       beatmap: input.onlineBeatmap,
       pp,
@@ -125,7 +141,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       client,
     }),
     pictures: pictureMap(input.pictures),
-  });
+  };
 }
 
 /**

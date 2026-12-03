@@ -46,7 +46,8 @@
         "thumbnail",
         "library",
         "osu-api",
-        "style-packs"
+        "style-packs",
+        "project-format"
       ],
       "files": ["grades.ts", "grade-colors.ts", "usable-encoders.ts"],
       "allowedAbove": ["api*.ts"]

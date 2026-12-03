@@ -143,6 +143,9 @@ export class ExportQueue {
   private lock: Promise<unknown> = Promise.resolve();
   private closed = false;
 
+  /** Jobs of an earlier format that were dropped when the queue was opened; told once (`take`). */
+  private droppedOldJobs = 0;
+
   private constructor(options: ExportQueueOptions, entries: QueueEntry[], paused: boolean) {
     this.options = options;
     this.now = options.now ?? Date.now;
@@ -171,7 +174,11 @@ export class ExportQueue {
     }
     const queued = stored.entries.some((entry) => entry.item.state === 'queued');
     const queue = new ExportQueue(options, stored.entries, stored.paused || queued);
-    if (interrupted || queue.paused !== stored.paused) await queue.save();
+    queue.droppedOldJobs = stored.droppedOldJobs ?? 0;
+    // The dropped jobs are gone from the file at once, whether or not anything else changed.
+    if (interrupted || queue.paused !== stored.paused || (stored.droppedOldJobs ?? 0) > 0) {
+      await queue.save();
+    }
     return queue;
   }
 
@@ -184,7 +191,18 @@ export class ExportQueue {
     return {
       items: [...finished, ...running, ...queued].map((entry) => copyItem(entry.item)),
       paused: this.paused,
+      ...(this.droppedOldJobs > 0 ? { droppedOldJobs: this.droppedOldJobs } : {}),
     };
+  }
+
+  /**
+   * The queue as the window asks for it when it opens: with the count of the jobs of an earlier
+   * format that were dropped, which is told once (later answers do not carry it).
+   */
+  read(): ExportQueueState {
+    const state = this.state();
+    this.droppedOldJobs = 0;
+    return state;
   }
 
   enqueue(job: ExportJob): Promise<ExportQueueItem> {

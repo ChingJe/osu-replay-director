@@ -8,10 +8,11 @@
 
 import type { PlayRecord } from '../hud/play-record.ts';
 import type { ValueEntry } from '../hud/value-record.ts';
+import type { BoardQuery } from './board-query.ts';
 import { livePlace, livePlaceKnown } from './leaderboard.ts';
 import { lastAtOrBefore } from './timed.ts';
 import { ppAt } from './widget-data.ts';
-import type { WidgetSources } from './widget-data.ts';
+import type { LeaderboardSource, WidgetSources } from './widget-data.ts';
 
 /** A time at which the play's row takes a new place, or a place that is (not) known. */
 export interface LeaderboardPlace {
@@ -41,9 +42,15 @@ export interface PlaceInputs {
   readonly client: string;
 }
 
-/** The inputs of the places of `sources`; null without a leaderboard (there are no places). */
-export function placeInputs(sources: Readonly<WidgetSources>): PlaceInputs | null {
-  const board = sources.leaderboard;
+/**
+ * The inputs of the places of the board `query` names in `sources`; null without a leaderboard
+ * (there are no places).
+ */
+export function placeInputs(
+  sources: Readonly<WidgetSources>,
+  query: Readonly<BoardQuery>,
+): PlaceInputs | null {
+  const board = sources.boards(query);
   if (board === null) return null;
   return {
     board,
@@ -72,20 +79,27 @@ export function valueAt(entries: readonly ValueEntry[], time: number, initial: n
  * The play's value in the leaderboard's order at `time`: its pp (0 where none is known yet), or
  * its score from the record.
  */
-function playValue(sources: WidgetSources, record: PlayRecord, time: number): number {
-  return sources.leaderboard?.order === 'pp'
-    ? (ppAt(sources, time) ?? 0)
-    : valueAt(record.scores, time, 0);
+function playValue(
+  sources: WidgetSources,
+  board: LeaderboardSource,
+  record: PlayRecord,
+  time: number,
+): number {
+  return board.order === 'pp' ? (ppAt(sources, time) ?? 0) : valueAt(record.scores, time, 0);
 }
 
 /**
- * The times the play's row of `sources`' leaderboard changes its place or whether that place is
- * known, in time order, the first being the place before anything is judged; none without a
- * leaderboard. Every change is listed, however many there are (at most the number of pp points
- * or score changes of the play).
+ * The times the play's row of the leaderboard `query` names changes its place or whether that
+ * place is known, in time order, the first being the place before anything is judged; none
+ * without a leaderboard. Every change is listed, however many there are (at most the number of
+ * pp points or score changes of the play).
  */
-export function leaderboardPlaces(sources: WidgetSources, record: PlayRecord): LeaderboardPlace[] {
-  const board = sources.leaderboard;
+export function leaderboardPlaces(
+  sources: WidgetSources,
+  record: PlayRecord,
+  query: Readonly<BoardQuery>,
+): LeaderboardPlace[] {
+  const board = sources.boards(query);
   if (board === null) return [];
   const times = new Set<number>([Number.NEGATIVE_INFINITY]);
   if (board.order === 'pp') {
@@ -98,7 +112,7 @@ export function leaderboardPlaces(sources: WidgetSources, record: PlayRecord): L
   let place = -1;
   let known = true;
   for (const time of [...times].sort((a, b) => a - b)) {
-    const value = playValue(sources, record, time);
+    const value = playValue(sources, board, record, time);
     const here = livePlace(board, sources, value);
     const placeKnown = livePlaceKnown(board, sources, value);
     // A row's rank shows only where its place is known, so crossing that line is a change too.

@@ -11,8 +11,10 @@
  * draw, never in the middle of one.
  */
 
-import { installedPacks } from '../../render/pack/installed-packs.ts';
+import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
+import { boardQueryOf } from '@ord/core';
 import type {
+  BoardQuery,
   AssetRef,
   ComponentTheme,
   LayoutRect,
@@ -58,6 +60,8 @@ export interface PreviewProject {
 /** What the cards and the failure effect are drawn from, once it is made. */
 export interface PreviewScenes {
   readonly data: SceneData;
+  /** The scene data of a card that ranks the play among the board `query` names (each card's own Data). */
+  readonly dataFor: (query: Readonly<BoardQuery>) => SceneData;
   /** Where the player's avatar is (`ord://picture/…`); null without one. */
   readonly avatarUrl: string | null;
 }
@@ -178,7 +182,14 @@ export class PreviewRenderer {
         this.making,
         key,
         (made) => this.sceneViews.has(made),
-        () => createSceneView(look, scenes.data, project.theme, { avatar: scenes.avatarUrl }),
+        () =>
+          createSceneView(
+            look,
+            // The card shows its place on the board its own Data names.
+            scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
+            project.theme,
+            { avatar: scenes.avatarUrl },
+          ),
         (view) => {
           if (this.disposed) {
             view.destroy();

@@ -114,7 +114,7 @@ const THUMBNAIL_NEEDS: Readonly<Record<string, readonly StyleNeed[]>> = dict<rea
   'token.misses': ['performance'],
   'token.stars': ['performance'],
   'token.grade': ['performance'],
-  'token.rank': ['online'],
+  'token.rank': ['online', 'board'],
   'token.fcpp': ['performance'],
   'token.sliderbreaks': ['performance'],
   'token.country': ['online'],

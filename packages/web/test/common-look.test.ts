@@ -64,19 +64,19 @@ describe('the look several leaderboards share', () => {
   const styleId = 'builtin:leaderboard.classic';
   const drawn = drawnValuesIn(BUILTIN_STYLES.styles);
 
-  it('has the order the clips are drawn with: score for one stored without an order', () => {
+  it('has the order the clips are drawn with: the style’s default for one stored without an order', () => {
     const stored = { rows: 5 };
     const look = commonLook(
       [clip('leaderboard', styleId, stored), clip('leaderboard', styleId, stored)],
       drawn,
     );
-    expect(look.options.order).toBe('score');
+    expect(look.options.order).toBe('pp');
     expect(look.mixed.has('order')).toBe(false);
-    // Another stored with an order that is the default of a new one differs from them.
+    // Another stored with the other order differs from them.
     const other = commonLook(
       [
         clip('leaderboard', styleId, stored),
-        clip('leaderboard', styleId, { rows: 5, order: 'pp' }),
+        clip('leaderboard', styleId, { rows: 5, order: 'score' }),
       ],
       drawn,
     );

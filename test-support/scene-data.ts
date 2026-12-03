@@ -2,6 +2,7 @@
  * Made-up scene data for tests and screenshots: a play of a fictional difficulty by a fictional
  * player, with or without the osu! API, passed or failed. Every name, id and number is invented.
  */
+import { DEFAULT_MODS_FILTER, effectiveModsFilter } from '../packages/core/src/index.ts';
 import type { ExportOnline, OsuScore, OsuUser, SceneData } from '../packages/core/src/index.ts';
 import { TEST_SAMPLE_SCENE_DATA as SAMPLE_SCENE_DATA } from './sample-play.ts';
 
@@ -118,9 +119,15 @@ export function sampleOnline(): ExportOnline {
   rival.user.avatarUrl = 'https://a.ppy.sh/77?1700000000.png';
   return copy({
     beatmap: scene.beatmap.online,
-    leaderboard: [rival, sampleScore(650, { beatmapId: 9001 })],
-    leaderboardIncomplete: false,
-    leaderboardLimits: [],
+    boards: [
+      {
+        filter: JSON.stringify(effectiveModsFilter(DEFAULT_MODS_FILTER)),
+        order: null,
+        scores: [rival, sampleScore(650, { beatmapId: 9001 })],
+        incomplete: false,
+        limits: [],
+      },
+    ],
     player: SAMPLE_USER,
     topPlays: TOP_PLAYS,
     avatars: [
@@ -134,9 +141,7 @@ export function sampleOnline(): ExportOnline {
 /** A snapshot of a play the website told nothing of (no API). */
 export const EMPTY_ONLINE: ExportOnline = Object.freeze({
   beatmap: null,
-  leaderboard: null,
-  leaderboardIncomplete: false,
-  leaderboardLimits: [],
+  boards: [],
   player: null,
   topPlays: null,
   avatars: [],

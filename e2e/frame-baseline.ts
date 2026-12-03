@@ -57,6 +57,16 @@ export interface FrameCase {
    * the razor at both ends and a delete of what lies between.
    */
   readonly cut?: { readonly startMs: number; readonly endMs: number };
+  /**
+   * A project file as the app stores it (`projects/<name>` in the baseline folder), put in place of
+   * the project the play opens with before the case is drawn. A file written by an older version
+   * is upgraded when the play opens with it, which is what such a case checks.
+   */
+  readonly projectFile?: string;
+  /** The online data is made up (a global board and boards by mods), as in the other tests. */
+  readonly madeUpOnline?: boolean;
+  /** The picture the thumbnail workspace exports is hashed too. */
+  readonly thumbnail?: boolean;
   readonly windows: WindowProfile;
 }
 
@@ -91,6 +101,8 @@ export interface CaseBaseline {
    */
   readonly volatile: readonly Span[];
   readonly windows: readonly HashedWindow[];
+  /** The hash of the exported thumbnail picture, for a case that asks for it. */
+  readonly thumbnail?: string;
 }
 
 /** The cases of `file`; read when the suite is declared, to make a test of each. */
@@ -105,6 +117,9 @@ export function readCases(file: string): FrameCases {
   }
   return cases;
 }
+
+/** The folder of the project files the cases open (`FrameCase.projectFile`). */
+export const projectFilePath = (name: string): string => path.join(BASELINE_DIR, 'projects', name);
 
 const baselineFile = (id: string): string => path.join(BASELINE_DIR, `${id}.json`);
 export const mixPlanFile = (id: string): string => path.join(BASELINE_DIR, `${id}.mixplan.json`);
@@ -127,6 +142,12 @@ export async function writeBaseline(baseline: CaseBaseline, mixPlan: unknown): P
   await mkdir(BASELINE_DIR, { recursive: true });
   await writeFile(baselineFile(baseline.id), `${JSON.stringify(baseline)}\n`);
   await writeFile(mixPlanFile(baseline.id), `${JSON.stringify(mixPlan)}\n`);
+}
+
+/** Adds the hash of the exported thumbnail to the baseline of `id`. */
+export async function writeBaselineThumbnail(id: string, hash: string): Promise<void> {
+  const baseline = await readBaseline(id);
+  await writeFile(baselineFile(id), `${JSON.stringify({ ...baseline, thumbnail: hash })}\n`);
 }
 
 export async function readBaseline(id: string): Promise<CaseBaseline> {

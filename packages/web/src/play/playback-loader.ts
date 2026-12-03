@@ -303,6 +303,7 @@ export function showLoadedPlayback(
     }),
     () => controller.current?.renderer.drawnElements() ?? [],
     () => controller.framesDrawn,
+    () => ctx.project.boardQueries,
     ctx.signal,
   );
   if (resume?.studio) {

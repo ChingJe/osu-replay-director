@@ -9,12 +9,13 @@
  * where it would show and its sound is silent (`findOfflineMedia`).
  */
 
-import { findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
+import { DEFAULT_BOARD_QUERY, findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
 import { elementClipsOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type {
   AssetRef,
   AvatarRef,
+  BoardQuery,
   ExportJob,
   OfflineMedia,
   SceneData,
@@ -26,13 +27,10 @@ import { skinName } from '../library/skin-name.ts';
 import { currentStyles, setInstalledPacks } from '../render/pack/installed-packs.ts';
 import { preparePacks } from '../render/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
-import {
-  INCOMPLETE_LEADERBOARD_MESSAGE,
-  leaderboardQuery,
-  loadWidgetSources,
-} from '../playback/widget-sources.ts';
+import { INCOMPLETE_LEADERBOARD_MESSAGE, loadWidgetSources } from '../playback/widget-sources.ts';
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
-import { buildSceneData } from '../scenes/build-scene-data.ts';
+import { sceneDataFor } from '../scenes/build-scene-data.ts';
+import { BoardPool } from '../playback/board-pool.ts';
 import { ExportFailure } from './export-failure.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
@@ -57,8 +55,14 @@ export interface LoadedExport {
   readonly play: ExportPlay;
   /** What the information widgets show. */
   readonly widgets: WidgetSources;
-  /** What the scenes and the failure effect show; null when the time line has neither. */
-  readonly scenes: SceneData | null;
+  /**
+   * What the scenes and the failure effect show (`data`, and `dataFor` for a card that ranks the
+   * play among a board of its own); null when the time line has neither.
+   */
+  readonly scenes: {
+    readonly data: SceneData;
+    readonly dataFor: (query: Readonly<BoardQuery>) => SceneData;
+  } | null;
   /** Where the player's avatar is (`ord://picture/…`), for the scenes; null without one. */
   readonly avatarUrl: string | null;
   /** What the video draws otherwise than the job says (a lost picture), for the user. */
@@ -223,7 +227,9 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
         ...(missing === null ? [] : [missing]),
         ...pictures.warnings,
         ...packProblems,
-        ...(job.online.leaderboardIncomplete ? [INCOMPLETE_LEADERBOARD_MESSAGE] : []),
+        ...(job.online.boards.some((board) => board.incomplete)
+          ? [INCOMPLETE_LEADERBOARD_MESSAGE]
+          : []),
       ],
       releasePictures: pictures.release,
     };
@@ -253,6 +259,12 @@ async function loadExportParts(
   const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
   // What the website told of the play is the job's, with the pictures still kept.
   const online = { ...job.online, avatars };
+  const boards = new BoardPool(
+    online.beatmap,
+    rules.mods.map((mod) => mod.acronym),
+    rules.client,
+  );
+  boards.seed(online.boards);
   const widgets = await loadWidgetSources({
     bridge: window.ord!,
     beatmapKey: job.source.beatmap,
@@ -272,20 +284,21 @@ async function loadExportParts(
     skinName: await skinName(job.look.skinId),
     online,
     performance: exportNeedsPerformance(timeline),
-    leaderboard: leaderboardQuery(timeline),
+    boards,
   });
-  let scenes: SceneData | null = null;
+  let scenes: LoadedExport['scenes'] = null;
   let avatarUrl: string | null = null;
   if (needsScenes(timeline)) {
     const avatar = avatarOf(widgets, online.player?.userId);
     avatarUrl = avatar === null ? null : pictureUrl(avatar);
-    scenes = await buildSceneData({
+    const dataFor = sceneDataFor({
       widgets,
       ...playSceneInput(play, job.source.utcOffset),
       onlineBeatmap: online.beatmap,
       topPlays: online.topPlays,
       pictures: online.pictures,
     });
+    scenes = { data: dataFor(DEFAULT_BOARD_QUERY), dataFor };
   }
   const durationMs = timelineEnd(timeline);
   const { range } = job.output;

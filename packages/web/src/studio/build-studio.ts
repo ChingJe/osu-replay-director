@@ -50,6 +50,7 @@ import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
+import { projectBoardQueries } from '../playback/project-boards.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
 function elementClipById(
@@ -308,11 +309,11 @@ function wireFileDrops(
   lifetime.signal.addEventListener('abort', onImportsChanged(drawPending));
 }
 
-/** Loads the leaderboard again when the filter of the project's leaderboard changes. */
+/** Loads the boards a clip or the thumbnail asks for when the project changes them. */
 function leaderboardFollow(config: StudioConfig): LeaderboardFollow {
   const { state } = config;
   return new LeaderboardFollow({
-    timeline: () => state.timeline,
+    boards: () => projectBoardQueries(state.timeline, state.project.thumbnail),
     feed: () => config.controller.current?.session.widgetFeed ?? null,
     failed: (error) => {
       console.error(error);
@@ -520,6 +521,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       libraryFileChooser((message, kind) => config.toast(message, kind)),
     ),
     theme: () => config.theme(),
+    replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
     pause: () => config.controller.pause(),
     toast: (message, kind) => config.toast(message, kind),
     changed: () => hooks.changed('selection'),

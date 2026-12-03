@@ -5,25 +5,25 @@
  * clips shown, one step of the studio's history.
  */
 
-import { OTHER_ROWS_LOOK_KEY, isLeaderboardDataKey } from '@ord/core';
+import { isBoardDataKey } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
-import { leaderboardDataFollows } from '../../playback/widget-sources.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits } from './look-edits.ts';
-import { leaderboardDataRows } from './leaderboard-data.ts';
+import { clipBoardDataRows } from './board-data.ts';
 import { styleSection } from './style-section.ts';
 
 /**
  * The style picker and the style's options of `clips`, element clips of one type (one clip, or
  * several selected together: a change is made to all of them in one step; see `commonLook` for what
- * the picker and the fields show when they differ); `folds` keeps what the picker has folded. A
- * leaderboard's data settings (its order, size and the mods filter) are drawn in a section of their own
- * for a single clip (`replayMods`: what "Same as replay" lists). `skipFiles` leaves out the
- * options that choose a file (a clip's panel has its own row for replacing it).
+ * the picker and the fields show when they differ); `folds` keeps what the picker has folded. The
+ * board data (the order, size and mods filter of the place a clip shows on the leaderboard) has a
+ * section of its own for the clips that show a place (`replayMods`: what "Same as replay" lists).
+ * `skipFiles` leaves out the options that choose a file (a clip's panel has its own row for
+ * replacing it).
  */
 export function styleRows(
   state: StudioState,
@@ -39,8 +39,6 @@ export function styleRows(
   const styles = drawnStylesOf(type);
   const look = commonLook(elements, drawnValuesIn(styles));
   const single = elements.length === 1 ? first : null;
-  const style = styles.find((entry) => entry.id === look.styleId);
-  const ownsData = type === 'leaderboard' && style !== undefined && single !== null;
   const clips = elements.map((clip) => clip.id);
   return styleSection({
     state,
@@ -53,26 +51,11 @@ export function styleRows(
     folds,
     files,
     ...lookEdits(state, clips, type),
-    // The leaderboard's data settings have a section of their own (for several clips there is none).
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
       ((skipFiles || single === null) && spec.kind === 'asset') ||
-      (type === 'leaderboard' && (single === null || ownsData) && isLeaderboardDataKey(spec.key)) ||
-      // The way an old Arc leaderboard dims its other rows is kept, not offered.
-      (type === 'leaderboard' && spec.key === OTHER_ROWS_LOOK_KEY),
-    before: (chosen) => {
-      if (!ownsData) return [];
-      const rows = leaderboardDataRows(state, single, replayMods, (key) =>
-        chosen.options.some((spec) => spec.key === key),
-      );
-      // One leaderboard's data is loaded for all: the first one on the time line says which.
-      if (leaderboardDataFollows(state.timeline, single.id)) return rows;
-      for (const row of rows) {
-        row.setAttribute('inert', '');
-        row.classList.add('is-disabled');
-        row.dataset.tip = 'All leaderboards follow the first one on the time line';
-      }
-      return rows;
-    },
+      // The board data have a section of their own.
+      isBoardDataKey(spec.key),
+    before: () => clipBoardDataRows(state, elements, replayMods),
   });
 }

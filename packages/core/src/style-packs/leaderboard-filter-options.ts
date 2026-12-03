@@ -2,8 +2,8 @@
  * The options every leaderboard style has besides its own: which mods' scores the leaderboard
  * lists (see `leaderboard-filter.ts`). They are added to each style of the `leaderboard` type,
  * the application's and those of installed packs, so that the filter stays when the style
- * changes and every leaderboard of a layout reads it the same way. The inspector draws them in
- * a section of their own and leaves them out of the generic form.
+ * changes. They are the filter part of a clip's board data (`board-data-options.ts`), which the
+ * inspector draws in a section of its own and leaves out of the generic form.
  */
 
 import {

@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_YOUTUBE_TEMPLATES,
   BUILTIN_LAYOUT_PRESETS,
   LAYOUT_PRESET_PARTS,
   builtinSceneLooks,
@@ -128,39 +127,6 @@ describe('a layout preset applied, and the look saved again', () => {
       // A project without any values gets none from the preset either.
       const bare = applied(preset, project()).project;
       expect(bare.thumbnail!.fields).toEqual({});
-    });
-
-    it('keep an earlier default of the YouTube text upgraded, and a text of the user’s as it is', () => {
-      const parts = sampleLayoutPreset().parts;
-      const title = '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}';
-      const upgraded = lookFromParts(
-        { ...parts, youtube: { title, description: 'Mine' } },
-        DEFAULT_PREFS,
-      );
-      expect(upgraded.youtube).toEqual({
-        title: DEFAULT_YOUTUBE_TEMPLATES.title,
-        description: 'Mine',
-      });
-    });
-
-    it('show no change in the YouTube text right after an old preset is applied', () => {
-      const saved = sampleLayoutPreset().parts;
-      saved.youtube = {
-        title: '{player} | {artist} - {title} [{diff}] +{mods} {acc}% {pp}pp {status}',
-        description: 'Mine',
-      };
-      const preset = { ...sampleLayoutPreset(), parts: saved };
-      const { project: next, prefs } = applied(preset);
-      const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
-      expect(now.youtube!.title).toBe(DEFAULT_YOUTUBE_TEMPLATES.title);
-      const changes = layoutPresetChanges(partsAsApplied(saved, prefs), now, tracksContext(next));
-      expect(changes.filter((change) => change.part === 'youtube')).toEqual([]);
-      // Compared as stored it would be a change: the upgrade is what makes the two agree.
-      expect(
-        layoutPresetChanges(saved, now, tracksContext(next)).filter(
-          (change) => change.part === 'youtube',
-        ),
-      ).not.toEqual([]);
     });
 
     it('of an earlier preset are not given to a new project', () => {

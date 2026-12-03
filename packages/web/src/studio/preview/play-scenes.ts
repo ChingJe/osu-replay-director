@@ -7,20 +7,26 @@
  * changes (the scenes show the rank and the board).
  */
 
-import type { SceneData } from '@ord/core';
+import { DEFAULT_BOARD_QUERY } from '@ord/core';
+import type { BoardQuery, SceneData } from '@ord/core';
 import { playSceneInput } from '../../export/scene-play.ts';
 import { call } from '../../ipc.ts';
 import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { difficultyMd5 } from '../../playback/widget-sources.ts';
-import { buildSceneData } from '../../scenes/build-scene-data.ts';
-import { pictureMap } from '../../playback/online-pictures.ts';
+import { buildSceneData, sceneDataFor } from '../../scenes/build-scene-data.ts';
 import { loadSceneOnline, loadScenePictureRefs } from '../../scenes/scene-sources.ts';
 import type { PlaybackSetup } from '../../playback/playback-setup.ts';
 
-/** The play's scene data, and where the player's avatar is (`ord://picture/…`). */
+/**
+ * The play's scene data, and where the player's avatar is (`ord://picture/…`). The data is the
+ * same for every card but the place on the leaderboard, which each card ranks among its own board
+ * (`dataFor`); `data` is that of the default board (what a card with no Data of its own shows).
+ */
 export interface PlayScenes {
   readonly data: SceneData;
+  /** The scene data for a card that ranks the play among the board `query` names; made once for each board. */
+  dataFor(query: Readonly<BoardQuery>): SceneData;
   readonly avatarUrl: string | null;
 }
 
@@ -65,7 +71,7 @@ export async function loadPlayScenes(parts: {
     online && md5 !== null,
   );
   if (signal.aborted) return null;
-  const sceneData = await buildSceneData({
+  const input = {
     widgets,
     ...playSceneInput({
       play: { data, rules, replay },
@@ -73,6 +79,10 @@ export async function loadPlayScenes(parts: {
     }),
     onlineBeatmap,
     topPlays,
+  };
+  const sceneData = buildSceneData({
+    ...input,
+    board: widgets.boards(DEFAULT_BOARD_QUERY),
     pictures: [],
   });
   if (signal.aborted) return null;
@@ -84,7 +94,8 @@ export async function loadPlayScenes(parts: {
     online && md5 !== null,
   );
   if (signal.aborted) return null;
-  return { data: { ...sceneData, pictures: pictureMap(pictures) }, avatarUrl };
+  const dataFor = sceneDataFor({ ...input, pictures });
+  return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl };
 }
 
 export interface PlayScenesCacheConfig {
@@ -95,7 +106,7 @@ export interface PlayScenesCacheConfig {
   load(signal: AbortSignal): Promise<PlayScenes | null>;
   /** What the scene data is made from now (the playback session), compared by identity. */
   source(): unknown;
-  /** The leaderboard the scene data shows now, compared by identity: made again when it is another. */
+  /** What the boards the scene data shows are made of now, compared by identity: made again when it changes. */
   board(): unknown;
 }
 

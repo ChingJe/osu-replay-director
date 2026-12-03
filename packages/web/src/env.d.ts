@@ -1,5 +1,7 @@
 import type {
   AvatarRef,
+  BoardQuery,
+  LiveBoard,
   OrdBridge,
   PlayExtent,
   ProjectMeta,
@@ -76,21 +78,27 @@ interface OrdPlaybackSnapshot {
     readonly opacity: number;
   }[];
   /** What the information widgets show (`HudState.widgets`); null until their sources load. */
-  readonly widgets: WidgetFrame | null;
+  readonly widgets:
+    (Omit<WidgetFrame, 'board'> & { readonly leaderboard: LiveBoard | null }) | null;
   /** What the tokens of the text elements write as of the last drawn frame (`{date}`, `{skin}`…). */
   readonly text: TextValues;
   /** The players' profile pictures the widgets draw (`WidgetSources.avatars`); null until loaded. */
   readonly avatars: AvatarRef[] | null;
   /**
-   * The leaderboard the widgets draw from (`WidgetSources.leaderboard`): its filter text (undefined without one), the order
+   * The board of the first leaderboard clip (`WidgetSources.boards`): its filter text (undefined without one), the order
    * it is ranked in, how many of the scores it lists and its players' names, best first; null until loaded.
    */
-  readonly leaderboard: {
-    filter: string | undefined;
-    order: string;
-    size: number | undefined;
-    players: string[];
-  } | null;
+  readonly leaderboard: OrdBoardSnapshot | null;
+  /** The boards the video and the thumbnail ask for, each with the query that names it. */
+  readonly boards: readonly ({ readonly query: BoardQuery } & Partial<OrdBoardSnapshot>)[];
+}
+
+/** One leaderboard of the widgets' sources as the test build's hook reports it. */
+interface OrdBoardSnapshot {
+  filter: string | undefined;
+  order: string;
+  size: number | undefined;
+  players: string[];
 }
 
 /** What an export loaded, as the test build's hook reports it (see `export/test-hook.ts`). */

@@ -117,7 +117,7 @@ describe('the pp history', () => {
         lastObjectEnd: 3000,
         bpm: [],
         difficulty: null,
-        leaderboard: null,
+        boards: () => null,
       });
       const data = dataFor(() => sources);
       for (const time of times) {

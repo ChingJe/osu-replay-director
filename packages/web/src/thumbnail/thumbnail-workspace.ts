@@ -12,6 +12,7 @@ import { THUMBNAIL_LIMITS, THUMBNAIL_SIZES, THUMBNAIL_TYPE_NAMES, thumbnailData 
 import type {
   AddableThumbnailType,
   AssetRef,
+  BoardQuery,
   ComponentTheme,
   ThumbnailDesign,
   ThumbnailElement,
@@ -52,7 +53,7 @@ import type { ElementAction } from './property-editor.ts';
 import type { ThumbnailScene } from './render.ts';
 import { saveThumbnailStyle } from './save-style.ts';
 import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
-import { styleContent, thumbnailStyleInput } from './style-input.ts';
+import { styleContent, thumbnailBoardInput, thumbnailStyleInput } from './style-input.ts';
 import type { ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
 import type { SourceData } from './source-data.ts';
 import { ThumbnailSources } from './thumbnail-sources.ts';
@@ -78,8 +79,10 @@ export interface ThumbnailWorkspaceConfig {
   readonly styleRows: ThumbnailStyleRows;
   /** The project's component theme as the video has it (the accent is shared). */
   theme(): Readonly<ComponentTheme>;
+  /** The acronyms of the replay's mods ("Same as replay" lists those). */
+  replayMods(): readonly string[];
   /** The data of the project's own play. */
-  projectData(): Promise<SourceData>;
+  projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
   readonly layoutPresets: LayoutPresetLibrary;
   toast(message: string, kind?: ToastKind): void;
 }
@@ -122,7 +125,7 @@ export class ThumbnailWorkspace {
     this.config = config;
     const { state } = config;
     this.sources = new ThumbnailSources({
-      projectData: () => config.projectData(),
+      projectData: (query) => config.projectData(query),
       toast: (message, kind) => config.toast(message, kind),
       changed: () => {
         this.arrivals++;
@@ -385,6 +388,7 @@ export class ThumbnailWorkspace {
       scene: () => this.scene(),
       committed: () => state.committed.thumbnail,
       commit: (design, label) => this.commit(design, label),
+      replayMods: () => this.config.replayMods(),
     });
   }
 
@@ -495,6 +499,15 @@ export class ThumbnailWorkspace {
             else fields[token] = source;
             this.commit({ ...state.committed.thumbnail, fields }, `{${token}}`);
           },
+          boardRows: () =>
+            this.config.styleRows.board(
+              thumbnailBoardInput({
+                scene: () => this.scene(),
+                committed: () => state.committed.thumbnail,
+                commit: (design, label) => this.commit(design, label),
+                replayMods: () => this.config.replayMods(),
+              }),
+            ),
         }),
       );
       return;

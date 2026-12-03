@@ -18,7 +18,7 @@ import { thumbnailPackFile } from '../test-support/thumbnail-pack.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames } from './layout.ts';
-import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
+import { BOARD_DATA_DEFAULTS, layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
@@ -141,7 +141,11 @@ describe('a pack of a thumbnail', () => {
       (project) => thumbnailOf(project).styleId === PACK_ID,
     );
     // Every option at its default.
-    expect(thumbnailOf(saved).options).toEqual({ colour: '#2040c0', size: 120 });
+    expect(thumbnailOf(saved).options).toEqual({
+      colour: '#2040c0',
+      size: 120,
+      ...BOARD_DATA_DEFAULTS,
+    });
     expect(await page.textContent('[data-thumb="layers"] [data-layer="style"]')).toContain(
       'Style · Probe probe',
     );
@@ -210,7 +214,7 @@ describe('a pack of a thumbnail', () => {
     expect(thumbnailOf(arc).layers).toEqual(thumbnailOf(before).layers);
     expect(thumbnailOf(arc).fields).toEqual(thumbnailOf(before).fields);
     // Arc's options, at their defaults (the probe's are not its).
-    expect(thumbnailOf(arc).options).toEqual({ accent: 'accent' });
+    expect(thumbnailOf(arc).options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
     await shot('thumbnail-style-arc-with-layer');
     // Back to the pack: its options are at their defaults, the layer is still there.
     await page.click(STYLE_TILE(PACK_ID));
@@ -218,7 +222,11 @@ describe('a pack of a thumbnail', () => {
       page,
       (project) => thumbnailOf(project).styleId === PACK_ID,
     );
-    expect(thumbnailOf(back).options).toEqual({ colour: '#2040c0', size: 120 });
+    expect(thumbnailOf(back).options).toEqual({
+      colour: '#2040c0',
+      size: 120,
+      ...BOARD_DATA_DEFAULTS,
+    });
     expect(thumbnailOf(back).layers).toEqual(thumbnailOf(before).layers);
     await expectPixel([0.02, 0.02], BLUE);
     // The layer's text is drawn over the pack's picture.
@@ -297,7 +305,7 @@ describe('a pack of a thumbnail', () => {
     const block = thumbnailOf(
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === BLOCK_ID),
     );
-    expect(block.options).toEqual({ accent: 'accent' });
+    expect(block.options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
     expect(block.layers).toEqual(before.layers);
     expect(block.fields).toEqual(before.fields);
     // What the style says about itself is the tip of its tile.
@@ -318,7 +326,7 @@ describe('a pack of a thumbnail', () => {
     const arc = thumbnailOf(
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === ARC_ID),
     );
-    expect(arc.options).toEqual({ accent: 'accent' });
+    expect(arc.options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
     expect(arc.layers).toEqual(before.layers);
     await expectRowsFit();
     await shot('thumbnail-style-arc');
@@ -326,7 +334,7 @@ describe('a pack of a thumbnail', () => {
     const back = thumbnailOf(
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === PACK_ID),
     );
-    expect(back.options).toEqual({ colour: '#2040c0', size: 120 });
+    expect(back.options).toEqual({ colour: '#2040c0', size: 120, ...BOARD_DATA_DEFAULTS });
     expect(back.layers).toEqual(before.layers);
     await expectPixel([0.02, 0.02], BLUE);
   });
@@ -400,7 +408,7 @@ describe('a pack of a thumbnail', () => {
     const stored: StoredLayoutPreset = await layoutPresetNamed(page, 'Probe look');
     const thumb = stored.layoutPreset.parts.thumb!;
     expect(thumb.styleId).toBe(PACK_ID);
-    expect(thumb.options).toEqual({ colour: '#2040c0', size: 120 });
+    expect(thumb.options).toEqual({ colour: '#2040c0', size: 120, ...BOARD_DATA_DEFAULTS });
     expect(thumb.layers.map((layer) => layer.id)).toEqual(['user-1']);
     const [pack] = stored.layoutPreset.stylePacks;
     expect(stored.layoutPreset.stylePacks).toHaveLength(1);

@@ -288,7 +288,7 @@ describe('the text the user adds', () => {
       stars: 5.4321,
       pp: { current: 123.6, fc: null, ss: null },
       grade: 'SH',
-      leaderboard: { rows: [], liveRank: 7 },
+      board: () => ({ rows: [], liveRank: 7 }),
     } as unknown as HudState['widgets'];
     const state = { ...STATE, widgetSources: sources, widgets } as HudState;
     expect(liveTextValues(state)).toMatchObject({
@@ -345,7 +345,7 @@ describe('the text the user adds', () => {
     // A place that is not known (below every score the website gave) is left out.
     const unknown = {
       ...widgets,
-      leaderboard: { rows: [], liveRank: null },
+      board: () => ({ rows: [], liveRank: null }),
     } as unknown as NonNullable<HudState['widgets']>;
     expect(liveTextValues({ ...state, widgets: unknown }).rank).toBeUndefined();
   });

@@ -50,14 +50,7 @@ import {
 } from './http.ts';
 import { sendRequest } from '../net/http.ts';
 import type { Answer, AnswerLimits, FetchLike } from '../net/http.ts';
-import {
-  isStandardScore,
-  mapBeatmap,
-  mapScore,
-  mapUser,
-  unexpectedAnswer,
-  withOrderedMods,
-} from './mapping.ts';
+import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
 import { TokenKeeper } from './token.ts';
 import type { Contact } from './token.ts';
@@ -310,7 +303,7 @@ export class OsuApiClient implements OsuApiService {
         fetchedAt: this.now(),
       };
     });
-    return { ...board, mods: filter, scores: board.scores.map(withOrderedMods) };
+    return { ...board, mods: filter };
   }
 
   async cachedLeaderboard(
@@ -324,9 +317,7 @@ export class OsuApiClient implements OsuApiService {
       'leaderboard',
       leaderboardKey(beatmapId, filter, limit),
     );
-    return kept === null
-      ? null
-      : { ...kept.value, mods: filter, scores: kept.value.scores.map(withOrderedMods) };
+    return kept === null ? null : { ...kept.value, mods: filter };
   }
 
   user(who: { userId: number } | { username: string }): Promise<OsuUser> {
@@ -345,7 +336,7 @@ export class OsuApiClient implements OsuApiService {
   }
 
   async userBest(userId: number, limit: number): Promise<OsuScore[]> {
-    const scores = await this.cached('userBest', `${userId}:${limit}`, async () => {
+    return this.cached('userBest', `${userId}:${limit}`, async () => {
       const path = `/users/${userId}/scores/best`;
       const response = await this.get(path, { mode: 'osu', limit });
       if (response === null)
@@ -354,11 +345,10 @@ export class OsuApiClient implements OsuApiService {
       if (!Array.isArray(json)) throw unexpectedAnswer('best scores are not a list');
       return json.filter(isStandardScore).map(mapScore).slice(0, limit);
     });
-    return scores.map(withOrderedMods);
   }
 
   async score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }> {
-    const answer = await this.cached('score', `${link.kind}:${link.id}`, async (dontStore) => {
+    return this.cached('score', `${link.kind}:${link.id}`, async (dontStore) => {
       const path = link.kind === 'score' ? `/scores/${link.id}` : `/scores/osu/${link.id}`;
       const notFound = new OrdError('NOT_FOUND', 'The osu! website has no such osu! score.');
       const response = await this.get(path, {});
@@ -397,7 +387,6 @@ export class OsuApiClient implements OsuApiService {
       }
       return { score, beatmap: mapBeatmap(readJson(beatmapResponse, beatmapPath)) };
     });
-    return { ...answer, score: withOrderedMods(answer.score) };
   }
 
   async downloadReplay(link: ScoreLink): Promise<{ score: OsuScore; data: Uint8Array }> {

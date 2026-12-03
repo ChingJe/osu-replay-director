@@ -7,7 +7,6 @@ import type { ProjectPlay } from '@ord/core';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import { applyAudibleVolume } from '../audio/volume-sync.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
-import { leaderboardQuery } from '../playback/widget-sources.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
@@ -56,7 +55,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       showHit300: options.showHit300,
       look: () => ctx.look,
       video: () => projectVideoLook(project.video, ctx.videoPrefs, ctx.timing),
-      leaderboard: () => leaderboardQuery(project.video.timeline ?? { video: [] }),
+      boards: () => project.boardQueries,
       hudHidden: () => controller.hudHidden,
     },
     loaded: null,

@@ -7,6 +7,7 @@
 import { countsAt } from '../hud/hud-values.ts';
 import type { PlayRecord } from '../hud/play-record.ts';
 import { STYLE_PACK_LIMITS } from '../style-packs/limits.ts';
+import type { BoardQuery } from './board-query.ts';
 import { leaderboardPlaces, valueAt } from './leaderboard-places.ts';
 import type { LiveValues, WidgetSources } from './widget-data.ts';
 
@@ -18,7 +19,7 @@ export interface LeaderboardMoment {
 }
 
 /**
- * The moments the live row of `sources`' leaderboard takes a new place, in time order, the first
+ * The moments the live row of the leaderboard `query` names takes a new place, in time order, the first
  * being the place before anything is judged; none without a leaderboard. At most
  * `STYLE_PACK_LIMITS.historyStates` of them. `live` holds what the
  * record has of the play then (the score, accuracy, combo, misses and health); the grade is not in the
@@ -28,9 +29,13 @@ export interface LeaderboardMoment {
 export function leaderboardMoments(
   sources: WidgetSources,
   record: PlayRecord,
+  query: Readonly<BoardQuery>,
 ): LeaderboardMoment[] {
   // A bound on the work however the pp moves: the changes after it are not recorded.
-  const places = leaderboardPlaces(sources, record).slice(0, STYLE_PACK_LIMITS.historyStates);
+  const places = leaderboardPlaces(sources, record, query).slice(
+    0,
+    STYLE_PACK_LIMITS.historyStates,
+  );
   let highest = 0;
   let combos = 0;
   return places.map(({ time }) => {

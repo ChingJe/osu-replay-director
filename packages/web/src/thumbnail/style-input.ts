@@ -3,7 +3,13 @@
  * Properties of the style's own row. A change of style or option is one step of the history.
  */
 
-import { THUMBNAIL_TYPE, applyStyle, defaultOptions, resolveOptions } from '@ord/core';
+import {
+  BOARD_DATA_KEYS,
+  THUMBNAIL_TYPE,
+  applyStyle,
+  defaultOptions,
+  resolveOptions,
+} from '@ord/core';
 import type { InstalledStylePack, OptionValue, StyleDefinition, ThumbnailDesign } from '@ord/core';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
@@ -28,10 +34,26 @@ export interface ThumbnailStyleInput {
   readonly onReset: () => void;
 }
 
-/** The style picker and the rows under it, made by the studio. */
+/** What the Data tab's board rows (which scores the thumbnail's place is among) are made from. */
+export interface ThumbnailBoardInput {
+  /** The options of the thumbnail's style as the panel was drawn with. */
+  readonly options: ThumbnailDesign['options'];
+  /** The options as the project has them now (an edit is made from these). */
+  readonly current: () => ThumbnailDesign['options'];
+  /** Writes the options named, in one step of the history. */
+  readonly write: (changes: readonly { key: string; value: OptionValue }[]) => void;
+  /** The acronyms of the replay's mods. */
+  readonly replayMods: readonly string[];
+  /** Whether the thumbnail's style has the option. */
+  readonly hasOption: (key: string) => boolean;
+}
+
+/** The style picker and the rows under it, and the board rows of the Data tab, made by the studio. */
 export interface ThumbnailStyleRows {
   picker(input: ThumbnailStyleInput): HTMLElement;
   details(input: ThumbnailStyleInput): HTMLElement[];
+  /** The "Data" section of the thumbnail's board: Order, Size and Mods, with the requests they take. */
+  board(input: ThumbnailBoardInput): HTMLElement[];
 }
 
 /** What the input is made with. */
@@ -42,6 +64,25 @@ export interface StyleInputHost {
   committed(): Readonly<ThumbnailDesign>;
   /** Commits `design` as one step of the history named `label`. */
   commit(design: ThumbnailDesign, label: string): void;
+  /** The acronyms of the replay's mods ("Same as replay" lists those). */
+  replayMods(): readonly string[];
+}
+
+/**
+ * `options` with the board data (what the thumbnail ranks the play by, how many scores and which
+ * mods) of `before`: they are the thumbnail's data, not its look, so a new style and "Reset
+ * options" keep them.
+ */
+function keepingBoardData(
+  options: ThumbnailDesign['options'],
+  before: ThumbnailDesign['options'],
+): ThumbnailDesign['options'] {
+  const kept = { ...options };
+  for (const key of BOARD_DATA_KEYS) {
+    const value = before[key];
+    if (value !== undefined && key in options) kept[key] = value;
+  }
+  return kept;
 }
 
 /**
@@ -57,7 +98,11 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
     style: StyleDefinition,
     options: ThumbnailDesign['options'],
     label: string,
-  ) => host.commit(applyStyle(host.committed(), style.id, options), label);
+  ) =>
+    host.commit(
+      applyStyle(host.committed(), style.id, keepingBoardData(options, host.committed().options)),
+      label,
+    );
   /** The style in use as it is drawn, with the options it is drawn with. */
   const drawn = () => {
     const now = resolvedStyle({ design: host.committed() });
@@ -91,6 +136,24 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
       if (now !== null)
         withOptions(now.style, defaultOptions(now.style.options), 'Reset options of Thumbnail');
     },
+  };
+}
+
+/** The board rows' input for the design as it is now. */
+export function thumbnailBoardInput(host: StyleInputHost): ThumbnailBoardInput {
+  const design = host.committed();
+  const style = currentStyles().get(resolvedStyle({ design }).styleId);
+  return {
+    options: design.options,
+    current: () => host.committed().options,
+    write: (changes) => {
+      const now = host.committed();
+      const options = { ...now.options };
+      for (const { key, value } of changes) options[key] = value;
+      host.commit({ ...now, options }, 'Data of Thumbnail');
+    },
+    replayMods: host.replayMods(),
+    hasOption: (key) => style?.options.some((spec) => spec.key === key) === true,
   };
 }
 

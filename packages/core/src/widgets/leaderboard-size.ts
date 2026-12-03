@@ -2,8 +2,7 @@
  * How many of the scores the osu! API gave a leaderboard lists: the first 50 or the first 100 (the
  * most the API gives of a leaderboard). The play's place is its position among those, so the
  * choice decides how far down the board a play has to be to fall off it. Like what the board
- * ranks by, every leaderboard of a video follows the first one's choice, and an element stored
- * without the option lists 100.
+ * ranks by, each clip that shows a place has its own choice, and a new one lists 100.
  */
 
 import { LEADERBOARD_SIZE } from '../api-osu.ts';

@@ -33,7 +33,6 @@ import type {
   VideoClip,
   VideoTrack,
 } from './edit-timeline.ts';
-import { OTHER_ROWS_LOOK_KEY } from '../widgets/leaderboard-other-rows.ts';
 import { BACKGROUND_LIMITS, FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
 
@@ -594,9 +593,8 @@ function fixedProperties(): ClipProperty[] {
 /** The property of every option some style of the registry has, by the option's key. */
 function optionProperties(styles: StyleRegistry): ClipProperty[] {
   const owners = new Map<string, Set<PropertyOwner>>();
-  // Options the inspector draws no row for: a file is chosen by the clip's File row, and the way an
-  // old Arc leaderboard dims its other rows is kept as stored, not offered.
-  const rowless = new Set<string>([OTHER_ROWS_LOOK_KEY]);
+  // Options the inspector draws no row for: a file is chosen by the clip's File row.
+  const rowless = new Set<string>();
   for (const style of styles.styles) {
     const owner: PropertyOwner | null = (SCENE_KINDS as readonly string[]).includes(style.type)
       ? (`scene:${style.type as SceneKind}` as const)

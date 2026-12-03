@@ -70,7 +70,7 @@ const SOURCES = {
   bpm: [],
   difficulty: null,
   performance: null,
-  leaderboard: { scores: [], order: 'pp' },
+  boards: () => ({ scores: [], order: 'pp' }),
   player: { userId: PLAYER, username: 'Sample Player', countryCode: null } as OsuUser,
   playerName: 'Sample Player',
   avatars: [
@@ -104,14 +104,14 @@ const FRAME: WidgetFrame = {
   health: 1,
   grade: 'A',
   strainPosition: 0.5,
-  leaderboard: {
+  board: () => ({
     rows: [
       row(1, RIVAL, 'Fake Rival A'),
       row(2, OTHER, 'Fake Rival B'),
       row(3, PLAYER, 'Sample Player', true),
     ],
     liveRank: 3,
-  },
+  }),
 };
 
 const STATE: HudState = {
@@ -226,8 +226,8 @@ describe('the profile pictures of the widgets', () => {
     }
     board.update(STATE, 500);
     expect(pictures(board.display)).toHaveLength(2);
-    const noBoard = { ...STATE, widgets: { ...FRAME, leaderboard: null } };
-    board.update({ ...noBoard, widgetSources: { ...SOURCES, leaderboard: null } }, 500);
+    const noBoard = { ...STATE, widgets: { ...FRAME, board: () => null } };
+    board.update({ ...noBoard, widgetSources: { ...SOURCES, boards: () => null } }, 500);
     expect(pictures(board.display)).toHaveLength(0);
     board.update(STATE, 500);
     expect(pictures(board.display)).toHaveLength(2);

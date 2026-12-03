@@ -1,113 +1,101 @@
 /**
  * The options of an element that was stored, made whole (`resolveStoredOptions`): what the
  * project draws, what an export carries and what a layout preset is compared with. Also the one
- * rule for what a stored leaderboard ranks by (`leaderboardOrderOf`) and how many scores it lists
- * (`leaderboardSizeOf`).
+ * rule for which board a stored clip ranks the play among (`boardQueryOf`).
  */
 
-import { MISSING_LEADERBOARD_ORDER } from '../widgets/leaderboard-order.ts';
-import {
-  DEFAULT_LEADERBOARD_SIZE,
-  LEADERBOARD_SIZE_KEY,
-  leaderboardSizeFrom,
-} from '../widgets/leaderboard-size.ts';
-import type { LeaderboardSize } from '../widgets/leaderboard-size.ts';
-import {
-  OTHER_ROWS_KEY,
-  OTHER_ROWS_LOOKS,
-  OTHER_ROWS_LOOK_KEY,
-  OTHER_ROWS_UNDIMMED,
-} from '../widgets/leaderboard-other-rows.ts';
-import type { LeaderboardOrder } from '../widgets/widget-data.ts';
-import { acceptsValue, resolveOptions } from '../styles/option-schema.ts';
-import type { OptionValue } from '../styles/option-schema.ts';
+import { BOARD_DATA_KEYS, boardQueryFromOptions, boardQueryKey } from '../widgets/board-query.ts';
+import type { BoardQuery } from '../widgets/board-query.ts';
+import { resolveOptions } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
-import { isLeaderboardFilterKey } from '../style-packs/leaderboard-filter-options.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
+import type { StyledType } from '../styles/element-types.ts';
 
 /**
- * The options a look of the application's own styles has when it was stored without them,
- * where that differs from what a new look has (a style's default): the value the look had
- * before the option existed, so that a stored look still draws as it did. An option not listed
- * here takes the style's default.
- */
-function missingValues(
-  style: Pick<StyleDefinition, 'id' | 'type' | 'options'>,
-): Record<string, OptionValue> {
-  if (!style.id.startsWith('builtin:')) return {};
-  // A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp), and
-  // before it could dim the other rows it drew them as they were (a new one dims them).
-  if (style.type === 'leaderboard') {
-    return {
-      order: MISSING_LEADERBOARD_ORDER,
-      [OTHER_ROWS_KEY]: OTHER_ROWS_UNDIMMED,
-      [OTHER_ROWS_LOOK_KEY]: OTHER_ROWS_LOOKS.earlier,
-    };
-  }
-  // The results card gained its credit line in 0.2.0; a card stored earlier has none.
-  if (style.type === 'results') return { credit: false };
-  return {};
-}
-
-/**
- * `stored` completed with the defaults of `style`'s options, except the options of
- * {@link missingValues} that are not usable in `stored` (none, or no choice of the option): they
- * take the value the look had when it was stored. The style of an installed pack has the default
- * it declares for both.
+ * `stored` completed with the defaults of `style`'s options. (A look stored before an option
+ * existed was given the value it had then when the project was opened: see
+ * `project-format/upgrade.ts`; nothing is filled in as it is drawn.)
  */
 export function resolveStoredOptions(
   style: Pick<StyleDefinition, 'id' | 'type' | 'options'>,
   stored: unknown,
 ): ReturnType<typeof resolveOptions> {
-  const given = isPlainObject(stored) ? stored : {};
-  const filled: Record<string, OptionValue> = {};
-  for (const [key, value] of Object.entries(missingValues(style))) {
-    const spec = style.options.find((entry) => entry.key === key);
-    if (spec !== undefined && !(Object.hasOwn(given, key) && acceptsValue(spec, given[key]))) {
-      filled[key] = value;
-    }
+  return resolveOptions(style.options, isPlainObject(stored) ? stored : {});
+}
+
+/** What a clip has of its own that names a board: its type or scene, its style and the stored options. */
+export interface BoardOwner {
+  readonly type: StyledType;
+  readonly styleId: string;
+  readonly options: unknown;
+}
+
+/**
+ * Which board the clip `owner` ranks the play among: the order, size and mods filter its own
+ * Data options hold, as {@link resolveStoredOptions} makes them (a style it falls back to when its
+ * own is not known, with that style's options). An owner whose style has no such options asks for
+ * the global leaderboard by pp. The data a clip is loaded for, the inspector and the drawing read
+ * the query here, so that they never disagree.
+ */
+export function boardQueryOf(styles: StyleRegistry, owner: BoardOwner): BoardQuery {
+  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  const stored = isPlainObject(owner.options) ? owner.options : {};
+  // A style this version does not have is drawn in the type's default, but what the clip stored
+  // of its data stays what it asks for.
+  if (style === null || warning !== null) return boardQueryFromOptions(stored);
+  return boardQueryFromOptions(resolveStoredOptions(style, stored).values);
+}
+
+/**
+ * Whether the clip `owner` shows the play's place on a leaderboard, so that it needs the board
+ * its query names: a leaderboard, the thumbnail, a style that reads the place (its `needs` say
+ * `board`) and a text the user wrote `{rank}` in. What does not read it is drawn without a board, whatever its
+ * Data options say.
+ */
+export function readsBoard(styles: StyleRegistry, owner: BoardOwner): boolean {
+  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  if (style === null) return false;
+  // The thumbnail's place (`{rank}`, the `#1` badge, the caption) is the play's whatever its style reads.
+  if (owner.type === 'leaderboard' || owner.type === 'thumbnail') return true;
+  if (style.needs.includes('board')) return true;
+  const { values } = resolveStoredOptions(style, warning === null ? owner.options : {});
+  return style.options.some(
+    (spec) =>
+      spec.kind === 'template' &&
+      typeof values[spec.key] === 'string' &&
+      (values[spec.key] as string).includes('{rank}'),
+  );
+}
+
+/**
+ * The boards `owners` ask for, each once (by what the query decides), for the owners that read
+ * one: what the player and an export load of the website.
+ */
+export function boardQueriesOf(styles: StyleRegistry, owners: Iterable<BoardOwner>): BoardQuery[] {
+  const queries = new Map<string, BoardQuery>();
+  for (const owner of owners) {
+    if (!readsBoard(styles, owner)) continue;
+    const query = boardQueryOf(styles, owner);
+    queries.set(boardQueryKey(query), query);
   }
-  return resolveOptions(style.options, { ...given, ...filled });
+  return [...queries.values()];
 }
 
 /**
- * What the leaderboard element `look` ranks by: the `order` it is drawn with, as
- * {@link resolveStoredOptions} makes it (the style it falls back to when its own is not known,
- * with that style's options). A style without an `order` option, or whose choices are not pp or
- * score, ranks by score as an element stored without an order does. The data the leaderboard is
- * loaded for and the inspector read the order here, so that they never disagree with what is drawn.
+ * What a clip drawn in a style that fell back (its own is not installed) keeps of what it stored:
+ * the board data, which the fallback style has the options for. The rest is the style's defaults,
+ * as it is drawn, but the place on a leaderboard is the clip's own, so that the drawing, the
+ * loading of the website's data and an export job all ask for the same board.
  */
-export function leaderboardOrderOf(
-  styles: StyleRegistry,
-  look: Readonly<{ styleId: string; options: unknown }>,
-): LeaderboardOrder {
-  const { style, warning } = resolveStyle(styles, 'leaderboard', look.styleId);
-  if (style === null) return MISSING_LEADERBOARD_ORDER;
-  const { order } = resolveStoredOptions(style, warning === null ? look.options : {}).values;
-  return order === 'pp' || order === 'score' ? order : MISSING_LEADERBOARD_ORDER;
-}
-
-/**
- * How many scores the leaderboard element `look` lists, read as {@link leaderboardOrderOf} reads
- * the order: as the look is drawn, with the style's option. An element stored without the option
- * (by an earlier version), or in a style that has none, lists the most.
- */
-export function leaderboardSizeOf(
-  styles: StyleRegistry,
-  look: Readonly<{ styleId: string; options: unknown }>,
-): LeaderboardSize {
-  const { style, warning } = resolveStyle(styles, 'leaderboard', look.styleId);
-  if (style === null) return DEFAULT_LEADERBOARD_SIZE;
-  const values = resolveStoredOptions(style, warning === null ? look.options : {}).values;
-  return leaderboardSizeFrom(values[LEADERBOARD_SIZE_KEY]);
-}
-
-/**
- * Whether the option `key` is one of a leaderboard's data settings: what it ranks by, how many
- * scores it lists, and which mods' scores (the filter). They are shared by every leaderboard of a
- * video, stay when the style changes, and the inspector draws them in a section of their own.
- */
-export function isLeaderboardDataKey(key: string): boolean {
-  return key === 'order' || key === LEADERBOARD_SIZE_KEY || isLeaderboardFilterKey(key);
+export function keptBoardData(
+  style: Pick<StyleDefinition, 'options'>,
+  stored: unknown,
+): Record<string, unknown> {
+  const given = isPlainObject(stored) ? stored : {};
+  return Object.fromEntries(
+    BOARD_DATA_KEYS.filter(
+      (key) => Object.hasOwn(given, key) && style.options.some((spec) => spec.key === key),
+    ).map((key) => [key, given[key]]),
+  );
 }

@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import type { ExportOnline } from '@ord/core';
+import type { ExportBoard, ExportOnline } from '@ord/core';
 import { jobLine, jobSummary, onlineSummary } from '../src/export/job-log.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 
 const EMPTY_ONLINE: ExportOnline = {
   beatmap: null,
-  leaderboard: null,
-  leaderboardIncomplete: false,
-  leaderboardLimits: [],
+  boards: [],
   player: null,
   topPlays: null,
   avatars: [],
   pictures: [],
 };
+
+function board(count: number, incomplete: boolean): ExportBoard {
+  return {
+    filter: '{}',
+    order: null,
+    scores: Array.from({ length: count }, () => ({}) as never),
+    incomplete,
+    limits: [],
+  };
+}
 
 describe('jobLine', () => {
   it('names the job by the first 8 characters of its id', () => {
@@ -73,15 +81,28 @@ describe('onlineSummary', () => {
         ...EMPTY_ONLINE,
         beatmap,
         player: user,
-        leaderboard: [score, score],
-        leaderboardIncomplete: true,
+        boards: [board(2, true)],
         topPlays: [score],
         avatars: [{} as never, {} as never, {} as never],
         pictures: [{} as never],
       }),
     ).toBe(
-      'beatmap, leaderboard 2 scores (some requests failed), player, best scores 1, 3 avatars, 1 pictures',
+      'beatmap, 1 leaderboard (2 scores) (some requests failed), player, best scores 1, 3 avatars, 1 pictures',
     );
-    expect(onlineSummary({ ...EMPTY_ONLINE, leaderboard: [] })).toBe('leaderboard 0 scores');
+  });
+
+  it('summarises one board, none with scores, and several boards', () => {
+    expect(onlineSummary({ ...EMPTY_ONLINE, boards: [board(0, false)] })).toBe(
+      '1 leaderboard (0 scores)',
+    );
+    expect(onlineSummary({ ...EMPTY_ONLINE, boards: [board(50, false), board(100, false)] })).toBe(
+      '2 leaderboards (50, 100 scores)',
+    );
+    expect(onlineSummary({ ...EMPTY_ONLINE, boards: [board(50, false), board(100, true)] })).toBe(
+      '2 leaderboards (50, 100 scores) (some requests failed)',
+    );
+    expect(onlineSummary({ ...EMPTY_ONLINE, boards: [{ ...board(0, false), scores: null }] })).toBe(
+      '1 leaderboard (0 scores)',
+    );
   });
 });

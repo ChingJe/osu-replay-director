@@ -4,7 +4,6 @@
  * field at a time to check what is accepted.
  */
 import {
-  BUILTIN_STYLES,
   DEFAULT_FILE_NAME_TEMPLATE,
   DEFAULT_VIDEO_SETTINGS,
   EXPORT_JOB_VERSION,
@@ -16,8 +15,6 @@ import {
 import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
-import { elementClipsOf } from '../packages/core/src/edit/element-look.ts';
-import type { EditTimeline } from '../packages/core/src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { validateStylePack } from '../packages/core/src/index.ts';
@@ -137,36 +134,4 @@ export function sampleJobWithScenePack(
   options: Record<string, number | string | boolean> = {},
 ): ExportJob {
   return withScenePack(sampleExportJob(), kind, options);
-}
-
-/**
- * The sample job with its leaderboard in the style `styleId` of a set, every option as that style
- * had it when the job was written by v0.1.0: the options it has now but the three that make a
- * list follow the play, and the order the leaderboards ranked by then (by score, which is not the
- * default now). Such a job is queued, kept or run by later versions.
- */
-export function sampleJobWithEarlierBoard(styleId: string): ExportJob {
-  const job = sampleExportJob();
-  const style = BUILTIN_STYLES.styles.find((entry) => entry.id === styleId);
-  if (style === undefined) throw new Error(`no style ${styleId}`);
-  const later = ['listMode', 'anchor', 'scrollTime'];
-  for (const track of job.timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind !== 'element' || clip.type !== 'leaderboard') continue;
-      clip.styleId = styleId;
-      clip.options = Object.fromEntries(
-        style.options
-          .filter((spec) => !later.includes(spec.key))
-          .map((spec) => [spec.key, spec.key === 'order' ? 'score' : spec.default]),
-      ) as typeof clip.options;
-    }
-  }
-  return job;
-}
-
-/** The options of the first leaderboard clip of `timeline`, as stored. */
-export function boardOptionsOf(timeline: Pick<EditTimeline, 'video'>): Record<string, unknown> {
-  const clip = elementClipsOf(timeline).find((entry) => entry.type === 'leaderboard');
-  if (clip === undefined) throw new Error('no leaderboard clip');
-  return clip.options;
 }

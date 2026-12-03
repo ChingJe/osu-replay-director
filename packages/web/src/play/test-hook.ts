@@ -5,7 +5,8 @@
  * removed as dead code.
  */
 
-import type { GameFrame, ProcessedBeatmap, ProjectMeta } from '@ord/core';
+import { DEFAULT_BOARD_QUERY } from '@ord/core';
+import type { BoardQuery, GameFrame, ProcessedBeatmap, ProjectMeta } from '@ord/core';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
@@ -27,6 +28,29 @@ function pathChecksum(frames: readonly GameFrame[]): number {
   return Math.round(sum % 1e9);
 }
 
+type Snapshot = NonNullable<ReturnType<NonNullable<Window['__ordTest']>['playback']>>;
+
+/** What the leaderboard the `query` names holds, as the hook reports it; null until loaded. */
+function boardOf(session: PlaybackSession, query: Readonly<BoardQuery>): Snapshot['leaderboard'] {
+  const board = session.widgetSources?.boards(query);
+  return board == null
+    ? null
+    : {
+        filter: board.filter,
+        order: board.order,
+        size: board.size,
+        players: board.scores.map((score) => score.user.username),
+      };
+}
+
+/** The widget frame of `session` as plain data, with the board `query` names as its `leaderboard`. */
+function widgetsOf(session: PlaybackSession, query: Readonly<BoardQuery>) {
+  const frame = session.hud.widgets;
+  if (!frame) return null;
+  const { board, ...plain } = frame;
+  return structuredClone({ ...plain, leaderboard: board(query) });
+}
+
 /** Exposes the playback until `signal` aborts. Does nothing outside test builds. */
 export function exposePlaybackHook(
   session: () => PlaybackSession,
@@ -36,6 +60,8 @@ export function exposePlaybackHook(
   gains: () => { master: number; music: number; effects: number },
   elements: () => readonly DrawnPart[],
   framesDrawn: () => number,
+  /** The boards the video asks for now: the first is the one the hook reports as `leaderboard`. */
+  boards: () => readonly Readonly<BoardQuery>[],
   signal: AbortSignal,
 ): void {
   if (!__ORD_TEST_HOOKS__) return;
@@ -78,21 +104,12 @@ export function exposePlaybackHook(
             },
           },
         },
-        widgets: current.hud.widgets ? structuredClone(current.hud.widgets) : null,
+        widgets: widgetsOf(current, boards()[0] ?? DEFAULT_BOARD_QUERY),
         elements: elements().map((element) => ({ ...element, box: { ...element.box } })),
         text: liveTextValues(current.hud),
         avatars: current.widgetSources?.avatars.map((avatar) => ({ ...avatar })) ?? null,
-        leaderboard:
-          current.widgetSources?.leaderboard == null
-            ? null
-            : {
-                filter: current.widgetSources.leaderboard.filter,
-                order: current.widgetSources.leaderboard.order,
-                size: current.widgetSources.leaderboard.size,
-                players: current.widgetSources.leaderboard.scores.map(
-                  (score) => score.user.username,
-                ),
-              },
+        leaderboard: boardOf(current, boards()[0] ?? DEFAULT_BOARD_QUERY),
+        boards: boards().map((query) => ({ query, ...boardOf(current, query) })),
       };
     },
   };

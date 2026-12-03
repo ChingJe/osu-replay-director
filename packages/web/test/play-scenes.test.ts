@@ -22,6 +22,7 @@ function deferred<T>(): { promise: Promise<T>; resolve(value: T): void } {
 
 const SCENES: PlayScenes = {
   data: { beatmap: { backgroundUrl: null } } as unknown as SceneData,
+  dataFor: () => ({ beatmap: { backgroundUrl: null } }) as unknown as SceneData,
   avatarUrl: null,
 };
 

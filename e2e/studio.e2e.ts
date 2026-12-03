@@ -10,7 +10,12 @@
 // Screenshots of each state go to test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_LAYOUT_PRESETS, layoutPresetChanges } from '@ord/core';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  DEFAULT_BOARD_QUERY,
+  boardQueryToOptions,
+  layoutPresetChanges,
+} from '@ord/core';
 import type { ExportJob, ExportWork, IpcResult, SceneKind } from '@ord/core';
 import { cardClipsOf, elementClipsOf, timelineStructure } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
@@ -358,7 +363,13 @@ describe('the studio', () => {
     const results = cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
     expect({ styleId: results.styleId, options: results.options }).toEqual({
       styleId: 'builtin:results.block',
-      options: { accent: 'accent', topPlays: false, ppSource: true, credit: true },
+      options: {
+        accent: 'accent',
+        topPlays: false,
+        ppSource: true,
+        credit: true,
+        ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
+      },
     });
     expect(project.scenes.results[0]!.styleId).toBe('builtin:results.arc');
     await page.waitForSelector('[data-studio="status"] .studio-modified-badge');

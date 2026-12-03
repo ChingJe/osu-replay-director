@@ -10,13 +10,7 @@ import { resizedInPlace } from '../../styles/reference-frame.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import { linkedSoundsOf } from '../element-look.ts';
-import { LEADERBOARD_SIZE_KEY } from '../../widgets/leaderboard-size.ts';
-import {
-  OTHER_ROWS_KEY,
-  OTHER_ROWS_LOOKS,
-  OTHER_ROWS_LOOK_KEY,
-} from '../../widgets/leaderboard-other-rows.ts';
-import { isLeaderboardDataKey, leaderboardOrderOf, leaderboardSizeOf } from '../stored-options.ts';
+import { isBoardDataKey } from '../../widgets/board-query.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -48,9 +42,9 @@ function subject(clips: readonly LookClip[]): string {
 }
 
 /**
- * The options of a clip drawn in `styleId` with defaults for all of them. A leaderboard's order,
- * size and mods filter are data, not look: they stay whatever the style does (a new style, and
- * "Reset options" too).
+ * The options of a clip drawn in `styleId` with defaults for all of them. The order, size and
+ * mods filter the clip ranks the play by are data, not look: they stay whatever the style does (a
+ * new style, and "Reset options" too).
  */
 function freshOptions(
   draft: Draft,
@@ -60,19 +54,10 @@ function freshOptions(
   const style = draft.ctx.styles.get(styleId);
   if (style === undefined) refuse(`There is no style ${styleId}`);
   const options: Record<string, OptionValue> = defaultOptions(style.options);
-  if (clip.kind === 'element' && clip.type === 'leaderboard') {
-    for (const spec of style.options) {
-      if (!isLeaderboardDataKey(spec.key)) continue;
-      // The order and size the leaderboard has now are the ones that stay (by score and the
-      // most scores when it stored none).
-      const kept =
-        spec.key === 'order'
-          ? leaderboardOrderOf(draft.ctx.styles, clip)
-          : spec.key === LEADERBOARD_SIZE_KEY
-            ? String(leaderboardSizeOf(draft.ctx.styles, clip))
-            : clip.options[spec.key];
-      if (kept !== undefined) options[spec.key] = kept;
-    }
+  for (const spec of style.options) {
+    if (!isBoardDataKey(spec.key)) continue;
+    const kept = clip.options[spec.key];
+    if (kept !== undefined && acceptsValue(spec, kept)) options[spec.key] = kept;
   }
   return options;
 }
@@ -110,14 +95,7 @@ export function setLook(draft: Draft, edit: SetLook): Outcome {
     const spec = draft.ctx.styles.get(clip.styleId)?.options.find((entry) => entry.key === key);
     if (spec === undefined) continue;
     if (!acceptsValue(spec, value)) refuse(`${String(value)} is not a value of option ${key}`);
-    // Dimming the other rows by the option leaves the way a saved Arc leaderboard dimmed them.
-    const leavesEarlier =
-      key === OTHER_ROWS_KEY && clip.options[OTHER_ROWS_LOOK_KEY] === OTHER_ROWS_LOOKS.earlier;
-    clip.options = {
-      ...clip.options,
-      [key]: value,
-      ...(leavesEarlier ? { [OTHER_ROWS_LOOK_KEY]: OTHER_ROWS_LOOKS.rows } : {}),
-    };
+    clip.options = { ...clip.options, [key]: value };
     changed++;
     if (
       clip.kind === 'element' &&

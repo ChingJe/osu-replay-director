@@ -3,7 +3,6 @@
  * among them by its value so far.
  */
 
-import { normalizeMods } from '../mods.ts';
 import type { OsuScore } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
@@ -12,6 +11,7 @@ import type {
   LeaderboardOrder,
   LeaderboardRow,
   LeaderboardSource,
+  LiveBoard,
   LiveValues,
   WidgetSources,
 } from './widget-data.ts';
@@ -42,8 +42,7 @@ function websiteRow(score: OsuScore, value: number, stablePlay: boolean): Leader
     accuracy: score.accuracy,
     maxCombo: score.maxCombo,
     misses: score.statistics.miss,
-    // In the game's order whatever order the score was stored in (a saved job keeps the website's).
-    mods: normalizeMods(score.mods).map((mod) => mod.acronym),
+    mods: score.mods.map((mod) => mod.acronym),
     grade: score.rank,
     live: false,
   };
@@ -174,7 +173,7 @@ export function liveLeaderboard(
   live: LiveValues,
   pp: number | null,
   grade: ReplayRank,
-): { rows: LeaderboardRow[]; liveRank: number | null } {
+): LiveBoard {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
   const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;

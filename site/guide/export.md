@@ -100,6 +100,11 @@ top bar opens the **Exports** panel with each job's progress. A job can be cance
 up or down, and the whole queue paused and resumed. A finished job has **Show in folder**. A hidden
 window draws the frames, so the app stays usable while a video is made.
 
+Jobs queued, and job files saved, by version 0.2.2 or earlier cannot be read by this version. The
+queue drops them when the app starts (it tells you how many unfinished jobs it dropped; the videos
+already made stay where they are) and a job file of that version is refused with a message to make it
+again: open the project and export it again.
+
 To write the job's settings as a file for the command line, open the **⋯** menu at the top of the dialog and choose **Save job file…**.
 
 ## Export from the command line
@@ -169,8 +174,7 @@ Chinese, Japanese and Korean text is drawn in the system's fonts, which differ b
 
 **Save as thumbnail style** keeps the design (the style with its options and your layers, text templates
 included) in a layout preset, so another replay gets the same look with its own data. Values you
-typed in the **Data** tab belong to this video and are not saved with the style; a style saved by an
-earlier version that has some ignores them when it is applied. An imported
+typed in the **Data** tab belong to this video and are not saved with the style. An imported
 style goes into the layout preset with it.
 
 ## YouTube title and description
@@ -191,5 +195,5 @@ does not accept `<` or `>` in either. Use **Copy title** and **Copy description*
 into YouTube Studio. The templates are kept with each video, carried to the next one, and saved with
 the thumbnail style in a layout preset. The default description ends with a line linking to the
 project; delete it from the template if you would rather not have it. Templates you already have
-keep what they say, except one that is still an earlier version's default word for word, which
-becomes today's default (a text you edited stays as you wrote it).
+keep what they say, except one that was still an earlier version's default word for word, which
+became today's default when the project was upgraded (a text you edited stays as you wrote it).

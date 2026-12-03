@@ -14,6 +14,9 @@ import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
 import { lastIndexAtOrBefore } from '../../math.ts';
+import { boardQueryKey } from '../../widgets/board-query.ts';
+import { DEFAULT_BOARD_QUERY } from '../../widgets/board-query.ts';
+import type { BoardQuery } from '../../widgets/board-query.ts';
 import type { WidgetSources } from '../../widgets/widget-data.ts';
 import type { PackBeatmap } from './beatmap-facts.ts';
 import type { Easing } from './easing.ts';
@@ -47,8 +50,11 @@ export interface ListHistory {
   readonly states: readonly (readonly Item[])[];
 }
 
-/** Gives the history of a list value; null while what it is made from is not known yet. */
-export type ListHistorySource = () => ListHistory | null;
+/**
+ * Gives the history of a list value for the board the asking element ranks the play among; null
+ * while what it is made from is not known yet.
+ */
+export type ListHistorySource = (board: Readonly<BoardQuery>) => ListHistory | null;
 
 /**
  * Gives when the play's row of the leaderboard changed its place over the play (what a
@@ -56,7 +62,10 @@ export type ListHistorySource = () => ListHistory | null;
  * that asks: the places and the rows the frame lists must come from the same leaderboard. Null
  * without sources, or while the website's answers are not known yet.
  */
-export type PlaceSource = (sources: Readonly<WidgetSources> | null) => PlaceTimeline | null;
+export type PlaceSource = (
+  sources: Readonly<WidgetSources> | null,
+  board: Readonly<BoardQuery>,
+) => PlaceTimeline | null;
 
 /**
  * How far behind its track the number is at `time` when `transition()` smooths it: every change
@@ -99,6 +108,8 @@ export class PackPlayData {
   readonly #places: PlaceSource | null;
   /** The widgets' sources the play is seen through (`through`); what `places` is made from. */
   readonly #sources: Readonly<WidgetSources> | null;
+  /** The board the play is seen through: the asking element's own. */
+  readonly #board: Readonly<BoardQuery>;
   /** The last `through` view: a frame asks for the same one again and again. */
   #view: PackPlayData | null = null;
 
@@ -111,6 +122,7 @@ export class PackPlayData {
     trackSources: ReadonlyMap<string, TrackSource> = new Map(),
     places: PlaceSource | null = null,
     sources: Readonly<WidgetSources> | null = null,
+    board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
@@ -120,17 +132,28 @@ export class PackPlayData {
     this.#trackSources = trackSources;
     this.#places = places;
     this.#sources = sources;
+    this.#board = board;
   }
 
   /**
-   * This play as a frame whose widgets' `sources` are those sees it: the places of the play's row
-   * are those of that frame's leaderboard, so a frame drawn from sources that were replaced since
-   * (another order, another filter) still lists names and places of the same leaderboard.
+   * This play as a frame whose widgets' `sources` are those sees it, for an element that ranks
+   * the play among the board `board` names: the places of the play's row are those of that frame's
+   * leaderboard, so a frame drawn from sources that were replaced since (another filter) still
+   * lists names and places of the same leaderboard.
    */
-  through(sources: Readonly<WidgetSources> | null): PackPlayData {
-    if (sources === this.#sources) return this;
+  through(
+    sources: Readonly<WidgetSources> | null,
+    board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
+  ): PackPlayData {
+    if (sources === this.#sources && boardQueryKey(board) === boardQueryKey(this.#board)) {
+      return this;
+    }
     let view = this.#view;
-    if (view === null || view.#sources !== sources) {
+    if (
+      view === null ||
+      view.#sources !== sources ||
+      boardQueryKey(view.#board) !== boardQueryKey(board)
+    ) {
       view = new PackPlayData(
         this.clockRate,
         this.#events,
@@ -140,6 +163,7 @@ export class PackPlayData {
         this.#trackSources,
         this.#places,
         sources,
+        board,
       );
       this.#view = view;
     }
@@ -156,7 +180,7 @@ export class PackPlayData {
    * what it is made from (the website's answers) is not known yet.
    */
   listHistory(name: string): ListHistory | null {
-    return this.#lists.get(name)?.() ?? null;
+    return this.#lists.get(name)?.(this.#board) ?? null;
   }
 
   /**
@@ -165,7 +189,7 @@ export class PackPlayData {
    * it is made from (the website's answers) is not known yet.
    */
   places(): PlaceTimeline | null {
-    return this.#places?.(this.#sources) ?? null;
+    return this.#places?.(this.#sources, this.#board) ?? null;
   }
 
   /** The latest happening of event `name` at or before `time`; null when there is none. */

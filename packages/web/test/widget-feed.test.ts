@@ -8,6 +8,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_BOARD_QUERY,
   applyBuiltinLayoutPreset,
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
@@ -18,13 +19,20 @@ import {
 } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type { IpcChannel, IpcRequest, IpcResult, OrdBridge, OsuScore, Replay } from '@ord/core';
+import type {
+  BoardQuery,
+  IpcChannel,
+  IpcRequest,
+  IpcResult,
+  OrdBridge,
+  OsuScore,
+  Replay,
+} from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { drawnAvatars, jobOnline, previewOnline } from '../src/export/job-online.ts';
 import { apiCacheCleared } from '../src/playback/api-cache.ts';
-import { DEFAULT_LEADERBOARD_QUERY, askThrough } from '../src/playback/online-play.ts';
-import type { LeaderboardQuery } from '../src/playback/online-play.ts';
+import { askThrough } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
@@ -132,6 +140,7 @@ function feed(
     replay: { beatmapMd5: MD5, playerName: PLAYER.username } as Replay,
     startTime: 0,
     playedAt: 0,
+    boards: [DEFAULT_BOARD_QUERY],
   });
   return fed;
 }
@@ -160,7 +169,7 @@ describe('the widgets’ online data', () => {
     const fed = feed(website.ord);
     await untilTurns(() => fed.sources !== null);
     // The website has answered; the pictures are still coming: initials meanwhile.
-    expect(fed.sources?.leaderboard?.scores).toEqual([RIVAL]);
+    expect(fed.sources?.boards(DEFAULT_BOARD_QUERY)?.scores).toEqual([RIVAL]);
     expect(fed.sources?.player).toEqual(PLAYER);
     expect(fed.sources?.avatars).toEqual([]);
     expect(fed.isSettled).toBe(false);
@@ -221,7 +230,7 @@ describe('a job’s online data', () => {
       await previewOnline(ask, fed, NO_SCENES, {
         waiting,
         open,
-        leaderboard: DEFAULT_LEADERBOARD_QUERY,
+        boards: [DEFAULT_BOARD_QUERY],
         waitMs: 50,
       }),
     ).toBe('loading');
@@ -229,18 +238,22 @@ describe('a job’s online data', () => {
     const later = previewOnline(ask, fed, NO_SCENES, {
       waiting,
       open,
-      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      boards: [DEFAULT_BOARD_QUERY],
       waitMs: 10_000,
     });
     website.release();
     const online = await later;
-    expect(online).toMatchObject({ leaderboard: [RIVAL], player: PLAYER, topPlays: null });
+    expect(online).toMatchObject({
+      boards: [expect.objectContaining({ scores: [RIVAL] })],
+      player: PLAYER,
+      topPlays: null,
+    });
     expect(typeof online === 'object' && online.avatars).toHaveLength(2);
     // Settled: nothing to say.
     await previewOnline(ask, fed, NO_SCENES, {
       waiting,
       open,
-      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      boards: [DEFAULT_BOARD_QUERY],
     });
     expect(waiting).toHaveBeenCalledTimes(2);
   });
@@ -253,7 +266,7 @@ describe('a job’s online data', () => {
     const later = previewOnline(ask, fed, NO_SCENES, {
       waiting: () => {},
       open: () => open,
-      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      boards: [DEFAULT_BOARD_QUERY],
     });
     open = false;
     website.release();
@@ -263,7 +276,7 @@ describe('a job’s online data', () => {
       await previewOnline(ask, null, NO_SCENES, {
         waiting: () => {},
         open: () => false,
-        leaderboard: DEFAULT_LEADERBOARD_QUERY,
+        boards: [DEFAULT_BOARD_QUERY],
       }),
     ).toBe('closed');
     const slow = feed(bridge().ord);
@@ -271,7 +284,7 @@ describe('a job’s online data', () => {
       await previewOnline(ask, slow, NO_SCENES, {
         waiting: () => {},
         open: () => false,
-        leaderboard: DEFAULT_LEADERBOARD_QUERY,
+        boards: [DEFAULT_BOARD_QUERY],
         waitMs: 10,
       }),
     ).toBe('closed');
@@ -280,23 +293,14 @@ describe('a job’s online data', () => {
   it('keeps the best scores only for a video with scenes', async () => {
     const website = bridge();
     const ask = askThrough(website.ord);
-    const parts = {
-      beatmap: null,
-      leaderboard: [RIVAL],
-      leaderboardIncomplete: false,
-      leaderboardLimits: [],
-      player: PLAYER,
-      avatars: [],
-    };
-    expect((await jobOnline(ask, parts, NO_SCENES)).topPlays).toBeNull();
+    const parts = { beatmap: null, player: PLAYER, avatars: [] };
+    expect((await jobOnline(ask, parts, [], NO_SCENES)).topPlays).toBeNull();
     expect(website.channels()).toEqual([]);
     const scenes = WITH_SCENES;
-    expect((await jobOnline(ask, parts, scenes)).topPlays).toEqual(TOP);
-    expect(await jobOnline(ask, null, scenes)).toEqual({
+    expect((await jobOnline(ask, parts, [], scenes)).topPlays).toEqual(TOP);
+    expect(await jobOnline(ask, null, [], scenes)).toEqual({
       beatmap: null,
-      leaderboard: null,
-      leaderboardIncomplete: false,
-      leaderboardLimits: [],
+      boards: [],
       player: null,
       topPlays: null,
       avatars: [],
@@ -306,7 +310,15 @@ describe('a job’s online data', () => {
 
   it('keeps only the pictures its video draws', () => {
     const online = {
-      leaderboard: [RIVAL],
+      boards: [
+        {
+          filter: JSON.stringify({ mode: 'global', combos: [], hd: true, sd: true, pf: true }),
+          order: null,
+          scores: [RIVAL],
+          incomplete: false,
+          limits: [],
+        },
+      ],
       player: PLAYER,
       avatars: [
         { userId: 4242, sha256: 'a'.repeat(64) },
@@ -343,7 +355,7 @@ describe('a job’s online data', () => {
   });
 });
 
-describe('the leaderboard follows the time line', () => {
+describe('the boards follow the project', () => {
   /** The website's answer for a request: a player per mods asked, so that boards differ by filter. */
   const boardFor = (request: { mods: string[] }) => {
     const text = request.mods.join('');
@@ -363,13 +375,17 @@ describe('the leaderboard follows the time line', () => {
       fetchedAt: 0,
     };
   };
-  const dt = (extra: Record<string, boolean> = {}): LeaderboardQuery => ({
+  const dt = (extra: Record<string, boolean> = {}): BoardQuery => ({
     order: 'score',
     size: 100,
     mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT', ...extra }),
   });
-  const names = (fed: WidgetFeed): string[] | undefined =>
-    fed.sources?.leaderboard?.scores.map((score) => score.user.username);
+  const everyone: BoardQuery = { ...DEFAULT_BOARD_QUERY, order: 'score' };
+  /** The players of the board `query` names as the widgets draw it. */
+  const names = (fed: WidgetFeed, query: BoardQuery = DEFAULT_BOARD_QUERY): string[] | undefined =>
+    fed.sources?.boards(query)?.scores.map((score) => score.user.username);
+  const filtered = (request: { mods: string[] }) =>
+    request.mods.length === 0 ? undefined : boardFor(request);
 
   describe('the player’s own uploaded score', () => {
     /** The play's own score on the website: a stable play without mods, of the calculator's pp. */
@@ -396,25 +412,23 @@ describe('the leaderboard follows the time line', () => {
       scores: [RIVAL, OWN],
       fetchedAt: 0,
     });
-    const pp = (): LeaderboardQuery => ({
+    const pp = (): BoardQuery => ({
       order: 'pp',
       size: 100,
       mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT' }),
     });
-    const players = (fed: WidgetFeed): string[] | undefined =>
-      fed.sources?.leaderboard?.scores.map((score) => score.user.username);
 
     it('is left off the board when the board is loaded and loaded again for another filter', async () => {
       const website = bridge({ leaderboard: board, more: calculator });
       website.release();
       const fed = feed(website.ord);
       await fed.settled;
-      expect(players(fed)).toEqual(['Fake Rival']);
-      await fed.reloadLeaderboard(pp());
-      expect(players(fed)).toEqual(['Fake Rival']);
-      expect(fed.sources?.leaderboard?.filter).toBe('DT');
+      expect(names(fed)).toEqual(['Fake Rival']);
+      await fed.ensure([DEFAULT_BOARD_QUERY, pp()]);
+      expect(names(fed, pp())).toEqual(['Fake Rival']);
+      expect(fed.sources?.boards(pp())?.filter).toBe('DT');
       // A job keeps the website's board as it came; its sources leave the play off again.
-      expect(fed.online?.leaderboard?.map((score) => score.user.username)).toEqual([
+      expect(fed.pool!.merged(pp())!.scores!.map((score) => score.user.username)).toEqual([
         'Fake Rival',
         'Sample Player',
       ]);
@@ -425,48 +439,48 @@ describe('the leaderboard follows the time line', () => {
       website.release();
       const fed = feed(website.ord, undefined, [{ type: 'failed', time: 1 }]);
       await fed.settled;
-      expect(players(fed)).toEqual(['Fake Rival', 'Sample Player']);
-      await fed.reloadLeaderboard(pp());
-      expect(players(fed)).toContain('Sample Player');
+      expect(names(fed)).toEqual(['Fake Rival', 'Sample Player']);
+      await fed.ensure([DEFAULT_BOARD_QUERY, pp()]);
+      expect(names(fed, pp())).toContain('Sample Player');
     });
   });
 
-  it('loads the leaderboard again for another filter, with its filter text and pictures', async () => {
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+  it('loads the boards a clip asks for besides the first, with the filter text and the pictures', async () => {
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
     expect(names(fed)).toEqual(['Fake Rival']);
-    expect(fed.sources?.leaderboard?.filter).toBe('');
-    await fed.reloadLeaderboard(dt());
+    expect(fed.sources?.boards(DEFAULT_BOARD_QUERY)?.filter).toBe('');
+    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
     // DT and NC, each without and with HD: the four boards of one player each.
-    expect(names(fed)?.sort()).toEqual(['Fake DT', 'Fake DTHD', 'Fake NC', 'Fake NCHD'].sort());
-    expect(fed.sources?.leaderboard?.filter).toBe('DT');
-    expect(fed.online?.leaderboard).toHaveLength(4);
+    expect(names(fed, dt())?.sort()).toEqual(
+      ['Fake DT', 'Fake DTHD', 'Fake NC', 'Fake NCHD'].sort(),
+    );
+    expect(fed.sources?.boards(dt())?.filter).toBe('DT');
+    // The board the first clip asked for is there still: each clip has its own.
+    expect(names(fed)).toEqual(['Fake Rival']);
+    expect(fed.pool!.merged(dt())!.scores).toHaveLength(4);
     // The sources and what a job keeps are the same board.
-    expect(fed.sources?.leaderboard?.scores).toEqual(fed.online?.leaderboard);
+    expect(fed.sources?.boards(dt())?.scores).toEqual(fed.pool!.merged(dt())!.scores);
   });
 
-  it('shows a reloaded board before its pictures, which an export still waits for', async () => {
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+  it('shows a loaded board before its pictures, which an export still waits for', async () => {
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
     expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
     // The next downloads of pictures do not end until released.
     website.hold();
-    await fed.reloadLeaderboard(dt());
+    await fed.ensure([dt()]);
     // The scores are on the screen; the pictures of its players are not there yet.
-    expect(names(fed)).toHaveLength(4);
+    expect(names(fed, dt())).toHaveLength(4);
     expect(fed.sources?.avatars).toEqual([{ userId: 4242, sha256: 'a'.repeat(64) }]);
     expect(fed.online?.avatars).toEqual(fed.sources?.avatars);
-    expect(fed.waitsFor(dt())).toBe(true);
+    expect(fed.waitsFor([dt()])).toBe(true);
     let exported = false;
-    const waiting = fed.current(dt()).then((online) => {
+    const waiting = fed.current([dt()]).then((online) => {
       exported = true;
       return online;
     });
@@ -475,48 +489,46 @@ describe('the leaderboard follows the time line', () => {
     expect(exported).toBe(false);
     website.release();
     const online = await waiting;
-    // The job is made of the pictures of the board it has.
+    // The job is made of the pictures of the boards it has.
     expect(online?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual(
-      [4242, ...(online?.leaderboard ?? []).map((score) => score.user.userId)].sort(byNumber),
+      [4242, ...(fed.pool!.merged(dt())!.scores ?? []).map((score) => score.user.userId)].sort(
+        byNumber,
+      ),
     );
     expect(fed.sources?.avatars).toEqual(online?.avatars);
-    expect(fed.waitsFor(dt())).toBe(false);
+    expect(fed.waitsFor([dt()])).toBe(false);
   });
 
-  it('keeps the pictures it has for the players on both boards, and drops the others’', async () => {
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+  it('keeps the pictures it has for the players on the boards asked for, and drops the others’', async () => {
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
     website.hold();
-    await fed.reloadLeaderboard(dt());
+    await fed.ensure([dt()]);
     // The rival of the global board is not on this one: their picture is not either.
     expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual([4242]);
     website.release();
     await fed.current();
     website.hold();
     // Back to the global board: the rival's picture is downloaded again, the player's stays.
-    await fed.reloadLeaderboard({ order: 'score', size: 100, mods: modsFilterFromOptions({}) });
+    await fed.ensure([everyone]);
     expect(fed.sources?.avatars.map((avatar) => avatar.userId)).toEqual([4242]);
     website.release();
     await fed.current();
     expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
   });
 
-  it('never gives an older board’s pictures to a newer one', async () => {
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+  it('never gives an older download’s pictures to a newer one', async () => {
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
     // Each board's pictures wait at a gate of their own, so that the older board's end last.
     const releaseOlder = website.hold();
-    await fed.reloadLeaderboard(dt());
+    await fed.ensure([dt()]);
     const releaseNewer = website.hold();
-    await fed.reloadLeaderboard({ order: 'score', size: 100, mods: modsFilterFromOptions({}) });
+    await fed.ensure([everyone]);
     const answeredBefore = website.pictureAnswers();
     releaseNewer();
     await until(() => website.pictureAnswers() === answeredBefore + 1, {
@@ -533,7 +545,6 @@ describe('the leaderboard follows the time line', () => {
     await quietFor(50);
     expect(fed.sources?.avatars.map((avatar) => avatar.userId).sort(byNumber)).toEqual([77, 4242]);
     expect(fed.online?.avatars).toEqual(fed.sources?.avatars);
-    expect(names(fed)).toEqual(['Fake Rival']);
   });
 
   it('merges SD and PF away from what it holds, asking the website nothing new', async () => {
@@ -548,49 +559,32 @@ describe('the leaderboard follows the time line', () => {
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    await fed.reloadLeaderboard(dt());
-    expect(fed.sources?.leaderboard?.scores).toHaveLength(4);
-    await fed.reloadLeaderboard(dt({ modsSd: false }));
+    await fed.ensure([dt()]);
+    expect(names(fed, dt())).toHaveLength(4);
+    const asked = website.channels().length;
+    await fed.ensure([dt({ modsSd: false })]);
     // Every record has SD: none is kept.
-    expect(fed.sources?.leaderboard?.scores).toEqual([]);
-    await fed.reloadLeaderboard(dt({ modsSd: true }));
-    expect(fed.sources?.leaderboard?.scores).toHaveLength(4);
+    expect(fed.sources?.boards(dt({ modsSd: false }))?.scores).toEqual([]);
+    await fed.ensure([dt({ modsSd: true })]);
+    expect(names(fed, dt({ modsSd: true }))).toHaveLength(4);
+    expect(website.channels().slice(asked)).not.toContain('osuApi.leaderboard');
   });
 
-  it('never shows an older load over a newer one', async () => {
-    let releaseOld = () => {};
-    const old = new Promise<void>((resolve) => {
-      releaseOld = resolve;
-    });
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+  it('asks a request once when two boards need it, however they are asked for', async () => {
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    // The first reload is held at its first request to the website: it answers last.
-    const invoke = website.ord.invoke.bind(website.ord);
-    let held = false;
-    (website.ord as { invoke: typeof invoke }).invoke = async (channel, request) => {
-      const filtered = (request as { mods?: string[] }).mods?.length;
-      if (!held && channel === 'osuApi.leaderboard' && filtered) {
-        held = true;
-        await old;
-      }
-      return invoke(channel, request);
-    };
-    const slow = fed.reloadLeaderboard(dt());
-    const quick = fed.reloadLeaderboard({
-      order: 'pp',
-      size: 100,
-      mods: modsFilterFromOptions({}),
-    });
-    await quick;
-    releaseOld();
-    await slow;
-    // The newer ask was the global leaderboard by pp.
-    expect(names(fed)).toEqual(['Fake Rival']);
-    expect(fed.sources?.leaderboard?.order).toBe('pp');
+    const before = website.channels().filter((channel) => channel === 'osuApi.leaderboard').length;
+    // The same filter in two orders, asked at once and again: the four requests are made once.
+    await Promise.all([
+      fed.ensure([dt()]),
+      fed.ensure([{ ...dt(), order: 'pp' }]),
+      fed.ensure([dt(), { ...dt(), order: 'pp' }]),
+    ]);
+    const after = website.channels().filter((channel) => channel === 'osuApi.leaderboard').length;
+    expect(after - before).toBe(4);
+    expect(names(fed, dt())?.sort()).toEqual(names(fed, { ...dt(), order: 'pp' })?.sort());
   });
 
   it('tells the user when some requests of the filter failed', async () => {
@@ -606,24 +600,24 @@ describe('the leaderboard follows the time line', () => {
     await fed.settled;
     expect(notice).not.toHaveBeenCalled();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await fed.reloadLeaderboard(dt());
+    await fed.ensure([DEFAULT_BOARD_QUERY, dt()]);
     // The three requests that answered are listed, and the board says it is not complete.
-    expect(names(fed)).toHaveLength(3);
-    expect(fed.online?.leaderboardIncomplete).toBe(true);
+    expect(names(fed, dt())).toHaveLength(3);
+    expect(fed.pool!.incomplete(dt())).toBe(true);
     expect(notice).toHaveBeenCalledOnce();
     expect(notice.mock.calls[0]![0]).toContain('incomplete');
     // A job made of it keeps that, so that the export can say so.
     const job = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
       waiting: () => {},
       open: () => true,
-      leaderboard: dt(),
+      boards: [dt()],
     });
     if (job === 'loading' || job === 'closed') throw new Error('not settled');
-    expect(job.leaderboardIncomplete).toBe(true);
+    expect(job.boards.some((board) => board.incomplete)).toBe(true);
     vi.restoreAllMocks();
   });
 
-  it('tells of an incomplete board once, not again when the same board is loaded again', async () => {
+  it('tells of an incomplete board once, not again when the same board is asked for again', async () => {
     const website = bridge({
       leaderboard: (request) => {
         if (request.mods.length === 0) return undefined;
@@ -635,57 +629,55 @@ describe('the leaderboard follows the time line', () => {
     const fed = feed(website.ord, notice);
     await fed.settled;
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await fed.reloadLeaderboard(dt());
+    await fed.ensure([dt()]);
     expect(notice).toHaveBeenCalledOnce();
-    // Another board, then the incomplete one again after a complete one: told each time it is new.
-    await fed.reloadLeaderboard({ order: 'pp', size: 100, mods: modsFilterFromOptions({}) });
-    await fed.reloadLeaderboard(dt());
+    // Boards that are complete, then the incomplete one again: told each time it is new.
+    await fed.ensure([everyone]);
+    await fed.ensure([dt()]);
     expect(notice).toHaveBeenCalledTimes(2);
-    // The same board again (asked for what is shown): nothing more is said.
-    await fed.reloadLeaderboard(dt());
+    // The same boards again: nothing more is said.
+    await fed.ensure([dt()]);
     expect(notice).toHaveBeenCalledTimes(2);
     vi.restoreAllMocks();
   });
 
-  it('waits for a leaderboard to load, and says so, when the one shown is another', async () => {
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+  it('waits for a board to load, and says so, when the project asks for one it has not', async () => {
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    expect(fed.waitsFor({ order: 'pp', size: 100, mods: modsFilterFromOptions({}) })).toBe(false);
-    expect(fed.waitsFor(dt())).toBe(true);
+    expect(fed.waitsFor([DEFAULT_BOARD_QUERY, { ...DEFAULT_BOARD_QUERY, order: 'score' }])).toBe(
+      false,
+    );
+    expect(fed.waitsFor([dt()])).toBe(true);
+    expect(fed.leaderboardAsked([dt()])).toBe(false);
     const waiting = vi.fn();
     await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
       waiting,
       open: () => true,
-      leaderboard: dt(),
+      boards: [dt()],
     });
     expect(waiting).toHaveBeenCalledOnce();
+    expect(fed.leaderboardAsked([dt()])).toBe(true);
   });
 
   it('names the leaderboard when a job cannot load it', async () => {
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    vi.spyOn(fed, 'reloadLeaderboard').mockRejectedValue(new Error('offline'));
+    vi.spyOn(fed, 'ensure').mockRejectedValue(new Error('offline'));
     await expect(
       previewOnline(askThrough(website.ord), fed, NO_SCENES, {
         waiting: () => {},
         open: () => true,
-        leaderboard: dt(),
+        boards: [dt()],
       }),
     ).rejects.toThrow('The leaderboard could not be loaded for its filter: offline');
   });
 
-  it('gives a job the board of the time line of now: it loads it when it is another', async () => {
-    const website = bridge({
-      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
-    });
+  it('gives a job the boards the clips ask for now: it loads the ones it does not have', async () => {
+    const website = bridge({ leaderboard: filtered });
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
@@ -693,14 +685,16 @@ describe('the leaderboard follows the time line', () => {
     const online = await previewOnline(ask, fed, NO_SCENES, {
       waiting: () => {},
       open: () => true,
-      leaderboard: dt(),
+      boards: [DEFAULT_BOARD_QUERY, dt()],
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
-    expect(online.leaderboard).toHaveLength(4);
-    expect(online.leaderboard).toEqual(fed.sources?.leaderboard?.scores);
+    // The global board once (its order is no matter), the filtered one in the order it asked.
+    expect(online.boards.map((board) => board.order)).toEqual([null, 'score']);
+    expect(online.boards[1]!.scores).toHaveLength(4);
+    expect(online.boards[1]!.scores).toEqual(fed.sources?.boards(dt())?.scores);
   });
 
-  it('shows a job the board as it is when the time line still asks for it', async () => {
+  it('shows a job the boards as they are when the project still asks for them', async () => {
     const website = bridge();
     website.release();
     const fed = feed(website.ord);
@@ -709,10 +703,11 @@ describe('the leaderboard follows the time line', () => {
     const online = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
       waiting: () => {},
       open: () => true,
-      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      boards: [DEFAULT_BOARD_QUERY],
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
-    expect(online.leaderboard).toEqual([RIVAL]);
+    expect(online.boards).toHaveLength(1);
+    expect(online.boards[0]!.scores).toEqual([RIVAL]);
     expect(website.channels().slice(before)).not.toContain('osuApi.leaderboard');
   });
 });

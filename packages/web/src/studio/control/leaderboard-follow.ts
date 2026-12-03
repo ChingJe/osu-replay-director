@@ -1,15 +1,16 @@
 /**
- * Makes the playback's leaderboard follow the project's time line while the studio edits it: when
- * the order or the mods filter of the leaderboard changes, the leaderboard is loaded again
- * (`WidgetFeed.reloadLeaderboard`) shortly after the last change, without reopening the
- * playback. What is compared is what the feed shows, not what the time line asked last: a load that
- * was dropped (no playback yet) or failed is tried again at the next change, and a playback
- * opened with another time line is brought to the studio's.
+ * Makes the playback's leaderboards follow the project while the studio edits it: when a clip
+ * that shows the play's place (or the thumbnail) asks for a board the playback has not loaded, the
+ * boards are loaded (`WidgetFeed.ensure`) shortly after the last change, without reopening the
+ * playback. Only the requests no board has made are sent: clips with the same filter share the
+ * answer, and the order and the size only sort and cut it. What is compared is what the feed has,
+ * not what the project asked last: a load that was dropped (no playback yet) or failed is tried
+ * again at the next change, and a playback opened with another project is brought to the
+ * studio's.
  */
 
-import type { EditTimeline } from '@ord/core/edit';
+import type { BoardQuery } from '@ord/core';
 import { debounced } from '../../playback/leaderboard-reload.ts';
-import { readLeaderboardQuery } from '../../playback/widget-sources.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 
 /** How long after the last change the leaderboard is loaded again, ms. */
@@ -19,10 +20,10 @@ const LEADERBOARD_RELOAD_DELAY_MS = 400;
 const FEED_WAIT_TRIES = 50;
 
 export interface LeaderboardFollowParts {
-  /** The time line as the project has it now. */
-  timeline(): Readonly<Pick<EditTimeline, 'video'>>;
+  /** The boards the project and its thumbnail ask for now (`projectBoardQueries`). */
+  boards(): readonly Readonly<BoardQuery>[];
   /** The feed of the playback that is shown now; null when there is none. */
-  feed(): Pick<WidgetFeed, 'reloadLeaderboard' | 'leaderboardAsked'> | null;
+  feed(): Pick<WidgetFeed, 'ensure' | 'leaderboardAsked'> | null;
   /** Called with what a load that failed threw. */
   failed?(error: unknown): void;
   /** Defaults to {@link LEADERBOARD_RELOAD_DELAY_MS}. */
@@ -46,7 +47,7 @@ export class LeaderboardFollow {
    */
   changed(): void {
     const feed = this.parts.feed();
-    if (feed?.leaderboardAsked(readLeaderboardQuery(this.parts.timeline()).query)) return;
+    if (feed?.leaderboardAsked(this.parts.boards())) return;
     this.waited = 0;
     this.reload();
   }
@@ -63,9 +64,8 @@ export class LeaderboardFollow {
       if (++this.waited < FEED_WAIT_TRIES) this.reload();
       return;
     }
-    const { query, problems } = readLeaderboardQuery(this.parts.timeline());
-    if (feed.leaderboardAsked(query)) return;
-    for (const problem of problems) console.warn(problem);
-    feed.reloadLeaderboard(query).catch(this.parts.failed ?? console.error);
+    const queries = this.parts.boards();
+    if (feed.leaderboardAsked(queries)) return;
+    feed.ensure(queries).catch(this.parts.failed ?? console.error);
   }
 }

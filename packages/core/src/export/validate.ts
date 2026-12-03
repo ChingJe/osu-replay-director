@@ -33,6 +33,8 @@ import { EXPORT_JOB_VERSION } from './job.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
+import type { ExportOnline } from './online.ts';
+import { exportBoardId, timelineBoardQueries } from './job-boards.ts';
 
 const MAX_PATH_LENGTH = 32_767;
 
@@ -136,6 +138,25 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
 }
 
 /**
+ * Throws `Invalid` when the website told of the play (its beatmap is known) and a clip of the
+ * timeline asks for a board the job does not keep: the video would draw it as if the website had
+ * nothing. A job without the website's data keeps no board.
+ */
+function checkBoardsCovered(
+  timeline: Readonly<EditTimeline>,
+  styles: StyleRegistry,
+  online: Readonly<ExportOnline>,
+): void {
+  if (online.beatmap === null) return;
+  const kept = new Set(online.boards.map((board) => `${board.filter}|${String(board.order)}`));
+  for (const query of timelineBoardQueries(timeline, styles)) {
+    if (!kept.has(exportBoardId(query))) {
+      fail('online.boards', 'a board for every mods filter and order the clips ask for');
+    }
+  }
+}
+
+/**
  * Null when `value` is a valid `ExportJob`; otherwise what is wrong with the first bad field,
  * in English, starting with its path (for example `video.fps must be one of 30, 60, 120, 240`),
  * for the command line and the log. The main process also requires `output.folder` to be an
@@ -164,6 +185,7 @@ export function checkExportJob(value: unknown): string | null {
       (fields.video as { fps: number }).fps,
     );
     checkExportOnline(fields.online, 'online');
+    checkBoardsCovered(fields.timeline as EditTimeline, styles, fields.online as ExportOnline);
     if (fields.loudness !== undefined && fields.loudness !== null) {
       checkExportLoudness(fields.loudness, 'loudness');
     }

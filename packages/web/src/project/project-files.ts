@@ -13,10 +13,11 @@
  * the file being gone when a later write finds it deleted.
  */
 
-import { freeVersionName, versionNames } from '@ord/core';
+import { freeVersionName, upgradeStoredProject, versionNames } from '@ord/core';
 import type { ProjectMeta, StoredProject } from '@ord/core';
 import { trace } from '../audio/capture/audio-capture.ts';
 import { IpcCallError, call } from '../ipc.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
 
 /** How long a change may wait before it is written. */
@@ -309,7 +310,8 @@ export function saveProject(
 /**
  * The project `id` (`peek`: a damaged file is left where it is, for the window that changes
  * nothing): what is waiting to be written when there is such a change (a failed write
- * included), else what the main process has.
+ * included), else what the main process has, upgraded to the current format when an earlier
+ * version wrote it.
  */
 export async function loadStoredProject(
   id: string,
@@ -317,9 +319,29 @@ export async function loadStoredProject(
 ): Promise<StoredProject> {
   const waiting = pending.get(id);
   if (waiting !== undefined) {
-    return { status: 'ok', project: waiting.project, meta: waiting.meta, modifiedAt: Date.now() };
+    return {
+      status: 'ok',
+      project: waiting.project,
+      meta: waiting.meta,
+      modifiedAt: Date.now(),
+      version: 2,
+    };
   }
   // A write under way may be this project's.
   await writing;
-  return call('projects.get', options.peek === true ? { id, peek: true } : { id });
+  const stored = await call('projects.get', options.peek === true ? { id, peek: true } : { id });
+  if (stored.status !== 'ok' || stored.version !== 1) return stored;
+  // A project an earlier version wrote is upgraded as it is read; the upgraded one is written
+  // back at once (the main process keeps the file it replaces beside it), so that it is upgraded
+  // only once, by the settings of that moment. The window that changes nothing only reads.
+  let project: unknown;
+  try {
+    project = upgradeStoredProject(stored.project, 1, { styles: currentStyles() });
+  } catch (error) {
+    // Opened as it was, the file untouched: the upgrade is tried again at the next open.
+    console.error('The project could not be upgraded:', error);
+    return stored;
+  }
+  if (options.peek !== true) saveProject(id, stored.meta, project, false, true);
+  return { ...stored, project, version: 2 };
 }

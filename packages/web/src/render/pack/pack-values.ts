@@ -9,6 +9,7 @@
  */
 
 import {
+  DEFAULT_BOARD_QUERY,
   formatAccuracy,
   formatStars,
   gradeLetter,
@@ -18,6 +19,7 @@ import {
   starColor,
 } from '@ord/core';
 import type {
+  BoardQuery,
   HitWindows,
   Item,
   PackBeatmap,
@@ -45,12 +47,14 @@ interface Frame {
   /** Beatmap ms, and beatmap ms per real ms. */
   readonly time: number;
   readonly rate: number;
+  /** The board the element that reads the values ranks the play among: its own Data. */
+  readonly board: Readonly<BoardQuery>;
 }
 
 type Reader = (frame: Frame) => Value;
 
 function leaderboardItems(frame: Frame): Value {
-  const board = frame.widgets?.leaderboard;
+  const board = frame.widgets?.board(frame.board);
   return board == null ? null : leaderboardRowItems(board.rows, frame.sources, frame.state.client);
 }
 
@@ -124,11 +128,11 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'strains.readingPeak': (f: Frame) => readingPeak(f.sources?.difficulty?.strains),
     'strains.position': (f: Frame) => f.widgets?.strainPosition ?? null,
     'leaderboard.rows': leaderboardItems,
-    'leaderboard.liveRank': (f: Frame) => f.widgets?.leaderboard?.liveRank ?? null,
+    'leaderboard.liveRank': (f: Frame) => f.widgets?.board(f.board)?.liveRank ?? null,
     'leaderboard.order': (f: Frame) =>
-      f.widgets?.leaderboard == null ? null : (f.sources?.leaderboard?.order ?? 'pp'),
+      f.widgets?.board(f.board) == null ? null : (f.sources?.boards(f.board)?.order ?? 'pp'),
     'leaderboard.filter': (f: Frame) =>
-      f.widgets?.leaderboard == null ? null : (f.sources?.leaderboard?.filter ?? ''),
+      f.widgets?.board(f.board) == null ? null : (f.sources?.boards(f.board)?.filter ?? ''),
     'player.globalRank': (f: Frame) => f.sources?.player?.globalRank ?? null,
     'player.countryRank': (f: Frame) => f.sources?.player?.countryRank ?? null,
     'player.pp': (f: Frame) => f.sources?.player?.pp ?? null,
@@ -171,6 +175,7 @@ export function readPackValues(
   play: PackPlayData | null,
   beatmap: PackBeatmap | null = null,
   hasBackground = false,
+  board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
 ): void {
   into.clear();
   const sources = state.widgetSources ?? null;
@@ -190,6 +195,7 @@ export function readPackValues(
     hitWindows,
     time,
     rate,
+    board,
   };
   for (const name of names) {
     const read = READERS[name];

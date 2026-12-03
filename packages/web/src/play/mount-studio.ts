@@ -78,7 +78,7 @@ export interface StudioHost {
  */
 function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost {
   return {
-    async projectData() {
+    async projectData(query) {
       const [played, skin] = await Promise.all([scenes.playScenes(), skinName(host.target.skinId)]);
       const { data, replay } = host.setup;
       const { metadata } = data.parsed;
@@ -86,7 +86,8 @@ function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost
       if (played !== null) {
         return {
           // Auto's play is dated as its playback, its text and its videos are.
-          facts: sceneFacts(played.data, skin, host.setup.playedAt, metadata),
+          // The place is on the board of the thumbnail's own Data.
+          facts: sceneFacts(played.dataFor(query), skin, host.setup.playedAt, metadata),
           backgroundUrl: played.data.beatmap.backgroundUrl,
           avatarUrl: played.avatarUrl,
           label: `${played.data.player.name} — ${map}`,
@@ -124,7 +125,7 @@ export function mountStudio(host: StudioHost): Studio {
         session: () => controller.current?.session ?? null,
       }),
     source: () => controller.current?.session ?? null,
-    board: () => controller.current?.session.widgetSources?.leaderboard ?? null,
+    board: () => controller.current?.session.widgetFeed?.boardsVersion ?? 0,
   });
   exposeScenesHook(scenes);
   // The studio, once there is one (it draws the video while it is made).

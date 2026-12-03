@@ -9,7 +9,7 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
+import { EXPORT_JOB_VERSION, MAX_EXPORT_WARNINGS, parseExportJob } from '@ord/core';
 import type { ExportProgress, ExportQueueItem, ExportState, PeakLimitedLoudness } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
@@ -24,6 +24,8 @@ const STATES: readonly ExportState[] = [
   'failed',
   'cancelled',
 ];
+/** The states of a job that has not finished (its video is still to be made, or being made). */
+const UNFINISHED_STATES: readonly ExportState[] = ['queued', 'running', 'cancelling'];
 const PHASES: readonly string[] = ['preparing', 'audio', 'video', 'finishing'];
 /** The end of every `.part` file the queue writes (see `OutputFile`). */
 const PART_FILE_SUFFIX = '.mp4.part';
@@ -42,6 +44,11 @@ export interface QueueEntry {
 export interface StoredQueue {
   entries: QueueEntry[];
   paused: boolean;
+  /**
+   * How many jobs that had not finished were dropped because an earlier version of the job format
+   * made them (finished ones are dropped too, and not counted; their videos stay where they are).
+   */
+  droppedOldJobs?: number;
 }
 
 function nullableNumber(value: unknown): value is number | null {
@@ -67,6 +74,17 @@ function readProgress(value: unknown): ExportProgress | null {
     etaSeconds,
     ...(value.softwareRetry === true ? { softwareRetry: true as const } : {}),
   };
+}
+
+/** Whether the item `value` is a job of an earlier format version that has not finished. */
+function isUnfinishedOldJob(value: unknown): boolean {
+  if (!isRecord(value) || !isRecord(value.job)) return false;
+  const { version } = value.job;
+  return (
+    typeof version === 'number' &&
+    version < EXPORT_JOB_VERSION &&
+    UNFINISHED_STATES.includes(value.state as ExportState)
+  );
 }
 
 function readItem(value: unknown): ExportQueueItem | null {
@@ -141,20 +159,24 @@ export async function readQueue(file: string): Promise<StoredQueue> {
   try {
     data = JSON.parse(await readFile(file, 'utf8'));
   } catch {
-    return { entries: [], paused: false };
+    return { entries: [], paused: false, droppedOldJobs: 0 };
   }
   if (!isRecord(data) || data.version !== STORE_VERSION || !Array.isArray(data.entries)) {
-    return { entries: [], paused: false };
+    return { entries: [], paused: false, droppedOldJobs: 0 };
   }
   const entries: QueueEntry[] = [];
   const ids = new Set<string>();
+  let droppedOldJobs = 0;
   for (const value of data.entries) {
+    // A job of an earlier format is not converted: it is dropped, and the user is told how many
+    // of those had still to be made.
+    if (isRecord(value) && isUnfinishedOldJob(value.item)) droppedOldJobs++;
     const entry = readEntry(value);
     if (!entry || ids.has(entry.item.id)) continue;
     ids.add(entry.item.id);
     entries.push(entry);
   }
-  return { entries, paused: data.paused === true };
+  return { entries, paused: data.paused === true, droppedOldJobs };
 }
 
 export function writeQueue(file: string, queue: StoredQueue): Promise<void> {

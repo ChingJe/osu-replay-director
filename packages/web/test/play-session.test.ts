@@ -22,7 +22,7 @@ import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/play
 import type { SessionHitSounds, SessionMusic } from '../src/playback/session.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
 import { WidgetFeed } from '../src/playback/widget-sources.ts';
-import type { RenderFrame } from '../src/render/types.ts';
+import type { HudState, RenderFrame } from '../src/render/types.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 
 /**
@@ -844,7 +844,7 @@ describe('the information widgets of a session', () => {
       ssPp: 5,
       calculatorVersion: '1',
     },
-    leaderboard: null,
+    boards: () => null,
     player: null,
     playerName: 'Auto',
     avatars: [],
@@ -910,7 +910,8 @@ describe('the information widgets of a session', () => {
       totalScore: 1000 - index,
       legacyTotalScore: 1000 - index,
     })) as unknown as OsuScore[];
-    const loaded = { ...sources(introStart), leaderboard: { scores, order: 'pp' as const } };
+    const board = { scores, order: 'pp' as const };
+    const loaded = { ...sources(introStart), boards: () => board };
     feed.sources = loaded;
     const line = play.through(loaded).places()!;
     const placeAt = (time: number): number | undefined =>
@@ -961,7 +962,14 @@ describe('the information widgets of a session', () => {
     moved.run(9100);
     moved.session.moveTo(2500);
     moved.session.update();
-    expect(moved.renderer.last!.hud.widgets).toEqual(played.renderer.last!.hud.widgets);
+    // The frame's boards are made on demand (a function): what is compared is the rest of it.
+    const plain = (frame: NonNullable<HudState['widgets']>) => {
+      const { board: _board, ...rest } = frame;
+      return rest;
+    };
+    expect(plain(moved.renderer.last!.hud.widgets!)).toEqual(
+      plain(played.renderer.last!.hud.widgets!),
+    );
     expect(played.renderer.last!.hud.widgets!.pp.current).toBe(2);
   });
 

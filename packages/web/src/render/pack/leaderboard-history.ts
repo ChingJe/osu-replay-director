@@ -5,8 +5,15 @@
  * the first frame asks for it with the leaderboard known, and kept while it is the same.
  */
 
-import { leaderboardMoments, STYLE_PACK_LIMITS, widgetFrameAt } from '@ord/core';
-import type { Item, ListHistory, ListHistorySource, PlayRecord, WidgetSources } from '@ord/core';
+import { boardQueryKey, leaderboardMoments, STYLE_PACK_LIMITS, widgetFrameAt } from '@ord/core';
+import type {
+  BoardQuery,
+  Item,
+  ListHistory,
+  ListHistorySource,
+  PlayRecord,
+  WidgetSources,
+} from '@ord/core';
 import { leaderboardRowItems } from './leaderboard-items.ts';
 
 /**
@@ -18,14 +25,15 @@ import { leaderboardRowItems } from './leaderboard-items.ts';
 export function leaderboardHistory(
   sources: Readonly<WidgetSources>,
   record: PlayRecord,
+  query: Readonly<BoardQuery>,
 ): ListHistory | null {
-  const moments = leaderboardMoments(sources, record);
+  const moments = leaderboardMoments(sources, record, query);
   if (moments.length === 0) return null;
   const shared = new Map<string, Item>();
   return {
     times: moments.map((moment) => moment.time),
     states: moments.map((moment) => {
-      const board = widgetFrameAt(sources, moment.live, moment.time).leaderboard;
+      const board = widgetFrameAt(sources, moment.live, moment.time).board(query);
       if (board === null) return [];
       const items = board.rows.flatMap((row) => {
         if (row.live) return leaderboardRowItems([row], sources, record.client);
@@ -44,21 +52,24 @@ export function leaderboardHistory(
 
 /**
  * The history of `leaderboard.rows` for a play, from the sources the playback has now (`sources`
- * is read at each ask): null until the leaderboard is known, then made once for it.
+ * is read at each ask), for the board the asking element ranks the play among: null until the
+ * leaderboard is known, then made once for it (once for each board asked for).
  */
 export function leaderboardHistorySource(
   sources: () => Readonly<WidgetSources> | null,
   record: PlayRecord,
 ): ListHistorySource {
-  let made: { board: object; history: ListHistory | null } | null = null;
-  return () => {
+  const made = new Map<string, { board: object; history: ListHistory | null }>();
+  return (query) => {
     const current = sources();
-    const board = current?.leaderboard;
+    const board = current?.boards(query);
     if (current == null || board == null) return null;
     // The pictures arriving make new sources of the same leaderboard: its rows stay as they were.
-    if (made === null || made.board !== board) {
-      made = { board, history: leaderboardHistory(current, record) };
-    }
-    return made.history;
+    const key = boardQueryKey(query);
+    const kept = made.get(key);
+    if (kept !== undefined && kept.board === board) return kept.history;
+    const history = leaderboardHistory(current, record, query);
+    made.set(key, { board, history });
+    return history;
   };
 }

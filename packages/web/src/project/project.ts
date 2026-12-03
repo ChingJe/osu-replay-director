@@ -19,7 +19,6 @@ import {
   CLASSIC_THEME,
   DEFAULT_PRESET_TRACKS,
   DEFAULT_YOUTUBE_TEMPLATES,
-  upgradedYoutubeTemplates,
   applyBuiltinLayoutPreset,
   checkAssetRefs,
   checkComponentTheme,
@@ -193,8 +192,7 @@ function readThumbnail(value: unknown): ThumbnailDesign {
 /** The YouTube templates stored as `value`; the default ones when they do not pass. */
 function readYoutube(value: unknown): YoutubeTemplates {
   try {
-    // A default of an earlier version is today's default; an edited text stays as typed.
-    return upgradedYoutubeTemplates(checkYoutubeTemplates(value, 'youtube'));
+    return checkYoutubeTemplates(value, 'youtube');
   } catch {
     console.warn('The YouTube text kept with this project could not be read; it starts again.');
     return { ...DEFAULT_YOUTUBE_TEMPLATES };

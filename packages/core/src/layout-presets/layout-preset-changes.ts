@@ -192,7 +192,7 @@ export function layoutPresetChanges(
     push('timeline', 'Target loudness', masterBefore.targetLufs, masterAfter.targetLufs);
   }
   if (saved.tracks !== undefined && now.tracks !== undefined) {
-    const told = tracksChange(saved.tracks, now.tracks, tracks, registry);
+    const told = tracksChange(saved.tracks, now.tracks, tracks);
     if (told !== null)
       changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to: told });
   }

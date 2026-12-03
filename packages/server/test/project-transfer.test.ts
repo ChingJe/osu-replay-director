@@ -717,7 +717,7 @@ describe('a project file that is not usable', () => {
       },
       { ...sampleProjectArchive(KEY), meta: { ...sampleProjectArchive(KEY).meta, name: ' ' } },
       { ...sampleProjectArchive(KEY), key: KEY },
-      { ...sampleProjectArchive(KEY), version: 2 },
+      { ...sampleProjectArchive(KEY), version: 3 },
       { ...sampleProjectArchive(KEY), format: 'other' },
       { ...sampleProjectArchive(KEY), extra: 1 },
       { ...sampleProjectArchive(KEY), meta: { title: 'x' } },

@@ -6,9 +6,11 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_BOARD_QUERY,
   DEFAULT_MODS_FILTER,
   createGame,
   createRules,
+  effectiveModsFilter,
   framesFromInputs,
   framesWithUpdates,
   generateAutoInputs,
@@ -18,7 +20,9 @@ import {
   recordValues,
 } from '@ord/core';
 import type {
+  BoardQuery,
   DifficultyPerformance,
+  ExportBoard,
   IpcChannel,
   IpcRequest,
   IpcResult,
@@ -29,20 +33,16 @@ import type {
   OsuUser,
   PlayPerformance,
 } from '@ord/core';
-import {
-  applyWidgetFrame,
-  leaderboardQuery,
-  loadWidgetSources,
-  readLeaderboardQuery,
-} from '../src/playback/widget-sources.ts';
+import { applyWidgetFrame, loadWidgetSources } from '../src/playback/widget-sources.ts';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { newTimeline } from './project-fixtures.ts';
 import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-play.ts';
-import type { LeaderboardQuery, OnlineParts } from '../src/playback/online-play.ts';
+import { BoardPool } from '../src/playback/board-pool.ts';
+import type { OnlineParts } from '../src/playback/online-play.ts';
+import { projectBoardQueries } from '../src/playback/project-boards.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
-import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
@@ -67,7 +67,7 @@ const PERFORMANCE: PlayPerformance = {
 const ONLINE_BEATMAP = { beatmapId: 42, status: 'ranked' } as OsuBeatmap;
 const LEADERBOARD = { beatmapId: 42, mods: [], scores: [], fetchedAt: 0 } as OsuLeaderboard;
 /** The query of a leaderboard ranked by `order`, global. */
-const query = (order: 'pp' | 'score'): LeaderboardQuery => ({
+const query = (order: 'pp' | 'score'): BoardQuery => ({
   order,
   size: 100,
   mods: DEFAULT_MODS_FILTER,
@@ -100,12 +100,19 @@ function fakeBridge(answers: Answers) {
 /**
  * What a test changes of the input: `online` says whether the API is connected (the website is
  * then asked as the player asks it, pictures and all), or gives the website's data (an export
- * job's).
+ * job's, with the boards it kept); `board` is the board the play is ranked among (the global one
+ * by pp without it).
  */
-type Extra = Partial<Omit<WidgetSourceInput, 'online'>> & { online?: boolean | OnlineParts };
+type Extra = Partial<Omit<WidgetSourceInput, 'online' | 'boards'>> & {
+  online?: boolean | (OnlineParts & { boards?: ExportBoard[] });
+  board?: BoardQuery;
+};
 
 /** A circle and a slider, played by Auto under stable's rules with Classic. */
-function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Extra = {}): WidgetSourceInput {
+async function input(
+  bridge: Pick<OrdBridge, 'invoke'>,
+  extra: Extra = {},
+): Promise<WidgetSourceInput> {
   const parsed = parseBeatmap(
     osuFile({
       timingPoints: ['0,500,4,2,0,100,1,0', '1500,-50,4,2,0,100,0,0', '3000,250,4,2,0,100,1,0'],
@@ -117,12 +124,12 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Extra = {}): WidgetSour
   const frames = framesFromInputs(generateAutoInputs(beatmap));
   const game = createGame(beatmap, { rules });
   const { events } = recordPlay(game, framesWithUpdates(frames, rules.updates));
-  const base: WidgetSourceInput = {
+  const base = {
     bridge,
     beatmapKey: { setId: 'imported:set', md5: MD5 },
     parsed,
     beatmap,
-    client: 'stable',
+    client: 'stable' as const,
     mods: rules.mods,
     clockRate: 1,
     introStart: -500,
@@ -131,34 +138,39 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Extra = {}): WidgetSour
     playedAt: null,
     utcOffset: null,
     skinName: 'Clean',
-    online: Promise.resolve(NO_PARTS),
   };
-  const { online = true, ...rest } = extra;
+  const { online = true, board = DEFAULT_BOARD_QUERY, ...rest } = extra;
   const asked = { ...base, ...rest };
-  if (typeof online !== 'boolean') return { ...asked, online };
+  const replayMods = asked.mods.map((mod) => mod.acronym);
+  if (typeof online !== 'boolean') {
+    // The website's data of a job: its boards are the ones the pool answers with.
+    const boards = new BoardPool(online.beatmap, replayMods, asked.client);
+    boards.seed(online.boards ?? []);
+    return { ...asked, online: Promise.resolve(online), boards };
+  }
   const ask = askThrough(bridge);
-  const parts = askOnlineParts(ask, {
+  const known = await askOnlineParts(ask, {
     md5: asked.beatmapKey.md5,
     playerName: asked.playerName,
     online,
-    replayMods: asked.mods.map((mod) => mod.acronym),
+    replayMods,
     client: asked.client,
-    ...(asked.leaderboard === undefined ? {} : { query: asked.leaderboard }),
   });
+  const boards = new BoardPool(known.beatmap, replayMods, asked.client, ask);
+  await boards.ensure([board]);
   return {
     ...asked,
-    online: parts.then(async (known) => ({ ...known, avatars: await loadAvatars(ask, known) })),
+    boards,
+    online: loadAvatars(ask, { player: known.player, scores: boards.knownScores([board]) }).then(
+      (avatars) => ({ ...known, avatars }),
+    ),
   };
 }
 
-const NO_PARTS: OnlineParts = {
-  beatmap: null,
-  leaderboard: null,
-  leaderboardIncomplete: false,
-  leaderboardLimits: [],
-  player: null,
-  avatars: [],
-};
+/** The sources of the input a test is about to make. */
+const loadFrom = async (given: Promise<WidgetSourceInput>) => loadWidgetSources(await given);
+
+const NO_PARTS: OnlineParts = { beatmap: null, player: null, avatars: [] };
 
 describe('loadWidgetSources', () => {
   it('asks for the pp and the online data and keeps what came back', async () => {
@@ -169,7 +181,7 @@ describe('loadWidgetSources', () => {
       'osuApi.leaderboard': LEADERBOARD,
       'osuApi.user': USER,
     });
-    const sources = await loadWidgetSources(input(bridge));
+    const sources = await loadWidgetSources(await input(bridge));
     expect(sources).toMatchObject({
       client: 'stable',
       mods: [{ acronym: 'CL' }],
@@ -182,12 +194,12 @@ describe('loadWidgetSources', () => {
       ],
       difficulty: DIFFICULTY,
       performance: PERFORMANCE,
-      leaderboard: { scores: [], order: 'pp' },
       player: USER,
       playerName: 'Someone',
       markedFailTime: null,
       sliderBreakTimes: [],
     });
+    expect(sources.boards(DEFAULT_BOARD_QUERY)).toMatchObject({ scores: [], order: 'pp' });
     expect(sources.lastObjectEnd).toBeGreaterThan(2000);
     const request = (channel: IpcChannel) =>
       calls.find((call) => call.channel === channel)!.request;
@@ -216,18 +228,28 @@ describe('loadWidgetSources', () => {
         legacyTotalScore: 1,
         ...extra,
       }) as unknown as OsuScore;
-    const parts = (scores: OsuScore[]): OnlineParts => ({
+    const parts = (scores: OsuScore[]) => ({
       ...NO_PARTS,
       beatmap: ONLINE_BEATMAP,
-      leaderboard: scores,
+      boards: [
+        {
+          filter: JSON.stringify(effectiveModsFilter(DEFAULT_MODS_FILTER)),
+          order: null,
+          scores,
+          incomplete: false,
+          limits: [],
+        },
+      ],
       player: USER,
     });
     const users = async (scores: OsuScore[], extra: Extra = {}, calculated = true) => {
       const { bridge } = fakeBridge(
         calculated ? { 'pp.difficulty': DIFFICULTY, 'pp.play': PERFORMANCE } : {},
       );
-      const sources = await loadWidgetSources(input(bridge, { online: parts(scores), ...extra }));
-      return sources.leaderboard!.scores.map((score) => score.user.userId);
+      const sources = await loadWidgetSources(
+        await input(bridge, { online: parts(scores), ...extra }),
+      );
+      return sources.boards(DEFAULT_BOARD_QUERY)!.scores.map((score) => score.user.userId);
     };
 
     it('is left off the board when it is the play: the player, pp, mods and client the play has', async () => {
@@ -250,7 +272,7 @@ describe('loadWidgetSources', () => {
     });
 
     it('is told by the total score when the calculator gave no pp', async () => {
-      const { events } = input(fakeBridge({}).bridge);
+      const { events } = await input(fakeBridge({}).bridge);
       const total = recordValues(events).scores.at(-1)!.value;
       const own = scoreOf(7, null, { legacyTotalScore: total });
       const other = scoreOf(7, null, { legacyTotalScore: total + 1 });
@@ -262,15 +284,15 @@ describe('loadWidgetSources', () => {
   it('knows where the play was marked failed from its events', async () => {
     const { bridge } = fakeBridge({});
     const stopped = await loadWidgetSources(
-      input(bridge, { events: [{ type: 'failed', time: 1800 }] }),
+      await input(bridge, { events: [{ type: 'failed', time: 1800 }] }),
     );
     expect(stopped.markedFailTime).toBe(1800);
     // A play that goes on after failing is marked as well.
     const goesOn = await loadWidgetSources(
-      input(bridge, { events: [{ type: 'markedFailed', time: 1500 }] }),
+      await input(bridge, { events: [{ type: 'markedFailed', time: 1500 }] }),
     );
     expect(goesOn.markedFailTime).toBe(1500);
-    const passed = await loadWidgetSources(input(bridge, { events: [] }));
+    const passed = await loadWidgetSources(await input(bridge, { events: [] }));
     expect(passed.markedFailTime).toBeNull();
   });
 
@@ -279,7 +301,7 @@ describe('loadWidgetSources', () => {
       'osuApi.beatmap': { ...ONLINE_BEATMAP, beatmapsetId: 7 },
     });
     const playedAt = new Date(2026, 9, 31, 12).getTime();
-    const sources = await loadWidgetSources(input(bridge, { playedAt, skinName: 'My Skin' }));
+    const sources = await loadWidgetSources(await input(bridge, { playedAt, skinName: 'My Skin' }));
     expect(sources.playText).toMatchObject({
       player: 'Someone',
       date: '2026-10-31',
@@ -288,7 +310,7 @@ describe('loadWidgetSources', () => {
       beatmap_url: 'https://osu.ppy.sh/beatmapsets/7#osu/42',
     });
     expect(calls.filter((call) => call.channel === 'osuApi.beatmap')).toHaveLength(1);
-    const offline = await loadWidgetSources(input(fakeBridge({}).bridge, { online: false }));
+    const offline = await loadWidgetSources(await input(fakeBridge({}).bridge, { online: false }));
     expect(offline.playText).toMatchObject({ date: '', skin: 'Clean', beatmap_url: '' });
     // In the zone of an export job: 23:30 UTC is the next day nine hours ahead, whatever this
     // computer's zone.
@@ -299,7 +321,7 @@ describe('loadWidgetSources', () => {
       [-300, '2026-10-31'],
     ] as const) {
       const zoned = await loadWidgetSources(
-        input(fakeBridge({}).bridge, { online: false, playedAt: late, utcOffset }),
+        await input(fakeBridge({}).bridge, { online: false, playedAt: late, utcOffset }),
       );
       expect(zoned.playText?.date).toBe(date);
     }
@@ -317,13 +339,13 @@ describe('loadWidgetSources', () => {
       } as unknown as OsuLeaderboard,
     };
     const byScore = await loadWidgetSources(
-      input(fakeBridge(answers).bridge, { leaderboard: query('score') }),
+      await input(fakeBridge(answers).bridge, { board: query('score') }),
     );
-    expect(byScore.leaderboard?.order).toBe('score');
+    expect(byScore.boards(query('score'))?.order).toBe('score');
     // Without every score's total it cannot rank by score: by pp, with a warning.
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const missing = await loadWidgetSources(
-      input(
+      await input(
         fakeBridge({
           ...answers,
           'osuApi.leaderboard': {
@@ -331,10 +353,10 @@ describe('loadWidgetSources', () => {
             scores: [{ pp: 10, user: { userId: 1, avatarUrl: null } }],
           },
         }).bridge,
-        { leaderboard: query('score') },
+        { board: query('score') },
       ),
     );
-    expect(missing.leaderboard?.order).toBe('pp');
+    expect(missing.boards(query('score'))?.order).toBe('pp');
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
@@ -351,31 +373,34 @@ describe('loadWidgetSources', () => {
       } as unknown as OsuLeaderboard,
     };
     const known = await loadWidgetSources(
-      input(fakeBridge({ ...answers, 'pp.play': PERFORMANCE }).bridge, {
-        leaderboard: query('pp'),
+      await input(fakeBridge({ ...answers, 'pp.play': PERFORMANCE }).bridge, {
+        board: query('pp'),
       }),
     );
-    expect(known.leaderboard?.order).toBe('pp');
+    expect(known.boards(query('pp'))?.order).toBe('pp');
     // No `pp.play` answer (the calculator is unavailable or failed): the play has no pp to place.
     const unknown = await loadWidgetSources(
-      input(fakeBridge(answers).bridge, { leaderboard: query('pp') }),
+      await input(fakeBridge(answers).bridge, { board: query('pp') }),
     );
     expect(unknown.performance).toBeNull();
-    expect(unknown.leaderboard?.order).toBe('score');
+    expect(unknown.boards(query('pp'))?.order).toBe('score');
     // The same when the calculation is switched off.
     const off = await loadWidgetSources(
-      input(fakeBridge({ ...answers, 'pp.play': PERFORMANCE }).bridge, {
-        leaderboard: query('pp'),
+      await input(fakeBridge({ ...answers, 'pp.play': PERFORMANCE }).bridge, {
+        board: query('pp'),
         performance: false,
       }),
     );
-    expect(off.leaderboard?.order).toBe('score');
+    expect(off.boards(query('pp'))?.order).toBe('score');
   });
 
   /** The default time line's leaderboard clip (the first one), and the time line. */
   function boards(): { timeline: EditTimeline; board: ElementClip } {
     const timeline = newTimeline();
-    return { timeline, board: elementClipsOf(timeline).find((c) => c.type === 'leaderboard')! };
+    const board = elementClipsOf(timeline).find((c) => c.type === 'leaderboard')!;
+    // Only the leaderboard's own track: the other elements of the default look ask for boards too.
+    timeline.video = timeline.video.filter((track) => track.clips.includes(board));
+    return { timeline, board };
   }
 
   /** `timeline` with a copy of `board` on a track of its own, above the others. */
@@ -398,128 +423,68 @@ describe('loadWidgetSources', () => {
     return copy;
   }
 
-  it('reads what the time line’s leaderboard asks for', () => {
+  it('asks for the board of each clip that shows the play’s place, each board once', () => {
     const { timeline, board } = boards();
-    // A new leaderboard ranks by pp.
-    expect(leaderboardQuery(timeline)).toEqual(query('pp'));
+    // A new leaderboard ranks by pp, among every score, listing 100.
+    expect(projectBoardQueries(timeline)).toEqual([query('pp')]);
     board.options = { ...board.options, order: 'score', modsMode: 'custom', modsCombos: 'DT' };
-    const asked = leaderboardQuery(timeline);
-    expect(asked.order).toBe('score');
-    expect(asked.mods).toMatchObject({ mode: 'custom', combos: ['DT'] });
-    // A disabled clip is not drawn: the global leaderboard by pp.
+    const [asked] = projectBoardQueries(timeline);
+    expect(asked!.order).toBe('score');
+    expect(asked!.mods).toMatchObject({ mode: 'custom', combos: ['DT'] });
+    // A disabled clip is not drawn: it asks for nothing.
     board.disabled = true;
-    expect(leaderboardQuery(timeline)).toEqual(query('pp'));
-    // So is one on a track that is off.
+    expect(projectBoardQueries(timeline)).toEqual([]);
+    // Nor does one on a track that is off.
     board.disabled = false;
     const track = timeline.video.find((entry) => entry.clips.includes(board))!;
     track.disabled = true;
-    expect(leaderboardQuery(timeline)).toEqual(query('pp'));
+    expect(projectBoardQueries(timeline)).toEqual([]);
+    expect(projectBoardQueries({ video: [] })).toEqual([]);
   });
 
-  it('asks for pp when the time line has no leaderboard, and by score for one stored without an order', () => {
-    expect(leaderboardQuery({ video: [] })).toEqual(query('pp'));
-    expect(readLeaderboardQuery({ video: [] }).query.order).toBe('pp');
-    // An element stored without an order ranked by score when it was stored, and still does.
-    const { timeline, board } = boards();
-    const { order: _stored, ...without } = board.options;
-    board.options = without;
-    expect(leaderboardQuery(timeline).order).toBe('score');
-    board.options = { ...without, order: 'pp' };
-    expect(leaderboardQuery(timeline).order).toBe('pp');
-    // An order that is no choice is no order: it asks for what the renderer draws, by score.
-    board.options = { ...without, order: 'rank' };
-    expect(leaderboardQuery(timeline).order).toBe('score');
-    const drawn = resolveHudStyle(board);
-    expect('options' in drawn && drawn.options.order).toBe('score');
-  });
-
-  it('reads how many scores the time line’s leaderboard lists, 100 when it stored no size', () => {
-    const { timeline, board } = boards();
-    // A new leaderboard lists 100.
-    expect(leaderboardQuery(timeline).size).toBe(100);
-    board.options = { ...board.options, boardSize: '50' };
-    expect(leaderboardQuery(timeline).size).toBe(50);
-    // One stored before the option existed, or with a value that is no size, lists 100.
-    const { boardSize: _stored, ...without } = board.options;
-    board.options = without;
-    expect(leaderboardQuery(timeline).size).toBe(100);
-    board.options = { ...without, boardSize: '75' };
-    expect(leaderboardQuery(timeline).size).toBe(100);
-    expect(leaderboardQuery({ video: [] }).size).toBe(100);
-  });
-
-  it('follows the first leaderboard’s size and warns that the others differ', () => {
+  it('reads how many scores each leaderboard lists, 100 when the value is no size', () => {
     const { timeline, board } = boards();
     board.options = { ...board.options, boardSize: '50' };
-    const other = withCopy(timeline, board, {});
-    other.options = { ...other.options, boardSize: '100' };
-    const { query: read, problems } = readLeaderboardQuery(timeline);
-    expect(read.size).toBe(50);
-    expect(problems).toEqual([expect.stringContaining('different sizes')]);
-    // The same size is nothing to warn about.
-    other.options = { ...other.options, boardSize: '50' };
-    expect(readLeaderboardQuery(timeline).problems).toEqual([]);
+    expect(projectBoardQueries(timeline)[0]!.size).toBe(50);
+    board.options = { ...board.options, boardSize: '75' };
+    expect(projectBoardQueries(timeline)[0]!.size).toBe(100);
   });
 
-  it('takes the first leaderboard clip by start, and at the same start the lower track', () => {
+  it('gives each leaderboard its own board: two that disagree ask for two boards', () => {
     const { timeline, board } = boards();
-    board.options = { ...board.options, order: 'pp' };
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    // A second one on a track above, from the same start: the lower track's clip comes first.
+    board.options = { ...board.options, order: 'score', boardSize: '50', modsMode: 'replay' };
     const other = withCopy(timeline, board, {});
-    other.options = { ...other.options, order: 'score' };
-    expect(leaderboardQuery(timeline).order).toBe('pp');
-    // One that starts earlier comes first, whatever its track.
-    other.start = board.start - 1000;
-    expect(leaderboardQuery(timeline).order).toBe('score');
-    warn.mockRestore();
+    other.options = { ...other.options, order: 'pp', boardSize: '100', modsMode: 'global' };
+    const asked = projectBoardQueries(timeline);
+    // The default look has more clips that read the place: every distinct board once.
+    expect(asked).toContainEqual(expect.objectContaining({ order: 'score', size: 50 }));
+    expect(asked).toContainEqual(expect.objectContaining({ order: 'pp', size: 100 }));
+    expect(new Set(asked.map((query) => JSON.stringify(query))).size).toBe(asked.length);
   });
 
-  it('warns once for each way two leaderboard clips disagree', () => {
-    const { timeline, board } = boards();
-    board.options = { ...board.options, order: 'score', modsMode: 'replay' };
-    const other = withCopy(timeline, board, {});
-    other.options = { ...other.options, order: 'pp', modsMode: 'global' };
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const first = leaderboardQuery(timeline);
-    expect(first.order).toBe('score');
-    expect(first.mods.mode).toBe('replay');
-    // The two leaderboards disagree in the order and in the filter: one warning each.
-    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
-      expect.stringContaining('sorted differently'),
-      expect.stringContaining('filter mods differently'),
-    ]);
-    warn.mockRestore();
-  });
-
-  it('does not call two filters different when they list the same scores', () => {
+  it('does not ask twice for two filters that list the same scores', () => {
     const { timeline, board } = boards();
     // A global filter has no use for its combinations and switches: they may be left over.
     board.options = { ...board.options, modsMode: 'global', modsCombos: 'NM,DT', modsSd: false };
     const other = withCopy(timeline, board, {});
     other.options = { ...other.options, modsCombos: '', modsSd: true, modsHd: false };
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    leaderboardQuery(timeline);
-    expect(warn).not.toHaveBeenCalled();
+    expect(projectBoardQueries(timeline)).toHaveLength(1);
     // Custom ones do differ by their switches.
     for (const clip of [board, other]) {
       clip.options = { ...clip.options, modsMode: 'custom', modsCombos: 'DT' };
     }
-    leaderboardQuery(timeline);
-    expect(warn).toHaveBeenCalledOnce();
-    expect(String(warn.mock.calls[0]![0])).toContain('filter mods differently');
-    warn.mockRestore();
+    expect(projectBoardQueries(timeline)).toHaveLength(2);
   });
 
-  it('reads the time line quietly for readLeaderboardQuery, naming what is wrong', () => {
-    const { timeline, board } = boards();
-    withCopy(timeline, board, { options: { ...board.options, order: 'score' } });
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { query: read, problems } = readLeaderboardQuery(timeline);
-    expect(read.order).toBe('pp');
-    expect(problems).toEqual([expect.stringContaining('sorted differently')]);
-    expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
+  it('asks for the thumbnail’s board besides the clips’', () => {
+    const { timeline } = boards();
+    const thumbnail = {
+      styleId: 'builtin:thumbnail.arc',
+      options: { order: 'score', boardSize: '50' },
+    };
+    const asked = projectBoardQueries(timeline, thumbnail);
+    expect(asked).toContainEqual(expect.objectContaining({ order: 'score', size: 50 }));
+    expect(asked).toContainEqual(query('pp'));
   });
 
   it('names the filter of the leaderboard it draws', async () => {
@@ -531,37 +496,37 @@ describe('loadWidgetSources', () => {
       } as unknown as OsuLeaderboard,
       'osuApi.cachedLeaderboard': null,
     };
-    const mods: LeaderboardQuery['mods'] = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
+    const mods: BoardQuery['mods'] = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
     const sources = await loadWidgetSources(
-      input(fakeBridge(answers).bridge, { leaderboard: { order: 'score', size: 100, mods } }),
+      await input(fakeBridge(answers).bridge, { board: { order: 'score', size: 100, mods } }),
     );
     // The replay's mods are Classic only: they are not asked for, so the combination is NM.
-    expect(sources.leaderboard?.filter).toBe('NM');
-    const global = await loadWidgetSources(input(fakeBridge(answers).bridge));
-    expect(global.leaderboard?.filter).toBe('');
+    expect(sources.boards({ order: 'score', size: 100, mods })?.filter).toBe('NM');
+    const global = await loadWidgetSources(await input(fakeBridge(answers).bridge));
+    expect(global.boards(DEFAULT_BOARD_QUERY)?.filter).toBe('');
   });
 
   it('goes on with nulls while the channels are not there (INTERNAL) or fail', async () => {
     const { bridge } = fakeBridge({ 'pp.play': new Error('gone') });
-    const sources = await loadWidgetSources(input(bridge));
+    const sources = await loadWidgetSources(await input(bridge));
     expect(sources).toMatchObject({
       difficulty: null,
       performance: null,
-      leaderboard: null,
       player: null,
     });
+    expect(sources.boards(DEFAULT_BOARD_QUERY)).toBeNull();
     expect(sources.bpm).toHaveLength(2);
   });
 
   it('asks nothing online without the API, nor for Auto or a replay without a name', async () => {
     const offline = fakeBridge({});
-    await loadWidgetSources(input(offline.bridge, { online: false }));
+    await loadWidgetSources(await input(offline.bridge, { online: false }));
     expect(offline.channels().sort()).toEqual(['pp.difficulty', 'pp.play']);
     const auto = fakeBridge({ 'osuApi.beatmap': ONLINE_BEATMAP });
-    await loadWidgetSources(input(auto.bridge, { playerName: 'Auto' }));
+    await loadWidgetSources(await input(auto.bridge, { playerName: 'Auto' }));
     expect(auto.channels()).not.toContain('osuApi.user');
     const unnamed = fakeBridge({ 'osuApi.beatmap': ONLINE_BEATMAP });
-    await loadWidgetSources(input(unnamed.bridge, { playerName: '' }));
+    await loadWidgetSources(await input(unnamed.bridge, { playerName: '' }));
     expect(unnamed.channels()).not.toContain('osuApi.user');
   });
 
@@ -570,14 +535,14 @@ describe('loadWidgetSources', () => {
       'osuApi.beatmap': { ...ONLINE_BEATMAP, status: 'graveyard' },
       'osuApi.leaderboard': LEADERBOARD,
     });
-    const sources = await loadWidgetSources(input(bridge));
-    expect(sources.leaderboard).toBeNull();
+    const sources = await loadWidgetSources(await input(bridge));
+    expect(sources.boards(DEFAULT_BOARD_QUERY)).toBeNull();
     expect(channels()).not.toContain('osuApi.leaderboard');
   });
 
   it('asks nothing about a difficulty without its MD5', async () => {
     const { bridge, channels } = fakeBridge({});
-    const sources = await loadWidgetSources(
+    const sources = await loadFrom(
       input(bridge, { beatmapKey: { setId: 'imported:set', md5: '' } }),
     );
     expect(channels()).toEqual(['osuApi.user']);
@@ -621,7 +586,7 @@ describe('the profile pictures of the widgets’ sources', () => {
       calls.push({ channel, request });
       return { ok: true, value: answer((request as { urls: string[] }).urls) };
     }) as typeof bridge.invoke;
-    const sources = await loadWidgetSources(input(bridge));
+    const sources = await loadWidgetSources(await input(bridge));
     const asked = calls.filter((call) => call.channel === 'osuApi.pictures');
     expect(asked).toHaveLength(1);
     const { urls } = asked[0]!.request as { urls: string[] };
@@ -639,28 +604,36 @@ describe('the profile pictures of the widgets’ sources', () => {
       .filter((channel) => channel !== 'osuApi.pictures');
     expect(api.filter((channel) => channel.startsWith('osuApi.')).sort()).toEqual([
       'osuApi.beatmap',
+      // What the API client kept is asked first: it sends nothing to the website.
+      'osuApi.cachedLeaderboard',
       'osuApi.leaderboard',
       'osuApi.user',
     ]);
   });
 
   it('draws the website’s data it is given (an export job’s) and asks the website nothing', async () => {
-    const given: OnlineParts = {
+    const given = {
       beatmap: { ...ONLINE_BEATMAP, beatmapsetId: 7 },
-      leaderboard: board(3).scores,
-      leaderboardIncomplete: false,
-      leaderboardLimits: [],
+      boards: [
+        {
+          filter: JSON.stringify(effectiveModsFilter(DEFAULT_MODS_FILTER)),
+          order: null,
+          scores: board(3).scores,
+          incomplete: false,
+          limits: [],
+        },
+      ],
       player: { ...USER, avatarUrl: picture(7) },
       avatars: [{ userId: 100, sha256: hash(1) }],
     };
     const { bridge, channels } = fakeBridge({});
     const sources = await loadWidgetSources(
-      input(bridge, { online: given, leaderboard: query('score') }),
+      await input(bridge, { online: given, board: query('score') }),
     );
     expect(sources.avatars).toEqual(given.avatars);
     expect(sources.avatars).not.toBe(given.avatars);
-    expect(sources.leaderboard).toEqual({
-      scores: given.leaderboard,
+    expect(sources.boards(query('score'))).toEqual({
+      scores: given.boards[0]!.scores,
       limits: [],
       size: 100,
       order: 'score',
@@ -673,12 +646,14 @@ describe('the profile pictures of the widgets’ sources', () => {
 
   it('has none without the API, without pictures, or when they cannot be had', async () => {
     const offline = fakeBridge({});
-    expect((await loadWidgetSources(input(offline.bridge, { online: false }))).avatars).toEqual([]);
+    expect(
+      (await loadWidgetSources(await input(offline.bridge, { online: false }))).avatars,
+    ).toEqual([]);
     const none = fakeBridge({ 'osuApi.user': { ...USER, avatarUrl: null } });
-    expect((await loadWidgetSources(input(none.bridge))).avatars).toEqual([]);
+    expect((await loadWidgetSources(await input(none.bridge))).avatars).toEqual([]);
     expect(none.channels()).not.toContain('osuApi.pictures');
     const failing = fakeBridge({ 'osuApi.user': { ...USER, avatarUrl: picture(7) } });
-    expect((await loadWidgetSources(input(failing.bridge))).avatars).toEqual([]);
+    expect((await loadWidgetSources(await input(failing.bridge))).avatars).toEqual([]);
     expect(failing.channels()).toContain('osuApi.pictures');
   });
 });

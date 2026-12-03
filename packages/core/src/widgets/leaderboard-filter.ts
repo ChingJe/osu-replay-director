@@ -10,7 +10,7 @@
  * every leaderboard style.
  */
 
-import type { OptionValue, OptionValues } from '../styles/option-schema.ts';
+import type { OptionValue } from '../styles/option-schema.ts';
 
 /**
  * The mods a combination is made of, in the order its text writes them. Other mods change the
@@ -126,7 +126,9 @@ function readCombos(text: string): string[] {
 }
 
 /** The filter the option values of a leaderboard element hold; what is not valid reads as the default. */
-export function modsFilterFromOptions(options: OptionValues): LeaderboardModsFilter {
+export function modsFilterFromOptions(
+  options: Readonly<Record<string, unknown>>,
+): LeaderboardModsFilter {
   const mode = MODS_MODES.find((candidate) => candidate === options[MODS_OPTION_KEYS.mode]);
   const combos = options[MODS_OPTION_KEYS.combos];
   const flag = (key: string, fallback: boolean): boolean =>
