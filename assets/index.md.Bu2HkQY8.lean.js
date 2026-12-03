@@ -1,0 +1,1 @@
+import{at as e,it as t,n,vt as r}from"./chunks/framework.BlcmCg0z.js";var i=JSON.parse(`{"title":"osu-replay-director","description":"","frontmatter":{},"headers":[],"relativePath":"index.md","filePath":"index.md"}`),a={name:`index.md`};function o(n,i,a,o,s,c){return r(),t(`div`,null,[...i[0]||=[e("",10)]])}var s=n(a,[[`render`,o]]);export{i as __pageData,s as default};
