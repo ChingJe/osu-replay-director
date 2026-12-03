@@ -8,6 +8,7 @@ import { boardDataOptionsFor } from './board-data-options.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
 import type { FontValue, OptionSpec } from '../styles/option-schema.ts';
 import { STYLE_NEEDS } from '../styles/registry.ts';
+import { packPlayerFields } from './player-reads.ts';
 import type { StyleDefinition, StyleNeed } from '../styles/registry.ts';
 import type { StyleParam, StylePackManifest } from './types.ts';
 
@@ -89,6 +90,12 @@ export function orderedNeeds(needs: ReadonlySet<StyleNeed>): StyleNeed[] {
   return STYLE_NEEDS.filter((need) => needs.has(need));
 }
 
+/** The player values the pack reads, as a part of its definition (left out when it reads none). */
+function playersOf(manifest: StylePackManifest): Pick<StyleDefinition, 'players'> {
+  const players = packPlayerFields(manifest);
+  return players.length === 0 ? {} : { players };
+}
+
 /** The registry's style for an installed pack, identified by its archive's `sha256`. */
 export function packStyleDefinition(
   manifest: StylePackManifest,
@@ -102,6 +109,7 @@ export function packStyleDefinition(
     name: manifest.name,
     options: styleOptions(manifest, fonts, needs),
     needs,
+    ...playersOf(manifest),
     pack: {
       sha256,
       version: manifest.version,
@@ -129,5 +137,6 @@ export function builtinPackStyle(
     name: manifest.name,
     options: styleOptions(manifest, fonts, needs),
     needs,
+    ...playersOf(manifest),
   };
 }

@@ -10,6 +10,7 @@ import type {
   BadgeElement,
   BadgeState,
   ComponentTheme,
+  PictureFrame,
   ThumbnailData,
   ThumbnailDesign,
   ThumbnailElement,
@@ -18,6 +19,7 @@ import type { Box, Canvas2D } from './paint.ts';
 import { layoutText, measureWith, drawText, textBox } from './render-text.ts';
 import { badgeBox, drawBadge, drawImage, drawMods, drawRect, modsLayout } from './render-shapes.ts';
 import type { Picture } from './render-shapes.ts';
+import { shownAvatar } from './shown-avatar.ts';
 import { styleBitmap, styleRequest } from './style-layer.ts';
 
 /** The pictures a thumbnail shows, decoded. */
@@ -79,14 +81,15 @@ export function shownText(
   return null;
 }
 
-/** The picture a layer shows, among `pictures`. */
-function pictureOf(element: Readonly<ThumbnailElement>, pictures: ThumbnailPictures) {
-  if (element.type === 'image') {
-    return element.source === 'avatar'
-      ? pictures.avatar
-      : (pictures.assets.get(element.source.sha256) ?? null);
-  }
-  return null;
+/** The picture a layer shows, among `pictures`, and how it is framed (null: centred, covering). */
+function pictureOf(
+  element: Readonly<ThumbnailElement>,
+  design: Readonly<ThumbnailDesign>,
+  pictures: ThumbnailPictures,
+): { picture: Picture | null; frame: PictureFrame | null } {
+  if (element.type !== 'image') return { picture: null, frame: null };
+  if (element.source === 'avatar') return shownAvatar(design, pictures);
+  return { picture: pictures.assets.get(element.source.sha256) ?? null, frame: null };
 }
 
 /**
@@ -189,7 +192,10 @@ function renderLayers(
       }
       case 'image':
         box = element;
-        draw = () => drawImage(context, element, pictureOf(element, pictures), player, accent);
+        {
+          const { picture, frame } = pictureOf(element, design, pictures);
+          draw = () => drawImage(context, element, picture, player, accent, frame);
+        }
         break;
       case 'rect':
         box = element;

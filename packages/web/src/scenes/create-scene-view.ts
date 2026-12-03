@@ -30,11 +30,12 @@ export async function createSceneView(
   data: SceneData,
   theme: Readonly<ComponentTheme>,
   images: { avatar: string | null },
+  siteKey?: string,
 ): Promise<SceneView> {
   const pack = scenePackOf(choice.styleId);
   if (pack !== undefined) {
     return createScenePackView(
-      { pack, options: choice.options, theme, data },
+      { pack, options: choice.options, theme, data, siteKey },
       { avatar: images.avatar, background: data.beatmap.backgroundUrl },
     );
   }

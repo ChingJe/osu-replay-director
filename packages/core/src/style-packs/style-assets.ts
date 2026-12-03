@@ -7,6 +7,8 @@
 
 import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
+import { PLAYER_PICTURE_TYPES, playerPictures } from '../styles/player-overrides.ts';
+import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from './builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -15,7 +17,12 @@ import type { StyleRegistry } from '../styles/registry.ts';
 export interface AssetUsers {
   /** The element clips of a time line (only their style and options are read). */
   readonly clips?:
-    | readonly Readonly<{ styleId: string; options: Readonly<Record<string, unknown>> }>[]
+    | readonly Readonly<{
+        styleId: string;
+        options: Readonly<Record<string, unknown>>;
+        /** The pictures of its player values are files it names too. */
+        player?: PlayerOverrides | undefined;
+      }>[]
     | undefined;
   /** Each scene's style and option values (a `SceneChoice`; the styles do not import the scenes). */
   readonly scenes?:
@@ -93,7 +100,19 @@ export function assetReferences(
       }
     }
   };
-  for (const clip of users.clips ?? []) collect(clip.styleId, clip.options);
+  for (const clip of users.clips ?? []) {
+    collect(clip.styleId, clip.options);
+    // A picture of the user's for the player must be a still picture of the kinds the framing takes.
+    for (const { sha256 } of playerPictures(clip.player)) {
+      const before = known.get(sha256);
+      known.set(
+        sha256,
+        before === undefined
+          ? PLAYER_PICTURE_TYPES
+          : before.filter((type) => (PLAYER_PICTURE_TYPES as readonly string[]).includes(type)),
+      );
+    }
+  }
   for (const scene of Object.values(users.scenes ?? {}).flat())
     collect(scene.styleId, scene.options);
   if (users.thumb !== undefined) collect(users.thumb.styleId, users.thumb.options);

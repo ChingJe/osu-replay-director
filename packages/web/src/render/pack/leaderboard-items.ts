@@ -5,11 +5,14 @@ import {
   formatAccuracy,
   gradeColour,
   gradeLetter,
+  playerPictureValue,
+  playerValues,
   STYLE_PACK_LIMITS,
 } from '@ord/core';
 import type {
   Item,
   LeaderboardRow,
+  PlayerOverrides,
   ReplayRank,
   RulesClient,
   Value,
@@ -27,27 +30,37 @@ export function gradeColourOf(grade: ReplayRank): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
 }
 
-/** The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of them. */
+/**
+ * The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of
+ * them. The play's own row (`live`) shows the name and the picture `player` gives, the leaderboard
+ * clip's own values for the player; the other rows are the website's.
+ */
 export function leaderboardRowItems(
   rows: readonly LeaderboardRow[],
   sources: Readonly<WidgetSources> | null,
   client: RulesClient,
+  player?: Readonly<PlayerOverrides>,
 ): Item[] {
-  return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => ({
-    rank: row.rank,
-    'rank.text': row.rank === null ? '—' : String(row.rank),
-    name: row.username,
-    avatar: avatarRef(sources, row.userId),
-    pp: row.pp,
-    score: row.score,
-    'score.total': row.total,
-    accuracy: row.accuracy,
-    'combo.max': row.maxCombo,
-    'count.miss': row.misses,
-    mods: row.mods.filter((mod) => mod !== 'CL').join(''),
-    grade: gradeLetter(row.grade),
-    'grade.colour': gradeColourOf(row.grade),
-    'accuracy.text': formatAccuracy(row.accuracy, client),
-    live: row.live,
-  }));
+  return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => {
+    // The play's own row is the player: it shows the leaderboard clip's own name and picture.
+    const own = row.live ? playerValues(player, { name: row.username, online: null }) : null;
+    const website = (): Value => avatarRef(sources, row.userId);
+    return {
+      rank: row.rank,
+      'rank.text': row.rank === null ? '—' : String(row.rank),
+      name: own?.name ?? row.username,
+      avatar: own === null ? website() : playerPictureValue(own.avatar, website),
+      pp: row.pp,
+      score: row.score,
+      'score.total': row.total,
+      accuracy: row.accuracy,
+      'combo.max': row.maxCombo,
+      'count.miss': row.misses,
+      mods: row.mods.filter((mod) => mod !== 'CL').join(''),
+      grade: gradeLetter(row.grade),
+      'grade.colour': gradeColourOf(row.grade),
+      'accuracy.text': formatAccuracy(row.accuracy, client),
+      live: row.live,
+    };
+  });
 }

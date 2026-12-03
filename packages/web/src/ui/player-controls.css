@@ -1,0 +1,95 @@
+/* The player values a clip or the thumbnail overrides: the inspector's Player section and the thumbnail's Data tab. */
+
+.studio-sec__tools {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* A row with a label, its control and the button that gives the data's value back. */
+.studio-row--player {
+  grid-template-columns: 96px minmax(0, 1fr) 20px;
+}
+.studio-player-field--edited .studio-row__label {
+  color: var(--color-accent-hover, var(--color-accent));
+}
+
+/* A picture: what it shows, "Choose…" and "No picture". */
+.player-pic {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.player-pic__thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-1);
+  color: var(--color-text-3);
+  font-size: 9px;
+}
+.player-pic__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.player-pic__none {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+/* The framing of a picture: the picture under the frame the look draws, a Scale slider and Reset. */
+.player-framing {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  margin: 2px var(--space-1-5) var(--space-1-5) 108px;
+}
+.player-framing--wide {
+  grid-template-columns: minmax(0, 1fr);
+  margin-left: var(--space-1-5);
+}
+.player-framing__ctl {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.player-framing__scale {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-3);
+}
+.player-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: var(--radius-xs);
+  background: #000;
+  outline: 1px dashed var(--color-accent);
+  outline-offset: 1px;
+  cursor: move;
+  touch-action: none;
+}
+.player-frame--wide {
+  width: 100%;
+}
+.player-frame img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* The clips selected differ on a field: its field says so in italics, as the data rows do. */
+.studio-player-field .input input.is-mixed::placeholder {
+  font-style: italic;
+}

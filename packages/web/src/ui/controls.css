@@ -321,6 +321,11 @@
   text-align: left;
   white-space: nowrap;
 }
+.menu__rule {
+  margin: var(--space-1) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
 .menu__item .icon {
   color: var(--color-text-2);
 }

@@ -19,6 +19,7 @@ import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatSeconds } from '../../ui/time-format.ts';
 import { sceneName } from '../timeline/labels.ts';
+import { ELEMENT_TYPE_INFO } from '@ord/core';
 
 /** The parts of a project a removal changes. */
 type Removable = Pick<StudioProject, 'timeline' | 'media' | 'scenes'>;
@@ -71,6 +72,16 @@ function usesList(uses: AssetUses): HTMLElement {
         el('span', { text: 'card · the option is emptied' }),
       ]),
     ),
+    ...uses.pictures.map((use) =>
+      el('li', {}, [
+        el('b', {
+          text: use.scene === null ? ELEMENT_TYPE_INFO[use.type!].name : sceneName(use.scene),
+        }),
+        el('span', {
+          text: `${use.fields.join(' and ')} of the player · the picture is taken off`,
+        }),
+      ]),
+    ),
   ]);
 }
 
@@ -81,7 +92,7 @@ function confirmRemoval(
   thumbnail: boolean,
   beatmapVideo: boolean,
 ): Promise<boolean> {
-  const items = uses.clips.length + uses.cards.length;
+  const items = uses.clips.length + uses.cards.length + uses.pictures.length;
   const note = thumbnail ? el('p', { class: 'faint', text: 'The thumbnail still uses it.' }) : null;
   return confirmDialog({
     title: `Remove “${asset.name}” from this project?`,
@@ -89,14 +100,17 @@ function confirmRemoval(
     size: 'md',
     body: [
       el('p', {}, [
-        'This also removes ',
+        uses.clips.length + uses.cards.length > 0
+          ? 'This also removes '
+          : 'This also takes it off ',
         el('b', {
           text: useText({
             clips: uses.clips.length,
             cards: uses.cards.length,
+            pictures: uses.pictures.length,
           }),
         }),
-        ' that use it:',
+        uses.clips.length + uses.cards.length > 0 ? ' that use it:' : ':',
       ]),
       usesList(uses),
       ...(note === null ? [] : [note]),
@@ -121,7 +135,7 @@ export type ProjectWithoutAll =
       readonly ok: true;
       readonly change: Removable;
       /** How many clips and cards use the files, over all of them. */
-      readonly uses: { readonly clips: number; readonly cards: number };
+      readonly uses: { readonly clips: number; readonly cards: number; readonly pictures: number };
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -130,17 +144,19 @@ export function projectWithoutAll(project: Removable, keys: readonly string[]): 
   let now = project;
   let clips = 0;
   let cards = 0;
+  let pictures = 0;
   for (const key of keys) {
     const step = projectWithout(now, key);
     if (!step.ok) return step;
     now = step.change;
     clips += step.uses.clips.length;
     cards += step.uses.cards.length;
+    pictures += step.uses.pictures.length;
   }
   return {
     ok: true,
     change: now,
-    uses: { clips, cards },
+    uses: { clips, cards, pictures },
   };
 }
 
@@ -186,7 +202,7 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
   }
   const { uses } = first;
   const beatmapVideo = knownAssets().get(asset.sha256)?.beatmapVideo !== undefined;
-  if (uses.clips.length + uses.cards.length > 0) {
+  if (uses.clips.length + uses.cards.length + uses.pictures.length > 0) {
     if (
       !(await confirmRemoval(
         asset,

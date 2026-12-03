@@ -13,10 +13,13 @@ import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { choiceWithoutAsset, jobAssetHashes } from '../style-packs/style-assets.ts';
+import { PICTURE_FIELDS } from '../styles/player-overrides.ts';
+import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { SceneChoiceOptions } from '../style-packs/style-assets.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { clipEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';
+import type { ElementClipType } from './edit-timeline.ts';
 import { trackLabel } from './ops/draft.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 
@@ -44,12 +47,47 @@ export interface AssetCardUse {
 /** The look of new cards of a project: each kind's style and option values. */
 export type AssetScenes = Readonly<Partial<Record<SceneKind, readonly SceneChoiceOptions[]>>>;
 
+/** An element or card clip that shows the file as a picture of its player (it stays; the picture goes). */
+export interface AssetPictureUse {
+  readonly id: string;
+  /** The card's scene, or null for an element. */
+  readonly scene: SceneKind | null;
+  /** The element's type, or null for a card. */
+  readonly type: ElementClipType | null;
+  /** The picture fields it has the file in. */
+  readonly fields: readonly ('avatar' | 'cover')[];
+}
+
 /** Where a time line uses a file. */
 export interface AssetUses {
   /** The card clips whose options name the file, in the order of their tracks. */
   readonly cards: readonly AssetCardUse[];
   /** The clips that would go with them, in the order of their tracks. */
   readonly clips: readonly AssetClipUse[];
+  /** The clips that show the file as a picture of their player: the picture is taken off, the clip stays. */
+  readonly pictures: readonly AssetPictureUse[];
+}
+
+/** The element and card clips that show the file `sha256` as a picture of their player. */
+function playerPictureUses(timeline: Readonly<EditTimeline>, sha256: string): AssetPictureUse[] {
+  const found: AssetPictureUse[] = [];
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
+      const fields = (PICTURE_FIELDS as readonly ('avatar' | 'cover')[]).filter(
+        (field) => clip.player?.[field]?.asset?.sha256 === sha256,
+      );
+      if (fields.length > 0) {
+        found.push({
+          id: clip.id,
+          scene: clip.kind === 'scene' ? clip.scene : null,
+          type: clip.kind === 'element' ? clip.type : null,
+          fields,
+        });
+      }
+    }
+  }
+  return found;
 }
 
 /** Where `timeline` uses the file `sha256`. */
@@ -80,7 +118,14 @@ export function assetUses(
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
-      if (!jobAssetHashes({ clips: [clip] }, registry).has(sha256)) continue;
+      // What the clip's style names: the pictures of its player values are not its file.
+      if (
+        !jobAssetHashes(
+          { clips: [{ styleId: clip.styleId, options: clip.options }] },
+          registry,
+        ).has(sha256)
+      )
+        continue;
       if (clip.kind === 'scene') cards.push({ id: clip.id, kind: clip.scene });
       else add(track, clip, ELEMENT_TYPE_INFO[clip.type].name);
     }
@@ -92,7 +137,17 @@ export function assetUses(
       }
     }
   }
-  return { cards, clips };
+  return { cards, clips, pictures: playerPictureUses(timeline, sha256) };
+}
+
+/** `clip` without the player pictures that are the file `sha256` (the data's picture shows again). */
+function withoutPlayerPicture(clip: { player?: PlayerOverrides }, sha256: string): void {
+  const player = clip.player;
+  if (player === undefined) return;
+  for (const field of PICTURE_FIELDS as readonly ('avatar' | 'cover')[]) {
+    if (player[field]?.asset?.sha256 === sha256) delete player[field];
+  }
+  if (Object.keys(player).length === 0) delete clip.player;
 }
 
 /** What taking a file out of a project came to. */
@@ -120,6 +175,7 @@ export function removeAssetUses(
   scenes: AssetScenes = {},
 ): AssetRemoval {
   const uses = assetUses(timeline, sha256, registry);
+  const pictured = new Set(uses.pictures.map((use) => use.id));
   let scenesNaming = false;
   const cleared = Object.fromEntries(
     Object.entries(scenes).map(([kind, looks]) => {
@@ -130,12 +186,13 @@ export function removeAssetUses(
       return [kind, named ? without : looks];
     }),
   );
-  if (uses.clips.length === 0 && uses.cards.length === 0 && !scenesNaming) {
+  if (uses.clips.length === 0 && uses.cards.length === 0 && !scenesNaming && pictured.size === 0) {
     return { ok: true, changed: false, timeline: timeline as EditTimeline, scenes, uses };
   }
   const tracks = [...timeline.video, ...timeline.audio];
   // A card whose option is emptied is changed in place, which a locked track does not allow either.
-  for (const use of [...uses.clips, ...uses.cards]) {
+  const changing = [...uses.clips, ...uses.cards, ...[...pictured].map((id) => ({ id }))];
+  for (const use of changing) {
     const track = tracks.find((t) => t.clips.some((clip) => clip.id === use.id))!;
     if (track.locked) return { ok: false, reason: `${trackLabel(timeline, track)} is locked` };
   }
@@ -143,7 +200,7 @@ export function removeAssetUses(
   const cards = new Set(uses.cards.map((use) => use.id));
   // The time line itself when nothing in it changes.
   const next =
-    doomed.size === 0 && cards.size === 0
+    doomed.size === 0 && cards.size === 0 && pictured.size === 0
       ? (timeline as EditTimeline)
       : (copyData(timeline) as EditTimeline);
   if (next !== timeline) {
@@ -151,6 +208,9 @@ export function removeAssetUses(
       for (const clip of track.clips) {
         if (clip.kind === 'scene' && cards.has(clip.id)) {
           clip.options = choiceWithoutAsset(clip, sha256, registry).options;
+        }
+        if ((clip.kind === 'scene' || clip.kind === 'element') && pictured.has(clip.id)) {
+          withoutPlayerPicture(clip, sha256);
         }
       }
     }

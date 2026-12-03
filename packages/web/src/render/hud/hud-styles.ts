@@ -30,6 +30,7 @@ import type {
   LayoutRect,
   OptionValue,
   OptionValues,
+  PlayerOverrides,
   StyleDefinition,
   StyleRegistry,
   StyledType,
@@ -65,6 +66,13 @@ export interface HudStyleContext {
   readonly media: AssetMedia;
   /** The beatmap's background as loaded (a style pack may show it); null without one. */
   readonly background: () => Texture | null;
+  /**
+   * The player values the element shows in place of the data's: its clip's own. Given for each
+   * element when it is made (the rest of the context is the video's); absent: the data's.
+   */
+  readonly player?: Readonly<PlayerOverrides> | undefined;
+  /** The key of the clip's look, under which its framed pictures are listed (see `framed-sites.ts`). */
+  readonly siteKey?: string | undefined;
 }
 
 /** An element that draws itself into its box at the box's size (see `HudStyle`). */
@@ -188,6 +196,8 @@ function packHudStyle(pack: Readonly<PackSource>): HudStyle {
       hitWindows: c.hitWindows,
       media: c.media,
       background: c.background,
+      player: c.player,
+      siteKey: c.siteKey,
     });
   return manifest.box.resize === 'fill'
     ? { placement: 'fill', defaultBox, create: make }

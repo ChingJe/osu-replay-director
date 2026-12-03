@@ -49,7 +49,10 @@ export interface LayoutPresetClipTiming {
  * case), so that a HUD the user put out of step stays out of step on another replay. Null: it
  * shows the result.
  */
-export type LayoutPresetElementClip = Omit<ElementClip, 'start' | 'duration' | 'replay'> & {
+export type LayoutPresetElementClip = Omit<
+  ElementClip,
+  'start' | 'duration' | 'replay' | 'player'
+> & {
   replay: { offset: number } | null;
   timing: LayoutPresetClipTiming;
 };

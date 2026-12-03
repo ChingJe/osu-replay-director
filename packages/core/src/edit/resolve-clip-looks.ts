@@ -11,8 +11,7 @@ import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import { resolveSceneChoice } from '../scenes/scene-styles.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import type { EditTimeline } from './edit-timeline.ts';
-import { cardLookKey } from './card-look.ts';
-import { lookKey } from './clip-look.ts';
+import { styleKey } from './clip-look.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 import { keptBoardData, resolveStoredOptions } from './stored-options.ts';
 
@@ -48,7 +47,7 @@ export function resolveClipLooks(
       if (clip.kind === 'scene') {
         // A card is never left out: every scene has a style of its own.
         const { choice, warning, issues } = resolveSceneChoice(clip.scene, clip, registry);
-        const key = cardLookKey(clip);
+        const key = styleKey({ type: clip.scene, styleId: clip.styleId, options: clip.options });
         if ((warning !== null || issues.length > 0) && !warnings.has(key)) {
           warnings.set(key, {
             type: clip.scene,
@@ -63,7 +62,7 @@ export function resolveClipLooks(
         continue;
       }
       if (clip.kind !== 'element') continue;
-      const key = lookKey(clip);
+      const key = styleKey(clip);
       const { style, warning } = resolveStyle(registry, clip.type, clip.styleId);
       if (style === null) {
         gone.add(clip.id);

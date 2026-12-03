@@ -11,6 +11,8 @@
 import {
   DEFAULT_BOARD_QUERY,
   formatAccuracy,
+  playerPictureValue,
+  playerValues,
   formatStars,
   gradeLetter,
   colourOfHex,
@@ -24,6 +26,8 @@ import type {
   Item,
   PackBeatmap,
   PackPlayData,
+  PlayerOverrides,
+  PlayerValues,
   Value,
   WidgetFrame,
   WidgetSources,
@@ -49,13 +53,29 @@ interface Frame {
   readonly rate: number;
   /** The board the element that reads the values ranks the play among: its own Data. */
   readonly board: Readonly<BoardQuery>;
+  /** The player values the element shows in place of the data's: its own. */
+  readonly player: Readonly<PlayerOverrides> | undefined;
 }
 
 type Reader = (frame: Frame) => Value;
 
 function leaderboardItems(frame: Frame): Value {
   const board = frame.widgets?.board(frame.board);
-  return board == null ? null : leaderboardRowItems(board.rows, frame.sources, frame.state.client);
+  return board == null
+    ? null
+    : leaderboardRowItems(board.rows, frame.sources, frame.state.client, frame.player);
+}
+
+/**
+ * The player as the element shows them: the website's values with the element's own on top. Before
+ * the data is read the element's own values still show (over no data); null when it has none.
+ */
+function shownPlayer(frame: Frame): PlayerValues | null {
+  const { sources, player } = frame;
+  if (sources !== null) {
+    return playerValues(player, { name: sources.playerName, online: sources.player });
+  }
+  return player === undefined ? null : playerValues(player, { name: '', online: null });
 }
 
 const READERS: Readonly<Record<string, Reader>> = Object.freeze(
@@ -72,9 +92,18 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beat.inMeasure': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).inMeasure ?? null,
     'beat.bpm': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).bpm ?? null,
     kiai: (f: Frame) => f.beatmap?.kiaiAt(f.time) ?? false,
-    'player.name': (f: Frame) => f.sources?.playerName ?? null,
-    'player.avatar': (f: Frame) => avatarRef(f.sources, f.sources?.player?.userId ?? null),
-    'player.country': (f: Frame) => f.sources?.player?.countryCode ?? null,
+    // With no data and no name typed there is no name (not an empty one).
+    'player.name': (f: Frame) =>
+      f.sources === null && f.player?.name === undefined ? null : (shownPlayer(f)?.name ?? null),
+    'player.avatar': (f: Frame) => {
+      const shown = shownPlayer(f);
+      return shown === null
+        ? null
+        : playerPictureValue(shown.avatar, () =>
+            avatarRef(f.sources, f.sources?.player?.userId ?? null),
+          );
+    },
+    'player.country': (f: Frame) => shownPlayer(f)?.country ?? null,
     hp: (f: Frame) => f.state.health,
     combo: (f: Frame) => f.state.combo,
     'combo.max': (f: Frame) => f.state.maxCombo ?? f.state.combo,
@@ -128,17 +157,20 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'strains.readingPeak': (f: Frame) => readingPeak(f.sources?.difficulty?.strains),
     'strains.position': (f: Frame) => f.widgets?.strainPosition ?? null,
     'leaderboard.rows': leaderboardItems,
-    'leaderboard.liveRank': (f: Frame) => f.widgets?.board(f.board)?.liveRank ?? null,
+    'leaderboard.liveRank': (f: Frame) =>
+      f.player !== undefined && Object.hasOwn(f.player, 'place')
+        ? (f.player.place ?? null)
+        : (f.widgets?.board(f.board)?.liveRank ?? null),
     'leaderboard.order': (f: Frame) =>
       f.widgets?.board(f.board) == null ? null : (f.sources?.boards(f.board)?.order ?? 'pp'),
     'leaderboard.filter': (f: Frame) =>
       f.widgets?.board(f.board) == null ? null : (f.sources?.boards(f.board)?.filter ?? ''),
-    'player.globalRank': (f: Frame) => f.sources?.player?.globalRank ?? null,
-    'player.countryRank': (f: Frame) => f.sources?.player?.countryRank ?? null,
-    'player.pp': (f: Frame) => f.sources?.player?.pp ?? null,
-    'player.accuracy': (f: Frame) => f.sources?.player?.accuracy ?? null,
-    'player.playCount': (f: Frame) => f.sources?.player?.playCount ?? null,
-    'player.level': (f: Frame) => f.sources?.player?.level ?? null,
+    'player.globalRank': (f: Frame) => shownPlayer(f)?.globalRank ?? null,
+    'player.countryRank': (f: Frame) => shownPlayer(f)?.countryRank ?? null,
+    'player.pp': (f: Frame) => shownPlayer(f)?.pp ?? null,
+    'player.accuracy': (f: Frame) => shownPlayer(f)?.accuracy ?? null,
+    'player.playCount': (f: Frame) => shownPlayer(f)?.playCount ?? null,
+    'player.level': (f: Frame) => shownPlayer(f)?.level ?? null,
     'beatmap.title': (f: Frame) => f.sources?.playText?.title ?? null,
     'beatmap.artist': (f: Frame) => f.sources?.playText?.artist ?? null,
     'beatmap.version': (f: Frame) => f.sources?.playText?.diff ?? null,
@@ -176,6 +208,7 @@ export function readPackValues(
   beatmap: PackBeatmap | null = null,
   hasBackground = false,
   board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
+  player?: Readonly<PlayerOverrides>,
 ): void {
   into.clear();
   const sources = state.widgetSources ?? null;
@@ -196,6 +229,7 @@ export function readPackValues(
     time,
     rate,
     board,
+    player,
   };
   for (const name of names) {
     const read = READERS[name];

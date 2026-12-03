@@ -37,10 +37,12 @@ export function newThumbnailDesign(): ThumbnailDesign {
 /**
  * `design` as a layout preset keeps it: the style, its options and the layers (the texts with
  * their tokens), without the values typed in the Data tab. A typed place, miss count, status or
- * caption belongs to the one play it was typed for, and would say that play's facts on another.
+ * caption belongs to the one play it was typed for, and would say that play's facts on another;
+ * so does the player's picture and country.
  */
 export function withoutPlayValues(design: Readonly<ThumbnailDesign>): ThumbnailDesign {
-  return { ...copyData(design), fields: {} };
+  const { player: _player, ...kept } = copyData(design);
+  return { ...kept, fields: {} };
 }
 
 /**

@@ -25,6 +25,9 @@ import {
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
+import { playerValues, shownPlace } from '../../scenes/player-values.ts';
+import type { PlayerValues } from '../../scenes/player-values.ts';
+import { playerPictureValue } from './player-picture.ts';
 import { topPlayHasCover, topPlayRank } from '../../scenes/scene-pictures.ts';
 import { SCENE_FIELDS, sceneText } from '../../scenes/scene-data.ts';
 import type { SceneData, SceneField } from '../../scenes/scene-data.ts';
@@ -37,13 +40,13 @@ import type { Item, Value } from './values.ts';
 
 /** The fields whose raw value is a number (the others are their own text). */
 const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number | null>>> = {
-  'player.globalRank': (d) => d.player.online?.globalRank ?? null,
-  'player.countryRank': (d) => d.player.online?.countryRank ?? null,
-  'player.pp': (d) => d.player.online?.pp ?? null,
-  'player.accuracy': (d) => d.player.online?.accuracy ?? null,
-  'player.playCount': (d) => d.player.online?.playCount ?? null,
-  'player.playTime': (d) => d.player.online?.playTimeSeconds ?? null,
-  'player.level': (d) => d.player.online?.level ?? null,
+  'player.globalRank': (d) => shownPlayer(d).globalRank,
+  'player.countryRank': (d) => shownPlayer(d).countryRank,
+  'player.pp': (d) => shownPlayer(d).pp,
+  'player.accuracy': (d) => shownPlayer(d).accuracy,
+  'player.playCount': (d) => shownPlayer(d).playCount,
+  'player.playTime': (d) => shownPlayer(d).playTimeSeconds,
+  'player.level': (d) => shownPlayer(d).level,
   'beatmap.stars': (d) => d.beatmap.stars,
   'beatmap.bpm': (d) => d.beatmap.bpm.main,
   'beatmap.length': (d) => d.beatmap.lengthMs,
@@ -79,9 +82,17 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'play.countMiss': (d) => d.play.counts.countMiss,
   'play.failedAt': (d) => d.play.failed?.atMs ?? null,
   'play.failedFraction': (d) => d.play.failed?.fraction ?? null,
-  'online.leaderboardRank': (d) => d.online?.leaderboardRank ?? null,
+  'online.leaderboardRank': (d) => shownPlace(d).rank,
   'online.totalPp': (d) => d.online?.totalPpAfter ?? null,
 };
+
+/** The player as the card shows them: the data's values with the card's own on top. */
+function shownPlayer(data: SceneData): PlayerValues {
+  return playerValues(data.player.overrides, {
+    name: data.player.name,
+    online: data.player.online,
+  });
+}
 
 /** The mods of a play as the items of `play.modList`: Classic is left out of a stable play. */
 function modItems(data: SceneData): Item[] {
@@ -201,9 +212,12 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   };
   set('client', play.client);
   set('rate', clockRate(play.mods));
+  const shown = shownPlayer(data);
   set(
     'player.avatar',
-    user === null ? null : { kind: 'image', source: 'avatar', id: String(user.userId) },
+    playerPictureValue(shown.avatar, () =>
+      user === null ? null : { kind: 'image', source: 'avatar', id: String(user.userId) },
+    ),
   );
   set(
     'beatmap.background',
@@ -212,7 +226,10 @@ export function sceneValues(data: SceneData): Map<string, Value> {
       : { kind: 'image', source: 'beatmap', id: 'background' },
   );
   set('play.auto', play.auto);
-  set('player.cover', websitePicture(data, user?.coverUrl));
+  set(
+    'player.cover',
+    playerPictureValue(shown.cover, () => websitePicture(data, user?.coverUrl)),
+  );
   set(
     'player.badgeImages',
     (user?.badgeList ?? []).flatMap((badge): Item[] => {

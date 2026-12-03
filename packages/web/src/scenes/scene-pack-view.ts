@@ -14,6 +14,7 @@
  * scene is transparent: whatever lies under it shows (the beatmap's picture is a clip of its own).
  */
 
+import { framedSitesOf, registerFramedSites } from '../render/pack/framed-sites.ts';
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { sceneClock, scenePlayData, sceneTimingOf, sceneValues } from '@ord/core';
@@ -62,6 +63,8 @@ export interface ScenePackViewInit {
   readonly images: ScenePictures;
   /** Where the library's files come from; the window's media unless a test gives its own. */
   readonly media?: AssetMedia;
+  /** The key of the clip's look: the frames of its framed pictures are listed under it. */
+  readonly siteKey?: string | undefined;
 }
 
 /**
@@ -73,7 +76,11 @@ export function withoutMissingPictures(
   values: Map<string, Value>,
   images: { readonly avatar: unknown; readonly background: unknown },
 ): void {
-  if (images.avatar === null) values.set('player.avatar', null);
+  // Only the website's picture can be missing; one of the user's own is held by the library's media.
+  const avatar = values.get('player.avatar') as ImageRef | null | undefined;
+  if (images.avatar === null && avatar?.source === 'avatar') {
+    values.set('player.avatar', null);
+  }
   if (images.background === null) values.set('beatmap.background', null);
 }
 
@@ -108,7 +115,10 @@ export class ScenePackView implements SceneView {
   /** Frame pixels per reference pixel. */
   private frameScale = 1;
 
-  constructor({ pack, options, theme, data, images, media }: ScenePackViewInit) {
+  /** Takes this view's framed pictures out of the list of frames (see `framed-sites.ts`). */
+  private unlisted: (() => void) | null = null;
+
+  constructor({ pack, options, theme, data, images, media, siteKey }: ScenePackViewInit) {
     this.media = media ?? windowAssetMedia();
     this.timing = sceneTimingOf(pack.manifest);
     this.values = sceneValues(data);
@@ -124,6 +134,11 @@ export class ScenePackView implements SceneView {
       onReady: () => {},
     });
     this.renderer.resize(FRAME.width, FRAME.height);
+    if (siteKey !== undefined) {
+      this.unlisted = registerFramedSites(siteKey, () =>
+        framedSitesOf(this.renderer.nodes, { width: FRAME.width, height: FRAME.height }),
+      );
+    }
     this.card.addChild(this.renderer.display);
     this.display.addChild(this.card);
   }
@@ -172,6 +187,7 @@ export class ScenePackView implements SceneView {
   }
 
   destroy(): void {
+    this.unlisted?.();
     this.renderer.destroy();
     this.display.destroy({ children: true });
     for (const texture of this.textures) texture.destroy(true);

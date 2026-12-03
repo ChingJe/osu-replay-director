@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { SCENE_FIELDS, sceneText } from '../src/scenes/scene-data.ts';
+import { sceneDataWithPlayer } from '../src/scenes/player-values.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import {
@@ -440,5 +441,23 @@ describe('a scene’s values are a function of the data', () => {
     const other: SceneData = { ...one, play: { ...one.play, score: 1 } };
     expect(sceneValues(other).get('play.score')).toBe(1);
     expect(sceneValues(one).get('play.score')).toBe(52_418_270);
+  });
+});
+
+describe('a place typed for a card', () => {
+  it('is the place the card writes and reads, whatever the website says', () => {
+    for (const online of [true, false]) {
+      const base = sampleSceneData({ online, failed: false });
+      const typed = sceneDataWithPlayer(base, { place: 41 });
+      expect(sceneText(typed, 'online.leaderboardRank'), String(online)).toBe('#41');
+      expect(sceneValues(typed).get('online.leaderboardRank'), String(online)).toBe(41);
+      // The card with no place typed keeps the data's.
+      expect(sceneText(base, 'online.leaderboardRank')).not.toBe('#41');
+    }
+  });
+
+  it('can be none: the card then writes no place', () => {
+    const typed = sceneDataWithPlayer(sampleSceneData(VARIANTS[0]), { place: null });
+    expect(sceneValues(typed).get('online.leaderboardRank')).toBeNull();
   });
 });

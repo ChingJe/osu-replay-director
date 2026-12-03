@@ -17,6 +17,7 @@ import type { PanelContext } from './context.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
+import { clipPlayerRows } from './player-data.ts';
 import { styleSection } from './style-section.ts';
 import { sceneStillThumb } from '../style/scene-still-thumb.ts';
 import { projectTheme } from '../../playback/video-look.ts';
@@ -122,7 +123,7 @@ export function sceneRows(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'scene' }>,
 ): HTMLElement[] {
-  return [lengthRow(clip), ...cardStyleRows(ctx, [clip])];
+  return [lengthRow(clip), ...cardStyleRows(ctx, [clip]), ...clipPlayerRows(ctx, [clip])];
 }
 
 /** The kind of a card clip, for the panel's head: `Card clip · playerCard`. */

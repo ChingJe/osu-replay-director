@@ -1,0 +1,184 @@
+/**
+ * Framing a picture of the user's on the monitor: which frames the selected clip offers, and how a
+ * drag moves the picture under its frame (through the layer's own transform, whatever it is).
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import type { FrameNode } from '@ord/core';
+import { lookKey } from '@ord/core/edit';
+import type { ElementClip } from '@ord/core/edit';
+import {
+  framedSites,
+  framedSitesOf,
+  registerFramedSites,
+} from '../src/render/pack/framed-sites.ts';
+import { frameEdit, frameSession, framingHandles } from '../src/studio/monitor/monitor-framing.ts';
+import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
+
+const SHA = 'a'.repeat(64);
+const FILE = { sha256: SHA, type: 'png' as const, name: 'me.png' };
+const BOX = { x: 100, y: 50, width: 400, height: 200 };
+
+/** An image node of the user's framed picture, 100 x 100 at (20, 30) of the pack's box. */
+const IMAGE = {
+  type: 'image',
+  x: 20,
+  y: 30,
+  width: 100,
+  height: 100,
+  originX: 0,
+  originY: 0,
+  scaleX: 1,
+  scaleY: 1,
+  src: { kind: 'image', source: 'library', id: SHA, frame: { x: 0, y: 0, scale: 1 } },
+} as unknown as FrameNode;
+
+const clip = (player: ElementClip['player']): ElementClip =>
+  ({
+    id: 'a',
+    kind: 'element',
+    type: 'playerInfo',
+    styleId: 'builtin:x',
+    options: {},
+    ...(player === undefined ? {} : { player }),
+  }) as unknown as ElementClip;
+
+/** A layer whose box is drawn at `scale` times its size, from (10, 20). */
+const target = (scale: number): PickTarget =>
+  ({
+    box: BOX,
+    map: { a: scale, b: 0, c: 0, d: scale, tx: 10, ty: 20 },
+    inverse: { a: 1 / scale, b: 0, c: 0, d: 1 / scale, tx: -10 / scale, ty: -20 / scale },
+  }) as unknown as PickTarget;
+
+const stops: (() => void)[] = [];
+afterEach(() => {
+  while (stops.length > 0) stops.pop()!();
+});
+const show = (own: ElementClip, nodes: readonly FrameNode[]): void => {
+  stops.push(
+    registerFramedSites(lookKey(own), () => framedSitesOf(nodes, { width: 400, height: 200 })),
+  );
+};
+const size = () => ({ w: 400, h: 200 });
+
+describe('the frames of the pictures a clip has chosen', () => {
+  it('are found in what the pack draws, placed by the groups it is in', () => {
+    const group = {
+      type: 'group',
+      x: 40,
+      y: 0,
+      originX: 0,
+      originY: 0,
+      scaleX: 0.5,
+      scaleY: 0.5,
+      translate: [4, 0],
+      children: [IMAGE],
+    } as unknown as FrameNode;
+    expect(framedSitesOf([group], { width: 400, height: 200 })).toEqual([
+      // (40 + 4 + 20 * 0.5, 0 + 30 * 0.5) of a 400 x 200 box; 50 x 50 pixels.
+      { sha256: SHA, x: 54 / 400, y: 15 / 200, w: 50 / 400, h: 50 / 200, width: 50, height: 50 },
+    ]);
+  });
+
+  it('leave out pictures the user did not choose', () => {
+    const website = { ...IMAGE, src: { kind: 'image', source: 'avatar', id: SHA } } as never;
+    const plain = {
+      ...IMAGE,
+      src: { kind: 'image', source: 'library', id: SHA },
+    } as unknown as FrameNode;
+    expect(framedSitesOf([website, plain], { width: 400, height: 200 })).toEqual([]);
+  });
+
+  it('are listed only while a view draws them', () => {
+    const own = clip({ avatar: { asset: FILE, frame: { x: 0, y: 0, scale: 1 } } });
+    expect(framedSites(lookKey(own))).toEqual([]);
+    show(own, [IMAGE]);
+    expect(framedSites(lookKey(own))).toHaveLength(1);
+    stops.pop()!();
+    expect(framedSites(lookKey(own))).toEqual([]);
+  });
+});
+
+describe('the frames the monitor offers', () => {
+  const own = clip({ avatar: { asset: FILE, frame: { x: 0.25, y: 0, scale: 1 } } });
+
+  it('are those of the clip’s own pictures, where the layer shows them', () => {
+    show(own, [IMAGE]);
+    const [handle] = framingHandles(own, target(1), size);
+    expect(handle).toMatchObject({ clipId: 'a', field: 'avatar', frameSize: { w: 100, h: 100 } });
+    // The frame is (20, 30) in the pack's box, which is drawn at (100, 50): plus the map's move.
+    expect(handle!.quad.map((point) => [point.x, point.y])).toEqual([
+      [10 + 100 + 20, 20 + 50 + 30],
+      [10 + 100 + 120, 20 + 50 + 30],
+      [10 + 100 + 120, 20 + 50 + 130],
+      [10 + 100 + 20, 20 + 50 + 130],
+    ]);
+  });
+
+  it('are none for a clip with no picture of its own, or one the pack does not draw', () => {
+    show(own, [IMAGE]);
+    expect(framingHandles(clip(undefined), target(1), size)).toEqual([]);
+    expect(framingHandles(clip({ name: 'x' }), target(1), size)).toEqual([]);
+    expect(
+      framingHandles(
+        clip({ avatar: { asset: null, frame: own.player!.avatar!.frame } }),
+        target(1),
+        size,
+      ),
+    ).toEqual([]);
+    expect(framingHandles(own, undefined, size)).toEqual([]);
+    // A picture whose size is not known yet cannot be framed.
+    expect(framingHandles(own, target(1), () => undefined)).toEqual([]);
+  });
+
+  it('are none while the pack draws no frame for the picture', () => {
+    expect(framingHandles(own, target(1), size)).toEqual([]);
+    show(own, []);
+    expect(framingHandles(own, target(1), size)).toEqual([]);
+  });
+});
+
+describe('a drag of the picture', () => {
+  const own = clip({ avatar: { asset: FILE, frame: { x: 0, y: 0, scale: 1 } } });
+
+  /** The framing the drag by (dx, dy) reference pixels makes, at a layer scale. */
+  const dragged = (scale: number, dx: number, dy: number) => {
+    show(own, [IMAGE]);
+    const [handle] = framingHandles(own, target(scale), size);
+    const session = frameSession(handle!, { x: 300, y: 200 })!;
+    const { edit } = session.edit({ x: 300 + dx, y: 200 + dy }, true);
+    expect(edit).toMatchObject({ op: 'setPlayer', clips: ['a'], field: 'avatar' });
+    return (edit as unknown as { value: { frame: { x: number; y: number; scale: number } } }).value
+      .frame;
+  };
+
+  it('moves the picture with the pointer along the side it overflows', () => {
+    // 400 x 200 covers a 100 x 100 frame as 200 x 100: it overflows by 100 px across.
+    expect(dragged(1, 25, 40)).toEqual({ x: -0.5, y: 0, scale: 1 });
+    expect(dragged(1, -25, 0).x).toBe(0.5);
+  });
+
+  it('is the same in the frame’s own pixels at any scale of the layer', () => {
+    // The layer drawn at half size: a pointer move of 12.5 is 25 pixels of the pack's.
+    expect(dragged(0.5, 12.5, 0).x).toBe(-0.5);
+    expect(dragged(2, 50, 0).x).toBe(-0.5);
+  });
+
+  it('keeps the picture’s file and only its framing, and never leaves the frame uncovered', () => {
+    expect(dragged(1, -10_000, 0).x).toBe(1);
+    show(own, [IMAGE]);
+    const [handle] = framingHandles(own, target(1), size);
+    expect(frameEdit(handle!, { x: 0.1, y: 0.2, scale: 2 })).toEqual({
+      op: 'setPlayer',
+      clips: ['a'],
+      field: 'avatar',
+      value: { asset: FILE, frame: { x: 0.1, y: 0.2, scale: 2 } },
+    });
+  });
+
+  it('is not made for a layer that is flattened to nothing', () => {
+    show(own, [IMAGE]);
+    const flat = { ...target(1), inverse: null } as unknown as PickTarget;
+    expect(framingHandles(own, flat, size)).toEqual([]);
+  });
+});

@@ -5,20 +5,27 @@
  */
 
 import { resolveSceneChoice } from '@ord/core';
-import type { SceneChoice, SceneKind } from '@ord/core';
+import type { PlayerOverrides, SceneChoice, SceneKind } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 
+/** What a card is drawn from besides the play's data. */
+export interface CardLook {
+  readonly kind: SceneKind;
+  readonly look: SceneChoice;
+  /** The card's own player values; absent: the data's. */
+  readonly player: PlayerOverrides | undefined;
+}
+
 /**
  * The looks the card clips of `timeline` have, by the key of the look as stored (`cardLookKey`,
  * which the plan's card layers carry): the scene and the look resolved against the installed styles
- * (a style this version lacks is drawn in the scene's default).
+ * (a style this version lacks is drawn in the scene's default), and the player values the card
+ * shows in place of the data's.
  */
-export function cardLooks(
-  timeline: Readonly<Pick<EditTimeline, 'video'>>,
-): Map<string, { kind: SceneKind; look: SceneChoice }> {
-  const looks = new Map<string, { kind: SceneKind; look: SceneChoice }>();
+export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<string, CardLook> {
+  const looks = new Map<string, CardLook>();
   const styles = currentStyles();
   for (const card of cardClipsOf(timeline)) {
     const key = cardLookKey(card);
@@ -26,6 +33,7 @@ export function cardLooks(
       looks.set(key, {
         kind: card.scene,
         look: resolveSceneChoice(card.scene, card, styles).choice,
+        player: card.player,
       });
     }
   }

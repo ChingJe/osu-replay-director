@@ -12,18 +12,19 @@
  */
 
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
-import { boardQueryOf } from '@ord/core';
+import { boardQueryOf, sceneDataWithPlayer } from '@ord/core';
 import type {
   BoardQuery,
   AssetRef,
   ComponentTheme,
   LayoutRect,
   MotionBlurSettings,
+  PlayerOverrides,
   SceneData,
   SceneChoice,
   SceneKind,
 } from '@ord/core';
-import { clipLayers } from '@ord/core/edit';
+import { clipLayers, lookKey as clipLookKey } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
@@ -165,19 +166,25 @@ export class PreviewRenderer {
   }
 
   /** What a view is made from: a pack of another version (the same id) makes another view. */
-  private viewKey(kind: SceneKind, look: SceneChoice, theme: Readonly<ComponentTheme>): string {
+  private viewKey(
+    kind: SceneKind,
+    look: SceneChoice,
+    theme: Readonly<ComponentTheme>,
+    player: PlayerOverrides | undefined,
+  ): string {
     return JSON.stringify([
       kind,
       look.styleId,
       look.options,
       theme,
       scenePackOf(look.styleId)?.sha256 ?? null,
+      player ?? null,
     ]);
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
-    for (const { kind, look } of cardLooks(project.timeline).values()) {
-      const key = this.viewKey(kind, look, project.theme);
+    for (const { kind, look, player } of cardLooks(project.timeline).values()) {
+      const key = this.viewKey(kind, look, project.theme, player);
       makeOnce(
         this.making,
         key,
@@ -185,10 +192,15 @@ export class PreviewRenderer {
         () =>
           createSceneView(
             look,
-            // The card shows its place on the board its own Data names.
-            scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
+            // The card shows its place on the board its own Data names, and the player as its own
+            // values say.
+            sceneDataWithPlayer(
+              scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
+              player,
+            ),
             project.theme,
             { avatar: scenes.avatarUrl },
+            clipLookKey({ type: kind, styleId: look.styleId, options: look.options, player }),
           ),
         (view) => {
           if (this.disposed) {
@@ -226,8 +238,8 @@ export class PreviewRenderer {
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
-    for (const [lookKey, { kind, look }] of cardLooks(project.timeline)) {
-      const key = this.viewKey(kind, look, project.theme);
+    for (const [lookKey, { kind, look, player }] of cardLooks(project.timeline)) {
+      const key = this.viewKey(kind, look, project.theme, player);
       const view = this.sceneViews.get(key);
       if (view !== undefined) {
         views.set(key, view);

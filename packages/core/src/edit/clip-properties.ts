@@ -19,6 +19,9 @@ import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { acceptsValue, defaultOptions } from '../styles/option-schema.ts';
 import type { OptionSpec, OptionValue } from '../styles/option-schema.ts';
+import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
+import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
+import type { FramedPicture, PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { ANCHORS } from '../styles/reference-frame.ts';
 import { FONT_IDS } from '../theme/theme.ts';
@@ -35,6 +38,7 @@ import type {
 } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS, FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
+import { playerFieldsOf } from './stored-options.ts';
 
 /**
  * What kind of clip a property belongs to: `background`, `playfield`, `fail`, a card
@@ -102,7 +106,7 @@ export interface ClipProperty {
 // ---- Values ---------------------------------------------------------------------------------
 
 /** A file's hash that no file has: the value of a file option in a sample. */
-const SAMPLE_FILE = 'a'.repeat(64);
+export const SAMPLE_FILE = 'a'.repeat(64);
 
 /** The last value of a number option on its step that is not above its maximum. */
 function lastStep(spec: Extract<OptionSpec, { kind: 'number' }>): number {
@@ -626,10 +630,65 @@ function optionProperties(styles: StyleRegistry): ClipProperty[] {
   }));
 }
 
+/** A picture of the user's, as a value to set (no file named a file the library has: a check does not look). */
+const SAMPLE_PICTURE: FramedPicture = {
+  asset: { sha256: SAMPLE_FILE, type: 'png', name: 'sample.png' },
+  frame: { x: 0.5, y: -0.5, scale: 2 },
+};
+const NO_PICTURE: FramedPicture = { asset: null, frame: { ...DEFAULT_PICTURE_FRAME } };
+
+/** Values of each player field to set: the first is one a clip surely does not have. */
+const PLAYER_SAMPLES: Readonly<Record<PlayerField, readonly unknown[]>> = {
+  name: ['Sample player', 'Another player'],
+  avatar: [SAMPLE_PICTURE, NO_PICTURE],
+  country: ['FI', null],
+  globalRank: [1234, null],
+  countryRank: [56, null],
+  pp: [4321],
+  accuracy: [0.9876],
+  level: [100.5],
+  playCount: [12_345],
+  playTime: [678],
+  cover: [SAMPLE_PICTURE, NO_PICTURE],
+  place: [3, null],
+};
+
+/** The player value `field` of `clip`, when it has one of its own. */
+function playerValueOf(clip: Readonly<AnyClip>, field: PlayerField): unknown {
+  const player = (clip as { player?: PlayerOverrides }).player;
+  return player !== undefined && Object.hasOwn(player, field) ? player[field] : undefined;
+}
+
+/** One property for each player field: the clips whose style shows the value have it. */
+function playerProperties(): ClipProperty[] {
+  return PLAYER_FIELDS.map((field) => ({
+    id: `player:${field}`,
+    row: `player:${field}`,
+    owners: STYLED_OWNERS,
+    applies: (clip, registry) =>
+      (clip.kind === 'element' || clip.kind === 'scene') &&
+      playerFieldsOf(registry, {
+        type: clip.kind === 'scene' ? clip.scene : clip.type,
+        styleId: clip.styleId,
+        options: clip.options,
+      }).includes(field),
+    samples: (clip) =>
+      PLAYER_SAMPLES[field].filter(
+        (value) => JSON.stringify(value) !== JSON.stringify(playerValueOf(clip, field)),
+      ),
+    edit: (target, value) => ({
+      op: 'setPlayer',
+      clips: [target.clip.id],
+      field,
+      value: value as PlayerOverrides[PlayerField],
+    }),
+  }));
+}
+
 /**
- * The properties of the clips of a time line drawn with `styles`: the fixed ones and one for each
- * option key that a style of the registry has.
+ * The properties of the clips of a time line drawn with `styles`: the fixed ones, the player
+ * values and one for each option key that a style of the registry has.
  */
 export function clipProperties(styles: StyleRegistry): ClipProperty[] {
-  return [...fixedProperties(), ...optionProperties(styles)];
+  return [...fixedProperties(), ...playerProperties(), ...optionProperties(styles)];
 }

@@ -5,6 +5,7 @@
  * and keyframes. Every change is one step of the studio's history.
  */
 
+import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
 import type { LayoutRect, SceneData } from '@ord/core';
 import { lookKey, isWholeLink } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
@@ -130,6 +131,8 @@ export class Inspector {
       drawn?.height,
       assetsVersion(),
       installedPacks(),
+      // The frames the clips draw their framed pictures in (a view is made or let go of).
+      framedSitesVersion(),
       // The project panel's Skin & gameplay section, and the settings it resets to.
       state.committed.skinId,
       state.committed.gameplay,

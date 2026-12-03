@@ -212,6 +212,7 @@ export {
   boardQueriesOf,
   boardQueryOf,
   keptBoardData,
+  playerFieldsOf,
   readsBoard,
   resolveStoredOptions,
 } from './edit/stored-options.ts';
@@ -227,6 +228,9 @@ export {
 export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
+export { countryNameOf, playerValues, sceneDataWithPlayer } from './scenes/player-values.ts';
+export type { PlayerValues } from './scenes/player-values.ts';
+export { playerPictureValue } from './style-packs/run/player-picture.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export {
   ANCHORS,
@@ -240,6 +244,8 @@ export {
 export type { Anchor, BoxOnStyleChange, LayoutRect } from './styles/reference-frame.ts';
 export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/element-types.ts';
 export type { StyledType } from './styles/element-types.ts';
+export * from './styles/player-overrides.ts';
+export * from './styles/picture-frame.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
 export { BUILTIN_STYLES } from './style-packs/builtin-styles.ts';

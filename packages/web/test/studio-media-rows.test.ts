@@ -123,15 +123,18 @@ describe('mediaRows', () => {
 describe('mediaUse and useText', () => {
   it('counts the clips that use a file', () => {
     const base = project([]);
-    expect(mediaUse(base, VIDEO)).toEqual({ clips: 1, cards: 0 });
-    expect(mediaUse(base, SPARE)).toEqual({ clips: 0, cards: 0 });
+    expect(mediaUse(base, VIDEO)).toEqual({ clips: 1, cards: 0, pictures: 0 });
+    expect(mediaUse(base, SPARE)).toEqual({ clips: 0, cards: 0, pictures: 0 });
   });
 
   it('says it in words', () => {
-    expect(useText({ clips: 2, cards: 0 })).toBe('2 clips');
-    expect(useText({ clips: 1, cards: 1 })).toBe('1 clip · 1 card');
-    expect(useText({ clips: 0, cards: 2 })).toBe('2 cards');
-    expect(useText({ clips: 0, cards: 0 })).toBe('Not used yet');
+    expect(useText({ clips: 2, cards: 0, pictures: 0 })).toBe('2 clips');
+    expect(useText({ clips: 1, cards: 1, pictures: 0 })).toBe('1 clip · 1 card');
+    expect(useText({ clips: 0, cards: 2, pictures: 0 })).toBe('2 cards');
+    expect(useText({ clips: 0, cards: 2, pictures: 0 })).toBe('2 cards');
+    expect(useText({ clips: 0, cards: 0, pictures: 1 })).toBe('1 player picture');
+    expect(useText({ clips: 1, cards: 0, pictures: 2 })).toBe('1 clip · 2 player pictures');
+    expect(useText({ clips: 0, cards: 0, pictures: 0 })).toBe('Not used yet');
   });
 
   describe('with a card that shows a file of the library', () => {
@@ -156,7 +159,7 @@ describe('mediaUse and useText', () => {
     afterEach(() => setInstalledPacks([]));
 
     it('counts the card as a use of the file', () => {
-      expect(mediaUse(withCard(), CARD_PICTURE)).toEqual({ clips: 0, cards: 1 });
+      expect(mediaUse(withCard(), CARD_PICTURE)).toEqual({ clips: 0, cards: 1, pictures: 0 });
       expect(mediaUse(withCard(), SPARE).cards).toBe(0);
     });
 

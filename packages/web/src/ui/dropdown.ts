@@ -13,7 +13,10 @@ import { focusItem, overlayHost, placeVertically } from './popup-place.ts';
 
 export interface DropdownItem {
   label: string;
-  icon: IconName;
+  /** The picture before the label; a command that selects (and has no picture of its own) has none. */
+  icon: IconName | null;
+  /** A line is drawn under the item, to set it apart from the commands after it. */
+  separated?: boolean;
   /** For tests (`data-item`). */
   name: string;
   /** Runs the item; `event` is the click that chose it (a key press gives a click too). */
@@ -61,7 +64,7 @@ function showMenu(
         attrs: { type: 'button', role: 'menuitem', 'data-item': item.name },
       },
       [
-        icon(item.icon),
+        item.icon === null ? null : icon(item.icon),
         item.label,
         item.note ? el('span', { class: 'shortcut', text: item.note }) : null,
       ],
@@ -85,7 +88,11 @@ function showMenu(
     }
     return entry;
   });
-  const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, entries);
+  const children = items.flatMap((item, at) => [
+    entries[at]!,
+    ...(item.separated === true ? [el('hr', { class: 'menu__rule' })] : []),
+  ]);
+  const menu = el('div', { class: 'menu is-open', attrs: { role: 'menu' } }, children);
   const close = (): void => {
     if (!open) return;
     open = false;

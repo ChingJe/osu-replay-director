@@ -10,8 +10,13 @@
  * place: Enter keeps it, Shift+Enter starts a new line, Esc takes it back.
  */
 
-import { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from '@ord/core';
-import type { BadgeElement, TextElement, ThumbnailElement } from '@ord/core';
+import {
+  THUMBNAIL_FRAME,
+  THUMBNAIL_LIMITS,
+  movedPictureFrame,
+  zoomedPictureFrame,
+} from '@ord/core';
+import type { BadgeElement, PictureFrame, TextElement, ThumbnailElement } from '@ord/core';
 import { el } from '../dom.ts';
 import type { Handle } from './handle.ts';
 import { snapMove } from '../geometry/snapping.ts';
@@ -29,6 +34,8 @@ const MARGIN_X = 48;
 const MARGIN_Y = 40;
 /** How near an edge comes to a line to snap to it, reference pixels. */
 const SNAP_DISTANCE = 6;
+/** How long a wheel turn waits for the next before the zoom is kept, ms. */
+const WHEEL_QUIET_MS = 250;
 /** How far (CSS pixels) the pointer moves before a press becomes a drag. */
 const DRAG_THRESHOLD = 3;
 
@@ -62,13 +69,22 @@ export interface CanvasConfig {
   committed(id: string): ThumbnailElement | undefined;
   /** Whether elements snap (the toolbar's switch). */
   snapping(): boolean;
+  /**
+   * The framing of the picture the avatar layer `id` shows when it is one the design chose (the
+   * layer's box is a mask over it); null for any other layer.
+   */
+  framing(id: string): { frame: PictureFrame; picture: { w: number; h: number } } | null;
+  /** Shows `frame` as the framing of the avatar's picture, as an edit in progress. */
+  previewFraming(frame: PictureFrame): void;
   /** The menu of an element, at a right-click. */
   menu(id: string, x: number, y: number): void;
 }
 
 interface Drag {
   readonly id: string;
-  readonly kind: 'move' | Handle;
+  readonly kind: 'move' | 'frame' | Handle;
+  /** For `frame`: the picture's framing when the press went down and its size in pixels. */
+  readonly framing?: { frame: PictureFrame; picture: { w: number; h: number } };
   readonly pointerId: number;
   /** Where the pointer went down, reference pixels. */
   readonly from: { x: number; y: number };
@@ -108,6 +124,8 @@ export class ThumbnailCanvas {
   /** CSS pixels per reference pixel. */
   private scale = 0.5;
   private drag: Drag | null = null;
+  /** A zoom by the wheel that is not yet kept as a step of the history. */
+  private zooming: { frame: PictureFrame; timer: ReturnType<typeof setTimeout> } | null = null;
   /** The element whose text is typed in place, with the field; null otherwise. */
   /** The text being typed in place, and what it was (as written, with its tokens). */
   private typing: {
@@ -154,6 +172,10 @@ export class ThumbnailCanvas {
     this.layer.addEventListener('pointermove', (event) => this.move(event), listen);
     this.layer.addEventListener('pointerup', (event) => this.up(event), listen);
     this.layer.addEventListener('pointercancel', () => this.cancel(), listen);
+    this.layer.addEventListener('wheel', (event) => this.wheel(event), {
+      ...listen,
+      passive: false,
+    });
     this.layer.addEventListener('dblclick', (event) => this.doubleClick(event), listen);
     this.layer.addEventListener('contextmenu', (event) => this.contextMenu(event), listen);
   }
@@ -361,14 +383,20 @@ export class ThumbnailCanvas {
     if (box === undefined) return;
     event.preventDefault();
     this.layer.setPointerCapture(event.pointerId);
-    const kind = handle ?? 'move';
+    // Shift+drag on the avatar layer moves the picture under the layer's frame, not the layer.
+    const framing = handle === undefined && event.shiftKey ? this.config.framing(element.id) : null;
+    const kind = handle ?? (framing === null ? 'move' : 'frame');
     this.drag = {
+      ...(framing === null ? {} : { framing }),
       id: element.id,
       kind,
       pointerId: event.pointerId,
       from: point,
       box: { ...box },
-      label: `${kind === 'move' ? 'Move' : 'Resize'} ${element.name}`,
+      label:
+        kind === 'frame'
+          ? 'Framing of the avatar'
+          : `${kind === 'move' ? 'Move' : 'Resize'} ${element.name}`,
       still: { x: event.clientX, y: event.clientY },
     };
   }
@@ -399,7 +427,26 @@ export class ThumbnailCanvas {
     if (element === undefined) return;
     const point = this.point(event);
     let guides: Guide[] = [];
-    if (drag.kind === 'move') {
+    if (drag.kind === 'frame') {
+      // The pointer's move in the layer's own (unturned) pixels, which are the frame's.
+      const delta = turn(
+        { x: point.x - drag.from.x, y: point.y - drag.from.y },
+        { x: 0, y: 0 },
+        -element.rotation,
+      );
+      const { framing } = drag;
+      if (framing !== undefined) {
+        this.config.previewFraming(
+          movedPictureFrame(
+            { w: drag.box.w, h: drag.box.h },
+            framing.picture,
+            framing.frame,
+            delta.x,
+            delta.y,
+          ),
+        );
+      }
+    } else if (drag.kind === 'move') {
       let box = moveBox(drag.box, point.x - drag.from.x, point.y - drag.from.y);
       if (this.config.snapping() && !event.altKey && element.rotation === 0) {
         const snapped = snapMove(toLayout(box), this.snapLines(drag.id), SNAP_DISTANCE);
@@ -434,8 +481,31 @@ export class ThumbnailCanvas {
     if (drag.still === null) this.config.finish(drag.label);
   }
 
+  /** The wheel over the avatar layer zooms its picture; the step is kept once the wheel is still. */
+  private wheel(event: WheelEvent): void {
+    if (this.exportPreview || this.drag !== null || this.typing !== null) return;
+    const element = this.hit(this.point(event));
+    const framing = element === null || element.locked ? null : this.config.framing(element.id);
+    if (framing === null) return;
+    event.preventDefault();
+    const frame = zoomedPictureFrame(this.zooming?.frame ?? framing.frame, event.deltaY);
+    if (this.zooming !== null) clearTimeout(this.zooming.timer);
+    this.config.previewFraming(frame);
+    const timer = setTimeout(() => {
+      this.zooming = null;
+      this.config.finish('Zoom of the avatar');
+    }, WHEEL_QUIET_MS);
+    this.zooming = { frame, timer };
+  }
+
   /** Takes back a drag or the text being typed (Esc); returns whether there was one. */
   cancel(): boolean {
+    if (this.zooming !== null) {
+      clearTimeout(this.zooming.timer);
+      this.zooming = null;
+      this.config.cancel();
+      return true;
+    }
     if (this.typing !== null) {
       this.endTyping(false);
       return true;

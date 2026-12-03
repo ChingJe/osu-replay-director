@@ -37,6 +37,7 @@ export {
   newCardLooksOf,
   styledClipsOf,
 } from './card-look.ts';
+export { clipsShowingPlayer } from './player-clips.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export {
