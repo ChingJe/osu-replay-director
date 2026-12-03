@@ -34,10 +34,14 @@ function productionCsp(inlineStyles: readonly string[] = []): Csp {
   };
 }
 
-/** The dev server additionally needs inline styles (CSS hot reload) and its WebSocket. */
+/**
+ * The dev server additionally needs inline styles (CSS hot reload) and its WebSocket; the page's
+ * `ord://app/boot-theme.css` (the colour of the last run, which the desktop app serves to a page
+ * from the dev server too) is allowed as a style.
+ */
 function developmentCsp(): Csp {
   const csp = productionCsp();
-  csp['style-src'] = [...(csp['style-src'] ?? []), "'unsafe-inline'"];
+  csp['style-src'] = [...(csp['style-src'] ?? []), 'ord:', "'unsafe-inline'"];
   csp['connect-src'] = [...(csp['connect-src'] ?? []), `ws://127.0.0.1:${webPort}`];
   return csp;
 }
