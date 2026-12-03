@@ -102,16 +102,22 @@ const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
 const SHORTER = parseShorter(process.env.ORD_FRAME_SHORTER);
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
 /**
+ * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the results card of each
+ * case after its project is opened: a control run, which must differ from the baseline (a compare
+ * that cannot tell one clip's accent apart would pass for nothing). Only cases that open a
+ * project file can take it.
+ */
+const CONTROL_ACCENT = process.env.ORD_FRAME_CONTROL_ACCENT;
+if (CONTROL_ACCENT !== undefined && !/^#[0-9a-f]{6}$/i.test(CONTROL_ACCENT)) {
+  throw new Error(
+    `ORD_FRAME_CONTROL_ACCENT must be a colour like #ff00aa, not "${CONTROL_ACCENT}"`,
+  );
+}
+/**
  * Frame numbers whose pictures are kept as well (ORD_FRAME_PICTURES=9041,9042), in a stretch that
  * differs and in one that does not: the pictures of two builds of the same frames can then be set
  * side by side.
  */
-/**
- * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the results card of each
- * case after its project is opened: a control run, which must differ from the baseline (a compare
- * that cannot tell one clip's accent apart would pass for nothing).
- */
-const CONTROL_ACCENT = process.env.ORD_FRAME_CONTROL_ACCENT;
 const EXTRA_PICTURES = (process.env.ORD_FRAME_PICTURES ?? '')
   .split(',')
   .map((frame) => Number(frame.trim()))
@@ -350,6 +356,12 @@ async function prepareStudio(c: FrameCase): Promise<void> {
       },
     ]);
     await openReplayStudio(page, imported!);
+  }
+  if (CONTROL_ACCENT !== undefined && c.projectFile === undefined) {
+    // A control that is silently skipped would pass for a comparison that cannot tell.
+    throw new Error(
+      `${c.id}: ORD_FRAME_CONTROL_ACCENT needs a case that opens a project file (select cases with ORD_FRAME_CASES)`,
+    );
   }
   if (c.projectFile !== undefined) {
     const play = imported;
