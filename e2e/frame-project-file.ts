@@ -73,6 +73,54 @@ export async function expectProjectOpened(page: Page, name: string): Promise<voi
   }
 }
 
+/** The theme a case expects every clip of the upgraded project to carry. */
+export interface ExpectedTheme {
+  readonly baseId: string;
+  readonly accent: string;
+}
+
+/**
+ * Throws unless every element, card and failure clip, every look of a card for new clips and the
+ * thumbnail of the project the studio has opened carry the theme `expected` (its base and accent),
+ * and the project has no theme of its own any more. Each kind of clip must be there: a project
+ * with none would pass an empty check. A project of the version that kept one theme for all
+ * (it still has `theme`) is left alone, so that the same case can run on both versions.
+ */
+export async function expectThemes(page: Page, expected: ExpectedTheme): Promise<void> {
+  const { project } = await savedProject(page);
+  if (Object.hasOwn(project, 'theme')) return;
+  const found = new Map<string, unknown[]>();
+  const add = (kind: string, theme: unknown): void => {
+    found.set(kind, [...(found.get(kind) ?? []), theme]);
+  };
+  const { video } = project.timeline as { video: { clips: { kind: string; theme?: unknown }[] }[] };
+  for (const track of video) {
+    for (const clip of track.clips) {
+      if (['element', 'scene', 'fail'].includes(clip.kind)) add(`${clip.kind} clips`, clip.theme);
+    }
+  }
+  const { scenes, thumbnail } = project as unknown as {
+    scenes: Record<string, { theme?: unknown }[]>;
+    thumbnail: { theme?: unknown };
+  };
+  for (const looks of Object.values(scenes))
+    for (const look of looks) add('card looks', look.theme);
+  add('thumbnail', thumbnail.theme);
+  for (const kind of ['element clips', 'scene clips', 'card looks', 'thumbnail']) {
+    if ((found.get(kind) ?? []).length === 0) throw new Error(`The project has no ${kind}`);
+  }
+  for (const [kind, themes] of found) {
+    for (const theme of themes) {
+      const { baseId, accent } = (theme ?? {}) as { baseId?: string; accent?: string };
+      if (baseId !== expected.baseId || accent !== expected.accent) {
+        throw new Error(
+          `A ${kind} theme is ${baseId}/${accent}, not ${expected.baseId}/${expected.accent}`,
+        );
+      }
+    }
+  }
+}
+
 /** Where the made-up online data of the frame cases lives: the boards by mods. */
 export const FRAME_BOARDS = {
   DT: [

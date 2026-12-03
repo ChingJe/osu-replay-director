@@ -1,4 +1,5 @@
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, ElementClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
@@ -23,6 +24,7 @@ const CONTEXT: EditContext = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
+  fallbackTheme: CLASSIC_THEME,
   mediaLengths: new Map(),
   resolvedRects: new Map(),
 };
@@ -169,6 +171,7 @@ describe('placing clips', () => {
         type: 'text',
         styleId: 'builtin:text.plain',
         options: {},
+        theme: CLASSIC_THEME,
         anchor: 'auto',
         replay: null,
         media: { inPoint: 0, speed: 1 },

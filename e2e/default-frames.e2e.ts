@@ -30,7 +30,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, describe, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
@@ -85,6 +85,7 @@ import {
   FRAME_BOARDS,
   exportedThumbnailHash,
   expectProjectOpened,
+  expectThemes,
   putProjectFile,
 } from './frame-project-file.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
@@ -100,6 +101,18 @@ const OVERWRITE = process.env.ORD_FRAME_OVERWRITE === '1';
 const ALLOW_FILE = process.env.ORD_FRAME_ALLOW_FILE;
 const SHORTER = parseShorter(process.env.ORD_FRAME_SHORTER);
 const ONLY = process.env.ORD_FRAME_CASES?.split(',').map((id) => id.trim());
+/**
+ * A colour ORD_FRAME_CONTROL_ACCENT=#rrggbb sets as the accent of the results card of each
+ * case after its project is opened: a control run, which must differ from the baseline (a compare
+ * that cannot tell one clip's accent apart would pass for nothing). Only cases that open a
+ * project file can take it.
+ */
+const CONTROL_ACCENT = process.env.ORD_FRAME_CONTROL_ACCENT;
+if (CONTROL_ACCENT !== undefined && !/^#[0-9a-f]{6}$/i.test(CONTROL_ACCENT)) {
+  throw new Error(
+    `ORD_FRAME_CONTROL_ACCENT must be a colour like #ff00aa, not "${CONTROL_ACCENT}"`,
+  );
+}
 /**
  * Frame numbers whose pictures are kept as well (ORD_FRAME_PICTURES=9041,9042), in a stretch that
  * differs and in one that does not: the pictures of two builds of the same frames can then be set
@@ -304,12 +317,30 @@ async function cutOut(
   return timeline;
 }
 
+/** Sets the accent of the results card of the open project, as the inspector's accent row does. */
+async function changeResultsCardAccent(accent: string): Promise<void> {
+  const { timeline } = (await savedProject(page)).project;
+  const card = timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip) => clip.kind === 'scene' && clip.scene === 'results');
+  if (card === undefined) throw new Error('The project has no results card');
+  const edit: TimelineEdit = { op: 'setAccent', clips: [card.id], accent };
+  const refused = await page.evaluate((e) => window.__ordTestEdit!(e), edit);
+  expect(refused, 'the accent edit').toBeNull();
+}
+
 /** Opens the case's project in the studio, with the layout preset and the cut it asks for. */
 async function prepareStudio(c: FrameCase): Promise<void> {
-  if (c.introMusic) {
-    // The page reads its settings when it loads: the project is made with the song under the cards.
+  if (c.introMusic || c.exportAccent) {
+    // The page reads its settings when it loads: the project is made with the song under the cards
+    // and the accent of the export settings.
     await invoke(page, 'settings.writePortable', {
-      settings: { export: { timeline: { intro: { music: c.introMusic } } } },
+      settings: {
+        export: {
+          ...(c.exportAccent ? { accent: c.exportAccent } : {}),
+          ...(c.introMusic ? { timeline: { intro: { music: c.introMusic } } } : {}),
+        },
+      },
     });
     await page.reload();
     await page.waitForSelector('#beatmap-sets, #library', { timeout: 60_000 });
@@ -326,12 +357,20 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     ]);
     await openReplayStudio(page, imported!);
   }
+  if (CONTROL_ACCENT !== undefined && c.projectFile === undefined) {
+    // A control that is silently skipped would pass for a comparison that cannot tell.
+    throw new Error(
+      `${c.id}: ORD_FRAME_CONTROL_ACCENT needs a case that opens a project file (select cases with ORD_FRAME_CASES)`,
+    );
+  }
   if (c.projectFile !== undefined) {
     const play = imported;
     if (play === null) throw new Error(`${c.id}: a project file needs a replay`);
     await putProjectFile(page, launched, c.projectFile);
     await openReplayStudio(page, play);
     await expectProjectOpened(page, c.projectFile);
+    if (c.expectTheme !== undefined) await expectThemes(page, c.expectTheme);
+    if (CONTROL_ACCENT !== undefined) await changeResultsCardAccent(CONTROL_ACCENT);
   }
   if (c.layoutPreset) {
     await page.click('[data-tab="layouts"]');

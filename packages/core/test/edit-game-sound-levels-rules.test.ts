@@ -4,6 +4,7 @@
  * gameplay audio track (and only those), the rules read back the first game sound clip's, and a
  * layout preset saves no levels on a sound track.
  */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
 import { applyTimelineRules, timelineRulesOf } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -12,7 +13,6 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { facts, FACTS } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';

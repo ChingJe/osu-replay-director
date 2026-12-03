@@ -137,6 +137,7 @@ function element(styleId: string, options: Record<string, boolean> = {}): Elemen
     type: style.type as ElementClipType,
     styleId,
     options: { ...defaultOptions(style.options), ...options },
+    theme: CLASSIC_THEME,
   };
 }
 

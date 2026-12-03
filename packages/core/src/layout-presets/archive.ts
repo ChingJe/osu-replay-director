@@ -66,7 +66,8 @@ function layoutPresetEntryLimit(name: string): number | null {
  * absolute paths, `..`, backslashes or other files), a name listed twice, more entries than a
  * layout preset can need, a `layout-preset.json` larger than its limit, a file larger than its limit or
  * all of them larger than theirs, or an entry that compresses more than
- * 100 times its packed size. Null when none is. Sizes are claimed by the archive; the reader
+ * 100 times its packed size (but `layout-preset.json`, which is text and may repeat itself a
+ * lot, and is bounded by its size limit). Null when none is. Sizes are claimed by the archive; the reader
  * counts the bytes it unpacks and stops at the same limits.
  */
 export function archiveProblem(entries: readonly ArchiveEntry[]): string | null {
@@ -78,6 +79,10 @@ export function archiveProblem(entries: readonly ArchiveEntry[]): string | null 
     const problem = entryProblem(entry, names, {
       limitOf: layoutPresetEntryLimit,
       place: 'a layout preset',
+      // layout-preset.json is text and may repeat itself a lot (every clip carries its own
+      // theme). The ratio rule guards against a file that unpacks to something huge, and its
+      // size limit already bounds what it unpacks to.
+      exemptFromRatio: entry.name === LAYOUT_PRESET_JSON_NAME,
     });
     if (problem !== null) return problem;
     total += entry.size;

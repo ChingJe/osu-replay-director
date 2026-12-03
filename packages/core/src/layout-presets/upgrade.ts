@@ -3,8 +3,9 @@
  * 0.2.2) to the current format. The content and the video it gives are the same; only the way
  * the clips keep their settings is the new one (see `project-format/upgrade.ts`): every clip,
  * every look of a new card and the thumbnail keep their own options, the options the application's
- * styles gained are written into them, and what the clips rank the play among (their board
- * data) is the one the first leaderboard of the preset asked for.
+ * styles gained are written into them, what the clips rank the play among (their board
+ * data) is the one the first leaderboard of the preset asked for, and the preset's theme is
+ * written into each saved element clip, each look of a card and the thumbnail.
  *
  * The saved clips have no place in a video yet, so the first leaderboard is found in an imagined
  * time line of the usual structure (cards before and after a play): the saved clips are laid
@@ -20,6 +21,7 @@ import { addedOptionsStep } from '../project-format/added-options.ts';
 import { boardDataStep, firstBoardQuery } from '../project-format/board-data-upgrade.ts';
 import type { StoredBoardClip } from '../project-format/board-data-upgrade.ts';
 import { stepScenes, stepThumbnail, stepTracks } from '../project-format/stored-owners.ts';
+import { partsWithThemes } from '../project-format/theme-step.ts';
 import { upgradedStoredYoutube } from '../project-format/youtube-step.ts';
 
 /** The structure the saved clips are laid on to find the first leaderboard: a minute of play between two cards. */
@@ -103,5 +105,5 @@ export function upgradeLayoutPreset(value: unknown, styles: StyleRegistry): unkn
     next.thumb = 'fields' in thumb ? { ...thumb, fields: {} } : thumb;
   }
   if ('youtube' in parts) next.youtube = upgradedStoredYoutube(parts.youtube);
-  return { ...value, version: 2, parts: next };
+  return { ...value, version: 2, parts: partsWithThemes(next) };
 }

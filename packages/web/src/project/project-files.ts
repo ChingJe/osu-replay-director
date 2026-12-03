@@ -17,6 +17,7 @@ import { freeVersionName, upgradeStoredProject, versionNames } from '@ord/core';
 import type { ProjectMeta, StoredProject } from '@ord/core';
 import { trace } from '../audio/capture/audio-capture.ts';
 import { IpcCallError, call } from '../ipc.ts';
+import { loadPrefs } from '../prefs/prefs-store.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { problemOfFailedWrite, setSaveProblem } from '../save-problems.ts';
 
@@ -336,7 +337,10 @@ export async function loadStoredProject(
   // only once, by the settings of that moment. The window that changes nothing only reads.
   let project: unknown;
   try {
-    project = upgradeStoredProject(stored.project, 1, { styles: currentStyles() });
+    project = upgradeStoredProject(stored.project, 1, {
+      styles: currentStyles(),
+      accent: loadPrefs().export.accent,
+    });
   } catch (error) {
     // Opened as it was, the file untouched: the upgrade is tried again at the next open.
     console.error('The project could not be upgraded:', error);

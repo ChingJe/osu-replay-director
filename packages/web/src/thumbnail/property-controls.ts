@@ -1,7 +1,7 @@
 /**
  * The controls of the thumbnail editor's properties, in the studio inspector's look: a section
  * (with a switch that turns it on), a labelled row, a slider with its number, a colour (with
- * "Use accent", which makes it follow the video's accent), a segmented choice and a switch. A
+ * "Use accent", which makes it follow the thumbnail's accent), a segmented choice and a switch. A
  * slider shows its value live and becomes one step of the history when it is let go.
  */
 

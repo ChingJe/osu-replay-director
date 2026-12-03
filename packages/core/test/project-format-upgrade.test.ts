@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
 import {
   BOARD_DATA_KEYS,
@@ -44,7 +45,10 @@ const PROJECTS = [
 type Json = Record<string, any>;
 
 const upgrade = (project: unknown): Json =>
-  upgradeStoredProject(project, 1, { styles: BUILTIN_STYLES }) as Json;
+  upgradeStoredProject(project, 1, {
+    styles: BUILTIN_STYLES,
+    accent: CLASSIC_THEME.accent,
+  }) as Json;
 
 /** Every clip of the video tracks with the type or card it is, and the track it is on. */
 function clipsOf(
@@ -150,6 +154,16 @@ describe('upgrading a project written by 0.2.2', () => {
             for (const choice of list) wipe(choice.options);
           }
           wipe(copy.thumbnail.options);
+          // The theme moved from the project to its clips, the new-card looks and the thumbnail
+          // (see the test of that step).
+          delete copy.theme;
+          delete copy.thumbnail.theme;
+          for (const list of Object.values(copy.scenes) as Json[][]) {
+            for (const choice of list) delete choice.theme;
+          }
+          for (const track of copy.timeline.video as Json[]) {
+            for (const clip of track.clips as Json[]) delete clip.theme;
+          }
           // The levels of the game sound moved from the tracks to the clips (see the test of that step).
           for (const track of copy.timeline.audio as Json[]) {
             delete track.stems;
@@ -161,7 +175,12 @@ describe('upgrading a project written by 0.2.2', () => {
       });
 
       it('is the same once upgraded: a project of the current version is let through', () => {
-        expect(upgradeStoredProject(upgraded, 2, { styles: BUILTIN_STYLES })).toBe(upgraded);
+        expect(
+          upgradeStoredProject(upgraded, 2, {
+            styles: BUILTIN_STYLES,
+            accent: CLASSIC_THEME.accent,
+          }),
+        ).toBe(upgraded);
       });
     });
   }
@@ -250,9 +269,13 @@ describe('upgrading a project written by 0.2.2', () => {
 
   it('lets a file that is not shaped like a project through for the checks that follow', () => {
     for (const value of [null, 'text', 7, [], { timeline: 3 }, { timeline: { video: 'x' } }]) {
-      expect(() => upgradeStoredProject(value, 1, { styles: BUILTIN_STYLES })).not.toThrow();
+      expect(() =>
+        upgradeStoredProject(value, 1, { styles: BUILTIN_STYLES, accent: CLASSIC_THEME.accent }),
+      ).not.toThrow();
     }
-    expect(upgradeStoredProject(null, 1, { styles: BUILTIN_STYLES })).toBeNull();
+    expect(
+      upgradeStoredProject(null, 1, { styles: BUILTIN_STYLES, accent: CLASSIC_THEME.accent }),
+    ).toBeNull();
   });
 });
 

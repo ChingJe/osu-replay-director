@@ -8,6 +8,7 @@
 import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import type {
   BackgroundClip,
   FailClip,
@@ -47,6 +48,7 @@ export function sceneClip(
     scene,
     styleId: look.styleId,
     options: copyData(look.options),
+    theme: copyData(look.theme),
     duration,
     inPoint: 0,
     transform: restingTransform(),
@@ -69,16 +71,19 @@ export function playfieldClip(
   };
 }
 
+/** The failure effect in `style`, drawn with a copy of `theme`. */
 export function failClip(
   start: number,
   style: FailureStyle,
   duration: number,
+  theme: Readonly<ComponentTheme>,
 ): WithoutId<FailClip> {
   return {
     kind: 'fail',
     start,
     ...CLIP_DEFAULTS,
     style,
+    theme: copyData(theme),
     duration,
     transform: restingTransform(),
   };

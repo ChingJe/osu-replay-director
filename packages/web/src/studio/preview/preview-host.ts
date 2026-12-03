@@ -22,7 +22,6 @@ import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { resultHud } from '../../playback/result-hud.ts';
 import type { HudState } from '../../render/types.ts';
-import { projectTheme } from '../../playback/video-look.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { ToastKind } from '../../messages.ts';
 import type { PlayScenes } from './play-scenes.ts';
@@ -485,11 +484,9 @@ export class PreviewHost {
   }
 
   private projectOf(): PreviewProject {
-    const { state } = this.config;
     const { timeline, assets, absent } = this.lookOf();
     return {
       timeline,
-      theme: projectTheme(state.project, this.config.prefs()),
       assets,
       absent,
       offline: new Map([...absent].map((hash) => [hash, assetName(hash)])),

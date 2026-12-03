@@ -25,8 +25,7 @@ import type {
 } from '@ord/core';
 import { clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
 import type { AnyClip, ClipLayer, EditTimeline, PlayFacts, PropertyOwner } from '@ord/core/edit';
-import { projectTheme } from '../playback/video-look.ts';
-import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import type { StudioProject } from './project.ts';
 
 /** What a clip's draw input is read from besides the time line. */
@@ -36,9 +35,9 @@ export interface DrawSources {
   readonly facts: PlayFacts;
   /** The project's frame length, ms. */
   readonly frameMs: number;
-  readonly project: Pick<StudioProject, 'theme' | 'skinId' | 'gameplay'>;
-  /** The settings that still reach a drawing: the export accent of the classic theme, Auto's play. */
-  readonly prefs: Pick<Prefs, 'export'> & { readonly auto: AutoSettings };
+  readonly project: Pick<StudioProject, 'skinId' | 'gameplay'>;
+  /** The settings that still reach a drawing: Auto's play. */
+  readonly prefs: { readonly auto: AutoSettings };
   /** Whether the play is Auto's, which plays with the settings' mods and cursor. */
   readonly auto: boolean;
 }
@@ -53,7 +52,7 @@ export interface ClipDrawInput {
   readonly layer: ClipLayer | null;
   /** The style and options a card or an element is drawn with, resolved; null for the other clips. */
   readonly look: { styleId: string; options: Record<string, unknown> } | null;
-  /** The component theme the styles of cards and elements follow; null for a clip with no style. */
+  /** The component theme the clip is drawn with (an element, a card or a failure effect); null for any other clip. */
   readonly theme: ComponentTheme | null;
   /** A playfield's skin, gameplay look and, for an Auto play, the settings Auto plays with. */
   readonly playfield: {
@@ -70,11 +69,6 @@ export interface ClipDrawInput {
     clip: unknown;
     ignoreBeatmapHitsounds: boolean;
   } | null;
-}
-
-/** The theme every clip and the thumbnail are drawn with now. */
-function themeOf(sources: DrawSources): ComponentTheme {
-  return projectTheme(sources.project, sources.prefs);
 }
 
 /** The gameplay look as the drawing reads it. */
@@ -138,7 +132,8 @@ export function clipDrawInput(
     owner: ownerOf(clip),
     layer: isSound ? null : layerOf(timeline, sources, clip.id, frameTime),
     look,
-    theme: clip.kind === 'element' || clip.kind === 'scene' ? themeOf(sources) : null,
+    theme:
+      clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail' ? clip.theme : null,
     playfield:
       clip.kind === 'playfield'
         ? {
@@ -165,16 +160,15 @@ export function clipDrawInput(
 }
 
 /**
- * The input to draw the thumbnail: its design, the theme (its accent is the theme's) and what its
- * own Data asks for, which its `{rank}` and its first-place badge read.
+ * The input to draw the thumbnail: its design (which holds its own theme) and what its own Data
+ * asks for, which its `{rank}` and its first-place badge read.
  */
 export function thumbnailDrawInput(
   design: Readonly<ThumbnailDesign>,
   sources: DrawSources,
-): { design: ThumbnailDesign; theme: ComponentTheme; board: BoardQuery } {
+): { design: ThumbnailDesign; board: BoardQuery } {
   return {
     design: design as ThumbnailDesign,
-    theme: themeOf(sources),
     board: boardQueryOf(sources.styles, {
       type: 'thumbnail',
       styleId: design.styleId,

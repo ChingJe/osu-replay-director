@@ -18,14 +18,15 @@ export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] 
   );
 }
 
-/** The key of a card's look (see `lookKey`): its scene, style and options, and the player values it shows. */
+/** The key of a card's look (see `lookKey`): its scene, style, options and theme, and the player values it shows. */
 export function cardLookKey(
-  card: Readonly<Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'player'>>,
+  card: Readonly<Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme' | 'player'>>,
 ): string {
   return lookKey({
     type: card.scene,
     styleId: card.styleId,
     options: card.options,
+    theme: card.theme,
     player: card.player,
   });
 }
@@ -63,7 +64,11 @@ export function firstCardOf(
 
 /** A copy of `choice` (a card's or a saved look) that shares nothing with it. */
 function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
-  return { styleId: choice.styleId, options: copyData(choice.options) };
+  return {
+    styleId: choice.styleId,
+    options: copyData(choice.options),
+    theme: copyData(choice.theme),
+  };
 }
 
 /**

@@ -65,6 +65,15 @@ export function thumbnailProperties(styles: StyleRegistry): ThumbnailProperty[] 
       }),
     },
     {
+      id: 'thumbnail:theme:accent',
+      applies: () => true,
+      samples: (design) => ['#12ab34', '#ab3412'].filter((value) => value !== design.theme.accent),
+      edit: (design, value) => ({
+        ...design,
+        theme: { ...design.theme, accent: value as string },
+      }),
+    },
+    {
       id: 'thumbnail:styleHidden',
       applies: () => true,
       samples: (design) => [!design.styleHidden],

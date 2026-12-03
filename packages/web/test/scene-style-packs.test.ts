@@ -10,6 +10,7 @@ import {
   checkExportJob,
   resolveSceneChoice,
   validateStylePack,
+  CLASSIC_THEME,
 } from '@ord/core';
 import type { AssetInfo, ExportSource, InstalledStylePack, StylePackManifest } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
@@ -62,7 +63,11 @@ const asLooks = (scenes: ReturnType<typeof builtinSceneChoices>) => ({
   results: [scenes.results],
 });
 
-const CHOICE = { styleId: 'example:playerCard.plain', options: { bar: false, size: 40 } };
+const CHOICE = {
+  styleId: 'example:playerCard.plain',
+  options: { bar: false, size: 40 },
+  theme: CLASSIC_THEME,
+};
 
 afterEach(() => setInstalledPacks([]));
 
@@ -83,7 +88,7 @@ const job = (
   return buildExportJob({
     source: SOURCE,
     prefs: DEFAULT_PREFS,
-    project: { theme: null, ...SKIN_LOOK, timeline },
+    project: { ...SKIN_LOOK, timeline },
     ...(assets === undefined ? {} : { assets }),
   });
 };
@@ -97,11 +102,13 @@ describe('a scene chosen in an installed pack', () => {
       styleId: 'example:playerCard.plain',
       // Completed with the pack's defaults.
       options: { bar: false, colour: '#ff5050', size: 40 },
+      theme: CLASSIC_THEME,
     });
     setInstalledPacks([]);
     expect(drawn()).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+      theme: CLASSIC_THEME,
     });
   });
 
@@ -183,7 +190,11 @@ describe('the library file a card of a pack shows', () => {
     return job(
       {
         ...builtinSceneChoices(),
-        results: { styleId: 'example:results.plain', options: { size: 96, picture } },
+        results: {
+          styleId: 'example:results.plain',
+          options: { size: 96, picture },
+          theme: CLASSIC_THEME,
+        },
       },
       assets,
     );

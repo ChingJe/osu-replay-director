@@ -4,11 +4,11 @@
 // the sound as clips of the recording's tracks, linked to the video, and the export mixes them
 // (a cue for each track). Undo takes the sound away again. The item is there but disabled for a
 // video that has its sound already and for one whose file has no sound track.
+import { DEFAULT_PRESET_TRACKS } from '../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo, ExportJob } from '@ord/core';
-import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, MediaAudioClip, TimelineRules } from '@ord/core/edit';
 import type { Page } from 'playwright';

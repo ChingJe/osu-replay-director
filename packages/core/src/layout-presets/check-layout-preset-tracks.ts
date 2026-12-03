@@ -84,6 +84,7 @@ function checkElementClip(
     'type',
     'styleId',
     'options',
+    'theme',
     'anchor',
     'replay',
     'media',

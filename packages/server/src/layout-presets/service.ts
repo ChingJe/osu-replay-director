@@ -88,7 +88,7 @@ function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
  * shown.
  */
 function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPreset {
-  const { tracks, scenes, theme, thumb } = builtin.parts;
+  const { tracks, scenes, thumb } = builtin.parts;
   return {
     format: LAYOUT_PRESET_FORMAT,
     version: LAYOUT_PRESET_FORMAT_VERSION,
@@ -100,10 +100,21 @@ function builtinAsLayoutPreset(builtin: Readonly<BuiltinLayoutPreset>): LayoutPr
       description: builtin.description,
       baseLayoutPreset: builtin.id,
     },
-    parts: structuredClone({ tracks, scenes, theme, ...(thumb === undefined ? {} : { thumb }) }),
+    parts: structuredClone({ tracks, scenes, ...(thumb === undefined ? {} : { thumb }) }),
     assets: [],
     stylePacks: [],
   };
+}
+
+/**
+ * Refuses a choice of parts that leaves a layout preset with nothing in it. The theme a file of
+ * version 1 leaves behind stays only when it will be used (see `layoutPresetWithParts`), so a file
+ * of nothing else can still be used with no part chosen.
+ */
+function refuseNothing(layoutPreset: Readonly<LayoutPreset>): void {
+  if (Object.keys(layoutPreset.parts).length === 0) {
+    throw new OrdError('BAD_REQUEST', 'Choose at least one part.');
+  }
 }
 
 /** Where the file of a style pack read from an archive is kept while the archive is handled. */
@@ -272,6 +283,7 @@ export class LayoutPresetService {
   ): Promise<void> {
     const { layoutPreset } = await this.#store.get(id);
     const chosen = await this.#withInstalledPacks(layoutPresetWithParts(layoutPreset, parts));
+    refuseNothing(chosen);
     chosen.manifest.author = author.trim().slice(0, LAYOUT_PRESET_LIMITS.author);
     // Only a file that can be imported again is written.
     const problem = checkLayoutPreset(chosen);
@@ -478,6 +490,7 @@ export class LayoutPresetService {
         (pack) => packFile(scratch, pack),
       );
       const chosen = layoutPresetWithParts(read, parts);
+      refuseNothing(chosen);
       const undo = await this.#installPacks(chosen, scratch, stylePacks);
       if (newName === null) return { layoutPreset: chosen, stored: null };
       chosen.manifest.name = newName;

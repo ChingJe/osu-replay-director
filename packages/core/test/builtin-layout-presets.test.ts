@@ -1,3 +1,4 @@
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
@@ -6,18 +7,18 @@ import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import {
-  BUILTIN_LAYOUT_PRESETS,
-  DEFAULT_PRESET_TRACKS,
-} from '../src/layout-presets/builtin-layout-presets.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { applyBuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
 import { SETS } from '../src/style-packs/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
+import type { SceneKind } from '../src/scene-kinds.ts';
 import { checkOptionValues, defaultOptions } from '../src/styles/option-schema.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
+import type { ComponentTheme } from '../src/theme/theme.ts';
+import type { SceneLooks } from '../src/scenes/scene-styles.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { cardClipsOf, cardLooksOf } from '../src/edit/card-look.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
@@ -42,13 +43,17 @@ describe('the built-in presets', () => {
       'builtin:no-hud',
     ]);
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
-      const { tracks, theme, scenes } = preset.parts;
+      const { tracks, scenes } = preset.parts;
       expect(
         firstProblem(() =>
           checkLayoutPresetTracks(tracks, 'tracks', { looks: 'stored', assets: [] }),
         ),
       ).toBeNull();
-      expect(firstProblem(() => checkComponentTheme(theme, 'theme'))).toBeNull();
+      for (const theme of themesOf(preset.parts)) {
+        expect(firstProblem(() => checkComponentTheme(theme, 'theme'))).toBeNull();
+      }
+      // One look: every clip, card and the thumbnail of a preset have the same theme.
+      expect(new Set(themesOf(preset.parts).map((theme) => JSON.stringify(theme))).size).toBe(1);
       expect(Object.keys(scenes).sort()).toEqual([...SCENE_KINDS].sort());
       expect(tracks.video.some((entry) => 'role' in entry && entry.role === 'playfield')).toBe(
         true,
@@ -103,7 +108,9 @@ describe('the built-in presets', () => {
       transform: { rect: { x: 1736, y: 136 } },
     });
     expect(plus.warnings.scenes).toEqual([]);
-    expect(plus.theme.baseId).toBe('classic');
+    expect(themesOf(plus).map((theme) => theme.baseId)).toEqual(
+      themesOf(plus).map(() => 'classic'),
+    );
 
     const show = applyBuiltinLayoutPreset(showcase!, BUILTIN_STYLES);
     expect(clipOfTrack(show.tracks, 'map-info')).toMatchObject({
@@ -115,7 +122,7 @@ describe('the built-in presets', () => {
     expect(show.warnings.scenes).toEqual([]);
     expect(show.scenes.results[0]!.styleId).toBe('builtin:results.arc');
     expect(show.scenes.playerCard[0]!.styleId).toBe('builtin:playerCard.arc');
-    expect(show.theme).toEqual(DIRECTOR_THEME);
+    for (const theme of themesOf(show)) expect(theme).toEqual(DIRECTOR_THEME);
 
     // A set: the twelve information elements, each in the pack of its type, with the cards of its look.
     for (const tokens of SETS) {
@@ -148,7 +155,7 @@ describe('the built-in presets', () => {
           `builtin:${kind}.${tokens.id}`,
         );
       }
-      expect(shown.theme, tokens.id).toEqual(tokens.theme);
+      for (const theme of themesOf(shown)) expect(theme, tokens.id).toEqual(tokens.theme);
       // And the thumbnail of its own look, with the style's options at their defaults.
       const style = BUILTIN_STYLES.get(`builtin:thumbnail.${tokens.id}`)!;
       expect(shown.thumb, tokens.id).toEqual({
@@ -157,6 +164,7 @@ describe('the built-in presets', () => {
         styleHidden: false,
         layers: [],
         fields: {},
+        theme: tokens.theme,
       });
     }
     // The other presets have no thumbnail of their own: a project keeps the default one.
@@ -168,7 +176,7 @@ describe('the built-in presets', () => {
     const bare = applyBuiltinLayoutPreset(noHud!, BUILTIN_STYLES);
     expect(savedElementClips(bare.tracks).map((clip) => clip.type)).toEqual(['countdown']);
     expect(bare.warnings.scenes).toEqual([]);
-    expect(bare.theme.baseId).toBe('classic');
+    for (const theme of themesOf(bare)) expect(theme.baseId).toBe('classic');
   });
 
   it('make a project whose cards show no change from the preset, and one restyled card shows one', () => {
@@ -228,11 +236,26 @@ describe('the built-in presets', () => {
     const preset = BUILTIN_LAYOUT_PRESETS[0]!;
     const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
     savedElementClips(applied.tracks)[0]!.disabled = true;
-    applied.theme.accent = '#000000';
+    savedElementClips(applied.tracks)[0]!.theme.accent = '#000000';
+    applied.scenes.results[0]!.theme.accent = '#000000';
     expect(savedElementClips(preset.parts.tracks)[0]!.disabled).toBe(false);
-    expect(preset.parts.theme.accent).toBe('#7cc4ff');
+    expect(savedElementClips(preset.parts.tracks)[0]!.theme.accent).toBe('#7cc4ff');
+    expect(preset.parts.scenes.results[0]!.theme.accent).toBe('#7cc4ff');
   });
 });
+
+/** Every theme a preset (or what applying it gives) has: each element clip, each card look, the thumbnail. */
+function themesOf(parts: {
+  tracks: LayoutPresetTracks;
+  scenes: SceneLooks | Record<SceneKind, readonly { theme: ComponentTheme }[]>;
+  thumb?: { theme: ComponentTheme } | null;
+}): ComponentTheme[] {
+  return [
+    ...savedElementClips(parts.tracks).map((clip) => clip.theme),
+    ...SCENE_KINDS.flatMap((kind) => parts.scenes[kind].map((look) => look.theme)),
+    ...(parts.thumb ? [parts.thumb.theme] : []),
+  ];
+}
 
 /** The video's tracks of a time line other than the structure's three, in order. */
 function elementTracks(timeline: EditTimeline) {

@@ -3,6 +3,7 @@ import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '../src/widgets/board-q
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
 import {
+  CLASSIC_THEME,
   EXPORT_JOB_VERSION,
   builtinSceneChoices,
   checkExportJob,
@@ -86,10 +87,12 @@ describe('builtinSceneChoices', () => {
       playerCard: {
         styleId: 'builtin:playerCard.arc',
         options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
+        theme: CLASSIC_THEME,
       },
       beatmapCard: {
         styleId: 'builtin:beatmapCard.arc',
         options: { accent: 'accent', chart: true, facts: true },
+        theme: CLASSIC_THEME,
       },
       results: {
         styleId: 'builtin:results.arc',
@@ -100,6 +103,7 @@ describe('builtinSceneChoices', () => {
           credit: true,
           ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
         },
+        theme: CLASSIC_THEME,
       },
     });
   });
@@ -336,7 +340,14 @@ describe('checkExportJob', () => {
         '.options.showFc must be a valid boolean option',
         edited((job) => (clipPath(job, 'pp').clip.options = { showFc: 1 })),
       ],
-      ['look.theme.accent must be a colour', edited((job) => (job.look.theme.accent = '#FFF'))],
+      [
+        '.theme.accent must be a colour',
+        edited((job) => (clipPath(job, 'pp').clip.theme.accent = '#FFF')),
+      ],
+      [
+        '.theme.accent must be a colour',
+        edited((job) => (cardPath(job, 'results').clip.theme.accent = '#FFF')),
+      ],
       [
         'styleId must be a style of results',
         edited((job) => (cardPath(job, 'results').clip.styleId = 'builtin:playerCard.block')),

@@ -61,7 +61,7 @@ const DEFAULTS: OptionValues = {
 };
 
 function element(options: OptionValues): ElementLook {
-  return { type: 'text', styleId: 'builtin:text.plain', options };
+  return { type: 'text', styleId: 'builtin:text.plain', options, theme: CLASSIC_THEME };
 }
 
 /** The element in a box of `width`×`height`, laid out, with its first frame drawn. */

@@ -19,7 +19,6 @@ import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },

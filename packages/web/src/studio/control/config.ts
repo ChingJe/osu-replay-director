@@ -3,7 +3,7 @@
  * playback controller (`StudioController`).
  */
 
-import type { ComponentTheme, LayoutRect } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import type { ControlledSession, TransportDelegate } from '../../playback/transport.ts';
@@ -64,8 +64,6 @@ export interface StudioConfig {
   readonly controller: StudioController;
   /** The play's scene data (the preview and the thumbnail draw the scenes from it); the studio destroys it with itself. */
   readonly scenes: PlayScenesCache;
-  /** The project's component theme as the video has it. */
-  theme(): Readonly<ComponentTheme>;
   /** Draws the project as it is now (the renderer takes its layout). */
   redraw(): void;
   /** The boxes of the elements as drawn now, reference pixels; empty before the picture loads. */

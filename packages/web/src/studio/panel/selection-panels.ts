@@ -18,6 +18,7 @@ import { stemRows } from './stem-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
 import { clipPlayerRows } from './player-data.ts';
+import { accentRowOf } from './look-edits.ts';
 import { actions, button, head, infoRow, section, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
@@ -31,15 +32,26 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   const rows: HTMLElement[] = [head('Selection', `${found.length} items`)];
   // Element clips of one type: their style and options are changed together (one step).
   const elements = found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : []));
+  let styled = false;
   if (elements.length === found.length && elements.every((c) => c.type === elements[0]!.type)) {
     rows.push(...styleRows(state, elements, ctx.files, ctx.styleFolds, ctx.replayMods, true));
+    styled = true;
   }
   // Cards of one kind: their style and options are changed together too. Cards of different kinds,
   // or cards with other clips, have no style in common.
   const cards = found.flatMap((place) => (place.clip.kind === 'scene' ? [place.clip] : []));
   if (cards.length === found.length && cards.every((c) => c.scene === cards[0]!.scene)) {
     rows.push(...cardStyleRows(ctx, cards));
+    styled = true;
   }
+  // The accent of the clips' own themes is written to each of them, whatever they are (a style
+  // section has the row when the clips share one).
+  const themed = found.flatMap((place) =>
+    place.clip.kind === 'element' || place.clip.kind === 'scene' || place.clip.kind === 'fail'
+      ? [place.clip]
+      : [],
+  );
+  if (!styled && themed.length > 0) rows.push(accentRowOf(state, themed));
   // The player values: every selected element and card whose style shows the player, whatever
   // their types, is edited together.
   rows.push(

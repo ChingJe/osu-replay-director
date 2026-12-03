@@ -14,7 +14,7 @@ import type { PlayerPanel } from './player-panel.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
-import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
+import { projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
@@ -41,8 +41,6 @@ export interface StudioHost {
   /** The facts of the play the time line is cut from. */
   readonly facts: Readonly<PlayFacts>;
   readonly markers: MarkersContent;
-  /** The settings the video's look reads now (the scenes' accent). */
-  videoPrefs(): Pick<Prefs, 'export'>;
   /** The project's frame length now, ms. */
   frameMs(): number;
   /** The player's settings now. */
@@ -157,9 +155,7 @@ export function mountStudio(host: StudioHost): Studio {
     },
     thumbnail: thumbnailHost(host, scenes),
     redraw: () =>
-      controller.current?.renderer.setVideo(
-        projectVideoLook(project.project, host.videoPrefs(), made?.timing),
-      ),
+      controller.current?.renderer.setVideo(projectVideoLook(project.project, made?.timing)),
     boxes: (): ReadonlyMap<string, LayoutRect> =>
       controller.current?.renderer.elementBoxes() ?? new Map(),
     range,
@@ -169,7 +165,6 @@ export function mountStudio(host: StudioHost): Studio {
     songUrl: data.audioUrl,
     beatmapVideo: beatmapVideoFile(data.parsed, data.manifest),
     scenes,
-    theme: () => projectTheme(project.project, host.videoPrefs()),
     markers: host.markers,
     breaks: data.beatmap.breaks.map((period) => ({
       start: period.startTime,

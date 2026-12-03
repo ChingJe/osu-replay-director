@@ -30,6 +30,7 @@ import type { PlayFacts } from '../play-facts.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
+import type { ComponentTheme } from '../../theme/theme.ts';
 
 /** A clip's transform property. */
 export type TransformProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'crop';
@@ -194,6 +195,11 @@ export type TimelineEdit =
   | { op: 'setLook'; clips: string[]; option: { key: string; value: OptionValue } }
   | { op: 'setLook'; clips: string[]; resetOptions: true }
   /**
+   * Set the accent colour (`#rrggbb`) of the component theme of element, card and failure clips,
+   * each clip's own; the rest of a theme stays. A clip of another kind is refused.
+   */
+  | { op: 'setAccent'; clips: string[]; accent: string }
+  /**
    * Set one player value (what the clip shows of the player instead of the data's) on the element
    * and card clips whose style shows it; the others are left as they are. Each clip's own.
    */
@@ -290,6 +296,11 @@ export interface EditContext {
   /** Whether a box of the style keeps its proportions when it is sized (a skin's style, a type sized uniformly). */
   keepsAspect(type: ElementClipType, styleId: string): boolean;
   facts: PlayFacts;
+  /**
+   * The theme a clip put in takes when no clip of the time line has one (the classic theme in the
+   * accent of the export settings); otherwise it takes that of the first (`newClipTheme`).
+   */
+  fallbackTheme: Readonly<ComponentTheme>;
   /** The project's frame length, ms: edits keep times on its grid. */
   frameMs: number;
   /** The files' lengths, ms, by hash (a file missing has none). */

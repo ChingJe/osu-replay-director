@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BUILTIN_STYLES } from '@ord/core';
+import { BUILTIN_STYLES, CLASSIC_THEME } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type {
   EditContext,
@@ -315,6 +315,7 @@ export function scenarioTimeline(base: EditTimeline): EditTimeline {
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep',
     keepsAspect: () => false,
+    fallbackTheme: CLASSIC_THEME,
     facts,
     frameMs: FRAME_MS,
     mediaLengths: new Map(),

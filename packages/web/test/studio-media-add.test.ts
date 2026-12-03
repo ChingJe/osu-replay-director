@@ -114,7 +114,6 @@ const { addAndReport } = await import('../src/studio/library/library-add.ts');
 
 function project(media: AssetRef[] = []): StudioProject {
   return {
-    theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
     inOut: { in: null, out: null },

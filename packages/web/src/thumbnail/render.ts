@@ -9,7 +9,6 @@ import { THUMBNAIL_FRAME, badgeState, formatTemplate } from '@ord/core';
 import type {
   BadgeElement,
   BadgeState,
-  ComponentTheme,
   PictureFrame,
   ThumbnailData,
   ThumbnailDesign,
@@ -36,8 +35,6 @@ export interface ThumbnailPictures {
 export interface ThumbnailScene {
   readonly design: Readonly<ThumbnailDesign>;
   readonly data: Readonly<ThumbnailData>;
-  /** The video's component theme: the style reads it, the layers take its accent. */
-  readonly theme: Readonly<ComponentTheme>;
   readonly pictures: ThumbnailPictures;
 }
 
@@ -150,8 +147,8 @@ function renderLayers(
   scale: number,
   skip: string | null = null,
 ): Map<string, Box> {
-  const { design, data, theme, pictures } = scene;
-  const accent = theme.accent;
+  const { design, data, pictures } = scene;
+  const accent = design.theme.accent;
   const boxes = new Map<string, Box>();
   const player = data.values.player ?? '';
   for (const element of design.layers) {

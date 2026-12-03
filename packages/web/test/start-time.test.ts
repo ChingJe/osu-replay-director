@@ -1,6 +1,7 @@
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, PLAY_TAIL_MS, skipTargetTime } from '@ord/core';
+import { PLAY_TAIL_MS, skipTargetTime } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import { playExtent, playStartTime, playbackStart } from '../src/playback/start-time.ts';
 import { makeMap } from './play-helpers.ts';

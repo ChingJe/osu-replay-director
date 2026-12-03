@@ -2,10 +2,10 @@
 // of four quadrants (red, green, blue, white) is made with the tag for each quarter turn, shown in
 // a video element of the proportions it has once turned, and the exported pictures have each
 // colour in the quadrant it belongs to. The thumbnail in the studio's file list is upright too.
+import { DEFAULT_PRESET_TRACKS } from '../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';

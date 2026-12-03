@@ -10,6 +10,7 @@ import type {
   LayoutPreset,
   ReplayInfo,
 } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import { ExportQueue, NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from '../src/cli/cli.ts';
 import type { CliOverrides } from '../src/cli/cli.ts';
@@ -21,7 +22,7 @@ import {
   progressLine,
 } from '../src/cli/cli-export.ts';
 import { SAMPLE_BEATMAP, sampleExportJob } from '../../../test-support/export-job.ts';
-import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { SAMPLE_ACCENT, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { until } from '../../../test-support/timing.ts';
 
 const VALUES = {
@@ -422,7 +423,9 @@ describe('--layout-preset', () => {
     );
     expect(await run.run()).toBe(CLI_EXIT_CODES.ok);
     const [replay, own] = queue.state().items.map((item) => item.job);
-    expect(replay!.look.theme).toEqual(layoutPreset.parts.theme);
+    const cards = cardClipsOf(replay!.timeline);
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card.theme.accent).toBe(SAMPLE_ACCENT);
     // The page makes the job in the layout preset's layout and time line (its clips refer to them).
     expect(layoutPresetsAsked).toEqual([layoutPreset]);
     expect(replay!.look.skinId).toBe('imported:skin');

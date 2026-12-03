@@ -64,7 +64,7 @@ async function exported(from: Awaited<ReturnType<typeof user>>, version: string)
   });
   const stored = await from.layoutPresets.save(null, preset);
   const file = path.join(root, `look-${version}.ordlayout`);
-  await from.layoutPresets.exportFile(stored.id, ['tracks'], 'Author', file);
+  await from.layoutPresets.exportFile(stored.id, ['tracks', 'skin'], 'Author', file);
   return { file, pack, installed, preset };
 }
 
@@ -93,7 +93,7 @@ describe('a layout preset that uses a style pack', () => {
     const { file } = await exported(author, '1.0.0');
     const stored = (await author.layoutPresets.list())[0]!;
     const themeOnly = path.join(root, 'theme.ordlayout');
-    await author.layoutPresets.exportFile(stored.id, ['theme'], '', themeOnly);
+    await author.layoutPresets.exportFile(stored.id, ['skin'], '', themeOnly);
     expect((await author.layoutPresets.previewImport(themeOnly)).layoutPreset.stylePacks).toEqual(
       [],
     );
@@ -209,7 +209,7 @@ describe('importing a layout preset with a style pack', () => {
     const { file } = await exported(author, '1.0.0');
     const reader = await user('reader');
     const preview = await reader.layoutPresets.previewImport(file);
-    await reader.layoutPresets.import(file, preview.sha256, ['theme'], 'Only the theme', {});
+    await reader.layoutPresets.import(file, preview.sha256, ['skin'], 'Only the skin', {});
     expect(await reader.stylePacks.list()).toEqual([]);
   });
 

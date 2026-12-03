@@ -11,6 +11,8 @@ import type { LayoutRect } from '../styles/reference-frame.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { SoundChoice } from '../media/inspection.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
+import { copyData } from '../field-checks.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import { newElementLook } from './element-look.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { ProjectMedia } from './project-media.ts';
@@ -147,9 +149,13 @@ export function fileSoundClips(item: FileItem, at: number, loop = false): NewCli
 /**
  * The clips of a picture, video or sound file starting at video time `at`. A picture or video
  * is one clip that shows the file in the type's default style; a sound is a clip for each track.
- * `null` when the type has no style that shows a file.
+ * `null` when the type has no style that shows a file. The clip is drawn with a copy of `theme`.
  */
-export function fileMediaClips(item: FileItem, at: number): FileMediaClips | null {
+export function fileMediaClips(
+  item: FileItem,
+  at: number,
+  theme: Readonly<ComponentTheme>,
+): FileMediaClips | null {
   if (item.kind === 'sound') return { video: [], audio: fileSoundClips(item, at) };
   const type = item.kind === 'picture' ? 'image' : 'video';
   const look = newElementLook(type, item.asset);
@@ -164,6 +170,7 @@ export function fileMediaClips(item: FileItem, at: number): FileMediaClips | nul
         type,
         styleId: look.styleId,
         options: { ...look.options, ...item.options },
+        theme: copyData(theme),
         anchor: 'auto',
         duration: item.duration,
         replay: null,

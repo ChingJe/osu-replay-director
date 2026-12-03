@@ -5,7 +5,7 @@
  * parts.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, CLASSIC_THEME, NO_KEYS, defaultOptions, defaultSkinIni } from '@ord/core';
+import { BUILTIN_STYLES, NO_KEYS, defaultOptions, defaultSkinIni } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { partsOf } from '../src/export/plan-renderer.ts';
@@ -124,7 +124,6 @@ describe('two clips of one look in the export', () => {
       1,
     );
     const layers = new ElementLayers(TEXTURES, defaultSkinIni(), WINDOWS, {
-      theme: CLASSIC_THEME,
       looks: looks
         .filter((look) => look.type === 'combo')
         .map((look) => ({ ...look, key: look.look })),

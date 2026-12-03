@@ -6,6 +6,9 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
+import { copyData } from '../field-checks.ts';
+import { CLASSIC_THEME } from '../theme/theme.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
@@ -22,18 +25,24 @@ import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 export interface SceneChoice {
   styleId: string;
   options: OptionValues;
+  /** The component theme a card of this look is drawn with. */
+  theme: ComponentTheme;
 }
 
 /**
- * A scene in a built-in style with every option of the style at its default; throws for a style
- * that is not one.
+ * A scene in a built-in style with every option of the style at its default, drawn with a copy of
+ * `theme`; throws for a style that is not one.
  */
-export function builtinSceneChoice(kind: SceneKind, styleId: string): SceneChoice {
+export function builtinSceneChoice(
+  kind: SceneKind,
+  styleId: string,
+  theme: Readonly<ComponentTheme> = CLASSIC_THEME,
+): SceneChoice {
   const style = BUILTIN_STYLES.get(styleId);
   if (style === undefined || style.type !== kind) {
     throw new RangeError(`${styleId} is not a built-in style of the ${kind} scene`);
   }
-  return { styleId, options: defaultOptions(style.options) };
+  return { styleId, options: defaultOptions(style.options), theme: copyData(theme) };
 }
 
 /**
@@ -55,7 +64,11 @@ export function resolveSceneChoice(
       ? resolveStoredOptions(style!, choice.options)
       : resolveOptions(style!.options, keptBoardData(style!, choice.options));
   return {
-    choice: { styleId: style!.id, options: resolved.values },
+    choice: {
+      styleId: style!.id,
+      options: resolved.values,
+      theme: copyData(choice.theme) as ComponentTheme,
+    },
     warning,
     issues: resolved.issues,
   };
@@ -90,18 +103,20 @@ export function resolveSceneLooks(
   return { scenes, warnings };
 }
 
-/** The scenes of a video nobody has changed: the Arc cards, every option at its default. */
-export function builtinSceneChoices(): Record<SceneKind, SceneChoice> {
+/** The scenes of a video nobody has changed: the Arc cards, every option at its default, in `theme`. */
+export function builtinSceneChoices(
+  theme: Readonly<ComponentTheme> = CLASSIC_THEME,
+): Record<SceneKind, SceneChoice> {
   return {
-    playerCard: builtinSceneChoice('playerCard', 'builtin:playerCard.arc'),
-    beatmapCard: builtinSceneChoice('beatmapCard', 'builtin:beatmapCard.arc'),
-    results: builtinSceneChoice('results', 'builtin:results.arc'),
+    playerCard: builtinSceneChoice('playerCard', 'builtin:playerCard.arc', theme),
+    beatmapCard: builtinSceneChoice('beatmapCard', 'builtin:beatmapCard.arc', theme),
+    results: builtinSceneChoice('results', 'builtin:results.arc', theme),
   };
 }
 
-/** The looks of a video nobody has changed: one Arc look for each kind of card. */
-export function builtinSceneLooks(): SceneLooks {
-  const first = builtinSceneChoices();
+/** The looks of a video nobody has changed: one Arc look for each kind of card, in `theme`. */
+export function builtinSceneLooks(theme: Readonly<ComponentTheme> = CLASSIC_THEME): SceneLooks {
+  const first = builtinSceneChoices(theme);
   return {
     playerCard: [first.playerCard],
     beatmapCard: [first.beatmapCard],

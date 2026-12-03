@@ -125,6 +125,7 @@ function drawnFrameOf(clip: StyledClip, sha256: string): { w: number; h: number 
     type: clip.kind === 'scene' ? clip.scene : clip.type,
     styleId: clip.styleId,
     options: clip.options,
+    theme: clip.theme,
     player: clip.player,
   });
   const site = framedSites(key).find((entry) => entry.sha256 === sha256);

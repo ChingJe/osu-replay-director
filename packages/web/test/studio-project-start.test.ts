@@ -3,10 +3,23 @@
  * the library, and never the look of another project; and that a stored project never reads a
  * layout preset again.
  */
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, builtinSceneLooks } from '@ord/core';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  CLASSIC_THEME,
+  SCENE_KINDS,
+  builtinSceneLooks,
+  classicThemeWithAccent,
+} from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, elementClipsOf, layoutPresetTracksOf } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  cardClipsOf,
+  elementClipsOf,
+  layoutPresetTracksOf,
+} from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -377,5 +390,94 @@ describe('the preset chosen last', () => {
     expect(selectedLayoutPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
     // The projects are kept.
     expect(openProject('replay:1', SCENES, store).kept).not.toBeNull();
+  });
+});
+
+/** Every theme a project draws with: its clips, the looks of its new cards, its thumbnail. */
+function themesOf(project: StudioProject) {
+  return [
+    ...[...elementClipsOf(project.timeline), ...cardClipsOf(project.timeline)].map((c) => c.theme),
+    ...SCENE_KINDS.flatMap((kind) => project.scenes[kind].map((look) => look.theme)),
+    project.thumbnail.theme,
+  ];
+}
+
+describe('the theme of a new project', () => {
+  const at = (accent: string) => ({
+    scenes: SCENES,
+    prefs: { ...DEFAULT_PREFS, export: { ...DEFAULT_PREFS.export, accent } },
+  });
+  const open = (key: string, inputs: typeof INPUTS, store: ProjectMemory = projectMemory()) =>
+    startNewProject(openProject(key, SCENES, store), inputs, {
+      source: async () => null,
+      forgetsGone: true,
+    }).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
+
+  it('is the classic theme in the accent of the settings, in every clip and the thumbnail', async () => {
+    const project = await open('replay:1', at('#ff5fa2'));
+    const themes = themesOf(project);
+    expect(themes.length).toBeGreaterThan(10);
+    for (const theme of themes) expect(theme).toEqual(classicThemeWithAccent('#ff5fa2'));
+    const plain = await open('replay:2', INPUTS);
+    for (const theme of themesOf(plain)) expect(theme).toEqual(CLASSIC_THEME);
+  });
+
+  it('is the theme of the built-in preset chosen, whatever the accent of the settings', async () => {
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    const project = await open('replay:1', at('#ff5fa2'));
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
+    const own = showcase.parts.scenes.playerCard[0]!.theme;
+    expect(own.baseId).not.toBe('classic');
+    // The preset has no thumbnail of its own: the default design, in the preset's theme.
+    for (const theme of themesOf(project)) expect(theme).toEqual(own);
+  });
+
+  it('follows the accent of the settings for a built-in preset in the classic theme', async () => {
+    rememberLayoutPreset({ id: 'builtin:stable-plus', name: 'Stable+' });
+    const project = await open('replay:1', at('#00ff00'));
+    for (const theme of themesOf(project)) expect(theme).toEqual(classicThemeWithAccent('#00ff00'));
+  });
+
+  it('is that of a saved layout preset of an older version that has only a theme, in every clip', async () => {
+    const own = { ...CLASSIC_THEME, accent: '#12ab34', baseId: 'director' } as typeof CLASSIC_THEME;
+    const layoutPreset = newLayoutPreset('Colours', { theme: own }, '0.2.2', null);
+    rememberLayoutPreset(MINE);
+    const project = await startNewProject(
+      openProject('replay:1', SCENES, projectMemory()),
+      at('#ff5fa2'),
+      {
+        source: async (id) => (id === '7' ? layoutPreset : null),
+        forgetsGone: true,
+      },
+    ).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
+    for (const theme of themesOf(project)) expect(theme).toEqual(own);
+  });
+
+  it('is not used from a saved layout preset of an older version that has a theme and no part that carries one', async () => {
+    const own = { ...CLASSIC_THEME, accent: '#12ab34', baseId: 'director' } as typeof CLASSIC_THEME;
+    const layoutPreset = newLayoutPreset(
+      'Colours',
+      { theme: own, cursor: sampleLayoutPreset().parts.cursor! },
+      '0.2.2',
+      null,
+    );
+    rememberLayoutPreset(MINE);
+    const project = await startNewProject(
+      openProject('replay:1', SCENES, projectMemory()),
+      at('#ff5fa2'),
+      {
+        source: async (id) => (id === '7' ? layoutPreset : null),
+        forgetsGone: true,
+      },
+    ).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
+    for (const theme of themesOf(project)) expect(theme).toEqual(classicThemeWithAccent('#ff5fa2'));
+  });
+
+  it('is kept by a stored project when the accent of the settings changes later', async () => {
+    const store = projectMemory();
+    const first = await open('replay:1', at('#ff5fa2'), store);
+    saveProject('replay:1', first, store);
+    const again = await open('replay:1', at('#00ff00'), store);
+    for (const theme of themesOf(again)) expect(theme).toEqual(classicThemeWithAccent('#ff5fa2'));
   });
 });

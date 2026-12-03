@@ -66,8 +66,6 @@ export class ElementLayers {
     const context = {
       skin: { textures, ini },
       hitWindows,
-      theme: look.theme,
-      colours: widgetColours(look.theme),
       media: look.media ?? windowAssetMedia(),
       background,
     };
@@ -77,8 +75,14 @@ export class ElementLayers {
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
-      // Each element is drawn with its own player values.
-      const own = { ...context, player: clipLook.player, siteKey: lookKey(clipLook) };
+      // Each element is drawn with its own theme and player values.
+      const own = {
+        ...context,
+        theme: clipLook.theme,
+        colours: widgetColours(clipLook.theme),
+        player: clipLook.player,
+        siteKey: lookKey(clipLook),
+      };
       const part =
         style.placement === 'box'
           ? style.create(own, options, style.defaultBox)

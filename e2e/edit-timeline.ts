@@ -3,7 +3,7 @@
  * (`ProgramSettings`: cards, kept parts, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
-import { builtinSceneChoices } from '@ord/core';
+import { CLASSIC_THEME, builtinSceneChoices } from '@ord/core';
 import { BUILTIN_STYLES, defaultOptions } from '../packages/core/src/index.ts';
 import type { AssetRef, ExportJob, LayoutRect, OptionValues } from '../packages/core/src/index.ts';
 import { clipEnd, REPLAY_ELEMENT_TYPES } from '../packages/core/src/edit/clips.ts';
@@ -167,6 +167,7 @@ function editContextOf(timeline: Readonly<EditTimeline>, job: Readonly<ExportJob
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep',
     keepsAspect: () => false,
+    fallbackTheme: CLASSIC_THEME,
     facts: factsOfTimeline(timeline),
     frameMs: 1000 / job.video.fps,
     mediaLengths: new Map(),
@@ -279,6 +280,7 @@ export function withElementClips(
       ...CLIP_DEFAULTS,
       type: element.type,
       styleId: element.styleId,
+      theme: structuredClone(CLASSIC_THEME),
       // A job's options are all given: the ones left out take the style's defaults.
       options: {
         ...defaultOptions(BUILTIN_STYLES.get(element.styleId)?.options ?? []),

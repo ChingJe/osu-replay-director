@@ -3,13 +3,14 @@
 // a Matroska file) is played from the timeline by clips that name the track (`stream`) or mix
 // both (`streams`). Each track reaches the mixer as its own sound, the mix plan has a cue for
 // each, and each track has a waveform of its own.
+import { DEFAULT_PRESET_TRACKS } from '../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { MediaAudioClip, TimelineRules } from '@ord/core/edit';
-import { DEFAULT_PRESET_TRACKS, PEAKS_PER_WINDOW } from '@ord/core';
+import { PEAKS_PER_WINDOW } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';

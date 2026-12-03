@@ -1,5 +1,6 @@
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -222,6 +223,7 @@ describe('checkLayoutPresetTracks', () => {
               type: 'video',
               styleId: 'builtin:video.plain',
               options: {},
+              theme: CLASSIC_THEME,
               anchor: 'auto',
               replay: null,
               media: { inPoint: 300, speed: 1 },

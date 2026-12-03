@@ -1,6 +1,7 @@
 // The cards own their look (style and options): finding it on the time line, its key, its checks
 // at both strengths, resolving it, changing it with `setLook`, splitting, a new time line and
 // cards put in later, taking a file away, and what a layout preset's look of a kind of card does.
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import {
@@ -16,13 +17,13 @@ import type { EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
 import { projectMediaClips } from '../src/edit/project-media.ts';
 import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import { builtinSceneChoices, builtinSceneLooks } from '../src/scenes/scene-styles.ts';
 import type { SceneChoice } from '../src/scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
@@ -30,8 +31,12 @@ import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { CTX, ok, refused } from './edit-ops-fixtures.ts';
 import { element, FACTS, scene, timeline, videoTrack } from './edit-fixtures.ts';
 
-const BLOCK: SceneChoice = { styleId: 'builtin:results.block', options: {} };
-const HAIRLINE: SceneChoice = { styleId: 'builtin:results.hairline', options: {} };
+const BLOCK: SceneChoice = { styleId: 'builtin:results.block', options: {}, theme: CLASSIC_THEME };
+const HAIRLINE: SceneChoice = {
+  styleId: 'builtin:results.hairline',
+  options: {},
+  theme: CLASSIC_THEME,
+};
 const FILE = 'f'.repeat(64);
 
 /** Cards of two kinds on two tracks, and an element: `r1` and `r2` are results cards. */
@@ -80,15 +85,19 @@ describe('finding the cards', () => {
     const fallback = {
       ...builtinSceneLooks(),
       beatmapCard: [
-        { styleId: 'builtin:beatmapCard.block', options: { shown: true } },
-        { styleId: 'builtin:beatmapCard.arc', options: {} },
+        { styleId: 'builtin:beatmapCard.block', options: { shown: true }, theme: CLASSIC_THEME },
+        { styleId: 'builtin:beatmapCard.arc', options: {}, theme: CLASSIC_THEME },
       ],
     };
     const looks = cardLooksOf(value, fallback);
     // r1 starts before r2, whatever the tracks they are on.
     expect(looks.results).toEqual([
-      { styleId: BLOCK.styleId, options: { accent: 'x' } },
-      { styleId: HAIRLINE.styleId, options: card(value, 'r2').options },
+      { styleId: BLOCK.styleId, options: { accent: 'x' }, theme: CLASSIC_THEME },
+      {
+        styleId: HAIRLINE.styleId,
+        options: card(value, 'r2').options,
+        theme: CLASSIC_THEME,
+      },
     ]);
     expect(looks.playerCard.map((look) => look.styleId)).toEqual(['builtin:playerCard.arc']);
     expect(looks.beatmapCard).toEqual(fallback.beatmapCard);
@@ -112,7 +121,7 @@ describe('finding the cards', () => {
     card(value, 'r1').styleId = BLOCK.styleId;
     const fallback = {
       ...builtinSceneLooks(),
-      beatmapCard: [{ styleId: 'builtin:beatmapCard.block', options: {} }],
+      beatmapCard: [{ styleId: 'builtin:beatmapCard.block', options: {}, theme: CLASSIC_THEME }],
     };
     const looks = newCardLooksOf(value, fallback);
     expect(looks.results.styleId).toBe(BLOCK.styleId);
@@ -138,7 +147,12 @@ describe('lookKey of a card', () => {
     expect(cardLookKey(asCard)).not.toBe(lookKey(text));
     // The key of a card is the key of its look, with the scene as the type.
     expect(cardLookKey(asCard)).toBe(
-      lookKey({ type: 'playerCard', styleId: 'builtin:text.x', options: { x: 1 } }),
+      lookKey({
+        type: 'playerCard',
+        styleId: 'builtin:text.x',
+        options: { x: 1 },
+        theme: CLASSIC_THEME,
+      }),
     );
   });
 });
@@ -355,7 +369,7 @@ describe('a new time line and cards put in later', () => {
   it('has each card in the look it was given, as its own copy', () => {
     const looks = {
       ...builtinSceneChoices(),
-      results: { styleId: BLOCK.styleId, options: { a: 1 } },
+      results: { styleId: BLOCK.styleId, options: { a: 1 }, theme: CLASSIC_THEME },
     };
     const made = build(looks);
     const results = cardClipsOf(made).filter((entry) => entry.scene === 'results');
@@ -369,7 +383,7 @@ describe('a new time line and cards put in later', () => {
     const base = build();
     const cardsLook = {
       ...builtinSceneChoices(),
-      results: { styleId: HAIRLINE.styleId, options: { b: 2 } },
+      results: { styleId: HAIRLINE.styleId, options: { b: 2 }, theme: CLASSIC_THEME },
     };
     const placed = projectMediaClips(
       'results',
@@ -381,6 +395,7 @@ describe('a new time line and cards put in later', () => {
         gameplayBackground: { dim: 0.5, blur: 0, colour: null },
       },
       200_000,
+      CLASSIC_THEME,
     );
     const clip = placed!.video[0] as SceneClip;
     expect(clip).toMatchObject({

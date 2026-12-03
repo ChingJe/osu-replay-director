@@ -2,9 +2,10 @@
  * The pure parts of drawing an export: the progress it reports, and whether an export asks for
  * pp at all.
  */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, validateStylePack } from '@ord/core';
+import { validateStylePack } from '@ord/core';
 import {
   DEFAULT_TIMELINE_RULES,
   applyEdit,

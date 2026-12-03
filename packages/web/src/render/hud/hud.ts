@@ -18,7 +18,7 @@
 import { Container } from 'pixi.js';
 import { lookKey } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
-import { CLASSIC_THEME, ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
+import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
@@ -50,9 +50,9 @@ export interface DrawnPart {
   readonly opacity: number;
 }
 
-/** The classic theme with no element: the playfield alone. */
+/** No element: the playfield alone. */
 export function defaultVideoLook(): VideoLook {
-  return { theme: CLASSIC_THEME };
+  return {};
 }
 
 /** A style warning for the user (and the log). */
@@ -161,7 +161,7 @@ interface Shown {
 
 /** What decides which parts the HUD makes, how they look and how they are stacked. */
 function structureOf(look: Readonly<VideoLook>): string {
-  return JSON.stringify([look.looks ?? [], look.theme]);
+  return JSON.stringify(look.looks ?? []);
 }
 
 /** A front waiting for the next skin health bar, and the holder it follows without one. */
@@ -204,8 +204,6 @@ export class Hud {
     const context = {
       skin: { textures, ini },
       hitWindows,
-      theme: look.theme,
-      colours: widgetColours(look.theme),
       media: look.media ?? windowAssetMedia(),
       background,
     };
@@ -220,8 +218,14 @@ export class Hud {
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
       const stack = 'below' in clipLook && clipLook.below ? below : front;
-      // Each element is drawn with its own player values.
-      const own = { ...context, player: clipLook.player, siteKey: lookKey(clipLook) };
+      // Each element is drawn with its own theme and player values.
+      const own = {
+        ...context,
+        theme: clipLook.theme,
+        colours: widgetColours(clipLook.theme),
+        player: clipLook.player,
+        siteKey: lookKey(clipLook),
+      };
       const part =
         style.placement === 'box'
           ? style.create(own, options, style.defaultBox)

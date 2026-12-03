@@ -31,6 +31,7 @@ import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
 import type { SetTokens } from '../style-packs/builtin/sets/token-types.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
+import type { ComponentTheme } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 import type { LayoutPresetParts } from './layout-preset.ts';
 import { builtinTracks } from './builtin-tracks.ts';
@@ -38,6 +39,7 @@ import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 
 /** An element of a preset: the id of its track (kebab-case), its type and style, and its box. */
@@ -71,14 +73,14 @@ function deepFreeze<T>(value: T): T {
 }
 
 /**
- * The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), with every
- * option at its default: an option left out would be read as one a stored card lacks, which for
+ * The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`) drawn with
+ * `theme`, with every option at its default: an option left out would be read as one a stored card lacks, which for
  * some options means the value the card had before it existed.
  */
-function cardScenes(look: LookId): Required<LayoutPresetParts>['scenes'] {
-  const card = (kind: SceneKind): { styleId: string; options: OptionValues } => {
+function cardScenes(look: LookId, theme: ComponentTheme): Required<LayoutPresetParts>['scenes'] {
+  const card = (kind: SceneKind): SceneChoice => {
     const styleId = `builtin:${kind}.${look}`;
-    return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options) };
+    return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options), theme };
   };
   return {
     playerCard: [card('playerCard')],
@@ -92,19 +94,21 @@ const STABLE_PLUS: BuiltinLayoutPreset = {
   name: 'Stable+',
   description: 'Looks like stable gameplay, plus a live pp counter.',
   parts: {
-    tracks: builtinTracks([
-      element('skin-score', 'score', 'skin', null),
-      element('skin-accuracy', 'accuracy', 'skin', null),
-      element('skin-progress', 'progress', 'skin', null),
-      element('skin-health', 'health', 'skin', null),
-      element('skin-combo', 'combo', 'skin', null),
-      element('skin-keys', 'keys', 'skin', null),
-      ...GAME_PROMPTS,
-      element('hit-error', 'hitError', 'game', box(625, 1053, 670, 27)),
-      element('pp', 'pp', 'plain', box(1736, 136, 170, 52), { size: 36 }),
-    ]),
-    scenes: cardScenes('arc'),
-    theme: CLASSIC_THEME,
+    tracks: builtinTracks(
+      [
+        element('skin-score', 'score', 'skin', null),
+        element('skin-accuracy', 'accuracy', 'skin', null),
+        element('skin-progress', 'progress', 'skin', null),
+        element('skin-health', 'health', 'skin', null),
+        element('skin-combo', 'combo', 'skin', null),
+        element('skin-keys', 'keys', 'skin', null),
+        ...GAME_PROMPTS,
+        element('hit-error', 'hitError', 'game', box(625, 1053, 670, 27)),
+        element('pp', 'pp', 'plain', box(1736, 136, 170, 52), { size: 36 }),
+      ],
+      CLASSIC_THEME,
+    ),
+    scenes: cardScenes('arc', CLASSIC_THEME),
   },
 };
 
@@ -113,22 +117,24 @@ const SHOWCASE: BuiltinLayoutPreset = {
   name: 'Showcase',
   description: 'For showcase videos: a map info bar, strain graph and leaderboard, boxes below.',
   parts: {
-    tracks: builtinTracks([
-      ...GAME_PROMPTS,
-      element('map-info', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
-      // The side blocks are smaller than their styles' natural boxes (320 by 200, 340 by 440 and
-      // 360 by 96) and at the frame's edges, clear of the circles on the playfield's edge (at
-      // CS 4 they reach x 302 and 1618), and centred on one line, y 448: the left column at 7/8,
-      // the keys, whose lanes are drawn the whole width, at 4/5.
-      element('strain-graph', 'strainGraph', 'area', box(0, 161, 280, 175)),
-      element('leaderboard', 'leaderboard', 'avatar', box(0, 350, 297.5, 385)),
-      element('combo', 'combo', 'box', box(580, 996, 220, 64)),
-      element('hit-error', 'hitError', 'ur', box(820, 972, 280, 92)),
-      element('pp', 'pp', 'box', box(1120, 996, 220, 64)),
-      element('keys', 'keys', 'trail', box(1612, 410, 288, 76.8)),
-    ]),
-    scenes: cardScenes('arc'),
-    theme: DIRECTOR_THEME,
+    tracks: builtinTracks(
+      [
+        ...GAME_PROMPTS,
+        element('map-info', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
+        // The side blocks are smaller than their styles' natural boxes (320 by 200, 340 by 440 and
+        // 360 by 96) and at the frame's edges, clear of the circles on the playfield's edge (at
+        // CS 4 they reach x 302 and 1618), and centred on one line, y 448: the left column at 7/8,
+        // the keys, whose lanes are drawn the whole width, at 4/5.
+        element('strain-graph', 'strainGraph', 'area', box(0, 161, 280, 175)),
+        element('leaderboard', 'leaderboard', 'avatar', box(0, 350, 297.5, 385)),
+        element('combo', 'combo', 'box', box(580, 996, 220, 64)),
+        element('hit-error', 'hitError', 'ur', box(820, 972, 280, 92)),
+        element('pp', 'pp', 'box', box(1120, 996, 220, 64)),
+        element('keys', 'keys', 'trail', box(1612, 410, 288, 76.8)),
+      ],
+      DIRECTOR_THEME,
+    ),
+    scenes: cardScenes('arc', DIRECTOR_THEME),
   },
 };
 
@@ -143,11 +149,12 @@ function kebab(type: string): string {
   return type.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
-/** The thumbnail of a set: its style with the style's defaults (the accent follows the theme), no layers. */
-function setThumbnail(look: LookId): Required<LayoutPresetParts>['thumb'] {
+/** The thumbnail of a set: its style with the style's defaults, no layers, in the set's theme. */
+function setThumbnail(look: LookId, theme: ComponentTheme): Required<LayoutPresetParts>['thumb'] {
   return {
     styleId: `builtin:thumbnail.${look}`,
     options: defaultOptions(BUILTIN_STYLES.get(`builtin:thumbnail.${look}`)!.options),
+    theme,
     styleHidden: false,
     layers: [],
     fields: {},
@@ -164,13 +171,12 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
     name: tokens.name,
     description: tokens.description,
     parts: {
-      tracks: builtinTracks([
-        ...GAME_PROMPTS,
-        ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type)),
-      ]),
-      scenes: cardScenes(tokens.id),
-      thumb: setThumbnail(tokens.id),
-      theme: tokens.theme,
+      tracks: builtinTracks(
+        [...GAME_PROMPTS, ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type))],
+        tokens.theme,
+      ),
+      scenes: cardScenes(tokens.id, tokens.theme),
+      thumb: setThumbnail(tokens.id, tokens.theme),
     },
   };
 }
@@ -183,9 +189,8 @@ const NO_HUD: BuiltinLayoutPreset = {
   name: 'No HUD',
   description: 'Clean gameplay for map showcases and edits: no score, combo or other overlays.',
   parts: {
-    tracks: builtinTracks([element('countdown', 'countdown', 'classic', null)]),
-    scenes: cardScenes('arc'),
-    theme: CLASSIC_THEME,
+    tracks: builtinTracks([element('countdown', 'countdown', 'classic', null)], CLASSIC_THEME),
+    scenes: cardScenes('arc', CLASSIC_THEME),
   },
 };
 
@@ -201,24 +206,28 @@ export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = 
 ]);
 
 /**
- * The tracks of a video made without a layout preset: the skin's HUD (score, accuracy, progress,
- * health and combo), the skip button and the countdown, the key overlay, hit error bar and
- * judgement counts, and the pp, leaderboard, player info and progress widgets.
+ * The tracks of a video made without a layout preset, every clip drawn with a copy of `theme`: the
+ * skin's HUD (score, accuracy, progress, health and combo), the skip button and the countdown, the
+ * key overlay, hit error bar and judgement counts, and the pp, leaderboard, player info and
+ * progress widgets.
  */
-export const DEFAULT_PRESET_TRACKS: Readonly<LayoutPresetTracks> = deepFreeze(
-  builtinTracks([
-    element('skin-score', 'score', 'skin', null),
-    element('skin-accuracy', 'accuracy', 'skin', null),
-    element('skin-progress', 'progress', 'skin', null),
-    element('skin-health', 'health', 'skin', null),
-    element('skin-combo', 'combo', 'skin', null),
-    ...GAME_PROMPTS,
-    element('keys', 'keys', 'classic', box(1832, 380, 72, 160)),
-    element('hit-error', 'hitError', 'game', box(625, 1053, 670, 27)),
-    element('judgements', 'judgements', 'classic', box(1590, 394, 200, 132)),
-    element('pp', 'pp', 'classic', box(1710, 134, 190, 40)),
-    element('leaderboard', 'leaderboard', 'classic', box(24, 290, 280, 216)),
-    element('player-info', 'playerInfo', 'classic', box(24, 126, 300, 72)),
-    element('progress', 'progress', 'classic', box(24, 78, 340, 28)),
-  ]),
-);
+export function defaultPresetTracks(theme: Readonly<ComponentTheme>): LayoutPresetTracks {
+  return builtinTracks(
+    [
+      element('skin-score', 'score', 'skin', null),
+      element('skin-accuracy', 'accuracy', 'skin', null),
+      element('skin-progress', 'progress', 'skin', null),
+      element('skin-health', 'health', 'skin', null),
+      element('skin-combo', 'combo', 'skin', null),
+      ...GAME_PROMPTS,
+      element('keys', 'keys', 'classic', box(1832, 380, 72, 160)),
+      element('hit-error', 'hitError', 'game', box(625, 1053, 670, 27)),
+      element('judgements', 'judgements', 'classic', box(1590, 394, 200, 132)),
+      element('pp', 'pp', 'classic', box(1710, 134, 190, 40)),
+      element('leaderboard', 'leaderboard', 'classic', box(24, 290, 280, 216)),
+      element('player-info', 'playerInfo', 'classic', box(24, 126, 300, 72)),
+      element('progress', 'progress', 'classic', box(24, 78, 340, 28)),
+    ],
+    theme,
+  );
+}

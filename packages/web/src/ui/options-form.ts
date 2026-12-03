@@ -168,15 +168,22 @@ export function rangeControl(config: {
   return el('div', { class: 'studio-slider' }, [slider, field]);
 }
 
-const COLOUR_ROLES = [
-  { value: 'accent', label: 'Theme accent' },
-  { value: 'text', label: 'Theme text' },
-  { value: 'muted', label: 'Theme muted' },
-  { value: 'surface', label: 'Theme surface' },
-  { value: 'custom', label: 'Custom' },
-] as const;
+/** What owns the theme whose roles a colour option picks from: a clip, or the thumbnail. */
+export type ThemeOwner = 'clip' | 'thumbnail';
 
-/** The colours the theme's roles stand for, as the swatch of a colour option shows them. */
+/** The choices of a colour option: the owner's theme roles, and a colour of the user's own. */
+export function colourRoles(owner: ThemeOwner) {
+  const whose = owner === 'thumbnail' ? 'This thumbnail’s' : 'This clip’s';
+  return [
+    { value: 'accent', label: 'Theme accent', tip: `${whose} accent colour` },
+    { value: 'text', label: 'Theme text', tip: `${whose} text colour` },
+    { value: 'muted', label: 'Theme muted', tip: `${whose} muted colour` },
+    { value: 'surface', label: 'Theme surface', tip: `${whose} surface colour` },
+    { value: 'custom', label: 'Custom', tip: 'A colour of your own' },
+  ] as const;
+}
+
+/** The colours the clip's theme roles stand for, as the swatch of a colour option shows them. */
 export interface RoleColours {
   readonly accent: string;
   readonly text: string;
@@ -290,6 +297,7 @@ function control(
   value: OptionValue,
   files: FileChooser | null,
   roles: RoleColours,
+  owner: ThemeOwner,
   onChange: (value: OptionValue) => void,
   /** The value differs between the things shown: a choice has none selected. */
   blank = false,
@@ -326,7 +334,7 @@ function control(
         label: spec.label,
         name,
         small: true,
-        options: COLOUR_ROLES,
+        options: colourRoles(owner),
         value: blank ? null : custom ? 'custom' : (value as string),
         onChange(role) {
           // A role keeps the colour that was on show until the form is drawn again; a custom
@@ -441,6 +449,81 @@ function control(
 
 const NO_MIXED: ReadonlySet<string> = new Set();
 
+/** The text of a colour written as `#rgb` or `#rrggbb` in any case, as `#rrggbb` in lower case; null for any other text. */
+function hexColourOf(text: string): string | null {
+  const found = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim());
+  if (found === null) return null;
+  const digits = found[1]!.toLowerCase();
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits;
+  return `#${full}`;
+}
+
+/**
+ * The row of the accent colour of a clip's own theme: a swatch (the colour picker) and the colour
+ * as text. `accent` is null when the clips shown differ: the field is empty and says `Mixed`, and
+ * setting a colour sets it for all of them. `onChange` gets a colour `#rrggbb` in lower case.
+ */
+export function accentRow(config: {
+  accent: string | null;
+  onChange: (accent: string) => void;
+}): HTMLElement {
+  const { accent, onChange } = config;
+  const picker = el('input', {
+    attrs: { type: 'color', value: accent ?? '#808080', 'aria-label': 'Theme accent colour' },
+  });
+  const swatch = el('span', { class: 'studio-swatch' }, [picker]);
+  if (accent === null) swatch.classList.add('studio-swatch--mixed');
+  else swatch.style.background = accent;
+  const field = el('input', {
+    attrs: {
+      type: 'text',
+      value: accent ?? '',
+      maxlength: '7',
+      placeholder: accent === null ? 'Mixed' : '',
+      'aria-label': 'Theme accent colour as text',
+      'data-field': 'theme-accent',
+    },
+  });
+  const set = (colour: string): void => {
+    swatch.classList.remove('studio-swatch--mixed');
+    swatch.style.background = colour;
+    picker.value = colour;
+    field.value = colour;
+    onChange(colour);
+  };
+  picker.addEventListener('input', () => {
+    swatch.classList.remove('studio-swatch--mixed');
+    swatch.style.background = picker.value;
+  });
+  picker.addEventListener('change', () => set(picker.value));
+  const done = whenDone(field, () => {
+    const colour = hexColourOf(field.value);
+    // Text that is no colour goes back to the colour on show.
+    if (colour === null) field.value = accent ?? '';
+    else set(colour);
+  });
+  field.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.key !== 'Enter') return;
+    done();
+    field.blur();
+  });
+  const row = formRow(
+    'Theme accent',
+    el('div', { class: 'studio-colour-pair' }, [
+      swatch,
+      el('label', { class: 'input input--sm' }, [field]),
+    ]),
+    'theme:accent',
+  );
+  row.dataset.tip =
+    accent === null
+      ? 'The selected clips differ: setting a colour sets it for all of them'
+      : 'The accent colour of this clip’s theme';
+  if (accent === null) row.dataset.mixed = 'true';
+  return row;
+}
+
 /**
  * Empties the parts of a control that shows no one value that the control itself does not
  * (choices are built with none selected): text and numbers are cleared, a switch is neither on nor
@@ -495,6 +578,8 @@ export function optionRows(
   roles: RoleColours = NO_ROLE_COLOURS,
   /** Options that have no one value (several clips differ): the field is blank until one is set. */
   mixed: ReadonlySet<string> = NO_MIXED,
+  /** Whose theme the roles are: the tooltips of a colour option name it. */
+  owner: ThemeOwner = 'clip',
 ): HTMLElement[] {
   return schema.map((spec) => {
     const differs = mixed.has(spec.key);
@@ -503,7 +588,15 @@ export function optionRows(
       differs && (spec.kind === 'text' || spec.kind === 'template')
         ? ''
         : (values[spec.key] ?? spec.default);
-    const built = control(spec, shown, files, roles, (value) => onChange(spec.key, value), differs);
+    const built = control(
+      spec,
+      shown,
+      files,
+      roles,
+      owner,
+      (value) => onChange(spec.key, value),
+      differs,
+    );
     if (differs) blankControl(built);
     const row = formRow(spec.label, built, `option:${spec.key}`);
     if (differs) {

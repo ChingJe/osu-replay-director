@@ -389,13 +389,7 @@ export class StudioState {
     }
     this.draft = null;
     const made = (project: StudioProject): string =>
-      JSON.stringify([
-        project.theme,
-        project.scenes,
-        project.timeline,
-        project.thumbnail,
-        project.youtube,
-      ]);
+      JSON.stringify([project.scenes, project.timeline, project.thumbnail, project.youtube]);
     if (made(draft.project) === made(this.history.current)) {
       this.notify('project');
       return;

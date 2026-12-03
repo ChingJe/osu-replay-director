@@ -3,7 +3,7 @@
  * They share one layout (`thumbnail-sets.ts`); each set only says how it looks: its fonts and
  * weights, its colours, the shape of its plates, rings and tags. The colours of the set's own
  * theme are used where the set has one (the text, the plates' surface); the accent is the
- * pack's `accent` parameter, which follows the project's theme.
+ * pack's `accent` parameter, which follows the thumbnail's own theme.
  */
 
 import type { FontId } from '../../../theme/theme.ts';

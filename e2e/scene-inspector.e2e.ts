@@ -64,10 +64,9 @@ const scenesOf = (saved: SavedProject) => {
     saved.project.timeline as unknown as EditTimeline,
     saved.project.scenes as SceneLooks,
   );
-  return Object.fromEntries(SCENE_KINDS.map((kind) => [kind, looks[kind][0]!])) as Record<
-    SceneKind,
-    { styleId: string; options: Record<string, unknown> }
-  >;
+  return Object.fromEntries(
+    SCENE_KINDS.map((kind) => [kind, looks[kind][0]!]),
+  ) as unknown as Record<SceneKind, { styleId: string; options: Record<string, unknown> }>;
 };
 
 /** Selects the card clip with id `id` and puts the monitor on it. */

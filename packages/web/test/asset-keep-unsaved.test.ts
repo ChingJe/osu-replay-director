@@ -41,7 +41,6 @@ describe('the files the page keeps while it holds unwritten changes', () => {
         createdAt: 0,
       },
       {
-        theme: null,
         scenes: builtinSceneChoices(),
         timeline,
         thumbnail: newThumbnailDesign(),

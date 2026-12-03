@@ -1,7 +1,7 @@
 // Builders for the tests of the HUD: the look of a video drawn from the element clips of a time
 // line, with every clip shown as its transform places it.
 import { CLASSIC_THEME } from '@ord/core';
-import type { LayoutRect } from '@ord/core';
+import type { ComponentTheme, LayoutRect } from '@ord/core';
 import { applyEdit, clipLayers, elementClipsOf, lookKey, framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, ElementClipType } from '@ord/core/edit';
 import { clipLooks } from '../src/playback/video-look.ts';
@@ -15,6 +15,7 @@ export interface ClipChange {
   opacity?: number;
   styleId?: string;
   options?: ElementClip['options'];
+  theme?: ComponentTheme;
 }
 
 /** A copy of `timeline` with `changes` made to its element clips of each type. */
@@ -31,6 +32,7 @@ export function withChanges(
     if (change.opacity !== undefined) clip.transform.opacity.value = change.opacity;
     if (change.styleId !== undefined) clip.styleId = change.styleId;
     if (change.options !== undefined) clip.options = change.options;
+    if (change.theme !== undefined) clip.theme = change.theme;
   }
   return copy;
 }
@@ -76,7 +78,7 @@ export function hudLookOf(
   extra: Partial<VideoLook> = {},
 ): VideoLook {
   const shown = shownAt(timeline);
-  return { theme: CLASSIC_THEME, looks: clipLooks(timeline), shown: () => shown, ...extra };
+  return { looks: clipLooks(timeline), shown: () => shown, ...extra };
 }
 
 /** The same as {@link hudLookOf}, of only the element clips of `types` (the other tracks removed). */
@@ -107,8 +109,9 @@ export function added(
   styleId: string,
   options: StackedLook['options'],
   rect = { x: 100, y: 200, width: 400, height: 100 },
+  theme: ComponentTheme = CLASSIC_THEME,
 ): Added {
-  const look = { type, styleId, options };
+  const look = { type, styleId, options, theme };
   const plain = lookKey(look);
   return { id, look: { ...look, key: `${plain}@0`, look: plain, track: 0, below: false }, rect };
 }
@@ -116,7 +119,6 @@ export function added(
 /** The look of a video whose time line has `clips` on at every time, each in its own box. */
 export function videoLook(clips: readonly Added[], extra: Partial<VideoLook> = {}): VideoLook {
   return {
-    theme: CLASSIC_THEME,
     looks: clips.map((clip) => clip.look),
     shown: () =>
       new Map(

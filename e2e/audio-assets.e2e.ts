@@ -3,10 +3,10 @@
 // channel, and played by a sound clip of an exported time line at a known place. The mix of the
 // finished video holds each tone at its place and not elsewhere; files that only look like sound
 // are refused with the reason.
+import { DEFAULT_PRESET_TRACKS } from '../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import type { AssetInfo, AssetRef, ExportJob } from '@ord/core';
 import type { MediaAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';

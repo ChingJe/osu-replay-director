@@ -391,5 +391,5 @@ export const ACCENT_PARAM: StyleParam = {
   kind: 'colour',
   label: 'Accent',
   default: 'accent',
-  help: 'Theme accent follows the project theme. Custom keeps its own colour.',
+  help: 'Theme accent is the accent colour of this clip’s theme. Custom keeps its own colour.',
 };

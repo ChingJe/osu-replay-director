@@ -18,6 +18,7 @@ import {
 import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
+import { layoutPresetText } from './preset-json.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
 import type { TrashItem } from '../fs/trash.ts';
 
@@ -181,9 +182,11 @@ export class LayoutPresetStore {
     while (target === null || (id === null && ids.includes(target))) {
       target = randomBytes(6).toString('hex');
     }
+    // Refused before anything is written: a file over the limit would not be listed again.
+    const text = layoutPresetText(layoutPreset, 'save');
     const file = this.#file(target);
     await mkdir(this.#folder(), { recursive: true });
-    await writeFileAtomic(file, `${JSON.stringify(layoutPreset, null, 2)}\n`);
+    await writeFileAtomic(file, text);
     return { id: target, modifiedAt: Math.floor((await stat(file)).mtimeMs), layoutPreset };
   }
 

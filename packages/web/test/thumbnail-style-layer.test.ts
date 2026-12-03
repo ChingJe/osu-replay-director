@@ -63,7 +63,6 @@ function sceneOf(
   return {
     design: { ...newThumbnailDesign(), styleId, options: {} },
     data: thumbnailData(facts, {}),
-    theme: CLASSIC_THEME,
     pictures,
   };
 }
@@ -171,7 +170,12 @@ describe('what a picture is a function of', () => {
     expect(key({ ...scene, design: { ...scene.design, options: { accent: '#336699' } } })).not.toBe(
       key(scene),
     );
-    expect(key({ ...scene, theme: { ...CLASSIC_THEME, accent: '#00ff00' } })).not.toBe(key(scene));
+    expect(
+      key({
+        ...scene,
+        design: { ...scene.design, theme: { ...CLASSIC_THEME, accent: '#00ff00' } },
+      }),
+    ).not.toBe(key(scene));
     expect(key(scene, { width: 1920, height: 1080 })).not.toBe(key(scene));
     const picture = {} as ImageBitmap;
     expect(key({ ...scene, pictures: { ...NO_PICTURES, background: picture } })).not.toBe(

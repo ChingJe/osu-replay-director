@@ -1,8 +1,7 @@
 // What the independence test needs besides the time line: the project's own values, the settings that
 // reach a drawing, and the edits that are not made on a clip, each as a function from one world
 // to the world after it (see `PROJECT_EDITS`).
-import { classicThemeWithAccent } from '@ord/core';
-import type { ComponentTheme, GameplayLook, ThumbnailDesign } from '@ord/core';
+import type { GameplayLook, ThumbnailDesign } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type { AnyClip, EditContext, EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -10,7 +9,7 @@ import type { StudioProject } from '../src/project/project.ts';
 
 export interface World {
   timeline: EditTimeline;
-  project: { theme: ComponentTheme | null } & Pick<StudioProject, 'skinId' | 'gameplay'>;
+  project: Pick<StudioProject, 'skinId' | 'gameplay'>;
   prefs: Pick<Prefs, 'export' | 'auto'>;
   /** Whether the play is Auto's. */
   auto: boolean;
@@ -157,10 +156,6 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
       ...state,
       timeline: timelineEdit(state, ctx, [{ op: 'setMaster', patch: { volumeDb: -6 } }]),
     },
-    mayChange: [],
-  }),
-  'thumbnail:accent': (state) => ({
-    state: { ...state, project: { ...state.project, theme: classicThemeWithAccent('#ff00ff') } },
     mayChange: [],
   }),
   'thumbnail:layers': (state) => ({

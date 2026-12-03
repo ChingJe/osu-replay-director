@@ -3,7 +3,7 @@
  * scene is drawn in (the default when its pack is gone) and the words of the Length row.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { validateStylePack } from '@ord/core';
+import { validateStylePack, CLASSIC_THEME } from '@ord/core';
 import type { InstalledStylePack, StylePackManifest } from '@ord/core';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
@@ -22,7 +22,12 @@ function pack(natural: number, settle: number): InstalledStylePack {
 }
 
 describe('drawnSceneTiming', () => {
-  const card = { scene: 'results', styleId: 'example:results.plain', options: {} } as const;
+  const card = {
+    scene: 'results',
+    styleId: 'example:results.plain',
+    options: {},
+    theme: CLASSIC_THEME,
+  } as const;
 
   it('is the pack’s while it is installed, and the default style’s once it is gone', () => {
     setInstalledPacks([pack(5000, 2000)]);
@@ -35,6 +40,7 @@ describe('drawnSceneTiming', () => {
         scene: 'results',
         styleId: 'builtin:results.arc',
         options: { accent: 'accent', topPlays: true, ppSource: true, credit: true },
+        theme: CLASSIC_THEME,
       }),
     );
   });

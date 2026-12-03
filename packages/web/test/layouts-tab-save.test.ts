@@ -3,8 +3,9 @@
  * (it keeps its id), saving to one is one click and saves the whole time line as it is, and
  * applying one to a project whose clips were cut keeps their times.
  */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, DEFAULT_PRESET_TRACKS, builtinSceneLooks } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks } from '@ord/core';
 import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';

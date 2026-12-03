@@ -6,10 +6,10 @@
 // export draws what the file shows. With `ORD_FINGERPRINT_DIR` set, the exports also leave their
 // fingerprints for `scripts/compare-fingerprints.mjs`, which shows that a change to how media is
 // read leaves the output alone.
+import { DEFAULT_PRESET_TRACKS } from '../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';

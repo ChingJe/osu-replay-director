@@ -1,5 +1,6 @@
 // The compositor with a recording draw kit and fakes for the renderer and the elements: what it asks the kit to draw (with which map, opacity, crop and target) for the
 // layers of a plan. Drawing itself needs a GPU; the e2e tests export real frames with it.
+import { CLASSIC_THEME } from '@ord/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clipLayers } from '@ord/core/edit';
 import type { FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
@@ -234,7 +235,10 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   };
   const input = {
     game,
-    timeline: { video: [] },
+    // The failure effect of the layer `fail` is drawn in the theme of its clip.
+    timeline: {
+      video: [{ clips: [{ kind: 'fail', id: 'fail', duration: 1, theme: CLASSIC_THEME }] }],
+    },
     facts: { play: { start: 0, end: 60_000, failTime: null, clockRate: 1 } },
     size: SIZE,
     makeShot: (index: number) => ({

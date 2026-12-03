@@ -21,6 +21,7 @@ import { ANCHORS, LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { checkPlayerOverrides } from '../styles/player-overrides.ts';
+import { checkComponentTheme } from '../theme/theme.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
@@ -157,9 +158,19 @@ const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeO
 const VIDEO_CLIP_KEYS = {
   background: ['duration', 'dim', 'blur', 'colour', 'transform'],
   playfield: ['inPoint', 'outPoint', 'transform'],
-  scene: ['scene', 'styleId', 'options', 'duration', 'inPoint', 'transform'],
-  fail: ['style', 'duration', 'transform'],
-  element: ['type', 'styleId', 'options', 'anchor', 'duration', 'replay', 'media', 'transform'],
+  scene: ['scene', 'styleId', 'options', 'theme', 'duration', 'inPoint', 'transform'],
+  fail: ['style', 'theme', 'duration', 'transform'],
+  element: [
+    'type',
+    'styleId',
+    'options',
+    'theme',
+    'anchor',
+    'duration',
+    'replay',
+    'media',
+    'transform',
+  ],
 } as const;
 const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
@@ -182,14 +193,15 @@ function clipFields(
 }
 
 /**
- * An element clip's type, style id and anchor (shared with the layout preset's saved clips). The
- * options are checked with the time line (`checkClipLooks`): how strictly depends on whether the
- * styles are a registry's.
+ * An element clip's type, style id, theme and anchor (shared with the layout preset's saved
+ * clips). The options are checked with the time line (`checkClipLooks`): how strictly depends on
+ * whether the styles are a registry's.
  */
 export function checkElementIdentity(fields: Fields, path: string): void {
   const type = oneOf(fields.type, `${path}.type`, ELEMENT_TYPES);
   if (type === 'playfield') fail(`${path}.type`, 'an element type other than the playfield');
   checkStyleOf(fields, type, path);
+  checkComponentTheme(fields.theme, `${path}.theme`);
   oneOf(fields.anchor, `${path}.anchor`, ANCHORS);
 }
 
@@ -257,6 +269,7 @@ export function checkVideoClip(
     case 'scene': {
       const scene = oneOf(fields.scene, `${path}.scene`, SCENE_KINDS);
       checkStyleOf(fields, scene, path);
+      checkComponentTheme(fields.theme, `${path}.theme`);
       length = number(
         fields.duration,
         `${path}.duration`,
@@ -268,6 +281,7 @@ export function checkVideoClip(
     }
     case 'fail':
       oneOf(fields.style, `${path}.style`, FAILURE_STYLES);
+      checkComponentTheme(fields.theme, `${path}.theme`);
       length = number(
         fields.duration,
         `${path}.duration`,

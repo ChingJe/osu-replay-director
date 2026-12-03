@@ -11,7 +11,13 @@
  * lay out again.
  */
 
-import { freeVersionName, latestVersion, newProjectId, versionNames } from '@ord/core';
+import {
+  classicThemeWithAccent,
+  freeVersionName,
+  latestVersion,
+  newProjectId,
+  versionNames,
+} from '@ord/core';
 import type { BoardQuery, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
@@ -23,7 +29,7 @@ import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { sameLook } from '../../project/load-look.ts';
 import type { LoadLook } from '../../project/load-look.ts';
-import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
+import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -86,7 +92,7 @@ export function projectOfPlay(play: {
 /** What an edit needs of the page: the lengths of the files and the boxes drawn (the rest the host adds). */
 export type PageEditContext = Omit<
   EditContext,
-  'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange' | 'keepsAspect'
+  'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange' | 'keepsAspect' | 'fallbackTheme'
 >;
 
 /** What `attach` found of the project's time line. */
@@ -452,6 +458,9 @@ export class ProjectHost {
       keepsAspect: sizeKeepsAspect,
       facts,
       frameMs: this.frameLength(),
+      // A clip put in on a time line with none that has a theme starts in the classic theme as
+      // the export settings' accent has it now.
+      fallbackTheme: classicThemeWithAccent(loadPrefs().export.accent),
     });
     if (this.current === null) {
       const { project, origin, notes } = projectOf(

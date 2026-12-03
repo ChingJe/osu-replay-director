@@ -16,7 +16,6 @@ import { boardQueryOf, sceneDataWithPlayer } from '@ord/core';
 import type {
   BoardQuery,
   AssetRef,
-  ComponentTheme,
   LayoutRect,
   MotionBlurSettings,
   PlayerOverrides,
@@ -34,7 +33,7 @@ import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
-import { cardLookKeys, cardLooks } from './card-looks.ts';
+import { cardLookKeys, cardLooks, failLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
 import { makeOnce } from './make-once.ts';
 import { planChange } from './plan-change.ts';
@@ -48,7 +47,6 @@ const QUICK_WARM_SECONDS = 1.5;
 /** What of the project the picture is drawn from. */
 export interface PreviewProject {
   readonly timeline: EditTimeline;
-  readonly theme: Readonly<ComponentTheme>;
   readonly assets: readonly AssetRef[];
   /** The hashes of the files the library lacks. */
   readonly absent: ReadonlySet<string>;
@@ -121,7 +119,6 @@ export class PreviewRenderer {
       play: input.play,
       look: input.look,
       size: input.size,
-      theme: input.project.theme,
     });
     return new PreviewRenderer(input, game);
   }
@@ -166,17 +163,12 @@ export class PreviewRenderer {
   }
 
   /** What a view is made from: a pack of another version (the same id) makes another view. */
-  private viewKey(
-    kind: SceneKind,
-    look: SceneChoice,
-    theme: Readonly<ComponentTheme>,
-    player: PlayerOverrides | undefined,
-  ): string {
+  private viewKey(kind: SceneKind, look: SceneChoice, player: PlayerOverrides | undefined): string {
     return JSON.stringify([
       kind,
       look.styleId,
       look.options,
-      theme,
+      look.theme,
       scenePackOf(look.styleId)?.sha256 ?? null,
       player ?? null,
     ]);
@@ -184,7 +176,7 @@ export class PreviewRenderer {
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
     for (const { kind, look, player } of cardLooks(project.timeline).values()) {
-      const key = this.viewKey(kind, look, project.theme, player);
+      const key = this.viewKey(kind, look, player);
       makeOnce(
         this.making,
         key,
@@ -198,9 +190,14 @@ export class PreviewRenderer {
               scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
               player,
             ),
-            project.theme,
             { avatar: scenes.avatarUrl },
-            clipLookKey({ type: kind, styleId: look.styleId, options: look.options, player }),
+            clipLookKey({
+              type: kind,
+              styleId: look.styleId,
+              options: look.options,
+              theme: look.theme,
+              player,
+            }),
           ),
         (view) => {
           if (this.disposed) {
@@ -239,7 +236,7 @@ export class PreviewRenderer {
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
     for (const [lookKey, { kind, look, player }] of cardLooks(project.timeline)) {
-      const key = this.viewKey(kind, look, project.theme, player);
+      const key = this.viewKey(kind, look, player);
       const view = this.sceneViews.get(key);
       if (view !== undefined) {
         views.set(key, view);
@@ -268,10 +265,9 @@ export class PreviewRenderer {
     }
     this.plan?.dispose();
     // The playfield is where the renderer puts it before the parts' boxes are worked out.
-    this.game.setVideo({ theme: project.theme });
+    this.game.setVideo({});
     const planProject: PlanProject = {
       timeline: project.timeline,
-      theme: project.theme,
       absent: project.absent,
       offline: project.offline,
       scenes: looks,
@@ -374,13 +370,13 @@ export class PreviewRenderer {
 
 /**
  * What the parts and the compositor of a project depend on besides its clips, as a string to
- * compare: the theme, the distinct looks of its cards (so restyling a card makes the plan again,
- * while splitting, moving or trimming cards does not) and the files (which a project made again
+ * compare: the distinct looks of its cards (so restyling a card makes the plan again, while
+ * splitting, moving or trimming cards does not), the style and theme of each failure effect and the files (which a project made again
  * from the studio's state holds in new objects, so they are compared by what they say).
  */
 function planKey(project: PreviewProject): string {
   return JSON.stringify([
-    project.theme,
+    failLooks(project.timeline),
     cardLookKeys(project.timeline),
     project.assets.map((asset) => asset.sha256),
     [...project.absent],

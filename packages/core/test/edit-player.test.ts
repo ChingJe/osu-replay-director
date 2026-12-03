@@ -3,9 +3,10 @@
  * kept through a split, not kept by a layout preset, stored in a shape the check accepts, counted
  * as a use of the picture's file, and leaving a clip that has none drawn as it always was.
  */
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
-import { lookKey } from '../src/edit/clip-look.ts';
+import { lookKey, styleKey } from '../src/edit/clip-look.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
@@ -145,9 +146,9 @@ describe('resetPlayer', () => {
 });
 
 describe('a clip that has no player values', () => {
-  it('has the look key it had before they existed, and one with values has another', () => {
+  it('has the key of its style, options and theme alone, and one with values has another', () => {
     const clip = element('a', 'playerInfo', 0, 100);
-    const plain = JSON.stringify([clip.type, clip.styleId, []]);
+    const plain = styleKey(clip);
     expect(lookKey(clip)).toBe(plain);
     expect(lookKey({ ...clip, player: undefined })).toBe(plain);
     expect(lookKey({ ...clip, player: { name: 'x' } })).not.toBe(plain);
@@ -337,8 +338,13 @@ describe('the thumbnail’s own player values', () => {
   });
 
   it('is kept by a design that is mended, and leaves a design with none as it was', () => {
-    expect(keptThumbnailDesign(design())?.design.player).toEqual({ avatar: OWN, country: 'FI' });
-    expect(keptThumbnailDesign(newThumbnailDesign())?.design).not.toHaveProperty('player');
+    expect(keptThumbnailDesign(design(), CLASSIC_THEME)?.design.player).toEqual({
+      avatar: OWN,
+      country: 'FI',
+    });
+    expect(keptThumbnailDesign(newThumbnailDesign(), CLASSIC_THEME)?.design).not.toHaveProperty(
+      'player',
+    );
   });
 
   it('is the country the thumbnail writes, none when it is null, the data’s when it has none', () => {

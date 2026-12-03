@@ -1,6 +1,6 @@
 /** Elements that are on screen only at times: their clips cover only those times. */
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { playAppearances, unseenSpans } from '../src/edit/appearance.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';

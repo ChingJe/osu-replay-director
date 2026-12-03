@@ -7,6 +7,7 @@ import {
   MAX_ASSETS,
   LAYOUT_PRESET_PARTS,
   checkLayoutPreset,
+  classicThemeWithAccent,
   layoutPresetWithParts,
 } from '@ord/core';
 import type { LayoutPreset, LayoutPresetPart, SkinInfo } from '@ord/core';
@@ -203,9 +204,9 @@ describe('.ordlayout files', () => {
       'Mine',
     );
     const out = path.join(root, 'out.ordlayout');
-    await layoutPresets.exportFile(stored!.id, ['theme', 'skin'], ' Me ', out);
+    await layoutPresets.exportFile(stored!.id, ['scenes', 'skin'], ' Me ', out);
     const themeOnly = await readLayoutPresetArchive(out);
-    expect(Object.keys(themeOnly.parts)).toEqual(['theme', 'skin']);
+    expect(Object.keys(themeOnly.parts)).toEqual(['scenes', 'skin']);
     expect(themeOnly.assets).toEqual([]);
     expect(themeOnly.manifest.author).toBe('Me');
     await layoutPresets.exportFile(stored!.id, ['tracks'], '', out);
@@ -225,7 +226,7 @@ describe('.ordlayout files', () => {
     // An author the layout preset check refuses: no file is written that could not be imported.
     const refused = path.join(root, 'refused.ordlayout');
     await expect(
-      layoutPresets.exportFile(stored!.id, ['theme'], 'a\0b', refused),
+      layoutPresets.exportFile(stored!.id, ['skin'], 'a\0b', refused),
     ).rejects.toMatchObject({
       code: 'BAD_REQUEST',
       message: expect.stringMatching(/cannot be exported/),
@@ -262,7 +263,7 @@ describe('.ordlayout files', () => {
       'in.ordlayout',
       layoutPresetArchive(layoutPreset, new Map([[layoutPreset.assets[0]!.sha256, TINY_PNG]])),
     );
-    const parts: LayoutPresetPart[] = ['theme', 'timeline', 'export'];
+    const parts: LayoutPresetPart[] = ['skin', 'timeline', 'export'];
     const { stored } = await layoutPresets.import(file, await fileHash(file), parts, 'Some parts');
     expect(stored!.layoutPreset).toEqual({
       ...layoutPresetWithParts(layoutPreset, parts),
@@ -344,6 +345,72 @@ describe('.ordlayout files', () => {
     });
     expect(await libraryFiles()).toEqual([]);
     expect(changes).toBe(0);
+  });
+
+  it('keep the theme of a file of the earlier format, which is no part to choose', async () => {
+    const layoutPresets = service();
+    const theme = classicThemeWithAccent('#ff5fa2');
+    // A version 1 file that holds only a theme: what it has is that theme.
+    const old = {
+      ...sampleLayoutPreset(),
+      version: 1,
+      parts: { theme },
+      assets: [],
+      stylePacks: [],
+    } as unknown as LayoutPreset;
+    const file = await writeArchive('v1.ordlayout', layoutPresetArchive(old));
+    const { stored } = await layoutPresets.import(file, await fileHash(file), [], 'Colours');
+    expect(stored!.layoutPreset.parts).toEqual({ theme });
+    // It is written again with its theme, and read back so.
+    const out = path.join(root, 'colours.ordlayout');
+    await layoutPresets.exportFile(stored!.id, [], '', out);
+    expect((await readLayoutPresetArchive(out)).parts).toEqual({ theme });
+    // Applied only: the theme is in what comes back.
+    const applied = await layoutPresets.import(file, await fileHash(file), [], null);
+    expect(applied.layoutPreset.parts).toEqual({ theme });
+    // A file with parts besides the theme keeps it only with a part that carries a theme.
+    const more = {
+      ...old,
+      parts: {
+        theme,
+        skin: sampleLayoutPreset().parts.skin,
+        tracks: sampleLayoutPreset().parts.tracks,
+      },
+    } as unknown as LayoutPreset;
+    const moreFile = await writeArchive('v1-more.ordlayout', layoutPresetArchive(more));
+    const hash = await fileHash(moreFile);
+    const withTracks = await layoutPresets.import(moreFile, hash, ['tracks'], null);
+    // (Reading the file wrote the theme into the saved clips as well.)
+    expect(Object.keys(withTracks.layoutPreset.parts)).toEqual(['tracks', 'theme']);
+    expect(withTracks.layoutPreset.parts.theme).toEqual(theme);
+    const skinOnly = await layoutPresets.import(moreFile, hash, ['skin'], null);
+    expect(skinOnly.layoutPreset.parts).toEqual({ skin: more.parts.skin });
+    // No part chosen is refused: the theme alone would change nothing.
+    await expect(layoutPresets.import(moreFile, hash, [], null)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'Choose at least one part.',
+    });
+  });
+
+  it('refuse a choice that leaves nothing of a file', async () => {
+    const layoutPresets = service();
+    const file = await writeArchive('in.ordlayout', layoutPresetArchive(sampleLayoutPreset()));
+    await expect(
+      layoutPresets.import(file, await fileHash(file), [], 'None'),
+    ).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'Choose at least one part.',
+    });
+    expect(await layoutPresets.list()).toEqual([]);
+    const { stored } = await layoutPresets.import(
+      file,
+      await fileHash(file),
+      [...LAYOUT_PRESET_PARTS],
+      'Whole',
+    );
+    await expect(
+      layoutPresets.exportFile(stored!.id, [], '', path.join(root, 'none.ordlayout')),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
   it('refuse a file of another format version, saying which', async () => {
@@ -806,7 +873,6 @@ describe('the command line', () => {
       // The parts the app applies, as a layout preset that passes the same check as a saved one.
       expect(found.parts.tracks).toEqual(builtin.parts.tracks);
       expect(found.parts.scenes).toEqual(builtin.parts.scenes);
-      expect(found.parts.theme).toEqual(builtin.parts.theme);
       expect(found.parts.thumb).toEqual(builtin.parts.thumb);
       expect(found.stylePacks).toEqual([]);
       expect(checkLayoutPreset(found)).toBeNull();

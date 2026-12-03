@@ -6,9 +6,15 @@ import {
   withScenePack,
   sampleReplayJob,
 } from '../../../test-support/export-job.ts';
-import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import {
+  SAMPLE_ACCENT,
+  layoutPresetWithAsset,
+  sampleLayoutPreset,
+} from '../../../test-support/layout-presets.ts';
 import { assetTypeOfBytes } from '../src/asset-magic.ts';
 import { cardClipsOf } from '../src/edit/card-look.ts';
+import { themedClipsOf } from '../src/edit/clip-theme.ts';
+import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkExportJob } from '../src/export/validate.ts';
 import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
@@ -22,34 +28,117 @@ import { CLASSIC_THEME, classicThemeWithAccent } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { applyStyle, newElement } from '../src/thumbnail/edit.ts';
 
-describe('the classic theme in a job', () => {
-  it('leaves the accent of the job when the layout preset has the classic theme', () => {
+describe('the themes of a layout preset in a job', () => {
+  const PINK = classicThemeWithAccent('#ff5fa2');
+
+  it('leaves the accent of the job when the cards of the layout preset are classic', () => {
     const base = sampleExportJob();
-    base.look.theme = classicThemeWithAccent('#ff5fa2');
-    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['theme']);
-    layoutPreset.parts.theme = structuredClone(CLASSIC_THEME) as ComponentTheme;
-    expect(applyLayoutPresetToJob(base, layoutPreset, '').look.theme).toEqual(
-      classicThemeWithAccent('#ff5fa2'),
+    for (const clip of themedClipsOf(base.timeline)) clip.theme = PINK;
+    const layoutPreset = sampleLayoutPreset();
+    for (const kind of SCENE_KINDS) {
+      layoutPreset.parts.scenes![kind] = layoutPreset.parts.scenes![kind].map((look) => ({
+        ...look,
+        theme: structuredClone(CLASSIC_THEME) as ComponentTheme,
+      }));
+    }
+    const made = applyLayoutPresetToJob(base, layoutPresetWithParts(layoutPreset, ['scenes']), '');
+    const cards = cardClipsOf(made.timeline);
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) expect(card.theme).toEqual(PINK);
+  });
+
+  it('gives each card the theme of its look in the layout preset, another one replacing the job’s', () => {
+    const layoutPreset = sampleLayoutPreset();
+    layoutPreset.parts.scenes!.results = [
+      { ...layoutPreset.parts.scenes!.results[0]!, theme: { ...CLASSIC_THEME, accent: '#00ff00' } },
+    ];
+    const made = applyLayoutPresetToJob(
+      sampleExportJob(),
+      layoutPresetWithParts(layoutPreset, ['scenes']),
+      '',
     );
-    // Another theme still replaces the job's.
-    layoutPreset.parts.theme = { ...CLASSIC_THEME, accent: '#00ff00' } as ComponentTheme;
-    expect(applyLayoutPresetToJob(base, layoutPreset, '').look.theme?.accent).toBe('#00ff00');
+    const accents = Object.fromEntries(
+      cardClipsOf(made.timeline).map((card) => [card.scene, card.theme.accent]),
+    );
+    expect(accents).toEqual({
+      playerCard: '#ff5fa2',
+      beatmapCard: '#ff5fa2',
+      results: '#00ff00',
+    });
+  });
+
+  it('pastes the theme part of a file made by an older version into every clip that has a theme', () => {
+    const layoutPreset = {
+      ...sampleLayoutPreset(),
+      parts: { theme: { ...CLASSIC_THEME, accent: '#00ff00' } },
+    };
+    const made = applyLayoutPresetToJob(sampleExportJob(), layoutPreset, '');
+    const clips = themedClipsOf(made.timeline);
+    expect(clips.length).toBeGreaterThan(10);
+    for (const clip of clips) expect(clip.theme.accent).toBe('#00ff00');
+  });
+
+  describe('the theme part of a file made by an older version, beside other parts', () => {
+    const GREEN = { ...CLASSIC_THEME, accent: '#00ff00' } as ComponentTheme;
+    const themes = (job: ReturnType<typeof sampleExportJob>) =>
+      JSON.stringify(themedClipsOf(job.timeline).map((clip) => clip.theme));
+
+    it('changes no theme when the parts carry none', () => {
+      const base = sampleExportJob();
+      const { skin, cursor } = sampleLayoutPreset().parts;
+      const layoutPreset = {
+        ...sampleLayoutPreset(),
+        parts: { skin: skin!, cursor: cursor!, theme: GREEN },
+      };
+      expect(themes(applyLayoutPresetToJob(base, layoutPreset, ''))).toBe(themes(base));
+      // As the dialogs hand it over: the parts chosen from a file that has more.
+      const file = {
+        ...sampleLayoutPreset(),
+        parts: { ...sampleLayoutPreset().parts, theme: GREEN },
+      };
+      const some = layoutPresetWithParts(file, ['skin', 'cursor']);
+      expect(themes(applyLayoutPresetToJob(base, some, ''))).toBe(themes(base));
+    });
+
+    it('goes into the clips the parts chosen do not bring when they carry a theme', () => {
+      const file = {
+        ...sampleLayoutPreset(),
+        parts: { ...sampleLayoutPreset().parts, theme: GREEN },
+      };
+      const base = sampleExportJob();
+      const elements = base.timeline.video.flatMap((track) =>
+        track.clips.filter((clip) => clip.kind === 'element'),
+      );
+      expect(elements.length).toBeGreaterThan(0);
+      const before = elements.map((clip) => clip.theme);
+      // Tracks chosen: the job's elements were made from them and keep their themes; the failure
+      // effect takes the theme of the file.
+      const made = applyLayoutPresetToJob(base, layoutPresetWithParts(file, ['tracks']), '');
+      const after = made.timeline.video
+        .flatMap((track) => track.clips)
+        .filter((clip) => clip.kind === 'element')
+        .map((clip) => clip.theme);
+      expect(after).toEqual(before);
+      for (const clip of themedClipsOf(made.timeline).filter((c) => c.kind !== 'element')) {
+        expect(clip.theme.accent).toBe('#00ff00');
+      }
+    });
   });
 });
 
 describe('layoutPresetWithParts', () => {
   it('keeps the parts chosen, and the files only with the layout', () => {
     const layoutPreset = layoutPresetWithAsset();
-    const some = layoutPresetWithParts(layoutPreset, ['theme', 'export', 'thumbnail' as never]);
-    expect(Object.keys(some.parts)).toEqual(['theme', 'export']);
+    const some = layoutPresetWithParts(layoutPreset, ['cursor', 'export', 'thumbnail' as never]);
+    expect(Object.keys(some.parts)).toEqual(['cursor', 'export']);
     expect(some.assets).toEqual([]);
     expect(some.manifest).toEqual(layoutPreset.manifest);
     expect(checkLayoutPreset(some)).toBeNull();
     const all = layoutPresetWithParts(layoutPreset, LAYOUT_PRESET_PARTS);
     expect(all).toEqual(layoutPreset);
     // Nothing is shared.
-    all.parts.theme!.accent = '#000000';
-    expect(layoutPreset.parts.theme!.accent).toBe('#ff5fa2');
+    all.parts.scenes!.results[0]!.theme.accent = '#000000';
+    expect(layoutPreset.parts.scenes!.results[0]!.theme.accent).toBe(SAMPLE_ACCENT);
   });
 });
 
@@ -79,7 +168,7 @@ describe('applyLayoutPresetToJob', () => {
     const cards = cardClipsOf(job.timeline);
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
-      expect({ styleId: card.styleId, options: card.options }).toEqual(
+      expect({ styleId: card.styleId, options: card.options, theme: card.theme }).toEqual(
         layoutPreset.parts.scenes![card.scene]![0],
       );
     }
@@ -92,7 +181,6 @@ describe('applyLayoutPresetToJob', () => {
       );
     }
     expect(job.timeline).toEqual(own);
-    expect(job.look.theme).toEqual(layoutPreset.parts.theme);
     expect(job.look.skinId).toBe('imported:some-skin');
     expect(job.look.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
     expect(job.source.kind === 'auto' && job.source.cursor).toEqual(
@@ -112,7 +200,7 @@ describe('applyLayoutPresetToJob', () => {
     // The job is left as it was.
     expect(job.video.fps).toBe(layoutPreset.parts.export!.video.fps === 60 ? 30 : 60);
     // A layout preset without the export part leaves the job's video alone, whatever its rate.
-    const withoutExport = layoutPresetWithParts(layoutPreset, ['theme']);
+    const withoutExport = layoutPresetWithParts(layoutPreset, ['skin']);
     expect(applyLayoutPresetToJob(job, withoutExport, 'unused').video).toEqual(job.video);
   });
 
@@ -120,7 +208,7 @@ describe('applyLayoutPresetToJob', () => {
     const pack = { id: 'example:playerCard.plain', version: '1.0.0', sha256: 'a'.repeat(64) };
     const options = { bar: false, colour: '#00ff00', size: 40 };
     const layoutPreset = sampleLayoutPreset();
-    layoutPreset.parts.scenes!.playerCard = [{ styleId: pack.id, options }];
+    layoutPreset.parts.scenes!.playerCard = [{ styleId: pack.id, options, theme: CLASSIC_THEME }];
     layoutPreset.stylePacks = [pack];
     const parts = layoutPresetWithParts(layoutPreset, ['scenes']);
     const carrying = sampleJobWithScenePack('playerCard');
@@ -156,7 +244,11 @@ describe('applyLayoutPresetToJob', () => {
     const file = 'e'.repeat(64);
     const layoutPreset = sampleLayoutPreset();
     layoutPreset.parts.scenes!.results = [
-      { styleId: 'example:results.plain', options: { size: 96, picture: file } },
+      {
+        styleId: 'example:results.plain',
+        options: { size: 96, picture: file },
+        theme: CLASSIC_THEME,
+      },
     ];
     const parts = layoutPresetWithParts(layoutPreset, ['scenes']);
     const job = withScenePack(sampleExportJob(), 'results', {}, { picture: true });
@@ -172,9 +264,8 @@ describe('applyLayoutPresetToJob', () => {
 
   it('leaves what the layout preset lacks, and a replay its cursor', () => {
     const base = sampleReplayJob();
-    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['theme', 'cursor']);
-    const job = applyLayoutPresetToJob(base, layoutPreset, 'unused');
-    expect(job).toEqual({ ...base, look: { ...base.look, theme: layoutPreset.parts.theme } });
+    const layoutPreset = layoutPresetWithParts(sampleLayoutPreset(), ['cursor']);
+    expect(applyLayoutPresetToJob(base, layoutPreset, 'unused')).toEqual(base);
   });
 });
 
@@ -219,8 +310,7 @@ describe('layoutPresetChanges', () => {
     const tracks = now.tracks!.video.filter((track) => 'clips' in track);
     tracks[1]!.clips[0]!.transform.rect = { x: 1, y: 2, width: 3, height: 4 };
     now.tracks!.video.splice(now.tracks!.video.indexOf(tracks.at(-1)!), 1);
-    now.theme!.accent = '#00ff00';
-    now.theme!.card.radius = 0;
+    now.scenes!.playerCard[0]!.theme.accent = '#00ff00';
     now.scenes!.results = [{ ...saved.scenes!.playerCard[0]!, styleId: 'builtin:results.block' }];
     now.timeline!.intro.beatmapCard = { enabled: true, duration: 6000 };
     now.timeline!.failure.style = 'freeze';
@@ -231,13 +321,13 @@ describe('layoutPresetChanges', () => {
     now.timeline!.mix.master.volumeDb = -3;
     now.timeline!.mix.gameplay.stems.hitsoundsDb = -2;
     now.thumb = applyStyle(now.thumb!, 'builtin:thumbnail.arc', { dim: 50 });
+    now.thumb.theme.accent = '#00ff00';
     now.thumb.layers.push(newElement('text', 'user-9', 'Note'));
     // Values typed for one play are not part of a layout preset: this is no change.
     now.thumb.fields = { player: { kind: 'manual', value: 'Someone' } };
     now.youtube!.title = 'x';
     expect(layoutPresetChanges(saved, now, TRACKS_CONTEXT)).toEqual([
-      { part: 'theme', label: 'Accent colour', from: '#ff5fa2', to: '#00ff00' },
-      { part: 'theme', label: 'Widget look', from: '', to: 'card' },
+      { part: 'scenes', label: 'Player card theme', from: '', to: 'changed' },
       { part: 'scenes', label: 'Results', from: 'Arc', to: 'Block' },
       { part: 'timeline', label: 'Beatmap card', from: 'off', to: '6 s' },
       { part: 'timeline', label: 'Failure screen', from: 'classic', to: 'freeze' },
@@ -254,13 +344,14 @@ describe('layoutPresetChanges', () => {
       { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
       { part: 'export', label: 'Frame rate', from: '30', to: '60' },
       { part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' },
+      { part: 'thumb', label: 'Thumbnail theme', from: '', to: 'changed' },
       { part: 'thumb', label: 'Thumbnail', from: '', to: '1 element added' },
       { part: 'youtube', label: 'YouTube title', from: '', to: 'changed' },
     ]);
   });
 
   it('counts only the parts the layout preset has', () => {
-    const saved = layoutPresetWithParts(sampleLayoutPreset(), ['theme']).parts;
+    const saved = layoutPresetWithParts(sampleLayoutPreset(), ['export']).parts;
     const { skin: _skin, ...now } = sampleLayoutPreset().parts;
     expect(layoutPresetChanges(saved, now, TRACKS_CONTEXT)).toEqual([]);
   });

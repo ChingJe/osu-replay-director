@@ -341,3 +341,8 @@
 .studio-requests--many b {
   color: var(--color-warning);
 }
+/* The accent of several clips that differ: an empty, dashed swatch. */
+.studio-swatch--mixed {
+  border-style: dashed;
+  background: transparent;
+}

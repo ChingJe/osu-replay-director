@@ -8,6 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { dbGain } from '../src/edit/audio-levels.ts';
@@ -27,7 +28,10 @@ const read = (name: string): Json =>
   ) as Json;
 
 const upgrade = (project: unknown): Json =>
-  upgradeStoredProject(project, 1, { styles: BUILTIN_STYLES }) as Json;
+  upgradeStoredProject(project, 1, {
+    styles: BUILTIN_STYLES,
+    accent: CLASSIC_THEME.accent,
+  }) as Json;
 
 const SAMPLE = 'project-game-sound-levels.json';
 const tracksOf = (project: Json): Json[] => project.timeline.audio as Json[];
@@ -99,7 +103,9 @@ describe('upgrading the levels of the game sound', () => {
 
   it('does not change the project that was read, and lets a project of version 2 through', () => {
     expect(tracksOf(stored)[0]).toHaveProperty('stems');
-    expect(upgradeStoredProject(upgraded, 2, { styles: BUILTIN_STYLES })).toBe(upgraded);
+    expect(
+      upgradeStoredProject(upgraded, 2, { styles: BUILTIN_STYLES, accent: CLASSIC_THEME.accent }),
+    ).toBe(upgraded);
   });
 
   it('makes a valid time line', () => {

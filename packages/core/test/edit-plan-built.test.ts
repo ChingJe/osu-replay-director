@@ -1,5 +1,6 @@
 // The frame plan over the time lines `buildEditTimeline` makes: every frame plans, every element
 // layer points at a play layer.
+import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -9,7 +10,6 @@ import { clipEnd } from '../src/edit/clips.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 import { FRAME, input } from './edit-plan-fixtures.ts';
 

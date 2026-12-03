@@ -8,7 +8,6 @@ import type { LayoutPreset, LayoutPresetPart } from '@ord/core';
 import type { CardRule, TimelineRules } from '@ord/core/edit';
 
 export const PART_TITLES: Readonly<Record<LayoutPresetPart, string>> = {
-  theme: 'Widget look & accent colour',
   scenes: 'Scene cards',
   timeline: 'Intro, outro, failure & mix',
   tracks: 'Elements & tracks',
@@ -40,8 +39,6 @@ function mixSummary({ master }: Readonly<TimelineRules['mix']>): string {
 export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPresetPart): string {
   const { parts } = layoutPreset;
   switch (part) {
-    case 'theme':
-      return parts.theme === undefined ? '' : `${parts.theme.accent} · from ${parts.theme.baseId}`;
     case 'scenes': {
       const scenes = parts.scenes;
       if (scenes === undefined) return '';
