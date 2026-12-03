@@ -21,7 +21,7 @@ public sealed class HostTests : IDisposable
         using var host = new HostHarness();
         var result = host.Call(7, "helper.hello", new { protocol = HelperHost.ProtocolVersion }).GetProperty("result");
         Assert.Equal(HelperHost.ProtocolVersion, result.GetProperty("protocol").GetInt32());
-        Assert.Equal("0.2.2", result.GetProperty("helperVersion").GetString());
+        Assert.Equal("0.2.3", result.GetProperty("helperVersion").GetString());
         Assert.StartsWith("20.1.0", result.GetProperty("realmVersion").GetString(), StringComparison.Ordinal);
         Assert.Contains(".NET", result.GetProperty("runtime").GetString(), StringComparison.Ordinal);
         Assert.Equal(
