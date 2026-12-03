@@ -342,6 +342,10 @@ describe('layout presets', () => {
     expect(await page.textContent(`${dialog} [data-action="confirm"]`)).toBe('Apply');
     await shot('layout-presets-apply-confirm');
     await block.locator('summary').click();
+    // The colours belong to the clips, the cards and the thumbnail: no part of their own.
+    expect(await page.locator(`${dialog} [data-part-row]`).count()).toBe(8);
+    expect(await page.locator(`${dialog} [data-part="theme"]`).count()).toBe(0);
+    expect(await page.textContent(dialog)).not.toContain('Widget look');
     await page.setChecked(`${dialog} [data-part="youtube"]`, false);
     expect(await page.textContent(`${dialog} [data-action="confirm"]`)).toMatch(
       /^Apply \d+ parts$/,
@@ -351,7 +355,7 @@ describe('layout presets', () => {
     await page.waitForSelector(dialog, { state: 'detached' });
     await page.waitForFunction(() =>
       [...document.querySelectorAll('.toast')].some((toast) =>
-        toast.textContent?.includes('Applied 9 parts of Channel look'),
+        toast.textContent?.includes('Applied 8 parts of Channel look'),
       ),
     );
     // Every part was applied: the project is now one made with the layout preset.
