@@ -176,7 +176,7 @@ function tokenRow(config: DataPanelConfig, token: TextToken, whole: boolean): HT
   return row;
 }
 
-/** The thumbnail's own player values: the rows of the demo, each the value it shows in place of the data's. */
+/** The thumbnail's own player values: {player}, {country}, the avatar layer's picture and {rank}, each shown in place of the data's. */
 function playerSection(config: DataPanelConfig): HTMLElement {
   const player = config.player();
   const set = (next: NonNullable<ThumbnailDesign['player']>, label: string): void =>
