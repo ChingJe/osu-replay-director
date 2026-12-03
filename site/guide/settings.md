@@ -16,7 +16,7 @@ it does and what it starts as.
 | **Version**           | The version of the app and the system it runs on.                                                                                                                                                                           |         |
 | **Library folder**    | Where imported beatmaps, skins and replays are kept. **Open folder** shows it.                                                                                                                                              |         |
 | **Cache folder**      | Where the app keeps what it can make again: the osu! API cache and temporary export files.                                                                                                                                  |         |
-| **Log files**         | Where errors and warnings are written. Attach them to a bug report; they stay on this computer.                                                                                                                             |         |
+| **Log files**         | Where errors, warnings and the steps of each export are written. Attach them to a bug report; they stay on this computer.                                                                                                   |         |
 | **Check for updates** | Looks at the project's GitHub releases page when the app starts, at most once a day, and tells you about a newer version. Nothing is installed. **Check now** asks at once; a notice then offers **Open the release page**. | On      |
 
 The **Settings file** row, which exports and imports the settings that go with you, is under
