@@ -139,6 +139,12 @@ async function clickBoardRow(
     if (key !== undefined) await page.keyboard.down(key);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * at);
     if (key !== undefined) await page.keyboard.up(key);
+    // A click on nothing of the clip deselects it: it is selected again and the search goes on.
+    if ((await page.locator(LIST).count()) === 0) {
+      await selectClipOnMonitor(page, first);
+      await waitForInspector(page, [first]);
+      continue;
+    }
     const now = await selectedRows();
     if (now.join() !== before.join()) return now;
   }
@@ -302,7 +308,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     await selectClipOnMonitor(page, first);
     await waitForInspector(page, [first]);
     // The top row of the board is the first score: the click selects it in the list.
-    expect(await clickBoardRow(0.02, [])).toEqual(['s:1']);
+    expect(await clickBoardRow(0.02, await selectedRows())).toEqual(['s:1']);
     await page.waitForSelector(`${INSPECTOR} [data-field="row-name"]`);
     expect(await page.getAttribute(`${INSPECTOR} [data-field="row-name"]`, 'placeholder')).toBe(
       PLAYERS[0]![0],
@@ -325,7 +331,9 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
       (rows) => rows?.added?.[0]?.name === 'Added Rival' && rows.added[0].pp === 5000,
     );
     expect((await listedNames())[0]).toBe('Added Rival');
-    expect(await page.textContent(`${LISTED}:first-child .studio-rows__origin`)).toBe('added');
+    expect(await page.locator(LISTED).first().locator('.studio-rows__origin').textContent()).toBe(
+      'added',
+    );
     await answerImportDialog(launched.app, [picture]);
     await page.click(`${INSPECTOR} [data-prop="rows:avatar"] [data-asset-pick="avatar"]`);
     await until(
