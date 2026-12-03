@@ -48,6 +48,11 @@ export function stemRows(ctx: PanelContext, clips: readonly GameplayAudioClip[])
     });
     // The clips differ: the field is empty and says so; typing or dragging sets them all.
     if (mixed) field.querySelector('input')!.placeholder = 'Mixed';
-    return formRow(label, field, `stem:${key}`);
+    const row = formRow(label, field, `stem:${key}`);
+    if (mixed) {
+      row.dataset.mixed = 'true';
+      row.dataset.tip = 'The selected clips differ: setting a value sets it for all of them';
+    }
+    return row;
   });
 }

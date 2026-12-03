@@ -81,6 +81,7 @@ export class TrackStrip {
     stem: (typeof STEM_FADERS)[number][0];
     fader: Fader;
     value: HTMLElement;
+    holder: HTMLElement;
   }[] = [];
   private readonly scope: HTMLElement | null = null;
   private readonly game: boolean;
@@ -155,6 +156,8 @@ export class TrackStrip {
           label: `${label} of the game sound`,
           mini: true,
           scale: STEM_SCALE,
+          // A locked track's clips are not edited: the faders say so and do not try.
+          disabled: () => this.track()?.locked === true,
           value: () => spread(this.targets().list.map((clip) => clip.stems[stem])),
           live: (db, gesture) => {
             const ids = this.targets().list.map((clip) => clip.id);
@@ -178,14 +181,13 @@ export class TrackStrip {
           },
         });
         const value = el('span', { class: 'mx-stem__value', attrs: { 'data-stem-value': stem } });
-        group.append(
-          el('div', { class: 'mx-stem', attrs: { 'data-stem': stem } }, [
-            el('span', { class: 'mx-stem__name', text: short, attrs: { title: label } }),
-            fader.element,
-            value,
-          ]),
-        );
-        this.stems.push({ stem, fader, value });
+        const holder = el('div', { class: 'mx-stem', attrs: { 'data-stem': stem } }, [
+          el('span', { class: 'mx-stem__name', text: short, attrs: { title: label } }),
+          fader.element,
+          value,
+        ]);
+        group.append(holder);
+        this.stems.push({ stem, fader, value, holder });
         this.faders.push(fader);
       }
       this.scope = el('div', { class: 'mx-stems__scope', attrs: { 'data-stem-scope': '' } });
@@ -248,6 +250,9 @@ export class TrackStrip {
       for (const entry of this.stems) {
         const values = spread(targets.list.map((clip) => clip.stems[entry.stem]));
         entry.fader.update();
+        if (track.locked)
+          entry.holder.dataset.tip = 'The track is locked: unlock it to change the levels';
+        else delete entry.holder.dataset.tip;
         entry.value.textContent = values.mixed ? 'mixed' : formatDb(values.value);
         entry.value.classList.toggle('mx-stem__value--mixed', values.mixed);
       }

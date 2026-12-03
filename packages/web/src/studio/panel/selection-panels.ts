@@ -40,8 +40,8 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     rows.push(...cardStyleRows(ctx, cards));
   }
   // Game sound clips: their levels are written to each of them together (one step).
-  const gameSounds = found.flatMap((place) =>
-    place.clip.kind === 'gameplayAudio' ? [place.clip as GameplayAudioClip] : [],
+  const gameSounds = found.flatMap((place): GameplayAudioClip[] =>
+    place.clip.kind === 'gameplayAudio' ? [place.clip] : [],
   );
   if (gameSounds.length > 0) {
     rows.push(
