@@ -3,32 +3,123 @@ import type { EditTimeline, PlayfieldClip, VideoClip } from '../src/edit/edit-ti
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
-const stemsOf = (timeline: EditTimeline) =>
-  timeline.audio.find((track) => track.clips.some((clip) => clip.id === 'pa1'))!.stems;
-const gameTrackId = (): string =>
-  scenario().audio.find((track) => track.clips.some((clip) => clip.id === 'pa1'))!.id;
-const setStems = (stems: object): TimelineEdit =>
-  ({ op: 'setTrack', track: gameTrackId(), patch: { stems } }) as TimelineEdit;
+/** The two game sound clips of the sample time line, on one track. */
+const [FIRST, SECOND] = scenario()
+  .audio.flatMap((track) => track.clips)
+  .filter((clip) => clip.kind === 'gameplayAudio')
+  .map((clip) => clip.id) as [string, string];
+const stemsOf = (timeline: EditTimeline, id: string) => {
+  const clip = clipOf(timeline, id)!;
+  if (clip.kind !== 'gameplayAudio') throw new Error(`${id} is not a game sound clip`);
+  return clip.stems;
+};
+const setStems = (
+  clips: string[],
+  key: string,
+  mode: 'set' | 'offset',
+  value: number,
+): TimelineEdit => ({ op: 'setStems', clips, key, mode, value }) as TimelineEdit;
 
-describe('the stems of the game sound track', () => {
-  it('sets the three stems of the track, the clips carrying none', () => {
-    const result = ok(scenario(), setStems({ musicDb: -6, hitsoundsDb: -2, effectsDb: 3 }));
-    expect(stemsOf(result.timeline)).toEqual({ musicDb: -6, hitsoundsDb: -2, effectsDb: 3 });
-    expect(clipOf(result.timeline, 'pa1')).not.toHaveProperty('stems');
-    expect(result.label).toBe('Set game sound levels of A1');
+describe('setStems', () => {
+  it('sets one level of the clips named and leaves the clips not named alone', () => {
+    const result = ok(scenario(), setStems([FIRST], 'musicDb', 'set', -6));
+    expect(stemsOf(result.timeline, FIRST)).toEqual({ musicDb: -6, hitsoundsDb: 0, effectsDb: 0 });
+    // The clip on the same track keeps its own.
+    expect(stemsOf(result.timeline, SECOND)).toEqual({ musicDb: 0, hitsoundsDb: 0, effectsDb: 0 });
+    expect(result.label).toBe('Set Music of ‘Game audio’');
+    expect(result.select).toEqual([FIRST]);
   });
 
-  it('takes the range of a stem, -60 to +24 dB, and refuses beyond it instead of clamping', () => {
-    const loud = ok(scenario(), setStems({ musicDb: 24, hitsoundsDb: -60, effectsDb: 18 }));
-    expect(stemsOf(loud.timeline)).toEqual({ musicDb: 24, hitsoundsDb: -60, effectsDb: 18 });
-    for (const bad of [25, -61, Number.NaN]) {
-      expect(
-        refused(scenario(), setStems({ musicDb: bad, hitsoundsDb: 0, effectsDb: 0 })),
-      ).toContain('Not a valid game sound levels');
-    }
-    expect(refused(scenario(), setStems({ musicDb: 0 }))).toContain(
-      'Not a valid game sound levels',
+  it('sets the clips named to the same value', () => {
+    const base = ok(scenario(), setStems([FIRST], 'hitsoundsDb', 'set', 3)).timeline;
+    const result = ok(base, setStems([FIRST, SECOND], 'hitsoundsDb', 'set', -12));
+    expect(stemsOf(result.timeline, FIRST).hitsoundsDb).toBe(-12);
+    expect(stemsOf(result.timeline, SECOND).hitsoundsDb).toBe(-12);
+    expect(result.label).toBe('Set Hitsounds of 2 clips');
+  });
+
+  it('moves every clip by the same offset, keeping the differences', () => {
+    const base = ok(scenario(), setStems([FIRST], 'effectsDb', 'set', -6)).timeline;
+    const result = ok(base, setStems([FIRST, SECOND], 'effectsDb', 'offset', 4));
+    expect(stemsOf(result.timeline, FIRST).effectsDb).toBe(-2);
+    expect(stemsOf(result.timeline, SECOND).effectsDb).toBe(4);
+  });
+
+  it('keeps an offset within the range of a level, clip by clip', () => {
+    const base = ok(scenario(), setStems([FIRST], 'musicDb', 'set', 20)).timeline;
+    const up = ok(base, setStems([FIRST, SECOND], 'musicDb', 'offset', 10));
+    expect([stemsOf(up.timeline, FIRST).musicDb, stemsOf(up.timeline, SECOND).musicDb]).toEqual([
+      24, 10,
+    ]);
+    const down = ok(base, setStems([FIRST, SECOND], 'musicDb', 'offset', -70));
+    expect([stemsOf(down.timeline, FIRST).musicDb, stemsOf(down.timeline, SECOND).musicDb]).toEqual(
+      [-50, -60],
     );
+  });
+
+  it('takes the range of a level, -60 to +24 dB, and refuses beyond it', () => {
+    const edge = ok(scenario(), setStems([FIRST], 'musicDb', 'set', 24)).timeline;
+    expect(stemsOf(edge, FIRST).musicDb).toBe(24);
+    expect(
+      stemsOf(ok(edge, setStems([FIRST], 'musicDb', 'set', -60)).timeline, FIRST).musicDb,
+    ).toBe(-60);
+    for (const bad of [24.1, -60.1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(refused(scenario(), setStems([FIRST], 'musicDb', 'set', bad))).toContain(
+        'Not a valid Music',
+      );
+    }
+    expect(refused(scenario(), setStems([FIRST], 'musicDb', 'offset', 85))).toContain(
+      'Not a valid Music',
+    );
+  });
+
+  it('refuses an unknown level, an unknown mode, no clips, a clip that is not game sound and a locked track', () => {
+    expect(refused(scenario(), setStems([FIRST], 'bassDb', 'set', 0))).toContain(
+      'no such game sound level',
+    );
+    expect(refused(scenario(), setStems([FIRST], 'musicDb', 'add' as 'set', 0))).toContain(
+      'set or moved',
+    );
+    expect(refused(scenario(), setStems([], 'musicDb', 'set', 0))).toContain('Select a clip');
+    expect(refused(scenario(), setStems(['m1'], 'musicDb', 'set', 0))).toContain(
+      'is not game sound',
+    );
+    // Nothing changes when one of the clips cannot take it.
+    expect(refused(scenario(), setStems([FIRST, 'm1'], 'musicDb', 'set', -6))).toContain(
+      'is not game sound',
+    );
+    const locked = scenario();
+    locked.audio.find((track) => track.clips.some((clip) => clip.id === FIRST))!.locked = true;
+    expect(refused(locked, setStems([FIRST], 'musicDb', 'set', -6))).toContain('is locked');
+  });
+
+  it('is copied whole when a game sound clip is cut, each half keeping a copy of its own', () => {
+    const base = ok(scenario(), setStems([FIRST], 'hitsoundsDb', 'set', 5)).timeline;
+    const cut = ok(base, { op: 'split', clips: [FIRST], at: 10_000, alone: true });
+    const halves = cut.timeline.audio
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplayAudio' && clip.start < 20_000);
+    expect(halves).toHaveLength(2);
+    for (const half of halves) {
+      expect(half).toMatchObject({ stems: { musicDb: 0, hitsoundsDb: 5, effectsDb: 0 } });
+    }
+    // Setting one half leaves the other: they are two clips now.
+    const [left, right] = halves.map((half) => half.id);
+    const next = ok(cut.timeline, setStems([left!], 'hitsoundsDb', 'set', -8));
+    expect(stemsOf(next.timeline, left!).hitsoundsDb).toBe(-8);
+    expect(stemsOf(next.timeline, right!).hitsoundsDb).toBe(5);
+  });
+
+  it('leaves the track without levels of its own: setTrack has none to set', () => {
+    const track = scenario().audio.find((entry) => entry.clips.some((clip) => clip.id === FIRST))!;
+    expect(track).not.toHaveProperty('stems');
+    expect(
+      refused(scenario(), {
+        op: 'setTrack',
+        track: track.id,
+        patch: { stems: { musicDb: 1, hitsoundsDb: 0, effectsDb: 0 } },
+      } as TimelineEdit),
+    ).toContain('no game sound levels to set');
   });
 });
 

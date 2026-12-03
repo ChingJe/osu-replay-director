@@ -205,11 +205,7 @@ function nameOf(clip: NewClip): string {
 }
 
 /** A new track for the clips of `group`, named as its sort says (or after its element). */
-function newTrack(
-  draft: Draft,
-  group: PlaceGroup,
-  rules: Readonly<ProjectMediaParams['rules']> | null,
-): AnyTrack {
+function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
   const sort = group.sort ?? sortOf(group.clips[0]!);
   const index = group.lane === 'video' ? newVideoIndex(draft, sort) : newAudioIndex(draft, sort);
   const made = addTrack(draft, { op: 'addTrack', kind: group.lane, index, group: null });
@@ -219,10 +215,6 @@ function newTrack(
   )!;
   const fixed = TRACK_NAMES[sort];
   if (sort === 'beatmapVideo' && track.kind === 'video') track.beatmapVideo = true;
-  // Game sound on a track of its own starts at the levels the rules give the gameplay audio.
-  if (rules !== null && track.kind === 'audio' && group.clips[0]?.kind === 'gameplayAudio') {
-    track.stems = { ...rules.mix.gameplay.stems };
-  }
   if (fixed !== null) track.name = fixed;
   else if (group.lane === 'video') track.name = nameOf(group.clips[0]!);
   return track;
@@ -338,7 +330,6 @@ function putGroups(
   draft: Draft,
   made: Made,
   pointed: string | null,
-  rules: Readonly<ProjectMediaParams['rules']> | null,
   notes: PlaceNotes,
 ): { ids: string[]; owned: { id: string; owner: number }[] } {
   const ids: string[] = [];
@@ -360,7 +351,7 @@ function putGroups(
       notes.skippedSounds.push(group.stream);
       continue;
     }
-    track ??= newTrack(draft, group, rules);
+    track ??= newTrack(draft, group);
     if (wanted !== null && track.id !== wanted) notes.pointedBusy = true;
     group.clips.forEach((clip, n) => {
       const id = pushClip(draft, track.id, clip).id;
@@ -404,7 +395,7 @@ export function placeMedia(
     skippedSounds: [],
     soundClips: 0,
   };
-  const { ids, owned } = putGroups(draft, made, edit.track, edit.params.rules, notes);
+  const { ids, owned } = putGroups(draft, made, edit.track, notes);
   // The clips of one file are linked to each other, never to those of another file.
   const owners = [...new Set(owned.map((entry) => entry.owner))];
   let linked = false;
@@ -482,7 +473,7 @@ export function addVideoSound(
     skippedSounds: [],
     soundClips: 0,
   };
-  const { ids } = putGroups(draft, made, null, null, notes);
+  const { ids } = putGroups(draft, made, null, notes);
   const link = linkOf(draft.tl, clip.id);
   if (link === undefined) {
     draft.tl.links.push({

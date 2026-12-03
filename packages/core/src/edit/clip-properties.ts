@@ -554,18 +554,18 @@ function fixedProperties(): ClipProperty[] {
         action: { kind: 'remove', point: (value as { point: string }).point },
       }),
     }),
-    // The levels of the game's sound are the values of the track the clip is on.
+    // The levels of the game's sound are the clip's own.
     ...STEM_KEYS.map(({ key }) =>
       fixed({
         id: `stem:${key}`,
         owners: ['gameplayAudio'],
         samples: () => [-6],
         edit: (target, value) => ({
-          op: 'setTrack',
-          track: target.track.id,
-          patch: {
-            stems: { ...(target.track as AudioTrack).stems, [key]: value as number },
-          },
+          op: 'setStems',
+          clips: [target.clip.id],
+          key,
+          mode: 'set',
+          value: value as number,
         }),
       }),
     ),

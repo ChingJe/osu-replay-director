@@ -158,6 +158,7 @@ export function playAudio(
     start,
     ...AUDIO,
     volume: [],
+    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
     part: 'play',
     inPoint,
     outPoint,
@@ -231,7 +232,6 @@ export function audioTrack(
   return {
     ...base,
     volumeDb: 0,
-    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
     clips,
     ...extra,
   } as AudioTrack;

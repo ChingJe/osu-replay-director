@@ -26,6 +26,7 @@ import { setLook } from './set-look.ts';
 import { resetTransform, setAnchor, setSize } from './transform.ts';
 import { setClipSpeed } from './speed-clip.ts';
 import { splitAll, splitClips } from './split.ts';
+import { setStems } from './stems.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
 import { addTransition, removeTransition, setTransition } from './transitions.ts';
@@ -94,6 +95,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return addElement(draft, edit);
     case 'setLook':
       return setLook(draft, edit);
+    case 'setStems':
+      return setStems(draft, edit);
     case 'resetTransform':
       return resetTransform(draft, edit);
     case 'setSize':

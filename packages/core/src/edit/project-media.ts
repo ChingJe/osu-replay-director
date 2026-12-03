@@ -203,11 +203,11 @@ export function projectMediaClips(
       return {
         video: [],
         audio: [
-          gameplayAudioClip(at, {
-            part: 'play',
-            inPoint: playExtent.start,
-            outPoint: playExtent.end,
-          }),
+          gameplayAudioClip(
+            at,
+            { part: 'play', inPoint: playExtent.start, outPoint: playExtent.end },
+            rules.mix.gameplay.stems,
+          ),
         ],
       };
     case 'playfield':
@@ -229,7 +229,9 @@ export function projectMediaClips(
       const { style, effectMs } = rules.failure;
       return {
         video: [failClip(at, style, effectMs)],
-        audio: [gameplayAudioClip(at, { part: 'fail', duration: effectMs })],
+        audio: [
+          gameplayAudioClip(at, { part: 'fail', duration: effectMs }, rules.mix.gameplay.stems),
+        ],
       };
     }
   }

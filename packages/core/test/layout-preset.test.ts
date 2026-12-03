@@ -106,7 +106,6 @@ function sampleTracks(): LayoutPresetTracks {
     kind: 'audio',
     muted: false,
     volumeDb: 0,
-    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
     clips: [
       {
         id: 'voice-1',

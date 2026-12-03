@@ -84,6 +84,7 @@ export function failAudio(id: string, start: number, duration: number): FailAudi
     fadeInMs: 0,
     fadeOutMs: 0,
     volume: [],
+    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
     part: 'fail',
     duration,
   };

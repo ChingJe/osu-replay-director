@@ -11,7 +11,7 @@
 
 import { boolean, fail, firstProblem, list, number, object, oneOf, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
-import { checkAudioClip, checkId, checkStems, checkVideoClip } from './check-clips.ts';
+import { checkAudioClip, checkId, checkVideoClip } from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
@@ -164,7 +164,7 @@ function checkTrack(
   const fields =
     kind === 'video'
       ? object(value, path, [...shared, 'disabled', 'transitions'], ['beatmapVideo'])
-      : object(value, path, [...shared, 'muted', 'volumeDb', 'stems']);
+      : object(value, path, [...shared, 'muted', 'volumeDb']);
   check.unique(fields.id, `${path}.id`);
   oneOf(fields.kind, `${path}.kind`, [kind]);
   text(fields.name, `${path}.name`, NAME_LIMITS.track, 0);
@@ -178,7 +178,6 @@ function checkTrack(
   } else {
     boolean(fields.muted, `${path}.muted`);
     checkTrackVolume(fields.volumeDb, `${path}.volumeDb`);
-    checkStems(fields.stems, `${path}.stems`);
   }
   const room = EDIT_LIMITS.clips - check.clips.count;
   const clips = list(fields.clips, `${path}.clips`, room);

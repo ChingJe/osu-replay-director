@@ -150,6 +150,11 @@ describe('upgrading a project written by 0.2.2', () => {
             for (const choice of list) wipe(choice.options);
           }
           wipe(copy.thumbnail.options);
+          // The levels of the game sound moved from the tracks to the clips (see the test of that step).
+          for (const track of copy.timeline.audio as Json[]) {
+            delete track.stems;
+            for (const clip of track.clips as Json[]) delete clip.stems;
+          }
           return copy;
         };
         expect(strip(upgraded)).toEqual(strip(stored));

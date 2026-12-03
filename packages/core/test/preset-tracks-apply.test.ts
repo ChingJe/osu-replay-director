@@ -375,7 +375,6 @@ describe('the tracks added and the tracks removed', () => {
           locked: false,
           muted: false,
           volumeDb: -3,
-          stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
           clips: [],
         },
         {
@@ -386,7 +385,6 @@ describe('the tracks added and the tracks removed', () => {
           locked: false,
           muted: false,
           volumeDb: 0,
-          stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
           clips: [],
         },
       );

@@ -205,14 +205,12 @@ describe('placeMedia: the tracks', () => {
     const made = trackOf(busy.timeline, busy.select![0]!);
     expect(made.id).not.toBe('gameplay-audio');
     expect(made.name).toBe('Gameplay audio');
-    expect(made.kind === 'audio' && made.stems).toEqual({
-      musicDb: 0,
-      hitsoundsDb: 0,
-      effectsDb: 0,
-    });
+    expect(made).not.toHaveProperty('stems');
+    // The clip carries the levels: those of the rules, which are 0 dB by default.
+    expect(made.clips[0]).toMatchObject({ stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 } });
   });
 
-  it('gives a new sound track for game sound the stems of the rules', () => {
+  it('gives new game sound the stems of the rules, on a track of its own or an old one', () => {
     const rules = structuredClone(DEFAULT_TIMELINE_RULES) as typeof DEFAULT_TIMELINE_RULES;
     (rules.mix.gameplay as { stems: object }).stems = {
       musicDb: -6,
@@ -224,11 +222,20 @@ describe('placeMedia: the tracks', () => {
       rules,
     });
     const made = trackOf(busy.timeline, busy.select![0]!);
-    expect(made.kind === 'audio' && made.stems).toEqual({
-      musicDb: -6,
-      hitsoundsDb: -2,
-      effectsDb: 3,
-    });
+    const levels = { musicDb: -6, hitsoundsDb: -2, effectsDb: 3 };
+    expect(made.clips[0]).toMatchObject({ kind: 'gameplayAudio', stems: levels });
+    // The rules' levels are copied: changing the clip does not change them.
+    const clip = made.clips[0];
+    if (clip?.kind === 'gameplayAudio') clip.stems.musicDb = 5;
+    expect(rules.mix.gameplay.stems.musicDb).toBe(-6);
+    // A failure effect brings its sound, with the same levels.
+    const lost = facts({ failTime: 31_000, end: 61_000 });
+    const failed = place(project(lost), 'failure', 10_000, null, lost, { ...PARAMS, rules });
+    const sounds = failed.timeline.audio.flatMap((track) =>
+      track.clips.filter((entry) => failed.select!.includes(entry.id)),
+    );
+    expect(sounds).toHaveLength(1);
+    expect(sounds[0]).toMatchObject({ kind: 'gameplayAudio', part: 'fail', stems: levels });
   });
 
   it('does not overlap, push or link anything it did not bring', () => {
