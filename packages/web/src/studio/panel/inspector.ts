@@ -208,6 +208,7 @@ export class Inspector {
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
       boardRows: (query) => this.config.boardRows(query),
+      boardsVersion: this.config.boardsVersion(),
       rowSelection: this.config.rowSelection,
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
@@ -216,6 +217,9 @@ export class Inspector {
       openMixer: () => this.config.openMixer(),
     };
   }
+
+  /** The rows that were selected when the panel was last drawn (a change scrolls the list to them). */
+  private pickedRows: readonly unknown[] | null = null;
 
   private draw(): void {
     const { state } = this.config;
@@ -230,7 +234,20 @@ export class Inspector {
     } else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
     else if (selected.tracks.length > 0) rows = trackPanel(ctx, selected.tracks);
     else rows = projectPanel(ctx);
+    // The Rows list keeps where it was scrolled to while it is the list of the same clips; a
+    // row that was selected since (from the monitor, say) is scrolled into view.
+    const key = shownKey(state.selected);
+    const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
+    const sameClips = this.body.dataset.shows === key;
     this.body.replaceChildren(...rows);
-    this.body.dataset.shows = shownKey(state.selected);
+    this.body.dataset.shows = key;
+    const list = this.body.querySelector<HTMLElement>('.studio-rows');
+    if (list === null) return;
+    if (sameClips) list.scrollTop = scrolled;
+    const picked = this.config.rowSelection.rowsFor(state.selected.clips);
+    if (picked !== this.pickedRows) {
+      this.pickedRows = picked;
+      list.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+    }
   }
 }

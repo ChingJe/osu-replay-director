@@ -61,7 +61,7 @@ const NUMBERS: Readonly<Record<'score' | 'accuracy' | 'combo' | 'pp', NumberKind
 
 /** What mods are typed as: acronyms written together; `none` for no mods. */
 const NO_MODS = /^(none|nm|-|—)$/i;
-const MODS_TEXT = /^[A-Za-z0-9]{1,16}$/;
+const MODS_TEXT = /^(?:[A-Za-z0-9]{2}){1,8}$/;
 
 /** How each text field is typed. */
 const KINDS: Readonly<Record<Exclude<FieldKey, 'avatar'>, TextKind>> = {
@@ -161,6 +161,11 @@ function textControl(
       return;
     }
     if (raw === '') {
+      // A row of the user's own has no score to go back to: an emptied field gets its value back.
+      if (targets.every((target) => target.entry.source === null)) {
+        input.value = kept;
+        return;
+      }
       kept = '';
       reset();
       return;
@@ -351,7 +356,7 @@ export function rowFields(
   resetRow.append(icon('rotate-ccw', 'sm'));
   resetRow.disabled = !anyEdited;
   resetRow.addEventListener('click', () =>
-    change(null, ['name', 'avatar', 'country', 'score', 'accuracy', 'combo', 'mods', 'pp']),
+    change(null, ['name', 'avatar', 'score', 'accuracy', 'combo', 'mods', 'pp']),
   );
   tools.push(resetRow);
   const heading = withTip(

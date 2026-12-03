@@ -14,6 +14,7 @@ import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import type { PanelContext } from './context.ts';
+import { nextSelection } from './row-selection.ts';
 import { rowFields } from './board-row-fields.ts';
 import { withTip } from './parts.ts';
 
@@ -128,7 +129,6 @@ function tick(ctx: PanelContext, row: UnionRow): HTMLInputElement {
 function listRow(
   ctx: PanelContext,
   row: UnionRow,
-  place: number | null,
   selected: boolean,
   order: BoardQuery['order'],
   pick: (id: RowId, event: MouseEvent) => void,
@@ -150,7 +150,6 @@ function listRow(
     },
     [
       tick(ctx, row),
-      el('span', { class: 'studio-rows__place', text: place === null ? '–' : String(place) }),
       name,
       el('span', {
         class: 'studio-rows__origin',
@@ -161,6 +160,28 @@ function listRow(
   );
   line.dataset.tip = rowTip(first);
   line.addEventListener('click', (event) => pick(row.id, event));
+  return line;
+}
+
+/**
+ * The replay's own row: always listed (it is the play), in the place its value gives as the play
+ * goes on, so it has no place here; its name and picture are the clip's Player values.
+ */
+function liveLine(views: readonly BoardView[]): HTMLElement {
+  const name = views.length === 1 ? views[0]!.clip.player?.name : undefined;
+  const box = el('input', {
+    attrs: { type: 'checkbox', 'aria-label': 'List this replay', 'data-field': 'row-shown-live' },
+  });
+  box.checked = true;
+  box.disabled = true;
+  const line = el('div', { class: 'studio-rows__row is-live', attrs: { 'data-row': 'live' } }, [
+    box,
+    el('span', { class: 'studio-rows__name', text: name ?? 'This replay' }),
+    el('span', { class: 'studio-rows__origin', text: 'replay' }),
+    el('span', { class: 'studio-rows__value', text: '' }),
+  ]);
+  line.dataset.tip =
+    'This replay. Always listed, in the place its value gives as the play goes on. Its name and picture are this clip’s Player values.';
   return line;
 }
 
@@ -213,25 +234,25 @@ function heading(ctx: PanelContext, views: readonly BoardView[], tip: string): H
   );
 }
 
-/** The next selection after a press on row `id`: Ctrl toggles it, Shift extends from the last one, else it is the only one. */
-function nextSelection(
-  order: readonly RowId[],
-  selected: readonly RowId[],
-  id: RowId,
-  event: Pick<MouseEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>,
-): RowId[] {
-  if (event.ctrlKey || event.metaKey) {
-    return selected.includes(id) ? selected.filter((one) => one !== id) : [...selected, id];
+/**
+ * The list built last, with what it was built from. The inspector is drawn again for every
+ * frame the playhead moves to, and a list of a hundred rows is not made again for that: while the
+ * clips (a change of the project makes other objects), the scores known and the rows selected are
+ * the same it is the same element, which keeps its scroll position in the inspector.
+ */
+let lastList: { readonly deps: readonly unknown[]; readonly list: HTMLElement } | null = null;
+
+function cachedList(deps: readonly unknown[], make: () => HTMLElement): HTMLElement {
+  if (
+    lastList !== null &&
+    lastList.deps.length === deps.length &&
+    lastList.deps.every((dep, at) => dep === deps[at])
+  ) {
+    return lastList.list;
   }
-  if (event.shiftKey && selected.length > 0) {
-    const from = order.indexOf(selected[selected.length - 1]!);
-    const to = order.indexOf(id);
-    if (from >= 0 && to >= 0) {
-      const [low, high] = from < to ? [from, to] : [to, from];
-      return [...new Set([...selected, ...order.slice(low, high + 1)])];
-    }
-  }
-  return [id];
+  const list = make();
+  lastList = { deps, list };
+  return list;
 }
 
 /** The Rows section of the leaderboards among `clips`: nothing when there is none. */
@@ -253,22 +274,17 @@ export function clipRowRows(ctx: PanelContext, clips: readonly ElementClip[]): H
       ),
     );
   };
-  const places = new Map<RowId, number>();
-  if (views.length === 1) {
-    let place = 0;
-    for (const entry of views[0]!.entries) if (entry.shown) places.set(entry.id, ++place);
-  }
-  const list = el(
-    'div',
-    {
-      class: 'studio-rows',
-      attrs: { 'data-prop': 'rows:shown', 'data-studio': 'rows-list' },
-    },
-    rows.length === 0
-      ? [el('div', { class: 'studio-rows__none', text: 'No scores' })]
-      : rows.map((row) =>
-          listRow(ctx, row, places.get(row.id) ?? null, selected.includes(row.id), order, pick),
-        ),
+  const list = cachedList([...clips, ctx.boardsVersion, selected.join(',')], () =>
+    el(
+      'div',
+      { class: 'studio-rows', attrs: { 'data-prop': 'rows:shown', 'data-studio': 'rows-list' } },
+      [
+        liveLine(views),
+        ...(rows.length === 0
+          ? [el('div', { class: 'studio-rows__none', text: 'No scores' })]
+          : rows.map((row) => listRow(ctx, row, selected.includes(row.id), order, pick))),
+      ],
+    ),
   );
   const listed = rows.filter((row) => row.per[0]!.entry.shown).length;
   const foot = el('div', { class: 'studio-rows__foot' }, [

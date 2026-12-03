@@ -40,7 +40,8 @@ export function leaderboardHistory(
       if (board === null) return [];
       const items = board.rows.flatMap((row) => {
         if (row.live) return leaderboardRowItems([row], sources, record.client);
-        const key = `${row.userId}|${row.username}|${row.rank}`;
+        // The row's id tells rows of one name apart (the rows a clip added have no player).
+        const key = `${row.id}|${row.userId}|${row.username}|${row.rank}`;
         let item = shared.get(key);
         if (item === undefined) {
           item = leaderboardRowItems([row], sources, record.client)[0]!;

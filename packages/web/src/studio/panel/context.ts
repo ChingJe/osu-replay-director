@@ -40,6 +40,8 @@ export interface PanelContext {
   readonly sceneData: SceneData | null;
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** Changes whenever scores of a leaderboard arrive (what `boardRows` lists is another). */
+  readonly boardsVersion: number;
   /** The rows selected in the Rows list. */
   readonly rowSelection: RowSelection;
   /** The acronyms of the replay's mods (a leaderboard's "Same as replay"). */
