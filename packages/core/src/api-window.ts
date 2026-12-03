@@ -7,6 +7,14 @@
 
 import type { EmptyRequest } from './api.ts';
 
+/** What a window background colour looks like: `#rrggbb`, any case. */
+const WINDOW_BACKGROUND = /^#[0-9a-fA-F]{6}$/;
+
+/** Whether `value` is a colour the window's background can be set to (`#rrggbb`). */
+export function isWindowBackground(value: unknown): value is string {
+  return typeof value === 'string' && WINDOW_BACKGROUND.test(value);
+}
+
 export interface WindowChannels {
   /** Whether the app's window is full screen (F11, or the player's fullscreen button). */
   'window.isFullScreen': { request: EmptyRequest; response: boolean };
@@ -16,6 +24,12 @@ export interface WindowChannels {
    * changes it too).
    */
   'window.setFullScreen': { request: { on: boolean }; response: null };
+  /**
+   * The page's background colour (`#rrggbb`) under the theme in use. The main process keeps it for
+   * the next start, whose window and loading page show it before the page has read its settings,
+   * and sets the open window's background to it.
+   */
+  'window.setBackground': { request: { color: string }; response: null };
   /**
    * The page's answer to `window.closeRequested` (or, with `ready`, that it listens for it, which
    * it says each time it loads: before that the window closes without asking): `close` (what it holds is written, or the user
@@ -32,6 +46,7 @@ export interface WindowChannels {
 export const WINDOW_IPC_CHANNELS = [
   'window.isFullScreen',
   'window.setFullScreen',
+  'window.setBackground',
   'window.closeAnswer',
 ] as const satisfies readonly (keyof WindowChannels)[];
 

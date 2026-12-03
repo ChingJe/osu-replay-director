@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -14,12 +15,13 @@ type Csp = Record<string, string[]>;
  * and skin files served by the main process), `blob:` and `data:`. Nothing is
  * ever loaded from the network.
  */
-function productionCsp(): Csp {
+function productionCsp(inlineStyles: readonly string[] = []): Csp {
   const local = ["'self'", 'ord:', 'blob:', 'data:'];
   return {
     'default-src': ["'self'"],
     'script-src': ["'self'"],
-    'style-src': ["'self'"],
+    // The page's own inline style (the loading page in index.html), by its hash, nothing else inline.
+    'style-src': ["'self'", ...inlineStyles.map(styleHash)],
     'img-src': local,
     'media-src': local,
     'connect-src': local,
@@ -32,12 +34,26 @@ function productionCsp(): Csp {
   };
 }
 
-/** The dev server additionally needs inline styles (CSS hot reload) and its WebSocket. */
+/**
+ * The dev server additionally needs inline styles (CSS hot reload) and its WebSocket; the page's
+ * `ord://app/boot-theme.css` (the colour of the last run, which the desktop app serves to a page
+ * from the dev server too) is allowed as a style.
+ */
 function developmentCsp(): Csp {
   const csp = productionCsp();
-  csp['style-src'] = [...(csp['style-src'] ?? []), "'unsafe-inline'"];
+  csp['style-src'] = [...(csp['style-src'] ?? []), 'ord:', "'unsafe-inline'"];
   csp['connect-src'] = [...(csp['connect-src'] ?? []), `ws://127.0.0.1:${webPort}`];
   return csp;
+}
+
+/** The CSP source of an inline style with this content (`'sha256-…'`). */
+function styleHash(content: string): string {
+  return `'sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}'`;
+}
+
+/** The contents of the `<style>` elements of `html`, byte for byte as the browser hashes them. */
+function inlineStyles(html: string): string[] {
+  return [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((match) => match[1] ?? '');
 }
 
 function serializeCsp(csp: Csp): string {
@@ -54,17 +70,22 @@ function cspPlugin(): Plugin {
     configResolved(config) {
       isDev = config.command === 'serve';
     },
-    transformIndexHtml() {
-      return [
-        {
-          tag: 'meta',
-          attrs: {
-            'http-equiv': 'Content-Security-Policy',
-            content: serializeCsp(isDev ? developmentCsp() : productionCsp()),
+    // After the other plugins: the hash is of the style as the build finally writes it. The
+    // development server allows inline styles anyway (a hash would turn that off).
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return [
+          {
+            tag: 'meta',
+            attrs: {
+              'http-equiv': 'Content-Security-Policy',
+              content: serializeCsp(isDev ? developmentCsp() : productionCsp(inlineStyles(html))),
+            },
+            injectTo: 'head-prepend',
           },
-          injectTo: 'head-prepend',
-        },
-      ];
+        ];
+      },
     },
   };
 }

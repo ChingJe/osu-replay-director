@@ -355,6 +355,7 @@ function setup() {
     isFullScreen: () => false,
     setFullScreen: () => {},
     answerClose: () => {},
+    setBackground: async () => {},
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,

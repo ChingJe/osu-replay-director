@@ -219,8 +219,8 @@ const LAUNCH_ATTEMPTS = 3;
  * Starts an app with `launch` and gives its first window once that has drawn a frame. About one
  * launch in 300 on Windows (several apps starting at once) ends with a window that never draws:
  * Chromium's compositor of the new window never makes a first frame, so the page's animation
- * frames never come, the window's `ready-to-show` never fires, and nothing done to the window
- * afterwards (showing it, resizing it, repainting it) wakes it. Playwright's actions wait for
+ * frames never come, and nothing done to the window afterwards (showing it, resizing it,
+ * repainting it) wakes it. Playwright's actions wait for
  * animation frames (a click is not made before the element has been stable for two), so such a
  * window shows as a 30 second timeout at the first click of a test. The only way out is another
  * launch: the app has done nothing yet, so it is closed and started again, up to
@@ -280,6 +280,21 @@ export function frameHasPassed(): boolean {
   return state.__framePassed === true;
 }
 
+/**
+ * How long the interface may take, after the window has drawn its loading page, to have drawn the
+ * library and taken the loading page away, ms. The services (the library) are built meanwhile.
+ */
+export const INTERFACE_TIMEOUT_MS = 30_000;
+
+/**
+ * Runs in the page (it must not use anything outside itself): whether the loading page the
+ * window starts with has gone or is fading out, which it does once the library has drawn.
+ */
+export function loadingPageHasLeft(): boolean {
+  const boot = document.getElementById('boot');
+  return boot === null || boot.classList.contains('is-leaving');
+}
+
 /** Starts the app on the folders of `tempDir`. */
 async function start(
   tempDir: string,
@@ -306,6 +321,9 @@ async function start(
   await page.evaluate(() => {
     window.__ordTestPreviewRate = 60;
   });
+  // The window shows its loading page while the services are built; a test starts when the app is
+  // ready for it, as it was when the window was shown only after the page had drawn.
+  await page.waitForFunction(loadingPageHasLeft, undefined, { timeout: INTERFACE_TIMEOUT_MS });
   const launched: LaunchedApp = {
     app,
     page,

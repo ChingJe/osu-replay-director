@@ -152,6 +152,7 @@ function setup(results: ImportResult[] = []) {
     isFullScreen: vi.fn(() => true),
     setFullScreen: vi.fn(),
     answerClose: vi.fn(),
+    setBackground: vi.fn(async () => {}),
     ffmpeg: {
       status: vi.fn(async () => FFMPEG_INFO),
       refresh: vi.fn(async () => FFMPEG_INFO),
@@ -346,6 +347,12 @@ describe('window channels', () => {
     expect(await handlers['window.isFullScreen']({})).toBe(true);
     expect(await handlers['window.setFullScreen']({ on: false })).toBeNull();
     expect(context.setFullScreen).toHaveBeenCalledWith(false);
+  });
+
+  it('hand the page’s background colour on to be kept', async () => {
+    const { handlers, context } = setup([]);
+    expect(await handlers['window.setBackground']({ color: '#0d1016' })).toBeNull();
+    expect(context.setBackground).toHaveBeenCalledWith('#0d1016');
   });
 });
 

@@ -74,6 +74,8 @@ import { openMoveDialog } from './shell/screen/library-dialogs.ts';
 import { mountLibrary } from './shell/library-view.ts';
 import type { LibraryPosition, MountedLibrary } from './shell/screen/library-types.ts';
 import { applyAppearance } from './ui/appearance.ts';
+import { BOOT_STEPS, finishBootAfterFirstFrame, setBootStep } from './boot-screen.ts';
+import { pageBackgroundRoot, reportBackground } from './boot-background.ts';
 import { askAboutImports, noImportsRunning } from './close-imports.ts';
 import type { ImportsAtClose } from './close-imports.ts';
 import { answerCloseRequest } from './close-request.ts';
@@ -225,7 +227,10 @@ function rememberPrefs(next: Prefs): void {
   const performanceChanged = next.performance !== prefs.performance;
   prefs = next;
   if (performanceChanged) applyMemoryLimit(prefs.performance);
-  if (appearanceChanged) applyAppearance(document.documentElement, prefs.appearance);
+  if (appearanceChanged) {
+    applyAppearance(document.documentElement, prefs.appearance);
+    reportBackground(pageBackgroundRoot(document.documentElement));
+  }
   if (shortcutsChanged) setShortcutOverrides(prefs.shortcuts);
   if (keymapChanged) setTimelineKeymap(prefs.keymap);
   savePrefs(prefs);
@@ -366,21 +371,18 @@ setSettingsHost({
 });
 
 /**
- * Reads the settings, then shows the library: the page stays hidden (see `base.css`) until the
- * theme and the shortcut keys are the user's, so that nothing is drawn in the defaults first.
+ * Reads the settings, then shows the library: the loading page (see `boot-screen.ts`) covers the
+ * window until the library has drawn, so that nothing is seen in the defaults first.
  */
 async function start(): Promise<void> {
-  let notices: string[];
-  try {
-    notices = await initPrefs();
-  } finally {
-    // Whatever happens, the page is shown (with the defaults at worst).
-    document.documentElement.removeAttribute('data-booting');
-  }
+  // The first thing asked of the main process waits for the library to open there.
+  setBootStep(document, BOOT_STEPS.library);
+  const notices = await initPrefs();
   prefs = loadPrefs();
   applyMemoryLimit(prefs.performance);
   // The stylesheets select on the root's appearance attributes; they are set before anything shows.
   applyAppearance(document.documentElement, prefs.appearance);
+  reportBackground(pageBackgroundRoot(document.documentElement));
   // The key handling and the shortcut lists follow the keys the user rebound.
   setShortcutOverrides(prefs.shortcuts);
   setTimelineKeymap(prefs.keymap);
@@ -405,4 +407,5 @@ async function start(): Promise<void> {
 }
 
 logUncaughtErrors();
-void start();
+// Once the library has drawn, or the start has failed (the loading page must not stay for good).
+void start().finally(() => finishBootAfterFirstFrame(document, window));
