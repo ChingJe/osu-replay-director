@@ -40,4 +40,22 @@ describe('the mods picked for the next combination', () => {
     draft.picksFor(['b'], VALUES);
     expect(draft.picksFor(['a'], VALUES).size).toBe(0);
   });
+
+  it('start empty after the draft is cleared (another selection, the builder left)', () => {
+    // A leaderboard whose builder was left (mode custom, global, custom), another clip selected
+    // between two selections of it, or the clip deleted and brought back by an undo: the same
+    // clips with the same data are asked for again, and the old picks do not return.
+    const draft = new ModsDraft();
+    draft.picksFor(['a'], VALUES).add('HR');
+    draft.clear();
+    expect(draft.picksFor(['a'], VALUES).size).toBe(0);
+  });
+
+  it('are kept again after a clear once new picks are made', () => {
+    const draft = new ModsDraft();
+    draft.picksFor(['a'], VALUES);
+    draft.clear();
+    draft.picksFor(['a'], VALUES).add('DT');
+    expect([...draft.picksFor(['a'], VALUES)]).toEqual(['DT']);
+  });
 });

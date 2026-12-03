@@ -269,6 +269,7 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
       ),
     );
   } else {
+    input.draft.clear();
     rows.push(parked(COMBOS_PROP));
   }
   if (sameMode && lead.mode !== 'global') {

@@ -429,6 +429,20 @@ describe('the leaderboard mods filter', () => {
     await page.click(order('pp'));
     await waitForInspector(page);
     expect(await picked()).toBe('NM');
+    // Picks are not brought back by selecting the same leaderboard again after another clip.
+    await page.click(`${MODS} [data-mod="HR"]`);
+    await selectClip(page, (await savedClipIdsOfType(page, 'pp'))[0]!);
+    await waitForInspector(page);
+    await selectBoard();
+    await waitForInspector(page);
+    expect(await picked()).toBe('NM');
+    // Nor by the combinations being left (another mode) and opened again.
+    await page.click(`${MODS} [data-mod="HR"]`);
+    await page.click(mode('global'));
+    await page.waitForSelector(MODS, { state: 'detached' });
+    await page.click(mode('custom'));
+    await page.waitForSelector(MODS);
+    expect(await picked()).toBe('NM');
   });
 
   it('adds and removes combinations, with the requests each takes', async () => {

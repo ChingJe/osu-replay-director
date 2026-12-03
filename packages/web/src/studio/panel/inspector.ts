@@ -264,9 +264,16 @@ export class Inspector {
     if (held !== null) keepTyping(held, this.body);
   }
 
+  /** The selection the panel was drawn for (another one starts the leaderboard builder over). */
+  private drawnFor: unknown = null;
+
   private draw(): void {
     const { state } = this.config;
     const selected = state.selected;
+    // Picks made for one selection are not given back when it is selected again later (a clip
+    // deleted and brought back by an undo, a text clip selected in between).
+    if (selected !== this.drawnFor) this.modsDraft.clear();
+    this.drawnFor = selected;
     const ctx = this.context();
     let rows: HTMLElement[];
     if (selected.transition !== null) rows = transitionPanel(ctx);

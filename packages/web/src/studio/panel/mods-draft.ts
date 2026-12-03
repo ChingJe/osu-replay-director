@@ -22,4 +22,12 @@ export class ModsDraft {
     this.#last = { what, picks };
     return picks;
   }
+
+  /**
+   * Forgets the picks: the user selected something else, or the builder is not drawn (the mods
+   * mode is not custom), so that the same clips drawn later do not get old picks back.
+   */
+  clear(): void {
+    this.#last = null;
+  }
 }
