@@ -178,3 +178,49 @@ describe('the source of the leaderboard history', () => {
     expect(source(small)).toBe(source(small));
   });
 });
+
+describe('the history of a leaderboard clip with its own player values', () => {
+  /** A board with two scores of the player (id 100) and one of another. */
+  const mine = (pp: number): OsuScore => ({
+    ...score('Website Name', pp),
+    user: { userId: 100, username: 'Website Name', countryCode: 'NZ', avatarUrl: null },
+  });
+  const own = sources({
+    leaderboard: { scores: [score('Alpha', 200), mine(90)], order: 'pp' },
+    player: { userId: 100 } as WidgetSources['player'],
+  });
+
+  it('names the player’s other scores as the clip does, and not as the website does', () => {
+    const typed = leaderboardHistory(own, RECORD, Q, { name: 'Typed Name' })!;
+    expect(names(typed.states[0]!)).toEqual(['Alpha', 'Typed Name', 'Typed Name']);
+    // Without the clip's values the website's name stays.
+    expect(names(leaderboardHistory(own, RECORD, Q)!.states[0]!)).toEqual([
+      'Alpha',
+      'Website Name',
+      'Player',
+    ]);
+  });
+
+  it('is made again for other player values, and kept for the same', () => {
+    const source = leaderboardHistorySource(() => own, RECORD);
+    const first = source(Q, { name: 'Typed Name' });
+    expect(source(Q, { name: 'Typed Name' })).toBe(first);
+    expect(source(Q, { name: 'Another' })).not.toBe(first);
+    expect(names(source(Q, { name: 'Another' })!.states[0]!)).toContain('Another');
+  });
+
+  it('keeps two rows apart that the clip typed the same name for (they are told by the row’s id)', () => {
+    const board: LeaderboardSource = {
+      scores: [score('Alpha', 200), score('Bravo', 50)],
+      order: 'pp',
+      rows: {
+        edits: { 's:200': { name: 'Same', pp: 40 }, 's:50': { name: 'Same', pp: 41 } },
+        added: [],
+      },
+    };
+    const history = leaderboardHistory(sources({ leaderboard: board }), RECORD, Q)!;
+    const rows = history.states[0]!.filter((item) => item.name === 'Same');
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((item) => item.pp)).size).toBe(2);
+  });
+});
