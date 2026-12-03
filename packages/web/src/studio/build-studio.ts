@@ -49,6 +49,7 @@ import type { VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
+import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
@@ -396,6 +397,17 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const inspector = new Inspector({
     state,
     rowSelection,
+    rowPictures: () => {
+      const sources = config.controller.current?.session.widgetFeed?.sources ?? null;
+      return {
+        key: sources?.avatars ?? null,
+        playerId: sources?.player?.userId ?? null,
+        avatarUrl: (userId) => {
+          const sha256 = avatarOf(sources, userId);
+          return sha256 === null ? null : pictureUrl(sha256);
+        },
+      };
+    },
     boardRows: (query) => config.controller.current?.session.widgetFeed?.rowsOf(query) ?? null,
     boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
     defaults: () => config.prefs(),

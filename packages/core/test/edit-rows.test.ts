@@ -251,6 +251,23 @@ describe('the stored rows', () => {
     };
     expect(editTimelineProblem(tl, { looks: 'stored', assets: [] })).toContain('different');
   });
+
+  it('refuse a stored row with a country, or with mods of an odd length, as any other invalid field', () => {
+    const tl = ok(scenario(), { op: 'addRows', clips: ['a'], row: ADDED }).timeline;
+    const store = (rows: unknown): string | null => {
+      (clipOf(tl, 'a') as ElementClip).rows = rows as BoardRows;
+      return editTimelineProblem(tl, { looks: 'stored', assets: [] });
+    };
+    expect(store({ edits: { 's:1': { country: 'NZ' } }, added: [] })).toContain('rows.edits.s:1');
+    expect(store({ edits: {}, added: [{ ...ADDED, country: 'NZ' }] })).toContain('rows.added[0]');
+    expect(store({ edits: { 's:1': { mods: 'HDD' } }, added: [] })).toContain(
+      'rows.edits.s:1.mods',
+    );
+    expect(store({ edits: {}, added: [{ ...ADDED, mods: 'HDD' }] })).toContain(
+      'rows.added[0].mods',
+    );
+    expect(store({ edits: { 's:1': { mods: 'HDDT' } }, added: [] })).toBeNull();
+  });
 });
 
 describe('a split', () => {

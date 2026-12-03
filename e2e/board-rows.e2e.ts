@@ -229,13 +229,24 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
       PLAYERS.length,
     );
     expect(await rowsOf(first)).toBeUndefined();
-    // The replay's own row is always listed, first, with its tick disabled, and cannot be selected.
+    // The replay's own row is always listed, with its tick disabled, and cannot be selected: it
+    // stands among the scores by its value, in the place the playback ranks it at.
     const live = `${LIST} [data-row="live"]`;
     expect(await page.isDisabled(`${live} input`)).toBe(true);
     expect(await page.isChecked(`${live} input`)).toBe(true);
-    expect(
-      await page.$$eval(`${LIST} [data-row]`, (rows) => rows[0]!.getAttribute('data-row')),
-    ).toBe('live');
+    const lines = await page.$$eval(`${LIST} [data-row]`, (rows) =>
+      rows.map((row) => row.getAttribute('data-row')),
+    );
+    const place = Number(await page.textContent(`${live} .studio-rows__place`));
+    expect(lines.indexOf('live')).toBe(place - 1);
+    expect(place).toBeGreaterThan(1);
+    const drawn = await waitForPlayback(page, (now) => now.widgets?.leaderboard != null);
+    expect(place).toBe(drawn.widgets!.leaderboard!.liveRank);
+    expect(await page.textContent(`${live} .studio-rows__value`)).toMatch(/^\d+\.\d$/);
+    // The scores below it have the places after it.
+    expect(await page.textContent(`${LISTED}:last-child .studio-rows__place`)).toBe(
+      String(PLAYERS.length + 1),
+    );
     await page.click(`${live} .studio-rows__name`);
     expect(await selectedRows()).toEqual([]);
   });

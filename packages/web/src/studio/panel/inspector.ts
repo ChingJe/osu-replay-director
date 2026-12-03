@@ -19,8 +19,10 @@ import { isScrubbing } from '../../ui/number-scrub.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
-import type { PanelContext } from './context.ts';
+import type { PanelContext, RowPictures } from './context.ts';
 import type { RowSelection } from './row-selection.ts';
+import { drawnRows } from '../../render/pack/board-row-sites.ts';
+import { RowsListCache, keptScroll } from './rows-list-cache.ts';
 import { keepTyping } from './keep-typing.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import { projectPanel } from './project-panel.ts';
@@ -46,6 +48,8 @@ export interface InspectorConfig {
   boardsVersion(): number;
   /** The rows selected in the Rows list, shared with the monitor. */
   readonly rowSelection: RowSelection;
+  /** Where the pictures of a leaderboard's rows are. */
+  rowPictures(): RowPictures;
   /** The boxes the elements are drawn in now (see `PlanInput.resolvedRects`). */
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
@@ -210,6 +214,9 @@ export class Inspector {
       boardRows: (query) => this.config.boardRows(query),
       boardsVersion: this.config.boardsVersion(),
       rowSelection: this.config.rowSelection,
+      rowsList: this.rowsList,
+      drawnRows: (clip) => drawnRows(lookKey(clip)),
+      rowPictures: this.config.rowPictures(),
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
       reveal: (id) => this.config.reveal(id),
@@ -218,6 +225,8 @@ export class Inspector {
     };
   }
 
+  /** The Rows list built last (see `RowsListCache`). */
+  private readonly rowsList = new RowsListCache();
   /** The rows that were selected when the panel was last drawn (a change scrolls the list to them). */
   private pickedRows: readonly unknown[] | null = null;
 
@@ -238,12 +247,12 @@ export class Inspector {
     // row that was selected since (from the monitor, say) is scrolled into view.
     const key = shownKey(state.selected);
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
-    const sameClips = this.body.dataset.shows === key;
+    const before = this.body.dataset.shows;
     this.body.replaceChildren(...rows);
     this.body.dataset.shows = key;
     const list = this.body.querySelector<HTMLElement>('.studio-rows');
     if (list === null) return;
-    if (sameClips) list.scrollTop = scrolled;
+    list.scrollTop = keptScroll(before, key, scrolled);
     const picked = this.config.rowSelection.rowsFor(state.selected.clips);
     if (picked !== this.pickedRows) {
       this.pickedRows = picked;

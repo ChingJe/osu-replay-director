@@ -15,6 +15,7 @@ import type { NumberKind } from '../../ui/player-numbers.ts';
 import type { BoardView, UnionRow } from './board-rows.ts';
 import type { PanelContext } from './context.ts';
 import { withTip } from './parts.ts';
+import { keepsWhenEmptied, parseMods } from './row-field-rules.ts';
 
 /** A field of a row that holds a value to type. */
 type FieldKey = 'name' | 'avatar' | 'score' | 'accuracy' | 'combo' | 'mods' | 'pp';
@@ -59,10 +60,6 @@ const NUMBERS: Readonly<Record<'score' | 'accuracy' | 'combo' | 'pp', NumberKind
   pp: NUMBER_KINDS.pp!,
 };
 
-/** What mods are typed as: acronyms written together; `none` for no mods. */
-const NO_MODS = /^(none|nm|-|—)$/i;
-const MODS_TEXT = /^(?:[A-Za-z0-9]{2}){1,8}$/;
-
 /** How each text field is typed. */
 const KINDS: Readonly<Record<Exclude<FieldKey, 'avatar'>, TextKind>> = {
   name: {
@@ -77,7 +74,7 @@ const KINDS: Readonly<Record<Exclude<FieldKey, 'avatar'>, TextKind>> = {
   mods: {
     maxLength: 16,
     format: (value) => (value === '' ? 'none' : String(value)),
-    parse: (raw) => (NO_MODS.test(raw) ? '' : MODS_TEXT.test(raw) ? raw.toUpperCase() : undefined),
+    parse: parseMods,
     of: (row) => row.mods.filter((mod) => mod !== 'CL').join(''),
   },
   pp: numberKind('pp', (row) => row.pp),
@@ -162,7 +159,7 @@ function textControl(
     }
     if (raw === '') {
       // A row of the user's own has no score to go back to: an emptied field gets its value back.
-      if (targets.every((target) => target.entry.source === null)) {
+      if (keepsWhenEmptied(targets.map((target) => target.entry))) {
         input.value = kept;
         return;
       }

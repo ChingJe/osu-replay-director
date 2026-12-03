@@ -15,6 +15,8 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import type { PanelContext } from './context.ts';
 import { nextSelection } from './row-selection.ts';
+import { listDeps, withLive } from './rows-list-cache.ts';
+import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import { rowFields } from './board-row-fields.ts';
 import { withTip } from './parts.ts';
 
@@ -125,18 +127,58 @@ function tick(ctx: PanelContext, row: UnionRow): HTMLInputElement {
   return box;
 }
 
+/** The address of a file of the project's library, shown as a picture. */
+const assetUrl = (sha256: string): string => `ord://asset/${sha256}`;
+
+/**
+ * The picture a row shows: what was typed for it, else the clip's Player picture for a row of the
+ * player (the play's own and the player's other scores), else the website's picture of the
+ * player of the score; null when it has none.
+ */
+function pictureOf(ctx: PanelContext, view: BoardView, entry: BoardRowEntry | null): string | null {
+  const { rowPictures } = ctx;
+  const typed = entry?.row.typed?.avatar;
+  if (typed !== undefined) return typed.asset === null ? null : assetUrl(typed.asset.sha256);
+  const mine =
+    entry === null || (rowPictures.playerId !== null && entry.row.userId === rowPictures.playerId);
+  if (mine) {
+    const own = view.clip.player?.avatar;
+    if (own !== undefined) return own.asset === null ? null : assetUrl(own.asset.sha256);
+    return rowPictures.avatarUrl(rowPictures.playerId);
+  }
+  return rowPictures.avatarUrl(entry.row.userId);
+}
+
+/** A row's picture, small: an empty box for a row with none. */
+function picture(url: string | null): HTMLElement {
+  const cell = el('span', { class: 'studio-rows__pic' });
+  if (url !== null) {
+    cell.append(el('img', { attrs: { src: url, alt: '', draggable: 'false' } }));
+  }
+  return cell;
+}
+
+/** The place a row has, as the list prints it: none for rows of several leaderboards. */
+function placeText(place: number | null | undefined, several: boolean): string {
+  if (several) return '';
+  return place === null || place === undefined ? '–' : String(place);
+}
+
 /** One line of the list. */
 function listRow(
   ctx: PanelContext,
   row: UnionRow,
+  place: string,
   selected: boolean,
   order: BoardQuery['order'],
   pick: (id: RowId, event: MouseEvent) => void,
 ): HTMLElement {
-  const first = row.per[0]!.entry;
+  const { entry: first, view } = row.per[0]!;
   const shown = row.per.map(({ entry }) => entry.shown);
   const mixed = shown.some((value) => value !== shown[0]);
   const off = !mixed && !shown[0];
+  // The tick was changed from what the score is without any change: a bullet before the place.
+  const ticked = row.per.some(({ entry }) => entry.shown !== entry.automatic);
   const name = el('span', { class: 'studio-rows__name', text: first.row.username }, [
     first.origin === 'replay' ? el('i', { text: '= replay' }) : null,
   ]);
@@ -145,11 +187,13 @@ function listRow(
     {
       class: `studio-rows__row${off ? ' is-off' : ''}${selected ? ' is-selected' : ''}${
         row.per.some(({ entry }) => entry.edited) ? ' is-edited' : ''
-      }`,
+      }${ticked ? ' is-ticked' : ''}`,
       attrs: { 'data-row': row.id },
     },
     [
       tick(ctx, row),
+      el('span', { class: 'studio-rows__place', text: place }),
+      picture(pictureOf(ctx, view, first)),
       name,
       el('span', {
         class: 'studio-rows__origin',
@@ -163,12 +207,30 @@ function listRow(
   return line;
 }
 
+/** The text of a value in the board's order, as the list prints it. */
+function figure(value: number | null, order: BoardQuery['order']): string {
+  if (value === null) return '—';
+  return order === 'pp' ? value.toFixed(1) : String(Math.round(value));
+}
+
+/** The replay's own row as the style draws it now (null when it draws no board). */
+function liveOf(drawn: readonly DrawnRow[] | null): DrawnRow | null {
+  return drawn?.find((row) => row.live) ?? null;
+}
+
 /**
- * The replay's own row: always listed (it is the play), in the place its value gives as the play
- * goes on, so it has no place here; its name and picture are the clip's Player values.
+ * The replay's own row: always listed (it is the play, so its tick is on and cannot be changed),
+ * with the place and the value the style draws for it at the playhead; its name and picture are
+ * the clip's Player values. It cannot be selected: its score, accuracy and combo are the play's.
  */
-function liveLine(views: readonly BoardView[]): HTMLElement {
-  const name = views.length === 1 ? views[0]!.clip.player?.name : undefined;
+function liveLine(
+  ctx: PanelContext,
+  views: readonly BoardView[],
+  live: DrawnRow | null,
+  order: BoardQuery['order'],
+): HTMLElement {
+  const first = views[0]!;
+  const name = (views.length === 1 ? first.clip.player?.name : undefined) ?? live?.name;
   const box = el('input', {
     attrs: { type: 'checkbox', 'aria-label': 'List this replay', 'data-field': 'row-shown-live' },
   });
@@ -176,12 +238,17 @@ function liveLine(views: readonly BoardView[]): HTMLElement {
   box.disabled = true;
   const line = el('div', { class: 'studio-rows__row is-live', attrs: { 'data-row': 'live' } }, [
     box,
-    el('span', { class: 'studio-rows__name', text: name ?? 'This replay' }),
+    el('span', { class: 'studio-rows__place', text: placeText(live?.rank, views.length > 1) }),
+    picture(pictureOf(ctx, first, null)),
+    el('span', {
+      class: 'studio-rows__name',
+      text: name === undefined || name === '' ? 'This replay' : name,
+    }),
     el('span', { class: 'studio-rows__origin', text: 'replay' }),
-    el('span', { class: 'studio-rows__value', text: '' }),
+    el('span', { class: 'studio-rows__value', text: figure(live?.value ?? null, order) }),
   ]);
   line.dataset.tip =
-    'This replay. Always listed, in the place its value gives as the play goes on. Its name and picture are this clip’s Player values.';
+    'This replay. Always listed, in the place its value gives. Its name and picture are this clip’s Player values.';
   return line;
 }
 
@@ -234,27 +301,6 @@ function heading(ctx: PanelContext, views: readonly BoardView[], tip: string): H
   );
 }
 
-/**
- * The list built last, with what it was built from. The inspector is drawn again for every
- * frame the playhead moves to, and a list of a hundred rows is not made again for that: while the
- * clips (a change of the project makes other objects), the scores known and the rows selected are
- * the same it is the same element, which keeps its scroll position in the inspector.
- */
-let lastList: { readonly deps: readonly unknown[]; readonly list: HTMLElement } | null = null;
-
-function cachedList(deps: readonly unknown[], make: () => HTMLElement): HTMLElement {
-  if (
-    lastList !== null &&
-    lastList.deps.length === deps.length &&
-    lastList.deps.every((dep, at) => dep === deps[at])
-  ) {
-    return lastList.list;
-  }
-  const list = make();
-  lastList = { deps, list };
-  return list;
-}
-
 /** The Rows section of the leaderboards among `clips`: nothing when there is none. */
 export function clipRowRows(ctx: PanelContext, clips: readonly ElementClip[]): HTMLElement[] {
   const views = viewsOf(ctx, clips);
@@ -274,18 +320,43 @@ export function clipRowRows(ctx: PanelContext, clips: readonly ElementClip[]): H
       ),
     );
   };
-  const list = cachedList([...clips, ctx.boardsVersion, selected.join(',')], () =>
-    el(
+  // The places are the ones the style draws (one rule); a clip drawn nowhere now has none.
+  const several = views.length > 1;
+  const drawn = ctx.drawnRows(views[0]!.clip);
+  const ranks = new Map<RowId, number | null>();
+  for (const row of drawn ?? []) if (row.id !== undefined) ranks.set(row.id, row.rank);
+  const live = liveOf(drawn);
+  const list = ctx.rowsList.get(listDeps(views, ctx, selected, live?.rank ?? null), () => {
+    const lines = rows.map((row) =>
+      listRow(
+        ctx,
+        row,
+        placeText(ranks.get(row.id), several),
+        selected.includes(row.id),
+        order,
+        pick,
+      ),
+    );
+    const own = liveLine(ctx, views, live, order);
+    return el(
       'div',
       { class: 'studio-rows', attrs: { 'data-prop': 'rows:shown', 'data-studio': 'rows-list' } },
       [
-        liveLine(views),
+        ...withLive(
+          rows.map((row) => row.per[0]!.entry),
+          lines,
+          own,
+          live?.rank ?? null,
+        ),
         ...(rows.length === 0
           ? [el('div', { class: 'studio-rows__none', text: 'No scores' })]
-          : rows.map((row) => listRow(ctx, row, selected.includes(row.id), order, pick))),
+          : []),
       ],
-    ),
-  );
+    );
+  });
+  // Its value moves with the play: the same list says it again.
+  const liveValue = list.querySelector('[data-row="live"] .studio-rows__value');
+  if (liveValue !== null) liveValue.textContent = figure(live?.value ?? null, order);
   const listed = rows.filter((row) => row.per[0]!.entry.shown).length;
   const foot = el('div', { class: 'studio-rows__foot' }, [
     el('span', {
