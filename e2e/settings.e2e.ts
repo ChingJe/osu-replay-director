@@ -433,6 +433,29 @@ describe('the settings screen', () => {
     expect(await page.$(`${list}.is-open`)).toBeNull();
   });
 
+  it('chooses Auto or Software only for the built-in encoder, which stays when the codec changes', async () => {
+    await openSettings('video');
+    const encoder = async () =>
+      ((await stored()).export as { video: { encoder: unknown } }).video.encoder;
+    expect(await page.$('[data-setting="hardware"]')).not.toBeNull();
+    await page.click('[data-segmented="hardware"] [data-value="software"]');
+    expect(await encoder()).toEqual({ kind: 'webcodecs', codec: 'h264', hardware: 'software' });
+    await page.click('[data-segmented="codec"] [data-value="av1"]');
+    expect(await encoder()).toEqual({ kind: 'webcodecs', codec: 'av1', hardware: 'software' });
+    // Auto is the absence of the field, as in every earlier version.
+    await page.click('[data-segmented="hardware"] [data-value="auto"]');
+    expect(await encoder()).toEqual({ kind: 'webcodecs', codec: 'av1' });
+    await page.click('[data-segmented="codec"] [data-value="h264"]');
+    // The choice is the built-in encoder's: with ffmpeg the row is gone.
+    await page.click('[data-segmented="encoder"] [data-value="ffmpeg"]');
+    await page.waitForSelector('[data-setting="ffmpeg"]');
+    expect(await page.$('[data-setting="hardware"]')).toBeNull();
+    // Back to the defaults: nothing of the export settings is stored any more.
+    await page.click('[data-segmented="encoder"] [data-value="webcodecs"]');
+    await page.waitForSelector('[data-setting="hardware"]');
+    expect((await stored()).export).toBeUndefined();
+  });
+
   it('shows ffmpeg not found, then found with its encoders', async () => {
     await openSettings('video');
     expect(await page.getAttribute('[data-setting="encoder"] [data-tip]', 'data-tip')).toBe(
