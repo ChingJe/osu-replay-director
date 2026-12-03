@@ -3,7 +3,7 @@
  * file with the parts to include, and the confirmation of a delete.
  */
 
-import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS } from '@ord/core';
+import { holdsOnlyLegacyTheme, LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS } from '@ord/core';
 import type { LayoutPreset, LayoutPresetPart, StoredLayoutPreset } from '@ord/core';
 import { el } from '../dom.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
@@ -83,9 +83,18 @@ export function confirmLayoutPresetDelete(name: string): Promise<boolean> {
   });
 }
 
-/** What a file of version 1 says of the colours it holds besides its parts. */
-export const LEGACY_THEME_NOTE =
-  'This file was made by an older version. It also holds the colours of its widgets and cards; they are copied into the clips of your project, once, when it is applied.';
+/**
+ * What a file of version 1 says of the colours it holds besides its parts: copied into the clips
+ * of the project when the parts that carry colours are applied, or at once for a file of nothing
+ * else.
+ */
+export function legacyThemeNote(onlyTheme: boolean): string {
+  const made =
+    'This file was made by an older version. It also holds the colours of its widgets and cards; they are copied into the clips of your project, once, when ';
+  return onlyTheme
+    ? `${made}it is applied.`
+    : `${made}${PART_TITLES.tracks}, ${PART_TITLES.scenes} or ${PART_TITLES.thumb} is applied.`;
+}
 
 /** A part's row: a checkbox, its title and what the layout preset has in it. */
 export function partRow(
@@ -121,10 +130,10 @@ export interface PartsBlock {
   /** Whether every part the layout preset has is ticked. */
   all(): boolean;
   /**
-   * Whether the layout preset has the theme a version 1 file leaves behind: it is no part to tick,
-   * and goes with the file, so a file of nothing else can still be used.
+   * Whether the layout preset holds nothing but the theme a version 1 file leaves behind: it is no
+   * part to tick, so such a file can be used with no part ticked.
    */
-  readonly legacyTheme: boolean;
+  readonly onlyTheme: boolean;
   /** Calls `run` whenever a tick changes. */
   onChange(run: () => void): void;
 }
@@ -146,7 +155,7 @@ export function partsBlock(
         notes[part] === undefined ? [] : [el('small', { class: 'faint', text: notes[part] })],
       ),
   );
-  const legacyTheme = layoutPreset.parts.theme !== undefined;
+  const onlyTheme = holdsOnlyLegacyTheme(layoutPreset.parts);
   const count = el('span', { class: 'faint layout-preset-parts-block__count' });
   const element = el(
     'details',
@@ -158,7 +167,9 @@ export function partsBlock(
         { class: 'layout-preset-parts' },
         rows.map((entry) => entry.row),
       ),
-      ...(legacyTheme ? [el('p', { class: 'faint', text: LEGACY_THEME_NOTE })] : []),
+      ...(layoutPreset.parts.theme !== undefined
+        ? [el('p', { class: 'faint', text: legacyThemeNote(onlyTheme) })]
+        : []),
     ],
   );
   const chosen = (): LayoutPresetPart[] =>
@@ -177,7 +188,7 @@ export function partsBlock(
     });
   }
   sync();
-  return { element, chosen, all, legacyTheme, onChange: (run) => listeners.push(run) };
+  return { element, chosen, all, onlyTheme, onChange: (run) => listeners.push(run) };
 }
 
 /**
@@ -209,7 +220,7 @@ export function openApplyDialog(
   });
   const update = (): void => {
     const n = block.chosen().length;
-    go.disabled = n === 0 && !block.legacyTheme;
+    go.disabled = n === 0 && !block.onlyTheme;
     go.textContent = block.all() ? 'Apply' : `Apply ${n} part${n === 1 ? '' : 's'}`;
   };
   block.onChange(update);
@@ -274,7 +285,7 @@ export function openExportDialog(
     );
   });
   const update = (): void => {
-    go.disabled = block.chosen().length === 0 && !block.legacyTheme;
+    go.disabled = block.chosen().length === 0 && !block.onlyTheme;
   };
   block.onChange(update);
   update();

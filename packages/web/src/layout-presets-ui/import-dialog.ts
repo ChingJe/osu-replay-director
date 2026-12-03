@@ -7,7 +7,12 @@
  * applied to the current project only.
  */
 
-import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS, layoutPresetWithParts } from '@ord/core';
+import {
+  holdsOnlyLegacyTheme,
+  LAYOUT_PRESET_LIMITS,
+  LAYOUT_PRESET_PARTS,
+  layoutPresetWithParts,
+} from '@ord/core';
 import type {
   LayoutPresetImportPreview,
   LayoutPresetImportStylePack,
@@ -19,7 +24,7 @@ import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { formatBytes } from '../text-format.ts';
 import { partSummary } from './part-summaries.ts';
-import { LEGACY_THEME_NOTE, partRow } from './layout-preset-dialogs.ts';
+import { legacyThemeNote, partRow } from './layout-preset-dialogs.ts';
 
 /** What the user chose to import. */
 export interface ImportChoice {
@@ -171,8 +176,8 @@ export function openImportDialog(
   const rows = LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).map(
     (part) => partRow(part, partSummary(layoutPreset, part), true, partNotes(preview, part)),
   );
-  // The theme of a version 1 file is no part to tick; it goes with the file.
-  const legacyTheme = layoutPreset.parts.theme !== undefined;
+  // The theme of a version 1 file is no part to tick; a file of nothing else can be used as it is.
+  const onlyTheme = holdsOnlyLegacyTheme(layoutPreset.parts);
   const name = el('input', {
     attrs: {
       type: 'text',
@@ -215,7 +220,9 @@ export function openImportDialog(
       { class: 'layout-preset-parts' },
       rows.map((entry) => entry.row),
     ),
-    ...(legacyTheme ? [el('p', { class: 'faint', text: LEGACY_THEME_NOTE })] : []),
+    ...(layoutPreset.parts.theme !== undefined
+      ? [el('p', { class: 'faint', text: legacyThemeNote(onlyTheme) })]
+      : []),
     ...(preview.stylePacks.length === 0
       ? []
       : [
@@ -261,7 +268,7 @@ export function openImportDialog(
       `${parts.length} of ${rows.length} parts` +
       (files.length > 0 ? ` · ${formatBytes(bytes)} of files will be copied` : '');
     const named = merge.checked || name.value.trim() !== '';
-    go.disabled = (parts.length === 0 && !legacyTheme) || !named;
+    go.disabled = (parts.length === 0 && !onlyTheme) || !named;
     go.textContent =
       parts.length === 0 ? 'Import' : `Import ${parts.length} part${parts.length === 1 ? '' : 's'}`;
     name.disabled = merge.checked;

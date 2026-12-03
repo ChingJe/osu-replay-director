@@ -77,6 +77,50 @@ describe('the themes of a layout preset in a job', () => {
     expect(clips.length).toBeGreaterThan(10);
     for (const clip of clips) expect(clip.theme.accent).toBe('#00ff00');
   });
+
+  describe('the theme part of a file made by an older version, beside other parts', () => {
+    const GREEN = { ...CLASSIC_THEME, accent: '#00ff00' } as ComponentTheme;
+    const themes = (job: ReturnType<typeof sampleExportJob>) =>
+      JSON.stringify(themedClipsOf(job.timeline).map((clip) => clip.theme));
+
+    it('changes no theme when the parts carry none', () => {
+      const base = sampleExportJob();
+      const { skin, cursor } = sampleLayoutPreset().parts;
+      const layoutPreset = { ...sampleLayoutPreset(), parts: { skin, cursor, theme: GREEN } };
+      expect(themes(applyLayoutPresetToJob(base, layoutPreset, ''))).toBe(themes(base));
+      // As the dialogs hand it over: the parts chosen from a file that has more.
+      const file = {
+        ...sampleLayoutPreset(),
+        parts: { ...sampleLayoutPreset().parts, theme: GREEN },
+      };
+      const some = layoutPresetWithParts(file, ['skin', 'cursor']);
+      expect(themes(applyLayoutPresetToJob(base, some, ''))).toBe(themes(base));
+    });
+
+    it('goes into the clips the parts chosen do not bring when they carry a theme', () => {
+      const file = {
+        ...sampleLayoutPreset(),
+        parts: { ...sampleLayoutPreset().parts, theme: GREEN },
+      };
+      const base = sampleExportJob();
+      const elements = base.timeline.video.flatMap((track) =>
+        track.clips.filter((clip) => clip.kind === 'element'),
+      );
+      expect(elements.length).toBeGreaterThan(0);
+      const before = elements.map((clip) => clip.theme);
+      // Tracks chosen: the job's elements were made from them and keep their themes; the failure
+      // effect takes the theme of the file.
+      const made = applyLayoutPresetToJob(base, layoutPresetWithParts(file, ['tracks']), '');
+      const after = made.timeline.video
+        .flatMap((track) => track.clips)
+        .filter((clip) => clip.kind === 'element')
+        .map((clip) => clip.theme);
+      expect(after).toEqual(before);
+      for (const clip of themedClipsOf(made.timeline).filter((c) => c.kind !== 'element')) {
+        expect(clip.theme.accent).toBe('#00ff00');
+      }
+    });
+  });
 });
 
 describe('layoutPresetWithParts', () => {

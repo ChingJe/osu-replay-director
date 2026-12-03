@@ -368,14 +368,28 @@ describe('.ordlayout files', () => {
     // Applied only: the theme is in what comes back.
     const applied = await layoutPresets.import(file, await fileHash(file), [], null);
     expect(applied.layoutPreset.parts).toEqual({ theme });
-    // A file with parts besides the theme keeps it when only some are chosen.
+    // A file with parts besides the theme keeps it only with a part that carries a theme.
     const more = {
       ...old,
-      parts: { theme, skin: sampleLayoutPreset().parts.skin },
+      parts: {
+        theme,
+        skin: sampleLayoutPreset().parts.skin,
+        tracks: sampleLayoutPreset().parts.tracks,
+      },
     } as unknown as LayoutPreset;
     const moreFile = await writeArchive('v1-more.ordlayout', layoutPresetArchive(more));
-    const some = await layoutPresets.import(moreFile, await fileHash(moreFile), ['skin'], null);
-    expect(some.layoutPreset.parts).toEqual({ skin: more.parts.skin, theme });
+    const hash = await fileHash(moreFile);
+    const withTracks = await layoutPresets.import(moreFile, hash, ['tracks'], null);
+    // (Reading the file wrote the theme into the saved clips as well.)
+    expect(Object.keys(withTracks.layoutPreset.parts)).toEqual(['tracks', 'theme']);
+    expect(withTracks.layoutPreset.parts.theme).toEqual(theme);
+    const skinOnly = await layoutPresets.import(moreFile, hash, ['skin'], null);
+    expect(skinOnly.layoutPreset.parts).toEqual({ skin: more.parts.skin });
+    // No part chosen is refused: the theme alone would change nothing.
+    await expect(layoutPresets.import(moreFile, hash, [], null)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: 'Choose at least one part.',
+    });
   });
 
   it('refuse a choice that leaves nothing of a file', async () => {

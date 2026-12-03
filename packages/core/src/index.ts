@@ -360,6 +360,8 @@ export {
   packStyleIds,
   partsAssetHashes,
   layoutPresetWithParts,
+  legacyThemePaste,
+  holdsOnlyLegacyTheme,
   skinByName,
 } from './layout-presets/layout-preset-parts.ts';
 export { savedElementClips } from './edit/preset-tracks.ts';

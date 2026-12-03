@@ -8,7 +8,7 @@
  * whatever becomes of the layout preset it was made with.
  */
 
-import { SCENE_KINDS, defaultPresetTracks, withFollowedAccent } from '@ord/core';
+import { SCENE_KINDS, defaultPresetTracks, legacyThemePaste, withFollowedAccent } from '@ord/core';
 import type { ComponentTheme, LayoutPreset } from '@ord/core';
 import { lookFromParts } from './layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
@@ -37,7 +37,7 @@ function defaultStart(inputs: StartInputs, notice: string | null): Start {
 /**
  * What a layout preset's parts give a new project; the parts it lacks stay the default look's. A
  * theme that a layout preset of version 1 has for parts it lacks (see `LayoutPresetParts.theme`)
- * is the theme of those parts.
+ * is the theme of those parts when it is used at all (see `legacyThemePaste`).
  */
 function startFromLayoutPreset(
   id: string | null,
@@ -45,7 +45,7 @@ function startFromLayoutPreset(
   inputs: StartInputs,
 ): Start {
   const { parts } = layoutPreset;
-  const { theme } = parts;
+  const theme = legacyThemePaste(parts)?.theme;
   const base = defaultLook(inputs.scenes);
   const themed = <T extends { theme: ComponentTheme }>(holder: T): T =>
     theme === undefined ? holder : { ...holder, theme: structuredClone(theme) };

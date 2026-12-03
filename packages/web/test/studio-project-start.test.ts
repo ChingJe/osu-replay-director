@@ -3,6 +3,7 @@
  * the library, and never the look of another project; and that a stored project never reads a
  * layout preset again.
  */
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -450,6 +451,26 @@ describe('the theme of a new project', () => {
       },
     ).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
     for (const theme of themesOf(project)) expect(theme).toEqual(own);
+  });
+
+  it('is not used from a saved layout preset of an older version that has a theme and no part that carries one', async () => {
+    const own = { ...CLASSIC_THEME, accent: '#12ab34', baseId: 'director' } as typeof CLASSIC_THEME;
+    const layoutPreset = newLayoutPreset(
+      'Colours',
+      { theme: own, cursor: sampleLayoutPreset().parts.cursor! },
+      '0.2.2',
+      null,
+    );
+    rememberLayoutPreset(MINE);
+    const project = await startNewProject(
+      openProject('replay:1', SCENES, projectMemory()),
+      at('#ff5fa2'),
+      {
+        source: async (id) => (id === '7' ? layoutPreset : null),
+        forgetsGone: true,
+      },
+    ).then((made) => projectOf(made, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project);
+    for (const theme of themesOf(project)) expect(theme).toEqual(classicThemeWithAccent('#ff5fa2'));
   });
 
   it('is kept by a stored project when the accent of the settings changes later', async () => {

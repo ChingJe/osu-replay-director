@@ -100,16 +100,55 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
   const PINK = classicThemeWithAccent('#ff5fa2');
   const LEGACY_ACCENT = { ...CLASSIC_THEME, accent: '#00ff88' };
 
-  it('goes with the parts chosen from the file, whichever they are', () => {
+  it('stays with a part that carries a theme, and goes with the others', () => {
     const file = { ...sampleLayoutPreset(), parts: { ...sampleLayoutPreset().parts, theme: PINK } };
-    expect(layoutPresetWithParts(file, ['skin']).parts).toEqual({
-      skin: file.parts.skin,
-      theme: PINK,
-    });
+    for (const part of ['tracks', 'scenes', 'thumb'] as const) {
+      expect(layoutPresetWithParts(file, ['skin', part]).parts, part).toEqual({
+        skin: file.parts.skin,
+        [part]: file.parts[part],
+        theme: PINK,
+      });
+    }
+    // Chosen only for the skin, the cursor, the timeline…: no theme to paste.
+    for (const part of ['skin', 'cursor', 'timeline', 'export', 'youtube'] as const) {
+      expect(layoutPresetWithParts(file, [part]).parts, part).not.toHaveProperty('theme');
+    }
+    // Nothing chosen from a file that has other parts leaves nothing (the theme is no part).
+    expect(layoutPresetWithParts(file, []).parts).toEqual({});
     // A file that has no such theme gets none.
-    expect(layoutPresetWithParts(sampleLayoutPreset(), ['skin']).parts).not.toHaveProperty('theme');
-    // A copy: the file's own theme is not shared.
-    expect(layoutPresetWithParts(file, []).parts.theme).not.toBe(file.parts.theme);
+    expect(layoutPresetWithParts(sampleLayoutPreset(), ['tracks']).parts).not.toHaveProperty(
+      'theme',
+    );
+    // A file that holds nothing but the theme keeps it, with no part chosen; as a copy.
+    const only = { ...sampleLayoutPreset(), parts: { theme: PINK } };
+    expect(layoutPresetWithParts(only, []).parts).toEqual({ theme: PINK });
+    expect(layoutPresetWithParts(only, []).parts.theme).not.toBe(only.parts.theme);
+  });
+
+  it('is not pasted when the parts applied carry no theme, whole file or some of it', () => {
+    const base = project();
+    const file = {
+      ...sampleLayoutPreset(),
+      parts: { ...sampleLayoutPreset().parts, theme: LEGACY_ACCENT },
+    };
+    const themes = (p: StudioProject) => JSON.stringify([p.timeline, p.scenes, p.thumbnail]);
+    const before = themes(base);
+    // A whole file whose only parts are the skin, the cursor and the video settings.
+    const bare = {
+      ...file,
+      parts: {
+        skin: file.parts.skin!,
+        cursor: file.parts.cursor!,
+        export: file.parts.export!,
+        theme: LEGACY_ACCENT,
+      },
+    };
+    expect(themes(applied(bare, base).project)).toBe(before);
+    // Some parts of the file that carry none, as the dialogs hand them over.
+    for (const part of ['skin', 'cursor', 'export', 'youtube'] as const) {
+      const chosen = layoutPresetWithParts(file, [part]);
+      expect(themes(applied(chosen, base).project), part).toBe(before);
+    }
   });
 
   it('is pasted into every clip, card and the thumbnail when it is all the file has', () => {
@@ -141,6 +180,25 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
     for (const card of cardClipsOf(next.timeline)) expect(card.theme).toEqual(LEGACY_ACCENT);
     for (const theme of scenesThemes(next.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
     expect(next.thumbnail.theme).toEqual(LEGACY_ACCENT);
+  });
+
+  it('is pasted into what the scenes or the thumbnail chosen do not reach, as well', () => {
+    const file = sampleLayoutPreset();
+    const withTheme = { ...file, parts: { ...file.parts, theme: LEGACY_ACCENT } };
+    const base = project();
+    const cardsChosen = applied(layoutPresetWithParts(withTheme, ['scenes']), base).project;
+    // The elements and the thumbnail take it; the cards keep the look saved with them.
+    for (const clip of elementClipsOf(cardsChosen.timeline)) {
+      expect(clip.theme).toEqual(LEGACY_ACCENT);
+    }
+    expect(cardsChosen.thumbnail.theme).toEqual(LEGACY_ACCENT);
+    expect(cardsChosen.scenes.results[0]!.theme).toEqual(file.parts.scenes!.results[0]!.theme);
+    const thumbChosen = applied(layoutPresetWithParts(withTheme, ['thumb']), base).project;
+    expect(thumbChosen.thumbnail.theme).toEqual(file.parts.thumb!.theme);
+    for (const clip of elementClipsOf(thumbChosen.timeline)) {
+      expect(clip.theme).toEqual(LEGACY_ACCENT);
+    }
+    for (const theme of scenesThemes(thumbChosen.scenes)) expect(theme).toEqual(LEGACY_ACCENT);
   });
 });
 

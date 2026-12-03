@@ -81,7 +81,9 @@ export interface LayoutPresetParts {
    * Only in a layout preset that version 1 (0.1.0 to 0.2.2) wrote with a theme but without all of
    * the parts that carry one now (tracks, scenes and thumb): the theme the missing parts would
    * have had. Applying such a layout preset pastes it into the project's clips of those parts
-   * once. It is never written by this version and is not one of the parts a user chooses.
+   * once, but only when the parts applied include one of the three, or when the file holds
+   * nothing else; a file applied for its other parts leaves the project's themes as they are. It
+   * is never written by this version and is not one of the parts a user chooses.
    */
   theme?: ComponentTheme;
   scenes?: SceneLooks;

@@ -15,6 +15,7 @@ import {
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
   layoutPresetWithParts,
+  legacyThemePaste,
   SCENE_KINDS,
   packStyleIds,
   sameData,
@@ -196,7 +197,8 @@ export function appliedNotes(
  * tracks cannot be applied. `warn` is told what could not be done as the layout preset has
  * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed). A
  * layout preset that has a theme of version 1 but not all of the parts that carry one pastes it into
- * the clips of the parts it lacks, once (see `LayoutPresetParts.theme`).
+ * the clips of the parts it lacks, once, when it goes with the parts applied (see
+ * `legacyThemePaste`).
  */
 export function projectFromParts(
   given: Readonly<LayoutPresetParts>,
@@ -251,22 +253,23 @@ export function projectFromParts(
     if (!sameData(restyled, timeline)) timeline = restyled;
     change.scenes = scenes;
   }
-  if (parts.theme !== undefined) {
+  const legacy = legacyThemePaste(parts);
+  if (legacy !== null) {
     // What the parts that carry a theme do not reach takes the preset's theme.
     const kinds: ('element' | 'scene' | 'fail')[] = [];
-    if (parts.tracks === undefined) kinds.push('element');
-    if (parts.scenes === undefined) kinds.push('scene', 'fail');
-    if (kinds.length > 0) timeline = withClipTheme(timeline, parts.theme, kinds);
-    if (parts.scenes === undefined && project.scenes !== undefined) {
+    if (legacy.elements) kinds.push('element');
+    if (legacy.cards) kinds.push('scene', 'fail');
+    if (kinds.length > 0) timeline = withClipTheme(timeline, legacy.theme, kinds);
+    if (legacy.cards && project.scenes !== undefined) {
       change.scenes = Object.fromEntries(
         SCENE_KINDS.map((kind) => [
           kind,
-          project.scenes![kind].map((look) => ({ ...look, theme: structuredClone(parts.theme!) })),
+          project.scenes![kind].map((look) => ({ ...look, theme: structuredClone(legacy.theme) })),
         ]),
       ) as ProjectScenes;
     }
-    if (parts.thumb === undefined && project.thumbnail !== undefined) {
-      change.thumbnail = { ...project.thumbnail, theme: structuredClone(parts.theme) };
+    if (legacy.thumbnail && project.thumbnail !== undefined) {
+      change.thumbnail = { ...project.thumbnail, theme: structuredClone(legacy.theme) };
     }
   }
   if (timeline !== project.timeline) change.timeline = timeline;
