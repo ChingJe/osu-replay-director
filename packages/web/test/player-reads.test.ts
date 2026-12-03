@@ -226,6 +226,81 @@ describe('the rows of a leaderboard', () => {
   });
 });
 
+describe('the rows a leaderboard clip changed', () => {
+  const row = (name: string, extra: Partial<LeaderboardRow> = {}): LeaderboardRow => ({
+    rank: 1,
+    id: 's:1',
+    username: name,
+    userId: 77,
+    pp: 1,
+    score: 1,
+    total: null,
+    accuracy: 1,
+    maxCombo: 1,
+    misses: 0,
+    mods: [],
+    grade: 'S',
+    live: false,
+    ...extra,
+  });
+  const NONE = { asset: null, frame: { x: 0, y: 0, scale: 1 } };
+
+  it('show another score of the player with the clip’s own name and picture, unless typed for the row', () => {
+    const player = { name: 'Typed', avatar: OWN };
+    const [plain, named, pictured] = leaderboardRowItems(
+      [
+        row('Website Name'),
+        row('Row Name', { typed: { name: true, avatar: undefined } }),
+        row('Website Name', { typed: { name: false, avatar: NONE } }),
+      ],
+      SOURCES,
+      'lazer',
+      player,
+    );
+    expect(plain).toMatchObject({
+      name: 'Typed',
+      avatar: { kind: 'image', source: 'library', id: FILE.sha256 },
+    });
+    expect(named).toMatchObject({
+      name: 'Row Name',
+      avatar: { kind: 'image', source: 'library', id: FILE.sha256 },
+    });
+    // A picture switched off for the row is none, whatever the clip's Player says.
+    expect(pictured).toMatchObject({ name: 'Typed', avatar: null });
+  });
+
+  it('show another player’s row as it is, with what was typed for it', () => {
+    const [other, typed] = leaderboardRowItems(
+      [
+        row('Somebody', { userId: 5 }),
+        row('Anon', {
+          userId: 5,
+          typed: { name: true, avatar: { asset: FILE, frame: OWN.frame } },
+        }),
+      ],
+      SOURCES,
+      'lazer',
+      { name: 'Typed', avatar: OWN },
+    );
+    expect(other).toMatchObject({ name: 'Somebody' });
+    expect(typed).toMatchObject({
+      name: 'Anon',
+      avatar: { kind: 'image', source: 'library', id: FILE.sha256, frame: OWN.frame },
+    });
+  });
+
+  it('are the data’s with no values of the clip’s own', () => {
+    const [own, same] = leaderboardRowItems(
+      [row('Replay Name', { live: true }), row('Website Name')],
+      SOURCES,
+      'lazer',
+    );
+    expect(own).toMatchObject({ name: 'Replay Name' });
+    expect(same).toMatchObject({ name: 'Website Name' });
+    expect(same!.avatar).toEqual({ kind: 'image', source: 'avatar', id: 'c'.repeat(64) });
+  });
+});
+
 describe('the avatar a thumbnail shows', () => {
   const pictures = { avatar: { tag: 'website' }, assets: new Map([[FILE.sha256, { tag: 'own' }]]) };
   const shown = (player?: PlayerOverrides) =>

@@ -221,7 +221,12 @@ export class Hud {
       const { style, options } = resolved;
       const stack = 'below' in clipLook && clipLook.below ? below : front;
       // Each element is drawn with its own player values.
-      const own = { ...context, player: clipLook.player, siteKey: lookKey(clipLook) };
+      const own = {
+        ...context,
+        player: clipLook.player,
+        rows: clipLook.rows,
+        siteKey: lookKey(clipLook),
+      };
       const part =
         style.placement === 'box'
           ? style.create(own, options, style.defaultBox)

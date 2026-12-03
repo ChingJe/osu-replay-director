@@ -473,3 +473,54 @@ describe('a request that failed', () => {
     expect(pool.incomplete(dt)).toBe(false);
   });
 });
+
+describe('the rows of a leaderboard clip', () => {
+  const rows = { edits: { [`s:${1 * 1000 + 500}`]: { shown: false } }, added: [] };
+
+  it('make another board of the same scores and add no request', async () => {
+    const { bridge, calls } = bridgeOf({ '': [score(1, 500), score(2, 900)] });
+    const { pool } = await load(bridge);
+    const asked = calls.length;
+    const plain = pool.boardFor(DEFAULT_BOARD_QUERY)!;
+    const changed = pool.boardFor({ ...DEFAULT_BOARD_QUERY, rows })!;
+    expect(changed).not.toBe(plain);
+    expect(changed.scores).toEqual(plain.scores);
+    expect(changed.rows).toBe(rows);
+    expect(plain.rows).toBeUndefined();
+    // The same rows give the same board while the answers are the same.
+    expect(pool.boardFor({ ...DEFAULT_BOARD_QUERY, rows })).toBe(changed);
+    // Rows that change nothing are no rows.
+    expect(pool.boardFor({ ...DEFAULT_BOARD_QUERY, rows: { edits: {}, added: [] } })).toBe(plain);
+    expect(calls).toHaveLength(asked);
+    expect(pool.requestCount({ ...DEFAULT_BOARD_QUERY, rows })).toBe(1);
+  });
+
+  it('keep the score of the play itself that the board leaves off, to be listed again', async () => {
+    const { bridge } = bridgeOf({ '': [score(1, 500), score(2, 900)] });
+    const { pool } = await load(bridge);
+    pool.setPlay({
+      client: 'lazer',
+      hasPp: true,
+      uploaded: { userId: 2, pp: 0.9, score: 900, mods: [], client: 'lazer' },
+    });
+    const board = pool.boardFor(DEFAULT_BOARD_QUERY)!;
+    expect(board.scores.map((entry) => entry.user.userId)).toEqual([1]);
+    expect(board.taken?.map((entry) => entry.user.userId)).toEqual([2]);
+  });
+
+  it('are kept for a bounded number of edits', async () => {
+    const { bridge } = bridgeOf({ '': [score(1, 500)] });
+    const { pool } = await load(bridge);
+    const first = pool.boardFor({
+      ...DEFAULT_BOARD_QUERY,
+      rows: { edits: { 's:1': { pp: 1 } }, added: [] },
+    })!;
+    for (let i = 2; i < 200; i++) {
+      pool.boardFor({ ...DEFAULT_BOARD_QUERY, rows: { edits: { 's:1': { pp: i } }, added: [] } });
+    }
+    // The oldest were let go: the first board is made again, as another object with the same content.
+    const again = pool.boardFor({ ...DEFAULT_BOARD_QUERY, rows: first.rows! })!;
+    expect(again).not.toBe(first);
+    expect(again).toEqual(first);
+  });
+});

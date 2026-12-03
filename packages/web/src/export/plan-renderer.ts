@@ -147,6 +147,7 @@ export class PlanRenderer {
           styleId: clip.styleId,
           options: clip.options,
           ...(clip.player === undefined ? {} : { player: clip.player }),
+          ...(clip.rows === undefined ? {} : { rows: clip.rows }),
         };
         if (file === null || !project.absent.has(file)) looks.set(key, look);
         else lost.set(key, look);

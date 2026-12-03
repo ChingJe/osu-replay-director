@@ -10,10 +10,11 @@
  */
 
 import type { Texture } from 'pixi.js';
-import { boardQueryFromOptions, shownPictureReads } from '@ord/core';
+import { boardQueryFromOptions, noRows, shownPictureReads } from '@ord/core';
 import type {
   AvatarRef,
   BoardQuery,
+  BoardRows,
   ComponentTheme,
   FrameNode,
   HitWindows,
@@ -48,6 +49,8 @@ export interface PackElementInit {
   readonly background: () => Texture | null;
   /** The player values the element shows in place of the data's (its clip's own); absent: the data's. */
   readonly player?: Readonly<PlayerOverrides> | undefined;
+  /** The rows the element changed (a leaderboard); the board it draws has them. */
+  readonly rows?: Readonly<BoardRows> | undefined;
   /** The key of the clip's look: the frames of its framed pictures are listed under it. */
   readonly siteKey?: string | undefined;
 }
@@ -107,7 +110,10 @@ export class PackElement implements HudElement {
     this.media = init.media;
     this.background = init.background;
     this.hitWindows = init.hitWindows;
-    this.board = boardQueryFromOptions(init.options);
+    this.board = {
+      ...boardQueryFromOptions(init.options),
+      ...(init.rows === undefined || noRows(init.rows) ? {} : { rows: init.rows as BoardRows }),
+    };
     this.player = init.player;
     if (init.siteKey !== undefined) {
       this.unlisted = registerFramedSites(init.siteKey, () =>

@@ -13,6 +13,7 @@ import type {
   Item,
   LeaderboardRow,
   PlayerOverrides,
+  PlayerPicture,
   ReplayRank,
   RulesClient,
   Value,
@@ -32,24 +33,36 @@ export function gradeColourOf(grade: ReplayRank): Value {
 
 /**
  * The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of
- * them. The play's own row (`live`) shows the name and the picture `player` gives, the leaderboard
- * clip's own values for the player; the other rows are the website's.
+ * them. The play's own row (`live`) and the other rows of the same player (`playerId`: the
+ * website's scores of the player) show the name and the picture `player` gives, the leaderboard
+ * clip's own values for the player, unless the clip typed a name or picture for that row; the other
+ * rows are the website's, with what the clip typed for them.
  */
 export function leaderboardRowItems(
   rows: readonly LeaderboardRow[],
   sources: Readonly<WidgetSources> | null,
   client: RulesClient,
   player?: Readonly<PlayerOverrides>,
+  playerId: number | null = sources?.player?.userId ?? null,
 ): Item[] {
   return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => {
-    // The play's own row is the player: it shows the leaderboard clip's own name and picture.
-    const own = row.live ? playerValues(player, { name: row.username, online: null }) : null;
+    // The play's own row is the player, and so are the player's other scores: they show the
+    // leaderboard clip's own name and picture, except for what was typed for the row itself.
+    const isPlayer = row.live || (playerId !== null && row.userId === playerId);
+    const own = isPlayer ? playerValues(player, { name: row.username, online: null }) : null;
     const website = (): Value => avatarRef(sources, row.userId);
+    const typed = row.typed;
+    const avatar: PlayerPicture =
+      typed?.avatar !== undefined
+        ? typed.avatar.asset === null
+          ? null
+          : { source: 'own', asset: typed.avatar.asset, frame: typed.avatar.frame }
+        : (own?.avatar ?? { source: 'data' });
     return {
       rank: row.rank,
       'rank.text': row.rank === null ? '—' : String(row.rank),
-      name: own?.name ?? row.username,
-      avatar: own === null ? website() : playerPictureValue(own.avatar, website),
+      name: typed?.name === true ? row.username : (own?.name ?? row.username),
+      avatar: playerPictureValue(avatar, website),
       pp: row.pp,
       score: row.score,
       'score.total': row.total,

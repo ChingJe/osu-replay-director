@@ -5,7 +5,7 @@
  * the first frame asks for it with the leaderboard known, and kept while it is the same.
  */
 
-import { boardQueryKey, leaderboardMoments, STYLE_PACK_LIMITS, widgetFrameAt } from '@ord/core';
+import { boardViewKey, leaderboardMoments, STYLE_PACK_LIMITS, widgetFrameAt } from '@ord/core';
 import type {
   BoardQuery,
   Item,
@@ -15,6 +15,9 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { leaderboardRowItems } from './leaderboard-items.ts';
+
+/** The most histories kept at once. */
+const MAX_KEPT = 32;
 
 /**
  * The rows of the leaderboard at each moment the live row has a new place; null without one.
@@ -65,10 +68,12 @@ export function leaderboardHistorySource(
     const board = current?.boards(query);
     if (current == null || board == null) return null;
     // The pictures arriving make new sources of the same leaderboard: its rows stay as they were.
-    const key = boardQueryKey(query);
+    const key = boardViewKey(query);
     const kept = made.get(key);
     if (kept !== undefined && kept.board === board) return kept.history;
     const history = leaderboardHistory(current, record, query);
+    // Every edit of a leaderboard's rows is another board: the oldest are let go.
+    if (made.size >= MAX_KEPT) made.clear();
     made.set(key, { board, history });
     return history;
   };

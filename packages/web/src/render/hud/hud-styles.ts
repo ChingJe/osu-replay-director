@@ -29,6 +29,7 @@ import type {
   HitWindows,
   LayoutRect,
   OptionValue,
+  BoardRows,
   OptionValues,
   PlayerOverrides,
   StyleDefinition,
@@ -71,6 +72,8 @@ export interface HudStyleContext {
    * element when it is made (the rest of the context is the video's); absent: the data's.
    */
   readonly player?: Readonly<PlayerOverrides> | undefined;
+  /** The rows the element changed (a leaderboard only): part of the board it draws. */
+  readonly rows?: Readonly<BoardRows> | undefined;
   /** The key of the clip's look, under which its framed pictures are listed (see `framed-sites.ts`). */
   readonly siteKey?: string | undefined;
 }
@@ -197,6 +200,7 @@ function packHudStyle(pack: Readonly<PackSource>): HudStyle {
       media: c.media,
       background: c.background,
       player: c.player,
+      rows: c.rows,
       siteKey: c.siteKey,
     });
   return manifest.box.resize === 'fill'

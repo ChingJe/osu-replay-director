@@ -14,8 +14,9 @@
 
 import {
   beatmapBpm,
-  clockRate,
   boardQueryKey,
+  boardRows,
+  clockRate,
   fixedPlayTokens,
   isMd5Hex,
   lastObjectEnd,
@@ -30,6 +31,7 @@ import type {
   AvatarRef,
   Beatmap,
   BoardQuery,
+  BoardRowEntry,
   ExportBoard,
   GameEvent,
   LiveValues,
@@ -312,6 +314,16 @@ export class WidgetFeed {
       await this.refresh!.pending;
     }
     return this.online;
+  }
+
+  /**
+   * Every row of the board `query` names, the listed ones and those left off, best first (the
+   * rows of an inspector's list); null while the board is not known.
+   */
+  rowsOf(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null {
+    const sources = this.sources;
+    const board = sources?.boards(query) ?? null;
+    return sources === null || board === null ? null : boardRows(board, sources);
   }
 
   /** The boards of `queries` as an export job keeps them (see {@link BoardPool.exported}). */
