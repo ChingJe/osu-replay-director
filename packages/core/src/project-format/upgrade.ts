@@ -9,7 +9,9 @@
  *    looks of new cards and the thumbnail (`added-options.ts`);
  * 2. a YouTube title or description that is word for word a default of an earlier version becomes
  *    today's default;
- * 3. the board each clip ranks the play among is written into it (`board-data-upgrade.ts`).
+ * 3. the board each clip ranks the play among is written into it (`board-data-upgrade.ts`);
+ * 4. the levels of the game sound that a sound track kept are written into its game sound clips
+ *    (`sound-levels-step.ts`).
  *
  * The upgrade works on the JSON as it was read, and only goes into what it knows: a part that is
  * not shaped as expected is left as it is, for the checks that follow to report, so the upgrade
@@ -21,6 +23,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { upgradedStoredYoutube } from './youtube-step.ts';
 import { addedOptionsStep } from './added-options.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
+import { upgradedSoundTracks } from './sound-levels-step.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
 
 /** The format version of a stored project (and of a layout preset and an export job). */
@@ -54,7 +57,11 @@ export function upgradeStoredProject(
     write({ ...look, options: complete(look) });
   const project: Record<string, unknown> = { ...stored };
   if (timeline !== null) {
-    project.timeline = { ...timeline, video: stepTracks(video, write) };
+    project.timeline = {
+      ...timeline,
+      video: stepTracks(video, write),
+      ...('audio' in timeline ? { audio: upgradedSoundTracks(timeline.audio) } : {}),
+    };
   }
   if ('scenes' in stored) project.scenes = stepScenes(stored.scenes, both);
   if ('thumbnail' in stored) project.thumbnail = stepThumbnail(stored.thumbnail, both);

@@ -12,6 +12,7 @@ import type {
   BackgroundClip,
   FailClip,
   GameplayAudioClip,
+  GameStems,
   PlayfieldClip,
   SceneClip,
   SongClip,
@@ -103,12 +104,14 @@ export function backgroundClip(
 export function gameplayAudioClip(
   start: number,
   part: { part: 'play'; inPoint: number; outPoint: number } | { part: 'fail'; duration: number },
+  stems: Readonly<GameStems>,
 ): WithoutId<GameplayAudioClip> {
   return {
     kind: 'gameplayAudio',
     start,
     ...AUDIO_DEFAULTS,
     volume: [],
+    stems: { ...stems },
     ...part,
   };
 }

@@ -3,7 +3,7 @@
  * (`clipDrawInput`): the clip's look as it is resolved, the frame plan's layer for it, the theme,
  * the skin and gameplay look of a playfield, what decides the place the play takes on a
  * leaderboard (the order, the size and the mods filter the clip's own Data ask for), and
- * the levels of the game sound of its track. The picture and the sound a clip gives are a function of
+ * the clip's own sound with its levels. The picture and the sound a clip gives are a function of
  * this value and of the play's data, so two clips that are independent have draw inputs that do not
  * move when the other is edited.
  *
@@ -23,15 +23,7 @@ import type {
   ThumbnailDesign,
 } from '@ord/core';
 import { clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
-import type {
-  AnyClip,
-  AudioTrack,
-  ClipLayer,
-  EditTimeline,
-  GameStems,
-  PlayFacts,
-  PropertyOwner,
-} from '@ord/core/edit';
+import type { AnyClip, ClipLayer, EditTimeline, PlayFacts, PropertyOwner } from '@ord/core/edit';
 import { projectTheme } from '../playback/video-look.ts';
 import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import type { StudioProject } from './project.ts';
@@ -70,17 +62,11 @@ export interface ClipDrawInput {
   } | null;
   /** What the clip's own Data asks for, for a clip that shows the play's place on a leaderboard. */
   readonly board: BoardQuery | null;
-  /** A sound clip as it is stored, with the levels of its track's game sound and whether the skin's hit sounds replace the beatmap's. */
+  /** A sound clip as it is stored (a game sound clip with its own levels), and whether the skin's hit sounds replace the beatmap's. */
   readonly sound: {
     clip: unknown;
-    stems: GameStems | null;
     ignoreBeatmapHitsounds: boolean;
   } | null;
-}
-
-/** The audio track holding clip `id`, or null. */
-function audioTrackOf(timeline: Readonly<EditTimeline>, id: string): AudioTrack | null {
-  return timeline.audio.find((track) => track.clips.some((clip) => clip.id === id)) ?? null;
 }
 
 /** The theme every clip and the thumbnail are drawn with now. */
@@ -145,7 +131,6 @@ export function clipDrawInput(
     owner = { type: clip.scene, styleId: clip.styleId, options: clip.options };
   }
   const isSound = clip.kind === 'gameplayAudio' || clip.kind === 'song' || clip.kind === 'media';
-  const track = isSound ? audioTrackOf(timeline, clip.id) : null;
   return {
     owner: ownerOf(clip),
     layer: isSound ? null : layerOf(timeline, sources, clip.id, frameTime),
@@ -168,7 +153,6 @@ export function clipDrawInput(
     sound: isSound
       ? {
           clip,
-          stems: clip.kind === 'gameplayAudio' && track !== null ? track.stems : null,
           ignoreBeatmapHitsounds:
             clip.kind === 'gameplayAudio' && sources.project.gameplay.ignoreBeatmapHitsounds,
         }

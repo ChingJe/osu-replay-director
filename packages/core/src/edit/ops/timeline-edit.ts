@@ -61,7 +61,7 @@ export type NewClip = WithoutId<VideoClip | AudioClip>;
  * The fields of a clip the properties panel sets: its name, what an element that reads the replay
  * shows (`source`: the replay from where the playfield is, or the result), its fades
  * (the partner's follow when the link's fades are linked and the pair is in sync), an audio
- * clip's gain and stems, a looping sound, a failure effect's style, a background clip's dimming
+ * clip's gain, a looping sound, a failure effect's style, a background clip's dimming
  * and blur.
  */
 export interface ClipPatch {
@@ -78,7 +78,7 @@ export interface ClipPatch {
 
 /**
  * The fields of a track an edit can set: the ones a video track has (`disabled`) and the ones an
- * audio track has (`muted`, `volumeDb`, `stems`); a field the track's kind does not have is
+ * audio track has (`muted`, `volumeDb`); a field the track's kind does not have is
  * refused.
  */
 export interface TrackPatch {
@@ -87,7 +87,6 @@ export interface TrackPatch {
   disabled?: boolean;
   muted?: boolean;
   volumeDb?: number;
-  stems?: GameStems;
 }
 
 /**
@@ -165,6 +164,19 @@ export type TimelineEdit =
    */
   | { op: 'addVideoSound'; clip: string; asset: AssetRef; sounds: SoundPick[] }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
+  /**
+   * Set one of the levels of game sound clips (the song, the hit sounds or the skin's sounds):
+   * every clip listed takes `value` dB (`set`), or has `value` dB added to its own (`offset`,
+   * kept within the range of a level, so the clips keep their differences). Each clip keeps its
+   * own levels; a clip that is not game sound is refused.
+   */
+  | {
+      op: 'setStems';
+      clips: string[];
+      key: keyof GameStems;
+      mode: 'set' | 'offset';
+      value: number;
+    }
   /**
    * Change the look of element clips (each clip's own; nothing is shared): draw them in another
    * style of their type (the options go back to the style's defaults, the box follows

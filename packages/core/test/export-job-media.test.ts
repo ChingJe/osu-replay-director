@@ -56,7 +56,6 @@ function jobWithMedia(): ExportJob {
     locked: false,
     muted: false,
     volumeDb: 0,
-    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
     clips: [sound],
   });
   return job;

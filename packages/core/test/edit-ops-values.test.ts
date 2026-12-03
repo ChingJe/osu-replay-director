@@ -287,9 +287,8 @@ describe('clip fields', () => {
       'not a failure effect',
     );
     expect(refused(scenario(), patch('e1', { loop: true }))).toContain('not a sound file');
-    expect(refused(scenario(), patch('pa1', { stems: { musicDb: 0 } }))).toContain(
-      'no game sound levels',
-    );
+    const gameClip = scenario().audio[0]!.clips[0]!.id;
+    expect(refused(scenario(), patch(gameClip, { stems: { musicDb: 0 } }))).toContain('no stems');
     expect(refused(scenario(), patch('m1', { gainDb: 30 }))).toContain('Not a valid gain');
     expect(refused(scenario(), patch('m1', { fadeInMs: 9000 }))).toContain('Not a valid fade in');
     expect(refused(scenario(), patch('e1', { source: 'nothing' as 'replay' }))).toContain(

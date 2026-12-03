@@ -10,9 +10,18 @@ import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
-import { STEM_SCALE, formatDb, gameClips, parseDb, spread } from './mixer-model.ts';
+import {
+  STEM_SCALE,
+  formatDb,
+  gameClips,
+  parseDb,
+  scopeText,
+  spread,
+  stemChange,
+  stemTargets,
+} from './mixer-model.ts';
 
-/** The stems the faders edit, with their field in a track's `stems`. */
+/** The stems the faders edit, with their field in a clip's `stems`. */
 const STEM_FADERS = [
   ['musicDb', 'Music', 'Music'],
   ['hitsoundsDb', 'Hitsounds', 'Hitsounds'],
@@ -72,7 +81,9 @@ export class TrackStrip {
     stem: (typeof STEM_FADERS)[number][0];
     fader: Fader;
     value: HTMLElement;
+    holder: HTMLElement;
   }[] = [];
+  private readonly scope: HTMLElement | null = null;
   private readonly game: boolean;
 
   constructor(host: StripHost, track: Readonly<AudioTrack>, game: boolean, hue: number | null) {
@@ -145,41 +156,42 @@ export class TrackStrip {
           label: `${label} of the game sound`,
           mini: true,
           scale: STEM_SCALE,
-          value: () => spread([this.track()?.stems[stem] ?? 0]),
-          live: (db) => {
-            const track = this.track();
-            if (track === undefined) return;
+          // A locked track's clips are not edited: the faders say so and do not try.
+          disabled: () => this.track()?.locked === true,
+          value: () => spread(this.targets().list.map((clip) => clip.stems[stem])),
+          live: (db, gesture) => {
+            const ids = this.targets().list.map((clip) => clip.id);
+            if (ids.length === 0) return;
+            // Alt keeps the differences between the clips: the drag moves each by the same dB.
             state.previewEdit({
-              op: 'setTrack',
-              track: this.id,
-              patch: { stems: { ...track.stems, [stem]: db } },
+              op: 'setStems',
+              clips: ids,
+              key: stem,
+              ...stemChange(db, gesture),
             });
           },
           end: () => {
             state.finish(`${label} of the game sound`);
           },
           reset: () => {
-            const track = this.track();
-            if (track === undefined) return;
-            state.edit({
-              op: 'setTrack',
-              track: this.id,
-              patch: { stems: { ...track.stems, [stem]: 0 } },
-            });
+            const ids = this.targets().list.map((clip) => clip.id);
+            if (ids.length > 0) {
+              state.edit({ op: 'setStems', clips: ids, key: stem, mode: 'set', value: 0 });
+            }
           },
         });
         const value = el('span', { class: 'mx-stem__value', attrs: { 'data-stem-value': stem } });
-        group.append(
-          el('div', { class: 'mx-stem', attrs: { 'data-stem': stem } }, [
-            el('span', { class: 'mx-stem__name', text: short, attrs: { title: label } }),
-            fader.element,
-            value,
-          ]),
-        );
-        this.stems.push({ stem, fader, value });
+        const holder = el('div', { class: 'mx-stem', attrs: { 'data-stem': stem } }, [
+          el('span', { class: 'mx-stem__name', text: short, attrs: { title: label } }),
+          fader.element,
+          value,
+        ]);
+        group.append(holder);
+        this.stems.push({ stem, fader, value, holder });
         this.faders.push(fader);
       }
-      stems.append(group);
+      this.scope = el('div', { class: 'mx-stems__scope', attrs: { 'data-stem-scope': '' } });
+      stems.append(group, this.scope);
       body.append(stems);
     }
     this.element = el(
@@ -207,6 +219,12 @@ export class TrackStrip {
     return this.host.state.timeline.audio.find((entry) => entry.id === this.id);
   }
 
+  /** The game sound clips the stem faders act on now. */
+  private targets() {
+    const { state } = this.host;
+    return stemTargets(state.timeline, state.selected.clips, this.id);
+  }
+
   /** Draws the strip's numbers, buttons and faders for the project now. */
   update(timeline: Readonly<EditTimeline>, label: string, groupName: string | null): void {
     const track = timeline.audio.find((entry) => entry.id === this.id);
@@ -223,9 +241,21 @@ export class TrackStrip {
     this.element.classList.toggle('mx-strip--muted', track.muted);
     this.box.show(formatDb(track.volumeDb), false);
     this.fader.update();
-    for (const entry of this.stems) {
-      entry.fader.update();
-      entry.value.textContent = formatDb(track.stems[entry.stem]);
+    if (this.scope !== null) {
+      const targets = this.targets();
+      this.scope.replaceChildren(
+        el('span', { text: targets.list.length === 0 ? 'No game sound clips' : 'Edits ' }),
+        targets.list.length === 0 ? '' : el('b', { text: scopeText(targets, label) }),
+      );
+      for (const entry of this.stems) {
+        const values = spread(targets.list.map((clip) => clip.stems[entry.stem]));
+        entry.fader.update();
+        if (track.locked)
+          entry.holder.dataset.tip = 'The track is locked: unlock it to change the levels';
+        else delete entry.holder.dataset.tip;
+        entry.value.textContent = values.mixed ? 'mixed' : formatDb(values.value);
+        entry.value.classList.toggle('mx-stem__value--mixed', values.mixed);
+      }
     }
   }
 }
