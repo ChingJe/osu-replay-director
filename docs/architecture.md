@@ -81,7 +81,7 @@ developer tools, the keychain, the `ord://` protocol and the update feed), `file
 and files the user picks or the application writes), `validate/` (the shapes of the IPC requests)
 and `windows/` (what each window may call, the render window and its keeper, and closing and
 quitting); then `ipc/` (the dispatcher and the frame channel); then `handlers/` (what each channel
-does) and `cli/` (the command line). The modules at the top of `packages/desktop/src` (`bridge.ts`,
+does, and `build-services.ts`, which builds the services and the handlers over them) and `cli/` (the command line). The modules at the top of `packages/desktop/src` (`bridge.ts`,
 `shared.ts`) import no folder; `main.ts` and `preload.ts` bring them together.
 
 - The main process (`main.ts`) creates the windows, registers the `ord://` protocol
@@ -91,7 +91,8 @@ does) and `cli/` (the command line). The modules at the top of `packages/desktop
   `packages/web/index.html` starts with, while the services are still being built (the command
   line builds them first, as there is no window). What needs the services waits at a gate for a
   limited time: the page's IPC calls (`ipc/startup-dispatch.ts`) and its `ord://` requests
-  (`app/early-protocol.ts`, which serves the page's own files at once). The colour of the window
+  (`app/early-protocol.ts`, which serves the page's own files at once). A start that does not
+  end in ten minutes, or fails, is logged and shown in a message box (`app/start-failure.ts`). The colour of the window
   and of the loading page is the one the last run's theme had (`files/boot-background.ts`).
 - A call goes through `ipc/dispatcher.ts`, which refuses a channel that is not in the contract
   (`core/src/api*.ts`) and any request that does not have exactly the expected shape. The shapes

@@ -27,8 +27,8 @@ import {
   screen,
   shell,
 } from 'electron';
-import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
-import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
+import type { IpcEventName, IpcEvents } from '@ord/core';
+import { resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
 import { APP_USER_MODEL_ID, windowKeyAction } from './app/app-menu.ts';
 import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app/app-paths.ts';
@@ -36,28 +36,20 @@ import { devToolsEnabled, stopWarningScript } from './app/devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app/app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli/cli.ts';
 import { CliExport, interruptListener } from './cli/cli-export.ts';
-import { isTestHooksBuild } from './app/build-flags.ts';
 import { createAppLog, logPageCrashes, logUncaught } from './app/app-log.ts';
-import { createDispatcher } from './ipc/dispatcher.ts';
 import type { Dispatch } from './ipc/dispatcher.ts';
 import { installEarlyHandlers } from './ipc/early-handlers.ts';
 import { startupDispatch } from './ipc/startup-dispatch.ts';
 import { createCloseGuard } from './windows/close-guard.ts';
 import { beforeQuit, quitWhenStarted, watchPage } from './windows/quit-flow.ts';
-import { createHandlers } from './handlers/handlers.ts';
+import { buildServices } from './handlers/build-services.ts';
 import { keychainEncryption } from './app/keychain.ts';
 import type { OrdRequestOptions } from './app/protocol.ts';
 import { createStartupGate, withinLimit } from './app/startup-gate.ts';
 import { failStart } from './app/start-failure.ts';
 import { updateFeedFor } from './app/update-feed.ts';
-import { createRenderWindow, pageReplayJob } from './windows/render-window.ts';
-import { RenderWindowKeeper } from './windows/render-window-keeper.ts';
-import {
-  DIALOG_FOLDERS_FILE,
-  createDialogFolders,
-  rememberingDialogs,
-} from './files/dialog-folders.ts';
-import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './files/output-folders.ts';
+import { pageReplayJob } from './windows/render-window.ts';
+import type { RenderWindowKeeper } from './windows/render-window-keeper.ts';
 import {
   BOOT_BACKGROUND_FILE,
   DEFAULT_BOOT_BACKGROUND,
@@ -73,7 +65,7 @@ import {
   emulateFullScreen,
   showNow,
 } from './windows/background-windows.ts';
-import { isWorkerChannel, secureWebPreferences, senderWindow } from './windows/window-access.ts';
+import { secureWebPreferences, senderWindow } from './windows/window-access.ts';
 
 /** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -187,8 +179,12 @@ let services: AppServices | null = null;
  * End-to-end tests shorten it (`ORD_TEST_STARTUP_LIMIT_MS`, never in a packaged build), and then
  * a failed start is reported on stderr instead of in a message box.
  */
-const testStartupLimit = packaged ? NaN : Number(process.env.ORD_TEST_STARTUP_LIMIT_MS);
-const STARTUP_LIMIT_MS = Number.isFinite(testStartupLimit) ? testStartupLimit : 10 * 60 * 1000;
+const testStartupLimit = packaged
+  ? NaN
+  : Number.parseInt(process.env.ORD_TEST_STARTUP_LIMIT_MS ?? '', 10);
+/** An empty or non-positive value counts as not set. */
+const limitIsTest = testStartupLimit > 0;
+const STARTUP_LIMIT_MS = limitIsTest ? testStartupLimit : 10 * 60 * 1000;
 /** The gates wait a little longer than the limit, so that a stuck start ends as a failed start, not as errors in the page. */
 const GATE_SLACK_MS = 10_000;
 /** How long a quit waits for services that are still being built, ms. */
@@ -500,72 +496,32 @@ async function runCommandLine(
   app.exit(code);
 }
 
-/**
- * Builds the services and everything that stands on them (the dispatcher, the render window, the
- * file server's options), then lets the waiting calls of the page through. Runs beside the main
- * window's start, not before it.
- */
-async function buildServices(): Promise<AppServices> {
-  if (holdServices) {
-    await new Promise<void>((release) => {
-      (globalThis as { ordTestReleaseServices?: () => void }).ordTestReleaseServices = release;
-    });
-  }
-  const started = await createAppServices({
+/** Builds the services and what stands on them (see build-services.ts), and lets the waiting calls of the page through. */
+async function startServices(): Promise<AppServices> {
+  const { started, dispatch, files } = await buildServices({
+    packaged,
+    commandLine: command.kind === 'export',
+    hold: holdServices,
     dataDir,
-    dataDirFixed: isDataDirFixed(),
     cacheDir,
     settingsDir: app.getPath('userData'),
-    shellSettingsFiles: [DIALOG_FOLDERS_FILE, OUTPUT_FOLDERS_FILE, BOOT_BACKGROUND_FILE],
+    logsFolder: app.getPath('logs'),
+    workerFolder: here,
     helperExecutable: appPaths.helper,
     builtinSkins: appPaths.builtinSkins,
     webDist: devServer ? null : appPaths.webDist,
-    // The test overrides of the osu! folders are for development builds only.
-    pathOverrides: !packaged,
     appVersion: app.getVersion(),
+    platform: process.platform,
     encryption,
     defaultVideoFolder: defaultVideoFolder(),
-    // Bundled beside this script (build.mjs).
-    mediaWorker: path.join(here, 'media-inspect-worker.mjs'),
-    indexWorker: path.join(here, 'media-index-worker.mjs'),
-    // The measuring mode of exports: each export's timings go to the application's log folder.
-    ...(process.env.ORD_EXPORT_PROFILE === '1' ? { exportProfileFolder: app.getPath('logs') } : {}),
     // Chromium's network stack, so that the system's proxy settings apply.
     fetch: (url, init) => net.fetch(url, init),
-    // Only a packaged build looks for a newer version (see update-feed.ts).
     updateFetch: updateFeedFor(packaged, process.env),
     emit: sendEvent,
     log: appLog,
-  });
-  services = started;
-  // A command line export computes the pp of its own play only (when its video shows them),
-  // not of the whole library.
-  started.start({ libraryPerformance: command.kind !== 'export' });
-
-  // The tests count the bytes read through `ord://` (never in a packaged build).
-  const counted: Record<string, number> = {};
-  const counting = !packaged && process.env.ORD_TEST_COUNT_SERVED === '1';
-  if (counting) (globalThis as { __ordServed?: Record<string, number> }).__ordServed = counted;
-  filesGate.open({
-    roots: started.roots,
-    listings: started.listings,
-    onRejected: (url, reason) => console.warn(`Rejected ${url}: ${reason}`),
-    ...(counting
-      ? {
-          onServed: (host: string, bytes: number) => {
-            counted[host] = (counted[host] ?? 0) + bytes;
-          },
-        }
-      : {}),
-  });
-
-  // Each kind of file dialog opens in the folder it was last used in.
-  const fileDialogs = rememberingDialogs(
-    createDialogFolders(path.join(app.getPath('userData'), DIALOG_FOLDERS_FILE), {
-      // Exported videos and thumbnails go to the same folder until the user picks another.
-      'export-thumbnail': defaultVideoFolder(),
-    }),
-    {
+    trashItem,
+    openFolder,
+    dialogs: {
       open: async (options) => {
         const result = mainWindow
           ? await dialog.showOpenDialog(mainWindow, options)
@@ -579,35 +535,6 @@ async function buildServices(): Promise<AppServices> {
         return result.canceled || result.filePath === '' ? null : result.filePath;
       },
     },
-  );
-  const handlers = createHandlers({
-    warn: (message, error) => appLog.warn(message, error),
-    log: appLog,
-    library: started.library,
-    libraryLocation: started.libraryLocation,
-    trashItem,
-    openFolder,
-    cacheDir,
-    performance: started.performance,
-    ffmpeg: started.ffmpeg,
-    osuApi: started.osuApi,
-    pictures: started.pictures,
-    exports: started.exports,
-    storage: started.storage,
-    layoutPresets: started.layoutPresets,
-    stylePacks: started.stylePacks,
-    projects: started.projects,
-    assets: started.assets,
-    peaks: started.peaks,
-    imports: started.imports,
-    mediaFiles: started.mediaFiles,
-    assetUsage: (sha256, places) => started.assetUsage(sha256, places),
-    settings: started.settings,
-    updates: started.updates,
-    captureEnabled: isTestHooksBuild(),
-    appInfo: { version: app.getVersion(), platform: process.platform, dataDir, cacheDir },
-    showOpenDialog: fileDialogs.open,
-    showSaveDialog: fileDialogs.save,
     pickFolder: async (title) => {
       const options = { title, properties: ['openDirectory' as const] };
       const result = mainWindow
@@ -616,7 +543,6 @@ async function buildServices(): Promise<AppServices> {
       return result.canceled ? null : (result.filePaths[0] ?? null);
     },
     showInFolder: (file) => shell.showItemInFolder(file),
-    outputFolders: createOutputFolders(path.join(app.getPath('userData'), OUTPUT_FOLDERS_FILE)),
     isFullScreen: () => mainWindow?.isFullScreen() ?? false,
     setFullScreen: (on) => mainWindow?.setFullScreen(on),
     answerClose: (answer) => closeGuard.answer(answer),
@@ -627,68 +553,17 @@ async function buildServices(): Promise<AppServices> {
         appLog.warn('The window background colour could not be kept.', error);
       });
     },
-    // A changed library also starts computing the new items' pp.
-    emit: started.emit,
     allowsNextJob,
-  });
-  const dispatch = createDispatcher(
-    handlers,
-    (error) => appLog.error('IPC handler failed:', error),
-    (channel, error) => {
-      // A cancelled job is the user's own doing.
-      if (error.code !== 'CANCELLED') {
-        appLog.write('warn', `Request ${channel} failed (${error.code}): ${error.message}`);
-      }
+    renderWindow: { preload, pageUrl: pages.render, background: backgroundWindows },
+    quitWaiting: () => quitWaiting,
+    onServices: (built) => {
+      services = built;
     },
-  );
-
-  // End-to-end tests stand in for the render window from this process (see e2e/export.e2e.ts);
-  // never in a packaged build, whatever its environment.
-  const testWorker = !packaged && process.env.ORD_TEST_EXPORT_WORKER === '1';
-  if (!testWorker) {
-    renderWindows = new RenderWindowKeeper({
-      create: () =>
-        createRenderWindow({
-          preload,
-          pageUrl: pages.render,
-          background: backgroundWindows,
-          log: {
-            note: (message) => appLog.note(message),
-            warn: (message) => appLog.warn(message),
-          },
-        }),
-      lost: () => {
-        for (const item of started.exports.state().items) {
-          if (item.state !== 'running' && item.state !== 'cancelling') continue;
-          void started.exports
-            .fail(item.id, 'The renderer stopped unexpectedly.')
-            .catch((error: unknown) => console.error('Could not fail the export:', error));
-        }
-      },
-      // The window keeps going away before it takes a job: the job it would take fails.
-      gaveUp: () => {
-        if (!allowsNextJob()) return;
-        void started.exports
-          .failNextQueued('The renderer could not start: it stopped several times in a row.')
-          .catch((error: unknown) => console.error('Could not fail the export:', error));
-      },
-    });
-    // No render window is made for a quit that is already on its way.
-    if (!quitWaiting) renderWindows.queueChanged(started.exports.state());
-  }
-  if (testWorker) {
-    (globalThis as { ordTestExportWorker?: unknown }).ordTestExportWorker = (
-      channel: IpcChannel,
-      request: unknown,
-    ): Promise<IpcResult<unknown>> =>
-      isWorkerChannel(channel)
-        ? dispatch(channel, request)
-        : Promise.resolve({
-            ok: false,
-            error: { code: 'BAD_REQUEST', message: 'Not a worker channel.' },
-          });
-  }
-
+    onRenderWindows: (keeper) => {
+      renderWindows = keeper;
+    },
+  });
+  filesGate.open(files);
   // Only the render window's page may open a channel for its frames; any other sender's ports
   // are closed unread.
   ipcMain.on(FRAME_PORT_CHANNEL, (event) => {
@@ -723,13 +598,13 @@ app
       windows: () => ({ main: mainWindow, render: renderWindows?.current ?? null }),
     });
     if (command.kind === 'export') {
-      const started = await buildServices();
+      const started = await startServices();
       await runCommandLine(started, command);
       return;
     }
     // The window is shown while the services are built, with the loading page.
     mainWindow = createWindow();
-    const building = buildServices();
+    const building = startServices();
     starting = building;
     await withinLimit(building, 'The library', STARTUP_LIMIT_MS);
   })
@@ -739,7 +614,7 @@ app
       // The command line may have failed with a job running: cancel it and save the queue.
       closeServices: () => (services ? closeServices(services) : Promise.resolve()),
       showError:
-        command.kind === 'export' || Number.isFinite(testStartupLimit)
+        command.kind === 'export' || limitIsTest
           ? null
           : (title, message) => dialog.showErrorBox(title, message),
       exit: (code) => app.exit(code),
