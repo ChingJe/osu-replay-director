@@ -25,9 +25,13 @@ function startFailureMessage(error: unknown): string {
 /** Records `error`, ends the services, shows the message box if there is one, and exits with 1. */
 export async function failStart(error: unknown, deps: StartFailureDeps): Promise<void> {
   deps.log.error('Failed to start', error);
-  await deps.closeServices();
-  deps.log.flush();
   try {
+    await deps.closeServices();
+  } catch {
+    // Ending what was started is best effort: the message and the exit must still come.
+  }
+  try {
+    deps.log.flush();
     deps.showError?.(START_FAILURE_TITLE, startFailureMessage(error));
   } finally {
     deps.exit(1);

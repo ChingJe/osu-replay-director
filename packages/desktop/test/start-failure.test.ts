@@ -53,6 +53,19 @@ describe('failStart', () => {
     expect(calls.at(-1)).toBe('exit 1');
   });
 
+  it('goes on to the log, the box and the exit when ending the services fails', async () => {
+    const { calls, deps } = setup({
+      closeServices: () => Promise.reject(new Error('the helper would not stop')),
+    });
+    await failStart(new Error('x'), deps);
+    expect(calls).toEqual([
+      'log: Failed to start x',
+      'flush',
+      'box: osu-replay-director could not start | x',
+      'exit 1',
+    ]);
+  });
+
   it('exits even when the message box fails', async () => {
     const { calls, deps } = setup({
       showError: () => {
