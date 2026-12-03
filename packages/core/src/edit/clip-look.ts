@@ -22,7 +22,12 @@ export interface StyledLook {
   player?: PlayerOverrides | undefined;
 }
 
-/** The themes' keys by theme object: a theme is not changed once a clip has it, and its key is long. */
+/**
+ * The themes' keys by theme object. The key is long, so it is made once for each theme object.
+ * That is only right while a theme object is never changed in place: every edit gives the clip a
+ * new theme (a copy with the change), as `setAccent` does. Code that changed a theme's field would
+ * leave the key of the look stale and the clips drawn as they were.
+ */
 const THEME_KEYS = new WeakMap<object, string>();
 
 /** `value` as JSON with the fields of every object in order of their names. */
