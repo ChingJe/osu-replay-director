@@ -17,8 +17,7 @@ import type { ExportJob, RawFrameFormat } from '@ord/core';
 import type { Pcm } from '../audio/mix-types.ts';
 import type { FrameSourceFactory } from '../frame-source.ts';
 import { createRawFrameEncoder, type RawFrameEncoderOptions } from './raw-frame-encoder.ts';
-import { createWebCodecsEncoder } from './webcodecs-encoder.ts';
-import type { WebCodecsOptions } from './webcodecs-encoder.ts';
+import { createWebCodecsEncoder, type WebCodecsOptions } from './webcodecs-encoder.ts';
 
 /** The calls of the `exportWorker.*` channels an encoder uses (the bridge, or a fake in tests). */
 export interface ExportSink {

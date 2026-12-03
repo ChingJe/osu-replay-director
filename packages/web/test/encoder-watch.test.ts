@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { untilTurns } from '../../../test-support/timing.ts';
 import {
+  BACKLOG_FRAMES,
   ENCODER_STALL_MS,
   EncoderStalledError,
   EncoderWatch,
@@ -75,6 +76,62 @@ describe('EncoderWatch', () => {
     await vi.advanceTimersByTimeAsync(ENCODER_STALL_MS);
     expect(slow.error).toBeInstanceOf(EncoderStalledError);
     finish();
+  });
+
+  it('starts a wait over when the time passed late: the computer was suspended, not the encoder quiet', async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+    });
+    const watch = new EncoderWatch({});
+    const wait = track(watch.nextSign(true));
+    await vi.advanceTimersByTimeAsync(3000);
+    // The clock jumps a minute (a suspend) and the timer fires at its time after the resume.
+    vi.setSystemTime(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(ENCODER_STALL_MS - 3000);
+    expect(wait.settled).toBe(false);
+    // The quiet period began again at the resume: another 10 seconds without output end it.
+    await vi.advanceTimersByTimeAsync(ENCODER_STALL_MS - 1);
+    expect(wait.settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(wait.error).toBeInstanceOf(EncoderStalledError);
+  });
+
+  it('counts a backlog only from 16 frames without output, and a chunk out starts it over', async () => {
+    const stalls: EncoderStalledError[] = [];
+    const watch = new EncoderWatch({ hardware: true, onBacklogStall: (e) => stalls.push(e) });
+    watch.backlog(BACKLOG_FRAMES - 1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(stalls).toEqual([]);
+    watch.backlog(BACKLOG_FRAMES);
+    await vi.advanceTimersByTimeAsync(ENCODER_STALL_MS - 1);
+    // An output is a sign of life.
+    watch.touch();
+    await vi.advanceTimersByTimeAsync(ENCODER_STALL_MS - 1);
+    expect(stalls).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(stalls).toHaveLength(1);
+    expect(stalls[0]).toMatchObject({ hardware: true });
+    // Below the limit again, nothing is counted; stopping ends it too.
+    watch.backlog(BACKLOG_FRAMES);
+    watch.backlog(0);
+    watch.backlog(BACKLOG_FRAMES);
+    watch.stop();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(stalls).toHaveLength(1);
+  });
+
+  it('does not take a wake (a cancel) for a sign of output', async () => {
+    const watch = new EncoderWatch({});
+    const wait = track(watch.nextSign(true));
+    await vi.advanceTimersByTimeAsync(9000);
+    watch.wake();
+    await untilTurns(() => wait.settled);
+    expect(wait.error).toBeUndefined();
+    // Another wait started now has its full time, as every wait does.
+    const next = track(watch.nextSign(true));
+    await vi.advanceTimersByTimeAsync(ENCODER_STALL_MS);
+    expect(next.error).toBeInstanceOf(EncoderStalledError);
   });
 
   it('passes the result or the failure of the work through', async () => {

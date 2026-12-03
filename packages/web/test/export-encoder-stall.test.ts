@@ -162,21 +162,48 @@ describe('a built-in encoder that stops answering', () => {
     expect(finish.error).toBeInstanceOf(EncoderStalledError);
   });
 
-  it('does not call a working encoder stalled, however long the export takes', async () => {
+  it('does not call a working encoder stalled when drawing takes a minute a frame', async () => {
     const api = fakeWebCodecs();
     const { sink } = memorySink();
     const encoder = await createWebCodecsEncoder(job(), sink, api);
-    const done = track(
-      (async () => {
-        await writeAudio(encoder, silence(1));
-        for (let k = 0; k < FRAMES; k++) await encoder.addFrame(canvas(), k);
-        await encoder.finish();
-      })(),
+    await advanceUntil(track(writeAudio(encoder, silence(1))), 5);
+    for (let k = 0; k < 4; k++) {
+      await encoder.addFrame(canvas(), k);
+      // The renderer is slow: a minute passes before the next frame, the encoder's queue empty.
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+    const finish = track(encoder.finish());
+    await advanceUntil(finish, 5);
+    expect(finish.error).toBeUndefined();
+    expect(finish.settled).toBe(true);
+  });
+
+  it('finds an encoder that takes frames off its queue and never outputs, while drawing', async () => {
+    const api = fakeWebCodecs();
+    FakeVideoEncoder.swallowPolicy = hardwareStalls;
+    const notes: string[] = [];
+    const { sink } = memorySink();
+    const encoder = await createWebCodecsEncoder(job(), sink, api, {
+      note: (message) => notes.push(message),
+    });
+    await advanceUntil(track(writeAudio(encoder, silence(1))), 5);
+    // Its queue never fills, so no call waits; 15 frames without output are not yet a backlog.
+    for (let k = 0; k < 15; k++) {
+      await encoder.addFrame(canvas(), k);
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    await vi.advanceTimersByTimeAsync(60_000);
+    await encoder.addFrame(canvas(), 15);
+    // The sixteenth is: from then on the quiet time counts, and 10 seconds without output end it.
+    await vi.advanceTimersByTimeAsync(ENCODER_STALL_MS - 1000);
+    await encoder.addFrame(canvas(), 16);
+    await vi.advanceTimersByTimeAsync(1000);
+    const next = encoder.addFrame(canvas(), 17);
+    await expect(next).rejects.toBeInstanceOf(EncoderStalledError);
+    await expect(next).rejects.toMatchObject({ hardware: true });
+    expect(notes.at(-1)).toBe(
+      'the hardware encoder gave no sign of life for 10 s after 17 frames were given',
     );
-    // Frames come out as they go in; a minute of drawing in between changes nothing.
-    await advanceUntil(done, 5);
-    expect(done.error).toBeUndefined();
-    expect(done.settled).toBe(true);
   });
 
   it('tells the wait of a cancel at once, without waiting out the time', async () => {

@@ -103,6 +103,8 @@ class FakeEncoder<Input extends { timestamp: number }, Chunk, Metadata> extends 
    * outputs anything, nor dequeues, nor fails, nor finishes a flush.
    */
   stalled = false;
+  /** While true the encoder takes inputs off its queue (dequeues) and drops them: it never outputs. */
+  swallow = false;
   readonly #init: EncoderInit<Chunk, Metadata>;
   readonly #queue: Input[] = [];
   #first = true;
@@ -138,6 +140,7 @@ class FakeEncoder<Input extends { timestamp: number }, Chunk, Metadata> extends 
       const input = this.#queue.shift() as Input;
       this.encodeQueueSize--;
       this.dispatchEvent(new Event('dequeue'));
+      if (this.swallow) continue;
       const [chunk, metadata] = this.#makeChunk(input, this.#first);
       this.#first = false;
       this.#init.output(chunk, metadata);
@@ -171,6 +174,8 @@ export class FakeVideoEncoder extends FakeEncoder<
   static readonly instances: FakeVideoEncoder[] = [];
   /** Decides, from the configuration, that an encoder stalls (a hardware encoder of a bad driver). */
   static stallPolicy: ((config: VideoEncoderConfig) => boolean) | null = null;
+  /** Decides that an encoder takes frames and drops them without output (queue shrinking, nothing out). */
+  static swallowPolicy: ((config: VideoEncoderConfig) => boolean) | null = null;
   /** The `hardwareAcceleration` of each encoder configured, in order. */
   static readonly accelerations: (string | undefined)[] = [];
 
@@ -205,6 +210,7 @@ export class FakeVideoEncoder extends FakeEncoder<
     super.configure(config);
     FakeVideoEncoder.accelerations.push((config as VideoEncoderConfig).hardwareAcceleration);
     if (FakeVideoEncoder.stallPolicy?.(config as VideoEncoderConfig)) this.stalled = true;
+    if (FakeVideoEncoder.swallowPolicy?.(config as VideoEncoderConfig)) this.swallow = true;
   }
 }
 
@@ -253,6 +259,7 @@ export function fakeWebCodecs(): WebCodecsApi {
   FakeVideoEncoder.instances.length = 0;
   FakeVideoEncoder.accelerations.length = 0;
   FakeVideoEncoder.stallPolicy = null;
+  FakeVideoEncoder.swallowPolicy = null;
   FakeAudioEncoder.instances.length = 0;
   return {
     VideoEncoder: FakeVideoEncoder as unknown as typeof VideoEncoder,
