@@ -137,8 +137,15 @@ export function layoutPresetTracksOf(
         wholePlay.add(clip.type);
       }
       savedIds.add(clip.id);
-      // The player values are the clip's own, for this play: a layout preset does not keep them.
-      const { start: _start, duration: _duration, player: _player, ...rest } = clip as ElementClip;
+      // The player values and the rows are the clip's own, for this play: a layout preset does not
+      // keep them.
+      const {
+        start: _start,
+        duration: _duration,
+        player: _player,
+        rows: _rows,
+        ...rest
+      } = clip as ElementClip;
       return [
         {
           ...rest,

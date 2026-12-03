@@ -302,8 +302,8 @@ describe('the pictures of the player are uses of their file', () => {
       cards: [],
       clips: [],
       pictures: [
-        { id: 'a', scene: null, type: 'playerInfo', fields: ['avatar'] },
-        { id: 'card', scene: 'results', type: null, fields: ['avatar'] },
+        { id: 'a', scene: null, type: 'playerInfo', fields: ['avatar'], rows: 0 },
+        { id: 'card', scene: 'results', type: null, fields: ['avatar'], rows: 0 },
       ],
     });
   });

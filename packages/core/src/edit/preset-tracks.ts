@@ -51,7 +51,7 @@ export interface LayoutPresetClipTiming {
  */
 export type LayoutPresetElementClip = Omit<
   ElementClip,
-  'start' | 'duration' | 'replay' | 'player'
+  'start' | 'duration' | 'replay' | 'player' | 'rows'
 > & {
   replay: { offset: number } | null;
   timing: LayoutPresetClipTiming;

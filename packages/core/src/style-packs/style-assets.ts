@@ -9,6 +9,8 @@ import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import { PLAYER_PICTURE_TYPES, playerPictures } from '../styles/player-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import { boardRowsPictures } from '../widgets/board-rows.ts';
+import type { BoardRows } from '../widgets/board-rows.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from './builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -22,6 +24,8 @@ export interface AssetUsers {
         options: Readonly<Record<string, unknown>>;
         /** The pictures of its player values are files it names too. */
         player?: PlayerOverrides | undefined;
+        /** The pictures of its rows are too. */
+        rows?: BoardRows | undefined;
       }>[]
     | undefined;
   /** Each scene's style and option values (a `SceneChoice`; the styles do not import the scenes). */
@@ -102,8 +106,8 @@ export function assetReferences(
   };
   for (const clip of users.clips ?? []) {
     collect(clip.styleId, clip.options);
-    // A picture of the user's for the player must be a still picture of the kinds the framing takes.
-    for (const { sha256 } of playerPictures(clip.player)) {
+    // A picture of the user's for the player or a row must be a still picture of the kinds the framing takes.
+    for (const { sha256 } of [...playerPictures(clip.player), ...boardRowsPictures(clip.rows)]) {
       const before = known.get(sha256);
       known.set(
         sha256,

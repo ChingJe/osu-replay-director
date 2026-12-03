@@ -11,6 +11,7 @@
 import type { Anchor, BoxOnStyleChange, LayoutRect } from '../../styles/reference-frame.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import type { PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
+import type { AddedRow, RowEdit, RowId } from '../../widgets/board-rows.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type {
   AudioClip,
@@ -200,6 +201,22 @@ export type TimelineEdit =
   | { op: 'setPlayer'; clips: string[]; field: PlayerField; value: PlayerOverrides[PlayerField] }
   /** Put player values back to the data's on clips: the fields given, else all of them. */
   | { op: 'resetPlayer'; clips: string[]; fields?: PlayerField[] }
+  /**
+   * Change rows of leaderboards. Each change names a leaderboard clip and one of its rows: what
+   * to set on it (`set`: whether it is listed, the values typed for it) and which of its fields
+   * to put back to the source's (`reset`). A row the leaderboard does not list now keeps what is
+   * typed for it. Each clip's own.
+   */
+  | {
+      op: 'setRows';
+      changes: { clip: string; row: RowId; set?: Partial<RowEdit>; reset?: (keyof RowEdit)[] }[];
+    }
+  /** Add a row of the user's own to leaderboards (each gets its own copy). */
+  | { op: 'addRows'; clips: string[]; row: AddedRow }
+  /** Take rows of the user's own off leaderboards. */
+  | { op: 'removeRows'; clips: string[]; rows: RowId[] }
+  /** Put leaderboards back to the rows the website gives: every tick, typed value and added row. */
+  | { op: 'resetRows'; clips: string[] }
   /**
    * Put the transform of clips back to its default place: the box of the style, no offset, 100 %,
    * not turned, opaque, not cropped, no keyframes, and an element's anchor automatic. Clips with

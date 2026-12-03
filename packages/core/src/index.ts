@@ -204,7 +204,9 @@ export {
 } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
-export { livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
+export { boardRows, livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
+export type { BoardRowEntry } from './widgets/board-row-entries.ts';
+export * from './widgets/board-rows.ts';
 export { isSamePlay, isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
@@ -230,7 +232,7 @@ export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
 export { countryNameOf, playerValues, sceneDataWithPlayer } from './scenes/player-values.ts';
-export type { PlayerValues } from './scenes/player-values.ts';
+export type { PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export { playerPictureValue } from './style-packs/run/player-picture.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export {

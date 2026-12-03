@@ -18,6 +18,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import type { BoardRows } from '../widgets/board-rows.ts';
 import type { FailureStyle } from './play-facts.ts';
 
 /**
@@ -322,6 +323,12 @@ export interface ElementClip extends ClipBase {
   options: OptionValues;
   /** The player values this element shows in place of the data's, as on a card (`SceneClip.player`). */
   player?: PlayerOverrides;
+  /**
+   * The rows this leaderboard changed (a leaderboard only): rows left off or listed, values typed
+   * for a row, rows of its own. Its own: no other leaderboard follows them, and a layout preset does
+   * not keep them. Absent: the board as the website gives it.
+   */
+  rows?: BoardRows;
   /** How the box keeps its place in an output that is not 16:9; not animated. */
   anchor: Anchor;
   /** At least 100 ms. */

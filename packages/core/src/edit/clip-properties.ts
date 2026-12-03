@@ -23,6 +23,7 @@ import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import type { AddedRow, RowEdit } from '../widgets/board-rows.ts';
 import { ANCHORS } from '../styles/reference-frame.ts';
 import { FONT_IDS } from '../theme/theme.ts';
 import { clipDuration, REPLAY_ELEMENT_TYPES } from './clips.ts';
@@ -685,10 +686,91 @@ function playerProperties(): ClipProperty[] {
   }));
 }
 
+/** The row of the website's scores the properties of rows are tried on (a row that need not exist: what is typed for a row that is not listed is kept). */
+const SAMPLE_ROW = 's:1' as const;
+
+/** A row of the user's own, as the "add a row" button makes it. */
+const SAMPLE_ADDED_ROW: AddedRow = {
+  id: 'sample',
+  name: 'Sample player',
+  score: 1_234_567,
+  accuracy: 0.9876,
+  combo: 1234,
+  mods: 'HD',
+  pp: 321.5,
+};
+
+/** What a person can type into a row, with the values tried. */
+const ROW_SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
+  name: ['Sample player', 'Another player'],
+  avatar: [SAMPLE_PICTURE, NO_PICTURE],
+  score: [1_234_567, 0],
+  accuracy: [0.9876, 0],
+  combo: [1234, 0],
+  mods: ['HDDT', ''],
+  pp: [321.5, 0],
+};
+
+/** What a row of the leaderboard clip `clip` has typed for it in `field` (undefined: nothing). */
+function rowValueOf(clip: Readonly<AnyClip>, field: string): unknown {
+  const edit = (clip as ElementClip).rows?.edits[SAMPLE_ROW] as Record<string, unknown> | undefined;
+  return edit?.[field];
+}
+
+const LEADERBOARD_OWNER: readonly PropertyOwner[] = ['element:leaderboard'];
+
+/**
+ * The properties of the rows of a leaderboard: whether a row is listed, the values typed for a row
+ * and the rows added. The inspector shows the fields of a row only
+ * while a row is selected, so they have no row of their own in the panel.
+ */
+function rowProperties(): ClipProperty[] {
+  const edit = (target: PropertyTarget, set: Partial<RowEdit>): TimelineEdit => ({
+    op: 'setRows',
+    changes: [{ clip: target.clip.id, row: SAMPLE_ROW, set }],
+  });
+  const fields: ClipProperty[] = Object.entries(ROW_SAMPLES).map(([field, values]) => ({
+    id: `rows:${field}`,
+    row: null,
+    owners: LEADERBOARD_OWNER,
+    applies: (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
+    samples: (clip) =>
+      values.filter((value) => JSON.stringify(value) !== JSON.stringify(rowValueOf(clip, field))),
+    edit: (target, value) => edit(target, { [field]: value } as Partial<RowEdit>),
+  }));
+  return [
+    {
+      id: 'rows:shown',
+      row: 'rows:shown',
+      owners: LEADERBOARD_OWNER,
+      applies: (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
+      samples: (clip) => (rowValueOf(clip, 'shown') === false ? [true] : [false]),
+      edit: (target, value) => edit(target, { shown: value as boolean }),
+    },
+    ...fields,
+    {
+      id: 'rows:add',
+      row: 'rows:add',
+      owners: LEADERBOARD_OWNER,
+      applies: (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
+      samples: (clip) =>
+        (clip as ElementClip).rows?.added.some((row) => row.id === SAMPLE_ADDED_ROW.id) === true
+          ? []
+          : [SAMPLE_ADDED_ROW],
+      edit: (target, value) => ({ op: 'addRows', clips: [target.clip.id], row: value as AddedRow }),
+    },
+  ];
+}
+
 /**
  * The properties of the clips of a time line drawn with `styles`: the fixed ones, the player
  * values and one for each option key that a style of the registry has.
  */
 export function clipProperties(styles: StyleRegistry): ClipProperty[] {
-  return [...fixedProperties(), ...playerProperties(), ...optionProperties(styles)];
+  return [
+    ...fixedProperties(),
+    ...playerProperties(),
+    ...rowProperties(),
+    ...optionProperties(styles),
+  ];
 }

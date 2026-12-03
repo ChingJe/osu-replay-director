@@ -21,6 +21,7 @@ import { ANCHORS, LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { checkPlayerOverrides } from '../styles/player-overrides.ts';
+import { checkBoardRows } from '../widgets/board-rows.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
@@ -237,10 +238,16 @@ export function checkVideoClip(
     value,
     path,
     [...CLIP_KEYS, ...extra],
-    kind === 'scene' || kind === 'element' ? ['player'] : [],
+    kind === 'scene' ? ['player'] : kind === 'element' ? ['player', 'rows'] : [],
   );
   checkClipBase(fields, path);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
+  if (fields.rows !== undefined) {
+    // Only a leaderboard lists rows.
+    if (fields.type !== 'leaderboard')
+      fail(`${path}.rows`, 'left out: only a leaderboard has rows');
+    checkBoardRows(fields.rows, `${path}.rows`);
+  }
   let length: number;
   switch (kind) {
     case 'background':

@@ -14,7 +14,7 @@ import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
 import { lastIndexAtOrBefore } from '../../math.ts';
-import { boardQueryKey } from '../../widgets/board-query.ts';
+import { boardViewKey } from '../../widgets/board-query.ts';
 import { DEFAULT_BOARD_QUERY } from '../../widgets/board-query.ts';
 import type { BoardQuery } from '../../widgets/board-query.ts';
 import type { WidgetSources } from '../../widgets/widget-data.ts';
@@ -145,14 +145,14 @@ export class PackPlayData {
     sources: Readonly<WidgetSources> | null,
     board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
   ): PackPlayData {
-    if (sources === this.#sources && boardQueryKey(board) === boardQueryKey(this.#board)) {
+    if (sources === this.#sources && boardViewKey(board) === boardViewKey(this.#board)) {
       return this;
     }
     let view = this.#view;
     if (
       view === null ||
       view.#sources !== sources ||
-      boardQueryKey(view.#board) !== boardQueryKey(board)
+      boardViewKey(view.#board) !== boardViewKey(board)
     ) {
       view = new PackPlayData(
         this.clockRate,
