@@ -97,6 +97,17 @@ describe('createBootBackground', () => {
     expect(background.current()).toBe(DEFAULT_BOOT_BACKGROUND);
   });
 
+  it('ends with the colour asked for last when it is asked back to the one already written', async () => {
+    const background = await createBootBackground(file);
+    await background.remember('#0000ff');
+    // Red is still being written when blue is asked for again: the file must end blue.
+    const red = background.remember('#ff0000');
+    const blue = background.remember('#0000ff');
+    await Promise.all([red, blue]);
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ color: '#0000ff' });
+    expect(background.current()).toBe('#0000ff');
+  });
+
   it('ends with the last colour when several are kept at once', async () => {
     const background = await createBootBackground(file);
     await Promise.all([

@@ -36,7 +36,10 @@ async function readColor(file: string): Promise<string> {
 
 /** The colour kept in `file`, read now (a small file, read before the window is made). */
 export async function createBootBackground(file: string): Promise<BootBackground> {
+  /** The colour in the file (and so the one in use): it changes only once a write has succeeded. */
   let color = await readColor(file);
+  /** The colour the last request asked for, written or not yet: what a new request is compared with. */
+  let wanted = color;
   /** Saves run one after another. */
   let saving: Promise<void> = Promise.resolve();
   return {
@@ -44,13 +47,16 @@ export async function createBootBackground(file: string): Promise<BootBackground
     remember(next) {
       if (!isWindowBackground(next)) return Promise.reject(new Error('Not a #rrggbb colour.'));
       const normal = next.toLowerCase();
-      if (normal === color) return saving;
-      // The colour in use changes only once it is written: after a failed write the next
-      // request for it tries again.
+      if (normal === wanted) return saving;
+      wanted = normal;
       const save = saving.then(async () => {
         await mkdir(path.dirname(file), { recursive: true });
         await writeFileAtomic(file, `${JSON.stringify({ color: normal })}\n`);
         color = normal;
+      });
+      // A write that failed is no longer what is wanted, so that asking again tries again.
+      save.catch(() => {
+        if (wanted === normal) wanted = color;
       });
       // A failed save does not stop the later ones.
       saving = save.catch(() => {});
