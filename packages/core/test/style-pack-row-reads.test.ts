@@ -342,6 +342,7 @@ describe('the values of a leaderboard’s row a style reads', () => {
 
   it('does not take the place, the live mark or the accuracy as a number of another value', () => {
     const { reads } = board("{item.rank.text}{item.live ? 'x' : ''}{fixed(item.rank, 0)}");
+    expect(reads!.items['leaderboard.rows']).toEqual(['item.live', 'item.rank', 'item.rank.text']);
     expect(boardRowFieldsRead(reads!, 'pp')).toEqual([]);
     expect(boardRowFieldsRead(board('{fixed(item.accuracy, 2)}').reads!, 'pp')).toEqual([
       'accuracy',
@@ -361,7 +362,9 @@ describe('the values of a leaderboard’s row a style reads', () => {
 
   it('reads nothing of a row in a pack that draws no rows', () => {
     expect(boardRowFieldsRead({ items: {}, topPlayMods: false }, 'pp')).toEqual([]);
-    expect(boardRowFieldsRead(readsOf(modsCard()), 'pp')).toEqual([]);
+    const card = resultsPack({ root: [repeat('online.topPlays', '{item.grade}{item.title}')] });
+    expect(topPlayFieldsRead(readsOf(card))).toEqual(['title', 'grade']);
+    expect(boardRowFieldsRead(readsOf(card), 'pp')).toEqual([]);
   });
 });
 
@@ -436,11 +439,15 @@ describe('the values of a best score a style reads', () => {
 
   it('does not take the place of a row or its live mark as a value', () => {
     const { reads } = card("{fixed(item.rank, 0)}{fixed(item.at, 0)}{item.live ? 'x' : ''}");
+    expect(reads!.items['online.topPlays']).toEqual(['item.at', 'item.live', 'item.rank']);
     expect(topPlayFieldsRead(reads!)).toEqual([]);
   });
 
   it('reads nothing of a best score in a pack that draws a leaderboard', () => {
-    const style = styleOf(boardPack({ root: [repeat('leaderboard.rows', '{item.name}')] }));
+    const style = styleOf(
+      boardPack({ root: [repeat('leaderboard.rows', '{item.name}{item.grade}{item.mods}')] }),
+    );
+    expect(boardRowFieldsRead(style.reads!, 'pp')).toEqual(['name', 'grade', 'mods']);
     expect(topPlayFieldsRead(style.reads!)).toEqual([]);
   });
 });
