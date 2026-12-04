@@ -198,15 +198,28 @@ export interface CardTokens {
   /** The weight of the heavy text (800 and up) in the display and numbers fonts; null: as written. */
   readonly weights: { readonly display: number | null; readonly numbers: number | null };
   /**
-   * The widest digit and the comma of the look's number font at the weight its figures are drawn
-   * in, as a share of the text's size. Measured with the font files the application bundles
-   * (`packages/web/src/fonts`), loaded in Chromium and measured on a canvas at 100 px: the
-   * widest digit and the comma are Nunito 800 or 900 0.60 and 0.27 (arc, arcade), Saira Semi
-   * Condensed 800 0.59 and 0.29 (block), Outfit 300 0.66 and 0.27 (hairline). Outfit 900 would
-   * be 0.68 and 0.29, Saira 900 0.59 and 0.31: a look that draws its figures that heavy needs
-   * its widths measured again.
+   * The advance widths of the look's number font at the weight its figures are drawn in, as a
+   * share of the text's size: the widest digit (what a rank is estimated by when no overlap may
+   * be possible), the average digit (what the share of the name and the rank is worked out
+   * from) and the comma. Measured with the font files the application bundles
+   * (`packages/web/src/fonts`), loaded in Chromium and drawn by the renderer: Nunito 800 or 900
+   * (arc, arcade) has digits of one width, 0.60, and the comma 0.27; Saira Semi Condensed 800
+   * (block) 0.59 for the widest digit, 0.54 on average, comma 0.29; Outfit 300 (hairline) 0.66
+   * (the zero) for the widest, 0.54 on average, comma 0.27. Outfit 900 would be 0.68 and 0.29,
+   * Saira 900 0.59 and 0.31: a look that draws its figures that heavy needs its widths measured
+   * again.
    */
   readonly figures: FigureWidths;
+  /**
+   * The average advance of a letter of a name in the look's display font, at the weight and
+   * slant the name is drawn in, as a share of the size: the mean over forty names of mixed case
+   * and 4 to 11 characters (nothing but Latin letters and a digit or an underscore here and
+   * there), drawn by the renderer with the bundled fonts: 0.55 for Nunito 900 (arc), 0.56 for
+   * Nunito 900 (arcade), 0.48 for Saira Semi Condensed 800 (block) and for Newsreader italic 400
+   * (hairline). A name of wide capitals is wider than this says; the name is then made smaller
+   * to fit the room it has, so the estimate is only what decides the share of the rank.
+   */
+  readonly nameGlyph: number;
   /**
    * How far the letters of the display and of the body font rise above their baseline, as a
    * share of the text's size: where the baseline of a text that is placed by it (a row of texts
@@ -219,7 +232,10 @@ export interface CardTokens {
 
 /** The advance widths a figure is estimated from; see `CardTokens.figures`. */
 export interface FigureWidths {
+  /** The widest digit. */
   readonly digit: number;
+  /** The average digit. */
+  readonly average: number;
   readonly comma: number;
 }
 
@@ -259,7 +275,8 @@ export const ARC_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: false,
   weights: { display: null, numbers: null },
-  figures: { digit: 0.6, comma: 0.27 },
+  figures: { digit: 0.6, average: 0.6, comma: 0.27 },
+  nameGlyph: 0.55,
   ascents: { display: 1.02, body: 1 },
 };
 
@@ -297,7 +314,8 @@ const BLOCK_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: true,
   weights: { display: 800, numbers: 800 },
-  figures: { digit: 0.59, comma: 0.29 },
+  figures: { digit: 0.59, average: 0.54, comma: 0.29 },
+  nameGlyph: 0.48,
   ascents: { display: 0.91, body: 0.94 },
 };
 
@@ -335,7 +353,8 @@ const HAIRLINE_CARD_TOKENS: CardTokens = {
   displayItalic: true,
   captions: true,
   weights: { display: 400, numbers: 300 },
-  figures: { digit: 0.66, comma: 0.27 },
+  figures: { digit: 0.66, average: 0.54, comma: 0.27 },
+  nameGlyph: 0.48,
   ascents: { display: 0.92, body: 1 },
 };
 
@@ -373,7 +392,8 @@ const ARCADE_CARD_TOKENS: CardTokens = {
   displayItalic: false,
   captions: true,
   weights: { display: null, numbers: null },
-  figures: { digit: 0.6, comma: 0.27 },
+  figures: { digit: 0.6, average: 0.6, comma: 0.27 },
+  nameGlyph: 0.56,
   ascents: { display: 1.02, body: 1 },
 };
 

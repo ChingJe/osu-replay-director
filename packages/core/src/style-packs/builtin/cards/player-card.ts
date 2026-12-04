@@ -18,6 +18,7 @@ import {
   facts,
   label,
   modChips,
+  modChipsWidth,
   panel,
   placed,
   playCountChart,
@@ -50,28 +51,35 @@ const HAS_FACTS = `var(--facts) and ${anyOf(FACT_TESTS)}`;
 const COUNTRY_LABEL = 110;
 const COUNTRY_GAP = 30;
 const ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_LABEL - COUNTRY_GAP;
-/** The width of a glyph of a name as a share of its size, at most (the estimate of a name's width). */
-const NAME_GLYPH = 0.6;
 /** The least share the rank is drawn at, however long the name. */
 const RANK_FLOOR = 0.6;
 /** The room of the name on the card without the API: the mods stand to the right of it. */
 const OFFLINE_ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_GAP;
-const OFFLINE_CHIP = 82;
-const OFFLINE_CHIPS_MOST = 6;
+/** The row of mod chips on the card without the API; the name leaves the room the chips are estimated to take. */
+const OFFLINE_CHIPS = { size: 40, width: 600 } as const;
 
 /**
  * What the name and the rank are estimated to take of their row, px, as expressions: a name is
- * its characters at the widest a glyph gets, and the rank is its digits and `#` at the widest
- * digit of the look's numbers font and its commas at the comma's width (one after every three
+ * its characters at the look's average letter, the rank is its digits and `#` at the average
+ * digit of the look's numbers font (for the share) or at the widest digit (for the room the name
+ * is left: no digits may overlap it) and its commas at the comma's width (one after every three
  * digits), at the rank's full size.
  */
-function estimates(context: PartContext, tokens: CardTokens): { name: string; rank: string } {
-  const { digit, comma } = tokens.figures;
+function estimates(
+  context: PartContext,
+  tokens: CardTokens,
+): { name: string; rank: string; widest: string } {
+  const { digit, average, comma } = tokens.figures;
   const length = "length(player.globalRank.text ?? '')";
-  const ems = `(${length} * ${digit} - floor(max(${length} - 1, 0) / 4) * ${num(digit - comma)})`;
+  const commas = `floor(max(${length} - 1, 0) / 4)`;
+  const ems = (width: number): string =>
+    `(${length} * ${num(width)} - ${commas} * ${num(width - comma)}) * ${tokens.sizes.rank}`;
   return {
-    name: context.tests.use(`length(player.name ?? '') * ${num(NAME_GLYPH * tokens.sizes.name)}`),
-    rank: context.tests.use(`${ems} * ${tokens.sizes.rank}`),
+    name: context.tests.use(
+      `length(player.name ?? '') * ${num(tokens.nameGlyph * tokens.sizes.name)}`,
+    ),
+    rank: context.tests.use(ems(average)),
+    widest: context.tests.use(ems(digit)),
   };
 }
 
@@ -85,18 +93,18 @@ function rankShare(context: PartContext, tokens: CardTokens): string {
 }
 
 /**
- * How wide the name may be: what the rank, at the share it is drawn at, leaves of the row. The
- * name is made smaller to fit, never cut.
+ * How wide the name may be: what the rank, at the share it is drawn at and with its widest
+ * digits, leaves of the row. The name is made smaller to fit, never cut, so it cannot reach the
+ * rank, whatever digits the rank has or shows while it counts up.
  */
 function nameRoom(context: PartContext, tokens: CardTokens): string {
-  const { rank } = estimates(context, tokens);
-  return context.tests.use(`${ROW_ROOM} - ${rank} * ${rankShare(context, tokens)}`);
+  const { widest } = estimates(context, tokens);
+  return context.tests.use(`${ROW_ROOM} - ${widest} * ${rankShare(context, tokens)}`);
 }
 
-/** How wide the name of the card without the API may be: the row less the mods' chips. */
+/** How wide the name of the card without the API may be: the row less the width its mod chips are estimated to take. */
 function offlineNameRoom(context: PartContext): string {
-  const chips = `min(${OFFLINE_CHIPS_MOST}, max(1, length(play.modBadges)))`;
-  return context.tests.use(`${OFFLINE_ROW_ROOM} - ${chips} * ${OFFLINE_CHIP}`);
+  return context.tests.use(`${OFFLINE_ROW_ROOM} - ${modChipsWidth(OFFLINE_CHIPS)}`);
 }
 
 /** The name, with the country code after it, and the ranks under it. */
@@ -487,7 +495,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
             y: 52,
             width: 600,
             height: 56,
-            children: [modChips(context, { id: 'mods', size: 40, width: 600, align: 'end' })],
+            children: [modChips(context, { id: 'mods', ...OFFLINE_CHIPS, align: 'end' })],
           },
           cardText(context, {
             id: 'client',

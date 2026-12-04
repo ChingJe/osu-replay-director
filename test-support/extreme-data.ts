@@ -370,6 +370,20 @@ const HEAVY_MODS = variant(
   },
 );
 
+/** A card without the website: the widest name the replay can carry beside the most chips the row keeps clear for. */
+const OFFLINE_SIX_MODS = variant(
+  'offline-six-mods',
+  'offline (no website data); six mods and a player name of 15 wide letters',
+  scene({
+    player: { name: many('W', 15) },
+    user: null,
+    online: null,
+    play: { mods: mods('HD', 'DT', 'HR', 'FL', 'NF', 'SO') },
+  }),
+  {},
+  { surfaces: ['card'] },
+);
+
 /** A replay from 2012, the best scores all from 2025 (they are newer than the play). */
 const OLD_REPLAY = variant(
   'old-replay',
@@ -533,6 +547,7 @@ export const EXTREME_VARIANTS: readonly ExtremeVariant[] = [
   CJK,
   BIG_NUMBERS,
   HEAVY_MODS,
+  OFFLINE_SIX_MODS,
   OLD_REPLAY,
   EMPTY,
   ...BOARD_VARIANTS,

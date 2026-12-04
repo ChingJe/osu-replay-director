@@ -47,6 +47,33 @@ const left = (frame: FrameNode[], id: string): number => {
 const right = (frame: FrameNode[], id: string): number =>
   left(frame, id) + text(frame, id).textWidth;
 
+/** What the player card drew before the name and the rank shared a share, by look and rank, for the name Mochimochi. */
+const BEFORE: Record<
+  string,
+  Record<number, { shrink: number; countryX: number; nameY: number; rankY: number }>
+> = {
+  arc: {
+    1284: { shrink: 1, countryX: 928, nameY: 262, rankY: 250 },
+    12345: { shrink: 1, countryX: 928, nameY: 262, rankY: 250 },
+    123456: { shrink: 1, countryX: 928, nameY: 262, rankY: 250 },
+  },
+  block: {
+    1284: { shrink: 1, countryX: 926, nameY: 262, rankY: 250 },
+    12345: { shrink: 1, countryX: 926, nameY: 262, rankY: 250 },
+    123456: { shrink: 1, countryX: 926, nameY: 262, rankY: 250 },
+  },
+  hairline: {
+    1284: { shrink: 1, countryX: 966, nameY: 269, rankY: 257 },
+    12345: { shrink: 1, countryX: 966, nameY: 269, rankY: 257 },
+    123456: { shrink: 0.8491428571428571, countryX: 902.64, nameY: 269, rankY: 257 },
+  },
+  arcade: {
+    1284: { shrink: 1, countryX: 930.24, nameY: 262, rankY: 250 },
+    12345: { shrink: 1, countryX: 930.24, nameY: 262, rankY: 250 },
+    123456: { shrink: 1, countryX: 930.24, nameY: 262, rankY: 250 },
+  },
+};
+
 describe('the name and the rank of the player card', () => {
   CARDS.forEach((manifest, index) => {
     const tokens = CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.tokens;
@@ -54,27 +81,60 @@ describe('the name and the rank of the player card', () => {
       const where = `${manifest.id} (${measurerName})`;
       const rankShare = (frame: FrameNode[]): number =>
         text(frame, 'global-rank').size / tokens.sizes.rank;
+      // Where the rank's left edge is: as drawn with the fixed-width measurer; with the
+      // pessimistic one, whose commas are as wide as its letters (0.62 against 0.3), as the room
+      // the layout reserves for it says (its widest digits at the share): the clearance holds the
+      // name and the country code to what the layout promises, and the real fonts are held to the
+      // drawn rank in `e2e/look-checks.e2e.ts`.
+      const rankLeft = (frame: FrameNode[]): number => {
+        if (measurerName === 'fixed-width') return left(frame, 'global-rank');
+        const { digit, comma } = tokens.figures;
+        const length = text(frame, 'global-rank').text.length;
+        const ems = length * digit - Math.floor(Math.max(length - 1, 0) / 4) * (digit - comma);
+        return 1584 - ems * tokens.sizes.rank * rankShare(frame);
+      };
 
-      // The estimates of a name of ten characters and a rank together fit the row, so nothing is
-      // shrunk: for four digits in every look, and for six in the three whose figures are not as
-      // wide as Hairline's (84 and 112 px, wide serif digits: ten characters and five digits
-      // already take more than the row).
-      const ranks = tokens.id === 'hairline' ? [1_284] : [1_284, 123_456];
-      it(`${where}: a rank of ${ranks.at(-1)} and a name of ten characters stand as they did`, () => {
-        const frame = draw(index, playerData(ONLINE, 'abcdefghij', ranks.at(-1)!), measurer);
-        expect(rankShare(frame)).toBe(1);
-        expect(text(frame, 'global-rank').text).toBe(
-          ranks.at(-1) === 1_284 ? '#1,284' : '#123,456',
-        );
-        expect(byId(frame, 'global-rank')!.x).toBe(1584);
-        const name = text(frame, 'name');
-        expect(name.size).toBe(tokens.sizes.name);
-        expect(name.text).toBe('abcdefghij');
-        expect(byId(frame, 'name')!.x).toBe(526);
-        // The fixed-width font is narrower than the estimate; the wide one fills the room.
-        if (measurerName === 'fixed-width') expect(name.shrink).toBe(1);
-        else expect(name.shrink).toBeGreaterThan(0.9);
-      });
+      // A name of ten characters with a rank of up to six digits is drawn as it was: the rank at
+      // its full size, the name at its size, the country code after it (the same for every
+      // measurer: the estimates are of the real fonts, not of the measurer).
+      for (const rank of [1_284, 12_345, 123_456]) {
+        it(`${where}: a rank of ${rank} and a name of ten characters stand as they did`, () => {
+          const frame = draw(index, playerData(ONLINE, 'Mochimochi', rank), measurer);
+          expect(rankShare(frame)).toBe(1);
+          expect(text(frame, 'global-rank').text).toBe(`#${rank.toLocaleString('en-US')}`);
+          expect(byId(frame, 'global-rank')!.x).toBe(1584);
+          const name = text(frame, 'name');
+          expect(name.size).toBe(tokens.sizes.name);
+          expect(name.text).toBe('Mochimochi');
+          expect(byId(frame, 'name')!.x).toBe(526);
+        });
+      }
+
+      // The same frames as the player card had before the name and the rank shared a share
+      // (drawn with the fixed-width measurer; the values are those of that version).
+      if (measurerName === 'fixed-width') {
+        for (const [rank, before] of Object.entries(BEFORE[tokens.id]!)) {
+          it(`${where}: a rank of ${rank} and the name Mochimochi are where and as large as before`, () => {
+            const frame = draw(index, playerData(ONLINE, 'Mochimochi', Number(rank)), measurer);
+            const name = text(frame, 'name');
+            const rankText = text(frame, 'global-rank');
+            expect(rankText.size).toBe(tokens.sizes.rank);
+            expect(byId(frame, 'global-rank')!.x).toBe(1584);
+            expect(byId(frame, 'global-rank')!.y).toBe(before.rankY);
+            expect(byId(frame, 'name')!.y).toBe(before.nameY);
+            expect(byId(frame, 'name')!.x).toBe(526);
+            if (before.shrink === 1) {
+              // Whole, at its size, the country code after it where it was.
+              expect(name.shrink).toBe(1);
+              expect(byId(frame, 'country')!.x).toBeCloseTo(before.countryX, 1);
+            } else {
+              // Before, Hairline's name was already made smaller beside a six-digit rank; it is
+              // no smaller now.
+              expect(name.shrink).toBeGreaterThanOrEqual(before.shrink - 1e-9);
+            }
+          });
+        }
+      }
 
       it(`${where}: a rank of seven digits and a name of 15 characters shrink to one share`, () => {
         const frame = draw(index, playerData(ONLINE, 'nightwhiskerpl', 1_234_567), measurer);
@@ -87,7 +147,7 @@ describe('the name and the rank of the player card', () => {
         if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
         expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
         expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          left(frame, 'global-rank'),
+          rankLeft(frame),
         );
       });
 
@@ -99,12 +159,27 @@ describe('the name and the rank of the player card', () => {
         expect(name.text).toBe(WIDE_15);
         expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
         expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          left(frame, 'global-rank'),
+          rankLeft(frame),
         );
         if (measurerName === 'pessimistic') {
           // W is as wide as the estimate allows, so the name needs no shrinking; the test says
           // something only if the name fits.
-          expect(right(frame, 'name')).toBeLessThan(left(frame, 'global-rank'));
+          expect(right(frame, 'name')).toBeLessThan(rankLeft(frame));
+        }
+      });
+
+      it(`${where}: a name of 15 wide letters is more than its estimate says; it is made smaller evenly, so nothing overlaps`, () => {
+        // The estimate takes the average letter of the look, a W is far above it: the share of the
+        // rank is too high for this name, and the name makes up for it by shrinking to its room.
+        for (const rank of [1_284, 123_456, 1_234_567]) {
+          const frame = draw(index, playerData(ONLINE, WIDE_15, rank), measurer);
+          const name = text(frame, 'name');
+          expect(name.text).toBe(WIDE_15);
+          if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
+          expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
+          expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
+            rankLeft(frame),
+          );
         }
       });
 
@@ -116,7 +191,7 @@ describe('the name and the rank of the player card', () => {
         expect(name.shrink).toBeLessThan(0.5);
         expect(name.shrinkBoth).toBe(true);
         expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          left(frame, 'global-rank'),
+          rankLeft(frame),
         );
       });
     }

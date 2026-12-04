@@ -19,7 +19,25 @@ const SQUEEZED_TO_FIT =
 const MODS_SHRUNK_TO_FIT =
   'A combination of eight mods (sixteen characters) is written whole, shrunk to the room of its plate: cutting it would write another combination. The shrink is the price of an extreme combination; the ordinary ones are not squashed.';
 
+/** For a name, which is never cut and has no least size: it is made smaller to fit its room. */
+const NAME_SHRUNK_TO_FIT =
+  'A name is a username, never cut and with no least size: when it is wider than the room the rank or the mods leave it (the wide measurer draws every letter as wide as a W) it is made smaller, evenly in width and height, below the least size a title is shrunk to.';
+
 export const ALLOWED: readonly Allowed[] = [
+  ...allow('builtin:playerCard', ['hairline'], {
+    rule: 'squashed',
+    a: 'name',
+    measurers: ['pessimistic'],
+    tiers: ['ordinary'],
+    reason: NAME_SHRUNK_TO_FIT,
+  }),
+  ...allow('builtin:playerCard', ['hairline'], {
+    rule: 'squashed',
+    a: 'off-name',
+    measurers: ['pessimistic'],
+    tiers: ['extreme'],
+    reason: NAME_SHRUNK_TO_FIT,
+  }),
   ...allow('builtin:leaderboard', ['arc', 'arcade', 'block'], {
     rule: 'squashed',
     a: 'mods-text',

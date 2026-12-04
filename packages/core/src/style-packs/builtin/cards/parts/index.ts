@@ -13,7 +13,7 @@ export { judgementCells } from './judgements.ts';
 export { label, labelSide } from './label.ts';
 export { legend } from './legend.ts';
 export { mapperRow } from './mapper-row.ts';
-export { modChips } from './mods.ts';
+export { modChips, modChipsWidth } from './mods.ts';
 export { panel } from './panel.ts';
 export type { PanelRow } from './panel.ts';
 export { plainStars } from './stars.ts';

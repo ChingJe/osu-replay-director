@@ -50,6 +50,15 @@ const CHIP_SHARE = 2.7;
 const LEAST_SIZE = 17;
 
 /**
+ * How wide the row of `modChips` is estimated to be, as an expression: each chip takes
+ * `CHIP_SHARE` times the size, at most the row's width (the chips get smaller to stay within it).
+ * A play with no mods shows one chip (`NM`).
+ */
+export function modChipsWidth(spec: { readonly size: number; readonly width: number }): string {
+  return `min(${num(spec.width)}, max(1, length(play.modBadges)) * ${num(CHIP_SHARE * spec.size)})`;
+}
+
+/**
  * The chips of `play.modBadges` (`NM` for a play with none), in a row of `spec.width`. A play
  * with so many mods that the row would be wider than that gets smaller chips, so that the row
  * stays within its width, down to the least size; the chips that would not fit then are left

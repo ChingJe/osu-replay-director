@@ -1632,6 +1632,188 @@ group#card 0,0 1920x1080
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w800 left/baseline #f4f4f0
                 text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #8d8d93
 
+## a name of ten characters and a rank of six digits (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #0b0b0c
+      rect#banner-tint 0,0 1320x212 fill #000000@0.42
+    group#avatar 328,252 164x164
+      rect#avatar-frame -6,-6 176x176 fill #0b0b0c
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+      rect#avatar-bar -6,170 176x10 fill #ffd200
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "Mochimochi" display 76 w800 left/top #f4f4f0
+        group#country 400,28 52x34
+          rect#country-strut 14,0 0x34 fill none
+          rect#country-plate 0,0 52x34 fill #f4f4f0
+          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #0b0b0c cap 16.8 shift 0,1.2
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f4f4f0
+        text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #8d8d93
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#123,456" numbers 100 w800 right/top #f4f4f0
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f4f4f0
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #0b0b0c
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w800 left/top #ffd200
+            text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #8d8d93@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #8d8d93@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #8d8d93@0.24
+              rect#plays-gridline 0,0 1208x1 fill #8d8d93@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #8d8d93
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #8d8d93
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #8d8d93
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #8d8d93
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #8d8d93
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #8d8d93
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #8d8d93
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #8d8d93
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #8d8d93
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #8d8d93
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #8d8d93
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #8d8d93
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                group#plays-area 0,0 0x0
+                  rect#plays-area-bar 0,181.23 10.58x14.77 fill #f4f4f0
+                  rect#plays-area-bar 12.58,178.1 10.58x17.9 fill #f4f4f0
+                  rect#plays-area-bar 25.17,178.03 10.58x17.97 fill #f4f4f0
+                  rect#plays-area-bar 37.75,176.33 10.58x19.67 fill #f4f4f0
+                  rect#plays-area-bar 50.33,173.46 10.58x22.54 fill #f4f4f0
+                  rect#plays-area-bar 62.92,171.5 10.58x24.5 fill #f4f4f0
+                  rect#plays-area-bar 75.5,174.05 10.58x21.95 fill #f4f4f0
+                  rect#plays-area-bar 88.08,173.2 10.58x22.8 fill #f4f4f0
+                  rect#plays-area-bar 100.67,171.24 10.58x24.76 fill #f4f4f0
+                  rect#plays-area-bar 113.25,160.79 10.58x35.21 fill #f4f4f0
+                  rect#plays-area-bar 125.83,165.03 10.58x30.97 fill #f4f4f0
+                  rect#plays-area-bar 138.42,156.67 10.58x39.33 fill #f4f4f0
+                  rect#plays-area-bar 151,153.53 10.58x42.47 fill #f4f4f0
+                  rect#plays-area-bar 163.58,155.17 10.58x40.83 fill #f4f4f0
+                  rect#plays-area-bar 176.17,149.87 10.58x46.13 fill #f4f4f0
+                  rect#plays-area-bar 188.75,136.74 10.58x59.26 fill #f4f4f0
+                  rect#plays-area-bar 201.33,142.82 10.58x53.18 fill #f4f4f0
+                  rect#plays-area-bar 213.92,137.13 10.58x58.87 fill #f4f4f0
+                  rect#plays-area-bar 226.5,128.12 10.58x67.88 fill #f4f4f0
+                  rect#plays-area-bar 239.08,120.34 10.58x75.66 fill #f4f4f0
+                  rect#plays-area-bar 251.67,111.98 10.58x84.02 fill #f4f4f0
+                  rect#plays-area-bar 264.25,111.26 10.58x84.74 fill #f4f4f0
+                  rect#plays-area-bar 276.83,79.38 10.58x116.62 fill #f4f4f0
+                  rect#plays-area-bar 289.42,70.04 10.58x125.96 fill #f4f4f0
+                  rect#plays-area-bar 302,72.13 10.58x123.87 fill #f4f4f0
+                  rect#plays-area-bar 314.58,63.05 10.58x132.95 fill #f4f4f0
+                  rect#plays-area-bar 327.17,70.04 10.58x125.96 fill #f4f4f0
+                  rect#plays-area-bar 339.75,38.61 10.58x157.39 fill #f4f4f0
+                  rect#plays-area-bar 352.33,60.89 10.58x135.11 fill #f4f4f0
+                  rect#plays-area-bar 364.92,64.16 10.58x131.84 fill #f4f4f0
+                  rect#plays-area-bar 377.5,38.61 10.58x157.39 fill #f4f4f0
+                  rect#plays-area-bar 390.08,49.52 10.58x146.48 fill #f4f4f0
+                  rect#plays-area-bar 402.67,38.61 10.58x157.39 fill #f4f4f0
+                  rect#plays-area-bar 415.25,55.86 10.58x140.14 fill #f4f4f0
+                  rect#plays-area-bar 427.83,53.31 10.58x142.69 fill #f4f4f0
+                  rect#plays-area-bar 440.42,38.55 10.58x157.45 fill #f4f4f0
+                  rect#plays-area-bar 453,38.61 10.58x157.39 fill #f4f4f0
+                  rect#plays-area-bar 465.58,58.73 10.58x137.27 fill #f4f4f0
+                  rect#plays-area-bar 478.17,38.61 10.58x157.39 fill #f4f4f0
+                  rect#plays-area-bar 490.75,76.44 10.58x119.56 fill #f4f4f0
+                  rect#plays-area-bar 503.33,53.44 10.58x142.56 fill #f4f4f0
+                  rect#plays-area-bar 515.92,52.01 10.58x143.99 fill #f4f4f0
+                  rect#plays-area-bar 528.5,90.75 10.58x105.25 fill #f4f4f0
+                  rect#plays-area-bar 541.08,93.56 10.58x102.44 fill #f4f4f0
+                  rect#plays-area-bar 553.67,75.98 10.58x120.02 fill #f4f4f0
+                  rect#plays-area-bar 566.25,107.87 10.58x88.13 fill #f4f4f0
+                  rect#plays-area-bar 578.83,93.56 10.58x102.44 fill #f4f4f0
+                  rect#plays-area-bar 591.42,107.54 10.58x88.46 fill #f4f4f0
+                  rect#plays-area-bar 604,109.63 10.58x86.37 fill #f4f4f0
+                  rect#plays-area-bar 616.58,128.12 10.58x67.88 fill #f4f4f0
+                  rect#plays-area-bar 629.17,133.08 10.58x62.92 fill #f4f4f0
+                  rect#plays-area-bar 641.75,134.59 10.58x61.41 fill #f4f4f0
+                  rect#plays-area-bar 654.33,133.08 10.58x62.92 fill #f4f4f0
+                  rect#plays-area-bar 666.92,134.91 10.58x61.09 fill #f4f4f0
+                  rect#plays-area-bar 679.5,151.31 10.58x44.69 fill #f4f4f0
+                  rect#plays-area-bar 692.08,146.67 10.58x49.33 fill #f4f4f0
+                  rect#plays-area-bar 704.67,149.55 10.58x46.45 fill #f4f4f0
+                  rect#plays-area-bar 717.25,147.85 10.58x48.15 fill #f4f4f0
+                  rect#plays-area-bar 729.83,148.89 10.58x47.11 fill #f4f4f0
+                  rect#plays-area-bar 742.42,157.91 10.58x38.09 fill #f4f4f0
+                  rect#plays-area-bar 755,151.38 10.58x44.62 fill #f4f4f0
+                  rect#plays-area-bar 767.58,154.84 10.58x41.16 fill #f4f4f0
+                  rect#plays-area-bar 780.17,154.84 10.58x41.16 fill #f4f4f0
+                  rect#plays-area-bar 792.75,149.74 10.58x46.26 fill #f4f4f0
+                  rect#plays-area-bar 805.33,149.87 10.58x46.13 fill #f4f4f0
+                  rect#plays-area-bar 817.92,156.34 10.58x39.66 fill #f4f4f0
+                  rect#plays-area-bar 830.5,152.1 10.58x43.9 fill #f4f4f0
+                  rect#plays-area-bar 843.08,159.02 10.58x36.98 fill #f4f4f0
+                  rect#plays-area-bar 855.67,151.25 10.58x44.75 fill #f4f4f0
+                  rect#plays-area-bar 868.25,159.35 10.58x36.65 fill #f4f4f0
+                  rect#plays-area-bar 880.83,155.36 10.58x40.64 fill #f4f4f0
+                  rect#plays-area-bar 893.42,159.87 10.58x36.13 fill #f4f4f0
+                  rect#plays-area-bar 906,150.27 10.58x45.73 fill #f4f4f0
+                  rect#plays-area-bar 918.58,151.18 10.58x44.82 fill #f4f4f0
+                  rect#plays-area-bar 931.17,152.95 10.58x43.05 fill #f4f4f0
+                  rect#plays-area-bar 943.75,155.36 10.58x40.64 fill #f4f4f0
+                  rect#plays-area-bar 956.33,149.03 10.58x46.97 fill #f4f4f0
+                  rect#plays-area-bar 968.92,158.24 10.58x37.76 fill #f4f4f0
+                  rect#plays-area-bar 981.5,156.02 10.58x39.98 fill #f4f4f0
+                  rect#plays-area-bar 994.08,155.3 10.58x40.7 fill #f4f4f0
+                  rect#plays-area-bar 1006.67,152.49 10.58x43.51 fill #f4f4f0
+                  rect#plays-area-bar 1019.25,153.73 10.58x42.27 fill #f4f4f0
+                  rect#plays-area-bar 1031.83,158.24 10.58x37.76 fill #f4f4f0
+                  rect#plays-area-bar 1044.42,157.71 10.58x38.29 fill #f4f4f0
+                  rect#plays-area-bar 1057,149.29 10.58x46.71 fill #f4f4f0
+                  rect#plays-area-bar 1069.58,144.65 10.58x51.35 fill #f4f4f0
+                  rect#plays-area-bar 1082.17,154.64 10.58x41.36 fill #f4f4f0
+                  rect#plays-area-bar 1094.75,154.84 10.58x41.16 fill #f4f4f0
+                  rect#plays-area-bar 1107.33,141.77 10.58x54.23 fill #f4f4f0
+                  rect#plays-area-bar 1119.92,146.54 10.58x49.46 fill #f4f4f0
+                  rect#plays-area-bar 1132.5,145.63 10.58x50.37 fill #f4f4f0
+                  rect#plays-area-bar 1145.08,141.84 10.58x54.16 fill #f4f4f0
+                  rect#plays-area-bar 1157.67,155.23 10.58x40.77 fill #f4f4f0
+                  rect#plays-area-bar 1170.25,147.13 10.58x48.87 fill #f4f4f0
+                  rect#plays-area-bar 1182.83,143.01 10.58x52.99 fill #f4f4f0
+                  rect#plays-area-bar 1195.42,146.48 10.58x49.52 fill #f4f4f0
+            rect#plays-axis 0,196 1208x1 fill #8d8d93@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffd200@0.8
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #8d8d93@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 207.12x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w800 left/baseline #f4f4f0
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #8d8d93
+              rect#facts-line1 229.12,11 8x8 fill #ffd200
+              group#facts-plays 259.12,6 166.2x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w800 left/baseline #f4f4f0
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #8d8d93
+              rect#facts-line2 447.32,11 8x8 fill #ffd200
+              group#facts-played 477.32,6 194.84x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w800 left/baseline #f4f4f0
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #8d8d93
+              rect#facts-line3 694.16,11 8x8 fill #ffd200
+              group#facts-level 724.16,6 121.2x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w800 left/baseline #f4f4f0
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #8d8d93
+
 ## a long name (2320 ms)
 group#card 0,0 1920x1080
   group#online 0,0 1920x1080
@@ -1653,7 +1835,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f4f4f0
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #8d8d93
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 91.07 w800 right/top #f4f4f0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f4f4f0
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f4f4f0
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412
@@ -1827,7 +2009,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #f4f4f0
-        group#country 537.23,28 52x34
+        group#country 468.91,28 52x34
           rect#country-strut 14,0 0x34 fill none
           rect#country-plate 0,0 52x34 fill #f4f4f0
           text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #0b0b0c cap 16.8 shift 0,1.2
@@ -1835,7 +2017,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f4f4f0
         text#country-name 140,0 0x0 "Finland" body 32 w700 left/top #8d8d93
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 75.62 w800 right/top #f4f4f0
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 88.51 w800 right/top #f4f4f0
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f4f4f0
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412

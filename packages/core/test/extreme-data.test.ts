@@ -78,6 +78,23 @@ describe('the extreme data set', () => {
     });
   });
 
+  it('has a card without the website, six mods that go together and a name of 15 wide letters', () => {
+    const { scene, surfaces } = named('offline-six-mods');
+    expect(surfaces).toEqual(['card']);
+    expect(scene).toMatchObject({ online: null, player: { online: null } });
+    expect(scene.player.name).toBe('W'.repeat(15));
+    const acronyms = scene.play.mods.map((mod) => mod.acronym);
+    expect(acronyms).toHaveLength(6);
+    expect(new Set(acronyms).size).toBe(6);
+    for (const group of [
+      ['NF', 'SD', 'PF', 'AC'],
+      ['FL', 'BL'],
+      ['HT', 'DC', 'DT', 'NC'],
+    ]) {
+      expect(acronyms.filter((acronym) => group.includes(acronym)).length).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('has a play older than the best scores it is shown with, and one with nothing known', () => {
     const old = named('old-replay').scene;
     expect(new Date(old.player.playedAt!).getFullYear()).toBe(2012);
