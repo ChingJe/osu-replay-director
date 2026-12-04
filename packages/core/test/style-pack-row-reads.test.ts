@@ -13,7 +13,7 @@ import {
   boardRowFieldsRead,
   topPlayFieldsRead,
 } from '../src/style-packs/row-reads.ts';
-import { validateStylePack } from '../src/style-packs/validate.ts';
+import { packReads, validateStylePack } from '../src/style-packs/validate.ts';
 import type { StyleReads } from '../src/styles/registry.ts';
 import { followPack, minimalPack } from './style-pack-fixtures.ts';
 
@@ -249,9 +249,40 @@ describe('the reads a style keeps', () => {
     });
     const result = validateStylePack(json, ['style.json', 'images/frame.png']);
     if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n'));
-    const style = packStyleDefinition(result.pack.manifest, result.pack.needs, HASH);
-    expect(style.reads).toEqual(readsOf(json, ['images/frame.png']));
+    // A copy is a manifest the check has not seen, as the one of an installed pack is.
+    const manifest = structuredClone(result.pack.manifest);
+    const style = packStyleDefinition(manifest, result.pack.needs, HASH);
+    expect(style.reads).toEqual(result.pack.reads);
+    expect(style.reads).not.toBe(result.pack.reads);
     expect(style.reads?.items).toEqual({ 'leaderboard.rows': ['item.grade'] });
+  });
+
+  it('are those of the check for the manifest the check gave, without another check', () => {
+    const json = boardPack({ root: [repeat('leaderboard.rows', '{item.name}')] });
+    const result = validateStylePack(json, ['style.json']);
+    if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n'));
+    expect(packReads(result.pack.manifest)).toBe(result.pack.reads);
+    expect(packStyleDefinition(result.pack.manifest, result.pack.needs, HASH).reads).toBe(
+      result.pack.reads,
+    );
+  });
+
+  it('are found once for a manifest: a second call does not read the manifest again', () => {
+    const json = boardPack({ root: [repeat('leaderboard.rows', '{item.name} {item.mods}')] });
+    let looks = 0;
+    const manifest = new Proxy(json, {
+      get(target, key, receiver) {
+        looks++;
+        return Reflect.get(target, key, receiver);
+      },
+    }) as unknown as Parameters<typeof packReads>[0];
+    const first = packReads(manifest);
+    expect(first.items).toEqual({ 'leaderboard.rows': ['item.mods', 'item.name'] });
+    expect(looks).toBeGreaterThan(0);
+    looks = 0;
+    expect(packReads(manifest)).toBe(first);
+    expect(looks).toBe(0);
+    expect(packStyleDefinition(manifest, [], HASH).reads).toBe(first);
   });
 
   it('are kept by every style that is a pack and by no style the renderer draws itself', () => {

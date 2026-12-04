@@ -414,26 +414,41 @@ export function validateStylePack(
       omitted: Math.max(0, errors.length - STYLE_PACK_LIMITS.errors),
     };
   }
+  const manifest = json as unknown as StylePackManifest;
+  const reads = context.reads();
+  READS.set(manifest, reads);
   return {
     ok: true,
     pack: {
-      manifest: json as unknown as StylePackManifest,
+      manifest,
       needs: orderedNeeds(context.usage.needs),
       values: [...context.usage.values].sort(),
       events: [...context.usage.events].sort(),
-      reads: context.reads(),
+      reads,
     },
   };
 }
 
 /**
- * What a sound pack reads of the items of its lists, from its `style.json` alone: the manifest is
- * checked again, as `validateStylePack` does, for what that check notes. The files beside it are
- * not there to compare, and nothing an expression reads depends on them.
+ * What each manifest reads, once found: a manifest the check gave, or one `packReads` was asked
+ * about. A manifest is not changed once checked, and an entry goes when its manifest does.
+ */
+const READS = new WeakMap<StylePackManifest, StyleReads>();
+
+/**
+ * What a sound pack reads of the items of its lists, from its `style.json` alone. A manifest
+ * `validateStylePack` gave has it already; another (the one of an installed pack, read from where
+ * it is kept) is checked again, as `validateStylePack` does, for what that check notes, once: the
+ * styles of the same packs are made several times over (a job is checked, then drawn). The files
+ * beside the manifest are not there to compare, and nothing an expression reads depends on them
+ * or on whose pack it is.
  */
 export function packReads(manifest: StylePackManifest): StyleReads {
-  const json = manifest as unknown as Record<string, unknown>;
-  return checkedPack(json, [], { allowBuiltin: true }).reads();
+  const known = READS.get(manifest);
+  if (known !== undefined) return known;
+  const reads = checkedPack(manifest as unknown as Record<string, unknown>, [], {}).reads();
+  READS.set(manifest, reads);
+  return reads;
 }
 
 /** Runs every check of a pack on `json`; the context holds the problems and what the pack reads. */
