@@ -1111,48 +1111,48 @@ group#card 0,0 1920x1080
 
 ## long names, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,198.25 0x0
-    group#banner-box 0,0 1320x247.5
+  group#stack 300,192 0x0
+    group#banner-box 0,0 1320x260
       rect#banner-box-strut 0,0 1320x206 fill none
-      group#banner-fill 0,0 1320x247.5
-        group#banner 0,0 1320x247.5 clip
-          rect#banner-base 0,0 1320x247.5 fill #000000
-          rect#banner-tint 0,0 1320x247.5 fill #000000@0.3
+      group#banner-fill 0,0 1320x260
+        group#banner 0,0 1320x260 clip
+          rect#banner-base 0,0 1320x260 fill #000000
+          rect#banner-tint 0,0 1320x260 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x247.5
-        group#thumb 28,47.75 250x152
+      group#thumb-slot 0,0 1320x260
+        group#thumb 28,54 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,47.75 1x152 fill none
-      group#titles 312,22 618.88x225.5
-        group#title-block 0,0 618.88x125.5
+        rect#thumb-slot-span 0,54 1x152 fill none
+      group#titles 312,22 618.88x238
+        group#title-block 0,0 618.88x138
           rect#title-block-strut 0,0 1x82 fill none
           text#title 0,4 618.88x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w400 italic left/top #f2efe8
-        group#artist-row 0,125.5 0x42
+        group#artist-row 0,138 0x42
           rect#artist-row-strut 0,0 1x42 fill none
           text#artist 0,0 0x0 "An Artist With A Name Almost As Long As The Title Of The…" body 30 w700 left/top #a8a59f
-        group#mapper-slot 0,167.5 0x36
+        group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
             text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x247.5
-        group#stars -300,60.75 0x0
+      group#stars-slot 0,0 1320x260
+        group#stars -300,67 0x0
           group#rating-row 1142,0 420x0
             group#rating 204,0 216x72
               text#rating-sizer 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 7.21" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 216x3 fill #3e3bb5
-        rect#stars-slot-span 0,60.75 1x126 fill none
-      group#ranked-slot 0,0 1320x247.5
-        group#ranked 784,176.75 0x0
+        rect#stars-slot-span 0,67 1x126 fill none
+      group#ranked-slot 0,0 1320x260
+        group#ranked 784,183 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,40.75 1x166 fill none
-    group#panel-clip 0,247.5 1320x452 clip
+        rect#ranked-slot-span 0,47 1x166 fill none
+    group#panel-clip 0,260 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1225,52 +1225,52 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,5.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,184.25 1x14 fill none
+  rect#rule-reach 300,178 1x14 fill none
 
 ## long names and stars of two digits, settled (2150 ms)
 group#card 0,0 1920x1080
-  group#stack 300,198.25 0x0
-    group#banner-box 0,0 1320x247.5
+  group#stack 300,192 0x0
+    group#banner-box 0,0 1320x260
       rect#banner-box-strut 0,0 1320x206 fill none
-      group#banner-fill 0,0 1320x247.5
-        group#banner 0,0 1320x247.5 clip
-          rect#banner-base 0,0 1320x247.5 fill #000000
-          rect#banner-tint 0,0 1320x247.5 fill #000000@0.3
+      group#banner-fill 0,0 1320x260
+        group#banner 0,0 1320x260 clip
+          rect#banner-base 0,0 1320x260 fill #000000
+          rect#banner-tint 0,0 1320x260 fill #000000@0.3
         rect#banner-rule 0,-14 1320x1 fill #f2efe8
-      group#thumb-slot 0,0 1320x247.5
-        group#thumb 28,47.75 250x152
+      group#thumb-slot 0,0 1320x260
+        group#thumb 28,54 250x152
           rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
-        rect#thumb-slot-span 0,47.75 1x152 fill none
-      group#titles 312,22 571.36x225.5
-        group#title-block 0,0 571.36x125.5
+        rect#thumb-slot-span 0,54 1x152 fill none
+      group#titles 312,22 571.36x238
+        group#title-block 0,0 571.36x138
           rect#title-block-strut 0,0 1x82 fill none
           text#title 0,4 571.36x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w400 italic left/top #f2efe8
-        group#artist-row 0,125.5 0x42
+        group#artist-row 0,138 0x42
           rect#artist-row-strut 0,0 1x42 fill none
           text#artist 0,0 0x0 "An Artist With A Name Almost As Long As The Title Of…" body 30 w700 left/top #a8a59f
-        group#mapper-slot 0,167.5 0x36
+        group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
             text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w700 left/baseline #ff4f1f
             text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a8a59f
             text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f2efe8
-      group#stars-slot 0,0 1320x247.5
-        group#stars -300,60.75 0x0
+      group#stars-slot 0,0 1320x260
+        group#stars -300,67 0x0
           group#rating-row 1142,0 420x0
             group#rating 168,0 252x72
               text#rating-sizer 0,0 0x0 "★ 10.23" numbers 72 w300 left/top #000000@0
               text#rating-number 0,0 0x0 "★ 10.23" numbers 72 w300 left/top #f2efe8
               rect#rating-line 0,72 252x3 fill #000000
-        rect#stars-slot-span 0,60.75 1x126 fill none
-      group#ranked-slot 0,0 1320x247.5
-        group#ranked 784,176.75 0x0
+        rect#stars-slot-span 0,67 1x126 fill none
+      group#ranked-slot 0,0 1320x260
+        group#ranked 784,183 0x0
           group#ranked-row 0,0 500x30
             group#ranked-icon 192.2,0 34x30
               polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #ff4f1f cap round join round
               polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #ff4f1f cap round join round
             text#ranked-text 238.2,2 0x0 "RANKED 2025-03-14" body 22 w700 left/top #a8a59f
-        rect#ranked-slot-span 0,40.75 1x166 fill none
-    group#panel-clip 0,247.5 1320x452 clip
+        rect#ranked-slot-span 0,47 1x166 fill none
+    group#panel-clip 0,260 1320x452 clip
       group#panel 0,0 1320x450
         rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
         group#bars-row 0,34 1320x142
@@ -1343,7 +1343,7 @@ group#card 0,0 1920x1080
               group#facts-ranked 985.8,5.2 217.8x26
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
-  rect#rule-reach 300,184.25 1x14 fill none
+  rect#rule-reach 300,178 1x14 fill none
 
 ## HR: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080

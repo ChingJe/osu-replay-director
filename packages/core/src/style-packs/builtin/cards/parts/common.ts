@@ -77,14 +77,20 @@ function heavyWeight(context: PartContext, spec: CardTextSpec): number {
 const TITLE_LINE_HEIGHT = 1.05;
 
 /**
- * A little more than the lines at the floor measure, px: they measure the limit to within what a
- * float adds up to, and the last of the lines must not be the one that does not fit by that.
+ * How tall a font's box is at most, as a share of its size. The lines of a text are set a line
+ * height apart (1.05) but the first line is as high as the font's box, which is taller than that
+ * in every font the cards use; the limit leaves room for it.
  */
-const HEIGHT_SLACK = 0.5;
+const FONT_BOX = 1.35;
 
-/** The `maxHeight` of a title of `size` px that may take `lines` lines at the least size `floor`. */
+/**
+ * The `maxHeight` of a title of `size` px that may take `lines` lines at the least size `floor`:
+ * the lines a line height apart, with the room the font's box takes over the first of them, and
+ * a little more so that a float that adds up to just over it does not drop the last line.
+ */
 export function linesHeight(size: number, lines: number, floor: number): number {
-  return Math.ceil(lines * TITLE_LINE_HEIGHT * size * floor) + HEIGHT_SLACK;
+  const lineHeights = (lines - 1) * TITLE_LINE_HEIGHT + FONT_BOX;
+  return Math.ceil(lineHeights * size * floor) + 1;
 }
 
 /** The properties of a title that wraps (see `CardTextSpec.wrapped`). */
