@@ -88,6 +88,8 @@ export class GameRenderer {
   /** Whether `renderer` is this one's to destroy: false for one shared by another (`RendererConfig.sharedRenderer`). */
   private readonly ownsRenderer: boolean;
   private readonly textures: SkinTextures;
+  /** What the skin's textures take decoded, bytes. */
+  readonly skinBytes: number;
   private readonly backgroundTexture: Texture | null;
   /** What a style pack that shows the background reads it with. */
   private readonly background = (): Texture | null => this.backgroundTexture;
@@ -241,6 +243,7 @@ export class GameRenderer {
     this.renderer = renderer;
     this.ownsRenderer = config.sharedRenderer === undefined;
     this.textures = textures;
+    this.skinBytes = textures.bytes;
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
     this.frame = config.frame ?? OUTPUT_FRAME;
@@ -738,11 +741,6 @@ export class GameRenderer {
    * Releases everything: display objects, slider textures, skin textures and
    * the WebGL context, and removes the canvas. The renderer is unusable afterwards.
    */
-  /** What the skin's textures take decoded, bytes. */
-  get skinBytes(): number {
-    return this.textures.bytes;
-  }
-
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
