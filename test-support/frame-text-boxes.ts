@@ -66,6 +66,10 @@ export interface TextBox {
   readonly x1: number;
   readonly y1: number;
   readonly shrink: number;
+  /** The font size the text is drawn at (after any shrink that changes the size), px. */
+  readonly size: number;
+  /** How many lines the text is drawn in (1 for a text that is not wrapped). */
+  readonly lines: number;
 }
 
 export interface Violation {
@@ -199,6 +203,8 @@ function walk(
       x1,
       y1,
       shrink: node.shrink,
+      size: node.size,
+      lines: Math.max(1, node.lines.length),
       order,
       clips,
     };

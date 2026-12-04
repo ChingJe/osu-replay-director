@@ -206,6 +206,13 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: NAME_SHRUNK_TO_FIT,
   }),
+  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
+    rule: 'squashed',
+    a: 'off-name',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason: NAME_SHRUNK_TO_FIT,
+  }),
   ...allow('builtin:results', ['arcade'], {
     rule: 'squashed',
     a: 'creator',
