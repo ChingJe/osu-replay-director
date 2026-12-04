@@ -332,6 +332,12 @@ async function changeLastPlayfieldSkin(skinId: string): Promise<void> {
   const edit: TimelineEdit = { op: 'setPlayfieldLook', clips: [last.id], patch: { skinId } };
   const refused = await page.evaluate((e) => window.__ordTestEdit!(e), edit);
   expect(refused, 'the skin edit').toBeNull();
+  // A skin that changes what the playback is loaded with loads it again: wait for that to start
+  // (nothing starts when only a later clip's skin changed), then for it to be ready.
+  await page
+    .waitForSelector('.playback[data-state="loading"]', { timeout: 5000 })
+    .catch(() => undefined);
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 120_000 });
 }
 
 /** Sets the accent of the results card of the open project, as the inspector's accent row does. */

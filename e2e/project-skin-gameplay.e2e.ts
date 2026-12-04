@@ -197,8 +197,10 @@ describe('the reset of the section', () => {
       cursorSize: 1.5,
       ignoreBeatmapColours: true,
     });
-    // Back as it was for the tests after.
+    // Back as it was for the tests after: one step at a time (a second key press while the
+    // first step loads the playback again would be lost).
     await undo();
+    await reloaded();
     await undo();
     await reloaded();
     expect(playfieldClipsOf(await liveTimeline())[0]!.look.cursorSize).toBe(1);
