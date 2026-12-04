@@ -4,7 +4,12 @@
  * rule for which board a stored clip ranks the play among (`boardQueryOf`).
  */
 
-import { BOARD_DATA_KEYS, boardQueryFromOptions, boardQueryKey } from '../widgets/board-query.ts';
+import {
+  BOARD_DATA_KEYS,
+  BOARD_SCORES_FROM_KEY,
+  boardQueryFromOptions,
+  boardQueryKey,
+} from '../widgets/board-query.ts';
 import type { BoardQuery } from '../widgets/board-query.ts';
 import { noRows } from '../widgets/board-rows.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
@@ -127,8 +132,8 @@ export function keptBoardData(
 ): Record<string, unknown> {
   const given = isPlainObject(stored) ? stored : {};
   return Object.fromEntries(
-    BOARD_DATA_KEYS.filter(
-      (key) => Object.hasOwn(given, key) && style.options.some((spec) => spec.key === key),
-    ).map((key) => [key, given[key]]),
+    [...BOARD_DATA_KEYS, BOARD_SCORES_FROM_KEY]
+      .filter((key) => Object.hasOwn(given, key) && style.options.some((spec) => spec.key === key))
+      .map((key) => [key, given[key]]),
   );
 }

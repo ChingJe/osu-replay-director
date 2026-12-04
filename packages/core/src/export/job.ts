@@ -23,6 +23,7 @@ import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { ExportOnline } from './online.ts';
+import type { ExportLocal } from '../widgets/local-rows.ts';
 
 /**
  * The version of the job format. `parseExportJob` reads only this version; a job of any other
@@ -355,6 +356,13 @@ export interface ExportJob {
    * draws instead of asking again: it asks the website nothing.
    */
   online: ExportOnline;
+  /**
+   * The library's replays of the difficulty the leaderboards that take their scores from Local or
+   * Both list (their values, not the files), read when the job was made so that the video draws
+   * what the preview did. Present exactly when a clip of the job lists them; absent or null
+   * otherwise.
+   */
+  local?: ExportLocal | null;
   /** What the preview measured of the whole video's loudness; absent or null when it has not. */
   loudness?: ExportLoudness | null;
 }

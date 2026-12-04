@@ -104,7 +104,12 @@ function pictureField(
     value: mixed ? 'mixed' : own,
     files: ctx.files,
     framing: targets.length === 1,
-    dataLabel: targets.every((target) => target.entry.origin === 'added') ? 'None' : 'Website',
+    // Rows of the user's own and the library's replays have no picture of the website.
+    dataLabel: targets.every(
+      (target) => target.entry.origin === 'added' || target.entry.origin === 'local',
+    )
+      ? 'None'
+      : 'Website',
     toast: (message) => ctx.state.say(message),
     choose: (asset) => change({ avatar: { asset, frame: { x: 0, y: 0, scale: 1 } } }, []),
     none: () => change({ avatar: { asset: null, frame: { x: 0, y: 0, scale: 1 } } }, []),
@@ -162,8 +167,8 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
       `One edit sets the value in each of the ${scores} selected rows (on ${clips} leaderboards).`,
   },
   resetTips: {
-    changed: 'Back to the website’s scores: every tick, typed value and added row',
-    clean: 'Every row is the website’s',
+    changed: 'Back to the scores as they come: every tick, typed value and added row',
+    clean: 'Every row is as it comes',
   },
   nameOf: (row) => row.username,
   typed: typedOf,

@@ -131,6 +131,7 @@ describe('the sample jobs', () => {
       modsHd: true,
       modsSd: true,
       modsPf: true,
+      scoresFrom: 'website',
     });
     expect(options.pp).toEqual({ showFc: true });
     expect(options.keys).toEqual({ counts: true });
@@ -148,6 +149,87 @@ describe('the sample jobs', () => {
     if (job.source.kind === 'replay') job.source.beatmap.md5 = 'f'.repeat(32);
     expect(sampleReplayJob().video.motionBlur.frames).toBe(8);
     expect(sampleReplayJob().source.beatmap.md5).not.toBe('f'.repeat(32));
+  });
+});
+
+describe("the library's replays of a job", () => {
+  const ROW = {
+    id: `r:${'ab'.repeat(16)}`,
+    name: 'Fake Player',
+    source: 'imported',
+    client: 'stable',
+    score: 1_000_000,
+    accuracy: 0.98,
+    combo: 300,
+    misses: 1,
+    mods: ['HD'],
+    grade: 'A',
+    pp: 123.4,
+  } as const;
+
+  /** The replay job with its leaderboard clip taking its scores from `from`, and `local` kept. */
+  function jobFrom(from: string | undefined, local?: unknown): ExportJob {
+    const job = { ...sampleReplayJob(), online: sampleOnline() } as ExportJob;
+    if (from !== undefined) {
+      Object.assign(clipPath(job, 'leaderboard').clip.options, { scoresFrom: from });
+    }
+    return local === undefined ? job : ({ ...job, local } as ExportJob);
+  }
+
+  it('are kept exactly when a clip lists them: Local or Both needs them, the website does not', () => {
+    expect(checkExportJob(jobFrom('website'))).toBeNull();
+    expect(checkExportJob(jobFrom(undefined))).toBeNull();
+    expect(checkExportJob(jobFrom('local'))).toBe(
+      'local must be present when a clip lists local replays',
+    );
+    expect(checkExportJob(jobFrom('both'))).toBe(
+      'local must be present when a clip lists local replays',
+    );
+    for (const from of ['local', 'both']) {
+      expect(checkExportJob(jobFrom(from, { rows: [ROW] }))).toBeNull();
+      expect(checkExportJob(jobFrom(from, { rows: [] }))).toBeNull();
+      expect(parseExportJob(jobFrom(from, { rows: [ROW] }))).toEqual({
+        job: jobFrom(from, { rows: [ROW] }),
+      });
+    }
+    // Rows nothing draws are not kept; a null stands for none.
+    expect(checkExportJob(jobFrom('website', { rows: [ROW] }))).toBe(
+      'local must be left out when no clip lists local replays',
+    );
+    expect(checkExportJob(jobFrom('website', null))).toBeNull();
+    expect(checkExportJob(jobFrom('local', null))).toBe(
+      'local must be present when a clip lists local replays',
+    );
+  });
+
+  it('are checked: a row that is not what a replay gives is refused with its path', () => {
+    expect(checkExportJob(jobFrom('local', { rows: [{ ...ROW, id: 'x' }] }))).toMatch(
+      /^local\.rows\[0\]\.id must be/,
+    );
+    expect(checkExportJob(jobFrom('local', { rows: [ROW, ROW] }))).toMatch(
+      /^local\.rows\[1\]\.id must be/,
+    );
+    expect(checkExportJob(jobFrom('local', {}))).toBe('local.rows must be present');
+  });
+
+  it('are the only thing a board of Local asks of the job: it needs no board of the website', () => {
+    // A leaderboard of a custom filter needs the website's board of that filter...
+    const custom = (from: string, local?: unknown) => {
+      const job = jobFrom(from, local);
+      Object.assign(clipPath(job, 'leaderboard').clip.options, {
+        modsMode: 'custom',
+        modsCombos: 'HR',
+      });
+      return job;
+    };
+    expect(checkExportJob(custom('website'))).toBe(
+      'online.boards must be a board for every mods filter and order the clips ask for',
+    );
+    expect(checkExportJob(custom('both', { rows: [] }))).toBe(
+      'online.boards must be a board for every mods filter and order the clips ask for',
+    );
+    // ...and one that lists replays alone needs none.
+    expect(checkExportJob(custom('local', { rows: [ROW] }))).toBeNull();
   });
 });
 

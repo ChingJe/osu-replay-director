@@ -9,7 +9,12 @@
 import { LEADERBOARD_SIZES, LEADERBOARD_SIZE_KEY } from '../widgets/leaderboard-size.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from '../widgets/leaderboard-size.ts';
 import { DEFAULT_LEADERBOARD_ORDER } from '../widgets/leaderboard-order.ts';
-import { BOARD_DATA_KEYS, BOARD_ORDER_KEY } from '../widgets/board-query.ts';
+import {
+  BOARD_DATA_KEYS,
+  BOARD_ORDER_KEY,
+  BOARD_SCORES_FROM_KEY,
+  DEFAULT_SCORES_FROM,
+} from '../widgets/board-query.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
 import type { StyleParam } from './types.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
@@ -36,6 +41,22 @@ export const BOARD_SIZE_OPTION = {
   label: 'Leaderboard size',
   default: String(DEFAULT_LEADERBOARD_SIZE),
   choices: LEADERBOARD_SIZES.map((size) => ({ value: String(size), label: String(size) })),
+} satisfies EnumOption;
+
+/**
+ * Where a leaderboard takes its scores from: the website's, the replays of the library, or both.
+ * A leaderboard's own option (the other owners of a board have the website's).
+ */
+export const BOARD_SCORES_FROM_OPTION = {
+  key: BOARD_SCORES_FROM_KEY,
+  kind: 'enum',
+  label: 'Scores from',
+  default: DEFAULT_SCORES_FROM,
+  choices: [
+    { value: 'website', label: 'Website' },
+    { value: 'local', label: 'Local replays' },
+    { value: 'both', label: 'Both' },
+  ],
 } satisfies EnumOption;
 
 /** Every option of a board query, in the order of {@link BOARD_DATA_KEYS}. */

@@ -45,8 +45,16 @@ function rowTip(entry: BoardRowEntry): string {
       ? 'Your score on the website that is this replay: it is listed once, as the replay’s row. Tick it to list it as well.'
       : entry.origin === 'added'
         ? 'A row you added.'
-        : 'A score of the website. A score of the player follows the Player values of this clip unless typed here.';
+        : entry.origin === 'local'
+          ? 'A replay of your library: what its file says. It has no picture unless typed here.'
+          : 'A score of the website. A score of the player follows the Player values of this clip unless typed here.';
   return entry.edited ? `${note} Edited.` : note;
+}
+
+/** What a row's origin column says: where its score comes from. */
+function originText(entry: BoardRowEntry): string {
+  if (entry.origin === 'local') return entry.replaySource ?? 'local';
+  return entry.origin === 'replay' || entry.origin === 'added' ? entry.origin : 'website';
 }
 
 /** The leaderboards among `clips` with the rows their boards list now. */
@@ -131,7 +139,7 @@ function listRow(
       name,
       el('span', {
         class: 'studio-rows__origin',
-        text: first.origin === 'replay' ? 'replay' : first.origin === 'added' ? 'added' : 'website',
+        text: originText(first),
       }),
       el('span', { class: 'studio-rows__value', text: valueText(first, order) }),
     ],

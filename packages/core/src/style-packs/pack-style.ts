@@ -4,7 +4,7 @@
  * need (derived from the pack, never declared by its author).
  */
 
-import { boardDataOptionsFor } from './board-data-options.ts';
+import { BOARD_SCORES_FROM_OPTION, boardDataOptionsFor } from './board-data-options.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
 import type { FontValue, OptionSpec } from '../styles/option-schema.ts';
 import { STYLE_NEEDS } from '../styles/registry.ts';
@@ -67,7 +67,8 @@ export function paramSpec(param: StyleParam, packFonts: readonly string[]): Opti
 /**
  * The options of the style a manifest describes: its parameters, plus the board data (what it
  * ranks the play by, how many scores, which mods) of a style that has a board of its own. A
- * leaderboard has the mods filter besides the order and size its pack declares; a thumbnail has all
+ * leaderboard has the mods filter and where its scores come from besides the order and size its
+ * pack declares; a thumbnail has all
  * of it; a style that reads the play's place on a leaderboard (`needs` has `board`) or has a text
  * the user can write `{rank}` in has all of it too.
  */
@@ -77,7 +78,9 @@ function styleOptions(
   needs: readonly StyleNeed[],
 ): OptionSpec[] {
   const own = (manifest.params ?? []).map((param) => paramSpec(param, fonts));
-  if (manifest.type === 'leaderboard') return [...own, ...LEADERBOARD_FILTER_OPTIONS];
+  if (manifest.type === 'leaderboard') {
+    return [...own, ...LEADERBOARD_FILTER_OPTIONS, BOARD_SCORES_FROM_OPTION];
+  }
   const hasBoard =
     manifest.type === 'thumbnail' ||
     needs.includes('board') ||

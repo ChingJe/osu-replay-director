@@ -12,6 +12,7 @@
 import { MAX_PICTURES_PER_REQUEST, TOP_PLAYS_SIZE, isMd5Hex } from '@ord/core';
 import type {
   AvatarRef,
+  ExportLocal,
   ExportOnline,
   IpcChannel,
   IpcRequest,
@@ -148,7 +149,8 @@ export function loadTopPlays(ask: Ask, player: OsuUser | null): Promise<OsuScore
 /**
  * Everything the website tells of the play `input` names, as an export job keeps it: its parts,
  * the boards `queries` name, the player's best scores when `topPlays` (the job shows scenes), and
- * the pictures when `avatars`.
+ * the pictures when `avatars`; with the library's replays the boards list, as the job keeps those
+ * (`replayId`: the replay being played, which is not another play of the difficulty).
  */
 export async function loadPlayOnline(
   ask: Ask,
@@ -156,10 +158,17 @@ export async function loadPlayOnline(
     queries: readonly Readonly<BoardQuery>[];
     topPlays: boolean;
     avatars: boolean;
+    replayId: string | null;
   },
-): Promise<ExportOnline> {
+): Promise<{ online: ExportOnline; local: ExportLocal | null }> {
   const parts = await askOnlineParts(ask, input);
-  const pool = new BoardPool(parts.beatmap, input.replayMods, input.client, ask);
+  const pool = new BoardPool(
+    parts.beatmap,
+    input.replayMods,
+    input.client,
+    ask,
+    isMd5Hex(input.md5) ? { md5: input.md5, playedId: input.replayId } : null,
+  );
   await pool.ensure(input.queries);
   const [topPlays, avatars] = await Promise.all([
     input.topPlays ? loadTopPlays(ask, parts.player) : Promise.resolve(null),
@@ -167,5 +176,8 @@ export async function loadPlayOnline(
       ? loadAvatars(ask, { player: parts.player, scores: pool.knownScores(input.queries) })
       : Promise.resolve([]),
   ]);
-  return { ...parts, boards: pool.exported(input.queries), topPlays, avatars, pictures: [] };
+  return {
+    online: { ...parts, boards: pool.exported(input.queries), topPlays, avatars, pictures: [] },
+    local: pool.exportedLocal(input.queries),
+  };
 }
