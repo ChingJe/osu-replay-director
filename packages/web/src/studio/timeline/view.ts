@@ -327,6 +327,7 @@ function groupSpanNode(
         'data-group-span': group.id,
         'aria-selected': String(groupIsSelected(row.clips, model.selection.clips)),
         'data-moving': String(row.clips.some((id) => model.moving.has(id))),
+        role: 'button',
         'data-tip': `${text}. Click to select their clips`,
         'aria-label': text,
       },
@@ -359,8 +360,9 @@ function groupSpanNode(
         });
         item.style.left = `${bar.left}px`;
         item.style.width = `${bar.width}px`;
-        item.style.top = `${bar.top}%`;
-        item.style.height = `${bar.height}%`;
+        item.style.top = `calc(${bar.top}% + 0.5px)`;
+        // A hairline between the bands, but never less than a pixel of bar.
+        item.style.height = `max(1px, calc(${bar.height}% - 1px))`;
         return item;
       }),
     ),

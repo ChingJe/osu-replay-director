@@ -480,11 +480,7 @@
 .tl-gspan__bar {
   position: absolute;
   box-sizing: border-box;
-  /* The half-pixel borders keep a hairline between the bands of neighbouring tracks. */
-  border-top: 0.5px solid transparent;
-  border-bottom: 0.5px solid transparent;
   background: var(--clip);
-  background-clip: padding-box;
   border-radius: 1px;
   opacity: 0.85;
 }
