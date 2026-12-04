@@ -48,9 +48,7 @@ export function framingHandles(
   const player: PlayerOverrides | undefined = clip?.player;
   if (clip === undefined || target === undefined || player === undefined) return [];
   if (target.inverse === null) return [];
-  const sites = [
-    ...framedSites(styledLookKey(clip)),
-  ];
+  const sites = [...framedSites(styledLookKey(clip))];
   const found: FramingHandle[] = [];
   for (const field of ['avatar', 'cover'] as const) {
     const own = player[field];

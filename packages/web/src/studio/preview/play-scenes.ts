@@ -15,7 +15,11 @@ import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { difficultyMd5 } from '../../playback/widget-sources.ts';
 import { buildSceneData, sceneDataFor } from '../../scenes/build-scene-data.ts';
-import { loadCoverRefs, loadSceneOnline, loadScenePictureRefs } from '../../scenes/scene-sources.ts';
+import {
+  loadCoverRefs,
+  loadSceneOnline,
+  loadScenePictureRefs,
+} from '../../scenes/scene-sources.ts';
 import type { PlaybackSetup } from '../../playback/playback-setup.ts';
 
 /**
