@@ -36,7 +36,9 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   const elements = found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : []));
   let styled = false;
   if (elements.length === found.length && elements.every((c) => c.type === elements[0]!.type)) {
-    rows.push(...styleRows(state, elements, ctx.files, ctx.styleFolds, ctx.replayMods, true));
+    rows.push(
+      ...styleRows(state, elements, ctx.files, ctx.styleFolds, ctx.replayMods, ctx.modsDraft, true),
+    );
     styled = true;
   }
   // Cards of one kind: their style and options are changed together too. Cards of different kinds,

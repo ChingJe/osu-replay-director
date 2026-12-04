@@ -10,6 +10,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { RowSelection } from './row-selection.ts';
+import type { ModsDraft } from './mods-draft.ts';
 import type { RowsListCache } from './rows-list-cache.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
@@ -47,6 +48,8 @@ export interface PanelContext {
   readonly rowSelection: RowSelection;
   /** The list built last for the Rows section (kept while what it shows is the same). */
   readonly rowsList: RowsListCache;
+  /** The mods picked for the next leaderboard combination (kept while the panel is drawn again). */
+  readonly modsDraft: ModsDraft;
   /** The rows the leaderboard clip draws now, with their places (see `drawnRows`); null when it draws none. */
   drawnRows(clip: Readonly<ElementClip>): readonly DrawnRow[] | null;
   /** How the rows' pictures are found. */

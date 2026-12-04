@@ -10,6 +10,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import { isBoardDataKey } from '@ord/core';
 import type { ThumbnailStyleInput, ThumbnailStyleRows } from '../../thumbnail/style-input.ts';
 import { boardDataRows } from '../panel/board-data.ts';
+import { ModsDraft } from '../panel/mods-draft.ts';
 import { styleDetails, stylePicker } from '../panel/style-section.ts';
 import type { StyleSectionInput } from '../panel/style-section.ts';
 import type { StyleFolds } from './style-fold.ts';
@@ -36,6 +37,8 @@ export function thumbnailStyleRows(
   folds: StyleFolds,
   files: FileChooser,
 ): ThumbnailStyleRows {
+  // The mods picked for the next combination outlive a redraw of the panel.
+  const draft = new ModsDraft();
   const section = (input: ThumbnailStyleInput): StyleSectionInput => ({
     state,
     type: 'thumbnail',
@@ -59,6 +62,7 @@ export function thumbnailStyleRows(
         replayMods: input.replayMods,
         hasOption: input.hasOption,
         leaderboards: false,
+        draft,
       }),
   };
 }

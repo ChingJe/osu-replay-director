@@ -14,6 +14,7 @@ import type { StyleFolds } from '../style/style-fold.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
 import { accentOf, lookEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
+import type { ModsDraft } from './mods-draft.ts';
 import { styleSection } from './style-section.ts';
 
 /**
@@ -21,7 +22,8 @@ import { styleSection } from './style-section.ts';
  * several selected together: a change is made to all of them in one step; see `commonLook` for what
  * the picker and the fields show when they differ); `folds` keeps what the picker has folded. The
  * board data (the order, size and mods filter of the place a clip shows on the leaderboard) has a
- * section of its own for the clips that show a place (`replayMods`: what "Same as replay" lists).
+ * section of its own for the clips that show a place (`replayMods`: what "Same as replay" lists;
+ * `draft`: the mods picked for the next combination, kept while the panel is drawn again).
  * `skipFiles` leaves out the options that choose a file (a clip's panel has its own row for
  * replacing it).
  */
@@ -31,6 +33,7 @@ export function styleRows(
   files: FileChooser,
   folds: StyleFolds,
   replayMods: readonly string[],
+  draft: ModsDraft,
   skipFiles = false,
 ): HTMLElement[] {
   const first = elements[0];
@@ -58,6 +61,6 @@ export function styleRows(
       ((skipFiles || single === null) && spec.kind === 'asset') ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
-    before: () => clipBoardDataRows(state, elements, replayMods),
+    before: () => clipBoardDataRows(state, elements, replayMods, draft),
   });
 }
