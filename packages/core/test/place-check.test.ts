@@ -166,27 +166,35 @@ describe('whether a card draws the place', () => {
     }
   });
 
-  it('works the frames out once for the same style, parameters, theme and data', () => {
+  it('works an answer out once for the same style, parameters, theme and data', () => {
     const check = new PlaceCheck();
     const pack = RESULTS[0]!;
     check.drawsPlace(inputOf(pack, ONLINE, { topPlays: true }));
-    // One frame for each of the two places.
-    expect(check.evaluations).toBe(2);
+    expect(check.evaluations).toBe(1);
     // The same inputs, made again: nothing is worked out.
     check.drawsPlace(inputOf(pack, ONLINE, { topPlays: true }));
-    expect(check.evaluations).toBe(2);
+    expect(check.evaluations).toBe(1);
     // Any one of them changed is another answer.
     check.drawsPlace(inputOf(pack, ONLINE, { topPlays: false }));
-    expect(check.evaluations).toBe(4);
+    expect(check.evaluations).toBe(2);
     check.drawsPlace(inputOf(pack, OFFLINE, { topPlays: true }));
-    expect(check.evaluations).toBe(6);
+    expect(check.evaluations).toBe(3);
     check.drawsPlace(inputOf(pack, ONLINE, { topPlays: true }, { player: { name: 'Typed' } }));
-    expect(check.evaluations).toBe(8);
+    expect(check.evaluations).toBe(4);
     check.drawsPlace({
       ...inputOf(pack, ONLINE, { topPlays: true }),
       theme: { ...CLASSIC_THEME, accent: '#123456' },
     });
-    expect(check.evaluations).toBe(10);
+    expect(check.evaluations).toBe(5);
+  });
+
+  it('does not work an answer out again for a place typed for the card, which is replaced anyway', () => {
+    const check = new PlaceCheck();
+    const pack = RESULTS[0]!;
+    check.drawsPlace(inputOf(pack, ONLINE, {}, { player: { name: 'Typed' } }));
+    check.drawsPlace(inputOf(pack, ONLINE, {}, { player: { name: 'Typed', place: 7 } }));
+    check.drawsPlace(inputOf(pack, ONLINE, {}, { player: { name: 'Typed', place: null } }));
+    expect(check.evaluations).toBe(1);
   });
 
   it('keeps a bounded number of answers', () => {
@@ -195,12 +203,70 @@ describe('whether a card draws the place', () => {
     for (let name = 0; name < 200; name++) {
       check.drawsPlace(inputOf(pack, ONLINE, {}, { player: { name: `Name ${name}` } }));
     }
-    expect(check.evaluations).toBe(400);
+    expect(check.evaluations).toBe(200);
     // The oldest are gone: asked again, they are worked out again.
     check.drawsPlace(inputOf(pack, ONLINE, {}, { player: { name: 'Name 0' } }));
-    expect(check.evaluations).toBe(402);
+    expect(check.evaluations).toBe(201);
     // The newest are still there.
     check.drawsPlace(inputOf(pack, ONLINE, {}, { player: { name: 'Name 199' } }));
-    expect(check.evaluations).toBe(402);
+    expect(check.evaluations).toBe(201);
+  });
+});
+
+describe('whether an installed style that gates the place by time or by value draws it', () => {
+  /** A results style whose text (the place by default) has the `visible` expression `showWhen`; `scene` is its timing. */
+  function gated(
+    showWhen: string,
+    scene: SceneTiming = { natural: 4000, settle: 0 },
+    text = '{online.leaderboardRank.text}',
+  ): ScenePack {
+    const result = validateStylePack(
+      {
+        ...minimalPack(),
+        id: 'test:results.gated',
+        type: 'results',
+        name: 'Gated',
+        box: { width: 1920, height: 1080, resize: 'scale' },
+        place: { x: 0, y: 0 },
+        scene,
+        root: [
+          { type: 'text', id: 'title', text: '{beatmap.title}', x: 100, y: 100, size: 40 },
+          {
+            type: 'text',
+            id: 'place',
+            text,
+            x: 100,
+            y: 200,
+            size: 40,
+            visible: showWhen,
+          },
+        ],
+      },
+      ['style.json'],
+    );
+    if (!result.ok) throw new Error(result.errors.map((e) => `${e.path}: ${e.message}`).join('\n'));
+    return result.pack.manifest as ScenePack;
+  }
+
+  it('says yes for a place shown only late in the card, whatever its settle time says', () => {
+    const check = new PlaceCheck();
+    expect(check.drawsPlace(inputOf(gated('scene.time > 3000'), ONLINE))).toBe(true);
+  });
+
+  it('says no for a place that is never shown, late or not', () => {
+    const check = new PlaceCheck();
+    expect(check.drawsPlace(inputOf(gated('scene.time > 99999'), ONLINE))).toBe(false);
+  });
+
+  it('says yes for a badge drawn only for the first three places', () => {
+    const check = new PlaceCheck();
+    expect(
+      check.drawsPlace(inputOf(gated('online.leaderboardRank <= 3', undefined, 'TOP 3'), ONLINE)),
+    ).toBe(true);
+  });
+
+  it('says yes for a place shown only above 100', () => {
+    const check = new PlaceCheck();
+    expect(check.drawsPlace(inputOf(gated('online.leaderboardRank > 100'), ONLINE))).toBe(true);
   });
 });
