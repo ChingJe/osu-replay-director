@@ -173,11 +173,8 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
       at,
       rank,
       live,
-      grade:
-        row.grade === null
-          ? null
-          : sceneText({ ...data, play: { ...data.play, grade: row.grade } }, 'play.grade'),
-      'grade.colour': row.grade === null ? null : colourOfNumber(gradeColour(row.grade)),
+      grade: sceneText({ ...data, play: { ...data.play, grade: row.grade } }, 'play.grade'),
+      'grade.colour': colourOfNumber(gradeColour(row.grade)),
       'combo.max': row.maxCombo,
       'accuracy.text': `${formatAccuracy(row.accuracy, data.play.client)}%`,
       pp: row.pp,

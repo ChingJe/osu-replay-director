@@ -55,7 +55,7 @@ export const PLAYER_LIST_LIMITS = Object.freeze({
 
 const BADGE_ID = /^[A-Za-z0-9_-]{1,24}$/;
 /** A month: `YYYY-MM`. */
-export const MONTH_KEY = /^\d{4}-(?:0[1-9]|1[0-2])$/;
+const MONTH_KEY = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
 function checkAddedBadge(value: unknown, path: string): void {
   const fields = object(value, path, ['id', 'picture', 'label']);

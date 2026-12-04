@@ -127,7 +127,7 @@ describe('a card with best scores of its own', () => {
       }),
     );
     expect(shown.rows.map((row) => [row.origin, row.pp, row.grade])).toEqual([
-      ['added', 500, null],
+      ['added', 500, 'S'],
       ['website', 400, 'SH'],
       ['website', 300, 'SH'],
       ['website', 200, 'SH'],
@@ -289,8 +289,8 @@ describe('the lists a style reads', () => {
     // 300, 250 (added), 200: this play (350) goes first.
     expect(sceneValues(typed).get('online.topPlayIndex')).toBe(0);
     const added = items.find((item) => item.title === 'My map')!;
-    expect(added.grade).toBeNull();
-    expect(added['grade.colour']).toBeNull();
+    // Its grade is the band of its accuracy, as a leaderboard row of the user's own has.
+    expect(added.grade).toBe('S');
     expect(added.ago).toBe('');
     expect(added['accuracy.text']).toBe('95.00%');
     const live = items.find((item) => item.live)!;

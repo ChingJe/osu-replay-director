@@ -279,13 +279,15 @@ describe('the catalogue of properties', () => {
       'topPlays:title',
     ]);
     const tl = scenario();
+    const results = clipOf(tl, 'a')!;
+    const player = clipOf(tl, 'p')!;
     for (const prop of props) {
       expect(prop.owners).toEqual(['scene:results']);
-      expect(prop.applies(clipOf(tl, 'a'), BUILTIN_STYLES), prop.id).toBe(true);
-      expect(prop.applies(clipOf(tl, 'p'), BUILTIN_STYLES), prop.id).toBe(false);
-      for (const value of prop.samples(clipOf(tl, 'a'), BUILTIN_STYLES)) {
+      expect(prop.applies(results, BUILTIN_STYLES), prop.id).toBe(true);
+      expect(prop.applies(player, BUILTIN_STYLES), prop.id).toBe(false);
+      for (const value of prop.samples(results, BUILTIN_STYLES)) {
         // Every sample is accepted by the edit, as the inspector makes it.
-        const edit = prop.edit({ clip: clipOf(tl, 'a'), track: tl.video[0]! }, value);
+        const edit = prop.edit({ clip: results, track: tl.video[0]! }, value);
         expect(ok(tl, edit).timeline, `${prop.id}`).toBeDefined();
       }
     }

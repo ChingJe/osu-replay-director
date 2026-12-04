@@ -363,8 +363,7 @@ export const TOP_PLAYS_PICTURE_ROWS = TOP_PLAYS_VIEW_ROWS + 1;
 
 /** A row of the player's best scores: a score of the website, a score the user added, or this play. */
 export interface TopPlayRow {
-  /** null for a score the user added. */
-  readonly grade: SceneData['play']['grade'] | null;
+  readonly grade: SceneData['play']['grade'];
   readonly mods: readonly string[];
   readonly maxCombo: number;
   readonly accuracy: number;

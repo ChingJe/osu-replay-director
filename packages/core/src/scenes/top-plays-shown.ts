@@ -17,6 +17,7 @@ import type { OsuScore } from '../api-osu.ts';
 import { TOP_PLAYS_SIZE } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
 import { modAcronyms } from '../mods.ts';
+import { gradeOfAccuracy } from '../widgets/board-row-entries.ts';
 import { modsOfText } from '../widgets/board-rows.ts';
 import type { RowId } from '../widgets/board-rows.ts';
 import { playerValues } from './player-values.ts';
@@ -52,8 +53,8 @@ export interface ShownTopPlay {
   readonly version: string | null;
   /** The address of the beatmap's cover; null when it has none. */
   readonly coverUrl: string | null;
-  /** null for a score the user added (there are no judgements to give it a grade). */
-  readonly grade: ReplayRank | null;
+  /** For a score the user added, the usual band of its accuracy (there are no judgements to give it one). */
+  readonly grade: ReplayRank;
   /** As the card writes them (`NM` for none). */
   readonly mods: readonly string[];
   readonly maxCombo: number;
@@ -101,48 +102,99 @@ function typedMods(text: string): string[] {
   return mods.length > 0 ? mods : ['NM'];
 }
 
+/** One best score of a card's list, listed or left off: what the inspector lists. */
+export interface TopPlayEntry {
+  readonly id: RowId;
+  readonly origin: 'website' | 'added';
+  /** The score as the card lists it when it is listed: what the card typed is on it. */
+  readonly row: ShownTopPlay;
+  /** The score as its source gives it, before what was typed; null for one the user added. */
+  readonly source: ShownTopPlay | null;
+  /** Whether the card lists it. */
+  readonly shown: boolean;
+  /** Whether it is listed when nothing was typed: every one is. */
+  readonly automatic: true;
+  /** Whether a value of the score was typed (the tick alone is not one). */
+  readonly edited: boolean;
+}
+
 /**
- * The rows of `base` with what `own` changed on them (a row left off is gone, a typed value
- * replaces the score's) and the scores `own` added, best pp first (a tie keeps the order the
- * website gave) and cut at the hundredth, which is as far as the website's weighting goes.
+ * Every best score of the card, listed or left off: the website's with what `own` typed on them
+ * and the scores `own` added, best pp first (a tie keeps the order they were in).
  */
-function listedRows(base: readonly ShownTopPlay[], own: Readonly<TopPlays>): ShownTopPlay[] {
-  const rows: ShownTopPlay[] = [];
-  for (const row of base) {
-    const edit = own.edits[row.id];
-    if (edit?.shown === false) continue;
-    rows.push(
-      edit === undefined
-        ? row
-        : {
-            ...row,
-            title: edit.title ?? row.title,
-            mods: edit.mods === undefined ? row.mods : typedMods(edit.mods),
-            accuracy: edit.accuracy ?? row.accuracy,
-            pp: edit.pp ?? row.pp,
-          },
-    );
-  }
+function entriesOf(base: readonly ShownTopPlay[], own: Readonly<TopPlays>): TopPlayEntry[] {
+  const entries: TopPlayEntry[] = base.map((source) => {
+    const edit = own.edits[source.id];
+    const typed = edit !== undefined && Object.keys(edit).some((key) => key !== 'shown');
+    return {
+      id: source.id,
+      origin: 'website',
+      row:
+        edit === undefined
+          ? source
+          : {
+              ...source,
+              title: edit.title ?? source.title,
+              mods: edit.mods === undefined ? source.mods : typedMods(edit.mods),
+              accuracy: edit.accuracy ?? source.accuracy,
+              pp: edit.pp ?? source.pp,
+            },
+      source,
+      shown: edit?.shown ?? true,
+      automatic: true,
+      edited: typed,
+    };
+  });
   for (const added of own.added) {
     const id = topPlayIdOfAdded(added);
-    if (own.edits[id]?.shown === false) continue;
-    rows.push({
+    entries.push({
       id,
       origin: 'added',
-      score: null,
-      title: added.title,
-      version: null,
-      coverUrl: null,
-      grade: null,
-      mods: typedMods(added.mods),
-      maxCombo: 0,
-      accuracy: added.accuracy,
-      pp: added.pp,
-      endedAt: null,
+      row: {
+        id,
+        origin: 'added',
+        score: null,
+        title: added.title,
+        version: null,
+        coverUrl: null,
+        grade: gradeOfAccuracy(added.accuracy),
+        mods: typedMods(added.mods),
+        maxCombo: 0,
+        accuracy: added.accuracy,
+        pp: added.pp,
+        endedAt: null,
+      },
+      source: null,
+      shown: own.edits[id]?.shown ?? true,
+      automatic: true,
+      edited: false,
     });
   }
   // Array.prototype.sort is stable: equal pp keep the order they were listed in.
-  return rows.sort((a, b) => (b.pp ?? 0) - (a.pp ?? 0)).slice(0, TOP_PLAYS_SIZE);
+  return entries.sort((a, b) => (b.row.pp ?? 0) - (a.row.pp ?? 0));
+}
+
+/** The website's best scores of `data` as rows, in the order the website gave them. */
+function websiteRows(data: SceneData): ShownTopPlay[] {
+  return data.online?.topPlays.map(websiteRow) ?? [];
+}
+
+/**
+ * Every best score of the card `data` is made for, listed or left off, best first. A card with
+ * none of its own lists the website's, all of them.
+ */
+export function topPlayEntries(data: SceneData): TopPlayEntry[] {
+  return entriesOf(websiteRows(data), noTopPlays(data.topPlays) ? EMPTY : data.topPlays!);
+}
+
+const EMPTY: TopPlays = { edits: {}, added: [] };
+
+/** The rows `own` lists: the entries that are listed, cut at the hundredth, which is as far as the weighting goes. */
+function listedRows(base: readonly ShownTopPlay[], own: Readonly<TopPlays>): ShownTopPlay[] {
+  return entriesOf(base, own)
+    .filter((entry) => entry.shown)
+    .slice(0, TOP_PLAYS_SIZE)
+    .map((entry) => entry.row);
 }
 
 /** The pp gain of the play `pp` among `rows`, less the score of its beatmap it replaces. */
@@ -179,7 +231,7 @@ export function shownTopPlays(data: SceneData): ShownTopPlays {
     name: data.player.name,
     online: data.player.online,
   });
-  const base = online.topPlays.map(websiteRow);
+  const base = websiteRows(data);
   const dataGain =
     online.totalPpBefore === null || online.totalPpAfter === null
       ? null

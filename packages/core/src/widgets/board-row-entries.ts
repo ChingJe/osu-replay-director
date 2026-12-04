@@ -47,7 +47,7 @@ export interface BoardRowEntry {
 }
 
 /** The grade of a row that has only an accuracy: the usual bands, whatever the hits were. */
-function gradeOfAccuracy(accuracy: number): ReplayRank {
+export function gradeOfAccuracy(accuracy: number): ReplayRank {
   if (accuracy >= 1) return 'X';
   if (accuracy >= 0.95) return 'S';
   if (accuracy >= 0.9) return 'A';
