@@ -194,7 +194,7 @@ export function listHeading<R, V extends ListView<R>>(
   add.append(icon('plus', 'sm'));
   add.addEventListener('click', () => {
     const { edit, id } = kind.edit.add(ids);
-    if (ctx.state.edit(edit).ok) ctx.rowSelection.set(ids, [id]);
+    if (ctx.state.edit(edit).ok) ctx.rowSelection.set(ctx.state.selected.clips, [id]);
   });
   const changed = views.some((view) => kind.changed(view));
   const reset = el('button', {
@@ -209,7 +209,7 @@ export function listHeading<R, V extends ListView<R>>(
   reset.append(icon('rotate-ccw', 'sm'));
   reset.disabled = !changed;
   reset.addEventListener('click', () => {
-    ctx.rowSelection.set(ids, []);
+    ctx.rowSelection.set(ctx.state.selected.clips, []);
     void ctx.state.edit(kind.edit.reset(ids));
   });
   return withTip(
@@ -383,7 +383,6 @@ export function scoreFields<R, V extends ListView<R>>(
   );
   if (targets.length === 0) return [];
   const clipIds = [...new Set(targets.map((target) => target.view.clip.id))];
-  const allClipIds = views.map((view) => view.clip.id);
   const change: ListChange = (set, reset) => {
     void ctx.state.edit(
       kind.edit.set(
@@ -416,7 +415,7 @@ export function scoreFields<R, V extends ListView<R>>(
     select.addEventListener('click', () => {
       const wanted = sameName.nameOf(selected[0]!);
       const ids = all.filter((row) => sameName.nameOf(row) === wanted).map((row) => row.id);
-      ctx.rowSelection.set(allClipIds, ids);
+      ctx.rowSelection.set(ctx.state.selected.clips, ids);
       ctx.state.say(
         ids.length === 1
           ? `Selected the ${kind.noun.one} named ${wanted}.`
@@ -437,7 +436,7 @@ export function scoreFields<R, V extends ListView<R>>(
     });
     remove.append(icon('trash-2', 'sm'));
     remove.addEventListener('click', () => {
-      ctx.rowSelection.set(allClipIds, []);
+      ctx.rowSelection.set(ctx.state.selected.clips, []);
       void ctx.state.edit(
         kind.edit.remove(
           clipIds,

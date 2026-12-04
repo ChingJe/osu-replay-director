@@ -264,10 +264,12 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
   if (views.length === 0) return [];
   const clipIds = views.map((view) => view.clip.id);
   const rows: TopUnionRow[] = unionRows(views);
-  const selected = ctx.rowSelection.rowsFor(clipIds).filter((id) => rows.some((r) => r.id === id));
+  const selected = ctx.rowSelection
+    .rowsFor(ctx.state.selected.clips)
+    .filter((id) => rows.some((r) => r.id === id));
   const pick = (id: RowId, event: MouseEvent): void => {
     ctx.rowSelection.set(
-      clipIds,
+      ctx.state.selected.clips,
       nextSelection(
         rows.map((row) => row.id),
         selected,

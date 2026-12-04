@@ -218,10 +218,12 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
   const clipIds = views.map((view) => view.clip.id);
   const rows: UnionRow[] = unionRows(views);
   const order = views[0]!.query.order;
-  const selected = ctx.rowSelection.rowsFor(clipIds).filter((id) => rows.some((r) => r.id === id));
+  const selected = ctx.rowSelection
+    .rowsFor(ctx.state.selected.clips)
+    .filter((id) => rows.some((r) => r.id === id));
   const pick = (id: RowId, event: MouseEvent): void => {
     ctx.rowSelection.set(
-      clipIds,
+      ctx.state.selected.clips,
       nextSelection(
         rows.map((row) => row.id),
         selected,

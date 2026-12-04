@@ -33,7 +33,7 @@ let page: Page;
 const BEST: readonly (readonly [string, number])[] = [
   ['Fake Song One', 300],
   ['Fake Song Two', 200],
-  ['Fake Song Three', 100],
+  ['Fake Song Three', 60],
 ];
 /** The made-up plays per month of the website (`YYYY-MM`, a count), oldest first. */
 const MONTHLY: readonly (readonly [string, number])[] = [
@@ -172,7 +172,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     await until(topPlaysOf, (own) => own?.edits['s:9000']?.shown === false);
     expect(await page.getAttribute(`${LISTED}[data-row="s:9000"]`, 'class')).toContain('is-off');
     const state = await listState();
-    expect(state.pps).toEqual([null, 200, 100]);
+    expect(state.pps).toEqual([null, 200, 60]);
     expect(state.place).toBe(expectedGain(state.pps, state.play).place);
     await hashOtherThan(plain);
     await page.click(`${LISTED}[data-row="s:9000"] input`);
@@ -215,7 +215,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
       'NM',
     );
     const state = await listState();
-    expect(state.pps).toEqual([300, 250, 200, 100]);
+    expect(state.pps).toEqual([300, 250, 200, 60]);
     expect(state.place).toBe(expectedGain(state.pps, state.play).place);
     await hashOtherThan(plain);
     await saveShot(page, 'top-plays-inspector');
