@@ -76,6 +76,19 @@ export async function fakeOnlineAnswers(
     withoutPp?: boolean;
     /** The pp calculation of the play fails, as it does when the helper is unavailable. */
     playPpFails?: boolean;
+    /**
+     * The made-up player's best scores (a beatmap title and its pp, best first), answered to the
+     * request for them; none when left out.
+     */
+    topPlays?: readonly (readonly [string, number])[];
+    /**
+     * The made-up player's badges (their descriptions) and plays per month (`YYYY-MM` and a
+     * count, oldest first) on their profile; none when left out.
+     */
+    profile?: {
+      badges: readonly string[];
+      monthly: readonly (readonly [string, number])[];
+    };
   } = {},
 ): Promise<void> {
   const players = options.players ?? LEADERBOARD;
@@ -95,6 +108,8 @@ export async function fakeOnlineAnswers(
         totals,
         withoutPp,
         playPpFails,
+        best,
+        profile,
       },
     ) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -268,6 +283,30 @@ export async function fakeOnlineAnswers(
               })),
             };
           }
+          case 'osuApi.userBest':
+            return best.map(([title, pp], index) => ({
+              scoreId: 9000 + index,
+              legacyScoreId: null,
+              user: {
+                userId: playerId,
+                username: 'Fake Player',
+                countryCode: 'TW',
+                avatarUrl: null,
+              },
+              beatmapId: 500 + index,
+              beatmap: { title, version: 'Hard', coverUrl: null },
+              mods: index === 1 ? [{ acronym: 'HD' }] : [],
+              statistics,
+              maxCombo: 300,
+              accuracy: 0.97,
+              rank: 'S',
+              pp,
+              totalScore: 900_000,
+              legacyTotalScore: null,
+              endedAt: 1_700_000_000_000 - index * 86_400_000,
+              passed: true,
+              hasReplay: false,
+            }));
           case 'osuApi.user':
             return {
               userId: playerId,
@@ -280,11 +319,14 @@ export async function fakeOnlineAnswers(
               playCount: 1,
               playTimeSeconds: 1,
               level: 100,
-              badges: 0,
-              badgeList: [],
+              badges: profile.badges.length,
+              badgeList: profile.badges.map((description, index) => ({
+                imageUrl: `https://assets.ppy.sh/profile-badges/fake-${index}.png`,
+                description,
+              })),
               coverUrl: null,
               countryName: 'Taiwan',
-              monthlyPlayCounts: [],
+              monthlyPlayCounts: profile.monthly.map(([month, count]) => ({ month, count })),
               avatarUrl: avatars.at(-1),
               fetchedAt: 0,
             };
@@ -316,6 +358,11 @@ export async function fakeOnlineAnswers(
       totals: options.totals ?? null,
       withoutPp: options.withoutPp ?? false,
       playPpFails: options.playPpFails ?? false,
+      best: [...(options.topPlays ?? [])],
+      profile: {
+        badges: [...(options.profile?.badges ?? [])],
+        monthly: (options.profile?.monthly ?? []).map(([month, count]) => [month, count]),
+      },
     },
   );
 }
