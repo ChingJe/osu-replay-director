@@ -147,7 +147,13 @@ export class FakeElement {
   dispatch(type: string): void {
     if (type === 'click' && this.disabled) return;
     let stopped = false;
-    const event = { type, target: this, stopPropagation: () => void (stopped = true) };
+    const event = {
+      type,
+      target: this,
+      stopPropagation: () => {
+        stopped = true;
+      },
+    };
     for (let node: FakeElement | null = this; node !== null && !stopped; node = node.parent) {
       for (const listener of node.listeners.get(type) ?? []) listener(event);
     }

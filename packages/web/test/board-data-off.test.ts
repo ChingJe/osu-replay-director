@@ -12,7 +12,8 @@ import type { SceneClip } from '@ord/core/edit';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { ModsDraft } from '../src/studio/panel/mods-draft.ts';
 import { clipBoardDataRows } from '../src/studio/panel/board-data.ts';
-import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { allOf, installFakeDom } from './fake-dom.ts';
+import type { FakeElement } from './fake-dom.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 const NO_PLACE_TIP =
