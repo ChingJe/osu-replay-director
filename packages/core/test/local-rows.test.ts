@@ -5,17 +5,16 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { ReplayInfo } from '../src/api-library.ts';
-import { DEFAULT_MODS_FILTER, MODS_OPTION_KEYS } from '../src/widgets/leaderboard-filter.ts';
+import {
+  DEFAULT_MODS_FILTER,
+  MODS_OPTION_KEYS,
+  localRowsFor,
+  modsMatchFilter,
+} from '../src/widgets/leaderboard-filter.ts';
 import type { LeaderboardModsFilter } from '../src/widgets/leaderboard-filter.ts';
 import { modsFilterFromOptions } from '../src/widgets/leaderboard-filter.ts';
-import {
-  LOCAL_ROW_LIMITS,
-  UNKNOWN_PLAYER,
-  checkExportLocal,
-  localRowsFor,
-  localRowsOf,
-  modsMatchFilter,
-} from '../src/widgets/local-rows.ts';
+import { LOCAL_ROW_LIMITS, UNKNOWN_PLAYER, localRowsOf } from '../src/widgets/local-rows.ts';
+import { checkExportLocal } from '../src/export/check-job-parts.ts';
 import type { LocalRow } from '../src/widgets/local-rows.ts';
 import { firstProblem } from '../src/field-checks.ts';
 

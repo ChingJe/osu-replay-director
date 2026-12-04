@@ -10,15 +10,15 @@
  */
 
 import type { ReplayInfo, ReplayRank } from '../api-library.ts';
-import { fail, integer, list, number, object, oneOf, pattern, text } from '../field-checks.ts';
-import { REPLAY_RANKS, rankOfGrade, replayAccuracy, replayHitCounts } from '../grades.ts';
+import { rankOfGrade, replayAccuracy, replayHitCounts } from '../grades.ts';
 import { parseLibraryId } from '../library/ids.ts';
 import { hasSilverGrades } from '../mods.ts';
 import { computeGrade } from '../rules/stable/scoring.ts';
 import type { RulesClient } from '../types.ts';
 import type { RowId } from './board-rows.ts';
-import { replayCombination } from './leaderboard-filter.ts';
-import type { LeaderboardModsFilter } from './leaderboard-filter.ts';
+
+/** The ways a replay can have been found, as {@link LocalRowSource} lists them. */
+export const LOCAL_ROW_SOURCES: readonly LocalRowSource[] = ['imported', 'stable', 'lazer'];
 
 /** Where a local replay was found: imported into the application, or read from an osu! installation. */
 export type LocalRowSource = 'imported' | 'stable' | 'lazer';
@@ -68,14 +68,6 @@ export const UNKNOWN_PLAYER = 'Unknown player';
 
 /** The start of a replay file's SHA-256, as a row's id carries it. */
 const CONTENT_ID = /^[0-9a-f]{8,64}$/;
-
-/** A local row's id. */
-const LOCAL_ID = /^r:[0-9a-f]{8,64}$/;
-
-/** A mod's acronym. */
-const ACRONYM = /^[A-Z0-9]{1,3}$/;
-
-const SOURCES: readonly LocalRowSource[] = ['imported', 'stable', 'lazer'];
 
 /** The content id of the library id `id` (the part after the source); null for a malformed id. */
 function contentIdOf(id: string): string | null {
@@ -144,96 +136,7 @@ export function localRowsOf(
   return rows;
 }
 
-/** A mods combination as one comparable text: the acronyms in the order the filter writes them. */
-function combinationKey(mods: readonly string[]): string {
-  return replayCombination(mods).join('');
-}
-
-/**
- * Whether a play with `mods` is one the mods filter `filter` lists, as the website's boards are
- * made: its combination (HD, SD, PF and Classic apart, NC as DT) is one the filter names, and a
- * play with HD, SD or PF is kept only where the filter keeps them. `replayMods`: what "Same as
- * replay" names.
- */
-export function modsMatchFilter(
-  mods: readonly string[],
-  filter: Readonly<LeaderboardModsFilter>,
-  replayMods: readonly string[],
-): boolean {
-  if (filter.mode === 'global') return true;
-  const has = (acronym: string): boolean => mods.some((mod) => mod.toUpperCase() === acronym);
-  if (!filter.sd && has('SD')) return false;
-  if (!filter.pf && has('PF')) return false;
-  if (!filter.hd && has('HD')) return false;
-  const wanted =
-    filter.mode === 'replay'
-      ? [combinationKey(replayMods)]
-      : filter.combos.map((combination) => combinationKey(combination.match(/../g) ?? []));
-  return wanted.includes(combinationKey(mods));
-}
-
-/** The rows of `rows` the mods filter lists (see {@link modsMatchFilter}). */
-export function localRowsFor(
-  rows: readonly LocalRow[],
-  filter: Readonly<LeaderboardModsFilter>,
-  replayMods: readonly string[],
-): readonly LocalRow[] {
-  if (filter.mode === 'global') return rows;
-  return rows.filter((row) => modsMatchFilter(row.mods, filter, replayMods));
-}
-
 /** What an export job keeps of the local replays: the values of the rows, not the files. */
 export interface ExportLocal {
   rows: LocalRow[];
-}
-
-/** Throws `Invalid` at the first field of `value` that is not a `LocalRow`; returns its id. */
-function checkLocalRow(value: unknown, path: string): string {
-  const fields = object(
-    value,
-    path,
-    [
-      'id',
-      'name',
-      'source',
-      'client',
-      'score',
-      'accuracy',
-      'combo',
-      'misses',
-      'mods',
-      'grade',
-      'pp',
-    ],
-    ['scoreId'],
-  );
-  const id = pattern(fields.id, `${path}.id`, LOCAL_ID, 'r: and the start of a file’s SHA-256');
-  text(fields.name, `${path}.name`, LOCAL_ROW_LIMITS.name);
-  oneOf(fields.source, `${path}.source`, SOURCES);
-  oneOf(fields.client, `${path}.client`, ['stable', 'lazer']);
-  const { score, combo, misses, pp, scoreId } = LOCAL_ROW_LIMITS;
-  integer(fields.score, `${path}.score`, score.min, score.max);
-  number(fields.accuracy, `${path}.accuracy`, 0, 1);
-  integer(fields.combo, `${path}.combo`, combo.min, combo.max);
-  integer(fields.misses, `${path}.misses`, misses.min, misses.max);
-  oneOf(fields.grade, `${path}.grade`, REPLAY_RANKS);
-  if (fields.pp !== null) number(fields.pp, `${path}.pp`, pp.min, pp.max);
-  if (fields.scoreId !== undefined) {
-    integer(fields.scoreId, `${path}.scoreId`, scoreId.min, scoreId.max);
-  }
-  for (const [index, mod] of list(fields.mods, `${path}.mods`, LOCAL_ROW_LIMITS.mods).entries()) {
-    pattern(mod, `${path}.mods[${index}]`, ACRONYM, 'a mod acronym');
-  }
-  return id;
-}
-
-/** Throws `Invalid` at the first field of `value` that is not an `ExportLocal`; no row twice. */
-export function checkExportLocal(value: unknown, path: string): void {
-  const fields = object(value, path, ['rows']);
-  const seen = new Set<string>();
-  for (const [index, row] of list(fields.rows, `${path}.rows`, LOCAL_ROW_LIMITS.rows).entries()) {
-    const id = checkLocalRow(row, `${path}.rows[${index}]`);
-    if (seen.has(id)) fail(`${path}.rows[${index}].id`, 'different from the rows before');
-    seen.add(id);
-  }
 }

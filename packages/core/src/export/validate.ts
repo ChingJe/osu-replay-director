@@ -23,6 +23,7 @@ import { checkExportLoudness } from './loudness.ts';
 import { assetReferences } from '../style-packs/style-assets.ts';
 import {
   MAX_TEMPLATE_LENGTH,
+  checkExportLocal,
   checkGameplayLook,
   checkLibraryId,
   checkSource,
@@ -39,7 +40,6 @@ import {
   timelineBoardQueries,
   websiteQueries,
 } from './job-boards.ts';
-import { checkExportLocal } from '../widgets/local-rows.ts';
 
 const MAX_PATH_LENGTH = 32_767;
 
