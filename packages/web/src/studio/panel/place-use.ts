@@ -23,11 +23,11 @@ import { paramValues } from '../../render/pack/pack-params.ts';
 import { scenePackOf } from '../../scenes/create-scene-view.ts';
 
 /** What the tip of the Data section and of the Place row says when the card's look draws no place. */
-export const NO_PLACE_TIP =
+const NO_PLACE_TIP =
   'This clip’s look draws no place on the map, so these settings change nothing. They stay with the clip for when it does.';
 
 /** What the tip of the Data section says when the play failed. */
-export const FAILED_TIP = 'A failed play has no place on the map.';
+const FAILED_TIP = 'A failed play has no place on the map.';
 
 const check = new PlaceCheck();
 
