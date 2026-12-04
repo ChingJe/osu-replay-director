@@ -192,7 +192,7 @@ export async function loadPlayback(
       showInLibrary: (tokens) => ctx.exit(undefined, tokens),
       toast: (message, kind) => showToast(message, kind),
       wake: () => ctx.wake(),
-      syncLook: () => ctx.syncLook(),
+      syncLook: (open) => ctx.syncLook(open),
     }),
     auto: options.replay ? null : autoOptions(ctx, setup),
     facts,
@@ -282,7 +282,7 @@ export function showLoadedPlayback(
   chrome.bottom.replaceChildren(result.panel.element);
   result.panel.setFullscreen(ctx.fullScreen.isOn);
   if (result.auto) {
-    chrome.skinMarker.before(...result.auto.options.controls);
+    chrome.addControls(...result.auto.options.controls);
     chrome.screen.append(result.auto.options.host);
   }
   chrome.status.hidden = true;

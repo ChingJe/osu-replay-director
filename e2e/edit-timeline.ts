@@ -3,6 +3,7 @@
  * (`ProgramSettings`: cards, kept parts, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
+import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
 import { CLASSIC_THEME, builtinSceneChoices } from '@ord/core';
 import { BUILTIN_STYLES, defaultOptions } from '../packages/core/src/index.ts';
 import type { AssetRef, ExportJob, LayoutRect, OptionValues } from '../packages/core/src/index.ts';
@@ -168,6 +169,7 @@ function editContextOf(timeline: Readonly<EditTimeline>, job: Readonly<ExportJob
     boxOnStyleChange: () => 'keep',
     keepsAspect: () => false,
     fallbackTheme: CLASSIC_THEME,
+    fallbackSkin: DEFAULT_PLAYFIELD_SEED,
     facts: factsOfTimeline(timeline),
     frameMs: 1000 / job.video.fps,
     mediaLengths: new Map(),

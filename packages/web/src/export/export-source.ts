@@ -1,7 +1,11 @@
-/** What an export of the playback on screen plays: this replay, or Auto as the user set it up. */
+/**
+ * What an export of the playback on screen plays: this replay, or Auto as the user set it up (the
+ * project's intro skip is added to it when the job is made).
+ */
 
 import { localUtcOffset } from '@ord/core';
-import type { ExportSource, ReplayInfo } from '@ord/core';
+import type { ReplayInfo } from '@ord/core';
+import type { ExportJobSource } from './build-job.ts';
 import { call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import type { PlayTarget } from '../playback/load.ts';
@@ -13,7 +17,7 @@ import type { PlayTarget } from '../playback/load.ts';
 export async function exportSourceOf(
   { target, replay }: { readonly target: PlayTarget; readonly replay: ReplayInfo | null },
   playedAt: number,
-): Promise<ExportSource> {
+): Promise<ExportJobSource> {
   let md5 = replay?.beatmapMd5 ?? null;
   if (md5 === null) {
     const sets = await call('library.listBeatmapSets', {});

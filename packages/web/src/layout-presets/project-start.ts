@@ -9,13 +9,15 @@
  */
 
 import { SCENE_KINDS, defaultPresetTracks, legacyThemePaste, withFollowedAccent } from '@ord/core';
-import type { ComponentTheme, LayoutPreset } from '@ord/core';
-import { lookFromParts } from './layout-preset-look.ts';
+import type { ComponentTheme, LayoutPreset, SkinInfo } from '@ord/core';
+import { lookFromParts, skinFromPartsOf } from './layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { defaultLook, layoutPresetLook, skinOfPrefs, withStart } from '../project/project.ts';
+import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
+import { call } from '../ipc.ts';
+import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 
@@ -66,6 +68,7 @@ function startFromLayoutPreset(
     rules: parts.timeline ?? null,
     tracks: parts.tracks ?? (theme === undefined ? null : defaultPresetTracks(theme)),
     notice: null,
+    ...(parts.skin === undefined ? {} : { skin: parts.skin }),
   };
 }
 
@@ -146,6 +149,14 @@ export interface StartSources {
    * where the user sees the notice; a background job must not take the choice away unseen.
    */
   readonly forgetsGone?: boolean | undefined;
+  /**
+   * The skins of the library, to give the layout preset's skin part its skin by name. Without it
+   * the skin part is not read and the clips start with the settings' skin. A caller that applies
+   * the skin part to the project itself (the export page does, to a stored project too) leaves it
+   * out so that the part is not applied twice. When the list cannot be read the clips start with
+   * the settings' skin as well, and no notice is made about the skin.
+   */
+  readonly skins?: (() => Promise<readonly SkinInfo[]>) | undefined;
 }
 
 /** What a new project starts from: the layout preset given for it, else the one the user chose before. */
@@ -175,6 +186,27 @@ export async function startNewProject(
 ): Promise<OpenedProject> {
   if (opened.kept !== null) return opened;
   const started = await startedFrom(opened, inputs, sources);
+  let seed = playfieldSeed(inputs.prefs);
+  let skipIntro = inputs.prefs.playback.skipIntro;
+  let notice = started.notice;
+  // The layout preset's skin part, when it has one, is what the clips start with (spec: the
+  // preset's skin, else the settings').
+  if (started.skin !== undefined && sources.skins !== undefined) {
+    // An unreadable list says nothing about the skin: the settings' skin stays, without a notice.
+    const given = await skinFromPartsOf({ skin: started.skin }, sources.skins);
+    if (given !== null) {
+      seed = given.skin.seed;
+      skipIntro = given.skin.skipIntro;
+      if (given.missingSkin !== null) {
+        notice = [
+          notice,
+          `The skin “${given.missingSkin}” of the layout preset is not in the library: the default skin is used`,
+        ]
+          .filter((text) => text !== null)
+          .join('; ');
+      }
+    }
+  }
   // Fixed here, once: a clip keeps the accent it starts with when the settings' accent changes.
   const themed = withFollowedAccent(
     {
@@ -190,9 +222,13 @@ export async function startNewProject(
       ...started.look,
       scenes: themed.scenes!,
       thumbnail: themed.thumb!,
-      ...skinOfPrefs(inputs.prefs),
+      skipIntro,
     },
     tracks: themed.tracks ?? null,
+    notice,
+    // Every playfield and game sound clip of the new time line starts with the preset's skin part
+    // or, without one, the player's choices, each its own copy.
+    seed,
   };
 }
 
@@ -204,5 +240,9 @@ export function startStudioProject(
   opened: OpenedProject,
   inputs: StartInputs,
 ): Promise<OpenedProject> {
-  return startNewProject(opened, inputs, { source: readLayoutPreset, forgetsGone: true });
+  return startNewProject(opened, inputs, {
+    source: readLayoutPreset,
+    forgetsGone: true,
+    skins: () => call('library.listSkins', {}),
+  });
 }

@@ -93,6 +93,7 @@ export function legacyFramePlan(
           session,
           track: index,
           time: sessionTime(session, replayTime(clip.inPoint, clip.start, time, rate, range)),
+          look: clip.look,
           placement: place(clip),
         };
         return layer;
@@ -243,7 +244,12 @@ export function legacyAdvance(plan: FramePlan): FrameAdvance {
   }
   for (const layer of clipLayers(plan.layers)) {
     if (layer.kind === 'play') {
-      stages.push({ kind: 'play', session: layer.session, rect: layer.placement.rect });
+      stages.push({
+        kind: 'play',
+        session: layer.session,
+        look: layer.look,
+        rect: layer.placement.rect,
+      });
     } else if (layer.kind === 'fail') {
       const { clipId, style, progress } = layer;
       stages.push({ kind: 'fail', clipId, style, progress, rect: layer.placement.rect });

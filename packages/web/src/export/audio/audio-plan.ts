@@ -25,28 +25,37 @@ import type { MixSources } from './mix-plan.ts';
 import type { MixPlan } from './mix-types.ts';
 import { mixSampleLookup } from './samples.ts';
 
+const KEEP_BEATMAP_SOUNDS = { ignoreBeatmapHitsounds: false } as const;
+const IGNORE_BEATMAP_SOUNDS = { ignoreBeatmapHitsounds: true } as const;
+
 /** What a play sounds like, whatever time line is made of it. */
 export interface PlaySounds {
   readonly sounds: readonly TimedSound[];
   readonly loops: readonly LoopSpan[];
   readonly samplesOf: MixSources['samplesOf'];
   readonly failSound: string | null;
+  /** The same with the beatmap folder's samples left out (see `MixSources.skinOnly`). */
+  readonly skinOnly: MixSources['skinOnly'];
   /** The music's speed in gameplay. */
   readonly speed: MusicSpeed;
 }
 
 /**
  * The sounds of `play` (`events`: one run of the whole play): its hit sounds and loops, and the
- * sample files of the skin and the beatmap's folder (unless `ignoreBeatmapHitsounds`).
+ * sample files of the skin and the beatmap's folder, and those of the skin alone (a game sound
+ * clip chooses which it plays).
  */
-export function playSounds(
-  play: PlayParts,
-  events: readonly GameEvent[],
-  look: { readonly ignoreBeatmapHitsounds: boolean },
-): PlaySounds {
+export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlaySounds {
   const { data, rules, frames } = play;
   const beatmap = data.beatmap;
-  const sources = createSampleSources(playedSampleFolder(data.manifest, look), data.skin);
+  const sources = createSampleSources(
+    playedSampleFolder(data.manifest, KEEP_BEATMAP_SOUNDS),
+    data.skin,
+  );
+  const skinSources = createSampleSources(
+    playedSampleFolder(data.manifest, IGNORE_BEATMAP_SOUNDS),
+    data.skin,
+  );
   // The loops are worked out by a fresh engine, as a session's frame loop would decide them.
   const game = createPlayGame(play);
   const loops = loopSpans(game, framesWithUpdates(frames, game.rules.updates), beatmap, {
@@ -57,6 +66,10 @@ export function playSounds(
     loops,
     samplesOf: mixSampleLookup(sources),
     failSound: skinSoundUrl('failsound', sources),
+    skinOnly: {
+      samplesOf: mixSampleLookup(skinSources),
+      failSound: skinSoundUrl('failsound', skinSources),
+    },
     speed: { rate: clockRate(rules.mods), pitch: musicPitch(rules.mods) },
   };
 }
@@ -94,6 +107,7 @@ export function mixPlanOf(input: MixPlanInput): MixPlan {
     samplesOf: sounds.samplesOf,
     speed: sounds.speed,
     failSound: sounds.failSound,
+    skinOnly: sounds.skinOnly,
     files: input.media.files,
   });
 }

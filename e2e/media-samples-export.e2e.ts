@@ -76,7 +76,6 @@ beforeAll(async () => {
   base = sampleExportJob();
   if (base.source.kind !== 'auto') throw new Error('The sample job plays Auto');
   base.source = { ...base.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
-  base.look.skinId = 'builtin:clean';
   base.video = { ...base.video, width: 1280, height: 720, fps: 30 };
   base.output = { folder: output, fileNameTemplate: 'samples', range: null };
   // The play from 0.5 s to 3.5 s of the beatmap, with no cards: a video of about three seconds.

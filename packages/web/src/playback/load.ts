@@ -1,7 +1,13 @@
 /** Loads what a playback needs that does not depend on the browser's audio or graphics. */
 
 import { BeatmapParseError, DEFAULT_SKIN_ID, parseBeatmap, processBeatmap } from '@ord/core';
-import type { AppliedMod, Beatmap, BeatmapSetManifest, ProcessedBeatmap } from '@ord/core';
+import type {
+  AppliedMod,
+  Beatmap,
+  BeatmapSetManifest,
+  ProcessedBeatmap,
+  SkinManifest,
+} from '@ord/core';
 import { fetchText } from '../fetch.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
 import { call } from '../ipc.ts';
@@ -37,6 +43,44 @@ export interface PlayData {
   backgroundUrl: string | null;
 }
 
+/** The skin a play is drawn with and whether the beatmap's folder brings skin elements. */
+export interface PlaySkin {
+  readonly skin: SkinResolver;
+  /** Whether the set's folder has skin elements the renderer would draw, whether or not they are ignored. */
+  readonly hasBeatmapSkin: boolean;
+}
+
+/**
+ * The skin of `selected` (and the default skin behind it) for a play of the set `manifest`, with
+ * the skin elements of the set's folder in front of it unless `look` ignores them.
+ */
+function resolvePlaySkin(
+  selected: SkinManifest,
+  fallback: SkinManifest | null,
+  manifest: BeatmapSetManifest,
+  look: PlayLoadLook,
+): PlaySkin {
+  const played = playedSkinFolder(manifest, look);
+  const skin = createSkinResolver(selected, fallback, played);
+  const hasBeatmapSkin = usesBeatmapSkin(
+    played === null ? createSkinResolver(selected, fallback, manifest) : skin,
+  );
+  return { skin, hasBeatmapSkin };
+}
+
+/**
+ * Loads the skin `skinId` for a play of the set `manifest` (a skin environment of a video whose
+ * playfield clips draw with different skins). Throws what loading a skin throws.
+ */
+export async function loadPlaySkin(
+  skinId: string,
+  manifest: BeatmapSetManifest,
+  look: PlayLoadLook,
+): Promise<PlaySkin> {
+  const [selected, fallback] = await loadSkinManifests(skinId, DEFAULT_SKIN_ID);
+  return resolvePlaySkin(selected, fallback, manifest, look);
+}
+
 /**
  * Fetches the difficulty and processes it for the play's mods, and resolves
  * the skin, with the skin elements of the set's folder in front of it unless
@@ -67,11 +111,7 @@ export async function loadPlayData(
     }
     throw error;
   }
-  const played = playedSkinFolder(manifest, look);
-  const skin = createSkinResolver(selected, fallback, played);
-  const hasBeatmapSkin = usesBeatmapSkin(
-    played === null ? createSkinResolver(selected, fallback, manifest) : skin,
-  );
+  const { skin, hasBeatmapSkin } = resolvePlaySkin(selected, fallback, manifest, look);
   const beatmap = processBeatmap(parsed, { mods });
   if (beatmap.hitObjects.length === 0) throw new PlayLoadError('This difficulty has no objects.');
 

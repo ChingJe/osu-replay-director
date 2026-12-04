@@ -16,6 +16,7 @@ import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
+import type { PlayfieldSeed } from '../packages/core/src/edit/playfield-look.ts';
 import { validateStylePack } from '../packages/core/src/index.ts';
 import type { ExportJob, SceneKind, StylePackManifest } from '../packages/core/src/index.ts';
 import { scenePackManifest } from './scene-pack.ts';
@@ -40,6 +41,19 @@ const SAMPLE_FACTS: PlayFacts = Object.freeze({
   appears: {},
 }) as PlayFacts;
 
+/** What the clips of the sample jobs start with: the built-in clean skin, the cursor as it is. */
+const SAMPLE_SEED: PlayfieldSeed = Object.freeze({
+  look: {
+    skinId: 'builtin:clean',
+    cursorSize: 1,
+    automaticCursorSize: false,
+    hideHit300: true,
+    ignoreBeatmapColours: false,
+    ignoreBeatmapSkin: false,
+  },
+  ignoreBeatmapHitsounds: false,
+});
+
 /** Auto with the natural cursor on {@link SAMPLE_BEATMAP}, default settings, the default time line. */
 export function sampleExportJob(): ExportJob {
   return copy<ExportJob>({
@@ -51,18 +65,9 @@ export function sampleExportJob(): ExportJob {
       cursor: { style: 'natural', keys: 'hybrid', seed: 1, tuning: NATURAL_TUNING_DEFAULTS },
       playedAt: SAMPLE_PLAYED_AT,
       utcOffset: null,
+      skipIntro: true,
     },
     look: {
-      skinId: 'builtin:clean',
-      gameplay: {
-        cursorSize: 1,
-        automaticCursorSize: false,
-        hideHit300: true,
-        skipIntro: true,
-        ignoreBeatmapHitsounds: false,
-        ignoreBeatmapColours: false,
-        ignoreBeatmapSkin: false,
-      },
       stylePacks: [],
       assets: [],
     },
@@ -71,6 +76,7 @@ export function sampleExportJob(): ExportJob {
       rules: DEFAULT_TIMELINE_RULES,
       tracks: defaultPresetTracks(CLASSIC_THEME),
       facts: SAMPLE_FACTS,
+      seed: SAMPLE_SEED,
     }),
     video: DEFAULT_VIDEO_SETTINGS,
     output: { folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE, range: null },
@@ -86,6 +92,7 @@ export function sampleReplayJob(): ExportJob {
     replayId: 'stable:abc123',
     beatmap: { ...SAMPLE_BEATMAP },
     utcOffset: null,
+    skipIntro: true,
   };
   job.video = {
     ...job.video,

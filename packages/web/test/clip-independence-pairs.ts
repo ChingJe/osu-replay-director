@@ -3,7 +3,7 @@
 // end-to-end test, which start from a time line and the edit context of their own.
 import { CLASSIC_THEME } from '@ord/core';
 import type { StyleRegistry } from '@ord/core';
-import { applyEdit, ownerOf } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_SEED, applyEdit, ownerOf } from '@ord/core/edit';
 import type {
   AnyClip,
   EditContext,
@@ -30,6 +30,7 @@ export function contextFor(styles: StyleRegistry, facts: PlayFacts): EditContext
     boxOnStyleChange: () => 'keep',
     keepsAspect: () => false,
     fallbackTheme: CLASSIC_THEME,
+    fallbackSkin: DEFAULT_PLAYFIELD_SEED,
     facts,
     frameMs: FRAME_MS,
     mediaLengths: new Map([

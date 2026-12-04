@@ -25,6 +25,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { VersionMenu } from './versions/version-menu.ts';
 import { Inspector } from './panel/inspector.ts';
+import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
 import { studioTiming } from './control/timing.ts';
@@ -403,6 +404,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   const inspector = new Inspector({
     state,
+    seed: () => playfieldSeed(config.prefs()),
     rowSelection,
     rowPictures: () => {
       const sources = config.controller.current?.session.widgetFeed?.sources ?? null;
@@ -417,7 +419,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     boardRows: (query) => config.controller.current?.session.widgetFeed?.rowsOf(query) ?? null,
     boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
-    defaults: () => config.prefs(),
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),

@@ -24,8 +24,6 @@ import { assetReferences } from '../style-packs/style-assets.ts';
 import {
   MAX_TEMPLATE_LENGTH,
   checkExportLocal,
-  checkGameplayLook,
-  checkLibraryId,
   checkSource,
   checkVideo,
 } from './check-job-parts.ts';
@@ -75,9 +73,7 @@ function checkLook(
   packs: InstalledStylePack[];
   styles: StyleRegistry;
 } {
-  const fields = object(value, path, ['skinId', 'gameplay', 'stylePacks', 'assets']);
-  checkLibraryId(fields.skinId, `${path}.skinId`);
-  checkGameplayLook(fields.gameplay, `${path}.gameplay`);
+  const fields = object(value, path, ['stylePacks', 'assets']);
   // The packs are checked first: the clips may name their styles.
   const packs = checkJobStylePacks(fields.stylePacks, `${path}.stylePacks`, {
     clips: clipStyles(timeline),

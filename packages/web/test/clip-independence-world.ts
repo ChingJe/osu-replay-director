@@ -1,7 +1,7 @@
 // What the independence test needs besides the time line: the project's own values, the settings that
 // reach a drawing, and the edits that are not made on a clip, each as a function from one world
 // to the world after it (see `PROJECT_EDITS`).
-import type { GameplayLook, ThumbnailDesign } from '@ord/core';
+import type { ThumbnailDesign } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type { AnyClip, EditContext, EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -9,7 +9,7 @@ import type { StudioProject } from '../src/project/project.ts';
 
 export interface World {
   timeline: EditTimeline;
-  project: Pick<StudioProject, 'skinId' | 'gameplay'>;
+  project: Pick<StudioProject, 'skipIntro'>;
   prefs: Pick<Prefs, 'export' | 'auto'>;
   /** Whether the play is Auto's. */
   auto: boolean;
@@ -51,24 +51,6 @@ function clipsOnTrack(timeline: EditTimeline, id: string): string[] {
   return track.clips.map((clip) => clip.id);
 }
 
-const gameplay =
-  (change: (current: GameplayLook) => Partial<GameplayLook>): Applier =>
-  (state) => ({
-    state: {
-      ...state,
-      project: {
-        ...state.project,
-        gameplay: { ...state.project.gameplay, ...change(state.project.gameplay) },
-      },
-    },
-    mayChange: [],
-  });
-
-const skin: Applier = (state) => ({
-  state: { ...state, project: { ...state.project, skinId: 'library:another-skin' } },
-  mayChange: [],
-});
-
 /** A track that is none of the two halves': the track panel's switches are tried on it. */
 const OTHER_VIDEO_TRACK = 'keys';
 const OTHER_AUDIO_TRACK = 'gameplay-audio';
@@ -99,21 +81,10 @@ const transition =
   };
 
 export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
-  'project:skin': skin,
-  'topbar:skin': skin,
-  'project:cursorSize': gameplay((now) => ({ cursorSize: now.cursorSize === 1.5 ? 1 : 1.5 })),
-  'project:automaticCursorSize': gameplay((now) => ({
-    automaticCursorSize: !now.automaticCursorSize,
-  })),
-  'project:hideHit300': gameplay((now) => ({ hideHit300: !now.hideHit300 })),
-  'project:skipIntro': gameplay((now) => ({ skipIntro: !now.skipIntro })),
-  'project:ignoreBeatmapSkin': gameplay((now) => ({ ignoreBeatmapSkin: !now.ignoreBeatmapSkin })),
-  'project:ignoreBeatmapColours': gameplay((now) => ({
-    ignoreBeatmapColours: !now.ignoreBeatmapColours,
-  })),
-  'project:ignoreBeatmapHitsounds': gameplay((now) => ({
-    ignoreBeatmapHitsounds: !now.ignoreBeatmapHitsounds,
-  })),
+  'project:skipIntro': (state) => ({
+    state: { ...state, project: { ...state.project, skipIntro: !state.project.skipIntro } },
+    mayChange: [],
+  }),
   'link:fadesLinked': (state, ctx) => ({
     state: {
       ...state,
@@ -192,6 +163,8 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
     },
     mayChange: [],
   }),
+  'settings:skin':
+    'A new video’s playfield and game sound clips each take a copy of the skin and gameplay settings when they are made, once; no clip follows the settings afterwards.',
   'layoutPreset:apply':
     'Applying a layout preset replaces the clips it names with copies, once: nothing stays shared with the preset.',
 };

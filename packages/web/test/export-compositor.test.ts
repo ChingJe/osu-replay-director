@@ -2,7 +2,7 @@
 // layers of a plan. Drawing itself needs a GPU; the e2e tests export real frames with it.
 import { CLASSIC_THEME } from '@ord/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clipLayers } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_SEED, clipLayers } from '@ord/core/edit';
 import type { FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
@@ -143,6 +143,7 @@ function play(extra: Record<string, unknown> = {}): Layer {
     session: 'clip',
     track: 0,
     time: 1000,
+    look: { ...DEFAULT_PLAYFIELD_SEED.look },
     placement: placement(),
     ...extra,
   } as Layer;
@@ -176,6 +177,8 @@ interface Rig {
   stage: { y: number; alpha: number; filters: unknown };
   play: { y: number; alpha: number };
   game: { contextLost: boolean };
+  /** The looks the renderers were set to draw a play with, in order (`setPlayLook`), and which environment's renderer drew. */
+  setLooks: unknown[];
   shown: string[];
   /** How many shots a frame that was only gone through took the cursor trail and shakes of. */
   tracked: number[];
@@ -191,9 +194,13 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const shown: string[] = [];
   const tracked: number[] = [];
   const steps: string[] = [];
+  const setLooks: unknown[] = [];
   const game = {
     contextLost: false,
     pixiRenderer: {},
+    setPlayLook(look: unknown) {
+      setLooks.push(look);
+    },
     stageLook: { stage, play: playLook },
     backgroundPicture: { name: 'picture' },
     setPlayfield() {},
@@ -233,8 +240,9 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     },
     textLines: () => null,
   };
+  const games = { host: game, of: () => game };
   const input = {
-    game,
+    games,
     // The failure effect of the layer `fail` is drawn in the theme of its clip.
     timeline: {
       video: [{ clips: [{ kind: 'fail', id: 'fail', duration: 1, theme: CLASSIC_THEME }] }],
@@ -264,7 +272,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     ...extra,
   } as unknown as CompositorInput;
   const compositor = new Compositor(input);
-  return { compositor, stages, stage, play: playLook, game, shown, tracked, steps };
+  return { compositor, stages, stage, play: playLook, game, setLooks, shown, tracked, steps };
 }
 
 /** What going through `plan`'s frame needs of it: the playbacks it reads and its plays and failure effects. */
@@ -280,7 +288,12 @@ function advanceOf(plan: FramePlan): FrameAdvance {
           : null;
     if (read !== null && !reads.some((known) => known.session === read.session)) reads.push(read);
     if (layer.kind === 'play') {
-      stages.push({ kind: 'play', session: layer.session, rect: layer.placement.rect });
+      stages.push({
+        kind: 'play',
+        session: layer.session,
+        look: layer.look,
+        rect: layer.placement.rect,
+      });
     } else if (layer.kind === 'fail') {
       const { clipId, style, progress } = layer;
       stages.push({ kind: 'fail', clipId, style, progress, rect: layer.placement.rect });
@@ -311,6 +324,40 @@ describe('the plays', () => {
     frame(rigged, planOf(play()));
     expect(rigged.stages).toEqual([{ rect: null, target: null, shot: 0 }]);
     expect(hoisted.calls).toEqual([{ op: 'clearBlack', target: null }]);
+  });
+
+  it('draws each play with the renderer of its clip’s skin and with its clip’s own cursor and 300s', () => {
+    // Two renderers, one for each skin; what each was asked to draw is told apart by the renderer.
+    const drawn: string[] = [];
+    const fakeGame = (name: string) => ({
+      pixiRenderer: {},
+      setPlayfield() {},
+      setPlayLook(look: { cursorSize: number; hideHit300: boolean }) {
+        drawn.push(`${name} look ${look.cursorSize} ${look.hideHit300}`);
+      },
+      drawTo(_frame: unknown, _target: unknown, options: { shot: number }) {
+        drawn.push(`${name} draw shot ${options.shot}`);
+      },
+      trackShot() {},
+    });
+    const a = fakeGame('a');
+    const b = fakeGame('b');
+    const rigged = rig({
+      games: {
+        host: a,
+        of: (look: { skinId: string }) => (look.skinId === 'imported:b' ? b : a),
+      } as never,
+    });
+    const first = { ...DEFAULT_PLAYFIELD_SEED.look, cursorSize: 1.5 };
+    const second = { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'imported:b', hideHit300: false };
+    frame(
+      rigged,
+      planOf(
+        play({ clipId: 'one', session: 'one', look: first }),
+        play({ clipId: 'two', session: 'two', track: 1, look: second }),
+      ),
+    );
+    expect(drawn).toEqual(['a look 1.5 true', 'a draw shot 0', 'b look 1 false', 'b draw shot 1']);
   });
 
   it('draws a play with a transform into a texture and lays it on black, after its map and crop', () => {

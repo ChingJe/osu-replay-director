@@ -2,6 +2,7 @@ import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
+import { playfieldClipsOf } from '@ord/core/edit';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
@@ -76,6 +77,7 @@ async function importPlay(): Promise<ExportJob> {
     replayId: replay.id,
     beatmap: { setId: set.id, md5 },
     utcOffset: null,
+    skipIntro: true,
   };
   job.output.fileNameTemplate = '{player} {artist} {title} [{diff}] {mods} {acc}';
   return job;
@@ -158,9 +160,13 @@ describe('describeExportJob', () => {
         if (copy.source.kind === 'replay') copy.source.replayId = 'imported:nothing';
       }),
     ).rejects.toMatchObject(notFound('replay'));
-    await expect(missing((copy) => (copy.look.skinId = 'imported:none'))).rejects.toMatchObject(
-      notFound('skin'),
-    );
+    await expect(
+      missing((copy) =>
+        playfieldClipsOf(copy.timeline).forEach((clip) => {
+          clip.look.skinId = 'imported:none';
+        }),
+      ),
+    ).rejects.toMatchObject(notFound('skin'));
   });
 });
 

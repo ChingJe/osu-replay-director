@@ -30,7 +30,7 @@ import type {
 } from '@ord/core';
 import type { ElementLook, Placement } from '@ord/core/edit';
 import type { ComboView } from './anim/combo-view.ts';
-import type { Filter } from 'pixi.js';
+import type { Filter, WebGLRenderer } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
 import type { MissMarkKind } from './anim/slider-miss-mark.ts';
 import type { FrameSize } from './layout.ts';
@@ -379,6 +379,12 @@ export interface RendererConfig {
    * False when absent.
    */
   fixedSize?: boolean;
+  /**
+   * Draws with this WebGL renderer (another `GameRenderer`'s, which owns it and its canvas)
+   * instead of making one: the playfield of another skin is drawn into the same textures and
+   * canvas. Needs `fixedSize`; the renderer made does not own it, so `destroy` leaves it.
+   */
+  sharedRenderer?: WebGLRenderer;
   beatmap: ProcessedBeatmap;
   /** Hit windows of the rules the beatmap is played by: a circle stays until `hit50` after its time. */
   hitWindows: Readonly<HitWindows>;

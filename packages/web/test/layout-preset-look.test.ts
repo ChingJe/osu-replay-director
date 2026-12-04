@@ -31,6 +31,8 @@ import {
   newLayoutPreset,
   prefsFromParts,
   skinFromParts,
+  skinFromPartsOf,
+  withSkinGiven,
   layoutPresetSavedTo,
   lookFromParts,
   partsAsApplied,
@@ -43,6 +45,8 @@ import {
   cardClipsOf,
   elementClipsOf,
   layoutPresetTracksOf,
+  playfieldClipsOf,
+  primaryPlayfieldLook,
   timelineStructure,
   withClipTheme,
 } from '@ord/core/edit';
@@ -77,6 +81,11 @@ function tracksContext(project: StudioProject) {
   };
 }
 
+/** The skin of the first playfield clip of `project`. */
+function firstSkinOf(project: Pick<StudioProject, 'timeline'>): string {
+  return primaryPlayfieldLook(project.timeline).skinId;
+}
+
 function project(): StudioProject {
   return loadProject('replay:1', SCENES, projectMemory());
 }
@@ -84,17 +93,46 @@ function project(): StudioProject {
 /** The project and the settings after applying every part of `layoutPreset`. */
 function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DEFAULT_PREFS) {
   const skin = skinFromParts(layoutPreset.parts, SKINS);
-  const next = {
+  const given = {
     ...base,
     ...projectFromParts(layoutPreset.parts, base, prefs, newState(base).editContext()),
-    ...skin?.skin,
   };
+  // The skin goes into every playfield and game sound clip, after the tracks.
+  const next = skin === null ? given : { ...given, ...withSkinGiven(given, skin.skin) };
   return {
     project: next,
     prefs: prefsFromParts(layoutPreset.parts, prefs),
     missingSkin: skin?.missingSkin ?? null,
   };
 }
+
+describe('the skin part read through the library', () => {
+  const parts = sampleLayoutPreset().parts;
+
+  it('gives the skin of the library by name', async () => {
+    const given = await skinFromPartsOf(parts, async () => SKINS);
+    expect(given).toEqual(skinFromParts(parts, SKINS));
+    expect(given).not.toBeNull();
+  });
+
+  it('gives nothing, and does not ask the library, for a layout preset without a skin part', async () => {
+    let asked = false;
+    const { skin: _skin, ...withoutSkin } = parts;
+    const given = await skinFromPartsOf(withoutSkin, async () => {
+      asked = true;
+      return SKINS;
+    });
+    expect(given).toBeNull();
+    expect(asked).toBe(false);
+  });
+
+  it('gives nothing when the skins cannot be listed, so that the settings’ skin stays', async () => {
+    const given = await skinFromPartsOf(parts, async () => {
+      throw new Error('library unavailable');
+    });
+    expect(given).toBeNull();
+  });
+});
 
 describe('the theme a layout preset of the earlier format leaves behind', () => {
   const PINK = classicThemeWithAccent('#ff5fa2');
@@ -131,7 +169,9 @@ describe('the theme a layout preset of the earlier format leaves behind', () => 
       ...sampleLayoutPreset(),
       parts: { ...sampleLayoutPreset().parts, theme: LEGACY_ACCENT },
     };
-    const themes = (p: StudioProject) => JSON.stringify([p.timeline, p.scenes, p.thumbnail]);
+    // The skin part writes the playfield clips' look, so only what a theme reaches is compared.
+    const themes = (p: StudioProject) =>
+      JSON.stringify([elementClipsOf(p.timeline), cardClipsOf(p.timeline), p.scenes, p.thumbnail]);
     const before = themes(base);
     // A whole file whose only parts are the skin, the cursor and the video settings.
     const bare = {
@@ -207,7 +247,7 @@ describe('a layout preset applied, and the look saved again', () => {
     const layoutPreset = sampleLayoutPreset();
     const { project: next, prefs, missingSkin } = applied(layoutPreset);
     expect(missingSkin).toBeNull();
-    expect(next.skinId).toBe('imported:some');
+    expect(firstSkinOf(next)).toBe('imported:some');
     const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
     for (const part of LAYOUT_PRESET_PARTS) {
       // The sample thumbnail holds values typed for one play, which a preset does not keep.
@@ -274,8 +314,10 @@ describe('a layout preset applied, and the look saved again', () => {
     layoutPreset.parts.skin!.name = 'Not Here';
     const { project: next, prefs, missingSkin } = applied(layoutPreset);
     expect(missingSkin).toBe('Not Here');
-    expect(next.skinId).toBe(DEFAULT_PREFS.skinId);
-    expect(next.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
+    expect(firstSkinOf(next)).toBe(DEFAULT_PREFS.skinId);
+    expect(currentParts({ project: next, prefs, skinName: 'Clean' }).skin!.gameplay).toEqual(
+      layoutPreset.parts.skin!.gameplay,
+    );
     expect(prefs.skinId).toBe(DEFAULT_PREFS.skinId);
     expect(prefs.playback).toEqual(DEFAULT_PREFS.playback);
     expect(prefs.showHit300).toBe(DEFAULT_PREFS.showHit300);
@@ -454,6 +496,47 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(parts.scenes?.results[0]?.styleId).toBe('builtin:results.arc');
   });
 
+  it('saves the skin and gameplay look of the first playfield and game sound clips, and the project’s Skip intro', () => {
+    const base = project();
+    const [first] = playfieldClipsOf(base.timeline);
+    first!.look = {
+      skinId: 'imported:first',
+      cursorSize: 1.3,
+      automaticCursorSize: true,
+      hideHit300: false,
+      ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: true,
+    };
+    // A later playfield with another look does not count.
+    const track = base.timeline.video.find((entry) => entry.clips.includes(first!))!;
+    track.clips.push({
+      ...structuredClone(first!),
+      id: 'later-play',
+      start: first!.start + 600_000,
+      look: { ...first!.look, skinId: 'imported:later', cursorSize: 0.7 },
+    });
+    for (const sound of base.timeline.audio.flatMap((entry) => entry.clips)) {
+      if (sound.kind === 'gameplayAudio') sound.ignoreBeatmapHitsounds = true;
+    }
+    const saved = currentParts({
+      project: { ...base, skipIntro: false },
+      prefs: DEFAULT_PREFS,
+      skinName: 'First skin',
+    });
+    expect(saved.skin).toEqual({
+      name: 'First skin',
+      gameplay: {
+        cursorSize: 1.3,
+        automaticCursorSize: true,
+        hideHit300: false,
+        skipIntro: false,
+        ignoreBeatmapHitsounds: true,
+        ignoreBeatmapColours: true,
+        ignoreBeatmapSkin: true,
+      },
+    });
+  });
+
   it('is not modified right after saving a project with two different looks of one kind', () => {
     const base = project();
     const [results] = cardClipsOf(base.timeline).filter((card) => card.scene === 'results');
@@ -613,11 +696,9 @@ describe('the difference from a layout preset', () => {
     for (const track of timeline.video) {
       track.clips = track.clips.filter((clip) => clip.id !== first.id) as typeof track.clips;
     }
-    const edited = {
-      ...next,
-      timeline,
-      gameplay: { ...next.gameplay, hideHit300: false },
-    };
+    // The first playfield clip shows the 300s: the saved skin part is its look.
+    playfieldClipsOf(timeline)[0]!.look.hideHit300 = false;
+    const edited = { ...next, timeline };
     const changes = layoutPresetChanges(
       layoutPreset.parts,
       currentParts({ project: edited, prefs, skinName: 'Some Skin' }),

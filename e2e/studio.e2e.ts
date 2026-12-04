@@ -17,7 +17,12 @@ import {
   layoutPresetChanges,
 } from '@ord/core';
 import type { ExportJob, ExportWork, IpcResult, SceneKind } from '@ord/core';
-import { cardClipsOf, elementClipsOf, timelineStructure } from '@ord/core/edit';
+import {
+  cardClipsOf,
+  elementClipsOf,
+  primaryPlayfieldLook,
+  timelineStructure,
+} from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -97,7 +102,7 @@ async function whyModified(project: { timeline: EditTimeline }, id: string): Pro
   const full = (await lastProject(page)).project as never as Parameters<
     typeof currentParts
   >[0]['project'];
-  const skin = skins.find((entry) => entry.id === full.skinId);
+  const skin = skins.find((entry) => entry.id === primaryPlayfieldLook(full.timeline).skinId);
   const frameMs = 1000 / prefs.export.video.fps;
   const now = currentParts({
     project: full,

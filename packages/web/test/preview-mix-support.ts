@@ -145,7 +145,6 @@ export function setUp(
     {
       play: {} as never,
       events: [],
-      look: { ignoreBeatmapHitsounds: false },
       songUrl: 'song',
     },
     () => current.project,

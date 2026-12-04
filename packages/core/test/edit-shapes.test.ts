@@ -1,5 +1,6 @@
 // The shapes the later steps of the edit time line are written against: the frame plan, the audio
 // schedule, the edits and the new export job.
+import { DEFAULT_PLAYFIELD_LOOK, DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
@@ -36,6 +37,7 @@ describe('the shells of later steps', () => {
           session: 'playfield-1',
           track: 0,
           time: 1000,
+          look: DEFAULT_PLAYFIELD_LOOK,
           placement: {
             rect: null,
             position: [0, 0],
@@ -66,7 +68,17 @@ describe('the shells of later steps', () => {
     const schedule: AudioSchedule = {
       durationMs: 1000,
       gameplay: [],
-      oneShots: [{ track: 't', at: 0, duration: 300, offset: 20, sample: 'failsound', level }],
+      oneShots: [
+        {
+          track: 't',
+          at: 0,
+          duration: 300,
+          offset: 20,
+          sample: 'failsound',
+          level,
+          ignoreBeatmapHitsounds: false,
+        },
+      ],
       songs: [{ clipId: 's', track: 't', at: 0, duration: 1000, from: 0, speed: 'normal', level }],
       media: [],
     };
@@ -81,6 +93,7 @@ describe('the shells of later steps', () => {
       boxOnStyleChange: () => 'keep' as const,
       keepsAspect: () => false,
       fallbackTheme: CLASSIC_THEME,
+      fallbackSkin: DEFAULT_PLAYFIELD_SEED,
       mediaLengths: new Map(),
       resolvedRects: new Map(),
     };

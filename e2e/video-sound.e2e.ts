@@ -141,7 +141,6 @@ describeWithLocalData('adding the sound of a video', [LOCAL_FILES.mediaSampleMan
     if (base.source.kind !== 'auto') throw new Error('The sample job plays Auto');
     const job: ExportJob = structuredClone(base);
     job.source = { ...base.source, beatmap: archive, mods: [] };
-    job.look.skinId = 'builtin:clean';
     job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
     const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
     rules.intro.playerCard = { enabled: false, duration: 1500 };

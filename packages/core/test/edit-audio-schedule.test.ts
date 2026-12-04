@@ -208,6 +208,7 @@ describe('audioSchedule: failure', () => {
         offset: 0,
         sample: 'failsound',
         level: { constant: 1, curves: [] },
+        ignoreBeatmapHitsounds: false,
       },
     ]);
   });

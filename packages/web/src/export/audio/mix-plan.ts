@@ -49,8 +49,16 @@ export interface MixSources {
   samplesOf(sound: MixSoundAction): readonly { url: string; gain: number }[];
   /** The music's speed in gameplay (rate = clock rate, pitch = `musicPitch`). */
   speed: MusicSpeed;
-  /** The URL of the skin's `failsound`, or null. */
+  /** The URL of the `failsound`, or null. */
   failSound: string | null;
+  /**
+   * The same two with the beatmap folder's samples left out (the skin's only): what a game sound
+   * clip that ignores the beatmap's hit sounds plays.
+   */
+  skinOnly: {
+    samplesOf(sound: MixSoundAction): readonly { url: string; gain: number }[];
+    failSound: string | null;
+  };
   /**
    * The sound tracks of the time line's media clips (by `mediaKey`): the key of the decoded sound
    * and the file's duration, ms (where a looping file's time wraps). A track without one is silent.
@@ -94,7 +102,9 @@ function spinRateCurve(
 type Gameplay = AudioSchedule['gameplay'][number];
 
 /** The hit sounds and loops of one gameplay item, on its levels. */
-function planGameplaySounds(item: Gameplay, sources: MixSources, out: SoundCue[]): void {
+function planGameplaySounds(item: Gameplay, all: MixSources, out: SoundCue[]): void {
+  // Each game sound clip chooses its hit sound source.
+  const sources = item.ignoreBeatmapHitsounds ? { ...all, ...all.skinOnly } : all;
   const { rate } = item.source;
   const from = item.source.from;
   const to = from + item.duration * rate;
@@ -215,11 +225,12 @@ export function planMix(sources: MixSources): MixPlan {
     });
   }
   for (const shot of schedule.oneShots) {
-    if (sources.failSound !== null) {
+    const failSound = shot.ignoreBeatmapHitsounds ? sources.skinOnly.failSound : sources.failSound;
+    if (failSound !== null) {
       sounds.push({
         track: shot.track,
         at: shot.at,
-        sample: sources.failSound,
+        sample: failSound,
         level: scaled(shot.level),
         ...(shot.offset > 0 ? { offset: shot.offset } : {}),
       });

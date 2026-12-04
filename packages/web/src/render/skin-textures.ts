@@ -151,6 +151,8 @@ export interface SkinTextures {
   font(name: FontName): GlyphMap;
   /** All texture sources, for uploading to the GPU ahead of time. */
   readonly sources: readonly ImageSource[];
+  /** What the textures take decoded, bytes (4 for each pixel): counted against the studio's memory limit. */
+  readonly bytes: number;
   /** Destroys every texture. */
   destroy(): void;
 }
@@ -261,6 +263,10 @@ export async function loadSkinTextures(skin: SkinResolver): Promise<SkinTextures
       durations.get(name) ?? frameDuration(0, skin.ini.general.animationFramerate),
     font: (name) => fonts.get(name)!,
     sources: textures.map((texture) => texture.source as ImageSource),
+    bytes: textures.reduce(
+      (sum, texture) => sum + texture.source.pixelWidth * texture.source.pixelHeight * 4,
+      0,
+    ),
     destroy() {
       for (const texture of textures) destroyImageTexture(texture);
       textures.length = 0;

@@ -54,6 +54,7 @@ const SOURCE: ExportSource = {
   replayId: 'stable:0123abcd',
   beatmap: { setId: 'imported:Some Set', md5: 'ab'.repeat(16) },
   utcOffset: 0,
+  skipIntro: true,
 };
 
 /** One look for each kind of card, from one choice each. */

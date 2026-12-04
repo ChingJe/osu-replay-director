@@ -47,52 +47,10 @@ export interface ProjectEdit {
 
 export const PROJECT_EDITS: readonly ProjectEdit[] = [
   {
-    id: 'project:skin',
-    surface: 'project panel',
-    category: 'violation',
-    what: 'the skin of every playfield',
-  },
-  {
-    id: 'project:cursorSize',
-    surface: 'project panel',
-    category: 'violation',
-    what: 'the cursor size of every playfield',
-  },
-  {
-    id: 'project:automaticCursorSize',
-    surface: 'project panel',
-    category: 'violation',
-    what: 'whether the cursor follows the circle size, in every playfield',
-  },
-  {
-    id: 'project:hideHit300',
-    surface: 'project panel',
-    category: 'violation',
-    what: 'whether 300s are drawn, in every playfield',
-  },
-  {
     id: 'project:skipIntro',
     surface: 'project panel',
     category: 'replay source',
     what: 'where the replay starts',
-  },
-  {
-    id: 'project:ignoreBeatmapSkin',
-    surface: 'project panel',
-    category: 'violation',
-    what: 'the beatmap skin, in every playfield',
-  },
-  {
-    id: 'project:ignoreBeatmapColours',
-    surface: 'project panel',
-    category: 'violation',
-    what: 'the beatmap colours, in every playfield',
-  },
-  {
-    id: 'project:ignoreBeatmapHitsounds',
-    surface: 'project panel',
-    category: 'violation',
-    what: 'the hit sounds of every game sound clip',
   },
   {
     id: 'link:fadesLinked',
@@ -167,12 +125,6 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     what: 'the YouTube title and description',
   },
   {
-    id: 'topbar:skin',
-    surface: 'top bar',
-    category: 'violation',
-    what: 'the skin of every playfield',
-  },
-  {
     id: 'play:autoMods',
     surface: 'play screen',
     category: 'violation',
@@ -183,6 +135,12 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     surface: 'play screen',
     category: 'violation',
     what: 'the cursor Auto plays with, kept in the settings',
+  },
+  {
+    id: 'settings:skin',
+    surface: 'settings',
+    category: 'seed of new clips',
+    what: 'the skin and gameplay look new videos start with (existing playfield clips keep their own)',
   },
   {
     id: 'settings:exportAccent',

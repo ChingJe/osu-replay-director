@@ -21,6 +21,7 @@ import type {
   FailClip,
   GameStems,
   MasterBus,
+  PlayfieldLook,
   TransitionAlign,
   TransitionKind,
   Vec2,
@@ -32,6 +33,7 @@ import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
 import type { ComponentTheme } from '../../theme/theme.ts';
+import type { PlayfieldSeed } from '../playfield-look.ts';
 
 /** A clip's transform property. */
 export type TransformProperty = 'position' | 'scale' | 'rotation' | 'opacity' | 'crop';
@@ -201,6 +203,14 @@ export type TimelineEdit =
    */
   | { op: 'setAccent'; clips: string[]; accent: string }
   /**
+   * Set fields of how playfield clips draw the play (the skin, the cursor, the 300s, what of the
+   * beatmap's look is ignored), each clip's own; the fields not named stay. A clip of another
+   * kind is refused.
+   */
+  | { op: 'setPlayfieldLook'; clips: string[]; patch: Partial<PlayfieldLook> }
+  /** Whether game sound clips ignore the beatmap's hit sounds, each clip's own. */
+  | { op: 'setHitsounds'; clips: string[]; ignore: boolean }
+  /**
    * Set one player value (what the clip shows of the player instead of the data's) on the element
    * and card clips whose style shows it; the others are left as they are. Each clip's own.
    */
@@ -318,6 +328,11 @@ export interface EditContext {
    * accent of the export settings); otherwise it takes that of the first (`newClipTheme`).
    */
   fallbackTheme: Readonly<ComponentTheme>;
+  /**
+   * What a playfield clip and a game sound clip put in take when the time line has none to copy
+   * (the skin and gameplay look of the settings); otherwise they take those of the first one.
+   */
+  fallbackSkin: Readonly<PlayfieldSeed>;
   /** The project's frame length, ms: edits keep times on its grid. */
   frameMs: number;
   /** The files' lengths, ms, by hash (a file missing has none). */

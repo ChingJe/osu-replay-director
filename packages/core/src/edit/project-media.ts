@@ -30,6 +30,7 @@ import { elementCategory } from './element-look.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
+import type { PlayfieldSeed } from './playfield-look.ts';
 import type { TimelineRules } from './rules.ts';
 
 /** The items of the project's own media, in the order the Media tab lists them. */
@@ -168,7 +169,8 @@ export interface ProjectMediaClips {
  * - a card as long as the rules say;
  * - the failure effect as long as the rules say, with its sound (which a link joins to it).
  *
- * A card takes its look from `params`; the failure effect is drawn with a copy of `theme`.
+ * A card takes its look from `params`; the failure effect is drawn with a copy of `theme`; the
+ * playfield and the game sound take `seed`.
  *
  * `null` when the play has nothing for the item (no failure).
  */
@@ -179,6 +181,7 @@ export function projectMediaClips(
   params: Readonly<ProjectMediaParams>,
   at: number,
   theme: Readonly<ComponentTheme>,
+  seed: Readonly<PlayfieldSeed>,
 ): ProjectMediaClips | null {
   if (!projectMediaAvailable(item, facts)) return null;
   const { rules } = params;
@@ -211,11 +214,15 @@ export function projectMediaClips(
             at,
             { part: 'play', inPoint: playExtent.start, outPoint: playExtent.end },
             rules.mix.gameplay.stems,
+            seed.ignoreBeatmapHitsounds,
           ),
         ],
       };
     case 'playfield':
-      return { video: [playfieldClip(at, playExtent.start, playExtent.end)], audio: [] };
+      return {
+        video: [playfieldClip(at, playExtent.start, playExtent.end, seed.look)],
+        audio: [],
+      };
     case 'background': {
       const failed = facts.play.failTime !== null;
       return {
@@ -234,7 +241,12 @@ export function projectMediaClips(
       return {
         video: [failClip(at, style, effectMs, theme)],
         audio: [
-          gameplayAudioClip(at, { part: 'fail', duration: effectMs }, rules.mix.gameplay.stems),
+          gameplayAudioClip(
+            at,
+            { part: 'fail', duration: effectMs },
+            rules.mix.gameplay.stems,
+            seed.ignoreBeatmapHitsounds,
+          ),
         ],
       };
     }

@@ -19,10 +19,6 @@ export interface KnownViolation {
   readonly reason: string;
 }
 
-const PLAYFIELD =
-  'The skin and the gameplay look are kept by the project and drawn into every playfield.';
-const HITSOUNDS =
-  'Whether the skin’s hit sounds replace the beatmap’s is kept by the project and applies to every game sound clip.';
 const AUTO =
   'The mods and the cursor Auto plays with are kept in the settings, so a change reaches every project that plays Auto.';
 
@@ -33,24 +29,8 @@ const on = (
   properties: readonly string[],
 ): KnownViolation[] => properties.map((property) => ({ property, owner, reason, changes }));
 
-const GAME_SOUND = ['gameplayAudio'];
 const PLAYFIELD_ONLY = ['playfield'];
 
 export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
-  ...on('project', PLAYFIELD, PLAYFIELD_ONLY, [
-    'project:skin',
-    'topbar:skin',
-    'project:cursorSize',
-    'project:automaticCursorSize',
-    'project:hideHit300',
-    'project:ignoreBeatmapSkin',
-    'project:ignoreBeatmapColours',
-  ]),
-  ...on(
-    'project',
-    HITSOUNDS,
-    [...GAME_SOUND, ...PLAYFIELD_ONLY],
-    ['project:ignoreBeatmapHitsounds'],
-  ),
   ...on('project', AUTO, PLAYFIELD_ONLY, ['play:autoMods', 'play:autoCursor']),
 ];

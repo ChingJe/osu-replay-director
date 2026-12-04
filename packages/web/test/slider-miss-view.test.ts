@@ -31,6 +31,7 @@ function setUp(skinManifest: SkinManifest) {
     frameDuration: () => 1000,
     font: () => new Map(),
     sources: [],
+    bytes: 0,
     destroy: () => {},
   };
   const playfield = new Container();

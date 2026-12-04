@@ -83,7 +83,8 @@ describe('upgrading the levels of the game sound', () => {
       const after = {
         ...track,
         clips: (track.clips as Json[]).map((clip) => {
-          const { stems: _stems, ...rest } = clip;
+          // The hit sound choice is another step's (see the test of the skin step).
+          const { stems: _stems, ignoreBeatmapHitsounds: _ignore, ...rest } = clip;
           return rest;
         }),
       };
@@ -152,13 +153,18 @@ describe('upgrading the levels of the game sound', () => {
     const odd = read(SAMPLE);
     tracksOf(odd)[0]!.stems = 'loud';
     const result = upgrade(odd);
-    expect(tracksOf(result)[0]).toEqual(tracksOf(odd)[0]);
+    // The hit sound choice is another step's: it is the only thing added to the clips.
+    const track = structuredClone(tracksOf(result)[0]!);
+    for (const clip of track.clips as Json[]) delete clip.ignoreBeatmapHitsounds;
+    expect(track).toEqual(tracksOf(odd)[0]);
     expect(editTimelineProblem(result.timeline, { looks: 'stored', assets: [] })).toMatch(
       /timeline\.audio\[0\]/,
     );
     const sparse = read(SAMPLE);
     delete tracksOf(sparse)[0]!.stems;
-    expect(tracksOf(upgrade(sparse))[0]).toEqual(tracksOf(sparse)[0]);
+    const kept = structuredClone(tracksOf(upgrade(sparse))[0]!);
+    for (const clip of kept.clips as Json[]) delete clip.ignoreBeatmapHitsounds;
+    expect(kept).toEqual(tracksOf(sparse)[0]);
   });
 });
 

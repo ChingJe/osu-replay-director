@@ -21,7 +21,6 @@ import {
   applyBuiltinLayoutPreset,
   checkAssetRefs,
   defaultPresetTracks,
-  checkGameplayLook,
   checkYoutubeTemplates,
   keptThumbnailDesign,
   parseLibraryId,
@@ -36,7 +35,7 @@ import {
 import type {
   AssetRef,
   ExportLoudness,
-  GameplayLook,
+  LayoutPresetParts,
   ProjectPlay,
   SceneChoice,
   SceneKind,
@@ -50,6 +49,7 @@ import {
   fitTimelineToPlay,
   timelineAssets,
   timelineEnd,
+  storedPlayfieldSeed,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -57,12 +57,13 @@ import type {
   EditTimeline,
   PlayFacts,
   LayoutPresetTracks,
+  PlayfieldLook,
+  PlayfieldSeed,
   TimelineRules,
 } from '@ord/core/edit';
 import { PlayLoadError } from '../playback/load.ts';
-import { gameplayLook } from '../prefs/gameplay-look.ts';
+import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../prefs/prefs.ts';
-import type { Prefs } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
@@ -82,14 +83,12 @@ export interface StudioProject {
    * and by applying or saving a layout preset.
    */
   scenes: ProjectScenes;
-  /** The library id of the skin the video is drawn with. */
-  skinId: string;
   /**
-   * How the gameplay looks (cursor size, whether 300s show, and what of the beatmap's own skin,
-   * colours and hit sounds is ignored). The project keeps it, so that its video is the same
-   * whatever the player's settings become.
+   * "Skip intro automatically": the play starts where skipping the intro lands, when the beatmap
+   * has an intro to skip. It is part of which stretch of the replay the video is cut from, so
+   * the project keeps it (the skin and the gameplay look are on the playfield clips).
    */
-  gameplay: GameplayLook;
+  skipIntro: boolean;
   /** The video's edit time line. */
   timeline: EditTimeline;
   /** The In and Out marks, video time; not a step of the undo history. */
@@ -120,30 +119,8 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  'scenes' | 'skinId' | 'gameplay' | 'layoutPresetId' | 'thumbnail' | 'youtube'
+  'scenes' | 'skipIntro' | 'layoutPresetId' | 'thumbnail' | 'youtube'
 >;
-
-/** The skin and gameplay look a new project takes: the player's choices now. */
-export function skinOfPrefs(
-  prefs: Pick<Prefs, 'skinId' | 'playback' | 'showHit300'>,
-): Pick<StudioProject, 'skinId' | 'gameplay'> {
-  return { skinId: prefs.skinId, gameplay: gameplayLook(prefs) };
-}
-
-/** The skin id stored as `value`, or null when it is not a library id. */
-function readSkinId(value: unknown): string | null {
-  return typeof value === 'string' && parseLibraryId(value) !== null ? value : null;
-}
-
-/** The gameplay look stored as `value`, or null when it does not pass. */
-function readGameplay(value: unknown): GameplayLook | null {
-  try {
-    checkGameplayLook(value, 'gameplay');
-    return structuredClone(value as GameplayLook);
-  } catch {
-    return null;
-  }
-}
 
 /** What a new project takes its scenes from. */
 export type SceneDefaults = Readonly<ProjectScenes>;
@@ -201,12 +178,9 @@ function readLook(value: unknown): ProjectLook | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
   const scenes = readScenes(source.scenes);
-  const skinId = readSkinId(source.skinId);
-  const gameplay = readGameplay(source.gameplay);
   if (
     scenes === null ||
-    skinId === null ||
-    gameplay === null ||
+    typeof source.skipIntro !== 'boolean' ||
     source.thumbnail === undefined ||
     source.youtube === undefined
   ) {
@@ -219,8 +193,7 @@ function readLook(value: unknown): ProjectLook | null {
     !BUILTIN_LAYOUT_PRESETS.some((preset) => preset.id === stored);
   return {
     scenes,
-    skinId,
-    gameplay,
+    skipIntro: source.skipIntro,
     layoutPresetId: gone ? null : stored,
     thumbnail: readThumbnail(source.thumbnail),
     youtube: readYoutube(source.youtube),
@@ -277,13 +250,13 @@ function readKept(value: unknown): KeptProject | null {
 
 /**
  * The look of a project nobody has edited: the classic theme in every card of `scenes` and in the
- * thumbnail (`startNewProject` gives them the accent of the settings), and the default skin and gameplay look (a new project is given the player's choices
- * where it starts, see `startNewProject`).
+ * thumbnail (`startNewProject` gives them the accent of the settings), and the default intro skip
+ * (a new project is given the player's choices where it starts, see `startNewProject`).
  */
 export function defaultLook(scenes: SceneDefaults): ProjectLook {
   return {
     scenes: copyScenes(scenes),
-    ...skinOfPrefs(DEFAULT_PREFS),
+    skipIntro: DEFAULT_PREFS.playback.skipIntro,
     layoutPresetId: null,
     thumbnail: newThumbnailDesign(),
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
@@ -300,6 +273,8 @@ export interface Start {
   readonly rules: TimelineRules | null;
   readonly tracks: LayoutPresetTracks | null;
   readonly notice: string | null;
+  /** The skin part of the layout preset, when it has one: a new project's clips start with it. */
+  readonly skin?: LayoutPresetParts['skin'];
 }
 
 /** A project's look and what it keeps besides, read before the play is loaded. */
@@ -311,8 +286,17 @@ export interface OpenedProject {
   /** Of a new project, laid out by these rules (null: the settings') with these tracks. */
   readonly rules: TimelineRules | null;
   readonly tracks: LayoutPresetTracks | null;
+  /**
+   * What the playfield and game sound clips of a time line made now start with: the settings' skin
+   * and gameplay look for a new project (`startNewProject`), the look the stored time line's first
+   * playfield and game sound clip had for a stored project whose time line cannot be used and is
+   * made again (the default look when it has none).
+   */
+  readonly seed: PlayfieldSeed;
   /** What {@link projectOf} tells about a new project's start. */
   readonly notice: string | null;
+  /** The skin part of the layout preset the project starts from, when it has one (see `startNewProject`). */
+  readonly skin?: LayoutPresetParts['skin'];
 }
 
 /**
@@ -332,6 +316,8 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
       kept,
       rules: null,
       tracks: null,
+      // A time line that fails its check is made again from the look it had.
+      seed: storedPlayfieldSeed(kept.timeline, playfieldSeed(DEFAULT_PREFS)),
       notice: null,
     };
   }
@@ -340,6 +326,7 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
     kept: null,
     rules: null,
     tracks: null,
+    seed: playfieldSeed(DEFAULT_PREFS),
     notice:
       stored === null || stored === undefined
         ? null
@@ -354,9 +341,18 @@ export function withStart(opened: OpenedProject, start: Start): OpenedProject {
     look: start.look,
     rules: start.rules,
     tracks: start.tracks,
+    ...(start.skin === undefined ? {} : { skin: start.skin }),
     // What the stored project's reading told stays told.
     notice: [opened.notice, start.notice].filter((text) => text !== null).join('; ') || null,
   };
+}
+
+/**
+ * The look a play is loaded with for `opened`: that of the stored time line's first playfield clip
+ * (the seed holds it), the settings' for a new project.
+ */
+export function loadLookOf(opened: Pick<OpenedProject, 'seed'>): PlayfieldLook {
+  return opened.seed.look;
 }
 
 /** `marks` kept within a video of `end` ms: one past the end is the end, both past it are gone. */
@@ -476,6 +472,7 @@ export function projectOf(
           cards: firstLooksOf(look.scenes),
           tracks,
           facts,
+          seed: opened.seed,
           backgrounds: backgroundsOf(look.scenes, gameplayDim),
         },
         laid,

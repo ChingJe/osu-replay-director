@@ -89,6 +89,7 @@ export function addFail(
     windDown: style === 'classic' ? { elapsed: 0, total: clip.duration } : null,
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
     stems: stemsOf(clip),
+    ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
   });
   // The skin's failsound is an effect; it follows the clip's own gains but not the music's shape,
   // and it plays to its own end: the clip's fade out would cut it off where the failure effect
@@ -101,5 +102,6 @@ export function addFail(
     offset: 0,
     sample: 'failsound',
     level: { constant: plain.constant * dbGain(clip.stems.effectsDb), curves: plain.curves },
+    ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
   });
 }

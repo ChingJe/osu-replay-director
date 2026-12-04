@@ -1,0 +1,188 @@
+/**
+ * How the playfield clips of a time line draw the play (`PlayfieldLook`) and how the game sound
+ * clips choose their hit sounds. Every clip owns its values; a clip put in later starts with a
+ * copy of those of the first one there is, as a new card starts with the look of the first card
+ * of its kind, so that what is put in looks like what is there.
+ *
+ * The **skin environment** of a look is what decides which images and colours a renderer has to
+ * load: the skin, and whether the beatmap's own skin elements and colours are left out. The other
+ * fields of a look (the cursor, the 300s) only change how a play is drawn with what is loaded.
+ */
+
+import { copyData } from '../field-checks.ts';
+import { checkPlayfieldLook } from './check-playfield-look.ts';
+import { DEFAULT_SKIN_ID } from '../library/ids.ts';
+import type {
+  EditTimeline,
+  GameplayAudioClip,
+  PlayfieldClip,
+  PlayfieldLook,
+} from './edit-timeline.ts';
+
+/**
+ * Different skin environments drawn at once on a time line at most: each is a set of skin images
+ * on the graphics card, as the playbacks of the replay are limited (`MAX_SIMULTANEOUS_PLAYS`).
+ */
+export const MAX_SKIN_ENVIRONMENTS = 4;
+
+/**
+ * The look of a video that has no playfield clip (nothing is drawn with it but the pieces that
+ * belong to no playfield): the default skin, the cursor as it is, 300s hidden as osu! has them.
+ */
+export const DEFAULT_PLAYFIELD_LOOK: Readonly<PlayfieldLook> = Object.freeze({
+  skinId: DEFAULT_SKIN_ID,
+  cursorSize: 1,
+  automaticCursorSize: false,
+  hideHit300: true,
+  ignoreBeatmapColours: false,
+  ignoreBeatmapSkin: false,
+});
+
+/** What decides the images and colours a play is drawn with (see the module comment). */
+export interface SkinEnvironment {
+  skinId: string;
+  ignoreBeatmapSkin: boolean;
+  ignoreBeatmapColours: boolean;
+}
+
+/** The skin environment of `look`. */
+export function skinEnvironmentOf(look: Readonly<PlayfieldLook>): SkinEnvironment {
+  return {
+    skinId: look.skinId,
+    ignoreBeatmapSkin: look.ignoreBeatmapSkin,
+    ignoreBeatmapColours: look.ignoreBeatmapColours,
+  };
+}
+
+/** A string naming `environment`: equal for looks that need the same images and colours. */
+export function skinEnvironmentKey(environment: Readonly<SkinEnvironment>): string {
+  return JSON.stringify([
+    environment.skinId,
+    environment.ignoreBeatmapSkin,
+    environment.ignoreBeatmapColours,
+  ]);
+}
+
+/** Every playfield clip of `timeline`, track by track from the lowest, enabled or not. */
+export function playfieldClipsOf(timeline: Pick<EditTimeline, 'video'>): PlayfieldClip[] {
+  return timeline.video.flatMap((track) =>
+    track.clips.filter((clip): clip is PlayfieldClip => clip.kind === 'playfield'),
+  );
+}
+
+/** Every game sound clip of `timeline`, track by track, enabled or not. */
+export function gameSoundClipsOf(timeline: Pick<EditTimeline, 'audio'>): GameplayAudioClip[] {
+  return timeline.audio.flatMap((track) =>
+    track.clips.filter((clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio'),
+  );
+}
+
+/** The clips of `clips` that start first (of two that start together, the one met first). */
+function earliest<T extends { start: number }>(clips: readonly T[]): T | null {
+  let first: T | null = null;
+  for (const clip of clips) if (first === null || clip.start < first.start) first = clip;
+  return first;
+}
+
+/** The playfield clips that are drawn: enabled, on a track that is. */
+function drawnPlayfields(timeline: Pick<EditTimeline, 'video'>): PlayfieldClip[] {
+  return timeline.video.flatMap((track) =>
+    track.disabled
+      ? []
+      : track.clips.filter(
+          (clip): clip is PlayfieldClip => clip.kind === 'playfield' && !clip.disabled,
+        ),
+  );
+}
+
+/**
+ * The distinct skin environments the time line draws, the first one met (by the start of the
+ * clip that uses it) first.
+ */
+export function drawnSkinEnvironments(timeline: Pick<EditTimeline, 'video'>): SkinEnvironment[] {
+  const found = new Map<string, SkinEnvironment>();
+  for (const clip of [...drawnPlayfields(timeline)].sort((a, b) => a.start - b.start)) {
+    const environment = skinEnvironmentOf(clip.look);
+    const key = skinEnvironmentKey(environment);
+    if (!found.has(key)) found.set(key, environment);
+  }
+  return [...found.values()];
+}
+
+/**
+ * The look the video is loaded and heard with as a whole: that of the playfield clip that starts
+ * first among those drawn (else among all), the skin that shows the video's pieces that belong to
+ * no playfield (a failure effect, a HUD element, the skin's own sounds); `DEFAULT_PLAYFIELD_LOOK`
+ * when the time line has no playfield clip.
+ */
+export function primaryPlayfieldLook(
+  timeline: Pick<EditTimeline, 'video'>,
+): Readonly<PlayfieldLook> {
+  const first = earliest(drawnPlayfields(timeline)) ?? earliest(playfieldClipsOf(timeline));
+  return first?.look ?? DEFAULT_PLAYFIELD_LOOK;
+}
+
+/** What a playfield clip and a game sound clip start with when they are put in. */
+export interface PlayfieldSeed {
+  look: PlayfieldLook;
+  ignoreBeatmapHitsounds: boolean;
+}
+
+/** The seed of a video nothing says otherwise for: `DEFAULT_PLAYFIELD_LOOK` and the beatmap's own hit sounds. */
+export const DEFAULT_PLAYFIELD_SEED: Readonly<PlayfieldSeed> = Object.freeze({
+  look: DEFAULT_PLAYFIELD_LOOK as PlayfieldLook,
+  ignoreBeatmapHitsounds: false,
+});
+
+/**
+ * The seed a clip put in later takes: a copy of the look of the playfield clip that starts first
+ * among those drawn (else among all: the clip `primaryPlayfieldLook` names) and the first game
+ * sound clip's hit sound choice (by start), else of `fallback`.
+ */
+export function newPlayfieldSeed(
+  timeline: Pick<EditTimeline, 'video' | 'audio'>,
+  fallback: Readonly<PlayfieldSeed>,
+): PlayfieldSeed {
+  const play = earliest(drawnPlayfields(timeline)) ?? earliest(playfieldClipsOf(timeline));
+  const sound = earliest(gameSoundClipsOf(timeline));
+  return {
+    look: copyData(play?.look ?? fallback.look) as PlayfieldLook,
+    ignoreBeatmapHitsounds: sound?.ignoreBeatmapHitsounds ?? fallback.ignoreBeatmapHitsounds,
+  };
+}
+
+/**
+ * `newPlayfieldSeed` of a stored time line that may not be one (it failed its check, or is not
+ * shaped like a time line at all): `fallback` when it has no clip to take the seed from or what it
+ * has is not a look.
+ */
+export function storedPlayfieldSeed(
+  timeline: unknown,
+  fallback: Readonly<PlayfieldSeed>,
+): PlayfieldSeed {
+  try {
+    const seed = newPlayfieldSeed(timeline as Pick<EditTimeline, 'video' | 'audio'>, fallback);
+    checkPlayfieldLook(seed.look, 'look');
+    if (typeof seed.ignoreBeatmapHitsounds === 'boolean') return seed;
+  } catch {
+    // A time line that is not shaped like one has no seed to give.
+  }
+  return copyData(fallback) as PlayfieldSeed;
+}
+
+/**
+ * `timeline` with a copy of `seed.look` in every playfield clip and `seed.ignoreBeatmapHitsounds`
+ * in every game sound clip: what applying a layout preset's skin does, once; no clip follows the
+ * values afterwards.
+ */
+export function withPlayfieldSeed(
+  timeline: Readonly<EditTimeline>,
+  seed: Readonly<PlayfieldSeed>,
+): EditTimeline {
+  const result = copyData(timeline) as EditTimeline;
+  for (const clip of playfieldClipsOf(result)) clip.look = copyData(seed.look) as PlayfieldLook;
+  for (const clip of gameSoundClipsOf(result)) {
+    clip.ignoreBeatmapHitsounds = seed.ignoreBeatmapHitsounds;
+  }
+  return result;
+}

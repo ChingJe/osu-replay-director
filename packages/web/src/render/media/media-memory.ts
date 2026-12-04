@@ -40,9 +40,14 @@ const SHARES = {
 
 export type MediaMemoryKind = keyof typeof SHARES;
 
+/** What the reserved memory may take of the limit at most: the caches keep at least the rest. */
+const MOST_RESERVED = 1 / 2;
+
 class MediaMemory {
   #limit = DEFAULT_MEDIA_MEMORY_BYTES;
   readonly #listeners = new Set<() => void>();
+  /** What others hold that is not a cache (the textures of the skins a video draws), by owner. */
+  readonly #reserved = new Map<string, number>();
 
   /** The limit now, bytes. */
   get limit(): number {
@@ -58,9 +63,30 @@ class MediaMemory {
     for (const listener of [...this.#listeners]) listener();
   }
 
+  /**
+   * Counts `bytes` held by `owner` (not a cache: the textures of the skins a video draws) against
+   * the limit, so that the caches take their budgets from what is left; zero lets it go. The caches
+   * keep at least half of the limit whatever is reserved. The listeners are told.
+   */
+  reserve(owner: string, bytes: number): void {
+    const held = Math.max(0, Number.isFinite(bytes) ? bytes : 0);
+    if ((this.#reserved.get(owner) ?? 0) === held) return;
+    if (held === 0) this.#reserved.delete(owner);
+    else this.#reserved.set(owner, held);
+    for (const listener of [...this.#listeners]) listener();
+  }
+
+  /** What is reserved in all now, bytes. */
+  get reserved(): number {
+    let sum = 0;
+    for (const bytes of this.#reserved.values()) sum += bytes;
+    return sum;
+  }
+
   /** The bytes the cache of `kind` may hold now. */
   budget(kind: MediaMemoryKind): number {
-    return Math.floor(this.#limit * SHARES[kind]);
+    const left = Math.max(this.#limit * (1 - MOST_RESERVED), this.#limit - this.reserved);
+    return Math.floor(left * SHARES[kind]);
   }
 
   /** Calls `listener` whenever the limit changes; returns what removes it. */

@@ -65,7 +65,6 @@ export interface MixPlay {
   readonly play: PlayParts;
   /** One run of the whole play (`PlaybackSession.events`). */
   readonly events: readonly GameEvent[];
-  readonly look: { readonly ignoreBeatmapHitsounds: boolean };
   /** The beatmap's song; null when the set has none. */
   readonly songUrl: string | null;
 }
@@ -421,7 +420,7 @@ export class PreviewMix {
 
   /** The play's sounds, worked out once. */
   private soundsOf(): PlaySounds {
-    this.sounds ??= playSounds(this.play.play, this.play.events, this.play.look);
+    this.sounds ??= playSounds(this.play.play, this.play.events);
     return this.sounds;
   }
 

@@ -2,6 +2,7 @@
 // preview and the export are compared on (cuts between pieces of the play, a part cut out, a play
 // in a group over them), how the preview is read through its test hook, and the
 // comparison of what the preview draws with what an export of the same project draws.
+import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
 import { spawnSync } from 'node:child_process';
 import { appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -316,6 +317,7 @@ export function scenarioTimeline(base: EditTimeline): EditTimeline {
     boxOnStyleChange: () => 'keep',
     keepsAspect: () => false,
     fallbackTheme: CLASSIC_THEME,
+    fallbackSkin: DEFAULT_PLAYFIELD_SEED,
     facts,
     frameMs: FRAME_MS,
     mediaLengths: new Map(),
@@ -357,6 +359,7 @@ export function scenarioTimeline(base: EditTimeline): EditTimeline {
       inPoint: source.inPoint + 12_000,
       outPoint: source.inPoint + 16_000,
       transform: structuredClone(source.transform),
+      look: structuredClone(source.look),
     },
   });
   const added = timeline.video.find((track) => track.id === pip)!.clips[0]!;

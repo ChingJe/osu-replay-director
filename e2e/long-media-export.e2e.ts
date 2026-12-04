@@ -52,7 +52,6 @@ beforeAll(async () => {
   base = sampleExportJob();
   if (base.source.kind !== 'auto') throw new Error('The sample job plays Auto');
   base.source = { ...base.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
-  base.look.skinId = 'builtin:clean';
   // The smallest size a job takes: six minutes of picture are 10,800 frames.
   base.video = { ...base.video, width: 1280, height: 720, fps: 30 };
   base.output = {

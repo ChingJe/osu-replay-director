@@ -86,6 +86,7 @@ function sources(schedule: AudioSchedule, extra: Partial<MixSources> = {}): MixS
     samplesOf,
     speed: { rate: 1.5, pitch: 1 },
     failSound: 'failsound',
+    skinOnly: { samplesOf, failSound: 'failsound' },
     files: new Map(),
     ...extra,
   };
@@ -158,6 +159,62 @@ describe('planMix', () => {
     expect(hit!.level.constant).toBeCloseTo(0.5 * db(-12), 12);
     expect(combo!.level.constant).toBeCloseTo(db(6), 12);
     expect(plan.music[0]!.level.constant).toBeCloseTo(db(-6), 12);
+  });
+
+  it('plays each game sound clip’s own hit sounds: the beatmap’s samples, or the skin’s alone', () => {
+    // Two parts of the play on game sound clips of their own, one ignoring the beatmap's hit sounds.
+    const value = timeline();
+    const play = value.audio
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'gameplayAudio')!;
+    if (play.kind !== 'gameplayAudio' || play.part !== 'play') throw new Error('no play sound');
+    const middle = play.inPoint + (play.outPoint - play.inPoint) / 2;
+    const second = structuredClone(play);
+    second.id = 'second-half';
+    second.start = play.start + (play.outPoint - play.inPoint) / 2 / FACTS.play.clockRate;
+    second.inPoint = middle;
+    play.outPoint = middle;
+    second.ignoreBeatmapHitsounds = true;
+    value.audio.find((track) => track.clips.includes(play))!.clips.push(second);
+    const schedule = scheduleOf(value);
+    const plan = planMix(
+      sources(schedule, {
+        sounds: SOUNDS,
+        samplesOf: () => [{ url: 'beatmap-sample', gain: 1 }],
+        skinOnly: { samplesOf: () => [{ url: 'skin-sample', gain: 1 }], failSound: 'skin-fail' },
+      }),
+    );
+    const before = plan.sounds.filter((sound) => sound.at < second.start);
+    const after = plan.sounds.filter((sound) => sound.at >= second.start);
+    expect(before.length).toBeGreaterThan(0);
+    expect(after.length).toBeGreaterThan(0);
+    expect(new Set(before.map((sound) => sound.sample))).toEqual(new Set(['beatmap-sample']));
+    expect(new Set(after.map((sound) => sound.sample))).toEqual(new Set(['skin-sample']));
+  });
+
+  it('plays the failsound the clip that fails chooses: the beatmap folder’s, or the skin’s', () => {
+    const failing: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: 30_000, failTime: 30_000 } };
+    const make = (ignore: boolean) => {
+      const value = buildEditTimeline({
+        cards: builtinSceneChoices(),
+        rules: DEFAULT_TIMELINE_RULES,
+        tracks: DEFAULT_PRESET_TRACKS,
+        facts: failing,
+      });
+      for (const clip of value.audio.flatMap((track) => track.clips)) {
+        if (clip.kind === 'gameplayAudio' && clip.part === 'fail')
+          clip.ignoreBeatmapHitsounds = ignore;
+      }
+      return planMix(
+        sources(scheduleOf(value, failing), {
+          sounds: [],
+          failSound: 'beatmap-fail',
+          skinOnly: { samplesOf, failSound: 'skin-fail' },
+        }),
+      ).sounds.map((sound) => sound.sample);
+    };
+    expect(make(false)).toEqual(['beatmap-fail']);
+    expect(make(true)).toEqual(['skin-fail']);
   });
 
   it('plays the slider and spinner loops over the item with their rates', () => {

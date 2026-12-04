@@ -166,9 +166,10 @@ export interface PlayContext {
   applyPrefs(next: Prefs, resume: () => Resume): void;
   /**
    * Loads the playback again when it is not loaded with the look it should have: the project's
-   * skin and gameplay look while the studio is open, the player's settings otherwise.
+   * skin and gameplay look while the studio is open, the player's settings otherwise. `open` is
+   * whether the studio is open now: it has no skin menu in its top bar, the player has.
    */
-  syncLook(): void;
+  syncLook(open: boolean): void;
   /** Gives the project the default skin, as a step of its history, when the library lacks its skin. */
   repairSkin(): Promise<void>;
   /** Shows that the playback could not load. */

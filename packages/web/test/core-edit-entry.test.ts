@@ -3,6 +3,7 @@ import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-trac
 import { builtinSceneChoices, CLASSIC_THEME } from '@ord/core';
 import { BUILTIN_STYLES } from '@ord/core';
 import {
+  DEFAULT_PLAYFIELD_SEED,
   DEFAULT_TIMELINE_RULES,
   applyEdit,
   buildEditTimeline,
@@ -56,6 +57,7 @@ describe('@ord/core/edit', () => {
       boxOnStyleChange: () => 'keep',
       keepsAspect: () => false,
       fallbackTheme: CLASSIC_THEME,
+      fallbackSkin: DEFAULT_PLAYFIELD_SEED,
       facts,
       frameMs: 20,
       mediaLengths: new Map(),

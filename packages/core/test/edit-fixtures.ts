@@ -1,5 +1,6 @@
 // Small builders of edit time lines for the tests of `src/edit`.
 import type { AssetRef } from '../src/asset-refs.ts';
+import { DEFAULT_PLAYFIELD_LOOK } from '../src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
@@ -67,6 +68,7 @@ export function gameplay(
     inPoint,
     outPoint,
     transform: transform(),
+    look: { ...DEFAULT_PLAYFIELD_LOOK },
     ...extra,
   };
 }
@@ -171,6 +173,7 @@ export function playAudio(
     ...AUDIO,
     volume: [],
     stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+    ignoreBeatmapHitsounds: false,
     part: 'play',
     inPoint,
     outPoint,

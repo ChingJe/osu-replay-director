@@ -10,6 +10,11 @@ export interface SwitchConfig {
    */
   readonly stateText?: { readonly on: string; readonly off: string };
   readonly checked: boolean;
+  /**
+   * The switch stands for several things that differ: it is neither on nor off (`aria-checked`
+   * `mixed`, a dash beside it) until clicked, which turns them all on.
+   */
+  readonly mixed?: boolean;
   /** A tooltip for the whole row. */
   readonly tip?: string;
   /** Value for automated tests (`data-switch`). */
@@ -24,7 +29,7 @@ export function createSwitch(config: SwitchConfig): HTMLElement {
     attrs: {
       type: 'button',
       role: 'switch',
-      'aria-checked': String(config.checked),
+      'aria-checked': config.mixed === true ? 'mixed' : String(config.checked),
       'aria-label': config.label,
       'data-switch': config.name,
     },
@@ -35,7 +40,7 @@ export function createSwitch(config: SwitchConfig): HTMLElement {
       : checked
         ? config.stateText.on
         : config.stateText.off;
-  const text = el('span', { text: shown(config.checked) });
+  const text = el('span', { text: config.mixed === true ? '—' : shown(config.checked) });
   control.addEventListener('click', () => {
     const checked = control.getAttribute('aria-checked') !== 'true';
     control.setAttribute('aria-checked', String(checked));
