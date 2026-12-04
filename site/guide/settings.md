@@ -88,7 +88,7 @@ values once it is made. See [Player](/guide/player#skin-and-cursor).
 | Row                                                     | What it does                                                                                                      | Default    |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
 | **Default skin**                                        | Built-in skins, and those of your osu! folders and library.                                                       | Clean      |
-| **Default Auto cursor**                                 | How the cursor moves when Auto plays: **Natural**, **lazer** or **Dancer**.                                       | Natural    |
+| **Default Auto cursor**                                 | How the cursor moves when Auto plays: **Natural**, **lazer** or **Dancer**. New projects start with it.           | Natural    |
 | **Show 300s**                                           | Draws the 300 judgements, which osu! hides.                                                                       | Off        |
 | **Background dim**                                      | Darkens the beatmap background in the player; the Dim a new project's Background clip starts with.                | 70%        |
 | **Use the beatmap's video**                             | New projects get the beatmap's video as a clip under the gameplay.                                                | Off        |
