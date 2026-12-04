@@ -288,7 +288,9 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
   const livePlace = live === null ? null : live + 1;
   const list = ctx.rowsList.get(
     [
-      ...views.flatMap((view) => [view.clip, view.clip.player, view.clip.topPlays, view.data]),
+      // The data of a card with changes is made anew on each draw: the shared data stands for it.
+      ...views.flatMap((view) => [view.clip, view.clip.player, view.clip.topPlays]),
+      ctx.sceneData,
       selected.join(','),
     ],
     () => {
