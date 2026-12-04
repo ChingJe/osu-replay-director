@@ -31,7 +31,7 @@ export const FAILED_TIP = 'A failed play has no place on the map.';
 const check = new PlaceCheck();
 
 /** Whether the look of `clip` draws the place on the map (a clip that is not a card always does). */
-export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null): boolean {
+function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null): boolean {
   if (clip.kind !== 'scene' || data === null) return true;
   const styles = currentStyles();
   const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId);
