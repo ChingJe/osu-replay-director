@@ -116,7 +116,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
   if (environments > MAX_SKIN_ENVIRONMENTS) {
     fail(
       path,
-      `a time line with at most ${MAX_SKIN_ENVIRONMENTS} different skin settings (skin, ignore beatmap skin, ignore beatmap colours) among its playfields, not ${environments}`,
+      `a time line that uses at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore beatmap switches), not ${environments}`,
     );
   }
 }

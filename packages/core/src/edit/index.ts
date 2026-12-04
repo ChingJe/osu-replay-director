@@ -43,6 +43,7 @@ export {
   DEFAULT_PLAYFIELD_SEED,
   drawnSkinEnvironments,
   newPlayfieldSeed,
+  storedPlayfieldSeed,
   playfieldClipsOf,
   primaryPlayfieldLook,
   skinEnvironmentKey,

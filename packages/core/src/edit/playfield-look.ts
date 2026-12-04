@@ -10,6 +10,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
   EditTimeline,
@@ -134,19 +135,39 @@ export const DEFAULT_PLAYFIELD_SEED: Readonly<PlayfieldSeed> = Object.freeze({
 });
 
 /**
- * The seed a clip put in later takes: a copy of the first playfield clip's look and the first
- * game sound clip's hit sound choice (by start), else of `fallback`.
+ * The seed a clip put in later takes: a copy of the look of the playfield clip that starts first
+ * among those drawn (else among all: the clip `primaryPlayfieldLook` names) and the first game
+ * sound clip's hit sound choice (by start), else of `fallback`.
  */
 export function newPlayfieldSeed(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
   fallback: Readonly<PlayfieldSeed>,
 ): PlayfieldSeed {
-  const play = earliest(playfieldClipsOf(timeline));
+  const play = earliest(drawnPlayfields(timeline)) ?? earliest(playfieldClipsOf(timeline));
   const sound = earliest(gameSoundClipsOf(timeline));
   return {
     look: copyData(play?.look ?? fallback.look) as PlayfieldLook,
     ignoreBeatmapHitsounds: sound?.ignoreBeatmapHitsounds ?? fallback.ignoreBeatmapHitsounds,
   };
+}
+
+/**
+ * `newPlayfieldSeed` of a stored time line that may not be one (it failed its check, or is not
+ * shaped like a time line at all): `fallback` when it has no clip to take the seed from or what it
+ * has is not a look.
+ */
+export function storedPlayfieldSeed(
+  timeline: unknown,
+  fallback: Readonly<PlayfieldSeed>,
+): PlayfieldSeed {
+  try {
+    const seed = newPlayfieldSeed(timeline as Pick<EditTimeline, 'video' | 'audio'>, fallback);
+    checkPlayfieldLook(seed.look, 'look');
+    if (typeof seed.ignoreBeatmapHitsounds === 'boolean') return seed;
+  } catch {
+    // A time line that is not shaped like one has no seed to give.
+  }
+  return copyData(fallback) as PlayfieldSeed;
 }
 
 /**

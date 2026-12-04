@@ -5,6 +5,7 @@
  */
 
 import { Invalid } from '../../field-checks.ts';
+import { MAX_SKIN_ENVIRONMENTS, drawnSkinEnvironments } from '../playfield-look.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import { editTimelineProblem } from '../check-edit-timeline.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
@@ -163,6 +164,12 @@ export function applyEdit(
     const outcome = run(draft, edit);
     verifyTracks(draft);
     settleTimelineTransitions(draft.tl);
+    // The one refusal a user meets in an ordinary edit gets a plain sentence.
+    if (drawnSkinEnvironments(draft.tl).length > MAX_SKIN_ENVIRONMENTS) {
+      refuse(
+        `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches).`,
+      );
+    }
     const problem = editTimelineProblem(draft.tl, { looks: 'stored', assets: assetsOf(draft.tl) });
     if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
     return {

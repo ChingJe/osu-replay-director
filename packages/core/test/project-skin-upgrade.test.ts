@@ -161,6 +161,15 @@ describe('the skin and gameplay look of a project of version 1', () => {
     expect(upgrade(lookless).timeline.video).toEqual(lookless.timeline.video);
   });
 
+  it('keeps the skin and gameplay of a project that has no time line to write them into', () => {
+    const noTimeline = stored('imported:Some Skin', { cursorSize: 1.4 });
+    noTimeline.timeline = 'none';
+    const after = upgrade(noTimeline);
+    expect(after.skinId).toBe('imported:Some Skin');
+    expect(after.gameplay.cursorSize).toBe(1.4);
+    expect(after).not.toHaveProperty('skipIntro');
+  });
+
   it('leaves a project whose look is not shaped as expected as it was, for the reader to refuse', () => {
     const broken = stored('builtin:clean', {});
     broken.gameplay.cursorSize = 'big';

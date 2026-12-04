@@ -18,6 +18,7 @@ import {
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,
+  storedPlayfieldSeed,
   withPlayfieldSeed,
 } from '../src/edit/playfield-look.ts';
 import type { EditTimeline, PlayfieldLook } from '../src/edit/edit-timeline.ts';
@@ -119,6 +120,27 @@ describe('setPlayfieldLook', () => {
     }
   });
 
+  it('refuses to switch on a clip that would be the fifth, and a time line stored with five', () => {
+    const five = playfields([
+      { skinId: 'imported:a' },
+      { skinId: 'imported:b' },
+      { skinId: 'imported:c' },
+      { skinId: 'imported:d' },
+      { skinId: 'imported:e' },
+    ]);
+    // A disabled clip draws nothing, so it does not count: the time line is valid until it is enabled.
+    (clipOf(five, 'g5') as { disabled: boolean }).disabled = true;
+    expect(editTimelineProblem(five, { looks: 'stored', assets: [] })).toBeNull();
+    expect(refused(five, { op: 'setEnabled', clips: ['g5'], enabled: true, alone: true })).toMatch(
+      /at most 4 different skins/,
+    );
+    // A file made by hand with five drawn is not a time line, and says why.
+    (clipOf(five, 'g5') as { disabled: boolean }).disabled = false;
+    expect(editTimelineProblem(five, { looks: 'stored', assets: [] })).toMatch(
+      /at most 4 different skins \(counting the ignore beatmap switches\), not 5/,
+    );
+  });
+
   it('refuses a fifth skin setting, naming the limit, and takes a change inside the four', () => {
     // Five clips, four skin settings: the fifth clip shares the first's.
     const four = playfields([
@@ -134,7 +156,9 @@ describe('setPlayfieldLook', () => {
       clips: ['g5'],
       patch: { skinId: 'imported:e' },
     });
-    expect(reason).toContain(`at most ${MAX_SKIN_ENVIRONMENTS} different skin settings`);
+    expect(reason).toBe(
+      `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches).`,
+    );
     // Another switch that makes a fifth environment is refused too.
     expect(
       refused(four, {
@@ -221,6 +245,28 @@ describe('what a clip put in later starts with', () => {
     expect(seed.ignoreBeatmapHitsounds).toBe(true);
     const fallback = { look: look({ skinId: 'imported:fb' }), ignoreBeatmapHitsounds: true };
     expect(newPlayfieldSeed(timeline(), fallback)).toEqual(fallback);
+  });
+
+  it('is the look of the first clip that is drawn, the same clip the video is loaded with', () => {
+    const value = playfields([{ skinId: 'imported:a' }, { skinId: 'imported:b' }]);
+    (clipOf(value, 'g1') as { disabled: boolean }).disabled = true;
+    expect(newPlayfieldSeed(value, DEFAULT_PLAYFIELD_SEED).look.skinId).toBe('imported:b');
+    expect(primaryPlayfieldLook(value).skinId).toBe('imported:b');
+    // With none drawn, the first of all.
+    (clipOf(value, 'g2') as { disabled: boolean }).disabled = true;
+    expect(newPlayfieldSeed(value, DEFAULT_PLAYFIELD_SEED).look.skinId).toBe('imported:a');
+  });
+
+  it('is taken from a stored time line that may not be one: the fallback when it gives no look', () => {
+    const value = playfields([{ skinId: 'imported:a', cursorSize: 1.3 }]);
+    expect(storedPlayfieldSeed(value, DEFAULT_PLAYFIELD_SEED).look).toEqual(
+      look({ skinId: 'imported:a', cursorSize: 1.3 }),
+    );
+    expect(storedPlayfieldSeed('not a time line', DEFAULT_PLAYFIELD_SEED)).toEqual(
+      DEFAULT_PLAYFIELD_SEED,
+    );
+    (clipOf(value, 'g1') as { look: PlayfieldLook }).look.cursorSize = 9;
+    expect(storedPlayfieldSeed(value, DEFAULT_PLAYFIELD_SEED)).toEqual(DEFAULT_PLAYFIELD_SEED);
   });
 
   it('is given to every playfield and game sound clip, each its own copy, by an applied skin part', () => {

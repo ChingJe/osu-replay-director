@@ -49,8 +49,8 @@ function changedTracks(
  * The project `stored` (version 1) with its skin and gameplay look written into each playfield
  * clip (`look`) and each game sound clip (`ignoreBeatmapHitsounds`), "Skip intro" as the
  * project's `skipIntro`, and its own `skinId` and `gameplay` gone. A project whose skin or gameplay
- * look is not shaped as expected is left as it is: the reading that follows finds it unusable, as it
- * always did.
+ * look is not shaped as expected, or that has no time line to write them into, is left as it is:
+ * the reading that follows finds it unusable, as it always did.
  */
 export function projectWithPlayfieldLooks(
   stored: Readonly<Record<string, unknown>>,
@@ -59,7 +59,8 @@ export function projectWithPlayfieldLooks(
   if (
     firstProblem(() => checkLibraryId(skinId, 'skinId')) !== null ||
     firstProblem(() => checkGameplayLook(gameplay, 'gameplay')) !== null ||
-    !isPlainObject(gameplay)
+    !isPlainObject(gameplay) ||
+    !isPlainObject(stored.timeline)
   ) {
     return { ...stored };
   }
@@ -68,15 +69,13 @@ export function projectWithPlayfieldLooks(
   const { skinId: _skin, gameplay: _gameplay, ...rest } = stored;
   const project: Record<string, unknown> = { ...rest, skipIntro: gameplay.skipIntro };
   const { timeline } = stored;
-  if (isPlainObject(timeline)) {
-    project.timeline = {
-      ...timeline,
-      video: changedTracks(timeline.video, 'playfield', (clip) => ({ ...clip, look: { ...look } })),
-      audio: changedTracks(timeline.audio, 'gameplayAudio', (clip) => ({
-        ...clip,
-        ignoreBeatmapHitsounds: gameplay.ignoreBeatmapHitsounds,
-      })),
-    };
-  }
+  project.timeline = {
+    ...timeline,
+    video: changedTracks(timeline.video, 'playfield', (clip) => ({ ...clip, look: { ...look } })),
+    audio: changedTracks(timeline.audio, 'gameplayAudio', (clip) => ({
+      ...clip,
+      ignoreBeatmapHitsounds: gameplay.ignoreBeatmapHitsounds,
+    })),
+  };
   return project;
 }
