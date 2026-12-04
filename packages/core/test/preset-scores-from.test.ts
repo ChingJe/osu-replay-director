@@ -52,7 +52,9 @@ describe('a layout preset and the scores a leaderboard lists', () => {
     }).timeline;
     const saved = structuredClone(layoutPresetTracksOf(chosen, 20));
     // What an older version saved: no such option.
-    delete savedElementClips(saved).find((clip) => clip.type === 'leaderboard')!.options.scoresFrom;
+    const savedBoard = savedElementClips(saved).find((clip) => clip.type === 'leaderboard')!;
+    const { scoresFrom: _chosen, ...older } = savedBoard.options;
+    savedBoard.options = older;
     const applied = boardOf(applyLayoutPresetTracks(chosen, saved, { appears: {} }).timeline);
     const query = boardQueryOf(BUILTIN_STYLES, {
       type: 'leaderboard',
