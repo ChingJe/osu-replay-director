@@ -3,8 +3,8 @@
  * of its lists (`StyleReads`): the rows of a leaderboard and the player's best scores on a results
  * card. A clip can type a value for a row; a style that never reads that value draws nothing of
  * it. The answer comes from the pack alone, so it holds for every play and every value of the
- * style's options; only the order a leaderboard is ranked by, which the clip chooses, changes
- * what one name means.
+ * style's options; only the order a leaderboard is in fact ranked by changes what one name
+ * means.
  */
 
 import type { StyleReads } from '../styles/registry.ts';
@@ -93,9 +93,11 @@ function valuesRead(reads: StyleReads, lists: readonly string[]): Set<string> {
 }
 
 /**
- * The values of a leaderboard's row that a style with `reads` shows on a board ranked by `order`
- * (the clip's own order, not a parameter of the style): the row's value in the units of the order
- * is its pp on a board ranked by pp and its score on one ranked by score.
+ * The values of a leaderboard's row that a style with `reads` shows on a board ranked by `order`:
+ * the order the rows are in fact ranked by, which is not always the one the clip asks for (a
+ * board asked to rank by pp ranks by score on a beatmap whose scores have no pp) and never a
+ * parameter of the style. The row's value in the units of the order is its pp on a board ranked
+ * by pp and its score on one ranked by score.
  * @internal Only its tests call it so far.
  */
 export function boardRowFieldsRead(reads: StyleReads, order: LeaderboardOrder): BoardRowField[] {
