@@ -368,13 +368,12 @@ function fieldRow<R, V extends ListView<R>>(
 }
 
 /**
- * The fields of the scores `selected` (of the list `all`) of the clips `views`: the name of the
+ * The fields of the scores `selected` (of the list `all`): the name of the
  * selection with its buttons, then a row for each field the scores have.
  */
 export function scoreFields<R, V extends ListView<R>>(
   ctx: PanelContext,
   kind: ScoreListKind<R, V>,
-  views: readonly V[],
   selected: readonly UnionRow<R, V>[],
   all: readonly UnionRow<R, V>[],
 ): HTMLElement[] {

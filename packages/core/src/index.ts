@@ -245,14 +245,13 @@ export {
   playGain,
   shownTopPlays,
   shownTopPlaysFrom,
-  topPlayCoverUrls,
   topPlayEntries,
   weightedTopPp,
 } from './scenes/top-plays-shown.ts';
 export type { ShownTopPlay, TopPlayEntry } from './scenes/top-plays-shown.ts';
 export * from './styles/player-lists.ts';
 export { playerPictureValue } from './style-packs/run/player-picture.ts';
-export { scenePictureUrls, topPlayRank } from './scenes/scene-pictures.ts';
+export { scenePictureUrls, topPlayCoverUrls, topPlayRank } from './scenes/scene-pictures.ts';
 export {
   ANCHORS,
   boxAfterStyleChange,

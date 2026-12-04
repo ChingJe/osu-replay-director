@@ -262,7 +262,6 @@ export function clipTopPlayRows(
 function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HTMLElement[] {
   const views = viewsOf(ctx, clips);
   if (views.length === 0) return [];
-  const clipIds = views.map((view) => view.clip.id);
   const rows: TopUnionRow[] = unionRows(views);
   const selected = ctx.rowSelection
     .rowsFor(ctx.state.selected.clips)
@@ -349,7 +348,6 @@ function drawTopPlays(ctx: PanelContext, clips: readonly { kind: string }[]): HT
       ...scoreFields(
         ctx,
         TOP_PLAYS_KIND,
-        views,
         rows.filter((row) => selected.includes(row.id)),
         rows,
       ),

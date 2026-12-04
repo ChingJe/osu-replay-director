@@ -215,7 +215,6 @@ export function clipRowRows(ctx: PanelContext, clips: readonly ElementClip[]): H
 export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTMLElement[] {
   const views = viewsOf(ctx, clips);
   if (views.length === 0) return [];
-  const clipIds = views.map((view) => view.clip.id);
   const rows: UnionRow[] = unionRows(views);
   const order = views[0]!.query.order;
   const selected = ctx.rowSelection
@@ -294,7 +293,6 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
       ...scoreFields(
         ctx,
         ROWS_KIND,
-        views,
         rows.filter((row) => selected.includes(row.id)),
         rows,
       ),

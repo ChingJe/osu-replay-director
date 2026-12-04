@@ -18,9 +18,6 @@ import type { OsuScore } from '../api-osu.ts';
 import { TOP_PLAYS_SIZE } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
 import { modAcronyms } from '../mods.ts';
-import { STYLE_PACK_LIMITS } from '../style-packs/limits.ts';
-import { TOP_PLAYS_PICTURE_ROWS, topPlayWindow } from './scene-charts.ts';
-import { topPlayRank } from './scene-pictures.ts';
 import { gradeOfAccuracy } from '../widgets/board-row-entries.ts';
 import { modsOfText } from '../widgets/board-rows.ts';
 import type { RowId } from '../widgets/board-rows.ts';
@@ -328,22 +325,4 @@ export function shownTopPlays(data: SceneData): ShownTopPlays {
     }),
     typedPp: data.player.overrides !== undefined && Object.hasOwn(data.player.overrides, 'pp'),
   });
-}
-
-/**
- * The addresses of the covers a card draws of the scores it lists: those of the rows in view
- * around this play's place in its list (the rows' own count, as the card's list is cut). Rows
- * the user added have none.
- */
-export function topPlayCoverUrls(shown: ShownTopPlays): string[] {
-  const rows = shown.rows.slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1);
-  const first = topPlayWindow(shown.index, rows.length + (shown.index === null ? 0 : 1));
-  const urls = new Set<string>();
-  rows.forEach((row, at) => {
-    const place = topPlayRank(at, shown.index);
-    if (row.coverUrl !== null && place >= first && place < first + TOP_PLAYS_PICTURE_ROWS) {
-      urls.add(row.coverUrl);
-    }
-  });
-  return [...urls];
 }
