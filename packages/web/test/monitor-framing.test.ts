@@ -5,8 +5,8 @@
 import { CLASSIC_THEME } from '@ord/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameNode } from '@ord/core';
-import { lookKey } from '@ord/core/edit';
-import type { ElementClip } from '@ord/core/edit';
+import { styledLookKey } from '@ord/core/edit';
+import type { ElementClip, SceneClip } from '@ord/core/edit';
 import {
   framedSites,
   framedSitesOf,
@@ -56,9 +56,11 @@ const stops: (() => void)[] = [];
 afterEach(() => {
   while (stops.length > 0) stops.pop()!();
 });
-const show = (own: ElementClip, nodes: readonly FrameNode[]): void => {
+const show = (own: ElementClip | SceneClip, nodes: readonly FrameNode[]): void => {
   stops.push(
-    registerFramedSites(lookKey(own), () => framedSitesOf(nodes, { width: 400, height: 200 })),
+    registerFramedSites(styledLookKey(own), () =>
+      framedSitesOf(nodes, { width: 400, height: 200 }),
+    ),
   );
 };
 const size = () => ({ w: 400, h: 200 });
@@ -93,11 +95,11 @@ describe('the frames of the pictures a clip has chosen', () => {
 
   it('are listed only while a view draws them', () => {
     const own = clip({ avatar: { asset: FILE, frame: { x: 0, y: 0, scale: 1 } } });
-    expect(framedSites(lookKey(own))).toEqual([]);
+    expect(framedSites(styledLookKey(own))).toEqual([]);
     show(own, [IMAGE]);
-    expect(framedSites(lookKey(own))).toHaveLength(1);
+    expect(framedSites(styledLookKey(own))).toHaveLength(1);
     stops.pop()!();
-    expect(framedSites(lookKey(own))).toEqual([]);
+    expect(framedSites(styledLookKey(own))).toEqual([]);
   });
 });
 
@@ -126,7 +128,24 @@ describe('the frames the monitor offers', () => {
     show(board, [IMAGE]);
     expect(framingHandles(board, target(1), size)).toHaveLength(1);
     // The sites are those of the look with the rows: a key without them finds none.
-    expect(framedSites(lookKey({ ...board, rows: undefined }))).toEqual([]);
+    expect(
+      framedSites(styledLookKey({ ...board, rows: undefined } as unknown as ElementClip)),
+    ).toEqual([]);
+  });
+
+  it('are still found on a results card that lists best scores of its own', () => {
+    const card = {
+      ...own,
+      kind: 'scene',
+      scene: 'results',
+      topPlays: { edits: { 's:1': { shown: false } }, added: [] },
+    } as unknown as SceneClip;
+    show(card, [IMAGE]);
+    expect(framingHandles(card, target(1), size)).toHaveLength(1);
+    // The sites are those of the look with the best scores: a key without them finds none.
+    expect(
+      framedSites(styledLookKey({ ...card, topPlays: undefined } as unknown as SceneClip)),
+    ).toEqual([]);
   });
 
   it('are none for a clip with no picture of its own, or one the pack does not draw', () => {

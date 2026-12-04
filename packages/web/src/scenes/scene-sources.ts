@@ -9,7 +9,7 @@
 import { TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuScore, OsuUser, PictureRef, WidgetSources } from '@ord/core';
 import { call } from '../ipc.ts';
-import { loadScenePictures } from '../playback/online-pictures.ts';
+import { loadPictures, loadScenePictures } from '../playback/online-pictures.ts';
 import type { Ask } from '../playback/online-play.ts';
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 
@@ -22,6 +22,14 @@ export interface SceneOnline {
 
 /** Asks through the application's IPC; null for a call that fails. */
 const ask: Ask = (channel, request) => call(channel, request).catch(() => null);
+
+/**
+ * The pictures at `urls` (the covers a card with best scores of its own shows besides those the
+ * play's data has), downloaded as the others are: no API request.
+ */
+export function loadCoverRefs(urls: readonly string[]): Promise<PictureRef[]> {
+  return loadPictures(ask, urls);
+}
 
 /**
  * The website's pictures a play's scenes show (the player's cover and badges, the covers of the

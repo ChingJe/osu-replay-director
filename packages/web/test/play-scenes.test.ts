@@ -24,6 +24,7 @@ const SCENES: PlayScenes = {
   data: { beatmap: { backgroundUrl: null } } as unknown as SceneData,
   dataFor: () => ({ beatmap: { backgroundUrl: null } }) as unknown as SceneData,
   avatarUrl: null,
+  covers: async () => [],
 };
 
 function cache(

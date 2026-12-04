@@ -15,7 +15,9 @@ import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import { playerValues, shownPlace } from './player-values.ts';
-import { modLabel } from '../mods.ts';
+import { shownTopPlays } from './top-plays-shown.ts';
+import type { TopPlays } from './top-plays.ts';
+import { modAcronyms } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
 import { formatStars } from '../star-colors.ts';
@@ -151,7 +153,20 @@ export interface SceneData {
      */
     totalPpBefore: number | null;
     totalPpAfter: number | null;
+    /**
+     * Set when this play counts among the best scores (the beatmap gives pp, it is no failure
+     * and it beats the score of the same beatmap it replaces): its pp, and the pp of the score
+     * it replaces (null: it replaces none; its own pp when the website already lists it). A card
+     * that lists other best scores places the play again with these. Absent: not known, and the
+     * play counts when `topPlayIndex` names a place.
+     */
+    countsAs?: { pp: number; supersededPp: number | null };
   } | null;
+  /**
+   * The best scores the card changed (its clip's own); absent: the card lists the website's.
+   * Read through `shownTopPlays`.
+   */
+  topPlays?: TopPlays;
   /**
    * The website's pictures the scene shows, by their address (`isWebsitePictureUrl`), with the
    * SHA-256 of the downloaded picture (`osuApi.pictures`): the player's cover and badges and the
@@ -233,7 +248,7 @@ export type SceneField = (typeof SCENE_FIELDS)[number];
  * field's data is missing.
  */
 export function sceneText(data: SceneData, field: SceneField): string | null {
-  const { player, beatmap, play, online } = data;
+  const { player, beatmap, play } = data;
   const user = player.online;
   const shown = playerValues(player.overrides, { name: player.name, online: user });
   const website = beatmap.online;
@@ -265,7 +280,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
     case 'player.level':
       return shown.level === null ? null : formatCount(Math.floor(shown.level));
     case 'player.badges':
-      return user ? formatCount(user.badges) : null;
+      return shown.badges === null ? null : formatCount(shown.badges.total);
     case 'beatmap.title':
       return beatmap.title;
     case 'beatmap.artist':
@@ -354,10 +369,12 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
       return formatRank(shownPlace(data).rank);
     case 'online.leaderboardFilter':
       return shownPlace(data).filter;
-    case 'online.totalPp':
-      return online?.totalPpBefore == null || online.totalPpAfter == null
+    case 'online.totalPp': {
+      const total = shownTopPlays(data);
+      return total.totalBefore === null || total.totalAfter === null
         ? null
-        : `${formatCount(online.totalPpBefore)} → ${formatPp(online.totalPpAfter)}`;
+        : `${formatCount(total.totalBefore)} → ${formatPp(total.totalAfter)}`;
+    }
   }
 }
 
@@ -410,14 +427,4 @@ function formatBpm(bpm: SceneData['beatmap']['bpm']): string {
   const min = Math.round(bpm.min);
   const max = Math.round(bpm.max);
   return min === max ? String(Math.round(bpm.main)) : `${min}–${max}`;
-}
-
-/**
- * The mods shown for a play: their acronyms, with the rate of a speed mod set to one of its own
- * (see `modLabel`); Classic (`CL`), which only marks a stable replay, left out; `NM` when nothing
- * else is left.
- */
-function modAcronyms(mods: readonly AppliedMod[]): string[] {
-  const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
-  return labels.length > 0 ? labels : ['NM'];
 }

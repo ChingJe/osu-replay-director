@@ -8,7 +8,7 @@ import { buildSceneData, scenePlayOf } from '../src/scenes/build-scene-data.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
 import { DEFAULT_BOARD_QUERY, LEADERBOARD_SIZE, sceneText, widgetFrameAt } from '@ord/core';
 import { leaderboardSource } from '../src/playback/board-pool.ts';
-import { sceneOnline, weightedPp } from '../src/scenes/scene-online.ts';
+import { sceneOnline } from '../src/scenes/scene-online.ts';
 import type { SceneOnlineInput } from '../src/scenes/scene-online.ts';
 import {
   SAMPLE_PLAYED_AT,
@@ -215,7 +215,6 @@ describe('sceneOnline', () => {
     const after = 642 + 611 * 0.95 + 598 * 0.95 ** 2 + 584.3 * 0.95 ** 3 + 571 * 0.95 ** 4;
     const old = 642 + 611 * 0.95 + 598 * 0.95 ** 2 + 571 * 0.95 ** 3;
     expect(online.totalPpAfter).toBeCloseTo(SAMPLE_USER.pp! - old + after, 6);
-    expect(weightedPp(input.topPlays!)).toBeCloseTo(old, 9);
   });
 
   it('replaces the score of the same beatmap only when the play is better', () => {

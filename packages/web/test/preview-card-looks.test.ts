@@ -47,6 +47,36 @@ describe('the looks of the cards of a time line', () => {
     ]);
   });
 
+  it('has a look for each results card with best scores of its own, and none for a card without', () => {
+    const split = edited(newTimeline(), {
+      op: 'split',
+      clips: ['results'],
+      at: cardClipsOf(newTimeline()).find((card) => card.scene === 'results')!.start + 2000,
+      alone: false,
+    });
+    const [first, second] = cardClipsOf(split).filter((card) => card.scene === 'results');
+    const typed = edited(split, {
+      op: 'setTopPlays',
+      changes: [{ clip: second!.id, row: 's:1', set: { shown: false } }],
+    });
+    const results = [...cardLooks(typed).values()].filter((entry) => entry.kind === 'results');
+    // The first half keeps the website's scores, the second has its own list: two views.
+    expect(results).toHaveLength(2);
+    expect(results.map((entry) => entry.own.topPlays !== undefined).sort()).toEqual([false, true]);
+    expect(first!.topPlays).toBeUndefined();
+    // Changing what the other card lists changes its look and not the first's.
+    const again = edited(typed, {
+      op: 'setTopPlays',
+      changes: [{ clip: second!.id, row: 's:2', set: { pp: 5 } }],
+    });
+    expect(cardLookKeys(again)).not.toEqual(cardLookKeys(typed));
+    expect(
+      [...cardLooks(again).values()].filter(
+        (entry) => entry.kind === 'results' && entry.own.topPlays === undefined,
+      ),
+    ).toHaveLength(1);
+  });
+
   it('is drawn in the scene’s default for a style this version does not have', () => {
     const base = newTimeline();
     const [first] = cardClipsOf(base).filter((card) => card.scene === 'results');

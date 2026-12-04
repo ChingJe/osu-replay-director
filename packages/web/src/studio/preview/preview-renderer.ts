@@ -12,21 +12,22 @@
  */
 
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
-import { boardQueryOf, sceneDataWithPlayer } from '@ord/core';
+import { boardQueryOf, sceneDataForCard } from '@ord/core';
 import type {
   BoardQuery,
   AssetRef,
   LayoutRect,
   MotionBlurSettings,
-  PlayerOverrides,
+  PictureRef,
+  CardChanges,
   SceneData,
   SceneChoice,
   SceneKind,
 } from '@ord/core';
 import {
+  cardLookKey,
   clipLayers,
   drawnSkinEnvironments,
-  lookKey as clipLookKey,
   skinEnvironmentKey,
   skinEnvironmentOf,
 } from '@ord/core/edit';
@@ -40,6 +41,7 @@ import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
+import { withOwnCovers } from '../../scenes/own-covers.ts';
 import { cardLookKeys, cardLooks, failLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
@@ -73,6 +75,8 @@ export interface PreviewScenes {
   readonly dataFor: (query: Readonly<BoardQuery>) => SceneData;
   /** Where the player's avatar is (`ord://picture/…`); null without one. */
   readonly avatarUrl: string | null;
+  /** Downloads the pictures at `urls` (see `PlayScenes.covers`). */
+  readonly covers: (urls: readonly string[]) => Promise<PictureRef[]>;
 }
 
 export interface PreviewRendererInput {
@@ -189,41 +193,39 @@ export class PreviewRenderer {
   }
 
   /** What a view is made from: a pack of another version (the same id) makes another view. */
-  private viewKey(kind: SceneKind, look: SceneChoice, player: PlayerOverrides | undefined): string {
+  private viewKey(kind: SceneKind, look: SceneChoice, own: CardChanges): string {
     return JSON.stringify([
       kind,
       look.styleId,
       look.options,
       look.theme,
       scenePackOf(look.styleId)?.sha256 ?? null,
-      player ?? null,
+      own.player ?? null,
+      own.topPlays ?? null,
     ]);
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
-    for (const { kind, look, player } of cardLooks(project.timeline).values()) {
-      const key = this.viewKey(kind, look, player);
+    for (const { kind, look, own } of cardLooks(project.timeline).values()) {
+      const key = this.viewKey(kind, look, own);
       makeOnce(
         this.making,
         key,
         (made) => this.sceneViews.has(made),
-        () =>
+        async () =>
           createSceneView(
             look,
-            // The card shows its place on the board its own Data names, and the player as its own
-            // values say.
-            sceneDataWithPlayer(
-              scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
-              player,
+            // The card shows its place on the board its own Data names, the player as its own
+            // values say and the best scores it lists (with the covers of those in view).
+            await withOwnCovers(
+              sceneDataForCard(
+                scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
+                own,
+              ),
+              scenes.covers,
             ),
             { avatar: scenes.avatarUrl },
-            clipLookKey({
-              type: kind,
-              styleId: look.styleId,
-              options: look.options,
-              theme: look.theme,
-              player,
-            }),
+            cardLookKey({ scene: kind, ...look, ...own }),
           ),
         (view) => {
           if (this.disposed) {
@@ -279,8 +281,8 @@ export class PreviewRenderer {
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
-    for (const [lookKey, { kind, look, player }] of cardLooks(project.timeline)) {
-      const key = this.viewKey(kind, look, player);
+    for (const [lookKey, { kind, look, own }] of cardLooks(project.timeline)) {
+      const key = this.viewKey(kind, look, own);
       const view = this.sceneViews.get(key);
       if (view !== undefined) {
         views.set(key, view);

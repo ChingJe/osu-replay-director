@@ -4,8 +4,8 @@
  * window's, which is never shown), and reads the pixels back for the encoder.
  */
 
-import { boardQueryOf, sceneDataWithPlayer } from '@ord/core';
-import type { PlayerOverrides, SceneChoice, SceneKind, YuvLayout } from '@ord/core';
+import { boardQueryOf, sceneDataForCard } from '@ord/core';
+import type { CardChanges, SceneChoice, SceneKind, YuvLayout } from '@ord/core';
 import {
   cardClipsOf,
   cardLookKey,
@@ -146,24 +146,21 @@ async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView
   const { scenes } = loaded;
   if (scenes === null) return views;
   const { job } = loaded;
-  const looks = new Map<
-    string,
-    { kind: SceneKind; choice: SceneChoice; player: PlayerOverrides | undefined }
-  >();
+  const looks = new Map<string, { kind: SceneKind; choice: SceneChoice; own: CardChanges }>();
   for (const card of cardClipsOf(job.timeline)) {
     looks.set(cardLookKey(card), {
       kind: card.scene,
       choice: { styleId: card.styleId, options: card.options, theme: card.theme },
-      player: card.player,
+      own: { player: card.player, topPlays: card.topPlays },
     });
   }
   try {
-    for (const [key, { kind, choice, player }] of looks) {
-      // The card shows its place on the board its own Data names, and the player as its own values
-      // say.
-      const data = sceneDataWithPlayer(
+    for (const [key, { kind, choice, own }] of looks) {
+      // The card shows its place on the board its own Data names, the player as its own values
+      // say and the best scores it lists.
+      const data = sceneDataForCard(
         scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...choice })),
-        player,
+        own,
       );
       const view = await createSceneView(choice, data, {
         avatar: loaded.avatarUrl,

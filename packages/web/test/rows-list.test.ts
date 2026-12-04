@@ -29,6 +29,23 @@ const clip = (): ElementClip =>
 const CTX = { boardsVersion: 1, rowPictures: { key: null, playerId: null, avatarUrl: () => null } };
 const fresh = (list: object) => list as HTMLElement;
 
+describe('the lists of scores of different kinds', () => {
+  it('are kept apart: making one leaves the other as it was', () => {
+    const cache = new RowsListCache();
+    let made = 0;
+    const make = () => fresh({ n: ++made });
+    const rows = cache.get(['a'], make);
+    const top = cache.get(['a'], make, 'topPlays');
+    expect(top).not.toBe(rows);
+    // The same dependencies in each give each its own list back, not the one made last.
+    expect(cache.get(['a'], make)).toBe(rows);
+    expect(cache.get(['a'], make, 'topPlays')).toBe(top);
+    expect(made).toBe(2);
+    expect(cache.get(['b'], make, 'topPlays')).not.toBe(top);
+    expect(cache.get(['a'], make)).toBe(rows);
+  });
+});
+
 describe('the list of rows', () => {
   it('is the same list while nothing it shows changes, and made again when something does', () => {
     const cache = new RowsListCache();

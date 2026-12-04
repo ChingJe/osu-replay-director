@@ -8,14 +8,18 @@
  */
 
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
-import type { BoardQuery, SceneData } from '@ord/core';
+import type { BoardQuery, PictureRef, SceneData } from '@ord/core';
 import { playSceneInput } from '../../export/scene-play.ts';
 import { call } from '../../ipc.ts';
 import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { difficultyMd5 } from '../../playback/widget-sources.ts';
 import { buildSceneData, sceneDataFor } from '../../scenes/build-scene-data.ts';
-import { loadSceneOnline, loadScenePictureRefs } from '../../scenes/scene-sources.ts';
+import {
+  loadCoverRefs,
+  loadSceneOnline,
+  loadScenePictureRefs,
+} from '../../scenes/scene-sources.ts';
 import type { PlaybackSetup } from '../../playback/playback-setup.ts';
 
 /**
@@ -28,6 +32,8 @@ export interface PlayScenes {
   /** The scene data for a card that ranks the play among the board `query` names; made once for each board. */
   dataFor(query: Readonly<BoardQuery>): SceneData;
   readonly avatarUrl: string | null;
+  /** Downloads the pictures at `urls` (covers of the scores a card lists that the data has none of). */
+  covers(urls: readonly string[]): Promise<PictureRef[]>;
 }
 
 /** How long the widgets' sources are waited for (they load with the playback), ms. */
@@ -95,7 +101,7 @@ export async function loadPlayScenes(parts: {
   );
   if (signal.aborted) return null;
   const dataFor = sceneDataFor({ ...input, pictures });
-  return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl };
+  return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl, covers: loadCoverRefs };
 }
 
 export interface PlayScenesCacheConfig {

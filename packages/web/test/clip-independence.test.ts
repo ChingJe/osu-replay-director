@@ -40,7 +40,7 @@ import type { World } from './clip-independence-world.ts';
 
 /**
  * Styles of "third party" packs, one of a type that reads the place on the leaderboard in its
- * text and one leaderboard: the catalogue lists their options without this test knowing them.
+ * text, one results card that reads the pp gain and one leaderboard: the catalogue lists their options without this test knowing them.
  */
 const PACK_STYLES: readonly StyleDefinition[] = [
   {
@@ -59,6 +59,15 @@ const PACK_STYLES: readonly StyleDefinition[] = [
       },
       { key: 'tint', kind: 'colour', label: 'Tint', default: 'accent' },
     ],
+  },
+  {
+    // A results card that reads the pp this play adds: the card's own figure, which a clip can type.
+    id: 'test:results.gain',
+    type: 'results',
+    name: 'Gain',
+    needs: ['online'],
+    players: ['ppGain'],
+    options: [],
   },
   {
     id: 'test:leaderboard.rows',

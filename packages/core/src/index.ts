@@ -238,10 +238,19 @@ export {
 export type { LeaderboardSize } from './widgets/leaderboard-size.ts';
 export { fullBoardLimits, mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export * from './scenes/scene-data.ts';
-export { countryNameOf, playerValues, sceneDataWithPlayer } from './scenes/player-values.ts';
-export type { PlayerPicture, PlayerValues } from './scenes/player-values.ts';
+export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-values.ts';
+export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
+export * from './scenes/top-plays.ts';
+export {
+  playGain,
+  shownTopPlays,
+  shownTopPlaysFrom,
+  topPlayEntries,
+} from './scenes/top-plays-shown.ts';
+export type { ShownTopPlay, TopPlayEntry } from './scenes/top-plays-shown.ts';
+export * from './styles/player-lists.ts';
 export { playerPictureValue } from './style-packs/run/player-picture.ts';
-export { scenePictureUrls } from './scenes/scene-pictures.ts';
+export { scenePictureUrls, topPlayCoverUrls, topPlayRank } from './scenes/scene-pictures.ts';
 export {
   ANCHORS,
   boxAfterStyleChange,

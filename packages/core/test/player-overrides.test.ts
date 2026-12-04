@@ -10,7 +10,7 @@ import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { playerFieldsOf } from '../src/edit/stored-options.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import type { StyleDefinition } from '../src/styles/registry.ts';
-import { playerValues, sceneDataWithPlayer, shownPlace } from '../src/scenes/player-values.ts';
+import { playerValues, sceneDataForCard, shownPlace } from '../src/scenes/player-values.ts';
 import type { PlayerSource } from '../src/scenes/player-values.ts';
 import {
   PICTURE_FRAME_LIMITS,
@@ -130,7 +130,16 @@ describe('which fields a style offers', () => {
     expect(
       playerFieldsOfNames(['player.name.text', 'player.countryName', 'online.leaderboardRank']),
     ).toEqual(['name', 'country', 'place']);
-    expect(playerFieldsOfNames(['player.badges', 'player.monthlyPlays', 'beatmap.title'])).toEqual(
+    expect(
+      playerFieldsOfNames([
+        'player.badgeImages',
+        'player.monthlyPlays.ticks',
+        'online.totalPp',
+        'beatmap.title',
+      ]),
+    ).toEqual(['badges', 'monthly', 'ppGain']);
+    // The lists of the best scores and the judgements are not player values.
+    expect(playerFieldsOfNames(['online.topPlays', 'play.judgements', 'beatmap.title'])).toEqual(
       [],
     );
   });
@@ -305,11 +314,11 @@ describe('what a clip shows of the player', () => {
       online: { leaderboardRank: 7, leaderboardFilter: 'DT' },
     } as unknown as SceneData;
     const before = JSON.stringify(data);
-    const typed = sceneDataWithPlayer(data, { name: 'B', place: 2 });
+    const typed = sceneDataForCard(data, { player: { name: 'B', place: 2 } });
     expect(typed.player.overrides).toEqual({ name: 'B', place: 2 });
     // The data every card shares is not changed, and a card with no values of its own is the data.
     expect(JSON.stringify(data)).toBe(before);
-    expect(sceneDataWithPlayer(data, undefined)).toBe(data);
+    expect(sceneDataForCard(data, {})).toBe(data);
   });
 
   it('writes the place typed for a card, with no mods filter, with or without the website’s data', () => {
@@ -320,7 +329,7 @@ describe('what a clip shows of the player', () => {
     expect(shownPlace(base({ online: null }))).toEqual({ rank: null, filter: null });
     // A typed place is the user's value: it shows without the website, and has no filter.
     const typed = (value: number | null, data: object) =>
-      shownPlace(sceneDataWithPlayer(base(data), { place: value }));
+      shownPlace(sceneDataForCard(base(data), { player: { place: value } }));
     expect(typed(2, { online })).toEqual({ rank: 2, filter: null });
     expect(typed(2, { online: null })).toEqual({ rank: 2, filter: null });
     expect(typed(null, { online })).toEqual({ rank: null, filter: null });

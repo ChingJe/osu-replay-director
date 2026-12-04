@@ -21,6 +21,7 @@ import type {
   StyledType,
   StyleRegistry,
   ThumbnailDesign,
+  TopPlays,
 } from '@ord/core';
 import { clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
 import type {
@@ -62,6 +63,8 @@ export interface ClipDrawInput {
   } | null;
   /** The player values the clip shows in place of the data's (a card or an element); null when it has none. */
   readonly player: PlayerOverrides | null;
+  /** The best scores a results card lists in place of the website's; null when it has none. */
+  readonly topPlays: TopPlays | null;
   /** What the clip's own Data asks for, for a clip that shows the play's place on a leaderboard. */
   readonly board: BoardQuery | null;
   /** A sound clip as it is stored (a game sound clip with its own levels), and whether the skin's hit sounds replace the beatmap's. */
@@ -138,6 +141,7 @@ export function clipDrawInput(
           }
         : null,
     player: clip.kind === 'element' || clip.kind === 'scene' ? (clip.player ?? null) : null,
+    topPlays: clip.kind === 'scene' ? (clip.topPlays ?? null) : null,
     board:
       owner !== null && readsBoard(sources.styles, owner)
         ? boardQueryOf(sources.styles, owner)

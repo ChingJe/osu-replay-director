@@ -8,18 +8,18 @@
  */
 
 import { boardQueryOf } from '@ord/core';
-import type { BoardQuery, BoardRowEntry, RowEdit, RowId } from '@ord/core';
-import type { ElementClip, TimelineEdit } from '@ord/core/edit';
+import type { BoardQuery, BoardRowEntry, LeaderboardRow, RowId } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetPictureUrl } from '../../thumbnail/pictures.ts';
-import { icon } from '../../ui/icons.ts';
 import type { PanelContext } from './context.ts';
 import { nextSelection } from './row-selection.ts';
 import { listDeps, withLive } from './rows-list-cache.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
-import { rowFields } from './board-row-fields.ts';
-import { withTip } from './parts.ts';
+import { ROWS_KIND } from './board-row-fields.ts';
+import { listHeading, scoreFields, tickBox, unionRows } from './score-list.ts';
+import type { UnionRow as ListUnionRow } from './score-list.ts';
 
 /** One leaderboard clip of the selection and the rows its board lists. */
 export interface BoardView {
@@ -29,33 +29,7 @@ export interface BoardView {
 }
 
 /** One row of the list: its entry in each leaderboard that lists it. */
-export interface UnionRow {
-  readonly id: RowId;
-  readonly per: readonly { readonly view: BoardView; readonly entry: BoardRowEntry }[];
-}
-
-/** What the heading's buttons and the list say on hover. */
-const TIPS = {
-  section:
-    'Untick a row to leave it off; select a row (Ctrl or Shift for more) to change what it shows. These rows belong to this leaderboard; a layout preset does not keep them.',
-  several:
-    'The rows of the selected leaderboards; a score of the website is the same row in each. A change is written to the leaderboards that list the row.',
-} as const;
-
-/** The values a row added with the plus button starts with. */
-const NEW_ROW = {
-  name: 'New player',
-  score: 1_000_000,
-  accuracy: 0.98,
-  combo: 1000,
-  mods: '',
-  pp: 300,
-} as const;
-
-/** A name for a row the user adds: unique among the rows of a leaderboard. */
-function newRowName(): string {
-  return `n${Math.random().toString(36).slice(2, 10)}`;
-}
+export type UnionRow = ListUnionRow<LeaderboardRow, BoardView>;
 
 /** The text of a row's value in the board's order. */
 function valueText(entry: BoardRowEntry, order: BoardQuery['order']): string {
@@ -83,19 +57,6 @@ function originText(entry: BoardRowEntry): string {
   return entry.origin === 'replay' || entry.origin === 'added' ? entry.origin : 'website';
 }
 
-/** The rows of the leaderboards `views`, each once, in the order they are first listed. */
-function unionRows(views: readonly BoardView[]): UnionRow[] {
-  const found = new Map<RowId, { view: BoardView; entry: BoardRowEntry }[]>();
-  for (const view of views) {
-    for (const entry of view.entries) {
-      const list = found.get(entry.id) ?? [];
-      list.push({ view, entry });
-      found.set(entry.id, list);
-    }
-  }
-  return [...found].map(([id, per]) => ({ id, per }));
-}
-
 /** The leaderboards among `clips` with the rows their boards list now. */
 function viewsOf(ctx: PanelContext, clips: readonly ElementClip[]): BoardView[] {
   return clips
@@ -109,31 +70,6 @@ function viewsOf(ctx: PanelContext, clips: readonly ElementClip[]): BoardView[] 
       });
       return { clip, query, entries: ctx.boardRows(query) ?? [] };
     });
-}
-
-/** A row's tick: it is listed, left off, or listed in some of the leaderboards. */
-function tick(ctx: PanelContext, row: UnionRow): HTMLInputElement {
-  const listed = row.per.map(({ entry }) => entry.shown);
-  const box = el('input', {
-    attrs: {
-      type: 'checkbox',
-      'aria-label': `List ${row.per[0]!.entry.row.username}`,
-      'data-field': `row-shown-${row.id}`,
-    },
-  });
-  box.checked = listed[0]!;
-  box.indeterminate = listed.some((value) => value !== listed[0]);
-  box.addEventListener('click', (event) => event.stopPropagation());
-  box.addEventListener('change', () => {
-    const changes = row.per.map(({ view, entry }) =>
-      // Ticked as the row is without any change: nothing to keep.
-      box.checked === entry.automatic
-        ? { clip: view.clip.id, row: row.id, reset: ['shown' as const] }
-        : { clip: view.clip.id, row: row.id, set: { shown: box.checked } as Partial<RowEdit> },
-    );
-    void ctx.state.edit({ op: 'setRows', changes });
-  });
-  return box;
 }
 
 /**
@@ -197,7 +133,7 @@ function listRow(
       attrs: { 'data-row': row.id },
     },
     [
-      tick(ctx, row),
+      tickBox(ctx, ROWS_KIND, row),
       el('span', { class: 'studio-rows__place', text: place }),
       picture(pictureOf(ctx, view, first)),
       name,
@@ -258,55 +194,6 @@ function liveLine(
   return line;
 }
 
-/** The heading: its name, the "add a row" button and the one that puts every row back. */
-function heading(ctx: PanelContext, views: readonly BoardView[], tip: string): HTMLElement {
-  const ids = views.map((view) => view.clip.id);
-  const add = el('button', {
-    class: 'icon-btn icon-btn--sm',
-    attrs: {
-      type: 'button',
-      'aria-label': 'Add a row',
-      'data-tip': 'Add a row of your own',
-      'data-studio': 'rows-add',
-    },
-  });
-  add.append(icon('plus', 'sm'));
-  add.addEventListener('click', () => {
-    const id = newRowName();
-    const result = ctx.state.edit({
-      op: 'addRows',
-      clips: [...ids],
-      row: { id, ...NEW_ROW },
-    } satisfies TimelineEdit);
-    if (result.ok) ctx.rowSelection.set(ids, [`a:${id}`]);
-  });
-  const changed = views.some((view) => view.clip.rows !== undefined);
-  const reset = el('button', {
-    class: 'icon-btn icon-btn--sm',
-    attrs: {
-      type: 'button',
-      'aria-label': 'Reset the rows',
-      'data-tip': changed
-        ? 'Back to the scores as they come: every tick, typed value and added row'
-        : 'Every row is as it comes',
-      'data-studio': 'rows-reset',
-    },
-  });
-  reset.append(icon('rotate-ccw', 'sm'));
-  reset.disabled = !changed;
-  reset.addEventListener('click', () => {
-    ctx.rowSelection.set(ids, []);
-    void ctx.state.edit({ op: 'resetRows', clips: [...ids] });
-  });
-  return withTip(
-    el('div', { class: 'studio-sec studio-sec--tools', attrs: { 'data-prop': 'rows:add' } }, [
-      el('span', { text: 'Rows' }),
-      el('span', { class: 'studio-sec__tools' }, [add, reset]),
-    ]),
-    tip,
-  );
-}
-
 /** The class of the element that holds the Rows section (the inspector draws it again on its own). */
 export const ROWS_HOST = 'studio-rows-host';
 
@@ -328,13 +215,14 @@ export function clipRowRows(ctx: PanelContext, clips: readonly ElementClip[]): H
 export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTMLElement[] {
   const views = viewsOf(ctx, clips);
   if (views.length === 0) return [];
-  const clipIds = views.map((view) => view.clip.id);
-  const rows = unionRows(views);
+  const rows: UnionRow[] = unionRows(views);
   const order = views[0]!.query.order;
-  const selected = ctx.rowSelection.rowsFor(clipIds).filter((id) => rows.some((r) => r.id === id));
+  const selected = ctx.rowSelection
+    .rowsFor(ctx.state.selected.clips)
+    .filter((id) => rows.some((r) => r.id === id));
   const pick = (id: RowId, event: MouseEvent): void => {
     ctx.rowSelection.set(
-      clipIds,
+      ctx.state.selected.clips,
       nextSelection(
         rows.map((row) => row.id),
         selected,
@@ -391,15 +279,20 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
     el('span', { text: views.every((view) => view.query.order === order) ? order : 'Mixed' }),
   ]);
   const section: HTMLElement[] = [
-    heading(ctx, views, views.length > 1 ? TIPS.several : TIPS.section),
+    listHeading(
+      ctx,
+      ROWS_KIND,
+      views,
+      views.length > 1 ? ROWS_KIND.tips.several : ROWS_KIND.tips.section,
+    ),
     list,
     foot,
   ];
   if (selected.length > 0) {
     section.push(
-      ...rowFields(
+      ...scoreFields(
         ctx,
-        views,
+        ROWS_KIND,
         rows.filter((row) => selected.includes(row.id)),
         rows,
       ),

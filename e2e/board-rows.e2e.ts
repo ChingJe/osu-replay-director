@@ -13,7 +13,6 @@ import { elementClipsOf } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { makeZip } from '../test-support/archives.ts';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { drawnFrameHashes, exportFramesDir, extractFrame, runExport } from './export-run.ts';
@@ -25,12 +24,11 @@ import { waitForPlayback } from './player.ts';
 import {
   playerJob,
   quickJob,
+  openSyntheticReplayStudio,
   savedElementClips,
   selectClip,
   selectClipOnMonitor,
 } from './studio-elements.ts';
-import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
-import { syntheticReplayFile } from './synthetic-replay.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -47,41 +45,10 @@ const PLAYERS: readonly (readonly [string, number])[] = [
   ['Fake Rival E', 41],
   ['Fake Rival F', 12],
 ];
-const OSU_TEXT = syntheticOsuFile('click.wav');
 const INSPECTOR = '[data-studio="inspector"]';
 const LIST = `${INSPECTOR} [data-studio="rows-list"]`;
 /** The rows of the scores (the replay's own row is listed apart, first). */
 const LISTED = `${LIST} [data-row]:not([data-row="live"])`;
-
-/** Imports the synthetic set and its replay, plays the replay and pauses it. */
-async function importAndPlay(): Promise<void> {
-  const picked = path.join(launched.tempDir, 'picked');
-  await mkdir(picked, { recursive: true });
-  const set = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
-  const replay = path.join(picked, 'Synthetic Player - Synthetic Song.osr');
-  await writeFile(
-    set,
-    makeZip([
-      { name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu', data: OSU_TEXT },
-      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
-    ]),
-  );
-  await writeFile(replay, syntheticReplayFile(OSU_TEXT));
-  await answerImportDialog(launched.app, [set, replay]);
-  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-  await page.click('#import-button');
-  await page.click('[data-item="import-files"]');
-  await page.waitForSelector('#beatmap-sets[data-count="1"]');
-  await page.waitForSelector('#detail [data-replay]');
-  await page.click('#detail [data-replay] [data-action="play-replay"]');
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  await waitForPlayback(page, (now) => now.playing);
-  await waitForPlayback(page, (now) => (now.widgets?.pp.current ?? 0) >= 30);
-  await page.keyboard.press('Space');
-  await waitForPlayback(page, (now) => !now.playing);
-  await page.keyboard.press('KeyE');
-  await page.waitForSelector('.playback[data-studio]');
-}
 
 /** Adds a leaderboard element at the start of the play; resolves to its id. */
 async function addLeaderboard(): Promise<string> {
@@ -203,7 +170,7 @@ beforeAll(async () => {
   picture = path.join(folder, 'Row.png');
   await writeFile(picture, solidPng(96, 96, [255, 0, 255, 255]));
   await fakeOnlineAnswers(launched, { players: PLAYERS });
-  await importAndPlay();
+  await openSyntheticReplayStudio(launched);
   first = (await savedElementClips(page)).find((clip) => clip.type === 'leaderboard')!.id;
   second = await addLeaderboard();
   // Arc draws the pictures of the rows. The second leaderboard is put beside the first, not over it.

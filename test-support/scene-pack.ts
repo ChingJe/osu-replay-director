@@ -28,6 +28,8 @@ export interface ScenePackOptions {
   picture?: boolean;
   /** Shows the player's cover (`player.cover`) as a 400 × 225 picture beside the name's top. */
   cover?: boolean;
+  /** Shows the player's total pp with the play (`online.totalPp`) as a text under the bar. */
+  gain?: boolean;
 }
 
 /** The `style.json` of the pack for the scene `kind`. */
@@ -116,6 +118,20 @@ export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {
         colour: '#ffffff',
         align: 'center',
       },
+      ...(options.gain === true
+        ? [
+            {
+              type: 'text',
+              id: 'gain',
+              text: '{online.totalPp}',
+              x: 960,
+              y: 760,
+              size: 64,
+              colour: '#ffffff',
+              align: 'center',
+            },
+          ]
+        : []),
       {
         type: 'rect',
         id: 'bar',

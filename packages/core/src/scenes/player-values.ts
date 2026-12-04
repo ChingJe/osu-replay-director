@@ -9,7 +9,10 @@
 import type { OsuUser } from '../api-osu.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import type { SceneData } from './scene-data.ts';
+import type { TopPlays } from './top-plays.ts';
 import type { PictureFrame } from '../styles/picture-frame.ts';
+import { shownBadges, shownMonthly } from '../styles/player-lists.ts';
+import type { MonthCount, ShownBadge } from '../styles/player-lists.ts';
 import type { PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
 
 /** What the data says of the player: the replay's name and the website's profile. */
@@ -45,6 +48,12 @@ export interface PlayerValues {
   readonly playTimeSeconds: number | null;
   readonly avatar: PlayerPicture;
   readonly cover: PlayerPicture;
+  /** The badges shown (the website's but those left off, then the user's own); how many the player has in all; null: not known. */
+  readonly badges: { readonly list: readonly ShownBadge[]; readonly total: number } | null;
+  /** The plays per month shown, oldest first. */
+  readonly monthly: readonly MonthCount[];
+  /** The pp gain typed for the card; null: it is worked out. */
+  readonly ppGain: number | null;
 }
 
 /** Seconds in an hour (the play time is typed in hours). */
@@ -121,18 +130,33 @@ export function playerValues(
     playTimeSeconds: playTime === undefined ? (user?.playTimeSeconds ?? null) : playTime * HOUR,
     avatar: pictureOf(player, 'avatar'),
     cover: pictureOf(player, 'cover'),
+    badges:
+      user === null && player?.badges === undefined
+        ? null
+        : shownBadges(player?.badges, user?.badgeList ?? [], user?.badges ?? 0),
+    monthly: shownMonthly(player?.monthly, user?.monthlyPlayCounts ?? []),
+    ppGain: player?.ppGain ?? null,
   };
 }
 
+/** What a card changed of what the data says: its own player values and best scores. */
+export interface CardChanges {
+  readonly player?: Readonly<PlayerOverrides> | undefined;
+  readonly topPlays?: Readonly<TopPlays> | undefined;
+}
+
 /**
- * `data` as a card with `player` shows it: the card's own values for the player. The data itself is
- * shared between cards and is not changed.
+ * `data` as a card with `own` shows it: the card's own values for the player and its own best
+ * scores. The data itself is shared between cards and is not changed.
  */
-export function sceneDataWithPlayer(
-  data: SceneData,
-  player: Readonly<PlayerOverrides> | undefined,
-): SceneData {
-  return player === undefined ? data : { ...data, player: { ...data.player, overrides: player } };
+export function sceneDataForCard(data: SceneData, own: Readonly<CardChanges>): SceneData {
+  const { player, topPlays } = own;
+  if (player === undefined && topPlays === undefined) return data;
+  return {
+    ...data,
+    player: player === undefined ? data.player : { ...data.player, overrides: player },
+    ...(topPlays === undefined ? {} : { topPlays: topPlays as TopPlays }),
+  };
 }
 
 /**

@@ -93,3 +93,69 @@
 .studio-player-field .input input.is-mixed::placeholder {
   font-style: italic;
 }
+
+/* The badges and the plays per month of the Player section. */
+.player-badges__count {
+  color: var(--color-text-2, inherit);
+}
+.player-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 2px var(--space-1-5) var(--space-1-5) var(--space-1-5);
+}
+.player-badge {
+  position: relative;
+  display: inline-flex;
+}
+.player-badge__pic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 20px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  background: var(--color-surface-1);
+  color: var(--color-text-3);
+  font-size: 10px;
+}
+.player-badge__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.player-badge__x {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: none;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+}
+.player-badge:hover .player-badge__x,
+.player-badge__x:focus-visible {
+  display: grid;
+}
+.player-months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px var(--space-1);
+  margin: 2px var(--space-1-5) var(--space-1-5);
+}
+.player-month {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-text-3);
+  font-size: 9.5px;
+}
+.player-month.is-edited {
+  color: var(--color-accent-hover, var(--color-accent));
+}

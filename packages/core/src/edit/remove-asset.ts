@@ -13,6 +13,7 @@ import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { choiceWithoutAsset, jobAssetHashes } from '../style-packs/style-assets.ts';
+import { badgePictures } from '../styles/player-lists.ts';
 import { PICTURE_FIELDS } from '../styles/player-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import { boardRowsPictures, noRows } from '../widgets/board-rows.ts';
@@ -60,6 +61,8 @@ export interface AssetPictureUse {
   readonly fields: readonly ('avatar' | 'cover')[];
   /** How many rows of the leaderboard clip show the file as their picture. */
   readonly rows: number;
+  /** How many badges the clip added are the file. */
+  readonly badges: number;
 }
 
 /** Where a time line uses a file. */
@@ -85,13 +88,17 @@ function playerPictureUses(timeline: Readonly<EditTimeline>, sha256: string): As
         clip.kind === 'element'
           ? boardRowsPictures(clip.rows).filter((asset) => asset.sha256 === sha256).length
           : 0;
-      if (fields.length > 0 || rows > 0) {
+      const badges = badgePictures(clip.player?.badges).filter(
+        (asset) => asset.sha256 === sha256,
+      ).length;
+      if (fields.length > 0 || rows > 0 || badges > 0) {
         found.push({
           id: clip.id,
           scene: clip.kind === 'scene' ? clip.scene : null,
           type: clip.kind === 'element' ? clip.type : null,
           fields,
           rows,
+          badges,
         });
       }
     }
@@ -161,6 +168,13 @@ function withoutPlayerPicture(
   if (player !== undefined) {
     for (const field of PICTURE_FIELDS as readonly ('avatar' | 'cover')[]) {
       if (player[field]?.asset?.sha256 === sha256) delete player[field];
+    }
+    // A badge of the user's own whose picture is gone has nothing left to show.
+    if (player.badges !== undefined) {
+      player.badges.added = player.badges.added.filter((badge) => badge.picture.sha256 !== sha256);
+      if (player.badges.removed.length === 0 && player.badges.added.length === 0) {
+        delete player.badges;
+      }
     }
     if (Object.keys(player).length === 0) delete clip.player;
   }
