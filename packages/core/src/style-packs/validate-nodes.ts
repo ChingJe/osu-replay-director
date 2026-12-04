@@ -445,7 +445,7 @@ function checkRepeat(
   const inner: Place = {
     scope: {
       ...place.scope,
-      repeat: { item: each?.fields ?? null, slot: moves, since: each?.since },
+      repeat: { item: each?.fields ?? null, slot: moves, since: each?.since, list: each?.source },
     },
     depth: place.depth + 1,
   };
@@ -661,7 +661,7 @@ function checkPolygon(
     const list = checkEach(context, node.each, `${path}.each`, scope);
     const inner: ExprScope = {
       ...scope,
-      repeat: { item: list?.fields ?? null, since: list?.since },
+      repeat: { item: list?.fields ?? null, since: list?.since, list: list?.source },
     };
     for (const axis of ['pointX', 'pointY'] as const) {
       if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');

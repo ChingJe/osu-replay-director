@@ -1,0 +1,195 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the names every built-in pack reads in the items of its lists > are the ones recorded 1`] = `
+"builtin:score.classic
+builtin:score.small
+builtin:accuracy.classic
+builtin:accuracy.small
+builtin:combo.classic
+builtin:combo.small
+builtin:combo.box
+builtin:progress.classic
+builtin:health.classic
+builtin:keys.classic
+builtin:keys.trail
+  keys.presses: item.beatmapEnd item.beatmapStart item.key
+builtin:hitError.game
+  hitError.marks: item.fade item.offset item.result
+builtin:hitError.classic
+  hitError.marks: item.fade item.offset item.result
+builtin:hitError.ur
+  hitError.marks: item.fade item.offset
+builtin:judgements.classic
+builtin:pp.classic
+builtin:pp.plain
+builtin:pp.fc
+builtin:pp.box
+builtin:stars.classic
+builtin:bpm.classic
+builtin:strainGraph.classic
+  strains: item.total
+builtin:strainGraph.area
+  strains: item.aim item.speed
+builtin:leaderboard.classic
+  follow.rows: item.fade item.live item.name item.pp item.rank item.rank.text item.score item.slot
+  leaderboard.rows: item.live item.name item.pp item.rank item.rank.text item.score
+builtin:leaderboard.compact
+  follow.rows: item.fade item.live item.name item.pp item.rank item.rank.text item.score item.slot
+  leaderboard.rows: item.live item.name item.pp item.rank item.rank.text item.score
+builtin:leaderboard.avatar
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.fade item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.score item.slot
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.score
+builtin:leaderboard.card
+  follow.rows: item.accuracy.text item.fade item.grade item.grade.colour item.live item.name item.pp item.rank item.rank.text item.score item.slot
+  leaderboard.rows: item.accuracy.text item.grade item.grade.colour item.live item.name item.pp item.rank item.rank.text item.score
+builtin:playerInfo.classic
+  play.modList: item.acronym
+builtin:mapInfo.broadcast
+builtin:text.plain
+builtin:image.plain
+builtin:health.avatar
+builtin:health.arc
+builtin:playerInfo.arc
+builtin:stars.arc
+builtin:bpm.arc
+builtin:score.arc
+builtin:accuracy.arc
+builtin:strainGraph.arc
+  strains: item.aim item.reading item.speed
+builtin:leaderboard.arc
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.rank.text item.score.total
+builtin:keys.arc
+  keys.presses: item.beatmapEnd item.beatmapStart item.key
+builtin:combo.arc
+builtin:hitError.arc
+  hitError.marks: item.fade item.offset
+builtin:pp.arc
+builtin:health.block
+builtin:playerInfo.block
+builtin:stars.block
+builtin:bpm.block
+builtin:score.block
+builtin:accuracy.block
+builtin:strainGraph.block
+  strains: item.readingPart item.total
+builtin:leaderboard.block
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.fade item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.count.miss item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.rank.text item.score.total
+builtin:keys.block
+  keys.presses: item.beatmapEnd item.beatmapStart item.key
+builtin:combo.block
+builtin:hitError.block
+  hitError.marks: item.fade item.offset
+builtin:pp.block
+builtin:health.hairline
+builtin:playerInfo.hairline
+builtin:stars.hairline
+builtin:bpm.hairline
+builtin:score.hairline
+builtin:accuracy.hairline
+builtin:strainGraph.hairline
+  strains: item.readingPart item.total
+builtin:leaderboard.hairline
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.live item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.live item.mods item.name item.pp item.rank item.rank.text item.score.total
+builtin:keys.hairline
+  keys.presses: item.beatmapEnd item.beatmapStart item.key
+builtin:combo.hairline
+builtin:hitError.hairline
+  hitError.marks: item.fade item.offset
+builtin:pp.hairline
+builtin:health.arcade
+builtin:playerInfo.arcade
+builtin:stars.arcade
+builtin:bpm.arcade
+builtin:score.arcade
+builtin:accuracy.arcade
+builtin:strainGraph.arcade
+  strains: item.readingPart item.total
+builtin:leaderboard.arcade
+  follow.rows: item.accuracy.text item.combo.max item.count.miss item.fade item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.rank.text item.score.total item.slot
+  leaderboard.rows: item.accuracy.text item.combo.max item.count.miss item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.rank.text item.score.total
+builtin:keys.arcade
+  keys.presses: item.beatmapEnd item.beatmapStart item.key
+builtin:combo.arcade
+builtin:hitError.arcade
+  hitError.marks: item.fade item.offset
+builtin:pp.arcade
+builtin:playerCard.arc
+  play.modBadges: item.acronym
+  player.badgeImages: item.image
+  player.monthlyPlays: item.count item.month item.x item.y
+  player.monthlyPlays.ticks: item.label item.y
+  player.monthlyPlays.years: item.label item.x
+builtin:playerCard.block
+  play.modBadges: item.acronym
+  player.badgeImages: item.image
+  player.monthlyPlays: item.count item.month item.y
+  player.monthlyPlays.ticks: item.label item.y
+  player.monthlyPlays.years: item.label item.x
+builtin:playerCard.hairline
+  play.modBadges: item.acronym
+  player.badgeImages: item.image
+  player.monthlyPlays: item.count item.month item.x item.y
+  player.monthlyPlays.ticks: item.label item.y
+  player.monthlyPlays.years: item.label item.x
+builtin:playerCard.arcade
+  play.modBadges: item.acronym
+  player.badgeImages: item.image
+  player.monthlyPlays: item.count item.month item.y
+  player.monthlyPlays.ticks: item.label item.y
+  player.monthlyPlays.years: item.label item.x
+builtin:beatmapCard.arc
+  beatmap.strainCurve: item.value item.x
+  beatmap.strainCurve.ticks: item.label item.x
+builtin:beatmapCard.block
+  beatmap.strainCurve: item.value
+  beatmap.strainCurve.ticks: item.label item.x
+builtin:beatmapCard.hairline
+  beatmap.strainCurve: item.value item.x
+  beatmap.strainCurve.ticks: item.label item.x
+builtin:beatmapCard.arcade
+  beatmap.strainCurve: item.value
+  beatmap.strainCurve.ticks: item.label item.x
+builtin:results.arc (reads online.topPlays.mods)
+  beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value item.x
+  beatmap.strainCurve.ticks: item.label item.x
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym
+builtin:results.block (reads online.topPlays.mods)
+  beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value
+  beatmap.strainCurve.ticks: item.label item.x
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym
+builtin:results.hairline (reads online.topPlays.mods)
+  beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value item.x
+  beatmap.strainCurve.ticks: item.label item.x
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym
+builtin:results.arcade (reads online.topPlays.mods)
+  beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value
+  beatmap.strainCurve.ticks: item.label item.x
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym
+  play.judgements: item.kind item.name item.text
+  play.modBadges: item.acronym
+builtin:thumbnail.arc
+  caption.parts: item.accent item.space item.text
+  play.modList: item.acronym
+builtin:thumbnail.block
+  caption.parts: item.accent item.space item.text
+  play.modList: item.acronym
+builtin:thumbnail.hairline
+  caption.parts: item.accent item.space item.text
+  play.modList: item.acronym
+builtin:thumbnail.arcade
+  caption.parts: item.accent item.space item.text
+  play.modList: item.acronym"
+`;

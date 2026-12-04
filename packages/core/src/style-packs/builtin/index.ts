@@ -3,7 +3,7 @@
  * in, in the `builtin` namespace. Each is checked when the program starts (`builtinPacks`).
  */
 
-import type { StyleNeed } from '../../styles/registry.ts';
+import type { StyleNeed, StyleReads } from '../../styles/registry.ts';
 import type { StylePackManifest } from '../types.ts';
 import { validateStylePack } from '../validate.ts';
 import { ACCURACY_CLASSIC } from './accuracy-classic.ts';
@@ -47,6 +47,8 @@ export interface BuiltinPack {
   readonly manifest: StylePackManifest;
   /** What it needs, derived from the values it reads. */
   readonly needs: readonly StyleNeed[];
+  /** What it reads of the items of its lists, noted by the same check. */
+  readonly reads: StyleReads;
 }
 
 const MANIFESTS: readonly StylePackManifest[] = [
@@ -97,7 +99,8 @@ function checkedPacks(): readonly BuiltinPack[] {
         `The built-in style ${manifest.id} is unsound: ${first.path} ${first.message}`,
       );
     }
-    return { manifest: result.pack.manifest, needs: result.pack.needs };
+    const { manifest: checked, needs, reads } = result.pack;
+    return { manifest: checked, needs, reads };
   });
 }
 

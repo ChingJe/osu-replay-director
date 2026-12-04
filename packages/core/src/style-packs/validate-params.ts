@@ -14,7 +14,7 @@ import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
-import { paramSpec } from './pack-style.ts';
+import { paramSpec } from './param-spec.ts';
 import type { StyleParam } from './types.ts';
 
 const COMMON_KEYS = ['key', 'kind', 'label', 'default', 'group', 'help', 'enabledIf'];

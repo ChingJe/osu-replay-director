@@ -49,6 +49,13 @@ function unify(a: ExprType, b: ExprType): ExprType | null {
   return a === b ? a : null;
 }
 
+/** Notes that the item of a repeat or polygon over `list` reads `name` (`item.pp`). */
+function noteItemRead(usage: Usage, list: string, name: string): void {
+  const names = usage.items.get(list);
+  if (names === undefined) usage.items.set(list, new Set([name]));
+  else names.add(name);
+}
+
 function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
   if (scope.paramsOnly === true) {
     throw new ExpressionError(`reads "${name}", but only parameters can be read here`);
@@ -82,6 +89,7 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
       throw new ExpressionError(`reads "${name}", which the repeated list does not have`);
     const since = scope.repeat.since?.[name.slice('item.'.length)];
     if (since !== undefined) usage.since.set(name, since);
+    if (scope.repeat.list !== undefined) noteItemRead(usage, scope.repeat.list, name);
     return field;
   }
   if (name.startsWith('event.')) {

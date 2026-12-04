@@ -5,6 +5,7 @@
  */
 
 import type { StyledType } from '../styles/element-types.ts';
+import type { StyleReads } from '../styles/registry.ts';
 import { listSource } from './check-lists.ts';
 import { typeOf } from './check-expression.ts';
 import { newUsage } from './check-scope.ts';
@@ -13,6 +14,9 @@ import type { ExprType } from './catalogue.ts';
 import { ExpressionError, parseExpression, parseTemplate } from './expression.ts';
 import type { Expr, TemplatePart } from './expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
+
+/** The list of the mods of the player's best scores, which each row reads a part of. */
+const TOP_PLAY_MODS = 'online.topPlays.mods';
 
 /** One thing wrong in a pack: where in `style.json` (or which file), and what. */
 export interface StylePackError {
@@ -63,6 +67,20 @@ export class PackContext {
 
   report(path: string, message: string): void {
     this.errors.push({ path, message });
+  }
+
+  /**
+   * What the expressions checked so far read of the items of the pack's lists, in the form a
+   * style keeps: the names sorted, under their lists sorted.
+   */
+  reads(): StyleReads {
+    const lists = [...this.usage.items.keys()].sort();
+    return {
+      items: Object.fromEntries(
+        lists.map((list) => [list, [...this.usage.items.get(list)!].sort()]),
+      ),
+      topPlayMods: this.usage.values.has(TOP_PLAY_MODS),
+    };
   }
 
   /** The base scope of expressions at the top level of the pack; `extra` narrows or widens it. */

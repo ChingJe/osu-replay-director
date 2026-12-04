@@ -101,7 +101,7 @@ const NATIVE_STYLES: readonly StyleDefinition[] = [
  */
 const DEFINITIONS: readonly StyleDefinition[] = [
   ...NATIVE_STYLES,
-  ...BUILTIN_PACKS.map((pack) => builtinPackStyle(pack.manifest, pack.needs)),
+  ...BUILTIN_PACKS.map((pack) => builtinPackStyle(pack.manifest, pack.needs, pack.reads)),
 ];
 
 /** The registry of the application's own styles. */
