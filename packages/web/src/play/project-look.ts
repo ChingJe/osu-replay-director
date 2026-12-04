@@ -2,8 +2,8 @@
  * The skin and gameplay look a playback is loaded with. The player outside the studio uses the
  * player's settings; while the studio is open the video is the project, so the playback is loaded
  * with the skin of the project's first playfield clip and the project's intro skip instead (see
- * `mountPlayback`). An Auto play is played with the project's mods always, and with its cursor in the
- * studio. The other playfield clips' skins are loaded by the studio's preview, one for each
+ * `mountPlayback`). An Auto play is played with the project's mods always, and with its cursor in
+ * the studio. The other playfield clips' skins are loaded by the studio's preview, one for each
  * skin environment. Pure.
  */
 

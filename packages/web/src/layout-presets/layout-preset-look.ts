@@ -206,11 +206,11 @@ export function appliedNotes(
  * each clip takes the theme of the saved clip, the classic theme in the settings' accent), the
  * scenes (their themes too), the time line's cards, failure screen and music, the thumbnail (whose
  * data it shows stays the project's), the YouTube text and, for an Auto project, Auto's cursor.
- * Throws a `LayoutPresetApplyError`, having changed nothing, when the tracks cannot be applied. `warn` is told what could not be done as the layout preset has
- * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed). A
- * layout preset that has a theme of version 1 but not all of the parts that carry one pastes it into
- * the clips of the parts it lacks, once, when it goes with the parts applied (see
- * `legacyThemePaste`).
+ * Throws a `LayoutPresetApplyError`, having changed nothing, when the tracks cannot be applied.
+ * `warn` is told what could not be done as the layout preset has it; `inform`, what the tracks'
+ * application did (kept keyframes, tracks added and removed). A layout preset that has a theme of
+ * version 1 but not all of the parts that carry one pastes it into the clips of the parts it lacks,
+ * once, when it goes with the parts applied (see `legacyThemePaste`).
  */
 export function projectFromParts(
   given: Readonly<LayoutPresetParts>,

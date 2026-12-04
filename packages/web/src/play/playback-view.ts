@@ -60,7 +60,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       options.onVolumeChange(volume);
     },
   });
-  /** Where a change of Auto's options goes: the project's (studio open) or the player's settings. */
+  /** Where a change of Auto's options goes: the project's (studio open) or the settings'. */
   const autoChanges = new AutoChanges(new AutoCommit(() => project.state), {
     current: () => latest.auto,
     set(auto) {
@@ -156,7 +156,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       playback: next.playback,
       volume: next.volume,
     };
-    // The skin and gameplay look are the project's clips', and Auto's play the project's in the studio.
+    // The skin and gameplay look are the project's clips', and Auto's play is the project's.
     mounted.setPrefs(next.playback, next.volume);
   };
   const looks: Looks = {
@@ -344,7 +344,7 @@ function mountOnce(
   follow();
   if (resume?.studio) void settleLook();
   loadPlayback(ctx).then(
-    ({ loaded, setup }) => {
+    ({ loaded, setup, look }) => {
       if (ctx.disposed) {
         releasePlayback(loaded, setup);
         return;
@@ -357,7 +357,7 @@ function mountOnce(
       skinMenu?.setBeatmapSkin(beatmapSkin);
       // The play was loaded with the project's mods, which are not the ones the mount began with
       // when the project was not read yet.
-      loadedAs = { ...loadedAs, autoMods: loaded.auto?.options.current.mods ?? [] };
+      loadedAs = { ...loadedAs, autoMods: look.autoMods };
       follow();
       // A change that came while this mount was loading is not lost.
       syncLook();

@@ -1,11 +1,10 @@
 /**
- * Auto in the player and in the studio: its mods and speed (shown only: the player's are chosen in
- * the library, a project keeps its own), the cursor style menu and the "Auto options" button of the top
- * bar, the natural cursor's panel they open, and the regeneration of the
- * play whenever a choice changes. Changes come fast while a slider is
- * dragged: they are gathered for `SETTLE_MS`, and while the frames for one
- * choice are worked out (in a worker, see `AutoGenerator`) newer changes wait
- * for it and only the latest is played.
+ * Auto in the player and in the studio: its mods and speed (shown only: the library chooses what a
+ * new project starts with, a project keeps its own), the cursor style menu and the "Auto options"
+ * button of the top bar, the natural cursor's panel they open, and the regeneration of the play
+ * whenever a choice changes. Changes come fast while a slider is dragged: they are gathered for
+ * `SETTLE_MS`, and while the frames for one choice are worked out (in a worker, see
+ * `AutoGenerator`) newer changes wait for it and only the latest is played.
  */
 
 import { AUTO_CURSOR_STYLES } from '@ord/core';

@@ -47,11 +47,12 @@ import type { StudioLayoutPrefs } from './studio-layout-prefs.ts';
 
 /**
  * How Auto plays, as the user set it up: its cursor, the preset of the natural cursor and its mods
- * (with their speed). In the settings these are what a new project and the player start from; a
- * project made for an Auto play keeps its own (`StudioProject.auto`).
+ * (with their speed). In the settings these are the defaults: a new project takes all of them
+ * once, and the player uses the cursor and its preset outside the studio. An Auto project keeps
+ * its own (`StudioProject.auto`), mods included. The same value as core's `AutoPlay`; this is the
+ * name the settings use.
  */
 export type AutoSettings = AutoPlay;
-// (The same value as core's `AutoPlay`, which a project keeps; this is the name the settings use.)
 
 export interface Prefs {
   /** Library id of the selected skin; the built-in Clean skin by default. */

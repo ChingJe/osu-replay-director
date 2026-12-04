@@ -20,6 +20,7 @@ import type { MarkersContent } from '../playback/timeline-markers.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import { lookOfOptions, withProjectAuto } from './project-look.ts';
 import type { AutoSettings } from '../prefs/prefs.ts';
+import type { LoadLook } from '../project/load-look.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
@@ -104,7 +105,7 @@ function autoOptions(
 /** Sets the playback up and makes the studio of its project. */
 export async function loadPlayback(
   ctx: PlayContext,
-): Promise<{ loaded: Loaded; setup: PlaybackSetup }> {
+): Promise<{ loaded: Loaded; setup: PlaybackSetup; look: LoadLook }> {
   const { options, project, controller, chrome } = ctx;
   // A new project's look (the layout preset it starts from) is needed to draw the video.
   await project.ready();
@@ -140,6 +141,14 @@ export async function loadPlayback(
     ctx.look.skipIntro,
     markers.failTime,
   );
+  // The look the play was loaded with: the facts depend on it (Skip intro, an Auto play's mods).
+  const look = lookOfOptions({
+    target: options.target,
+    showHit300: options.showHit300,
+    playback: ctx.look,
+    replay: options.replay,
+    auto,
+  });
   // The project's time line for this play: kept, fitted to it, or new.
   const attached = project.attach(
     facts,
@@ -147,14 +156,7 @@ export async function loadPlayback(
       mediaLengths: mediaLengths(),
       resolvedRects: studioBoxes(ctx),
     }),
-    // The look the play was loaded with: the facts depend on it (Skip intro, an Auto play's mods).
-    lookOfOptions({
-      target: options.target,
-      showHit300: options.showHit300,
-      playback: ctx.look,
-      replay: options.replay,
-      auto,
-    }),
+    look,
   );
   if (attached.origin === 'fitted') {
     showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
@@ -223,7 +225,7 @@ export async function loadPlayback(
       toast: (message, kind) => showToast(message, kind),
     });
   }
-  return { loaded, setup };
+  return { loaded, setup, look };
 }
 
 /** Takes a loaded playback down. */
