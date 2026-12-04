@@ -61,6 +61,7 @@ import { acceptFramePorts } from './ipc/frame-channel.ts';
 import {
   backgroundSwitches,
   backgroundWindowOptions,
+  ignoreMouseInsideScreen,
   backgroundWindowsRequested,
   emulateFullScreen,
   showNow,
@@ -316,6 +317,8 @@ const closeGuard = createCloseGuard({
 const WINDOW_WIDTH = 1280;
 
 function createWindow(): BrowserWindow {
+  const displays = screen.getAllDisplays().map((display) => display.bounds);
+  const primary = screen.getPrimaryDisplay().bounds;
   const window = new BrowserWindow({
     width: WINDOW_WIDTH,
     height: 800,
@@ -323,13 +326,10 @@ function createWindow(): BrowserWindow {
     title: 'osu-replay-director',
     icon: appPaths.icon,
     backgroundColor: bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
-    ...backgroundWindowOptions(
-      backgroundWindows,
-      screen.getAllDisplays().map((display) => display.bounds),
-      WINDOW_WIDTH,
-    ),
+    ...backgroundWindowOptions(backgroundWindows, displays, primary, WINDOW_WIDTH),
     webPreferences: secureWebPreferences(preload, { devTools }),
   });
+  ignoreMouseInsideScreen(window, backgroundWindows, displays, primary);
   // Shown at once, with the loading page the page's HTML starts with (index.html).
   showNow(window, backgroundWindows);
   if (backgroundWindows) emulateFullScreen(window);
