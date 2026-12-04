@@ -189,8 +189,9 @@ mods belong to the clip: another leaderboard, a card or the thumbnail keep their
 plays** option is off, the play is Auto's, or the website gave no data or no best scores) has nothing to rank: its
 Data section and its **Place** row are greyed out, with a tip that says why, and keep what they
 held for when the place is drawn again; the Data section of a failed play's results card is greyed
-out too, since a failed play has no place on the map. Select several
-clips to see what they have in common (**Mixed** where they differ) and to set them all at once. The
+out too, since a failed play has no place on the map; its **Place** row stays editable. Select several
+clips to see what they have in common (**Mixed** where they differ) and to set them all at once; the Data section of a selection is greyed out only when none of the selected clips draws a place, and an edit
+still reaches every one of them. The
 website is asked once for each set of scores, however many clips need it: clips that differ only in
 their order or size add no request, and the section shows how many requests the clip's scores take. The scores the API gave
 come best score first; the board keeps the first 50 or 100 of them and then sorts those by the
