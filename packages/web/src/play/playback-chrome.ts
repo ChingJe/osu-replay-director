@@ -28,15 +28,18 @@ export interface PlaybackChrome {
   readonly bottom: HTMLElement;
   readonly queuePanel: QueuePanel;
   readonly exportButton: HTMLElement;
-  /** The marker of the beatmap's skin, left of the skin menu in the top bar (the Auto controls go before it). */
-  readonly skinMarker: HTMLElement;
+  /**
+   * Puts the player's skin controls (the beatmap skin's marker and the skin menu) in the top bar,
+   * in place of the ones there; none takes them out. The studio's top bar has none.
+   */
+  setSkinControls(controls: readonly HTMLElement[]): void;
+  /** Adds controls to the top bar, left of the skin controls (or where they would be). */
+  addControls(...controls: readonly HTMLElement[]): void;
 }
 
 export interface ChromeOptions {
   readonly title: string;
   readonly project: ProjectHost;
-  readonly skinMenu: HTMLElement;
-  readonly skinMarker: HTMLElement;
   readonly signal: AbortSignal;
   readonly onBack: () => void;
   readonly onExport: () => void;
@@ -84,8 +87,6 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
     exportButton,
     projectMenuButton(options.project),
     queuePanel.button,
-    options.skinMarker,
-    options.skinMenu,
     settings,
   ]);
   const bottom = el('div', { class: 'playback-bottom' });
@@ -96,6 +97,7 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
   ]);
   root.replaceChildren(screen);
   setToastSlot(toastSlot);
+  let skinControls: readonly HTMLElement[] = [];
   return {
     screen,
     view,
@@ -106,7 +108,14 @@ export function buildChrome(root: HTMLElement, options: ChromeOptions): Playback
     bottom,
     queuePanel,
     exportButton,
-    skinMarker: options.skinMarker,
+    setSkinControls(controls) {
+      for (const control of skinControls) control.remove();
+      settings.before(...controls);
+      skinControls = controls;
+    },
+    addControls(...controls) {
+      (skinControls[0] ?? settings).before(...controls);
+    },
   };
 }
 

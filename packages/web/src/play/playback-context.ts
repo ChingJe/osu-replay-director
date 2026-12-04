@@ -25,7 +25,7 @@ export interface PlayContextParts {
   readonly resume: Resume | null;
   readonly applyPrefs: (next: Prefs, resume: () => Resume) => void;
   /** Loads the playback again when it is not loaded with the look it should have. */
-  readonly syncLook: () => void;
+  readonly syncLook: (open: boolean) => void;
   /** Gives the project the default skin when the library lacks its skin. */
   readonly repairSkin: () => Promise<void>;
   /** Takes the playback down. */
