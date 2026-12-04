@@ -303,6 +303,8 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
       cardClipsOf((await savedProject(page)).project.timeline).find(
         (entry) => entry.scene === 'playerCard',
       )! as SceneClip;
+    // The cross shows while the pointer is over the badge.
+    await page.hover(`${badges}:first-child`);
     await page.click(`${badges}:first-child [data-studio="player-badge-remove"]`);
     const removed = await until(
       async () => (await card()).player?.badges?.removed,
