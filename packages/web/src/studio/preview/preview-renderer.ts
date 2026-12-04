@@ -18,12 +18,13 @@ import type {
   AssetRef,
   LayoutRect,
   MotionBlurSettings,
+  PictureRef,
   CardChanges,
   SceneData,
   SceneChoice,
   SceneKind,
 } from '@ord/core';
-import { clipLayers, lookKey as clipLookKey } from '@ord/core/edit';
+import { cardLookKey, clipLayers } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
@@ -33,6 +34,7 @@ import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
+import { withOwnCovers } from '../../scenes/own-covers.ts';
 import { cardLookKeys, cardLooks, failLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
 import { makeOnce } from './make-once.ts';
@@ -63,6 +65,8 @@ export interface PreviewScenes {
   readonly dataFor: (query: Readonly<BoardQuery>) => SceneData;
   /** Where the player's avatar is (`ord://picture/…`); null without one. */
   readonly avatarUrl: string | null;
+  /** Downloads the pictures at `urls` (see `PlayScenes.covers`). */
+  readonly covers: (urls: readonly string[]) => Promise<PictureRef[]>;
 }
 
 export interface PreviewRendererInput {
@@ -182,24 +186,20 @@ export class PreviewRenderer {
         this.making,
         key,
         (made) => this.sceneViews.has(made),
-        () =>
+        async () =>
           createSceneView(
             look,
             // The card shows its place on the board its own Data names, the player as its own
-            // values say and the best scores it lists.
-            sceneDataForCard(
-              scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
-              own,
+            // values say and the best scores it lists (with the covers of those in view).
+            await withOwnCovers(
+              sceneDataForCard(
+                scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
+                own,
+              ),
+              scenes.covers,
             ),
             { avatar: scenes.avatarUrl },
-            clipLookKey({
-              type: kind,
-              styleId: look.styleId,
-              options: look.options,
-              theme: look.theme,
-              player: own.player,
-              topPlays: own.topPlays,
-            }),
+            cardLookKey({ scene: kind, ...look, ...own }),
           ),
         (view) => {
           if (this.disposed) {

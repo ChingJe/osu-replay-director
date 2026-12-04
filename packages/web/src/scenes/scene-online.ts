@@ -19,6 +19,7 @@ import {
   livePlace,
   livePlaceKnown,
   scoreValue,
+  playGain,
   weightedTopPp,
 } from '@ord/core';
 import type {
@@ -29,9 +30,6 @@ import type {
   RulesClient,
   SceneData,
 } from '@ord/core';
-/** The weight of each further best score: see `weightedTopPp`. */
-const WEIGHT = 0.95;
-
 export interface SceneOnlineInput {
   /** The player's profile; null without the API, for Auto, or when not found. */
   player: OsuUser | null;
@@ -158,12 +156,14 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   if (uploaded) {
     totalPpAfter = totalPpBefore;
   } else if (fits && totalPpBefore !== null) {
-    const weightAt = (i: number): number => WEIGHT ** i;
-    const after =
-      weightedPp(topPlays.slice(0, index)) +
-      pp * weightAt(index) +
-      weightedPp(topPlays.slice(index, TOP_PLAYS_SIZE - 1)) * weightAt(index + 1);
-    totalPpAfter = totalPpBefore - weightedPp(before) + after;
+    totalPpAfter =
+      totalPpBefore +
+      playGain(
+        topPlays.map((score) => score.pp),
+        index,
+        pp,
+        existing === null ? null : (existing.pp ?? 0),
+      );
   }
   return {
     leaderboardRank: place,

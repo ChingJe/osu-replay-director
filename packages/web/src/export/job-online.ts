@@ -5,12 +5,26 @@
  * no picture it does not need (and a cleared cache cannot fail a video that draws none).
  */
 
-import { MAX_PICTURES, shownPictureReads } from '@ord/core';
-import type { AvatarRef, BoardQuery, ExportBoard, ExportOnline } from '@ord/core';
+import {
+  MAX_PICTURES,
+  playerValues,
+  shownPictureReads,
+  shownTopPlaysFrom,
+  topPlayCoverUrls,
+} from '@ord/core';
+import type {
+  AvatarRef,
+  BoardQuery,
+  ExportBoard,
+  ExportOnline,
+  OsuUser,
+  SceneData,
+} from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { packSourceOf } from '../render/pack/installed-packs.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
-import { loadScenePictures } from '../playback/online-pictures.ts';
+import { loadPictures, loadScenePictures } from '../playback/online-pictures.ts';
 import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
 import type { Ask, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
@@ -76,6 +90,33 @@ export function drawnAvatars(
 }
 
 /**
+ * The covers the results cards that list best scores of their own draw, which `have` (the
+ * addresses already kept) lacks: the card's list is not the website's, so the rows in view are not
+ * those the data's covers were chosen for.
+ */
+function ownCoverUrls(
+  timeline: Readonly<EditTimeline>,
+  online: SceneData['online'],
+  player: OsuUser | null,
+  playPp: number | null,
+  have: ReadonlySet<string>,
+): string[] {
+  const urls = new Set<string>();
+  for (const card of cardClipsOf(timeline)) {
+    if (card.scene !== 'results' || card.topPlays === undefined) continue;
+    const shown = shownTopPlaysFrom({
+      online,
+      own: card.topPlays,
+      playPp,
+      player: playerValues(card.player, { name: '', online: player }),
+      typedPp: card.player !== undefined && Object.hasOwn(card.player, 'pp'),
+    });
+    for (const url of topPlayCoverUrls(shown)) if (!have.has(url)) urls.add(url);
+  }
+  return [...urls];
+}
+
+/**
  * The website's data of a play as a job keeps it: `parts` (what the preview was told; null when
  * nothing, as without the API) and, when `timeline` shows scenes, the player's best scores and
  * the pictures the scenes show (the player's cover and badges, the covers of the best scores in
@@ -111,12 +152,23 @@ export async function jobOnline(
           mods: play.mods,
           client: play.client,
         });
-  const pictures = await loadScenePictures(
+  const kept = await loadScenePictures(
     ask,
     parts.player,
     place?.topPlays ?? topPlays ?? [],
     place?.topPlayIndex ?? null,
   );
+  const more = await loadPictures(
+    ask,
+    ownCoverUrls(
+      timeline,
+      place ?? null,
+      parts.player,
+      play?.pp ?? null,
+      new Set(kept.map((picture) => picture.url)),
+    ),
+  );
+  const pictures = [...kept, ...more].slice(0, MAX_PICTURES);
   return structuredClone({ ...parts, boards: [...boards], topPlays, pictures });
 }
 
