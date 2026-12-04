@@ -115,7 +115,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
       (single === null && spec.kind === 'asset') ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
-    before: () => clipBoardDataRows(state, cards, ctx.replayMods),
+    before: () => clipBoardDataRows(state, cards, ctx.replayMods, ctx.modsDraft),
   });
 }
 

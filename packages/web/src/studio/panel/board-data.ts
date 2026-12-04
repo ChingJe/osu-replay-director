@@ -46,6 +46,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { icon } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { createSwitch } from '../../ui/switch.ts';
+import type { ModsDraft } from './mods-draft.ts';
 import { section, withTip } from './parts.ts';
 
 /** Mods that cannot be in one combination: choosing one turns the other off, as in osu!. */
@@ -96,6 +97,8 @@ export interface BoardDataInput {
   readonly hasOption: (key: string) => boolean;
   /** Whether the targets are leaderboards (what the tooltip says the section is for). */
   readonly leaderboards: boolean;
+  /** Keeps the mods picked for the next combination while the panel is drawn again. */
+  readonly draft: ModsDraft;
 }
 
 /** Changes the filter of each target: `change` gets the one it has now and gives the one to store. */
@@ -254,8 +257,19 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
   const lead = filters[0]!;
   const sameMode = !mixed(MODS_OPTION_KEYS.mode);
   if (sameMode && lead.mode === 'custom') {
-    rows.push(...combinationRows(lead, edit, mixed(MODS_OPTION_KEYS.combos)));
+    rows.push(
+      ...combinationRows(
+        lead,
+        edit,
+        mixed(MODS_OPTION_KEYS.combos),
+        input.draft.picksFor(
+          targets.map((target) => target.id),
+          all,
+        ),
+      ),
+    );
   } else {
+    input.draft.clear();
     rows.push(parked(COMBOS_PROP));
   }
   if (sameMode && lead.mode !== 'global') {
@@ -270,15 +284,15 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
 /**
  * The builder of one combination (NM clears the picks, any other mod ends NM), the "Add
  * combination" button, and the list of the combinations chosen, each with its requests and a
- * button that removes it. The mods picked for the next combination are only drawn here: they
- * are not part of the layout until the combination is added.
+ * button that removes it. The mods picked for the next combination (`picks`, kept by the panel's
+ * `ModsDraft`) are not part of the layout until the combination is added.
  */
 function combinationRows(
   filter: LeaderboardModsFilter,
   edit: FilterEdit,
   mixed: boolean,
+  picks: Set<string>,
 ): HTMLElement[] {
-  const picks = new Set<string>();
   const nm = el('button', {
     class: 'btn btn--sm studio-scene',
     text: 'NM',
@@ -489,12 +503,14 @@ function lookClipOf(state: StudioState, id: string): ElementClip | SceneClip | n
  * The "Data" section of the element or card clips `clips` (one, or several selected together):
  * those that show the play's place on a leaderboard, each with the board of its own. Nothing when
  * none does (a text without `{rank}`, a card that does not read the place): the section is not
- * offered for what draws no place. `replayMods`: what "Same as replay" lists.
+ * offered for what draws no place. `replayMods`: what "Same as replay" lists; `draft`: the
+ * panel's `ModsDraft`.
  */
 export function clipBoardDataRows(
   state: StudioState,
   clips: readonly (ElementClip | SceneClip)[],
   replayMods: readonly string[],
+  draft: ModsDraft,
 ): HTMLElement[] {
   const styles = currentStyles();
   const owner = (clip: ElementClip | SceneClip): BoardOwner => ({
@@ -523,5 +539,6 @@ export function clipBoardDataRows(
     replayMods,
     hasOption: (key) => targets.every((clip) => styleOf(clip)?.options.some((s) => s.key === key)),
     leaderboards: targets.every((clip) => clip.kind === 'element' && clip.type === 'leaderboard'),
+    draft,
   });
 }
