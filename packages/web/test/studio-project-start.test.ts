@@ -46,7 +46,7 @@ import type { ProjectMemory } from './project-fixtures.ts';
 beforeEach(() => forgetLayoutPreset());
 
 const SCENES = builtinSceneLooks();
-const INPUTS = { scenes: SCENES, prefs: DEFAULT_PREFS };
+const INPUTS = { scenes: SCENES, autoPlay: true, prefs: DEFAULT_PREFS };
 
 /** The tracks of `timeline`, all ticked, as a layout preset saves them. */
 function savedTracks(base: StudioProject, timeline = base.timeline): LayoutPresetTracks {
@@ -111,6 +111,11 @@ async function opened(
   return projectOf(open, DEFAULT_TIMELINE_RULES, facts, PLAYER_DIM);
 }
 
+/** A new project of the default look as the studio makes it: it has the settings' Auto play. */
+function newProjectOf(key: string): StudioProject {
+  return { ...loadProject(key, SCENES, projectMemory()), auto: DEFAULT_PREFS.auto };
+}
+
 /** `project` as the user edits it: a clip moved, and a card of the time line deleted. */
 function edited(project: StudioProject): StudioProject {
   const state = newState(project);
@@ -126,9 +131,32 @@ describe('the look of a new project', () => {
     const made = await opened('replay:1', projectMemory(), source);
     expect(made.origin).toBe('new');
     expect(made.notes).toEqual([]);
-    expect(made.project).toEqual(loadProject('replay:1', SCENES, projectMemory()));
+    expect(made.project).toEqual(newProjectOf('replay:1'));
     expect(made.project.layoutPresetId).toBeNull();
     expect(held.reads).toBe(0);
+  });
+
+  it('has the Auto play of the settings, and the cursor of the layout preset when it has one', async () => {
+    const cursor = { ...DEFAULT_PREFS.auto.cursor, style: 'dancer' } as const;
+    const auto = { ...DEFAULT_PREFS.auto, mods: [{ acronym: 'HR' }] };
+    const inputs = { scenes: SCENES, autoPlay: true, prefs: { ...DEFAULT_PREFS, auto } };
+    const plain = await startNewProject(openProject('replay:1', SCENES, projectMemory()), inputs, {
+      source: library(null).source,
+    });
+    expect(plain.auto).toEqual(auto);
+    expect(plain.auto).not.toBe(auto);
+    const given: LayoutPreset = newLayoutPreset(
+      'Mine',
+      { cursor: { auto: cursor } },
+      '1.0.0',
+      null,
+    );
+    const preset = await startNewProject(openProject('replay:1', SCENES, projectMemory()), inputs, {
+      source: library(null).source,
+      given,
+    });
+    // The cursor is the layout preset's; the mods stay the settings'.
+    expect(preset.auto).toEqual({ ...auto, cursor });
   });
 
   it('is the chosen layout preset as saved: tracks, rules', async () => {
@@ -198,9 +226,7 @@ describe('the look of a new project', () => {
     expect(made.notes).toEqual([
       'The layout preset ‘Mine’ is not available (deleted or unreadable); the new project starts from Default',
     ]);
-    expect(made.project).toEqual({
-      ...loadProject('replay:1', SCENES, projectMemory()),
-    });
+    expect(made.project).toEqual(newProjectOf('replay:1'));
     expect(made.project.layoutPresetId).toBeNull();
   });
 
@@ -405,6 +431,7 @@ function themesOf(project: StudioProject) {
 describe('the theme of a new project', () => {
   const at = (accent: string) => ({
     scenes: SCENES,
+    autoPlay: false,
     prefs: { ...DEFAULT_PREFS, export: { ...DEFAULT_PREFS.export, accent } },
   });
   const open = (key: string, inputs: typeof INPUTS, store: ProjectMemory = projectMemory()) =>

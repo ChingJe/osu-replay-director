@@ -86,8 +86,9 @@ function firstSkinOf(project: Pick<StudioProject, 'timeline'>): string {
   return primaryPlayfieldLook(project.timeline).skinId;
 }
 
+/** An Auto project: the cursor part of a layout preset is its own cursor (a replay's ignores it). */
 function project(): StudioProject {
-  return loadProject('replay:1', SCENES, projectMemory());
+  return { ...loadProject('replay:1', SCENES, projectMemory()), auto: DEFAULT_PREFS.auto };
 }
 
 /** The project and the settings after applying every part of `layoutPreset`. */

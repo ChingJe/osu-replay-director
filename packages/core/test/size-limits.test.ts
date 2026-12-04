@@ -124,6 +124,7 @@ describe('a project of 0.2.x with as many clips and keys as a time line may have
     const after = upgradeStoredProject(before, 1, {
       styles: BUILTIN_STYLES,
       accent: '#ff5fa2',
+      auto: null,
     }) as Json;
     const bytes = (value: unknown): number => Buffer.byteLength(JSON.stringify(value), 'utf-8');
     expect(

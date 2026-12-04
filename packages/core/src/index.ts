@@ -230,6 +230,8 @@ export {
   websiteQueries,
 } from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
+export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';
+export type { AutoPlay } from './auto/auto-play.ts';
 export {
   DEFAULT_LEADERBOARD_SIZE,
   LEADERBOARD_SIZES,

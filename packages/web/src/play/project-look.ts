@@ -2,7 +2,8 @@
  * The skin and gameplay look a playback is loaded with. The player outside the studio uses the
  * player's settings; while the studio is open the video is the project, so the playback is loaded
  * with the skin of the project's first playfield clip and the project's intro skip instead (see
- * `mountPlayback`). The other playfield clips' skins are loaded by the studio's preview, one for each
+ * `mountPlayback`). An Auto play is played with the project's mods always, and with its cursor in
+ * the studio. The other playfield clips' skins are loaded by the studio's preview, one for each
  * skin environment. Pure.
  */
 
@@ -10,6 +11,7 @@ import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { playfieldClipsOf, primaryPlayfieldLook } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import type { PlaybackOptions } from './playback-types.ts';
 
@@ -39,9 +41,25 @@ export function withProjectLook(options: PlaybackOptions, project: ProjectSkin):
   };
 }
 
+/**
+ * The options with the Auto play of the project `project` (null: a replay's, which has none). The
+ * mods are always the project's: they set how long the play is, and the project's time line is
+ * laid out for that. The cursor is the project's while the studio is open (`studio`), the
+ * player's otherwise. A replay has no Auto play to change.
+ */
+export function withProjectAuto(
+  options: PlaybackOptions,
+  project: { readonly auto: AutoSettings | null },
+  studio: boolean,
+): PlaybackOptions {
+  const { auto } = project;
+  if (options.replay !== null || auto === null) return options;
+  return { ...options, auto: studio ? auto : { ...options.auto, mods: auto.mods } };
+}
+
 /** The look `options` load a playback with. */
 export function lookOfOptions(
-  options: Pick<PlaybackOptions, 'target' | 'showHit300' | 'playback'>,
+  options: Pick<PlaybackOptions, 'target' | 'showHit300' | 'playback' | 'replay' | 'auto'>,
 ): LoadLook {
   const { playback } = options;
   return {
@@ -53,6 +71,7 @@ export function lookOfOptions(
     cursorSize: playback.cursorSize,
     automaticCursorSize: playback.automaticCursorSize,
     hideHit300: !options.showHit300,
+    autoMods: options.replay === null ? options.auto.mods : [],
   };
 }
 

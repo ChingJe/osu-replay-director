@@ -1,11 +1,10 @@
 /**
- * Auto in the player: its mods and speed (shown only: they are chosen in the
- * library), the cursor style menu and the "Auto options" button of the top
- * bar, the natural cursor's panel they open, and the regeneration of the
- * play whenever a choice changes. Changes come fast while a slider is
- * dragged: they are gathered for `SETTLE_MS`, and while the frames for one
- * choice are worked out (in a worker, see `AutoGenerator`) newer changes wait
- * for it and only the latest is played.
+ * Auto in the player and in the studio: its mods and speed (shown only: the library chooses what a
+ * new project starts with, a project keeps its own), the cursor style menu and the "Auto options"
+ * button of the top bar, the natural cursor's panel they open, and the regeneration of the play
+ * whenever a choice changes. Changes come fast while a slider is dragged: they are gathered for
+ * `SETTLE_MS`, and while the frames for one choice are worked out (in a worker, see
+ * `AutoGenerator`) newer changes wait for it and only the latest is played.
  */
 
 import { AUTO_CURSOR_STYLES } from '@ord/core';
@@ -101,7 +100,8 @@ export class AutoOptions {
         class: 'badge',
         attrs: {
           tabindex: '0',
-          'data-tip': "Auto's mods and speed; choose them in the library's Auto tab",
+          'data-tip':
+            "Auto's mods and speed. The library's Auto tab sets them for the player and for new projects; a project keeps its own",
           'data-player': 'auto-mods',
         },
       },
@@ -130,6 +130,11 @@ export class AutoOptions {
     this.syncButton();
   }
 
+  /** The settings the play is shown and worked out with now. */
+  get current(): AutoSettings {
+    return this.settings;
+  }
+
   setOpen(open: boolean): void {
     const shown = open && this.settings.cursor.style === 'natural';
     if (shown === this.open) return;
@@ -146,10 +151,29 @@ export class AutoOptions {
     this.panel.destroy();
   }
 
+  /**
+   * Shows and plays `settings`, which something else set (an undo of the project's, a layout
+   * preset applied to it): the menu, the panel and the play follow. Nothing when they are these
+   * already.
+   */
+  apply(settings: AutoSettings): void {
+    if (JSON.stringify(settings) === JSON.stringify(this.settings)) return;
+    this.settings = settings;
+    this.cursorSelect.setValue(settings.cursor.style);
+    this.panel.setSettings(settings);
+    this.syncButton();
+    this.regenerate();
+  }
+
   private change(settings: AutoSettings): void {
     this.settings = settings;
     this.config.onChange(settings);
     this.syncButton();
+    this.regenerate();
+  }
+
+  /** Works the play out again for the settings, once they have settled. */
+  private regenerate(): void {
     clearTimeout(this.timer);
     // Frames still being worked out are for older settings: never play them.
     this.regeneration.invalidate();

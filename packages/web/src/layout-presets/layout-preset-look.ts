@@ -59,7 +59,7 @@ import { installedPacks } from '../render/pack/installed-packs.ts';
 export interface LookSources {
   readonly project: Pick<
     StudioProject,
-    'scenes' | 'skipIntro' | 'timeline' | 'thumbnail' | 'youtube'
+    'scenes' | 'skipIntro' | 'timeline' | 'thumbnail' | 'youtube' | 'auto'
   >;
   readonly prefs: Pick<Prefs, 'auto' | 'export'>;
   /** The project's frame length, ms (the tracks' anchors are rounded to it). */
@@ -80,7 +80,8 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
     scenes: cardLooksOf(project.timeline, project.scenes),
     timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
     tracks: layoutPresetTracksOf(project.timeline, sources.frameMs),
-    cursor: { auto: prefs.auto.cursor },
+    // The project's own cursor when it plays Auto; a replay's project has none, so the settings'.
+    cursor: { auto: project.auto?.cursor ?? prefs.auto.cursor },
     export: {
       video: prefs.export.video,
       fileNameTemplate: prefs.export.output.fileNameTemplate,
@@ -203,17 +204,18 @@ export function appliedNotes(
  * and cuts and take the layout preset's look; the structure tracks, the sound of the play and the
  * cards and the user's cuts of the play stay; without a tracks part the elements are not touched;
  * each clip takes the theme of the saved clip, the classic theme in the settings' accent), the
- * scenes (their themes too), the time line's cards, failure screen and music, the thumbnail (whose data it shows stays the
- * project's) and the YouTube text. Throws a `LayoutPresetApplyError`, having changed nothing, when the
- * tracks cannot be applied. `warn` is told what could not be done as the layout preset has
- * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed). A
- * layout preset that has a theme of version 1 but not all of the parts that carry one pastes it into
- * the clips of the parts it lacks, once, when it goes with the parts applied (see
- * `legacyThemePaste`).
+ * scenes (their themes too), the time line's cards, failure screen and music, the thumbnail (whose
+ * data it shows stays the project's), the YouTube text and, for an Auto project, Auto's cursor.
+ * Throws a `LayoutPresetApplyError`, having changed nothing, when the tracks cannot be applied.
+ * `warn` is told what could not be done as the layout preset has it; `inform`, what the tracks'
+ * application did (kept keyframes, tracks added and removed). A layout preset that has a theme of
+ * version 1 but not all of the parts that carry one pastes it into the clips of the parts it lacks,
+ * once, when it goes with the parts applied (see `legacyThemePaste`).
  */
 export function projectFromParts(
   given: Readonly<LayoutPresetParts>,
-  project: Pick<StudioProject, 'timeline'> & Partial<Pick<StudioProject, 'thumbnail' | 'scenes'>>,
+  project: Pick<StudioProject, 'timeline'> &
+    Partial<Pick<StudioProject, 'thumbnail' | 'scenes' | 'auto'>>,
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
@@ -222,6 +224,14 @@ export function projectFromParts(
   // The classic theme is in the settings' accent, as in a new project.
   const parts = withFollowedAccent(given, prefs.export.accent);
   const change: Partial<StudioProject> = lookFromParts(parts, project.thumbnail);
+  // The cursor is the project's own when it plays Auto (a replay's project ignores the part).
+  if (
+    parts.cursor !== undefined &&
+    project.auto != null &&
+    !sameData(project.auto.cursor, parts.cursor.auto)
+  ) {
+    change.auto = { ...project.auto, cursor: structuredClone(parts.cursor.auto) };
+  }
   let timeline = project.timeline;
   let rulesApplied = false;
   if (parts.timeline !== undefined) {
@@ -344,15 +354,9 @@ export function withSkinGiven(
   return change;
 }
 
-/**
- * The settings with the parts of `parts` the settings keep: Auto's cursor and the video export
- * settings.
- */
+/** The settings with the part of `parts` the settings keep: the video export settings. */
 export function prefsFromParts(parts: Readonly<LayoutPresetParts>, prefs: Prefs): Prefs {
   let next = prefs;
-  if (parts.cursor !== undefined) {
-    next = { ...next, auto: { ...next.auto, cursor: structuredClone(parts.cursor.auto) } };
-  }
   if (parts.export !== undefined) {
     next = {
       ...next,

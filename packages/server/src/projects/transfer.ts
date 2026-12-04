@@ -22,6 +22,7 @@ import {
   PROJECT_ARCHIVE_LIMITS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  DEFAULT_AUTO_PLAY,
   PROJECT_ARCHIVE_VERSION,
   upgradeStoredProject,
   assetKeysIn,
@@ -432,11 +433,13 @@ export class ProjectTransfer {
           if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs', true);
         }
         // A project of an earlier format is upgraded as it comes in, by the application's own styles
-        // (the styles of the packs installed here are the page's to know) and with the classic
-        // theme's own accent (the accent chosen in the export settings is the page's too).
+        // (the styles of the packs installed here are the page's to know), with the classic
+        // theme's own accent and the application's own Auto play (the accent chosen in the export
+        // settings and the settings' Auto are the page's too).
         const project = upgradeStoredProject(archive.project, archive.version, {
           styles: BUILTIN_STYLES,
           accent: CLASSIC_THEME.accent,
+          auto: play.kind === 'auto' ? DEFAULT_AUTO_PLAY : null,
         });
         const { id, name } = await this.#addVersion(archive.meta, project);
         this.#options.onChange();

@@ -1,7 +1,7 @@
 // End-to-end check of Auto's options inside the studio: "Auto options" in the top bar opens the
 // natural cursor's panel, floating over the monitor (the studio's grid has no column for it), a
 // change in it regenerates the play and the monitor draws the new cursor, and the button or Esc
-// closes it again.
+// closes it again; and what it changes is the project's Auto play, not the settings'.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp, until } from './launch.ts';
@@ -12,6 +12,8 @@ import type { PlaybackSnapshot } from './player.ts';
 import { playStart, waitForPreview } from './preview-rig.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
+import { savedPrefs, savedProjectWhen } from './saved.ts';
+import type { SavedProject } from './saved.ts';
 import { rulerBox, savedTimeline } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -118,5 +120,67 @@ describe("Auto's options in the studio", () => {
     expect(await page.getAttribute('[data-player="auto-options"]', 'aria-expanded')).toBe('false');
     await page.click('[data-player="auto-options"]');
     await page.waitForSelector('.natural-panel-host[data-open]', { state: 'visible' });
+  });
+});
+
+describe("Auto's play belongs to the project", () => {
+  const style = (saved: SavedProject): string | undefined =>
+    (saved.project.auto as { cursor: { style: string } } | null)?.cursor.style;
+
+  async function pickCursor(value: string): Promise<void> {
+    await page.click('[data-select="player-cursor"] .select__btn');
+    await page.click(`[data-select="player-cursor"] [role="option"][data-value="${value}"]`);
+  }
+
+  const shownCursor = (): Promise<string> =>
+    page.locator('[data-select="player-cursor"] .select__btn').innerText();
+
+  it('seeded the project with the settings, and a change of the cursor reaches the project only', async () => {
+    // The project was made with the settings' play: the natural cursor, no mods.
+    const made = await savedProjectWhen(page, (saved) => saved.project.auto != null);
+    expect(made.project.auto).toMatchObject({ cursor: { style: 'natural' }, mods: [] });
+    const count = (await waitForPlayback(page, () => true)).autoGenerations?.count ?? 0;
+    await pickCursor('lazer');
+    await generated(count + 1);
+    const saved = await savedProjectWhen(page, (now) => style(now) === 'lazer');
+    expect(style(saved)).toBe('lazer');
+    // The settings still have the default cursor.
+    const prefs = await savedPrefs(page);
+    expect((prefs.auto as { cursor?: { style?: string } } | undefined)?.cursor?.style).not.toBe(
+      'lazer',
+    );
+  });
+
+  it('is a step of the history of the studio: undo gives the cursor back, redo does it again', async () => {
+    const before = (await waitForPlayback(page, () => true)).autoGenerations?.count ?? 0;
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (saved) => style(saved) === 'natural');
+    await generated(before + 1);
+    expect(await shownCursor()).toMatch(/Natural/);
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await savedProjectWhen(page, (saved) => style(saved) === 'lazer');
+    await generated(before + 2);
+    expect(await shownCursor()).toMatch(/lazer/);
+  });
+
+  it('is kept: the studio opens again with the cursor of the project, whatever the settings are', async () => {
+    const lazerChecksum = (await waitForPlayback(page, () => true)).autoGenerations?.checksum;
+    await page.click('[data-tip="Back to the library"]');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click('#play-button');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    if ((await page.$('.playback[data-studio]')) === null) await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    // The play is worked out with the project's cursor, which is not the settings'.
+    await waitForPlayback(
+      page,
+      (state) => state.autoGenerations?.checksum === lazerChecksum,
+      30_000,
+    );
+    expect(await shownCursor()).toMatch(/lazer/);
+    expect(style(await savedProjectWhen(page, (saved) => saved.project.auto != null))).toBe(
+      'lazer',
+    );
   });
 });

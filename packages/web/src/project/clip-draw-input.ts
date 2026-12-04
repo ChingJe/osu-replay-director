@@ -9,7 +9,9 @@
  *
  * Today the renderers still read these inputs where they always did (the project, the settings,
  * the time line); this function is what the independence checks compare, and the one place to
- * add a new input to before a renderer reads it.
+ * add a new input to before a renderer reads it. The play itself (the replay's file, or the mods
+ * and the cursor Auto plays with, which the project keeps) is the data every clip is drawn from,
+ * not a setting of a clip.
  */
 
 import { boardQueryOf, readsBoard, resolveStoredOptions, resolveStyle } from '@ord/core';
@@ -32,7 +34,6 @@ import type {
   PlayfieldLook,
   PropertyOwner,
 } from '@ord/core/edit';
-import type { AutoSettings } from '../prefs/prefs.ts';
 
 /** What a clip's draw input is read from besides the time line. */
 export interface DrawSources {
@@ -41,10 +42,6 @@ export interface DrawSources {
   readonly facts: PlayFacts;
   /** The project's frame length, ms. */
   readonly frameMs: number;
-  /** The settings that still reach a drawing: Auto's play. */
-  readonly prefs: { readonly auto: AutoSettings };
-  /** Whether the play is Auto's, which plays with the settings' mods and cursor. */
-  readonly auto: boolean;
 }
 
 /** Everything a clip is drawn or heard from. A plain value: two inputs are the same when their JSON is. */
@@ -56,11 +53,8 @@ export interface ClipDrawInput {
   readonly look: { styleId: string; options: Record<string, unknown> } | null;
   /** The component theme the clip is drawn with (an element, a card or a failure effect); null for any other clip. */
   readonly theme: ComponentTheme | null;
-  /** A playfield's own skin and gameplay look and, for an Auto play, the settings Auto plays with. */
-  readonly playfield: {
-    look: PlayfieldLook;
-    auto: { mods: AutoSettings['mods']; cursor: AutoSettings['cursor'] } | null;
-  } | null;
+  /** A playfield's own skin and gameplay look. */
+  readonly playfield: { look: PlayfieldLook } | null;
   /** The player values the clip shows in place of the data's (a card or an element); null when it has none. */
   readonly player: PlayerOverrides | null;
   /** The best scores a results card lists in place of the website's; null when it has none. */
@@ -131,15 +125,7 @@ export function clipDrawInput(
     look,
     theme:
       clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail' ? clip.theme : null,
-    playfield:
-      clip.kind === 'playfield'
-        ? {
-            look: clip.look,
-            auto: sources.auto
-              ? { mods: sources.prefs.auto.mods, cursor: sources.prefs.auto.cursor }
-              : null,
-          }
-        : null,
+    playfield: clip.kind === 'playfield' ? { look: clip.look } : null,
     player: clip.kind === 'element' || clip.kind === 'scene' ? (clip.player ?? null) : null,
     topPlays: clip.kind === 'scene' ? (clip.topPlays ?? null) : null,
     board:

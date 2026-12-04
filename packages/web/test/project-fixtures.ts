@@ -12,8 +12,11 @@ import type { LoadLook } from '../src/project/load-look.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
 
-/** What a project made with the default settings keeps of the look besides its time line (the skin and gameplay look are on its clips). */
-export const SKIN_LOOK = { skipIntro: DEFAULT_PREFS.playback.skipIntro };
+/**
+ * What a project made with the default settings keeps besides its time line (the skin and gameplay
+ * look are on its clips): its intro skip, and no Auto play (a replay's).
+ */
+export const SKIN_LOOK = { skipIntro: DEFAULT_PREFS.playback.skipIntro, auto: null };
 
 /** The look a play loaded with the default settings has (what `ProjectHost.attach` is told). */
 export const LOAD_LOOK: LoadLook = {
@@ -25,6 +28,7 @@ export const LOAD_LOOK: LoadLook = {
   cursorSize: DEFAULT_PREFS.playback.cursorSize,
   automaticCursorSize: DEFAULT_PREFS.playback.automaticCursorSize,
   hideHit300: !DEFAULT_PREFS.showHit300,
+  autoMods: [],
 };
 
 /** A play from -1 s to 9 s of a 60 s song, not failed, at the normal rate. */

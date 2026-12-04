@@ -419,10 +419,11 @@ export class LayoutsTab {
   }
 
   /**
-   * Applies the parts of `parts`: those of the project as one step of its history, those of the
-   * settings to the player (the skin is the project's). Returns null, having changed nothing and told why, when the tracks cannot be applied; else what the user is told besides: the skin the library lacks,
-   * if any, what could not be applied as the layout preset has it (clips that could not be placed),
-   * and what applying the tracks did (`said`: keyframes kept, tracks added and removed).
+   * Applies the parts of `parts`: those of the project (its Auto cursor and skin included) as one
+   * step of its history, the video export settings to the settings. Returns null, having changed
+   * nothing and told why, when the tracks cannot be applied; else what the user is told besides:
+   * the skin the library lacks, if any, what could not be applied as the layout preset has it
+   * (clips that could not be placed), and what applying the tracks did (`said`: keyframes kept, tracks added and removed).
    */
   private applyParts(
     parts: LayoutPresetParts,

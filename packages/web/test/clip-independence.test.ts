@@ -88,21 +88,18 @@ type Snapshot = Map<string, string>;
 function world(timeline: EditTimeline): World {
   return {
     timeline,
-    project: { skipIntro: DEFAULT_PREFS.playback.skipIntro },
-    prefs: { export: DEFAULT_PREFS.export, auto: DEFAULT_PREFS.auto },
-    auto: true,
+    project: { skipIntro: DEFAULT_PREFS.playback.skipIntro, auto: DEFAULT_PREFS.auto },
+    prefs: { export: DEFAULT_PREFS.export },
     thumbnail: newThumbnailDesign(),
   };
 }
 
-/** The draw sources of `state`. */
-function sourcesOf(state: World): DrawSources {
+/** What the draw inputs are read from besides the time line. */
+function sourcesOf(): DrawSources {
   return {
     styles: STYLES,
     facts: FACTS,
     frameMs: FRAME_MS,
-    prefs: state.prefs,
-    auto: state.auto,
   };
 }
 
@@ -122,7 +119,7 @@ function snapshotOf(
   b: AnyClip,
   ignoreLayers: ReadonlySet<string>,
 ): Snapshot {
-  const sources = sourcesOf(state);
+  const sources = sourcesOf();
   const moments = momentsOf(b);
   const result: Snapshot = new Map();
   for (const clip of clipsOf(state.timeline)) {

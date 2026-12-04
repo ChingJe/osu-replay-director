@@ -31,6 +31,7 @@ import { sameLook } from '../../project/load-look.ts';
 import type { LoadLook } from '../../project/load-look.ts';
 import { playfieldSeed } from '../../prefs/gameplay-look.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
+import type { AutoSettings } from '../../prefs/prefs.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -403,6 +404,11 @@ export class ProjectHost {
     );
   }
 
+  /** How the project's Auto play is played, once it is read; null for a replay's (and before). */
+  get auto(): AutoSettings | null {
+    return (this.current?.project ?? this.opened).auto;
+  }
+
   /** The project's id; null while it is a draft with no file. */
   get id(): string | null {
     return this.ident.id;
@@ -511,6 +517,7 @@ export class ProjectHost {
         tracks: null,
         // A time line made again keeps the look of the playfields it has.
         seed: newPlayfieldSeed(state.committed.timeline, playfieldSeed(loadPrefs())),
+        auto: state.committed.auto,
         notice: null,
         kept: {
           timeline: state.committed.timeline,

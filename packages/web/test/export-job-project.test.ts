@@ -133,6 +133,7 @@ describe('a choice that is gone', () => {
     const scenes = builtinSceneLooks();
     const studio = await startStudioProject(openProject(scenes), {
       scenes,
+      autoPlay: false,
       prefs: DEFAULT_PREFS,
     });
     expect(studio.notice).toContain('is not available');

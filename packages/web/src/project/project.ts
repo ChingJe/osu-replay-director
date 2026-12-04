@@ -63,7 +63,8 @@ import type {
 } from '@ord/core/edit';
 import { PlayLoadError } from '../playback/load.ts';
 import { playfieldSeed } from '../prefs/gameplay-look.ts';
-import { DEFAULT_PREFS } from '../prefs/prefs.ts';
+import { DEFAULT_PREFS, parseAutoSettings } from '../prefs/prefs.ts';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
@@ -89,6 +90,12 @@ export interface StudioProject {
    * the project keeps it (the skin and the gameplay look are on the playfield clips).
    */
   skipIntro: boolean;
+  /**
+   * How Auto plays, for the project of an Auto play; null for a replay's. It is part of the play
+   * itself (like the replay's file), so the project keeps it, not a clip. A new project takes it
+   * from the settings once; the settings do not change it afterwards.
+   */
+  auto: AutoSettings | null;
   /** The video's edit time line. */
   timeline: EditTimeline;
   /** The In and Out marks, video time; not a step of the undo history. */
@@ -200,6 +207,13 @@ function readLook(value: unknown): ProjectLook | null {
   };
 }
 
+/** The Auto play stored as `value`; null when there is none (a replay's project) or it is not one. */
+function readAuto(value: unknown): AutoSettings | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? parseAutoSettings(value)
+    : null;
+}
+
 /** What a stored project keeps besides its look; the time line is checked once the play is known. */
 interface KeptProject {
   readonly timeline: unknown;
@@ -275,6 +289,8 @@ export interface Start {
   readonly notice: string | null;
   /** The skin part of the layout preset, when it has one: a new project's clips start with it. */
   readonly skin?: LayoutPresetParts['skin'];
+  /** The cursor part of the layout preset, when it has one: a new Auto project starts with it. */
+  readonly cursor?: LayoutPresetParts['cursor'];
 }
 
 /** A project's look and what it keeps besides, read before the play is loaded. */
@@ -293,10 +309,18 @@ export interface OpenedProject {
    * made again (the default look when it has none).
    */
   readonly seed: PlayfieldSeed;
+  /**
+   * How Auto plays, as the stored project has it; for a new project (see `startNewProject`) the
+   * settings' and the layout preset's cursor. Null when the project stored none (a replay's, or
+   * one written before Auto was kept): the host then gives an Auto play the settings'.
+   */
+  readonly auto: AutoSettings | null;
   /** What {@link projectOf} tells about a new project's start. */
   readonly notice: string | null;
   /** The skin part of the layout preset the project starts from, when it has one (see `startNewProject`). */
   readonly skin?: LayoutPresetParts['skin'];
+  /** The cursor part of the layout preset the project starts from, when it has one. */
+  readonly cursor?: LayoutPresetParts['cursor'];
 }
 
 /**
@@ -318,6 +342,7 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
       tracks: null,
       // A time line that fails its check is made again from the look it had.
       seed: storedPlayfieldSeed(kept.timeline, playfieldSeed(DEFAULT_PREFS)),
+      auto: readAuto((stored as Record<string, unknown>).auto),
       notice: null,
     };
   }
@@ -327,6 +352,7 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
     rules: null,
     tracks: null,
     seed: playfieldSeed(DEFAULT_PREFS),
+    auto: null,
     notice:
       stored === null || stored === undefined
         ? null
@@ -342,6 +368,7 @@ export function withStart(opened: OpenedProject, start: Start): OpenedProject {
     rules: start.rules,
     tracks: start.tracks,
     ...(start.skin === undefined ? {} : { skin: start.skin }),
+    ...(start.cursor === undefined ? {} : { cursor: start.cursor }),
     // What the stored project's reading told stays told.
     notice: [opened.notice, start.notice].filter((text) => text !== null).join('; ') || null,
   };
@@ -461,7 +488,7 @@ export function projectOf(
   facts: Readonly<PlayFacts>,
   gameplayDim: number,
 ): { project: StudioProject; origin: TimelineOrigin; notes: string[] } {
-  const { look, kept, tracks: laidTracks } = opened;
+  const { look, kept, tracks: laidTracks, auto } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
     const laid = { unplaced: 0, dropped: 0 };
@@ -494,6 +521,7 @@ export function projectOf(
       notes = [...notes, ...layingNotes(laid)];
       return {
         ...look,
+        auto,
         timeline,
         inOut: { in: null, out: null },
         loudness: null,
@@ -518,6 +546,7 @@ export function projectOf(
     return {
       project: {
         ...look,
+        auto,
         timeline: same ? stored : timeline,
         inOut: same ? kept.inOut : inOutWithin(kept.inOut, timelineEnd(timeline)),
         // A time line fitted to the play sounds different: its measure is made again.

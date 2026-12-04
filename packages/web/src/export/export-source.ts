@@ -1,5 +1,5 @@
 /**
- * What an export of the playback on screen plays: this replay, or Auto as the user set it up (the
+ * What an export of the playback on screen plays: this replay, or Auto as the project has it (the
  * project's intro skip is added to it when the job is made).
  */
 
@@ -7,16 +7,18 @@ import { localUtcOffset } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import type { ExportJobSource } from './build-job.ts';
 import { call } from '../ipc.ts';
-import { loadPrefs } from '../prefs/prefs-store.ts';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import type { PlayTarget } from '../playback/load.ts';
 
 /**
  * `playedAt` is the play's date (Auto's: when its playback was loaded, as its preview and
- * thumbnail show it), written in this computer's zone wherever the video is made.
+ * thumbnail show it), written in this computer's zone wherever the video is made. `auto` is the
+ * project's Auto play (the settings are not read): it is null only for the project of a replay.
  */
 export async function exportSourceOf(
   { target, replay }: { readonly target: PlayTarget; readonly replay: ReplayInfo | null },
   playedAt: number,
+  auto: AutoSettings | null,
 ): Promise<ExportJobSource> {
   let md5 = replay?.beatmapMd5 ?? null;
   if (md5 === null) {
@@ -28,7 +30,7 @@ export async function exportSourceOf(
   const beatmap = { setId: target.setId, md5 };
   const utcOffset = localUtcOffset(playedAt);
   if (replay) return { kind: 'replay', replayId: replay.id, beatmap, utcOffset };
-  const { auto } = loadPrefs();
+  if (auto === null) throw new Error('The project of an Auto play has no Auto settings.');
   return {
     kind: 'auto',
     beatmap,

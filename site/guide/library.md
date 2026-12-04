@@ -71,7 +71,9 @@ Auto has three cursor styles. **Natural** moves like a human player, **lazer** m
 osu!lazer's Auto, and **Dancer** moves in curves between the objects. In the Auto tab you also choose
 the mods Auto plays with (EZ, HT, NF, HR, HD, DT, NC and FL) and, for DT, NC and HT, the speed.
 Mods that cannot go together replace each other: EZ and HR, and DT, NC and HT. The
-choices are remembered.
+choices are remembered. They are the defaults: a new project takes them when it is made and from
+then on keeps its own mods and cursor (see [Player](/guide/player#skin-and-cursor)). A difficulty
+that already has a project plays with that project's mods.
 
 Every object of an Auto play is a 300, and the same settings always give the same play.
 

@@ -16,7 +16,9 @@
  *    looks of new cards and the thumbnail (`theme-step.ts`);
  * 6. the skin and the gameplay look of the video are written into every playfield clip, and the
  *    choice of the beatmap's hit sounds into every game sound clip (`skin-step.ts`); "Skip intro"
- *    stays with the project.
+ *    stays with the project;
+ * 7. the mods and the cursor Auto played with, which the settings gave, are written into the
+ *    project of an Auto play (`auto-step.ts`); the project of a replay gets null.
  *
  * The upgrade works on the JSON as it was read, and only goes into what it knows: a part that is
  * not shaped as expected is left as it is, for the checks that follow to report, so the upgrade
@@ -25,7 +27,9 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import type { AutoPlay } from '../auto/auto-play.ts';
 import { upgradedStoredYoutube } from './youtube-step.ts';
+import { projectWithAuto } from './auto-step.ts';
 import { addedOptionsStep } from './added-options.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
 import { upgradedSoundTracks } from './sound-levels-step.ts';
@@ -42,6 +46,11 @@ export interface UpgradeContext {
   readonly styles: StyleRegistry;
   /** The accent of the export settings now: the classic theme of a project with no theme of its own is drawn in it. */
   readonly accent: string;
+  /**
+   * How Auto plays now, in the settings: what the project of an Auto play is given (it showed
+   * the play with them until now); null when the project is a replay's.
+   */
+  readonly auto: AutoPlay | null;
 }
 
 /**
@@ -55,7 +64,7 @@ export function upgradeStoredProject(
   context: UpgradeContext,
 ): unknown {
   if (version >= STORED_FORMAT_VERSION || !isPlainObject(stored)) return stored;
-  const { styles, accent } = context;
+  const { styles, accent, auto } = context;
   const complete = addedOptionsStep(styles);
   const timeline = isPlainObject(stored.timeline) ? stored.timeline : null;
   // The options are completed first: what the first leaderboard asked for is read from them.
@@ -75,5 +84,5 @@ export function upgradeStoredProject(
   if ('scenes' in stored) project.scenes = stepScenes(stored.scenes, both);
   if ('thumbnail' in stored) project.thumbnail = stepThumbnail(stored.thumbnail, both);
   if ('youtube' in stored) project.youtube = upgradedStoredYoutube(stored.youtube);
-  return projectWithPlayfieldLooks(projectWithThemes(project, accent));
+  return projectWithAuto(projectWithPlayfieldLooks(projectWithThemes(project, accent)), auto);
 }

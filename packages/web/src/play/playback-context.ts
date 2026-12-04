@@ -5,7 +5,7 @@
 
 import type { ProjectPlay } from '@ord/core';
 import type { MusicPlayer } from '../audio/music-player.ts';
-import type { Prefs } from '../prefs/prefs.ts';
+import type { AutoSettings, Prefs } from '../prefs/prefs.ts';
 import { applyAudibleVolume } from '../audio/volume-sync.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
@@ -23,7 +23,9 @@ export interface PlayContextParts {
   readonly signal: AbortSignal;
   /** What the playback goes on from, when it replaces another. */
   readonly resume: Resume | null;
-  readonly applyPrefs: (next: Prefs, resume: () => Resume) => void;
+  readonly applyPrefs: (next: Prefs) => void;
+  /** Auto's options changed: the project's (studio open) or the player's. */
+  readonly changeAuto: (auto: AutoSettings, studio: boolean) => void;
   /** Loads the playback again when it is not loaded with the look it should have. */
   readonly syncLook: (open: boolean) => void;
   /** Gives the project the default skin when the library lacks its skin. */
@@ -89,6 +91,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     },
     wake: () => controller.wake(),
     applyPrefs: parts.applyPrefs,
+    changeAuto: (auto) => parts.changeAuto(auto, ctx.here().studio),
     syncLook: parts.syncLook,
     repairSkin: parts.repairSkin,
     fail: (error) => showLoadFailure(chrome, options.replay !== null, error),

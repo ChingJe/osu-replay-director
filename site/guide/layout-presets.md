@@ -101,7 +101,7 @@ out. The parts are:
 - **Intro, outro, failure & mix**
 - **Elements & tracks**
 - **Skin & gameplay look**
-- **Auto cursor**
+- **Auto cursor** (applied to the Auto project you have open; a replay project ignores it)
 - **Video export settings**
 - **Thumbnail style**
 - **YouTube title & description**

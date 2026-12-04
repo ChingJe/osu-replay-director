@@ -33,7 +33,7 @@ const read = (name: string): Json =>
   ) as Json;
 
 const upgrade = (project: unknown, accent = CLASSIC_THEME.accent): Json =>
-  upgradeStoredProject(project, 1, { styles: BUILTIN_STYLES, accent }) as Json;
+  upgradeStoredProject(project, 1, { styles: BUILTIN_STYLES, accent, auto: null }) as Json;
 
 /** Every clip of the video tracks. */
 const clipsOf = (project: Json): Json[] =>
@@ -127,9 +127,9 @@ describe('upgrading the theme of a project written by 0.2.x', () => {
 
   it('lets a project of version 2 through as it is', () => {
     const after = upgrade(stored(PROJECTS[0]!, DIRECTOR_THEME));
-    expect(upgradeStoredProject(after, 2, { styles: BUILTIN_STYLES, accent: '#ff5fa2' })).toBe(
-      after,
-    );
+    expect(
+      upgradeStoredProject(after, 2, { styles: BUILTIN_STYLES, accent: '#ff5fa2', auto: null }),
+    ).toBe(after);
   });
 
   it('takes the accent of the settings only for a project that has no theme of its own', () => {

@@ -234,6 +234,12 @@ export class NaturalPanel {
     this.presetSelect.element.querySelector<HTMLElement>('button')?.focus();
   }
 
+  /** Shows `settings`, which something else set (the project's undo, a layout preset). */
+  setSettings(settings: AutoSettings): void {
+    this.settings = settings;
+    this.render();
+  }
+
   /** A line under the preset: what the generation is doing, or how long it took. */
   setStatus(text: string): void {
     this.status.textContent = text;
