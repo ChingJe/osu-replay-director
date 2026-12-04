@@ -14,12 +14,7 @@ import {
 } from '@ord/core';
 import type { SceneData } from '@ord/core';
 import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
-import {
-  FAILED_TIP,
-  NO_PLACE_TIP,
-  dataOffTip,
-  placeOffTip,
-} from '../src/studio/panel/place-use.ts';
+import { dataOffTip, fieldsToReset, placeOffTip } from '../src/studio/panel/place-use.ts';
 import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
@@ -40,6 +35,11 @@ const FAILED: SceneData = {
   play: { ...ONLINE.play, grade: 'F', pp: null, failed: { atMs: 58_000, fraction: 0.45 } },
   online: { ...ONLINE.online!, topPlayIndex: null },
 };
+
+/** The tips as the user reads them: written out here, apart from the source's. */
+const NO_PLACE_TIP =
+  'This clip’s look draws no place on the map, so these settings change nothing. They stay with the clip for when it does.';
+const FAILED_TIP = 'A failed play has no place on the map.';
 
 const CTX: EditContext = contextFor(BUILTIN_STYLES, FACTS);
 const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
@@ -204,5 +204,27 @@ describe('the Place row of a results card', () => {
     expect(placeOffTip([cardOf(timeline, a.id)], ONLINE)).toBe(NO_PLACE_TIP);
     expect(placeOffTip([cardOf(timeline, b.id)], ONLINE)).toBeNull();
     expect(placeOffTip([cardOf(timeline, a.id), cardOf(timeline, b.id)], ONLINE)).toBeNull();
+  });
+});
+
+describe('the Player section’s reset', () => {
+  it('leaves a typed place alone while the Place row is greyed, and puts every other value back', () => {
+    const { timeline, card } = results();
+    let typed = withOption(timeline, card.id, 'topPlays', false);
+    typed = run(typed, { op: 'setPlayer', clips: [card.id], field: 'place', value: 7 }, CTX);
+    typed = run(typed, { op: 'setPlayer', clips: [card.id], field: 'name', value: 'Typed' }, CTX);
+    const off = cardOf(typed, card.id);
+    const fields = fieldsToReset([off], ONLINE);
+    expect(fields).not.toContain('place');
+    expect(fields).toContain('name');
+    const reset = cardOf(run(typed, { op: 'resetPlayer', clips: [card.id], fields }, CTX), card.id);
+    expect(reset.player).toEqual({ place: 7 });
+  });
+
+  it('puts the place back with the rest once the Place row is usable again', () => {
+    const { card } = results();
+    expect(fieldsToReset([card], ONLINE)).toContain('place');
+    // No clip shows a place: nothing to leave out.
+    expect(fieldsToReset([], ONLINE)).toContain('place');
   });
 });
