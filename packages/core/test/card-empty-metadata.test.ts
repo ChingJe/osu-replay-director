@@ -48,15 +48,16 @@ describe('a beatmap with nothing written on it', () => {
     const results = CARD_MANIFESTS.find((entry) => entry.type === 'results')!;
     const texts = textsWith(results.id, { version: 'Hard', creator: 'Mapper' });
     expect(texts).toContain('[Hard]');
-    expect(texts).toContain('mapped by Mapper');
-    // An artist and a mapper are written with a dot between them, a lone mapper with none.
+    expect(texts).toContain('mapped by');
+    expect(texts).toContain('Mapper');
+    // The artist stands in a row of its own, and the mapper in the one under it.
     const both = textsWith(results.id, { artist: 'Artist', creator: 'Mapper' });
-    expect(both).toContain('Artist · mapped by Mapper');
+    expect(both).toContain('Artist');
+    expect(both).toContain('Mapper');
   });
 
-  it('starts the results header with the difficulty name when the title is missing', () => {
-    // The title text is left out, not drawn empty: the version would otherwise start after the
-    // gap that belongs between the two.
+  it('starts the results header with the difficulty name when the title and artist are missing', () => {
+    // A text that has nothing to say is left out, not drawn empty.
     const results = CARD_MANIFESTS.find((entry) => entry.type === 'results')!;
     const without = textsWith(results.id, { version: 'Hard' });
     expect(without).toContain('[Hard]');

@@ -12,6 +12,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CHECKED_LOOKS } from '../packages/core/test/card-fixtures.ts';
 import { lookCases } from '../packages/core/test/look-cases.ts';
 import type { LookCase } from '../packages/core/test/look-cases.ts';
 import { checkTextBoxes } from '../test-support/frame-text-boxes.ts';
@@ -203,6 +204,100 @@ describe('the text boxes of the built-in styles in the real fonts', () => {
         kind,
       ).toBe(true);
     }
+  });
+
+  it('break an 80-character title into 3 lines on the beatmap card and 2 on the results card, in every look', () => {
+    // The first line of a wrapped text is as high as the font's box, which the unit tests'
+    // measurers make 1.0 of the size and the real fonts make 1.2 to 1.6: only here can a title
+    // area too low for the lines it promises be seen.
+    const wanted = { beatmapCard: 3, results: 2 } as const;
+    const wrong: string[] = [];
+    for (const [kind, lines] of Object.entries(wanted)) {
+      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+        const frame = frames.find(
+          (entry) =>
+            entry.found.pack === `builtin:${kind}.${look}` &&
+            entry.found.where === 'extreme, long-latin, settled' &&
+            entry.moment === 'settle',
+        );
+        const title = frame?.texts.find((box) => box.id === 'title');
+        if (title?.lines !== lines) {
+          wrong.push(`${kind}.${look}: ${title?.lines ?? 'no title'} lines, wanted ${lines}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('draw a name of ten characters and a rank of six digits whole and the rank at its full size, in every look', () => {
+    const wrong: string[] = [];
+    for (const { tokens } of CHECKED_LOOKS) {
+      const frame = frames.find(
+        (entry) =>
+          entry.found.pack === `builtin:playerCard.${tokens.id}` &&
+          entry.found.where === 'a name of ten characters and a rank of six digits' &&
+          entry.moment === 'settle',
+      );
+      const name = frame?.texts.find((box) => box.id === 'name');
+      const rank = frame?.texts.find((box) => box.id === 'global-rank');
+      if (name === undefined || rank === undefined) {
+        wrong.push(`${tokens.id}: the name or the rank is not drawn`);
+        continue;
+      }
+      if (rank.size !== tokens.sizes.rank) {
+        wrong.push(`${tokens.id}: the rank is drawn at ${rank.size}, not ${tokens.sizes.rank}`);
+      }
+      // Hairline's wide digits leave the name less than it takes, as they did before (it was
+      // left 357 px beside a six-digit rank, 370 px now); in the others the name is whole.
+      const least = tokens.id === 'hairline' ? 0.81 : 1;
+      if (name.shrink < least) wrong.push(`${tokens.id}: the name is shrunk to ${name.shrink}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('keep the name of the card without the website clear of six mod chips, in every look', () => {
+    // The chips' plates reach 0.4 of the size (40 px) past their text on each side.
+    const plate = 16;
+    const near: string[] = [];
+    for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+      const frame = frames.find(
+        (entry) =>
+          entry.found.pack === `builtin:playerCard.${look}` &&
+          entry.found.where === 'extreme, offline-six-mods, settled' &&
+          entry.moment === 'settle',
+      );
+      const name = frame?.texts.find((box) => box.id === 'off-name');
+      const chips = frame?.texts.filter((box) => box.id === 'mods-text') ?? [];
+      if (name === undefined || chips.length !== 6) {
+        near.push(`${look}: the name or the six chips are not drawn (${chips.length} chips)`);
+        continue;
+      }
+      const left = Math.min(...chips.map((box) => box.x0)) - plate;
+      if (name.x1 > left) {
+        near.push(
+          `${look}: the name ends at ${name.x1.toFixed(1)}, the chips start at ${left.toFixed(1)}`,
+        );
+      }
+    }
+    expect(near).toEqual([]);
+  });
+
+  it('end the header of the results card by y 186 in every state, as the texts are drawn', () => {
+    // The foot of the header is the lowest edge of the boxes of its texts, not of the rows that
+    // hold them: the player row under it starts at y 200.
+    const head = ['title', 'artist', 'version', 'mapped-by', 'creator'];
+    const low: string[] = [];
+    let seen = 0;
+    for (const { found, moment, texts } of frames) {
+      if (found.kind !== 'results') continue;
+      const feet = texts.filter((box) => head.includes(box.id ?? ''));
+      if (feet.length === 0) continue;
+      seen += 1;
+      const foot = Math.max(...feet.map((box) => box.y1));
+      if (foot > 186) low.push(`${found.pack} | ${found.where} | ${moment}: ${foot.toFixed(1)}`);
+    }
+    expect(seen).toBeGreaterThan(8);
+    expect(low).toEqual([]);
   });
 
   it('draw the texts the unit tests find in every frame', () => {

@@ -262,7 +262,7 @@ window.__lookChecks = {
           largest: shapeTextures.largest(6),
         };
         const report = checkTextBoxes(draw.nodes, manifest.box);
-        const texts = report.texts.map(({ id, text, x0, y0, x1, y1, shrink }) => ({
+        const texts = report.texts.map(({ id, text, x0, y0, x1, y1, shrink, size, lines }) => ({
           id,
           text,
           x0,
@@ -270,6 +270,8 @@ window.__lookChecks = {
           x1,
           y1,
           shrink,
+          size,
+          lines,
         }));
         if (!options.pictures && options.labels !== true) {
           results.push({ name, report: { ...report, texts }, shapes });

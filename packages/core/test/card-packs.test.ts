@@ -199,8 +199,10 @@ describe('the player card', () => {
     expect(byId(auto, 'off-played-at')).toBeUndefined();
     const long = settled(PLAYER, { ...ONLINE, player: { ...ONLINE.player, name: 'x'.repeat(40) } });
     const name = byId(long, 'name')!.node;
-    expect(name.type === 'text' && name.textWidth).toBeLessThanOrEqual(520.01);
+    // 40 characters share the row of the name and the rank (918 px); made smaller, not cut.
+    expect(name.type === 'text' && name.textWidth).toBeLessThanOrEqual(918);
     expect(name.type === 'text' && name.shrink).toBeLessThan(1);
+    expect(name.type === 'text' && name.shrinkBoth).toBe(true);
   });
 });
 

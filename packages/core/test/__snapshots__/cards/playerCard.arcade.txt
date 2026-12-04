@@ -2358,6 +2358,289 @@ group#card 0,0 1920x1080
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
+## a name of ten characters and a rank of six digits (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner-cut 0,0 0x0
+      group#banner 300,228 1320x212 clip
+        rect#banner-base 0,0 1320x212 fill #111111
+        rect#banner-tint 0,0 1320x212 fill #000000@0.5
+        rect#banner-rule 0,204 1320x8 fill #c6f432
+      polygon#banner-corner 300,228 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #0c0c0e
+    group#avatar 328,252 164x164
+      ellipse#avatar-shadow 0,0 172x172 fill #000000
+      ellipse#avatar-ring -4,-4 172x172 fill #c6f432
+      ellipse#avatar-base 6,6 152x152 fill #111111
+      image#avatar-picture 6,6 152x152 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "Mochimochi" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
+        group#country 404.24,28 44x34
+          rect#country-strut 10,0 0x34 fill none
+          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
+        text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#123,456" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
+    group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
+      group#panel 0,0 1320x412
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #c6f432 shadow 3,3 blur 0 #000000
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #cfcfcf@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #cfcfcf@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #cfcfcf@0.24
+              rect#plays-gridline 0,0 1208x1 fill #cfcfcf@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #cfcfcf
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #cfcfcf
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #cfcfcf
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #cfcfcf
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #cfcfcf
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #cfcfcf
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #cfcfcf
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #cfcfcf
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #cfcfcf
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #cfcfcf
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #cfcfcf
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #cfcfcf
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                group#plays-area 0,0 0x0
+                  group#plays-area-column 0,0 0x0
+                    rect#plays-area-shadow 3,184.23 15.88x14.77 fill #000000
+                    rect#plays-area-bar 0,181.23 15.88x14.77 fill #c6f432
+                  group#plays-area-column 18.88,0 0x0
+                    rect#plays-area-shadow 3,181.03 15.88x17.97 fill #000000
+                    rect#plays-area-bar 0,178.03 15.88x17.97 fill #c6f432
+                  group#plays-area-column 37.75,0 0x0
+                    rect#plays-area-shadow 3,179.33 15.88x19.67 fill #000000
+                    rect#plays-area-bar 0,176.33 15.88x19.67 fill #c6f432
+                  group#plays-area-column 56.63,0 0x0
+                    rect#plays-area-shadow 3,174.5 15.88x24.5 fill #000000
+                    rect#plays-area-bar 0,171.5 15.88x24.5 fill #c6f432
+                  group#plays-area-column 75.5,0 0x0
+                    rect#plays-area-shadow 3,177.05 15.88x21.95 fill #000000
+                    rect#plays-area-bar 0,174.05 15.88x21.95 fill #c6f432
+                  group#plays-area-column 94.38,0 0x0
+                    rect#plays-area-shadow 3,174.24 15.88x24.76 fill #000000
+                    rect#plays-area-bar 0,171.24 15.88x24.76 fill #c6f432
+                  group#plays-area-column 113.25,0 0x0
+                    rect#plays-area-shadow 3,163.79 15.88x35.21 fill #000000
+                    rect#plays-area-bar 0,160.79 15.88x35.21 fill #c6f432
+                  group#plays-area-column 132.13,0 0x0
+                    rect#plays-area-shadow 3,159.67 15.88x39.33 fill #000000
+                    rect#plays-area-bar 0,156.67 15.88x39.33 fill #c6f432
+                  group#plays-area-column 151,0 0x0
+                    rect#plays-area-shadow 3,156.53 15.88x42.47 fill #000000
+                    rect#plays-area-bar 0,153.53 15.88x42.47 fill #c6f432
+                  group#plays-area-column 169.88,0 0x0
+                    rect#plays-area-shadow 3,152.87 15.88x46.13 fill #000000
+                    rect#plays-area-bar 0,149.87 15.88x46.13 fill #c6f432
+                  group#plays-area-column 188.75,0 0x0
+                    rect#plays-area-shadow 3,139.74 15.88x59.26 fill #000000
+                    rect#plays-area-bar 0,136.74 15.88x59.26 fill #c6f432
+                  group#plays-area-column 207.63,0 0x0
+                    rect#plays-area-shadow 3,140.13 15.88x58.87 fill #000000
+                    rect#plays-area-bar 0,137.13 15.88x58.87 fill #c6f432
+                  group#plays-area-column 226.5,0 0x0
+                    rect#plays-area-shadow 3,131.12 15.88x67.88 fill #000000
+                    rect#plays-area-bar 0,128.12 15.88x67.88 fill #c6f432
+                  group#plays-area-column 245.38,0 0x0
+                    rect#plays-area-shadow 3,114.98 15.88x84.02 fill #000000
+                    rect#plays-area-bar 0,111.98 15.88x84.02 fill #c6f432
+                  group#plays-area-column 264.25,0 0x0
+                    rect#plays-area-shadow 3,114.26 15.88x84.74 fill #000000
+                    rect#plays-area-bar 0,111.26 15.88x84.74 fill #c6f432
+                  group#plays-area-column 283.13,0 0x0
+                    rect#plays-area-shadow 3,73.04 15.88x125.96 fill #000000
+                    rect#plays-area-bar 0,70.04 15.88x125.96 fill #c6f432
+                  group#plays-area-column 302,0 0x0
+                    rect#plays-area-shadow 3,75.13 15.88x123.87 fill #000000
+                    rect#plays-area-bar 0,72.13 15.88x123.87 fill #c6f432
+                  group#plays-area-column 320.88,0 0x0
+                    rect#plays-area-shadow 3,66.05 15.88x132.95 fill #000000
+                    rect#plays-area-bar 0,63.05 15.88x132.95 fill #c6f432
+                  group#plays-area-column 339.75,0 0x0
+                    rect#plays-area-shadow 3,41.61 15.88x157.39 fill #000000
+                    rect#plays-area-bar 0,38.61 15.88x157.39 fill #c6f432
+                  group#plays-area-column 358.63,0 0x0
+                    rect#plays-area-shadow 3,63.89 15.88x135.11 fill #000000
+                    rect#plays-area-bar 0,60.89 15.88x135.11 fill #c6f432
+                  group#plays-area-column 377.5,0 0x0
+                    rect#plays-area-shadow 3,41.61 15.88x157.39 fill #000000
+                    rect#plays-area-bar 0,38.61 15.88x157.39 fill #c6f432
+                  group#plays-area-column 396.38,0 0x0
+                    rect#plays-area-shadow 3,41.61 15.88x157.39 fill #000000
+                    rect#plays-area-bar 0,38.61 15.88x157.39 fill #c6f432
+                  group#plays-area-column 415.25,0 0x0
+                    rect#plays-area-shadow 3,58.86 15.88x140.14 fill #000000
+                    rect#plays-area-bar 0,55.86 15.88x140.14 fill #c6f432
+                  group#plays-area-column 434.13,0 0x0
+                    rect#plays-area-shadow 3,41.55 15.88x157.45 fill #000000
+                    rect#plays-area-bar 0,38.55 15.88x157.45 fill #c6f432
+                  group#plays-area-column 453,0 0x0
+                    rect#plays-area-shadow 3,41.61 15.88x157.39 fill #000000
+                    rect#plays-area-bar 0,38.61 15.88x157.39 fill #c6f432
+                  group#plays-area-column 471.88,0 0x0
+                    rect#plays-area-shadow 3,41.61 15.88x157.39 fill #000000
+                    rect#plays-area-bar 0,38.61 15.88x157.39 fill #c6f432
+                  group#plays-area-column 490.75,0 0x0
+                    rect#plays-area-shadow 3,79.44 15.88x119.56 fill #000000
+                    rect#plays-area-bar 0,76.44 15.88x119.56 fill #c6f432
+                  group#plays-area-column 509.63,0 0x0
+                    rect#plays-area-shadow 3,55.01 15.88x143.99 fill #000000
+                    rect#plays-area-bar 0,52.01 15.88x143.99 fill #c6f432
+                  group#plays-area-column 528.5,0 0x0
+                    rect#plays-area-shadow 3,93.75 15.88x105.25 fill #000000
+                    rect#plays-area-bar 0,90.75 15.88x105.25 fill #c6f432
+                  group#plays-area-column 547.38,0 0x0
+                    rect#plays-area-shadow 3,78.98 15.88x120.02 fill #000000
+                    rect#plays-area-bar 0,75.98 15.88x120.02 fill #c6f432
+                  group#plays-area-column 566.25,0 0x0
+                    rect#plays-area-shadow 3,110.87 15.88x88.13 fill #000000
+                    rect#plays-area-bar 0,107.87 15.88x88.13 fill #c6f432
+                  group#plays-area-column 585.13,0 0x0
+                    rect#plays-area-shadow 3,96.56 15.88x102.44 fill #000000
+                    rect#plays-area-bar 0,93.56 15.88x102.44 fill #c6f432
+                  group#plays-area-column 604,0 0x0
+                    rect#plays-area-shadow 3,112.63 15.88x86.37 fill #000000
+                    rect#plays-area-bar 0,109.63 15.88x86.37 fill #c6f432
+                  group#plays-area-column 622.88,0 0x0
+                    rect#plays-area-shadow 3,131.12 15.88x67.88 fill #000000
+                    rect#plays-area-bar 0,128.12 15.88x67.88 fill #c6f432
+                  group#plays-area-column 641.75,0 0x0
+                    rect#plays-area-shadow 3,137.59 15.88x61.41 fill #000000
+                    rect#plays-area-bar 0,134.59 15.88x61.41 fill #c6f432
+                  group#plays-area-column 660.63,0 0x0
+                    rect#plays-area-shadow 3,136.08 15.88x62.92 fill #000000
+                    rect#plays-area-bar 0,133.08 15.88x62.92 fill #c6f432
+                  group#plays-area-column 679.5,0 0x0
+                    rect#plays-area-shadow 3,154.31 15.88x44.69 fill #000000
+                    rect#plays-area-bar 0,151.31 15.88x44.69 fill #c6f432
+                  group#plays-area-column 698.38,0 0x0
+                    rect#plays-area-shadow 3,149.67 15.88x49.33 fill #000000
+                    rect#plays-area-bar 0,146.67 15.88x49.33 fill #c6f432
+                  group#plays-area-column 717.25,0 0x0
+                    rect#plays-area-shadow 3,150.85 15.88x48.15 fill #000000
+                    rect#plays-area-bar 0,147.85 15.88x48.15 fill #c6f432
+                  group#plays-area-column 736.13,0 0x0
+                    rect#plays-area-shadow 3,151.89 15.88x47.11 fill #000000
+                    rect#plays-area-bar 0,148.89 15.88x47.11 fill #c6f432
+                  group#plays-area-column 755,0 0x0
+                    rect#plays-area-shadow 3,154.38 15.88x44.62 fill #000000
+                    rect#plays-area-bar 0,151.38 15.88x44.62 fill #c6f432
+                  group#plays-area-column 773.88,0 0x0
+                    rect#plays-area-shadow 3,157.84 15.88x41.16 fill #000000
+                    rect#plays-area-bar 0,154.84 15.88x41.16 fill #c6f432
+                  group#plays-area-column 792.75,0 0x0
+                    rect#plays-area-shadow 3,152.74 15.88x46.26 fill #000000
+                    rect#plays-area-bar 0,149.74 15.88x46.26 fill #c6f432
+                  group#plays-area-column 811.63,0 0x0
+                    rect#plays-area-shadow 3,152.87 15.88x46.13 fill #000000
+                    rect#plays-area-bar 0,149.87 15.88x46.13 fill #c6f432
+                  group#plays-area-column 830.5,0 0x0
+                    rect#plays-area-shadow 3,155.1 15.88x43.9 fill #000000
+                    rect#plays-area-bar 0,152.1 15.88x43.9 fill #c6f432
+                  group#plays-area-column 849.38,0 0x0
+                    rect#plays-area-shadow 3,154.25 15.88x44.75 fill #000000
+                    rect#plays-area-bar 0,151.25 15.88x44.75 fill #c6f432
+                  group#plays-area-column 868.25,0 0x0
+                    rect#plays-area-shadow 3,162.35 15.88x36.65 fill #000000
+                    rect#plays-area-bar 0,159.35 15.88x36.65 fill #c6f432
+                  group#plays-area-column 887.13,0 0x0
+                    rect#plays-area-shadow 3,158.36 15.88x40.64 fill #000000
+                    rect#plays-area-bar 0,155.36 15.88x40.64 fill #c6f432
+                  group#plays-area-column 906,0 0x0
+                    rect#plays-area-shadow 3,153.27 15.88x45.73 fill #000000
+                    rect#plays-area-bar 0,150.27 15.88x45.73 fill #c6f432
+                  group#plays-area-column 924.88,0 0x0
+                    rect#plays-area-shadow 3,154.18 15.88x44.82 fill #000000
+                    rect#plays-area-bar 0,151.18 15.88x44.82 fill #c6f432
+                  group#plays-area-column 943.75,0 0x0
+                    rect#plays-area-shadow 3,158.36 15.88x40.64 fill #000000
+                    rect#plays-area-bar 0,155.36 15.88x40.64 fill #c6f432
+                  group#plays-area-column 962.63,0 0x0
+                    rect#plays-area-shadow 3,152.03 15.88x46.97 fill #000000
+                    rect#plays-area-bar 0,149.03 15.88x46.97 fill #c6f432
+                  group#plays-area-column 981.5,0 0x0
+                    rect#plays-area-shadow 3,159.02 15.88x39.98 fill #000000
+                    rect#plays-area-bar 0,156.02 15.88x39.98 fill #c6f432
+                  group#plays-area-column 1000.38,0 0x0
+                    rect#plays-area-shadow 3,155.49 15.88x43.51 fill #000000
+                    rect#plays-area-bar 0,152.49 15.88x43.51 fill #c6f432
+                  group#plays-area-column 1019.25,0 0x0
+                    rect#plays-area-shadow 3,156.73 15.88x42.27 fill #000000
+                    rect#plays-area-bar 0,153.73 15.88x42.27 fill #c6f432
+                  group#plays-area-column 1038.13,0 0x0
+                    rect#plays-area-shadow 3,160.71 15.88x38.29 fill #000000
+                    rect#plays-area-bar 0,157.71 15.88x38.29 fill #c6f432
+                  group#plays-area-column 1057,0 0x0
+                    rect#plays-area-shadow 3,152.29 15.88x46.71 fill #000000
+                    rect#plays-area-bar 0,149.29 15.88x46.71 fill #c6f432
+                  group#plays-area-column 1075.88,0 0x0
+                    rect#plays-area-shadow 3,147.65 15.88x51.35 fill #000000
+                    rect#plays-area-bar 0,144.65 15.88x51.35 fill #c6f432
+                  group#plays-area-column 1094.75,0 0x0
+                    rect#plays-area-shadow 3,157.84 15.88x41.16 fill #000000
+                    rect#plays-area-bar 0,154.84 15.88x41.16 fill #c6f432
+                  group#plays-area-column 1113.63,0 0x0
+                    rect#plays-area-shadow 3,144.77 15.88x54.23 fill #000000
+                    rect#plays-area-bar 0,141.77 15.88x54.23 fill #c6f432
+                  group#plays-area-column 1132.5,0 0x0
+                    rect#plays-area-shadow 3,148.63 15.88x50.37 fill #000000
+                    rect#plays-area-bar 0,145.63 15.88x50.37 fill #c6f432
+                  group#plays-area-column 1151.38,0 0x0
+                    rect#plays-area-shadow 3,144.84 15.88x54.16 fill #000000
+                    rect#plays-area-bar 0,141.84 15.88x54.16 fill #c6f432
+                  group#plays-area-column 1170.25,0 0x0
+                    rect#plays-area-shadow 3,150.13 15.88x48.87 fill #000000
+                    rect#plays-area-bar 0,147.13 15.88x48.87 fill #c6f432
+                  group#plays-area-column 1189.13,0 0x0
+                    rect#plays-area-shadow 3,146.01 15.88x52.99 fill #000000
+                    rect#plays-area-bar 0,143.01 15.88x52.99 fill #c6f432
+            rect#plays-axis 0,196 1208x1 fill #cfcfcf@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 197.28x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+                text#facts-accuracy-1 102.24,24 0x0 "accuracy" body 22 w700 left/baseline #cfcfcf
+              text#facts-line1 215.28,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-plays 252.53,6 161.64x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+                text#facts-plays-1 102.24,24 0x0 "plays" body 22 w700 left/baseline #cfcfcf
+              text#facts-line2 432.17,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-played 469.41,6 188.52x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+                text#facts-played-1 117.24,24 0x0 "played" body 22 w700 left/baseline #cfcfcf
+              text#facts-line3 675.93,30 0x0 "/" display 30 w900 left/baseline #c6f432 shadow 3,3 blur 0 #000000
+              group#facts-level 713.18,6 116.64x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
+                text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
+
 ## a long name (2320 ms)
 group#card 0,0 1920x1080
   group#online 0,0 1920x1080
@@ -2375,14 +2658,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 540,28 44x34
+        group#country 594.24,28 44x34
           rect#country-strut 10,0 0x34 fill none
           text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
+      text#global-rank 1584,22 0x0 "#1,284" numbers 95.09 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
       rect#panel-plate 0,0 1320x380 fill #111111
@@ -2658,14 +2941,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 308,28 44x34
+        group#country 519.87,28 44x34
           rect#country-strut 10,0 0x34 fill none
           text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 144.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 78.3 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
       rect#panel-plate 0,0 1320x380 fill #111111

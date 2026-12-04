@@ -8,7 +8,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf, present } from './expr.ts';
+import { ACCENT, anyOf, num, present } from './expr.ts';
 import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './geometry.ts';
 import {
   avatar,
@@ -18,6 +18,7 @@ import {
   facts,
   label,
   modChips,
+  modChipsWidth,
   panel,
   placed,
   playCountChart,
@@ -43,23 +44,67 @@ const PLAYER_FACTS = [
 const FACT_TESTS = PLAYER_FACTS.map(({ field }) => `player.${field}.text != null`);
 const HAS_FACTS = `var(--facts) and ${anyOf(FACT_TESTS)}`;
 
-/** The room of the name of an offline card: the mods stand to the right of it. */
-const OFFLINE_NAME_ROOM = 440;
-/** The share of a glyph's width a digit of the rank takes in the numbers font, at most. */
-const RANK_GLYPH = 0.66;
-/** The most the country label takes, and the gaps round it. */
-const COUNTRY_ROOM = 70 + 2 * 20;
+/**
+ * The row of the name and the global rank on the card with the osu! API: from the name's start to
+ * the banner's right edge, less the country label that follows the name and the gap before it.
+ */
+const COUNTRY_LABEL = 110;
+const COUNTRY_GAP = 30;
+const ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_LABEL - COUNTRY_GAP;
+/** The least share the rank is drawn at, however long the name. */
+const RANK_FLOOR = 0.6;
+/** The room of the name on the card without the API: the mods stand to the right of it. */
+const OFFLINE_ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_GAP;
+/** The row of mod chips on the card without the API; the name leaves the room the chips are estimated to take. */
+const OFFLINE_CHIPS = { size: 40, width: 600 } as const;
 
 /**
- * How wide the name may be: what is left between the name's start and the rank, whose width is
- * worked out from its number of characters (the longest a glyph of the numbers font is), at
- * least 200 px and at most 520. The country label follows the name, so its room is taken off.
+ * What the name and the rank are estimated to take of their row, px, as expressions: a name is
+ * its characters at the look's average letter, the rank is its digits and `#` at the average
+ * digit of the look's numbers font (for the share) or at the widest digit (for the room the name
+ * is left: no digits may overlap it) and its commas at the comma's width (one after every three
+ * digits), at the rank's full size.
+ */
+function estimates(
+  context: PartContext,
+  tokens: CardTokens,
+): { name: string; rank: string; widest: string } {
+  const { digit, average, comma } = tokens.figures;
+  const length = "length(player.globalRank.text ?? '')";
+  const commas = `floor(max(${length} - 1, 0) / 4)`;
+  const ems = (width: number): string =>
+    `(${length} * ${num(width)} - ${commas} * ${num(width - comma)}) * ${tokens.sizes.rank}`;
+  return {
+    name: context.tests.use(
+      `length(player.name ?? '') * ${num(tokens.nameGlyph * tokens.sizes.name)}`,
+    ),
+    rank: context.tests.use(ems(average)),
+    widest: context.tests.use(ems(digit)),
+  };
+}
+
+/**
+ * The share the rank is drawn at, with the name: both are made smaller by the same share when
+ * the estimates of the two together are wider than their row, down to the floor for the rank.
+ */
+function rankShare(context: PartContext, tokens: CardTokens): string {
+  const { name, rank } = estimates(context, tokens);
+  return context.tests.use(`clamp(${ROW_ROOM} / max(1, ${name} + ${rank}), ${RANK_FLOOR}, 1)`);
+}
+
+/**
+ * How wide the name may be: what the rank, at the share it is drawn at and with its widest
+ * digits, leaves of the row. The name is made smaller to fit, never cut, so it cannot reach the
+ * rank, whatever digits the rank has or shows while it counts up.
  */
 function nameRoom(context: PartContext, tokens: CardTokens): string {
-  const left = BANNER_RIGHT - NAME_X - COUNTRY_ROOM;
-  return context.tests.use(
-    `clamp(${left} - length(player.globalRank.text ?? '') * ${tokens.sizes.rank * RANK_GLYPH}, 200, 520)`,
-  );
+  const { widest } = estimates(context, tokens);
+  return context.tests.use(`${ROW_ROOM} - ${widest} * ${rankShare(context, tokens)}`);
+}
+
+/** How wide the name of the card without the API may be: the row less the width its mod chips are estimated to take. */
+function offlineNameRoom(context: PartContext): string {
+  return context.tests.use(`${OFFLINE_ROW_ROOM} - ${modChipsWidth(OFFLINE_CHIPS)}`);
 }
 
 /** The name, with the country code after it, and the ranks under it. */
@@ -81,7 +126,7 @@ function nameBlock(
       weight: 900,
       colour: 'theme.text',
       font: 'display',
-      fit: online ? nameRoom(context, tokens) : OFFLINE_NAME_ROOM,
+      evenFit: online ? nameRoom(context, tokens) : offlineNameRoom(context),
     }),
   ];
   if (online) {
@@ -174,7 +219,7 @@ function standing(context: PartContext, tokens: CardTokens, y: number): StyleNod
         x: BANNER_RIGHT,
         y: 22,
         align: 'right',
-        size: tokens.sizes.rank,
+        size: `${tokens.sizes.rank} * ${rankShare(context, tokens)}`,
         weight: 900,
         colour: 'theme.text',
         font: 'numbers',
@@ -450,7 +495,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
             y: 52,
             width: 600,
             height: 56,
-            children: [modChips(context, { id: 'mods', size: 40, width: 600, align: 'end' })],
+            children: [modChips(context, { id: 'mods', ...OFFLINE_CHIPS, align: 'end' })],
           },
           cardText(context, {
             id: 'client',

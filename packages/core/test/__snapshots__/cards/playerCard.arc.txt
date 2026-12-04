@@ -958,6 +958,92 @@ group#card 0,0 1920x1080
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
                 text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
 
+## a name of ten characters and a rank of six digits (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "Mochimochi" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 40x34
+          rect#country-strut 8,0 0x34 fill none
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2 plate -8,-17 40x34 slant 8 fill #16181b@0.92
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#123,456" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 198.56x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 224.56,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 251.56,6 161.6x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 439.16,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 466.16,6 188.92x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 681.08,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 708.08,6 116.6x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
 ## a long name (2320 ms)
 group#card 0,0 1920x1080
   group#online 0,0 1920x1080
@@ -971,14 +1057,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-        group#country 540,28 40x34
+        group#country 592,28 40x34
           rect#country-strut 8,0 0x34 fill none
           text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2 plate -8,-17 40x34 slant 8 fill #16181b@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#global-rank 1584,22 0x0 "#1,284" numbers 96.23 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412
@@ -1057,14 +1143,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-        group#country 308,28 40x34
+        group#country 515.77,28 40x34
           rect#country-strut 8,0 0x34 fill none
           text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2 plate -8,-17 40x34 slant 8 fill #16181b@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 142,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 79.07 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412

@@ -46,6 +46,18 @@ export interface CardTextSpec {
    * title, a version, an artist.
    */
   readonly cut?: number | string;
+  /**
+   * A title that wraps (`width` is the width it breaks at): shrunk evenly, as little as keeps
+   * its lines within `maxHeight` px at the least size `floor`, and broken into lines once one line
+   * is not enough; what is still too long at that size ends with an ellipsis. See
+   * {@link linesHeight}.
+   */
+  readonly wrapped?: { readonly floor: number; readonly maxHeight: number };
+  /**
+   * Shrunk evenly (in width and in height) to fit this width, with no floor and never cut: for a
+   * name, which is only ever made smaller.
+   */
+  readonly evenFit?: number | string;
   /** No shadow: for text that stands on a plate of its own and the small text of a chart. */
   readonly flat?: boolean;
   /** A hard shadow of this text's own, in place of the look's. */
@@ -59,6 +71,40 @@ function heavyWeight(context: PartContext, spec: CardTextSpec): number {
   const own =
     spec.font === 'display' || spec.font === 'numbers' ? context.tokens.weights[spec.font] : null;
   return own !== null && spec.weight >= 800 ? own : spec.weight;
+}
+
+/** The space between the lines of a title that wraps, as a share of its size. */
+const TITLE_LINE_HEIGHT = 1.05;
+
+/**
+ * How tall a font's box is at most, as a share of its size. The lines of a text are set a line
+ * height apart (1.05) but the first line is as high as the font's box, which is taller than that
+ * in every font the cards use; the limit leaves room for it.
+ */
+const FONT_BOX = 1.35;
+
+/**
+ * The `maxHeight` of a title of `size` px that may take `lines` lines at the least size `floor`:
+ * the lines a line height apart, with the room the font's box takes over the first of them, and
+ * a little more so that a float that adds up to just over it does not drop the last line.
+ */
+export function linesHeight(size: number, lines: number, floor: number): number {
+  const lineHeights = (lines - 1) * TITLE_LINE_HEIGHT + FONT_BOX;
+  return Math.ceil(lineHeights * size * floor) + 1;
+}
+
+/** The properties of a title that wraps (see `CardTextSpec.wrapped`). */
+function wrappedTitle(wrapped: {
+  readonly floor: number;
+  readonly maxHeight: number;
+}): Record<string, unknown> {
+  return {
+    wrap: true,
+    shrink: 'both',
+    minShrink: wrapped.floor,
+    lineHeight: TITLE_LINE_HEIGHT,
+    maxHeight: wrapped.maxHeight,
+  };
 }
 
 /** The text of a card. */
@@ -89,6 +135,8 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
       : {}),
     ...(spec.fit === undefined ? {} : { maxWidth: spec.fit, shrink: 'x' }),
     ...(spec.cut === undefined ? {} : oneLine(spec.cut)),
+    ...(spec.evenFit === undefined ? {} : { maxWidth: spec.evenFit, shrink: 'both' }),
+    ...(spec.wrapped === undefined ? {} : wrappedTitle(spec.wrapped)),
     ...spec.extra,
   };
   if (shadow !== null) {

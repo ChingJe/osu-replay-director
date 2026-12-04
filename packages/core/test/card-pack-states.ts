@@ -61,6 +61,16 @@ const LONG_NAMES: SceneData = {
   },
 };
 
+/** A name of ten characters and a rank of six digits: what a player ranked in the hundred thousands looks like. */
+const TEN_AND_SIX: SceneData = {
+  ...ONLINE,
+  player: {
+    ...ONLINE.player,
+    name: 'Mochimochi',
+    online: { ...ONLINE.player.online!, globalRank: 123_456 } as OsuUser,
+  },
+};
+
 /** The long names with a rank of seven digits and stars of two. */
 export const LONG_AND_WIDE: SceneData = {
   ...LONG_NAMES,
@@ -150,6 +160,7 @@ function playerStates(): CardState[] {
       'settle',
     ),
     at('one month of plays', ONE_MONTH, {}, 'settle'),
+    at('a name of ten characters and a rank of six digits', TEN_AND_SIX, {}, 'settle'),
     at('a long name', LONG_NAMES, {}, 'settle'),
     at('a long name and a rank of seven digits', LONG_AND_WIDE, {}, 'settle'),
     at(

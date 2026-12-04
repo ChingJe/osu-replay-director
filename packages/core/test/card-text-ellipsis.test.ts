@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { ONE_LINE_FLOOR } from '../src/style-packs/builtin/shared.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -34,7 +35,7 @@ function dataWith(title: string, offline: boolean): SceneData {
       ...base.beatmap,
       title,
       artist: title,
-      version: title.slice(0, 40),
+      version: title,
       creator: NAME,
     },
     online:
@@ -70,7 +71,8 @@ const STATES: Readonly<
   beatmapCard: [
     {
       offline: false,
-      cut: ['title', 'artist', 'version'],
+      // The title wraps instead (`beatmap-card-banner.test.ts`).
+      cut: ['artist', 'version'],
       names: ['creator'],
       rows: [['version', 'mapped-by', 'creator']],
     },
@@ -78,9 +80,11 @@ const STATES: Readonly<
   results: [
     {
       offline: false,
-      cut: ['title', 'version', 'artist', 'row-title'],
-      names: ['player-name'],
-      rows: [['title', 'version']],
+      // The title wraps instead (`results-header.test.ts`). The artist has 860 px, which the
+      // fixed-width font does not fill with 80 characters.
+      cut: ['version', 'row-title'],
+      names: ['player-name', 'creator'],
+      rows: [['version', 'mapped-by', 'creator']],
     },
   ],
   playerCard: [
@@ -112,6 +116,7 @@ function baselineOf(entry: Placed): number {
 const MEASURERS: readonly [string, TextMeasurer][] = [
   ['fixed-width', MEASURER],
   ['pessimistic', PESSIMISTIC_MEASURER],
+  ['tall font box', TALL_BOX_MEASURER],
 ];
 
 describe('the long texts of the cards', () => {
