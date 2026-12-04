@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { SCENE_FIELDS, sceneText } from '../src/scenes/scene-data.ts';
-import { sceneDataWithPlayer } from '../src/scenes/player-values.ts';
+import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import {
@@ -448,7 +448,7 @@ describe('a place typed for a card', () => {
   it('is the place the card writes and reads, whatever the website says', () => {
     for (const online of [true, false]) {
       const base = sampleSceneData({ online, failed: false });
-      const typed = sceneDataWithPlayer(base, { place: 41 });
+      const typed = sceneDataForCard(base, { player: { place: 41 } });
       expect(sceneText(typed, 'online.leaderboardRank'), String(online)).toBe('#41');
       expect(sceneValues(typed).get('online.leaderboardRank'), String(online)).toBe(41);
       // The card with no place typed keeps the data's.
@@ -457,7 +457,7 @@ describe('a place typed for a card', () => {
   });
 
   it('can be none: the card then writes no place', () => {
-    const typed = sceneDataWithPlayer(sampleSceneData(VARIANTS[0]), { place: null });
+    const typed = sceneDataForCard(sampleSceneData(VARIANTS[0]), { player: { place: null } });
     expect(sceneValues(typed).get('online.leaderboardRank')).toBeNull();
   });
 });

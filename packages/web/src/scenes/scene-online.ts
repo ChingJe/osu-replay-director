@@ -13,7 +13,14 @@
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
-import { TOP_PLAYS_SIZE, isSamePlay, livePlace, livePlaceKnown, scoreValue } from '@ord/core';
+import {
+  TOP_PLAYS_SIZE,
+  isSamePlay,
+  livePlace,
+  livePlaceKnown,
+  scoreValue,
+  weightedTopPp,
+} from '@ord/core';
 import type {
   LeaderboardSource,
   OsuBeatmap,
@@ -22,7 +29,7 @@ import type {
   RulesClient,
   SceneData,
 } from '@ord/core';
-/** The weight of each further best score. */
+/** The weight of each further best score: see `weightedTopPp`. */
 const WEIGHT = 0.95;
 
 export interface SceneOnlineInput {
@@ -54,13 +61,7 @@ export interface SceneOnlineInput {
 
 /** The weighted sum of best scores, best first, as the website counts them. */
 export function weightedPp(scores: readonly OsuScore[]): number {
-  let total = 0;
-  let weight = 1;
-  for (const score of scores.slice(0, TOP_PLAYS_SIZE)) {
-    total += (score.pp ?? 0) * weight;
-    weight *= WEIGHT;
-  }
-  return total;
+  return weightedTopPp(scores.map((score) => score.pp));
 }
 
 /**
@@ -175,5 +176,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
       fits && (!uploaded || existing.endedAt >= Math.max(...before.map((score) => score.endedAt))),
     totalPpBefore,
     totalPpAfter,
+    // What a card needs to place this play again among best scores of its own.
+    countsAs: { pp, supersededPp: uploaded ? pp : existing === null ? null : (existing.pp ?? 0) },
   };
 }
