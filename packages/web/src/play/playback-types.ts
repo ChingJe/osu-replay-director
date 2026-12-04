@@ -163,7 +163,7 @@ export interface PlayContext {
   /** Whatever the user does may change the picture. */
   wake(): void;
   /** Takes the settings a layout preset gives (see `mountPlayback`). */
-  applyPrefs(next: Prefs, resume: () => Resume): void;
+  applyPrefs(next: Prefs): void;
   /**
    * Loads the playback again when it is not loaded with the look it should have: the project's
    * skin and gameplay look while the studio is open, the player's settings otherwise. `open` is

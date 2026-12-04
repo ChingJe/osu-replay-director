@@ -10,14 +10,14 @@
 
 import {
   AUTO_CURSOR_STYLES,
+  DEFAULT_AUTO_PLAY,
   DEFAULT_SKIN_ID,
   NATURAL_PRESET_IDS,
-  NATURAL_TUNING_DEFAULTS,
   normalizeAutoCursor,
   parseLibraryId,
   UPDATE_CHECK_SETTING,
 } from '@ord/core';
-import type { AppliedMod, AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
+import type { AutoCursorStyle, AutoPlay, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
 import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from '../audio/volume.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import {
@@ -45,19 +45,12 @@ import type { AppearanceSettings } from './appearance-prefs.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from './studio-layout-prefs.ts';
 import type { StudioLayoutPrefs } from './studio-layout-prefs.ts';
 
-/** How Auto plays, as the user set it up: its cursor and its mods (with their speed). */
-export interface AutoSettings {
-  /** Auto's cursor: the style, and the natural cursor's keys, seed and options. */
-  readonly cursor: NormalizedAutoCursor;
-  /** The preset the natural cursor's options started from (shown as changed when they differ). */
-  readonly naturalPreset: NaturalPresetId;
-  /**
-   * The mods Auto plays with, chosen in the library's Auto tab: only those of
-   * `AUTO_MOD_ACRONYMS`, without conflicts, in core's canonical order, a speed mod's custom
-   * speed as its `speed_change` (see `normalizeAutoMods`). None by default.
-   */
-  readonly mods: readonly AppliedMod[];
-}
+/**
+ * How Auto plays, as the user set it up: its cursor, the preset of the natural cursor and its mods
+ * (with their speed). In the settings these are what a new project and the player start from; a
+ * project made for an Auto play keeps its own (`StudioProject.auto`).
+ */
+export type AutoSettings = AutoPlay;
 
 export interface Prefs {
   /** Library id of the selected skin; the built-in Clean skin by default. */
@@ -132,17 +125,7 @@ export function mergeAutoChange(
   };
 }
 
-export const DEFAULT_AUTO_SETTINGS: AutoSettings = Object.freeze({
-  // The application plays the natural cursor by default (core's own default is lazer's).
-  cursor: Object.freeze({
-    style: 'natural',
-    keys: 'hybrid',
-    seed: 1,
-    tuning: NATURAL_TUNING_DEFAULTS,
-  }),
-  naturalPreset: 'conservative',
-  mods: Object.freeze([]),
-});
+export const DEFAULT_AUTO_SETTINGS: AutoSettings = DEFAULT_AUTO_PLAY;
 
 export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   skinId: DEFAULT_SKIN_ID,
@@ -171,9 +154,12 @@ function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
 }
 
-/** Auto's settings from stored prefs: each part that is missing or not valid falls back to the default. */
-function parseAutoSettings(source: Record<string, unknown>): AutoSettings {
-  const stored = Array.isArray(source.auto) ? {} : asRecord(source.auto);
+/**
+ * Auto's settings stored as `value` (in the settings, or in a project): each part that is missing
+ * or not valid falls back to the default.
+ */
+export function parseAutoSettings(value: unknown): AutoSettings {
+  const stored = Array.isArray(value) ? {} : asRecord(value);
   const rawCursor = asRecord(stored.cursor);
   const cursor = normalizeAutoCursor(rawCursor);
   const preset = stored.naturalPreset;
@@ -207,7 +193,7 @@ export function parsePrefs(raw: unknown): Prefs {
   const source = asRecord(raw);
   return {
     skinId: parseSkinId(source.skinId),
-    auto: parseAutoSettings(source),
+    auto: parseAutoSettings(source.auto),
     showHit300:
       typeof source.showHit300 === 'boolean' ? source.showHit300 : DEFAULT_PREFS.showHit300,
     volume: parseVolume(source.volume),

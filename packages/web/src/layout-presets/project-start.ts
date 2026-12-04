@@ -27,8 +27,11 @@ export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
 /** What a new project's look is made with besides the layout preset: the settings' scenes and theme. */
 export interface StartInputs {
   readonly scenes: SceneDefaults;
-  /** The settings now: the skin and gameplay look a new project takes, and the accent and timeline rules. */
-  readonly prefs: Pick<Prefs, 'export' | 'skinId' | 'playback' | 'showHit300'>;
+  /**
+   * The settings now: the skin and gameplay look and the Auto play a new project takes, and the
+   * accent and timeline rules.
+   */
+  readonly prefs: Pick<Prefs, 'export' | 'skinId' | 'playback' | 'showHit300' | 'auto'>;
 }
 
 /** The start of a project that starts from the default look, telling `notice` if there is one. */
@@ -69,6 +72,7 @@ function startFromLayoutPreset(
     tracks: parts.tracks ?? (theme === undefined ? null : defaultPresetTracks(theme)),
     notice: null,
     ...(parts.skin === undefined ? {} : { skin: parts.skin }),
+    ...(parts.cursor === undefined ? {} : { cursor: parts.cursor }),
   };
 }
 
@@ -175,7 +179,8 @@ async function startedFrom(
 
 /**
  * `opened` with what it starts from, when it is a new project: the layout preset given for it, else
- * the layout preset the user chose before, the skin and gameplay look of the settings now, and the
+ * the layout preset the user chose before, the skin and gameplay look and Auto's play of the
+ * settings now (the layout preset's cursor instead of the settings' when it has one), and the
  * classic theme in the accent of the settings wherever the look has the classic theme. A stored
  * project is left as it is. A choice that is gone is told, and forgotten when `forgetsGone`.
  */
@@ -224,6 +229,12 @@ export async function startNewProject(
       thumbnail: themed.thumb!,
       skipIntro,
     },
+    // Fixed here, once: an Auto project keeps the play it starts with when the settings change.
+    // The layout preset's cursor part, when it has one, is the cursor (a replay's project drops it).
+    auto: structuredClone({
+      ...inputs.prefs.auto,
+      cursor: started.cursor?.auto ?? inputs.prefs.auto.cursor,
+    }),
     tracks: themed.tracks ?? null,
     notice,
     // Every playfield and game sound clip of the new time line starts with the preset's skin part

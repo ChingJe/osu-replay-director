@@ -10,6 +10,7 @@ import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { playfieldClipsOf, primaryPlayfieldLook } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import type { PlaybackOptions } from './playback-types.ts';
 
@@ -17,18 +18,22 @@ import type { PlaybackOptions } from './playback-types.ts';
 interface ProjectSkin {
   readonly timeline: Pick<EditTimeline, 'video'>;
   readonly skipIntro: boolean;
+  /** How the project's Auto play is played; null for the project of a replay. */
+  readonly auto: AutoSettings | null;
 }
 
 /**
  * The options a playback is loaded with while the studio is open: the skin and the ignored parts
  * of the beatmap's look of the project's first playfield, and its intro skip. How the cursor and
  * the 300s are drawn stay the player's: every playfield clip draws with its own. The audio offset
- * and the background dim stay the player's too (the project's background is a clip).
+ * and the background dim stay the player's too (the project's background is a clip). An Auto play
+ * is played with the mods and the cursor of the project, not of the settings.
  */
 export function withProjectLook(options: PlaybackOptions, project: ProjectSkin): PlaybackOptions {
   const look = primaryPlayfieldLook(project.timeline);
   return {
     ...options,
+    ...(options.replay === null && project.auto !== null ? { auto: project.auto } : {}),
     target: { ...options.target, skinId: look.skinId },
     playback: {
       ...options.playback,
@@ -41,7 +46,7 @@ export function withProjectLook(options: PlaybackOptions, project: ProjectSkin):
 
 /** The look `options` load a playback with. */
 export function lookOfOptions(
-  options: Pick<PlaybackOptions, 'target' | 'showHit300' | 'playback'>,
+  options: Pick<PlaybackOptions, 'target' | 'showHit300' | 'playback' | 'replay' | 'auto'>,
 ): LoadLook {
   const { playback } = options;
   return {
@@ -53,6 +58,7 @@ export function lookOfOptions(
     cursorSize: playback.cursorSize,
     automaticCursorSize: playback.automaticCursorSize,
     hideHit300: !options.showHit300,
+    autoMods: options.replay === null ? options.auto.mods : [],
   };
 }
 

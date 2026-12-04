@@ -127,14 +127,20 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
   {
     id: 'play:autoMods',
     surface: 'play screen',
-    category: 'violation',
-    what: 'the mods Auto plays with, kept in the settings',
+    category: 'replay source',
+    what: 'the mods Auto plays with, kept in the project (the settings only start a new project)',
   },
   {
     id: 'play:autoCursor',
     surface: 'play screen',
-    category: 'violation',
-    what: 'the cursor Auto plays with, kept in the settings',
+    category: 'replay source',
+    what: 'the cursor Auto plays with, kept in the project (the settings only start a new project)',
+  },
+  {
+    id: 'settings:auto',
+    surface: 'settings',
+    category: 'seed of new clips',
+    what: 'the mods and the cursor a new Auto project starts with (existing projects keep their own)',
   },
   {
     id: 'settings:skin',

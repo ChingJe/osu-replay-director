@@ -19,18 +19,4 @@ export interface KnownViolation {
   readonly reason: string;
 }
 
-const AUTO =
-  'The mods and the cursor Auto plays with are kept in the settings, so a change reaches every project that plays Auto.';
-
-const on = (
-  owner: string,
-  reason: string,
-  changes: readonly string[],
-  properties: readonly string[],
-): KnownViolation[] => properties.map((property) => ({ property, owner, reason, changes }));
-
-const PLAYFIELD_ONLY = ['playfield'];
-
-export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [
-  ...on('project', AUTO, PLAYFIELD_ONLY, ['play:autoMods', 'play:autoCursor']),
-];
+export const KNOWN_VIOLATIONS: readonly KnownViolation[] = [];

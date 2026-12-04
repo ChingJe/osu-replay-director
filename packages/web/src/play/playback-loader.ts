@@ -138,8 +138,14 @@ export async function loadPlayback(
       mediaLengths: mediaLengths(),
       resolvedRects: studioBoxes(ctx),
     }),
-    // The look the play was loaded with: the facts depend on it (Skip intro).
-    lookOfOptions({ target: options.target, showHit300: options.showHit300, playback: ctx.look }),
+    // The look the play was loaded with: the facts depend on it (Skip intro, an Auto play's mods).
+    lookOfOptions({
+      target: options.target,
+      showHit300: options.showHit300,
+      playback: ctx.look,
+      replay: options.replay,
+      auto: options.auto,
+    }),
   );
   if (attached.origin === 'fitted') {
     showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
@@ -180,7 +186,7 @@ export async function loadPlayback(
         ctx.volume = { ...ctx.volume, listen };
         options.onVolumeChange(ctx.volume);
       },
-      applyPrefs: (next) => ctx.applyPrefs(next, ctx.here),
+      applyPrefs: (next) => ctx.applyPrefs(next),
       openSettings: (page) => openSettings(page),
       layout: {
         prefs: loadPrefs().studio,

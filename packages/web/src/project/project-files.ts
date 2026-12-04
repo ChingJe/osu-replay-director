@@ -337,9 +337,11 @@ export async function loadStoredProject(
   // only once, by the settings of that moment. The window that changes nothing only reads.
   let project: unknown;
   try {
+    const prefs = loadPrefs();
     project = upgradeStoredProject(stored.project, 1, {
       styles: currentStyles(),
-      accent: loadPrefs().export.accent,
+      accent: prefs.export.accent,
+      auto: stored.meta.plays[0]?.kind === 'auto' ? prefs.auto : null,
     });
   } catch (error) {
     // Opened as it was, the file untouched: the upgrade is tried again at the next open.

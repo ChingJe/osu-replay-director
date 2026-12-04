@@ -9,10 +9,8 @@ import type { StudioProject } from '../src/project/project.ts';
 
 export interface World {
   timeline: EditTimeline;
-  project: Pick<StudioProject, 'skipIntro'>;
-  prefs: Pick<Prefs, 'export' | 'auto'>;
-  /** Whether the play is Auto's. */
-  auto: boolean;
+  project: Pick<StudioProject, 'skipIntro' | 'auto'>;
+  prefs: Pick<Prefs, 'export'>;
   thumbnail: ThumbnailDesign;
 }
 
@@ -142,16 +140,19 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
   'play:autoMods': (state) => ({
     state: {
       ...state,
-      prefs: { ...state.prefs, auto: { ...state.prefs.auto, mods: [{ acronym: 'HR' }] } },
+      project: { ...state.project, auto: { ...state.project.auto!, mods: [{ acronym: 'HR' }] } },
     },
     mayChange: [],
   }),
   'play:autoCursor': (state) => ({
     state: {
       ...state,
-      prefs: {
-        ...state.prefs,
-        auto: { ...state.prefs.auto, cursor: { ...state.prefs.auto.cursor, style: 'lazer' } },
+      project: {
+        ...state.project,
+        auto: {
+          ...state.project.auto!,
+          cursor: { ...state.project.auto!.cursor, style: 'lazer' },
+        },
       },
     },
     mayChange: [],
@@ -163,6 +164,8 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
     },
     mayChange: [],
   }),
+  'settings:auto':
+    'A new Auto project takes a copy of the settings’ mods and cursor when it is made, once; no project follows the settings afterwards.',
   'settings:skin':
     'A new video’s playfield and game sound clips each take a copy of the skin and gameplay settings when they are made, once; no clip follows the settings afterwards.',
   'layoutPreset:apply':

@@ -62,7 +62,11 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       // The studio's project as it stands (open or not), with a skin the library has.
       await ctx.repairSkin();
       await openProjectExport({
-        source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now()),
+        source: await exportSourceOf(
+          options,
+          ctx.loaded?.playedAt ?? Date.now(),
+          project.state!.committed.auto,
+        ),
         online,
         // Read with the boards just above, so that the job carries what the preview lists.
         local: asked.session?.widgetFeed?.exportedLocal(boards) ?? null,

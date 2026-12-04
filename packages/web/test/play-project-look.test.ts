@@ -12,6 +12,7 @@ import type { PlaybackOptions } from '../src/play/playback-types.ts';
 import type { SkinInfo } from '@ord/core';
 import { playfieldClipsOf } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import type { AutoSettings } from '../src/prefs/prefs.ts';
 import { editContext, newTimeline } from './project-fixtures.ts';
 
 /** The options of a player with the default settings (only what the look reads). */
@@ -19,7 +20,16 @@ const PLAYER = {
   target: { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' },
   showHit300: DEFAULT_PREFS.showHit300,
   playback: { ...DEFAULT_PREFS.playback, audioOffsetMs: 30 },
+  replay: null,
+  auto: DEFAULT_PREFS.auto,
 } as unknown as PlaybackOptions;
+
+/** The Auto play of a project that is not the settings'. */
+const PROJECT_AUTO: AutoSettings = {
+  ...DEFAULT_PREFS.auto,
+  cursor: { ...DEFAULT_PREFS.auto.cursor, style: 'dancer' },
+  mods: [{ acronym: 'DT', settings: { speed_change: 1.25 } }],
+};
 
 /** `timeline` with the playfield clips `ids` set as `patch` says. */
 function withLook(
@@ -37,7 +47,7 @@ function withLook(
 }
 
 /** A project with its first playfield clip in another skin, ignoring the beatmap's colours. */
-function other(): { timeline: EditTimeline; skipIntro: boolean } {
+function other(): { timeline: EditTimeline; skipIntro: boolean; auto: AutoSettings | null } {
   const timeline = newTimeline();
   const first = playfieldClipsOf(timeline)[0]!;
   return {
@@ -47,6 +57,7 @@ function other(): { timeline: EditTimeline; skipIntro: boolean } {
       cursorSize: 1.4,
     }),
     skipIntro: true,
+    auto: null,
   };
 }
 
@@ -80,7 +91,7 @@ describe('the look a playback is loaded with', () => {
     const [first, second] = playfieldClipsOf(split.timeline);
     const edited = withLook(split.timeline, [second!.id], { skinId: 'imported:later' });
     expect(first!.start).toBeLessThan(second!.start);
-    const loaded = withProjectLook(PLAYER, { timeline: edited, skipIntro: true });
+    const loaded = withProjectLook(PLAYER, { timeline: edited, skipIntro: true, auto: null });
     expect(loaded.target.skinId).toBe(first!.look.skinId);
   });
 
@@ -117,10 +128,51 @@ describe('the look a playback is loaded with', () => {
   it('does not differ when a clip other than the first changes its look, or the first its cursor', () => {
     const timeline = newTimeline();
     const [first] = playfieldClipsOf(timeline);
-    const before = lookOfOptions(withProjectLook(PLAYER, { timeline, skipIntro: true }));
+    const before = lookOfOptions(
+      withProjectLook(PLAYER, { timeline, skipIntro: true, auto: null }),
+    );
     const edited = withLook(timeline, [first!.id], { cursorSize: 1.7, hideHit300: false });
-    const after = lookOfOptions(withProjectLook(PLAYER, { timeline: edited, skipIntro: true }));
+    const after = lookOfOptions(
+      withProjectLook(PLAYER, { timeline: edited, skipIntro: true, auto: null }),
+    );
     expect(sameLook(before, after)).toBe(true);
+  });
+});
+
+describe("an Auto play's mods and cursor", () => {
+  const AUTO_PLAYER = { ...PLAYER };
+  const project = { ...other(), auto: PROJECT_AUTO };
+
+  it('are the project’s in the studio and the settings’ outside it', () => {
+    expect(withProjectLook(AUTO_PLAYER, project).auto).toBe(PROJECT_AUTO);
+    expect(AUTO_PLAYER.auto).toBe(DEFAULT_PREFS.auto);
+  });
+
+  it('stay the settings’ for a replay, whose file says how it was played', () => {
+    const replay = { ...PLAYER, replay: {} as never };
+    expect(withProjectLook(replay, project).auto).toBe(DEFAULT_PREFS.auto);
+    expect(lookOfOptions({ ...replay, auto: PROJECT_AUTO }).autoMods).toEqual([]);
+  });
+
+  it('stay the settings’ when the project has none to give', () => {
+    expect(withProjectLook(AUTO_PLAYER, { ...project, auto: null }).auto).toBe(DEFAULT_PREFS.auto);
+  });
+
+  it('load the playback again when the mods differ, not when only the cursor does', () => {
+    const inStudio = lookOfOptions(withProjectLook(AUTO_PLAYER, project));
+    expect(sameLook(inStudio, lookOfOptions(AUTO_PLAYER))).toBe(false);
+    const cursorOnly = { ...project.auto, mods: DEFAULT_PREFS.auto.mods };
+    expect(
+      sameLook(
+        lookOfOptions(withProjectLook(AUTO_PLAYER, { ...project, auto: cursorOnly })),
+        lookOfOptions(withProjectLook(AUTO_PLAYER, { ...project, auto: null })),
+      ),
+    ).toBe(true);
+    // The speed of the same mod counts.
+    const slower = { ...project.auto, mods: [{ acronym: 'DT', settings: { speed_change: 1.5 } }] };
+    expect(
+      sameLook(inStudio, lookOfOptions(withProjectLook(AUTO_PLAYER, { ...project, auto: slower }))),
+    ).toBe(false);
   });
 });
 

@@ -392,7 +392,7 @@ export class ProjectHost {
         notice: `The saved project of this play could not be used, so it starts afresh${fileName === null ? '' : ` (the old file was kept as ${fileName})`}`,
       };
     }
-    this.opened = await this.begin(
+    const begun = await this.begin(
       damaged
         ? {
             ...opened,
@@ -401,6 +401,13 @@ export class ProjectHost {
           }
         : opened,
     );
+    // Auto's play is the project's: a new one was given the settings' by `begin`; one that was
+    // stored without (not written by a released version) takes the settings' now, once. A replay
+    // has none.
+    this.opened = {
+      ...begun,
+      auto: this.play.kind === 'auto' ? (begun.auto ?? loadPrefs().auto) : null,
+    };
   }
 
   /** The project's id; null while it is a draft with no file. */
@@ -511,6 +518,7 @@ export class ProjectHost {
         tracks: null,
         // A time line made again keeps the look of the playfields it has.
         seed: newPlayfieldSeed(state.committed.timeline, playfieldSeed(loadPrefs())),
+        auto: state.committed.auto,
         notice: null,
         kept: {
           timeline: state.committed.timeline,

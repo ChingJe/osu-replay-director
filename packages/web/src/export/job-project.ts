@@ -24,10 +24,12 @@ export async function openJobProject(
   const scenes = builtinSceneLooks();
   const latest = latestVersion(await call('projects.list', {}), projectPlay.replay(replayId));
   const stored = latest === null ? null : await loadStoredProject(latest.id, { peek: true });
-  return startNewProject(
+  const opened = await startNewProject(
     openProject(scenes, stored?.status === 'ok' ? stored.project : null),
     { scenes, prefs },
     // No skins: the export page gives the job's layout preset's skin part to the project itself.
     { source: readLayoutPreset, given: layoutPreset },
   );
+  // The project of a replay has no Auto play.
+  return { ...opened, auto: null };
 }
