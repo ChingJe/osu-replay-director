@@ -224,6 +224,30 @@ describe('the names a pack reads in the items of a list', () => {
     expect(reads.items).toEqual({ 'leaderboard.rows': ['item.pp'] });
   });
 
+  it('are noted under the one list a ?? or a condition in the each chooses from', () => {
+    const fallback = readsOf(
+      boardPack({
+        vars: { shown: "take(leaderboard.rows, 5, 'live')" },
+        root: [repeat('var(--shown) ?? leaderboard.rows', '{item.grade}')],
+      }),
+    );
+    expect(fallback.items).toEqual({ 'leaderboard.rows': ['item.grade'] });
+    const chosen = readsOf(
+      boardPack({
+        params: [{ key: 'top', kind: 'boolean', label: 'Top', default: true }],
+        root: [repeat('var(--top) ? take(leaderboard.rows, 3) : leaderboard.rows', '{item.mods}')],
+      }),
+    );
+    expect(chosen.items).toEqual({ 'leaderboard.rows': ['item.mods'] });
+  });
+
+  it('are noted under the list the bins of the each are cut from', () => {
+    const reads = readsOf(
+      resultsPack({ root: [repeat('bins(online.topPlays, 4)', '{item.title}')] }),
+    );
+    expect(reads.items).toEqual({ 'online.topPlays': ['item.title'] });
+  });
+
   it('are none for a pack that repeats no list', () => {
     expect(readsOf(minimalPack())).toEqual({ items: {}, topPlayMods: false });
     expect(readsOf(boardPack({ root: [repeat('leaderboard.rows', 'row')] })).items).toEqual({});
