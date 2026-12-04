@@ -84,6 +84,7 @@ export function planOfSelection(
           session,
           track: index,
           time: sessionTime(session, replayTime(clip.inPoint, clip.start, time, rate, range)),
+          look: clip.look,
           placement: place(clip),
         };
         return layer;

@@ -28,7 +28,10 @@ import type {
   AudioClip,
   AudioTrack,
   ElementClip,
+  GameplayAudioClip,
   GameStems,
+  PlayfieldClip,
+  PlayfieldLook,
   SceneClip,
   VideoClip,
   VideoTrack,
@@ -367,6 +370,16 @@ function transformProperties(): ClipProperty[] {
   ]).concat(keyframeProperties());
 }
 
+/** The fields of a playfield clip's look, each with values a person might pick. */
+const PLAYFIELD_FIELDS: readonly { key: keyof PlayfieldLook; samples: readonly unknown[] }[] = [
+  { key: 'skinId', samples: ['builtin:flat', 'builtin:clean'] },
+  { key: 'cursorSize', samples: [0.5, 1.5, 2] },
+  { key: 'automaticCursorSize', samples: [true, false] },
+  { key: 'hideHit300', samples: [true, false] },
+  { key: 'ignoreBeatmapColours', samples: [true, false] },
+  { key: 'ignoreBeatmapSkin', samples: [true, false] },
+];
+
 const STEM_KEYS: readonly { key: keyof GameStems }[] = [
   { key: 'musicDb' },
   { key: 'hitsoundsDb' },
@@ -570,6 +583,30 @@ function fixedProperties(): ClipProperty[] {
         }),
       }),
     ),
+    // How the playfield draws the play, and the game sound's choice of hit sounds, are the clip's own.
+    ...PLAYFIELD_FIELDS.map(({ key, samples }) =>
+      fixed({
+        id: `playfield:${key}`,
+        owners: ['playfield'],
+        applies: (clip) => clip.kind === 'playfield',
+        samples: (clip) => samples.filter((value) => value !== (clip as PlayfieldClip).look[key]),
+        edit: (target, value) => ({
+          op: 'setPlayfieldLook',
+          clips: [target.clip.id],
+          patch: { [key]: value },
+        }),
+      }),
+    ),
+    fixed({
+      id: 'hitsounds:ignoreBeatmapHitsounds',
+      owners: ['gameplayAudio'],
+      samples: (clip) => [!(clip as GameplayAudioClip).ignoreBeatmapHitsounds],
+      edit: (target, value) => ({
+        op: 'setHitsounds',
+        clips: [target.clip.id],
+        ignore: value as boolean,
+      }),
+    }),
     fixed({
       id: 'style',
       owners: STYLED_OWNERS,

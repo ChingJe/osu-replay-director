@@ -1,3 +1,4 @@
+import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
@@ -28,6 +29,7 @@ const CONTEXT: EditContext = {
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
   fallbackTheme: CLASSIC_THEME,
+  fallbackSkin: DEFAULT_PLAYFIELD_SEED,
   mediaLengths: new Map(),
   resolvedRects: new Map(),
 };

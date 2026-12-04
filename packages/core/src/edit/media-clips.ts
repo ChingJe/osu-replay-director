@@ -15,6 +15,7 @@ import type {
   GameplayAudioClip,
   GameStems,
   PlayfieldClip,
+  PlayfieldLook,
   SceneClip,
   SongClip,
 } from './edit-timeline.ts';
@@ -55,11 +56,15 @@ export function sceneClip(
   };
 }
 
-/** A playfield clip of the beatmap range `[inPoint, outPoint)`, in the playfield's own place. */
+/**
+ * A playfield clip of the beatmap range `[inPoint, outPoint)`, in the playfield's own place and
+ * drawn with a copy of `look`.
+ */
 export function playfieldClip(
   start: number,
   inPoint: number,
   outPoint: number,
+  look: Readonly<PlayfieldLook>,
 ): WithoutId<PlayfieldClip> {
   return {
     kind: 'playfield',
@@ -67,6 +72,7 @@ export function playfieldClip(
     ...CLIP_DEFAULTS,
     inPoint,
     outPoint,
+    look: copyData(look) as PlayfieldLook,
     transform: restingTransform(),
   };
 }
@@ -110,6 +116,7 @@ export function gameplayAudioClip(
   start: number,
   part: { part: 'play'; inPoint: number; outPoint: number } | { part: 'fail'; duration: number },
   stems: Readonly<GameStems>,
+  ignoreBeatmapHitsounds: boolean,
 ): WithoutId<GameplayAudioClip> {
   return {
     kind: 'gameplayAudio',
@@ -117,6 +124,7 @@ export function gameplayAudioClip(
     ...AUDIO_DEFAULTS,
     volume: [],
     stems: { ...stems },
+    ignoreBeatmapHitsounds,
     ...part,
   };
 }

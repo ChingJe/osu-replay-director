@@ -24,6 +24,7 @@ import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
 import { setAccent } from './set-theme.ts';
+import { setHitsounds, setPlayfieldLook } from './set-skin.ts';
 import { resetPlayer, setPlayer } from './set-player.ts';
 import { addRows, removeRows, resetRows, setRows } from './set-rows.ts';
 import { resetTransform, setAnchor, setSize } from './transform.ts';
@@ -100,6 +101,10 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setLook(draft, edit);
     case 'setAccent':
       return setAccent(draft, edit);
+    case 'setPlayfieldLook':
+      return setPlayfieldLook(draft, edit);
+    case 'setHitsounds':
+      return setHitsounds(draft, edit);
     case 'setPlayer':
       return setPlayer(draft, edit);
     case 'resetPlayer':

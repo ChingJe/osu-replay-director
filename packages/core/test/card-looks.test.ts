@@ -3,6 +3,7 @@
 // cards put in later, taking a file away, and what a layout preset's look of a kind of card does.
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import {
   cardClipsOf,
@@ -396,6 +397,7 @@ describe('a new time line and cards put in later', () => {
       },
       200_000,
       CLASSIC_THEME,
+      DEFAULT_PLAYFIELD_SEED,
     );
     const clip = placed!.video[0] as SceneClip;
     expect(clip).toMatchObject({

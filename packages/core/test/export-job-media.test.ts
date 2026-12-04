@@ -8,6 +8,7 @@ import { checkExportJob } from '../src/export/validate.ts';
 import { findOfflineMedia, offlineWarning } from '../src/export/offline-media.ts';
 import { parseExportJob } from '../src/export/parse-job.ts';
 import type { MediaAudioClip } from '../src/edit/edit-timeline.ts';
+import { playfieldClipsOf } from '../src/edit/playfield-look.ts';
 import { element, videoTrack } from './edit-fixtures.ts';
 
 const VIDEO_FILE: AssetRef = { sha256: 'a'.repeat(64), type: 'mp4', name: 'hand-cam.mp4' };
@@ -148,9 +149,9 @@ describe('parseExportJob', () => {
 
   it('reports what is wrong with a job of the current version', () => {
     const job = sampleExportJob();
-    job.look.gameplay.cursorSize = 9;
+    playfieldClipsOf(job.timeline)[0]!.look.cursorSize = 9;
     expect(parseExportJob(job)).toEqual({
-      error: 'look.gameplay.cursorSize must be a number from 0.5 to 2',
+      error: 'timeline.video[1].clips[0].look.cursorSize must be a number from 0.5 to 2',
     });
     expect(parseExportJob(null)).toEqual({ error: 'job must be an object' });
   });

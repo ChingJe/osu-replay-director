@@ -1,3 +1,4 @@
+import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
@@ -25,6 +26,7 @@ const CONTEXT: EditContext = {
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
   fallbackTheme: CLASSIC_THEME,
+  fallbackSkin: DEFAULT_PLAYFIELD_SEED,
   mediaLengths: new Map(),
   resolvedRects: new Map(),
 };

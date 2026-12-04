@@ -14,6 +14,7 @@ import type { ExportJob, OsuScore } from '../src/index.ts';
 import type { SceneKind } from '../src/scene-kinds.ts';
 import type { ElementClipType } from '../src/edit/edit-timeline.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
+import { playfieldClipsOf } from '../src/edit/playfield-look.ts';
 import { element, videoTrack } from './edit-fixtures.ts';
 
 describe('parseExportJob', () => {
@@ -25,9 +26,9 @@ describe('parseExportJob', () => {
 
   it('reports what is wrong with a job of the current version', () => {
     const job = sampleExportJob();
-    job.look.gameplay.cursorSize = 9;
+    playfieldClipsOf(job.timeline)[0]!.look.cursorSize = 9;
     expect(parseExportJob(job)).toEqual({
-      error: 'look.gameplay.cursorSize must be a number from 0.5 to 2',
+      error: 'timeline.video[1].clips[0].look.cursorSize must be a number from 0.5 to 2',
     });
     expect(parseExportJob(null)).toEqual({ error: 'job must be an object' });
   });
@@ -329,8 +330,8 @@ describe('checkExportJob', () => {
         edited((job) => Object.assign(job.look, { elements: {} })),
       ],
       [
-        'look.gameplay.skipIntro must be true or false',
-        edited((job) => Object.assign(job.look.gameplay, { skipIntro: undefined })),
+        'source.skipIntro must be true or false',
+        edited((job) => Object.assign(job.source, { skipIntro: undefined })),
       ],
       [
         'styleId must be a style this version has',

@@ -15,7 +15,7 @@ import {
   replaySession,
   replayTime,
 } from '../replay.ts';
-import type { EditTimeline } from '../edit-timeline.ts';
+import type { EditTimeline, PlayfieldLook } from '../edit-timeline.ts';
 import { clipsOf } from './select.ts';
 import type { FrameSelection } from './select.ts';
 import { fraction } from './window-math.ts';
@@ -24,6 +24,7 @@ import { fraction } from './window-math.ts';
 export interface PlayStage {
   kind: 'play';
   session: string;
+  look: PlayfieldLook;
   rect: LayoutRect | null;
 }
 
@@ -106,7 +107,12 @@ export function advanceTemplate(
       if (read !== null) {
         keys.add(`session:${read.session}`);
         if (clip.kind === 'playfield') {
-          stages.push({ kind: 'play', session: read.session, rect: clip.transform.rect });
+          stages.push({
+            kind: 'play',
+            session: read.session,
+            look: clip.look,
+            rect: clip.transform.rect,
+          });
         }
         if (!listed.has(read.session)) {
           listed.add(read.session);

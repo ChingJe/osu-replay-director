@@ -1,5 +1,5 @@
 /**
- * A video export job: what is played (a replay or Auto), how it looks (the skin, the style packs
+ * A video export job: what is played (a replay or Auto), how it looks (the style packs
  * and files), its time line (the edit time line: the tracks of clips that make the video and its
  * sound, see `edit/`; every clip carries its own style, options and theme), and how the video and
  * its audio are encoded and named.
@@ -62,9 +62,20 @@ export const MAX_UTC_OFFSET = 18 * 60;
  * within ±`MAX_UTC_OFFSET`): that of the computer the job was made on, at the play's date, so that
  * the date is the one the user saw wherever the video is made. Null writes it in the zone of the
  * computer that makes the video. File names are not written with it: they keep the local date.
+ *
+ * `skipIntro` is "Skip intro automatically": the play starts where skipping the intro lands (the
+ * skip target, when the beatmap has an intro to skip) instead of the player's start; the intro
+ * cards still come first. It is part of what is played: it decides the extent the time line is cut
+ * from.
  */
 export type ExportSource =
-  | { kind: 'replay'; replayId: string; beatmap: ExportBeatmap; utcOffset: number | null }
+  | {
+      kind: 'replay';
+      replayId: string;
+      beatmap: ExportBeatmap;
+      utcOffset: number | null;
+      skipIntro: boolean;
+    }
   | {
       kind: 'auto';
       beatmap: ExportBeatmap;
@@ -72,6 +83,7 @@ export type ExportSource =
       cursor: NormalizedAutoCursor;
       playedAt: number;
       utcOffset: number | null;
+      skipIntro: boolean;
     };
 
 // ---------------------------------------------------------------------------
@@ -79,7 +91,9 @@ export type ExportSource =
 // ---------------------------------------------------------------------------
 
 /**
- * How the gameplay looks: the player's settings when the job was made, every one given.
+ * How the gameplay looks, as the skin part of a layout preset keeps it, every switch given: the
+ * playfield clips take the first five (see `PlayfieldLook`), the game sound clips the hit sound
+ * choice and the project the intro skip, when a layout preset is applied.
  * - `cursorSize`: 1 being the skin's; 0.5–2.
  * - `automaticCursorSize`: osu!'s automatic cursor size: the cursor size is also scaled by the
  *   beatmap's circle size (`automaticCursorScale`).
@@ -107,12 +121,10 @@ export interface GameplayLook {
 /**
  * How the video looks, complete in itself: a job does not refer to a layout preset or preset
  * (it carries what they resolved to), so a queued job renders the same whatever changes later;
- * only files are referred to, by their content hash.
+ * only files are referred to, by their content hash. The skin of each playfield clip and the hit
+ * sound choice of each game sound clip are on the clips of the time line.
  */
 export interface ExportLook {
-  /** Library id of the skin. */
-  skinId: string;
-  gameplay: GameplayLook;
   /**
    * The style packs the time line's element and card clips use, each as it was installed when the
    * job was made (see `job-packs.ts`); empty when every one is in a style of the application's own.

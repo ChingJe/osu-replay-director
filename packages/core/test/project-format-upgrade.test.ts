@@ -169,6 +169,17 @@ describe('upgrading a project written by 0.2.2', () => {
             delete track.stems;
             for (const clip of track.clips as Json[]) delete clip.stems;
           }
+          // The skin and the gameplay look moved from the project to its playfield and game sound
+          // clips, and Skip intro stayed (see the test of that step).
+          delete copy.skinId;
+          delete copy.gameplay;
+          delete copy.skipIntro;
+          for (const track of copy.timeline.video as Json[]) {
+            for (const clip of track.clips as Json[]) delete clip.look;
+          }
+          for (const track of copy.timeline.audio as Json[]) {
+            for (const clip of track.clips as Json[]) delete clip.ignoreBeatmapHitsounds;
+          }
           return copy;
         };
         expect(strip(upgraded)).toEqual(strip(stored));

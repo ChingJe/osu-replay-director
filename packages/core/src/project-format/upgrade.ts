@@ -13,7 +13,10 @@
  * 4. the levels of the game sound that a sound track kept are written into its game sound clips
  *    (`sound-levels-step.ts`);
  * 5. the component theme of the video is written into every element, card and failure clip, the
- *    looks of new cards and the thumbnail (`theme-step.ts`).
+ *    looks of new cards and the thumbnail (`theme-step.ts`);
+ * 6. the skin and the gameplay look of the video are written into every playfield clip, and the
+ *    choice of the beatmap's hit sounds into every game sound clip (`skin-step.ts`); "Skip intro"
+ *    stays with the project.
  *
  * The upgrade works on the JSON as it was read, and only goes into what it knows: a part that is
  * not shaped as expected is left as it is, for the checks that follow to report, so the upgrade
@@ -27,6 +30,7 @@ import { addedOptionsStep } from './added-options.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
 import { upgradedSoundTracks } from './sound-levels-step.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
+import { projectWithPlayfieldLooks } from './skin-step.ts';
 import { projectWithThemes } from './theme-step.ts';
 
 /** The format version of a stored project (and of a layout preset and an export job). */
@@ -71,5 +75,5 @@ export function upgradeStoredProject(
   if ('scenes' in stored) project.scenes = stepScenes(stored.scenes, both);
   if ('thumbnail' in stored) project.thumbnail = stepThumbnail(stored.thumbnail, both);
   if ('youtube' in stored) project.youtube = upgradedStoredYoutube(stored.youtube);
-  return projectWithThemes(project, accent);
+  return projectWithPlayfieldLooks(projectWithThemes(project, accent));
 }

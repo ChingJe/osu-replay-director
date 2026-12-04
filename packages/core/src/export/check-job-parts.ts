@@ -112,9 +112,10 @@ export function checkSource(value: unknown, path: string): void {
     if (fields.utcOffset !== null) {
       integer(fields.utcOffset, `${path}.utcOffset`, -MAX_UTC_OFFSET, MAX_UTC_OFFSET);
     }
+    boolean(fields.skipIntro, `${path}.skipIntro`);
   };
   if (value.kind === 'replay') {
-    const fields = object(value, path, ['kind', 'replayId', 'beatmap', 'utcOffset']);
+    const fields = object(value, path, ['kind', 'replayId', 'beatmap', 'utcOffset', 'skipIntro']);
     checkLibraryId(fields.replayId, `${path}.replayId`);
     beatmap(fields.beatmap, `${path}.beatmap`);
     zone(fields);
@@ -126,6 +127,7 @@ export function checkSource(value: unknown, path: string): void {
       'cursor',
       'playedAt',
       'utcOffset',
+      'skipIntro',
     ]);
     beatmap(fields.beatmap, `${path}.beatmap`);
     checkMods(fields.mods, `${path}.mods`);

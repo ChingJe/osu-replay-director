@@ -6,6 +6,7 @@
 
 import { jobDifficulty, jobReplay, playFileNameValues, rangeToken } from '@ord/core';
 import type { ExportJob, FileNameValues } from '@ord/core';
+import { playfieldClipsOf } from '@ord/core/edit';
 import { OrdError } from '../errors.ts';
 import type { LibraryService } from '../library/library.ts';
 
@@ -33,7 +34,9 @@ export async function describeExportJob(
   const difficulty = jobDifficulty(job, sets);
   if (!difficulty) throw new NotInLibraryError('beatmap');
   const skins = await library.listSkins();
-  if (!skins.some((skin) => skin.id === job.look.skinId)) {
+  // Every playfield clip draws with a skin of its own: each must be in the library.
+  const known = new Set(skins.map((skin) => skin.id));
+  if (playfieldClipsOf(job.timeline).some((clip) => !known.has(clip.look.skinId))) {
     throw new NotInLibraryError('skin');
   }
 

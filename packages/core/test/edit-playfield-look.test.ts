@@ -1,0 +1,297 @@
+/**
+ * How each playfield clip draws the play (its skin, cursor, 300s and what of the beatmap's look it
+ * leaves out) and how each game sound clip chooses its hit sounds: the edits, the skin
+ * environments a time line draws (and the limit on them), the first clip's look the video is
+ * loaded with, and what a clip put in later starts with.
+ */
+import { describe, expect, it } from 'vitest';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
+import {
+  DEFAULT_PLAYFIELD_LOOK,
+  DEFAULT_PLAYFIELD_SEED,
+  MAX_SKIN_ENVIRONMENTS,
+  drawnSkinEnvironments,
+  gameSoundClipsOf,
+  newPlayfieldSeed,
+  playfieldClipsOf,
+  primaryPlayfieldLook,
+  skinEnvironmentKey,
+  skinEnvironmentOf,
+  withPlayfieldSeed,
+} from '../src/edit/playfield-look.ts';
+import type { EditTimeline, PlayfieldLook } from '../src/edit/edit-timeline.ts';
+import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
+import { gameplay, playAudio, timeline, videoTrack, audioTrack } from './edit-fixtures.ts';
+
+/** A look different from the default one in the way `change` says. */
+const look = (change: Partial<PlayfieldLook>): PlayfieldLook => ({
+  ...DEFAULT_PLAYFIELD_LOOK,
+  ...change,
+});
+
+/** `count` playfield clips on one track, one after another, each with the look `looks[i]` (the default one when absent). */
+function playfields(looks: readonly Partial<PlayfieldLook>[]): EditTimeline {
+  const clips = looks.map((change, index) =>
+    gameplay(`g${index + 1}`, index * 1000, 1000 + index * 1000, 1000 + (index + 1) * 1000, {
+      look: look(change),
+    }),
+  );
+  return timeline({
+    video: [videoTrack('main', clips)],
+    audio: [
+      audioTrack('game', [
+        playAudio('sound1', 0, 1000, 2000),
+        playAudio('sound2', 1000, 2000, 3000),
+      ]),
+    ],
+  });
+}
+
+const skinOf = (value: EditTimeline, id: string): string =>
+  (clipOf(value, id) as { look: PlayfieldLook }).look.skinId;
+
+describe('setPlayfieldLook', () => {
+  it('sets the fields named on the clips named, and on no other clip', () => {
+    const value = playfields([{}, {}, {}]);
+    const made = ok(value, {
+      op: 'setPlayfieldLook',
+      clips: ['g2'],
+      patch: { skinId: 'imported:other', cursorSize: 1.5, hideHit300: false },
+    });
+    expect(clipOf(made.timeline, 'g2')).toMatchObject({
+      look: {
+        ...DEFAULT_PLAYFIELD_LOOK,
+        skinId: 'imported:other',
+        cursorSize: 1.5,
+        hideHit300: false,
+      },
+    });
+    expect(clipOf(made.timeline, 'g1')).toEqual(clipOf(value, 'g1'));
+    expect(clipOf(made.timeline, 'g3')).toEqual(clipOf(value, 'g3'));
+    expect(made.label).toBe('Skin & gameplay of ‘Playfield’');
+  });
+
+  it('names a single field in its label and says how many clips with several', () => {
+    const value = playfields([{}, {}]);
+    expect(
+      ok(value, { op: 'setPlayfieldLook', clips: ['g1'], patch: { cursorSize: 1.2 } }).label,
+    ).toBe('Cursor size of ‘Playfield’');
+    expect(
+      ok(value, { op: 'setPlayfieldLook', clips: ['g1', 'g2'], patch: { skinId: 'imported:y' } })
+        .label,
+    ).toBe('Change skin of 2 clips');
+  });
+
+  it('writes one value to every clip named', () => {
+    const made = ok(playfields([{}, { skinId: 'imported:b' }]), {
+      op: 'setPlayfieldLook',
+      clips: ['g1', 'g2'],
+      patch: { ignoreBeatmapSkin: true },
+    });
+    expect(skinOf(made.timeline, 'g1')).toBe(DEFAULT_PLAYFIELD_LOOK.skinId);
+    expect(skinOf(made.timeline, 'g2')).toBe('imported:b');
+    for (const id of ['g1', 'g2']) {
+      expect((clipOf(made.timeline, id) as { look: PlayfieldLook }).look.ignoreBeatmapSkin).toBe(
+        true,
+      );
+    }
+  });
+
+  it('refuses an empty patch, a clip that is no playfield and a value no look can have, changing nothing', () => {
+    const value = playfields([{}]);
+    expect(refused(value, { op: 'setPlayfieldLook', clips: ['g1'], patch: {} })).toMatch(
+      /nothing/i,
+    );
+    expect(
+      refused(value, { op: 'setPlayfieldLook', clips: ['sound1'], patch: { skinId: 'x:y' } }),
+    ).toMatch(/not a playfield/);
+    for (const patch of [
+      { cursorSize: 9 },
+      { cursorSize: 0.1 },
+      { skinId: 'no library id' },
+      { hideHit300: 'yes' as unknown as boolean },
+    ]) {
+      expect(
+        refused(value, { op: 'setPlayfieldLook', clips: ['g1'], patch }),
+        JSON.stringify(patch),
+      ).toMatch(/Not a valid skin setting/);
+    }
+  });
+
+  it('refuses a fifth skin setting, naming the limit, and takes a change inside the four', () => {
+    // Five clips, four skin settings: the fifth clip shares the first's.
+    const four = playfields([
+      { skinId: 'imported:a' },
+      { skinId: 'imported:b' },
+      { skinId: 'imported:c' },
+      { skinId: 'imported:d' },
+      { skinId: 'imported:a' },
+    ]);
+    expect(editTimelineProblem(four, { looks: 'stored', assets: [] })).toBeNull();
+    const reason = refused(four, {
+      op: 'setPlayfieldLook',
+      clips: ['g5'],
+      patch: { skinId: 'imported:e' },
+    });
+    expect(reason).toContain(`at most ${MAX_SKIN_ENVIRONMENTS} different skin settings`);
+    // Another switch that makes a fifth environment is refused too.
+    expect(
+      refused(four, {
+        op: 'setPlayfieldLook',
+        clips: ['g5'],
+        patch: { ignoreBeatmapColours: true },
+      }),
+    ).toContain('at most 4');
+    // A change that stays inside the four settings is taken.
+    ok(four, { op: 'setPlayfieldLook', clips: ['g5'], patch: { skinId: 'imported:b' } });
+    ok(four, {
+      op: 'setPlayfieldLook',
+      clips: ['g5'],
+      patch: { cursorSize: 1.1, hideHit300: false },
+    });
+  });
+});
+
+describe('the skin environments a time line draws', () => {
+  it('count the skin and what of the beatmap is left out, not the cursor or the 300s', () => {
+    const value = playfields([
+      {},
+      { cursorSize: 1.7 },
+      { hideHit300: false },
+      { automaticCursorSize: true },
+    ]);
+    expect(drawnSkinEnvironments(value)).toHaveLength(1);
+    const more = playfields([
+      {},
+      { ignoreBeatmapSkin: true },
+      { ignoreBeatmapColours: true },
+      { skinId: 'imported:x' },
+    ]);
+    expect(drawnSkinEnvironments(more)).toHaveLength(4);
+    expect(new Set(drawnSkinEnvironments(more).map(skinEnvironmentKey)).size).toBe(4);
+  });
+
+  it('leave out clips that are disabled and tracks that are, and list the first met first', () => {
+    const value = playfields([
+      { skinId: 'imported:b' },
+      { skinId: 'imported:a' },
+      { skinId: 'imported:c' },
+    ]);
+    value.video[0]!.clips[2]!.disabled = true;
+    expect(drawnSkinEnvironments(value).map((env) => env.skinId)).toEqual([
+      'imported:b',
+      'imported:a',
+    ]);
+    value.video[0]!.disabled = true;
+    expect(drawnSkinEnvironments(value)).toEqual([]);
+  });
+
+  it('are the same for looks that differ only in how a play is drawn', () => {
+    expect(skinEnvironmentKey(skinEnvironmentOf(look({ cursorSize: 2 })))).toBe(
+      skinEnvironmentKey(skinEnvironmentOf(look({ cursorSize: 0.5, hideHit300: false }))),
+    );
+    expect(skinEnvironmentKey(skinEnvironmentOf(look({ ignoreBeatmapSkin: true })))).not.toBe(
+      skinEnvironmentKey(skinEnvironmentOf(look({}))),
+    );
+  });
+});
+
+describe('the look the video is loaded with', () => {
+  it('is that of the drawn playfield clip that starts first, the default look without one', () => {
+    const value = playfields([{ skinId: 'imported:a' }, { skinId: 'imported:b' }]);
+    expect(primaryPlayfieldLook(value).skinId).toBe('imported:a');
+    // The first clip is disabled: the next one is what is drawn first.
+    value.video[0]!.clips[0]!.disabled = true;
+    expect(primaryPlayfieldLook(value).skinId).toBe('imported:b');
+    // Nothing is drawn: the first clip there is, enabled or not.
+    value.video[0]!.clips[1]!.disabled = true;
+    expect(primaryPlayfieldLook(value).skinId).toBe('imported:a');
+    expect(primaryPlayfieldLook(timeline())).toEqual(DEFAULT_PLAYFIELD_LOOK);
+  });
+});
+
+describe('what a clip put in later starts with', () => {
+  it('is a copy of the first clip’s look and the first game sound clip’s choice, else the fallback', () => {
+    const value = playfields([{ skinId: 'imported:a', cursorSize: 1.3 }, { skinId: 'imported:b' }]);
+    (clipOf(value, 'sound1') as { ignoreBeatmapHitsounds: boolean }).ignoreBeatmapHitsounds = true;
+    const seed = newPlayfieldSeed(value, DEFAULT_PLAYFIELD_SEED);
+    expect(seed.look).toEqual(look({ skinId: 'imported:a', cursorSize: 1.3 }));
+    expect(seed.look).not.toBe((clipOf(value, 'g1') as { look: PlayfieldLook }).look);
+    expect(seed.ignoreBeatmapHitsounds).toBe(true);
+    const fallback = { look: look({ skinId: 'imported:fb' }), ignoreBeatmapHitsounds: true };
+    expect(newPlayfieldSeed(timeline(), fallback)).toEqual(fallback);
+  });
+
+  it('is given to every playfield and game sound clip, each its own copy, by an applied skin part', () => {
+    const value = playfields([{}, { skinId: 'imported:b' }]);
+    const seed = {
+      look: look({ skinId: 'imported:s', cursorSize: 0.8 }),
+      ignoreBeatmapHitsounds: true,
+    };
+    const applied = withPlayfieldSeed(value, seed);
+    const looks = playfieldClipsOf(applied).map((clip) => clip.look);
+    expect(looks).toEqual([seed.look, seed.look]);
+    expect(looks[0]).not.toBe(looks[1]);
+    expect(looks[0]).not.toBe(seed.look);
+    expect(gameSoundClipsOf(applied).map((clip) => clip.ignoreBeatmapHitsounds)).toEqual([
+      true,
+      true,
+    ]);
+    // The time line given is as it was.
+    expect(skinOf(value, 'g2')).toBe('imported:b');
+    // And no clip follows the seed afterwards.
+    const edited = ok(
+      applied,
+      { op: 'setPlayfieldLook', clips: ['g1'], patch: { cursorSize: 1.9 } },
+      CTX,
+    );
+    expect((clipOf(edited.timeline, 'g2') as { look: PlayfieldLook }).look.cursorSize).toBe(0.8);
+  });
+});
+
+describe('setHitsounds', () => {
+  it('sets the choice on the game sound clips named only, as one step', () => {
+    const value = playfields([{}, {}]);
+    const made = ok(value, { op: 'setHitsounds', clips: ['sound2'], ignore: true });
+    expect(gameSoundClipsOf(made.timeline).map((clip) => clip.ignoreBeatmapHitsounds)).toEqual([
+      false,
+      true,
+    ]);
+    expect(made.label).toMatch(/^Ignore beatmap hitsounds of/);
+  });
+
+  it('refuses a clip that is no game sound and a value that is no switch', () => {
+    const value = playfields([{}]);
+    expect(refused(value, { op: 'setHitsounds', clips: ['g1'], ignore: true })).toMatch(
+      /not game sound/,
+    );
+    expect(
+      refused(value, {
+        op: 'setHitsounds',
+        clips: ['sound1'],
+        ignore: 'yes' as unknown as boolean,
+      }),
+    ).toMatch(/on or off/);
+  });
+});
+
+describe('a split', () => {
+  it('gives both halves the look of the clip, and later edits reach one of them only', () => {
+    const value = playfields([{ skinId: 'imported:a', cursorSize: 1.4 }]);
+    const split = applyEdit(value, { op: 'split', clips: ['g1'], at: 500, alone: true }, CTX);
+    if (!split.ok) throw new Error(split.reason);
+    const [first, second] = playfieldClipsOf(split.timeline);
+    expect(first!.look).toEqual(second!.look);
+    expect(first!.look).not.toBe(second!.look);
+    const edited = ok(split.timeline, {
+      op: 'setPlayfieldLook',
+      clips: [first!.id],
+      patch: { skinId: 'imported:z' },
+    });
+    expect(playfieldClipsOf(edited.timeline).map((clip) => clip.look.skinId)).toEqual([
+      'imported:z',
+      'imported:a',
+    ]);
+  });
+});

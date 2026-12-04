@@ -66,6 +66,8 @@ export interface AudioSchedule {
     windDown: WindDown | null;
     level: Level;
     stems: { music: Level; hitsounds: Level; effects: Level };
+    /** The clip's own choice: every hit sound is the skin's, the beatmap folder's samples left out. */
+    ignoreBeatmapHitsounds: boolean;
   }[];
   /**
    * One-off sounds: the skin's failsound. A sample has `duration` 0 (it plays whole, to its own
@@ -80,6 +82,8 @@ export interface AudioSchedule {
     offset: number;
     sample: 'failsound';
     level: Level;
+    /** The clip's own choice: the failsound is the skin's, not one the beatmap's folder has. */
+    ignoreBeatmapHitsounds: boolean;
   }[];
   songs: {
     clipId: string;

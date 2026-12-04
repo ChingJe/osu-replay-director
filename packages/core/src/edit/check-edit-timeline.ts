@@ -37,6 +37,7 @@ import {
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
+import { drawnSkinEnvironments, MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
 import { trackTransitions } from './transition-windows.ts';
 
 function checkTrackVolume(value: unknown, path: string): void {
@@ -111,6 +112,13 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     clockRate,
     { start: extentStart, end: extentEnd },
   );
+  const environments = drawnSkinEnvironments(timeline).length;
+  if (environments > MAX_SKIN_ENVIRONMENTS) {
+    fail(
+      path,
+      `a time line with at most ${MAX_SKIN_ENVIRONMENTS} different skin settings (skin, ignore beatmap skin, ignore beatmap colours) among its playfields, not ${environments}`,
+    );
+  }
 }
 
 /**

@@ -151,6 +151,7 @@ describe('audioSchedule: volume line', () => {
       fadeInMs: 0,
       fadeOutMs: 0,
       stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+      ignoreBeatmapHitsounds: false,
       volume: [
         { id: 'p', at: 0, db: 0 },
         { id: 'q', at: 1000, db: -60 },

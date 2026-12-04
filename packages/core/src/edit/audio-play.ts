@@ -122,5 +122,6 @@ export function addPlay(
     windDown: null,
     level: clipLevel(ctx, track, clip, span, toVideo, [...lead.curves, ...tail.curves]),
     stems: stemsOf(clip),
+    ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
   });
 }

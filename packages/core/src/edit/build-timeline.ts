@@ -28,6 +28,8 @@ import {
   songClip,
 } from './media-clips.ts';
 import { setPlaySide } from './play-side.ts';
+import { DEFAULT_PLAYFIELD_SEED } from './playfield-look.ts';
+import type { PlayfieldSeed } from './playfield-look.ts';
 import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
@@ -77,6 +79,12 @@ export interface BuildInput {
    */
   tracks: Readonly<LayoutPresetTracks>;
   facts: Readonly<PlayFacts>;
+  /**
+   * What the play's picture and sound start with: how the playfield is drawn and whether the
+   * game sound ignores the beatmap's hit sounds. Every clip gets its own copy. Absent: the
+   * default skin and the cursor as it is (`DEFAULT_PLAYFIELD_SEED`).
+   */
+  seed?: Readonly<PlayfieldSeed>;
 }
 
 /**
@@ -89,6 +97,7 @@ function sequenceClips(
   rules: Readonly<TimelineRules>,
   cards: BuildInput['cards'],
   facts: Readonly<PlayFacts>,
+  seed: Readonly<PlayfieldSeed>,
 ) {
   const { play } = facts;
   const rate = play.clockRate;
@@ -103,7 +112,7 @@ function sequenceClips(
   card('beatmap-card', 'beatmapCard', rules.intro.beatmapCard);
   const inPoint = play.start;
   const outPoint = playEnd(play);
-  clips.push({ id: 'playfield-1', ...playfieldClip(at, inPoint, outPoint) });
+  clips.push({ id: 'playfield-1', ...playfieldClip(at, inPoint, outPoint, seed.look) });
   at += (outPoint - inPoint) / rate;
   const failed = play.failTime !== null;
   if (failed) {
@@ -179,7 +188,8 @@ export function buildEditTimeline(
   if (!(playEnd(play) - play.start >= MIN_SEGMENT_MS)) {
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
-  const sequence = sequenceClips(rules, input.cards, facts);
+  const seed = input.seed ?? DEFAULT_PLAYFIELD_SEED;
+  const sequence = sequenceClips(rules, input.cards, facts, seed);
   const links: Link[] = [];
   const link = (video: VideoClip, ...others: readonly { id: string }[]): void => {
     const clips = [video.id, ...others.map((other) => other.id)].sort();
@@ -202,7 +212,12 @@ export function buildEditTimeline(
       const { inPoint, outPoint } = clip;
       const sound = {
         id: 'gameplay-audio-1',
-        ...gameplayAudioClip(clip.start, { part: 'play', inPoint, outPoint }, mix.gameplay.stems),
+        ...gameplayAudioClip(
+          clip.start,
+          { part: 'play', inPoint, outPoint },
+          mix.gameplay.stems,
+          seed.ignoreBeatmapHitsounds,
+        ),
       };
       gameplaySounds.push(sound);
       link(clip, sound);
@@ -214,6 +229,7 @@ export function buildEditTimeline(
           clip.start,
           { part: 'fail', duration: clip.duration },
           mix.gameplay.stems,
+          seed.ignoreBeatmapHitsounds,
         ),
       };
       gameplaySounds.push(sound);

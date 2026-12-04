@@ -21,13 +21,7 @@ import { MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
 import { assetReferences } from '../style-packs/style-assets.ts';
-import {
-  MAX_TEMPLATE_LENGTH,
-  checkGameplayLook,
-  checkLibraryId,
-  checkSource,
-  checkVideo,
-} from './check-job-parts.ts';
+import { MAX_TEMPLATE_LENGTH, checkSource, checkVideo } from './check-job-parts.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
@@ -69,9 +63,7 @@ function checkLook(
   packs: InstalledStylePack[];
   styles: StyleRegistry;
 } {
-  const fields = object(value, path, ['skinId', 'gameplay', 'stylePacks', 'assets']);
-  checkLibraryId(fields.skinId, `${path}.skinId`);
-  checkGameplayLook(fields.gameplay, `${path}.gameplay`);
+  const fields = object(value, path, ['stylePacks', 'assets']);
   // The packs are checked first: the clips may name their styles.
   const packs = checkJobStylePacks(fields.stylePacks, `${path}.stylePacks`, {
     clips: clipStyles(timeline),
