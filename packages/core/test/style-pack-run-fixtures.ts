@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import { ESTIMATED_MEASURER } from '../src/style-packs/run/estimated-measurer.ts';
 import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
 import { evaluateFrame } from '../src/style-packs/run/frame.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
@@ -12,53 +13,8 @@ import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
-/**
- * Every character is half the font size wide, and a shadow adds its distance to the width as
- * PixiJS does; the ascent is 0.8 of the size and the descent 0.2, a line the size high. A text
- * that wraps breaks at spaces, and inside a word that is longer than the line.
- */
-export const MEASURER: TextMeasurer = {
-  measure: (run) => {
-    const glyph = run.size * 0.5 + run.letterSpacing;
-    const widthOf = (text: string): number => [...text].length * glyph;
-    const lines =
-      run.wrapWidth === undefined ? [run.text] : breakLines(run.text, run.wrapWidth, glyph);
-    return {
-      width: Math.max(...lines.map(widthOf)) + run.shadowDistance,
-      ascent: run.size * 0.8,
-      descent: run.size * 0.2,
-      capHeight: run.size * 0.7,
-      leftBearing: 0,
-      rightBearing: 0,
-      lines: lines.map(widthOf),
-      lineHeight: run.size * (run.lineHeight ?? 1),
-    };
-  },
-};
-
-/** Greedy word wrap of `text` into lines of at most `width`, each character `glyph` wide. */
-function breakLines(text: string, width: number, glyph: number): string[] {
-  const fit = Math.max(1, Math.floor(width / glyph));
-  const lines: string[] = [];
-  let line = '';
-  for (const word of text.split(' ')) {
-    let rest = [...word];
-    const joined = line === '' ? rest.length : [...line].length + 1 + rest.length;
-    if (joined <= fit) {
-      line = line === '' ? word : `${line} ${word}`;
-      continue;
-    }
-    if (line !== '') lines.push(line);
-    line = '';
-    while (rest.length > fit) {
-      lines.push(rest.slice(0, fit).join(''));
-      rest = rest.slice(fit);
-    }
-    line = rest.join('');
-  }
-  lines.push(line);
-  return lines;
-}
+/** Every character is half the font size wide: see `ESTIMATED_MEASURER`. */
+export const MEASURER: TextMeasurer = ESTIMATED_MEASURER;
 
 export interface FrameInput {
   values?: Record<string, Value>;
