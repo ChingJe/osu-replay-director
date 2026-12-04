@@ -467,6 +467,47 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(parts.scenes?.results[0]?.styleId).toBe('builtin:results.arc');
   });
 
+  it('saves the skin and gameplay look of the first playfield and game sound clips, and the project’s Skip intro', () => {
+    const base = project();
+    const [first] = playfieldClipsOf(base.timeline);
+    first!.look = {
+      skinId: 'imported:first',
+      cursorSize: 1.3,
+      automaticCursorSize: true,
+      hideHit300: false,
+      ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: true,
+    };
+    // A later playfield with another look does not count.
+    const track = base.timeline.video.find((entry) => entry.clips.includes(first!))!;
+    track.clips.push({
+      ...structuredClone(first!),
+      id: 'later-play',
+      start: first!.start + 600_000,
+      look: { ...first!.look, skinId: 'imported:later', cursorSize: 0.7 },
+    });
+    for (const sound of base.timeline.audio.flatMap((entry) => entry.clips)) {
+      if (sound.kind === 'gameplayAudio') sound.ignoreBeatmapHitsounds = true;
+    }
+    const saved = currentParts({
+      project: { ...base, skipIntro: false },
+      prefs: DEFAULT_PREFS,
+      skinName: 'First skin',
+    });
+    expect(saved.skin).toEqual({
+      name: 'First skin',
+      gameplay: {
+        cursorSize: 1.3,
+        automaticCursorSize: true,
+        hideHit300: false,
+        skipIntro: false,
+        ignoreBeatmapHitsounds: true,
+        ignoreBeatmapColours: true,
+        ignoreBeatmapSkin: true,
+      },
+    });
+  });
+
   it('is not modified right after saving a project with two different looks of one kind', () => {
     const base = project();
     const [results] = cardClipsOf(base.timeline).filter((card) => card.scene === 'results');
