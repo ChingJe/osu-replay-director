@@ -10,7 +10,7 @@ import type { OsuScore } from '../src/api-osu.ts';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { sceneText } from '../src/scenes/scene-data.ts';
-import { shownTopPlays, weightedTopPp } from '../src/scenes/top-plays-shown.ts';
+import { shownTopPlays, topPlayCoverUrls, weightedTopPp } from '../src/scenes/top-plays-shown.ts';
 import type { TopPlays } from '../src/scenes/top-plays.ts';
 import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import type { Item } from '../src/style-packs/run/values.ts';
@@ -296,5 +296,114 @@ describe('the lists a style reads', () => {
     const live = items.find((item) => item.live)!;
     expect(live.rank).toBe(1);
     expect(items.map((item) => item.title).filter((title) => title === 'Beatmap 400')).toEqual([]);
+  });
+});
+
+describe('a play that ties a listed score', () => {
+  it('goes below the score it ties, and the gain is worked out with it there', () => {
+    const data = dataWith([400, 300, 200], 300);
+    const shown = shownTopPlays(
+      sceneDataForCard(data, {
+        topPlays: {
+          edits: {},
+          added: [{ id: 'n1', title: 'x', mods: '', accuracy: 0.9, pp: 100 }],
+        },
+      }),
+    );
+    expect(shown.rows.map((row) => row.pp)).toEqual([400, 300, 200, 100]);
+    expect(shown.index).toBe(2);
+    // after 400, 300, 300, 200, 100 ; before 400, 300, 200, 100
+    const after = 400 + 300 * 0.95 + 300 * 0.9025 + 200 * 0.857375 + 100 * 0.81450625;
+    const before = 400 + 300 * 0.95 + 200 * 0.9025 + 100 * 0.857375;
+    expect(shown.gain).toBeCloseTo(after - before, 9);
+    expect(shown.gain).toBeCloseTo(257.438125, 6);
+  });
+});
+
+describe('a full list of a hundred scores', () => {
+  it('takes the play in the middle and pushes the hundredth out of the weighting', () => {
+    const many = Array.from({ length: 100 }, (_, i) => 400 - i);
+    const data = dataWith(many, 350.5);
+    // A score added below all of them is the 101st row and is not listed: the list is cut.
+    const shown = shownTopPlays(
+      sceneDataForCard(data, {
+        topPlays: {
+          edits: {},
+          added: [{ id: 'n1', title: 'x', mods: '', accuracy: 0.9, pp: 100 }],
+        },
+      }),
+    );
+    expect(shown.rows).toHaveLength(100);
+    expect(shown.index).toBe(50);
+    // Worked out apart (400 down by one, the 51st place for 350.5, the last score dropped):
+    // 7588.1086... with the play, 7586.7266... without it.
+    expect(shown.gain).toBeCloseTo(1.3820164, 6);
+  });
+});
+
+describe('a pp gain typed for a card with no website data', () => {
+  it('shows nothing: there is no total to add it to', () => {
+    const data = sampleSceneData({ online: false, failed: false });
+    const shown = shownTopPlays(sceneDataForCard(data, { player: { ppGain: 7 } }));
+    expect(shown).toEqual({
+      rows: [],
+      index: null,
+      gain: null,
+      totalBefore: null,
+      totalAfter: null,
+    });
+  });
+});
+
+describe('the covers a card draws', () => {
+  /** Sixty best scores, 400 down to 341 pp, each with a cover; this play (360.5 pp) is the 41st. */
+  const covered = (): SceneData => {
+    const data = dataWith(
+      Array.from({ length: 60 }, (_, i) => 400 - i),
+      360.5,
+    );
+    data.online = {
+      ...data.online!,
+      topPlays: data.online!.topPlays.map((score) => ({
+        ...score,
+        beatmap: { title: 'x', version: 'y', coverUrl: `https://assets.example/c${score.pp}.jpg` },
+      })),
+    };
+    return data;
+  };
+  const cover = (...pps: number[]): string[] =>
+    pps.map((pp) => `https://assets.example/c${pp}.jpg`);
+
+  it('are the rows in view around this play, for a card that changed nothing', () => {
+    // The play is at place 40 (from 0); eight rows from three above it, and the one it pushes out.
+    expect(topPlayCoverUrls(shownTopPlays(covered()))).toEqual(
+      cover(363, 362, 361, 360, 359, 358, 357, 356),
+    );
+  });
+
+  it('are the rows in view of the list the card has once scores are left off', () => {
+    const data = covered();
+    const edits = Object.fromEntries(
+      data.online!.topPlays.slice(0, 40).map((score) => [`s:${score.scoreId}`, { shown: false }]),
+    );
+    const shown = shownTopPlays(sceneDataForCard(data, { topPlays: { edits, added: [] } }));
+    // The play is first now: the first rows of what is left (360 to 353), not those around the old place.
+    expect(shown.index).toBe(0);
+    expect(topPlayCoverUrls(shown)).toEqual(cover(360, 359, 358, 357, 356, 355, 354, 353));
+  });
+
+  it('have none for a score the user added', () => {
+    const shown = shownTopPlays(
+      sceneDataForCard(covered(), {
+        topPlays: {
+          edits: {},
+          added: [{ id: 'n1', title: 'x', mods: '', accuracy: 0.9, pp: 500 }],
+        },
+      }),
+    );
+    expect(shown.rows[0]!.coverUrl).toBeNull();
+    // The added score is above the play, so is every row's place one lower and the window with it:
+    // the same covers are in view, none of them the added score's.
+    expect(topPlayCoverUrls(shown)).toEqual(cover(363, 362, 361, 360, 359, 358, 357, 356));
   });
 });
