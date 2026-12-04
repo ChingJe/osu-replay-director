@@ -13,7 +13,14 @@
  * for empty: the best scores and the total pp are then left unknown rather than guessed.
  */
 
-import { TOP_PLAYS_SIZE, isSamePlay, livePlace, livePlaceKnown, scoreValue } from '@ord/core';
+import {
+  TOP_PLAYS_SIZE,
+  isSamePlay,
+  livePlace,
+  livePlaceKnown,
+  scoreValue,
+  playGain,
+} from '@ord/core';
 import type {
   LeaderboardSource,
   OsuBeatmap,
@@ -22,9 +29,6 @@ import type {
   RulesClient,
   SceneData,
 } from '@ord/core';
-/** The weight of each further best score. */
-const WEIGHT = 0.95;
-
 export interface SceneOnlineInput {
   /** The player's profile; null without the API, for Auto, or when not found. */
   player: OsuUser | null;
@@ -50,17 +54,6 @@ export interface SceneOnlineInput {
   mods: readonly string[];
   /** The client the play was set in. */
   client: RulesClient;
-}
-
-/** The weighted sum of best scores, best first, as the website counts them. */
-export function weightedPp(scores: readonly OsuScore[]): number {
-  let total = 0;
-  let weight = 1;
-  for (const score of scores.slice(0, TOP_PLAYS_SIZE)) {
-    total += (score.pp ?? 0) * weight;
-    weight *= WEIGHT;
-  }
-  return total;
 }
 
 /**
@@ -157,12 +150,14 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
   if (uploaded) {
     totalPpAfter = totalPpBefore;
   } else if (fits && totalPpBefore !== null) {
-    const weightAt = (i: number): number => WEIGHT ** i;
-    const after =
-      weightedPp(topPlays.slice(0, index)) +
-      pp * weightAt(index) +
-      weightedPp(topPlays.slice(index, TOP_PLAYS_SIZE - 1)) * weightAt(index + 1);
-    totalPpAfter = totalPpBefore - weightedPp(before) + after;
+    totalPpAfter =
+      totalPpBefore +
+      playGain(
+        topPlays.map((score) => score.pp),
+        index,
+        pp,
+        existing === null ? null : (existing.pp ?? 0),
+      );
   }
   return {
     leaderboardRank: place,
@@ -175,5 +170,7 @@ export function sceneOnline(input: SceneOnlineInput): SceneData['online'] {
       fits && (!uploaded || existing.endedAt >= Math.max(...before.map((score) => score.endedAt))),
     totalPpBefore,
     totalPpAfter,
+    // What a card needs to place this play again among best scores of its own.
+    countsAs: { pp, supersededPp: uploaded ? pp : existing === null ? null : (existing.pp ?? 0) },
   };
 }

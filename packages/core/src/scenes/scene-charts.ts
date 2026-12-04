@@ -6,7 +6,6 @@
  * arithmetic, which a card that must look the same either way depends on.
  */
 
-import type { OsuScore } from '../api-osu.ts';
 import type { SceneData } from './scene-data.ts';
 import { sceneText } from './scene-data.ts';
 import { formatClockTime } from '../text.ts';
@@ -362,33 +361,15 @@ export function topPlayWindow(index: number | null, length: number): number {
  */
 export const TOP_PLAYS_PICTURE_ROWS = TOP_PLAYS_VIEW_ROWS + 1;
 
-/** A row of the player's best scores: a score of the website, or this play. */
+/** A row of the player's best scores: a score of the website, a score the user added, or this play. */
 export interface TopPlayRow {
   readonly grade: SceneData['play']['grade'];
   readonly mods: readonly string[];
   readonly maxCombo: number;
   readonly accuracy: number;
   readonly pp: number | null;
-  /** When it was set; null for this play. */
+  /** When it was set; null for this play and for a score the user added. */
   readonly endedAt: number | null;
-}
-
-/** The mods of a website score as the scenes write them (`NM` for none). */
-function scoreMods(data: SceneData, score: OsuScore): string[] {
-  const text = sceneText({ ...data, play: { ...data.play, mods: score.mods } }, 'play.mods');
-  return (text ?? 'NM').split(' ');
-}
-
-/** A website score as a row. */
-export function scoreRow(data: SceneData, score: OsuScore): TopPlayRow {
-  return {
-    grade: score.rank,
-    mods: scoreMods(data, score),
-    maxCombo: score.maxCombo,
-    accuracy: score.accuracy,
-    pp: score.pp,
-    endedAt: score.endedAt,
-  };
 }
 
 /** The play of the scene as a row. */

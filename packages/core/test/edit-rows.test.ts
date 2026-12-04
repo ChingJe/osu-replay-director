@@ -394,8 +394,8 @@ describe('the pictures of rows', () => {
   it('are listed among the uses of their file and taken off when it is removed', () => {
     const tl = withPictures();
     expect(assetUses(tl, PICTURE, BUILTIN_STYLES).pictures).toEqual([
-      { id: 'a', scene: null, type: 'leaderboard', fields: [], rows: 1 },
-      { id: 'b', scene: null, type: 'leaderboard', fields: [], rows: 1 },
+      { id: 'a', scene: null, type: 'leaderboard', fields: [], rows: 1, badges: 0 },
+      { id: 'b', scene: null, type: 'leaderboard', fields: [], rows: 1, badges: 0 },
     ]);
     const removal = removeAssetUses(tl, PICTURE, BUILTIN_STYLES);
     if (!removal.ok) throw new Error(removal.reason);

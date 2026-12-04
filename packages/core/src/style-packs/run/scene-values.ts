@@ -15,7 +15,6 @@ import {
   judgementItems,
   judgementTotal,
   monthlyPlays,
-  scoreRow,
   strainPoints,
   strainRangeMs,
   strainTicks,
@@ -24,6 +23,7 @@ import {
   topPlayWindow,
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
+import { shownTopPlays } from '../../scenes/top-plays-shown.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
 import { playerValues, shownPlace } from '../../scenes/player-values.ts';
 import type { PlayerValues } from '../../scenes/player-values.ts';
@@ -83,7 +83,7 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'play.failedAt': (d) => d.play.failed?.atMs ?? null,
   'play.failedFraction': (d) => d.play.failed?.fraction ?? null,
   'online.leaderboardRank': (d) => shownPlace(d).rank,
-  'online.totalPp': (d) => d.online?.totalPpAfter ?? null,
+  'online.totalPp': (d) => shownTopPlays(d).totalAfter,
 };
 
 /** The player as the card shows them: the data's values with the card's own on top. */
@@ -126,28 +126,29 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
   const { online } = data;
   if (online === null) return { rows: [], mods: [], first: 0 };
   const now = topPlaysNow(data);
-  const index = online.topPlayIndex;
-  const scores = online.topPlays.slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1);
+  const shown = shownTopPlays(data);
+  const index = shown.index;
+  const scores = shown.rows.slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1);
   const entries: {
     row: TopPlayRow;
     at: number;
     rank: number;
     live: boolean;
+    added: boolean;
     title: string | null;
     version: string | null;
     cover: Value;
   }[] = scores.map((score, at) => ({
-    row: scoreRow(data, score),
+    row: score,
     at,
     // This play takes a place among them, which pushes every score from its place down by one.
     rank: topPlayRank(at, index) + 1,
     live: false,
-    title: score.beatmap?.title ?? null,
-    version: score.beatmap?.version ?? null,
+    added: score.origin === 'added',
+    title: score.title,
+    version: score.version,
     // Only the rows in view have a picture (the others were not downloaded).
-    cover: topPlayHasCover(at, index, scores.length)
-      ? websitePicture(data, score.beatmap?.coverUrl)
-      : null,
+    cover: topPlayHasCover(at, index, scores.length) ? websitePicture(data, score.coverUrl) : null,
   }));
   if (index !== null) {
     entries.push({
@@ -155,6 +156,7 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
       at: index,
       rank: index + 1,
       live: true,
+      added: false,
       title: data.beatmap.title,
       version: data.beatmap.version,
       cover:
@@ -164,7 +166,7 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
     });
   }
   const mods: Item[] = [];
-  const rows = entries.map(({ row, at, rank, live, title, version, cover }): Item => {
+  const rows = entries.map(({ row, at, rank, live, added, title, version, cover }): Item => {
     const modStart = mods.length;
     for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods)) mods.push({ acronym });
     return {
@@ -179,7 +181,8 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
       title,
       version,
       cover,
-      ago: row.endedAt === null ? 'this play' : agoText(row.endedAt, now),
+      // A score the user added was set at no time: it says nothing of when.
+      ago: added ? '' : row.endedAt === null ? 'this play' : agoText(row.endedAt, now),
       modStart,
       modEnd: mods.length,
     };
@@ -203,9 +206,7 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   const first = data.online?.previousFirst ?? null;
   const stars = data.beatmap.stars;
   const play = data.play;
-  const months = monthlyPlays(
-    (user?.monthlyPlayCounts ?? []).slice(-STYLE_PACK_LIMITS.sceneMonths),
-  );
+  const months = monthlyPlays(shownPlayer(data).monthly.slice(-STYLE_PACK_LIMITS.sceneMonths));
   const topPlays = topPlayLists(data);
   const set = (name: string, value: Value): void => {
     values.set(name, value);
@@ -230,17 +231,21 @@ export function sceneValues(data: SceneData): Map<string, Value> {
     'player.cover',
     playerPictureValue(shown.cover, () => websitePicture(data, user?.coverUrl)),
   );
+  const badgeList = shownPlayer(data).badges?.list ?? [];
   set(
     'player.badgeImages',
-    (user?.badgeList ?? []).flatMap((badge): Item[] => {
-      const image = websitePicture(data, badge.imageUrl);
+    badgeList.flatMap((badge): Item[] => {
+      const image: Value =
+        badge.own === null
+          ? websitePicture(data, badge.key)
+          : { kind: 'image', source: 'library', id: badge.own.sha256 };
       return image === null ? [] : [{ image, description: badge.description }];
     }),
   );
   set('play.modList', modItems(data));
   set('play.modBadges', modBadgeItems(data));
   set('scene.online', data.online !== null);
-  set('online.topPlayIndex', data.online?.topPlayIndex ?? null);
+  set('online.topPlayIndex', data.online === null ? null : shownTopPlays(data).index);
   set('online.previousFirst.name', first?.user.username ?? null);
   set('online.previousFirst.pp', first?.pp ?? null);
   set(

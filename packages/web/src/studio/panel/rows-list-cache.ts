@@ -16,13 +16,18 @@ function sameDeps(a: readonly unknown[], b: readonly unknown[]): boolean {
 }
 
 export class RowsListCache {
-  #last: { readonly deps: readonly unknown[]; readonly list: HTMLElement } | null = null;
+  /** The list built last for each kind of list (`slot`): the leaderboard's rows, a card's best scores. */
+  readonly #last = new Map<
+    string,
+    { readonly deps: readonly unknown[]; readonly list: HTMLElement }
+  >();
 
-  /** The list made for `deps`: the one made last when they are the same, else `make()`'s. */
-  get(deps: readonly unknown[], make: () => HTMLElement): HTMLElement {
-    if (this.#last !== null && sameDeps(this.#last.deps, deps)) return this.#last.list;
+  /** The list made for `deps`: the one made last (for `slot`) when they are the same, else `make()`'s. */
+  get(deps: readonly unknown[], make: () => HTMLElement, slot = 'rows'): HTMLElement {
+    const last = this.#last.get(slot);
+    if (last !== undefined && sameDeps(last.deps, deps)) return last.list;
     const list = make();
-    this.#last = { deps, list };
+    this.#last.set(slot, { deps, list });
     return list;
   }
 }

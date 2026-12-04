@@ -1,4 +1,4 @@
-/* The inspector's Rows section: the scores a leaderboard lists, each with a tick. */
+/* The inspector's Rows section (the scores a leaderboard lists) and Top plays section (a results card's best scores), each score with a tick. */
 
 .studio-rows {
   margin: 2px var(--space-1-5) 0;
@@ -19,6 +19,9 @@
   gap: var(--space-1-5);
   padding: 2px var(--space-1-5);
   cursor: default;
+}
+.studio-rows__row--top {
+  grid-template-columns: 16px 24px minmax(0, 1fr) auto auto;
 }
 .studio-rows__row:hover {
   background: var(--color-surface-2, var(--color-surface-1));
@@ -90,6 +93,7 @@
 }
 
 /* The section's own element takes no room: its lines are laid out as the panel's rows are. */
-.studio-rows-host {
+.studio-rows-host,
+.studio-top-plays-host {
   display: contents;
 }

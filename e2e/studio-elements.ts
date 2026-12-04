@@ -15,6 +15,7 @@ import type { ImportedPlay } from './export-run.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { syntheticReplayFile } from './synthetic-replay.ts';
 import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
@@ -72,6 +73,42 @@ async function waitForPreviewCanvas(page: Page): Promise<void> {
     state: 'attached',
     timeout: 30_000,
   });
+}
+
+/**
+ * Imports the synthetic map and a replay of it, plays the replay for a moment, pauses it and opens
+ * the studio on it (the replay's pp is known by then).
+ */
+export async function openSyntheticReplayStudio(app: LaunchedApp): Promise<void> {
+  const target = app.page;
+  const osu = syntheticOsuFile('click.wav');
+  const picked = path.join(app.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const set = path.join(picked, 'Synthetic Artist - Synthetic Song.osz');
+  const replay = path.join(picked, 'Synthetic Player - Synthetic Song.osr');
+  await writeFile(
+    set,
+    makeZip([
+      { name: DIFFICULTY, data: osu },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await writeFile(replay, syntheticReplayFile(osu));
+  await answerImportDialog(app.app, [set, replay]);
+  await target.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await target.click('#import-button');
+  await target.click('[data-item="import-files"]');
+  await target.waitForSelector('#beatmap-sets[data-count="1"]');
+  await target.waitForSelector('#detail [data-replay]');
+  await target.click('#detail [data-replay] [data-action="play-replay"]');
+  await target.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(target, (now) => now.playing);
+  await waitForPlayback(target, (now) => (now.widgets?.pp.current ?? 0) >= 30);
+  await target.keyboard.press('Space');
+  await waitForPlayback(target, (now) => !now.playing);
+  await target.keyboard.press('KeyE');
+  await target.waitForSelector('.playback[data-studio]');
+  await waitForPreviewCanvas(target);
 }
 
 /** Returns to the library and opens the studio of `play`'s replay, paused. */

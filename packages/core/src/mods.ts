@@ -288,3 +288,13 @@ export function difficultyAdjustValue(
   const min = key === 'approachRate' ? DIFFICULTY_ADJUST_MIN_APPROACH_RATE : 0;
   return Math.fround(Math.min(DIFFICULTY_ADJUST_MAX, Math.max(min, value)));
 }
+
+/**
+ * The mods shown for a play: their acronyms, with the rate of a speed mod set to one of its own
+ * (see `modLabel`); Classic (`CL`), which only marks a stable replay, left out; `NM` when nothing
+ * else is left.
+ */
+export function modAcronyms(mods: readonly AppliedMod[]): string[] {
+  const labels = mods.filter((mod) => mod.acronym.toUpperCase() !== 'CL').map(modLabel);
+  return labels.length > 0 ? labels : ['NM'];
+}

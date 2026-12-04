@@ -108,7 +108,7 @@ export function modsOfText(mods: string): string[] {
   return mods.match(/.{1,2}/g) ?? [];
 }
 
-function checkMods(value: unknown, path: string): void {
+export function checkRowMods(value: unknown, path: string): void {
   pattern(
     value,
     path,
@@ -127,7 +127,7 @@ function checkValues(fields: Fields, path: string): void {
   if (fields.accuracy !== undefined)
     number(fields.accuracy, at('accuracy'), accuracy.min, accuracy.max);
   if (fields.combo !== undefined) integer(fields.combo, at('combo'), combo.min, combo.max);
-  if (fields.mods !== undefined) checkMods(fields.mods, at('mods'));
+  if (fields.mods !== undefined) checkRowMods(fields.mods, at('mods'));
   if (fields.pp !== undefined) number(fields.pp, at('pp'), pp.min, pp.max);
 }
 
@@ -153,7 +153,7 @@ function checkAddedRow(value: unknown, path: string): void {
   integer(fields.score, `${path}.score`, score.min, score.max);
   number(fields.accuracy, `${path}.accuracy`, accuracy.min, accuracy.max);
   integer(fields.combo, `${path}.combo`, combo.min, combo.max);
-  checkMods(fields.mods, `${path}.mods`);
+  checkRowMods(fields.mods, `${path}.mods`);
   if (fields.pp !== null) number(fields.pp, `${path}.pp`, pp.min, pp.max);
   if (fields.avatar !== undefined) checkFramedPicture(fields.avatar, `${path}.avatar`);
 }

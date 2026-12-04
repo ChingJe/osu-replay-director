@@ -11,7 +11,6 @@ import {
   judgementTotal,
   monthlyPlays,
   niceStep,
-  scoreRow,
   shortNumber,
   strainCurve,
   strainPoints,
@@ -19,6 +18,8 @@ import {
   thisPlayRow,
   topPlaysNow,
 } from '../src/scenes/scene-charts.ts';
+import type { SceneData } from '../src/scenes/scene-data.ts';
+import { shownTopPlays } from '../src/scenes/top-plays-shown.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
@@ -316,7 +317,15 @@ describe('the best scores', () => {
   it('makes a row of a score and of the play, and counts ages from when the website was asked', () => {
     const data = sampleSceneData({ online: true, failed: false });
     const [score] = data.online!.topPlays;
-    expect(scoreRow(data, score!)).toEqual({
+    const [first] = shownTopPlays(data).rows;
+    expect({
+      grade: first!.grade,
+      mods: first!.mods,
+      maxCombo: first!.maxCombo,
+      accuracy: first!.accuracy,
+      pp: first!.pp,
+      endedAt: first!.endedAt,
+    }).toEqual({
       grade: 'SH',
       mods: ['HD', 'DT'],
       maxCombo: 1200,
@@ -372,6 +381,13 @@ describe('the best scores', () => {
     const data = sampleSceneData({ online: true, failed: false });
     const bare = { ...data, play: { ...data.play, mods: [] } };
     expect(thisPlayRow(bare).mods).toEqual(['NM']);
-    expect(scoreRow(data, { ...data.online!.topPlays[0]!, mods: [] }).mods).toEqual(['NM']);
+    const noMods: SceneData = {
+      ...data,
+      online: {
+        ...data.online!,
+        topPlays: [{ ...data.online!.topPlays[0]!, mods: [] }, ...data.online!.topPlays.slice(1)],
+      },
+    };
+    expect(shownTopPlays(noMods).rows[0]!.mods).toEqual(['NM']);
   });
 });

@@ -22,6 +22,7 @@ import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { checkPlayerOverrides } from '../styles/player-overrides.ts';
 import { checkBoardRows } from '../widgets/board-rows.ts';
+import { checkTopPlays } from '../scenes/top-plays.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
@@ -251,10 +252,16 @@ export function checkVideoClip(
     value,
     path,
     [...CLIP_KEYS, ...extra],
-    kind === 'scene' ? ['player'] : kind === 'element' ? ['player', 'rows'] : [],
+    kind === 'scene' ? ['player', 'topPlays'] : kind === 'element' ? ['player', 'rows'] : [],
   );
   checkClipBase(fields, path);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
+  if (fields.topPlays !== undefined) {
+    // Only the results card lists best scores.
+    if (fields.scene !== 'results')
+      fail(`${path}.topPlays`, 'left out: only a results card lists best scores');
+    checkTopPlays(fields.topPlays, `${path}.topPlays`);
+  }
   if (fields.rows !== undefined) {
     // Only a leaderboard lists rows.
     if (fields.type !== 'leaderboard')

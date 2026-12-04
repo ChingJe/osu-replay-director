@@ -1,15 +1,16 @@
 /**
  * The properties of the catalogue (see `clip-properties.ts`) that are values of the data a clip
- * shows: the player values of a clip whose style shows the player, and the rows of a
- * leaderboard (which are ticked, typed for and added).
+ * shows: the player values of a clip whose style shows the player, the rows of a leaderboard and
+ * the best scores of a results card (which are ticked, typed for and added).
  */
 
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
 import type { AddedRow, RowEdit } from '../widgets/board-rows.ts';
+import type { AddedTopPlay, TopPlayEdit } from '../scenes/top-plays.ts';
 import type { AnyClip, ClipProperty, PropertyOwner, PropertyTarget } from './clip-properties.ts';
-import type { ElementClip } from './edit-timeline.ts';
+import type { ElementClip, SceneClip } from './edit-timeline.ts';
 import type { TimelineEdit } from './ops/timeline-edit.ts';
 import { playerFieldsOf } from './stored-options.ts';
 
@@ -41,7 +42,16 @@ const playerSamples = (file: string): Readonly<Record<PlayerField, readonly unkn
   playCount: [12_345],
   playTime: [678],
   cover: [samplePicture(file), NO_PICTURE],
+  badges: [
+    { removed: ['https://assets.example/badge-1.png'], added: [] },
+    {
+      removed: [],
+      added: [{ id: 'sample', picture: samplePicture(file).asset!, label: 'Sample badge' }],
+    },
+  ],
+  monthly: [{ '2024-01': 1234 }, { '2024-02': 0, '2024-03': 77 }],
   place: [3, null],
+  ppGain: [12.5, 0],
 });
 
 /** The player value `field` of `clip`, when it has one of its own. */
@@ -151,6 +161,85 @@ export function rowProperties(shared: SharedSamples): ClipProperty[] {
           ? []
           : [SAMPLE_ADDED_ROW],
       edit: (target, value) => ({ op: 'addRows', clips: [target.clip.id], row: value as AddedRow }),
+    },
+  ];
+}
+
+/** The score of the website the properties of best scores are tried on (one that need not exist: what is typed for a score that is not listed is kept). */
+const SAMPLE_SCORE = 's:1' as const;
+
+/** A score of the user's own, as the "add a score" button makes it. */
+const SAMPLE_ADDED_PLAY: AddedTopPlay = {
+  id: 'sample',
+  title: 'Sample beatmap [Insane]',
+  mods: 'HD',
+  accuracy: 0.9876,
+  pp: 321.5,
+};
+
+/** What a person can type into a best score, with the values tried. */
+const SCORE_SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
+  title: ['Sample beatmap [Insane]', 'Another beatmap'],
+  mods: ['HDDT', ''],
+  accuracy: [0.9876, 0],
+  pp: [321.5, 0],
+};
+
+/** What a best score of the results card `clip` has typed for it in `field` (undefined: nothing). */
+function scoreValueOf(clip: Readonly<AnyClip>, field: string): unknown {
+  const edit = (clip as SceneClip).topPlays?.edits[SAMPLE_SCORE] as
+    Record<string, unknown> | undefined;
+  return edit?.[field];
+}
+
+const RESULTS_OWNER: readonly PropertyOwner[] = ['scene:results'];
+const isResults = (clip: Readonly<AnyClip>): boolean =>
+  clip.kind === 'scene' && clip.scene === 'results';
+
+/**
+ * The properties of the best scores of a results card: whether a score is listed, the values typed
+ * for a score and the scores added. The inspector shows the fields of a score only while a score
+ * is selected, so they have no row of their own in the panel.
+ */
+export function topPlayProperties(): ClipProperty[] {
+  const edit = (target: PropertyTarget, set: Partial<TopPlayEdit>): TimelineEdit => ({
+    op: 'setTopPlays',
+    changes: [{ clip: target.clip.id, row: SAMPLE_SCORE, set }],
+  });
+  const fields: ClipProperty[] = Object.entries(SCORE_SAMPLES).map(([field, values]) => ({
+    id: `topPlays:${field}`,
+    row: null,
+    owners: RESULTS_OWNER,
+    applies: isResults,
+    samples: (clip) =>
+      values.filter((value) => JSON.stringify(value) !== JSON.stringify(scoreValueOf(clip, field))),
+    edit: (target, value) => edit(target, { [field]: value } as Partial<TopPlayEdit>),
+  }));
+  return [
+    {
+      id: 'topPlays:shown',
+      row: 'topPlays:shown',
+      owners: RESULTS_OWNER,
+      applies: isResults,
+      samples: (clip) => (scoreValueOf(clip, 'shown') === false ? [true] : [false]),
+      edit: (target, value) => edit(target, { shown: value as boolean }),
+    },
+    ...fields,
+    {
+      id: 'topPlays:add',
+      row: 'topPlays:add',
+      owners: RESULTS_OWNER,
+      applies: isResults,
+      samples: (clip) =>
+        (clip as SceneClip).topPlays?.added.some((play) => play.id === SAMPLE_ADDED_PLAY.id) ===
+        true
+          ? []
+          : [SAMPLE_ADDED_PLAY],
+      edit: (target, value) => ({
+        op: 'addTopPlays',
+        clips: [target.clip.id],
+        play: value as AddedTopPlay,
+      }),
     },
   ];
 }

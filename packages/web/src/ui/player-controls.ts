@@ -66,6 +66,21 @@ function pictureRef(sha256: string): AssetRef | null {
   return { sha256, type: type as AssetRef['type'], name: assetName(sha256).slice(0, 255) };
 }
 
+/**
+ * Asks for a picture of the library (its open dialog) and gives it as a reference; null when the
+ * dialog was cancelled or the file is not a picture a clip can show (`toast` says why).
+ */
+export async function pickPicture(
+  files: FileChooser,
+  toast: (message: string) => void,
+): Promise<AssetRef | null> {
+  const picked = await files.pick(PLAYER_PICTURE_TYPES);
+  if (picked === null) return null;
+  const ref = pictureRef(picked);
+  if (ref === null) toast('A picture can be a PNG, JPEG or WebP file.');
+  return ref;
+}
+
 /** The picture of the file `sha256`, in a box. */
 function pictureBox(sha256: string | null, label: string, className: string): HTMLElement {
   const box = el('span', { class: className, attrs: { 'aria-hidden': 'true' } });

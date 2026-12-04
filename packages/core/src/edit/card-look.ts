@@ -10,6 +10,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice, SceneLooks } from '../scenes/scene-styles.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
 import { lookKey } from './clip-look.ts';
+import type { StyledLook } from './clip-look.ts';
 
 /** Every card clip of the time line, track by track (enabled or not). */
 export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] {
@@ -18,9 +19,12 @@ export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] 
   );
 }
 
-/** The key of a card's look (see `lookKey`): its scene, style, options and theme, and the player values it shows. */
+/** The key of a card's look (see `lookKey`): its scene, style, options and theme, the player values it shows and the best scores it lists. */
 export function cardLookKey(
-  card: Readonly<Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme' | 'player'>>,
+  card: Readonly<
+    Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme'> &
+      Pick<StyledLook, 'player' | 'topPlays'>
+  >,
 ): string {
   return lookKey({
     type: card.scene,
@@ -28,7 +32,17 @@ export function cardLookKey(
     options: card.options,
     theme: card.theme,
     player: card.player,
+    topPlays: card.topPlays,
   });
+}
+
+/**
+ * The key of the look of `clip`, a card or an element: made from the clip itself, so that a field
+ * a clip gains later is part of it without another place being changed (a key written out by hand
+ * misses the new field, and what is looked up by it is not found).
+ */
+export function styledLookKey(clip: Readonly<ElementClip | SceneClip>): string {
+  return clip.kind === 'scene' ? cardLookKey(clip) : lookKey(clip);
 }
 
 /** Every clip that has a style and options of its own, the element clips and the cards (enabled or not). */

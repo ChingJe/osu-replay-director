@@ -242,7 +242,8 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
             : [modBox(context, id, 'plain', modColour('item.acronym'), null)]),
           cardText(context, {
             id: `${id}-when`,
-            text: '{item.ago} · #{item.rank}',
+            // A score the user added says nothing of when it was set: only its place.
+            text: "{item.ago == '' ? '' : item.ago + ' · '}#{item.rank}",
             valign: 'top',
             size: 17,
             weight: 700,
