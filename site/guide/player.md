@@ -65,11 +65,11 @@ beatmap has any, **Using beatmap skin** (an exclamation mark icon) appears left 
 its own skin.
 
 For an Auto play, the top bar also changes the cursor style, and the play is worked out again at
-once. Outside the studio the choice is remembered as the default (**Settings → Playback → Default
-Auto cursor**, and the library's Auto tab for the mods), which new projects and the player start
-with. Inside the studio the same menu and the **Auto options** panel change the Auto play of the
-project you have open, as a step you can undo; the mods it shows are the project's too. A project
-keeps its own mods and cursor, whatever the defaults become. With the Natural cursor, **Auto
+once. Outside the studio the choice is remembered as the default cursor (**Settings → Playback →
+Default Auto cursor**), which new projects and the player start with. Inside the studio the same
+menu and the **Auto options** panel change the Auto play of the project you have open, as a step
+you can undo. The mods are the project's in both: it took the library's Auto tab when it was made
+and keeps its own after that, whatever the defaults become. With the Natural cursor, **Auto
 options** opens its panel:
 
 - **Cursor feel** sets every option at once: Conservative (the default), Like players, Smooth,
