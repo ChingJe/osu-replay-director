@@ -177,6 +177,8 @@ export class BoardPool {
   private localRows: readonly LocalRow[] | null = null;
   /** {@link libraryReplaysGeneration} when the library's replays were last read. */
   private localRead = 0;
+  /** Whether the last read of the library's replays failed (the console was told). */
+  private localFailed = false;
   /** The read of the library's replays, while it is being made. */
   private localPending: Promise<void> | null = null;
   /** The boards the user was warned of: not again while the same board is made. */
@@ -242,7 +244,7 @@ export class BoardPool {
    * library's replays it lists are read or being read.
    */
   isAsked(query: Readonly<BoardQuery>): boolean {
-    if (usesLocal(query) && !this.localKnown() && this.localPending === null) return false;
+    if (usesLocal(query) && !this.localCurrent() && this.localPending === null) return false;
     return this.requestsOf(query).every((mods) => {
       const key = requestKey(mods);
       return this.answers.has(key) || this.pending.has(key);
@@ -256,9 +258,20 @@ export class BoardPool {
   isLoaded(queries: readonly Readonly<BoardQuery>[]): boolean {
     return queries.every(
       (query) =>
-        (!usesLocal(query) || this.localKnown()) &&
+        (!usesLocal(query) || this.localCurrent()) &&
         this.requestsOf(query).every((mods) => this.answers.has(requestKey(mods))),
     );
+  }
+
+  /**
+   * Whether the library's replays are known and as the library has them: read since its replays
+   * last changed (a read that is made again is not current until it is in), or seeded, or there is
+   * nowhere to read them from.
+   */
+  private localCurrent(): boolean {
+    if (!this.localKnown()) return false;
+    const reads = this.ask !== null && this.localReplays !== null && this.localRows !== null;
+    return !reads || this.localRead === libraryReplaysGeneration();
   }
 
   /**
@@ -288,9 +301,12 @@ export class BoardPool {
       const replays = await ask('library.listReplays', { beatmapMd5: localReplays.md5 });
       this.localPending = null;
       if (replays === null) {
-        console.warn('The library’s replays could not be listed.');
+        // Once for a run of failures: every ask reads again, and each need not say it again.
+        if (!this.localFailed) console.warn('The library’s replays could not be listed.');
+        this.localFailed = true;
         return;
       }
+      this.localFailed = false;
       const rows = localRowsOf(replays, localReplays.md5, localReplays.playedId);
       this.localRead = generation;
       // The same replays as before change nothing the boards are made of.

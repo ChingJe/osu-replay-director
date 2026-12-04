@@ -10,10 +10,21 @@ import { onLibraryChanged } from '../ipc.ts';
 
 let generation = 0;
 let listening = false;
+const listeners = new Set<() => void>();
 
 /** The library's replays changed. */
 export function libraryReplaysChanged(): void {
   generation++;
+  for (const listener of [...listeners]) listener();
+}
+
+/**
+ * Calls `listener` after every change of the library's replays (the studio brings its playback's
+ * boards up to date); returns the function that stops it.
+ */
+export function onLibraryReplaysChanged(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 /** How many times the library's replays changed: another number says the rows read are stale. */

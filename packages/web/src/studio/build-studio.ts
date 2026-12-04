@@ -53,6 +53,7 @@ import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
+import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
@@ -181,6 +182,12 @@ function wireStudio(
     if (change === 'project') follow.changed();
   });
   lifetime.signal.addEventListener('abort', () => follow.dispose());
+  // A board that lists the library's replays reads them again when the library's replays change.
+  watchLibraryReplays(window.ord);
+  lifetime.signal.addEventListener(
+    'abort',
+    onLibraryReplaysChanged(() => follow.changed()),
+  );
   // The playback may have been opened with another layout than the project's.
   follow.changed();
   // The listening volume and its mute also change from outside (the volume display's keys).

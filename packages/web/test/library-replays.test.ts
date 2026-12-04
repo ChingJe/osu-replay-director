@@ -3,7 +3,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { OrdBridge } from '@ord/core';
-import { libraryReplaysGeneration, watchLibraryReplays } from '../src/playback/library-replays.ts';
+import {
+  libraryReplaysChanged,
+  libraryReplaysGeneration,
+  onLibraryReplaysChanged,
+  watchLibraryReplays,
+} from '../src/playback/library-replays.ts';
 
 describe('the changes of the library’s replays', () => {
   it('counts the announcements of replays only, and listens once', () => {
@@ -24,5 +29,16 @@ describe('the changes of the library’s replays', () => {
     expect(libraryReplaysGeneration()).toBe(before);
     announce({ kinds: ['songs', 'replays'] });
     expect(libraryReplaysGeneration()).toBe(before + 1);
+  });
+
+  it('tells its listeners after each change until they stop', () => {
+    let told = 0;
+    const stop = onLibraryReplaysChanged(() => told++);
+    libraryReplaysChanged();
+    libraryReplaysChanged();
+    expect(told).toBe(2);
+    stop();
+    libraryReplaysChanged();
+    expect(told).toBe(2);
   });
 });

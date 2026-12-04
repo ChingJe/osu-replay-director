@@ -221,9 +221,13 @@ describe('a board of local replays', () => {
     // A failed read is not an answer: the board is not taken for loaded, and the next ask reads
     // again.
     expect(pool.isLoaded([LOCAL])).toBe(false);
-    control.failing = false;
+    // Still failing: read again, and the console is not told a second time.
     await pool.ensure([LOCAL]);
     expect(count(calls, 'library.listReplays')).toBe(2);
+    expect(warn).toHaveBeenCalledOnce();
+    control.failing = false;
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(3);
     expect(pool.isLoaded([LOCAL])).toBe(true);
     expect(pool.boardFor(LOCAL)!.local?.map((row) => row.name)).toEqual(['Local 1']);
   });
@@ -259,6 +263,27 @@ describe('a board of local replays', () => {
     await pool.ensure([LOCAL]);
     expect(count(calls, 'library.listReplays')).toBe(3);
     expect(pool.boardFor(LOCAL)).toBe(same);
+  });
+
+  it('counts rows read before the library changed as not asked and not loaded, until read again', async () => {
+    const { bridge } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge);
+    expect(pool.isAsked(LOCAL)).toBe(false);
+    await pool.ensure([LOCAL]);
+    expect(pool.isAsked(LOCAL)).toBe(true);
+    expect(pool.isLoaded([LOCAL])).toBe(true);
+    libraryReplaysChanged();
+    // What the studio's follower asks.
+    expect(pool.isAsked(LOCAL)).toBe(false);
+    expect(pool.isAsked(BOTH)).toBe(false);
+    expect(pool.isLoaded([LOCAL])).toBe(false);
+    const reading = pool.ensure([LOCAL]);
+    // Being read again counts as asked, not as loaded.
+    expect(pool.isAsked(LOCAL)).toBe(true);
+    expect(pool.isLoaded([LOCAL])).toBe(false);
+    await reading;
+    expect(pool.isAsked(LOCAL)).toBe(true);
+    expect(pool.isLoaded([LOCAL])).toBe(true);
   });
 
   it('keeps the rows it has when a later read fails, and reads once more after', async () => {
