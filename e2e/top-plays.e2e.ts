@@ -264,7 +264,7 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
     await page.waitForSelector(GAIN);
-    // The scores are the card's (300, 250, 200, 100) with this play among them.
+    // The scores are the card's (300, 250, 200, 60) with this play among them.
     const state = await listState();
     const { gain } = expectedGain(state.pps, state.play);
     // The row prints the gain to two decimals and the list this play's pp to one: a tenth of a
@@ -289,6 +289,41 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     await page.click(`${INSPECTOR} [data-studio="player-reset-ppGain"]`);
     await until(
       async () => (await resultsCard()).player,
+      (player) => player === undefined,
+    );
+  });
+
+  it('takes a badge off a player card and changes the plays of a month', async () => {
+    await selectClipAndShow(page, '[data-clip="player-card"]');
+    await waitForInspector(page);
+    const badges = '[data-studio="player-badges"] .player-badge';
+    await page.waitForSelector(badges);
+    expect(await page.locator(badges).count()).toBe(2);
+    const card = async (): Promise<SceneClip> =>
+      cardClipsOf((await savedProject(page)).project.timeline).find(
+        (entry) => entry.scene === 'playerCard',
+      )! as SceneClip;
+    await page.click(`${badges}:first-child [data-studio="player-badge-remove"]`);
+    const removed = await until(
+      async () => (await card()).player?.badges?.removed,
+      (list) => list?.length === 1,
+    );
+    expect(removed![0]).toContain('/profile-badges/fake-0.png');
+    expect(await page.locator(badges).count()).toBe(1);
+    // A month of the grid takes a count of its own; the website's count is the hint.
+    const cell = page.locator('[data-studio="player-months"] input').first();
+    const month = (await cell.getAttribute('data-field'))!.replace('player-monthly-', '');
+    await cell.fill('4321');
+    await cell.blur();
+    await until(
+      async () => (await card()).player?.monthly,
+      (monthly) => monthly?.[month] === 4321,
+    );
+    await saveShot(page, 'player-card-lists');
+    // Giving the website's lists back leaves nothing on the card.
+    await page.click(`${INSPECTOR} [data-studio="player-reset"]`);
+    await until(
+      async () => (await card()).player,
       (player) => player === undefined,
     );
     expect(launched.consoleErrors).toEqual([]);
