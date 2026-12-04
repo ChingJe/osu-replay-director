@@ -10,7 +10,7 @@
 
 import { SCENE_KINDS, defaultPresetTracks, legacyThemePaste, withFollowedAccent } from '@ord/core';
 import type { ComponentTheme, LayoutPreset, SkinInfo } from '@ord/core';
-import { lookFromParts, skinFromParts } from './layout-preset-look.ts';
+import { lookFromParts, skinFromPartsOf } from './layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
@@ -193,9 +193,8 @@ export async function startNewProject(
   // preset's skin, else the settings').
   if (started.skin !== undefined && sources.skins !== undefined) {
     // An unreadable list says nothing about the skin: the settings' skin stays, without a notice.
-    const skins = await sources.skins().catch((): null => null);
-    if (skins !== null) {
-      const given = skinFromParts({ skin: started.skin }, skins)!;
+    const given = await skinFromPartsOf({ skin: started.skin }, sources.skins);
+    if (given !== null) {
       seed = given.skin.seed;
       skipIntro = given.skin.skipIntro;
       if (given.missingSkin !== null) {

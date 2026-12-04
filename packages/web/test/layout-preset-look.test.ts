@@ -31,6 +31,7 @@ import {
   newLayoutPreset,
   prefsFromParts,
   skinFromParts,
+  skinFromPartsOf,
   withSkinGiven,
   layoutPresetSavedTo,
   lookFromParts,
@@ -104,6 +105,34 @@ function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DE
     missingSkin: skin?.missingSkin ?? null,
   };
 }
+
+describe('the skin part read through the library', () => {
+  const parts = sampleLayoutPreset().parts;
+
+  it('gives the skin of the library by name', async () => {
+    const given = await skinFromPartsOf(parts, async () => SKINS);
+    expect(given).toEqual(skinFromParts(parts, SKINS));
+    expect(given).not.toBeNull();
+  });
+
+  it('gives nothing, and does not ask the library, for a layout preset without a skin part', async () => {
+    let asked = false;
+    const { skin: _skin, ...withoutSkin } = parts;
+    const given = await skinFromPartsOf(withoutSkin, async () => {
+      asked = true;
+      return SKINS;
+    });
+    expect(given).toBeNull();
+    expect(asked).toBe(false);
+  });
+
+  it('gives nothing when the skins cannot be listed, so that the settings’ skin stays', async () => {
+    const given = await skinFromPartsOf(parts, async () => {
+      throw new Error('library unavailable');
+    });
+    expect(given).toBeNull();
+  });
+});
 
 describe('the theme a layout preset of the earlier format leaves behind', () => {
   const PINK = classicThemeWithAccent('#ff5fa2');

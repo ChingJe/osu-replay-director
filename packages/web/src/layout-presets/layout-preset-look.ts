@@ -315,6 +315,20 @@ export function skinFromParts(
 }
 
 /**
+ * {@link skinFromParts} with the skins read from the library when the layout preset has a skin
+ * part. Null when it has none, and also when the list cannot be read: that says nothing about the
+ * layout preset's skin, so the caller keeps the settings' skin (and has no notice to give).
+ */
+export async function skinFromPartsOf(
+  parts: Readonly<LayoutPresetParts>,
+  listSkins: () => Promise<readonly SkinInfo[]>,
+): Promise<{ skin: SkinGiven; missingSkin: string | null } | null> {
+  if (parts.skin === undefined) return null;
+  const skins = await listSkins().catch((): null => null);
+  return skins === null ? null : skinFromParts(parts, skins);
+}
+
+/**
  * What applying `skin` changes of `project`: a copy of its values in every playfield clip and game
  * sound clip, once (no clip follows them afterwards), and the intro skip. Nothing for a project it
  * already fits.

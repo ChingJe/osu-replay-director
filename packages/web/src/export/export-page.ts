@@ -36,7 +36,7 @@ import { openJobProject } from './job-project.ts';
 import {
   projectFromParts,
   prefsFromParts,
-  skinFromParts,
+  skinFromPartsOf,
   withSkinGiven,
 } from '../layout-presets/layout-preset-look.ts';
 import type { SkinGiven } from '../layout-presets/layout-preset-look.ts';
@@ -319,7 +319,9 @@ export async function startExportPage(): Promise<void> {
       let presetSkin: SkinGiven | null = null;
       if (layoutPreset !== undefined) {
         prefs = prefsFromParts(layoutPreset.parts, prefs);
-        const given = skinFromParts(layoutPreset.parts, await call('library.listSkins', {}));
+        const given = await skinFromPartsOf(layoutPreset.parts, () =>
+          call('library.listSkins', {}),
+        );
         if (given !== null) {
           presetSkin = given.skin;
           skin = given.skin;
