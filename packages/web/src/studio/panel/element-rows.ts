@@ -61,6 +61,7 @@ export function styleRows(
       ((skipFiles || single === null) && spec.kind === 'asset') ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
-    before: () => clipBoardDataRows(state, elements, replayMods, draft),
+    // An element always draws its place: nothing is greyed out, whatever the play's data.
+    before: () => clipBoardDataRows(state, elements, replayMods, draft, null),
   });
 }

@@ -29,6 +29,7 @@ import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { PanelContext } from './context.ts';
 import { badgesControl, monthlyControl } from './player-lists.ts';
+import { placeOffTip } from './place-use.ts';
 import { withTip } from './parts.ts';
 
 type StyledClip = ElementClip | SceneClip;
@@ -180,7 +181,15 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
     if (those.length === 0) continue;
-    rows.push(fieldRow(ctx, field, those, data, place, clips.length));
+    // Where the look draws no place, what was typed for it stays but cannot be changed.
+    const off =
+      field === 'place'
+        ? placeOffTip(
+            those.map((entry) => entry.clip),
+            ctx.sceneData,
+          )
+        : null;
+    rows.push(fieldRow(ctx, field, those, data, place, clips.length, off));
   }
   return rows;
 }
@@ -250,6 +259,7 @@ function fieldRow(
   data: ReturnType<typeof playerValues> | null,
   place: number | null,
   selected: number,
+  off: string | null,
 ): HTMLElement {
   const { state } = ctx;
   const ids = those.map((entry) => entry.clip.id);
@@ -332,6 +342,7 @@ function fieldRow(
     control = textControl(field, typed, mixed, dataValue, write, reset);
   }
 
+  if (off !== null) tip = off;
   const label = el('span', { class: 'studio-row__label', text: LABELS[field] });
   const resetButton = el('button', {
     class: 'icon-btn icon-btn--sm player-reset',
@@ -345,12 +356,18 @@ function fieldRow(
   resetButton.append(icon('rotate-ccw', 'sm'));
   resetButton.style.visibility = anyTyped ? 'visible' : 'hidden';
   resetButton.addEventListener('click', reset);
+  if (off !== null) {
+    for (const part of [...control.querySelectorAll<HTMLInputElement>('input'), resetButton]) {
+      part.disabled = true;
+      part.dataset.tip = off;
+    }
+  }
   const main = el('div', { class: 'studio-row studio-row--player' }, [label, control, resetButton]);
   return withTip(
     el(
       'div',
       {
-        class: `studio-player-field${anyTyped ? ' studio-player-field--edited' : ''}`,
+        class: `studio-player-field${anyTyped ? ' studio-player-field--edited' : ''}${off === null ? '' : ' studio-data--off'}`,
         attrs: { 'data-prop': `player:${field}` },
       },
       [main, below],

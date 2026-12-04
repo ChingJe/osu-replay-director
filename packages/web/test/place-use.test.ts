@@ -1,0 +1,208 @@
+/**
+ * When the inspector greys out the Data section and the Place row of a card: the card's look
+ * draws no place on the map (the best scores off, Auto, no website data), the play failed, a
+ * selection of several clips, and what the clips keep while their settings are off. Each clip is
+ * judged from its own look, options and values only.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  BOARD_DATA_KEYS,
+  BUILTIN_STYLES,
+  SAMPLE_SCENE_DATA,
+  sceneDataForCard,
+  sceneValues,
+} from '@ord/core';
+import type { SceneData } from '@ord/core';
+import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
+import {
+  FAILED_TIP,
+  NO_PLACE_TIP,
+  dataOffTip,
+  placeOffTip,
+} from '../src/studio/panel/place-use.ts';
+import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
+import { FACTS, newTimeline } from './project-fixtures.ts';
+
+const ONLINE: SceneData = SAMPLE_SCENE_DATA;
+const AUTO: SceneData = { ...ONLINE, play: { ...ONLINE.play, auto: true } };
+const OFFLINE: SceneData = {
+  ...ONLINE,
+  player: { ...ONLINE.player, online: null },
+  beatmap: { ...ONLINE.beatmap, online: null },
+  online: null,
+};
+const NO_BEST_SCORES: SceneData = {
+  ...ONLINE,
+  online: { ...ONLINE.online!, topPlays: [], topPlayIndex: null },
+};
+const FAILED: SceneData = {
+  ...ONLINE,
+  play: { ...ONLINE.play, grade: 'F', pp: null, failed: { atMs: 58_000, fraction: 0.45 } },
+  online: { ...ONLINE.online!, topPlayIndex: null },
+};
+
+const CTX: EditContext = contextFor(BUILTIN_STYLES, FACTS);
+const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
+
+/** The results card of the new time line, drawn in `look`, and the time line. */
+function results(look: (typeof LOOKS)[number] = 'arc'): {
+  timeline: EditTimeline;
+  card: SceneClip;
+} {
+  const base = newTimeline();
+  const id = clipsOf(base).find((clip) => clip.kind === 'scene' && clip.scene === 'results')!.id;
+  const timeline = run(
+    base,
+    { op: 'setLook', clips: [id], styleId: `builtin:results.${look}` },
+    CTX,
+  );
+  return { timeline, card: cardOf(timeline, id) };
+}
+
+function cardOf(timeline: EditTimeline, id: string): SceneClip {
+  return clipsOf(timeline).find((clip) => clip.id === id) as SceneClip;
+}
+
+/** `timeline` with option `key` of clip `id` set. */
+function withOption(timeline: EditTimeline, id: string, key: string, value: boolean | string) {
+  return run(timeline, { op: 'setLook', clips: [id], option: { key, value } }, CTX);
+}
+
+/** The Data keys a clip stores, as they are stored. */
+function dataKeysOf(clip: SceneClip): Record<string, unknown> {
+  return Object.fromEntries(
+    BOARD_DATA_KEYS.filter((key) => Object.hasOwn(clip.options, key)).map((key) => [
+      key,
+      clip.options[key],
+    ]),
+  );
+}
+
+describe('the Data section of a results card', () => {
+  it.each(LOOKS)('is off in %s when the best scores are off, and on when they are on', (look) => {
+    const { timeline, card } = results(look);
+    expect(dataOffTip([card], ONLINE)).toBeNull();
+    const off = cardOf(withOption(timeline, card.id, 'topPlays', false), card.id);
+    expect(dataOffTip([off], ONLINE)).toBe(NO_PLACE_TIP);
+  });
+
+  it('is off for Auto, without the website’s data and without any best score', () => {
+    const { card } = results();
+    expect(dataOffTip([card], AUTO)).toBe(NO_PLACE_TIP);
+    expect(dataOffTip([card], OFFLINE)).toBe(NO_PLACE_TIP);
+    expect(dataOffTip([card], NO_BEST_SCORES)).toBe(NO_PLACE_TIP);
+  });
+
+  it('is on while the play’s data is not there to tell', () => {
+    const { card } = results();
+    expect(dataOffTip([card], null)).toBeNull();
+    expect(placeOffTip([card], null)).toBeNull();
+  });
+
+  it('comes back with the values it had, and turning the best scores off and on edits no Data key', () => {
+    const base = results().timeline;
+    const id = cardOf(base, results().card.id).id;
+    let timeline = withOption(base, id, 'order', 'score');
+    timeline = withOption(timeline, id, 'boardSize', '50');
+    const before = dataKeysOf(cardOf(timeline, id));
+    expect(Object.keys(before).length).toBeGreaterThanOrEqual(2);
+    const off = withOption(timeline, id, 'topPlays', false);
+    expect(dataOffTip([cardOf(off, id)], ONLINE)).toBe(NO_PLACE_TIP);
+    expect(dataKeysOf(cardOf(off, id))).toEqual(before);
+    const on = withOption(off, id, 'topPlays', true);
+    expect(dataOffTip([cardOf(on, id)], ONLINE)).toBeNull();
+    expect(dataKeysOf(cardOf(on, id))).toEqual(before);
+  });
+
+  it('is judged for each card alone: one card off leaves the other’s Data on and untouched', () => {
+    const pair = pairOf(newTimeline(), CTX, 'scene:results', null);
+    const a = pair.a as SceneClip;
+    const b = pair.b as SceneClip;
+    const timeline = withOption(pair.timeline, a.id, 'topPlays', false);
+    expect(dataOffTip([cardOf(timeline, a.id)], ONLINE)).toBe(NO_PLACE_TIP);
+    expect(dataOffTip([cardOf(timeline, b.id)], ONLINE)).toBeNull();
+    // Editing B's Data changes nothing stored on A.
+    const aBefore = JSON.stringify(cardOf(timeline, a.id));
+    const edited = withOption(timeline, b.id, 'order', 'score');
+    expect(JSON.stringify(cardOf(edited, a.id))).toBe(aBefore);
+    expect(dataOffTip([cardOf(edited, a.id)], ONLINE)).toBe(NO_PLACE_TIP);
+  });
+
+  it('is off only when every card selected draws no place; an edit reaches them all', () => {
+    const pair = pairOf(newTimeline(), CTX, 'scene:results', null);
+    const a = pair.a as SceneClip;
+    const b = pair.b as SceneClip;
+    const oneOff = withOption(pair.timeline, a.id, 'topPlays', false);
+    const both = [cardOf(oneOff, a.id), cardOf(oneOff, b.id)];
+    expect(dataOffTip(both, ONLINE)).toBeNull();
+    // The edit the section makes (one `setLook` for each selected card) is written to both.
+    const written = run(
+      oneOff,
+      {
+        op: 'setLook',
+        clips: [a.id, b.id],
+        option: { key: 'order', value: 'score' },
+      },
+      CTX,
+    );
+    expect(cardOf(written, a.id).options.order).toBe('score');
+    expect(cardOf(written, b.id).options.order).toBe('score');
+    const bothOff = withOption(oneOff, b.id, 'topPlays', false);
+    expect(dataOffTip([cardOf(bothOff, a.id), cardOf(bothOff, b.id)], ONLINE)).toBe(NO_PLACE_TIP);
+  });
+
+  it('is on when a leaderboard is selected with a results card that draws no place', () => {
+    const { timeline, card } = results();
+    const off = cardOf(withOption(timeline, card.id, 'topPlays', false), card.id);
+    const board = clipsOf(timeline).find(
+      (clip): clip is ElementClip => clip.kind === 'element' && clip.type === 'leaderboard',
+    )!;
+    expect(dataOffTip([off, board], ONLINE)).toBeNull();
+    expect(dataOffTip([off], ONLINE)).toBe(NO_PLACE_TIP);
+  });
+
+  it('is off for a failed play whose card lists the best scores, with its own tip', () => {
+    const { timeline, card } = results();
+    expect(dataOffTip([card], FAILED)).toBe(FAILED_TIP);
+    // A failed play is no place on the map for a card that draws none either: the look says so.
+    const off = cardOf(withOption(timeline, card.id, 'topPlays', false), card.id);
+    expect(dataOffTip([off], FAILED)).toBe(NO_PLACE_TIP);
+  });
+});
+
+describe('the Place row of a results card', () => {
+  it('is off while the card draws no place, keeps what was typed, and draws it when the place comes back', () => {
+    const { timeline, card } = results();
+    const typed = run(
+      withOption(timeline, card.id, 'topPlays', false),
+      { op: 'setPlayer', clips: [card.id], field: 'place', value: 7 },
+      CTX,
+    );
+    const off = cardOf(typed, card.id);
+    expect(placeOffTip([off], ONLINE)).toBe(NO_PLACE_TIP);
+    expect(off.player?.place).toBe(7);
+    const on = cardOf(withOption(typed, card.id, 'topPlays', true), card.id);
+    expect(placeOffTip([on], ONLINE)).toBeNull();
+    expect(on.player?.place).toBe(7);
+    expect(
+      sceneValues(sceneDataForCard(ONLINE, { player: on.player })).get('online.leaderboardRank'),
+    ).toBe(7);
+  });
+
+  it('is off for Auto and without the website’s data, and on for a failed play that lists the scores', () => {
+    const { card } = results();
+    expect(placeOffTip([card], AUTO)).toBe(NO_PLACE_TIP);
+    expect(placeOffTip([card], OFFLINE)).toBe(NO_PLACE_TIP);
+    expect(placeOffTip([card], FAILED)).toBeNull();
+  });
+
+  it('is judged for each card alone, and a selection is off only when none of them draws a place', () => {
+    const pair = pairOf(newTimeline(), CTX, 'scene:results', null);
+    const a = pair.a as SceneClip;
+    const b = pair.b as SceneClip;
+    const timeline = withOption(pair.timeline, a.id, 'topPlays', false);
+    expect(placeOffTip([cardOf(timeline, a.id)], ONLINE)).toBe(NO_PLACE_TIP);
+    expect(placeOffTip([cardOf(timeline, b.id)], ONLINE)).toBeNull();
+    expect(placeOffTip([cardOf(timeline, a.id), cardOf(timeline, b.id)], ONLINE)).toBeNull();
+  });
+});

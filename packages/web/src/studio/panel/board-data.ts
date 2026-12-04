@@ -41,6 +41,7 @@ import type {
   LeaderboardOrder,
   LeaderboardSize,
   OptionValue,
+  SceneData,
   ScoresFrom,
 } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
@@ -51,6 +52,7 @@ import { icon } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import type { ModsDraft } from './mods-draft.ts';
+import { dataOffTip } from './place-use.ts';
 import { section, withTip } from './parts.ts';
 
 /** Mods that cannot be in one combination: choosing one turns the other off, as in osu!. */
@@ -122,6 +124,11 @@ export interface BoardDataInput {
   readonly leaderboards: boolean;
   /** Keeps the mods picked for the next combination while the panel is drawn again. */
   readonly draft: ModsDraft;
+  /**
+   * Why nothing in the section can be changed (the tip it shows), when what it sets decides no
+   * place that is drawn; absent or null: it can. The values stay as they were stored.
+   */
+  readonly off?: string | null;
 }
 
 /** Changes the filter of each target: `change` gets the one it has now and gives the one to store. */
@@ -334,7 +341,28 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
       replayMods,
     ),
   );
+  if (input.off != null) switchOff(rows, input.off);
   return rows;
+}
+
+/**
+ * Greys out the rows of the section: every control is disabled and shows `tip` (the reason) in
+ * place of its own, and so do the section's heading and each of its rows, which show the value
+ * the clip stores. Nothing is removed or changed in the clip.
+ */
+function switchOff(rows: readonly HTMLElement[], tip: string): void {
+  for (const row of rows) {
+    // A setting the mods mode does not use is parked, hidden: it stays as it is.
+    if (row.hidden) continue;
+    row.classList.add('studio-data--off');
+    row.dataset.tip = tip;
+    for (const part of row.querySelectorAll<HTMLElement>('[data-tip]')) part.dataset.tip = tip;
+    for (const control of row.querySelectorAll<HTMLElement>('button, input, select, textarea')) {
+      (control as HTMLButtonElement).disabled = true;
+      // A control that is off shows the reason where the pointer is on it.
+      control.dataset.tip = tip;
+    }
+  }
 }
 
 /**
@@ -560,13 +588,16 @@ function lookClipOf(state: StudioState, id: string): ElementClip | SceneClip | n
  * those that show the play's place on a leaderboard, each with the board of its own. Nothing when
  * none does (a text without `{rank}`, a card that does not read the place): the section is not
  * offered for what draws no place. `replayMods`: what "Same as replay" lists; `draft`: the
- * panel's `ModsDraft`.
+ * panel's `ModsDraft`; `data`: the play's scene data, null when it is not there (and for elements,
+ * which always draw their place): the section is greyed out when none of the clips draws a place
+ * (`dataOffTip`).
  */
 export function clipBoardDataRows(
   state: StudioState,
   clips: readonly (ElementClip | SceneClip)[],
   replayMods: readonly string[],
   draft: ModsDraft,
+  data: SceneData | null,
 ): HTMLElement[] {
   const styles = currentStyles();
   const owner = (clip: ElementClip | SceneClip): BoardOwner => ({
@@ -596,5 +627,6 @@ export function clipBoardDataRows(
     hasOption: (key) => targets.every((clip) => styleOf(clip)?.options.some((s) => s.key === key)),
     leaderboards: targets.every((clip) => clip.kind === 'element' && clip.type === 'leaderboard'),
     draft,
+    off: dataOffTip(targets, data),
   });
 }
