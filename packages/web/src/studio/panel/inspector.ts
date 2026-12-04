@@ -148,6 +148,8 @@ export class Inspector {
       installedPacks(),
       // The rows selected in the Rows list.
       this.config.rowSelection.rowsFor(state.selected.clips),
+      // The play's scene data, which the best scores of a results card are listed from.
+      this.config.sceneData(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skin & gameplay section, and the settings it resets to.

@@ -137,10 +137,7 @@ async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView
   const { scenes } = loaded;
   if (scenes === null) return views;
   const { job } = loaded;
-  const looks = new Map<
-    string,
-    { kind: SceneKind; choice: SceneChoice; own: CardChanges }
-  >();
+  const looks = new Map<string, { kind: SceneKind; choice: SceneChoice; own: CardChanges }>();
   for (const card of cardClipsOf(job.timeline)) {
     looks.set(cardLookKey(card), {
       kind: card.scene,

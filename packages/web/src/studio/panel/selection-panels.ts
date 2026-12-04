@@ -19,6 +19,7 @@ import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
 import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
+import { clipTopPlayRows } from './top-plays-list.ts';
 import { accentRowOf } from './look-edits.ts';
 import { actions, button, head, infoRow, section, withTip } from './parts.ts';
 
@@ -52,6 +53,13 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     ...clipRowRows(
       ctx,
       found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : [])),
+    ),
+  );
+  // The best scores of the results cards among them: listed together, and a change reaches the ones that list the score.
+  rows.push(
+    ...clipTopPlayRows(
+      ctx,
+      found.map((place) => place.clip),
     ),
   );
   // The accent of the clips' own themes is written to each of them, whatever they are (a style
