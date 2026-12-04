@@ -2,12 +2,14 @@ import { EventEmitter } from 'node:events';
 import type { BrowserWindow } from 'electron';
 import { describe, expect, it } from 'vitest';
 import {
+  backgroundPosition,
   backgroundSwitches,
   backgroundWindowOptions,
   backgroundWindowsRequested,
   emulateFullScreen,
+  ignoreMouseInsideScreen,
   invisibleWindowOptions,
-  positionOutside,
+  placedInsideScreen,
   showNow,
 } from '../src/windows/background-windows.ts';
 
@@ -47,31 +49,137 @@ describe('showNow', () => {
   });
 });
 
-describe('positionOutside', () => {
-  const displays = [
-    { x: 0, y: 0, width: 1920, height: 1080 },
-    { x: -1280, y: 100, width: 1280, height: 1024 },
-  ];
+describe('backgroundPosition', () => {
+  const primary = { x: 0, y: 0, width: 1920, height: 1080 };
+  const inside = (pos: { x: number; y: number }, screen: typeof primary, width = 1280) =>
+    pos.x >= screen.x &&
+    pos.x + width <= screen.x + screen.width &&
+    pos.y >= screen.y &&
+    pos.y <= screen.y + screen.height;
 
-  it('is left of the union of the screens', () => {
-    const { x, y } = positionOutside(displays, 1280);
-    expect(x + 1280).toBeLessThan(-1280);
+  it('is inside a second screen at the left of the primary one', () => {
+    const second = { x: -1920, y: 0, width: 1920, height: 1080 };
+    const pos = backgroundPosition([primary, second], primary, 1280, 800);
+    expect(inside(pos, second)).toBe(true);
+    expect(pos).toEqual({ x: -1920, y: 0 });
+  });
+
+  it('is inside a second screen at the right, above or below', () => {
+    for (const second of [
+      { x: 1920, y: 0, width: 1920, height: 1080 },
+      { x: 0, y: -1080, width: 1920, height: 1080 },
+      { x: 0, y: 1080, width: 1920, height: 1080 },
+    ]) {
+      const pos = backgroundPosition([primary, second], primary, 1280, 800);
+      expect(inside(pos, second)).toBe(true);
+      expect(pos).toEqual({ x: second.x, y: second.y });
+    }
+  });
+
+  it('is inside the first non-primary screen of three, in the order given', () => {
+    const left = { x: -1920, y: 0, width: 1920, height: 1080 };
+    const right = { x: 1920, y: 0, width: 1920, height: 1080 };
+    expect(backgroundPosition([left, primary, right], primary, 1280, 800)).toEqual({
+      x: -1920,
+      y: 0,
+    });
+    expect(backgroundPosition([primary, right, left], primary, 1280, 800)).toEqual({
+      x: 1920,
+      y: 0,
+    });
+  });
+
+  it('falls back to left of every screen when the second screen is smaller than the window', () => {
+    const small = { x: -1024, y: 0, width: 1024, height: 768 };
+    const { x } = backgroundPosition([primary, small], primary, 1280, 800);
+    expect(x + 1280).toBeLessThan(small.x);
+  });
+
+  it('uses a second screen of exactly the window size', () => {
+    const exact = { x: -1280, y: 0, width: 1280, height: 800 };
+    expect(backgroundPosition([primary, exact], primary, 1280, 800)).toEqual({ x: -1280, y: 0 });
+  });
+
+  it('is left of every screen when there is only one', () => {
+    const { x, y } = backgroundPosition([primary], primary, 1280, 800);
+    expect(x + 1280).toBeLessThan(0);
     expect(y).toBe(0);
   });
 });
 
+describe('placedInsideScreen', () => {
+  const primary = { x: 0, y: 0, width: 1920, height: 1080 };
+  it('is true only when a screen other than the primary one exists', () => {
+    expect(placedInsideScreen([primary], primary, 1280, 800)).toBe(false);
+    expect(placedInsideScreen([primary, { ...primary, x: -1920 }], primary, 1280, 800)).toBe(true);
+    expect(
+      placedInsideScreen([primary, { ...primary, x: -1024, width: 1024 }], primary, 1280, 800),
+    ).toBe(false);
+  });
+});
+
 describe('backgroundWindowOptions', () => {
-  const displays = [{ x: 0, y: 0, width: 1920, height: 1080 }];
+  const primary = { x: 0, y: 0, width: 1920, height: 1080 };
+  const displays = [primary];
 
   it('skips the taskbar and the screens only in the background', () => {
-    expect(backgroundWindowOptions(true, displays, 800)).toMatchObject({ skipTaskbar: true });
-    expect(backgroundWindowOptions(true, displays, 800).x).toBeLessThan(-800);
-    expect(backgroundWindowOptions(false, displays, 800)).toEqual({});
+    expect(backgroundWindowOptions(true, displays, primary, 800, 600)).toMatchObject({
+      skipTaskbar: true,
+    });
+    expect(backgroundWindowOptions(true, displays, primary, 800, 600).x).toBeLessThan(-800);
+    expect(backgroundWindowOptions(false, displays, primary, 800, 600)).toEqual({});
+  });
+
+  it('is placed inside a second screen when there is one', () => {
+    const second = { x: -1920, y: 0, width: 1920, height: 1080 };
+    expect(backgroundWindowOptions(true, [primary, second], primary, 800, 600)).toMatchObject({
+      x: -1920,
+      y: 0,
+    });
   });
 
   it('is fully transparent on Windows only', () => {
-    expect(backgroundWindowOptions(true, displays, 800, 'win32').opacity).toBe(0);
-    expect(backgroundWindowOptions(true, displays, 800, 'linux')).not.toHaveProperty('opacity');
+    expect(backgroundWindowOptions(true, displays, primary, 800, 600, 'win32').opacity).toBe(0);
+    expect(backgroundWindowOptions(true, displays, primary, 800, 600, 'linux')).not.toHaveProperty(
+      'opacity',
+    );
+  });
+});
+
+describe('ignoreMouseInsideScreen', () => {
+  const primary = { x: 0, y: 0, width: 1920, height: 1080 };
+  const second = { x: -1920, y: 0, width: 1920, height: 1080 };
+  function recording(): { window: BrowserWindow; calls: boolean[] } {
+    const calls: boolean[] = [];
+    const window = {
+      setIgnoreMouseEvents: (ignore: boolean) => calls.push(ignore),
+    } as unknown as BrowserWindow;
+    return { window, calls };
+  }
+
+  it('lets the mouse through a background window that sits inside a screen', () => {
+    const { window, calls } = recording();
+    ignoreMouseInsideScreen(window, true, [primary, second], primary, 1280, 800);
+    expect(calls).toEqual([true]);
+  });
+
+  it('leaves a window alone when the second screen is too small for it', () => {
+    const { window, calls } = recording();
+    const small = { x: -1024, y: 0, width: 1024, height: 768 };
+    ignoreMouseInsideScreen(window, true, [primary, small], primary, 1280, 800);
+    expect(calls).toEqual([]);
+  });
+
+  it('leaves a window left of the only screen alone', () => {
+    const { window, calls } = recording();
+    ignoreMouseInsideScreen(window, true, [primary], primary, 1280, 800);
+    expect(calls).toEqual([]);
+  });
+
+  it('never touches a window when background mode is off', () => {
+    const { window, calls } = recording();
+    ignoreMouseInsideScreen(window, false, [primary, second], primary, 1280, 800);
+    expect(calls).toEqual([]);
   });
 });
 

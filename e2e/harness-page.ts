@@ -35,9 +35,17 @@ const MAIN_SCRIPT = `
 const { app, BrowserWindow, screen } = require('electron');
 app.whenReady().then(() => {
   const background = process.env.ORD_TEST_BACKGROUND_WINDOWS === '1';
-  // Left of every screen, as the application places its background windows.
-  const lefts = screen.getAllDisplays().map((display) => display.bounds.x);
-  const tops = screen.getAllDisplays().map((display) => display.bounds.y);
+  // Placed as background-windows.ts places the application's windows: at the top-left of the
+  // first non-primary screen when the window fits in it (and then ignoring the mouse), else left of every screen.
+  const bounds = screen.getAllDisplays().map((display) => display.bounds);
+  const p = screen.getPrimaryDisplay().bounds;
+  const other = bounds.find((b) => b.x !== p.x || b.y !== p.y || b.width !== p.width || b.height !== p.height);
+  const second = other && other.width >= 640 && other.height >= 400 ? other : undefined;
+  const lefts = bounds.map((b) => b.x);
+  const tops = bounds.map((b) => b.y);
+  const position = second
+    ? { x: second.x, y: second.y }
+    : { x: Math.min(...lefts) - 640 - 200, y: Math.min(...tops) };
   const window = new BrowserWindow({
     width: 640,
     height: 400,
@@ -46,8 +54,9 @@ app.whenReady().then(() => {
     // Fully transparent from creation, as the application's background windows are on Windows
     // (see background-windows.ts); ignored elsewhere.
     ...(background ? { opacity: 0 } : {}),
-    ...(background ? { x: Math.min(...lefts) - 640 - 200, y: Math.min(...tops) } : {}),
+    ...(background ? position : {}),
   });
+  if (background && second) window.setIgnoreMouseEvents(true);
   if (background) window.once('ready-to-show', () => window.showInactive());
   window.loadFile(process.env.ORD_SCENE_HARNESS);
 });

@@ -1,12 +1,17 @@
 /**
  * The test-only way of running the application's windows without disturbing the person at the
  * machine. Automated runs on a desktop set `ORD_TEST_BACKGROUND_WINDOWS=1` (a packaged build
- * never reads it): windows open at their normal size but outside the screens, without the focus,
- * have no taskbar button (so the taskbar cannot flash), and keep rendering at full rate while
- * they are covered by other windows or not focused. On Windows they are also fully transparent
- * (see `invisibleWindowOptions`). Full screen is the one thing that cannot stay
- * off the screens (the system puts a full screen window on the display nearest to it, and
- * takes the focus), so under the switch it is emulated: see `emulateFullScreen`.
+ * never reads it): windows open at their normal size, without the focus, have no taskbar button
+ * (so the taskbar cannot flash), and keep rendering at full rate while they are covered by other
+ * windows or not focused. On Windows they are also fully transparent (see
+ * `invisibleWindowOptions`). With a second screen that is large enough for the window, they sit
+ * at its top-left corner and let the mouse through (see `ignoreMouseInsideScreen`): a frame of a
+ * window placed entirely off every screen was seen for an instant at the top-left of the primary
+ * screen, so a window kept inside a secondary screen keeps any such frame off the screen the
+ * person works on. Otherwise (a single screen, or a secondary one smaller than the window) they
+ * open just left of every screen. Full screen is the one thing that cannot stay out of the
+ * person's way (the system puts a full screen window on the display nearest to it, and takes the
+ * focus), so under the switch it is emulated: see `emulateFullScreen`.
  */
 import type { BrowserWindow, BrowserWindowConstructorOptions } from 'electron';
 
@@ -25,20 +30,55 @@ export interface ScreenRect {
   readonly height: number;
 }
 
-/** The gap kept between a background window and the nearest screen. */
+/** The gap kept between a background window and the nearest screen, when there is no second screen. */
 const OUTSIDE_MARGIN = 200;
 
 /**
- * Where a background window of `width` pixels is placed: just left of the union of all the
- * screens, so that it never appears over the person's own programs yet is an ordinary window
- * that Chromium treats as visible (the far corner where Windows parks minimized windows would
- * not be). The page is rendered exactly as in a visible window, so pixel checks measure the
- * same as without the switch.
+ * The first screen that is not the primary one, in the order the system lists them, when the
+ * whole window fits inside it (a smaller one would let the window spill onto its neighbours).
  */
-export function positionOutside(
+function secondaryScreen(
   displays: readonly ScreenRect[],
+  primary: ScreenRect,
   width: number,
+  height: number,
+): ScreenRect | undefined {
+  const second = displays.find(
+    (display) =>
+      display.x !== primary.x ||
+      display.y !== primary.y ||
+      display.width !== primary.width ||
+      display.height !== primary.height,
+  );
+  return second && second.width >= width && second.height >= height ? second : undefined;
+}
+
+/** Whether a background window of this size is placed inside a screen other than the primary one. */
+export function placedInsideScreen(
+  displays: readonly ScreenRect[],
+  primary: ScreenRect,
+  width: number,
+  height: number,
+): boolean {
+  return secondaryScreen(displays, primary, width, height) !== undefined;
+}
+
+/**
+ * Where a background window of `width` × `height` pixels is placed: at the top-left corner of the
+ * first screen other than `primary` when there is one and the window fits in it, so that it never
+ * appears over the programs the person works on; otherwise just left of every screen. Either way
+ * it is an ordinary window that Chromium treats as visible (the far corner where Windows parks
+ * minimized windows would not be). The page is rendered exactly as in a visible window, so pixel
+ * checks measure the same as without the switch.
+ */
+export function backgroundPosition(
+  displays: readonly ScreenRect[],
+  primary: ScreenRect,
+  width: number,
+  height: number,
 ): { x: number; y: number } {
+  const second = secondaryScreen(displays, primary, width, height);
+  if (second) return { x: second.x, y: second.y };
   const left = Math.min(...displays.map((display) => display.x));
   const top = Math.min(...displays.map((display) => display.y));
   return { x: left - width - OUTSIDE_MARGIN, y: top };
@@ -61,22 +101,41 @@ export function invisibleWindowOptions(
 }
 
 /**
- * The window options that keep a window out of the taskbar and off the screens when
- * `background` is set; `displays` are the screens' bounds.
+ * The window options that keep a window out of the taskbar and away from the primary screen
+ * when `background` is set; `displays` are the screens' bounds.
  */
 export function backgroundWindowOptions(
   background: boolean,
   displays: readonly ScreenRect[],
+  primary: ScreenRect,
   width: number,
+  height: number,
   platform: NodeJS.Platform = process.platform,
 ): BrowserWindowConstructorOptions {
   return background
     ? {
         skipTaskbar: true,
-        ...positionOutside(displays, width),
+        ...backgroundPosition(displays, primary, width, height),
         ...invisibleWindowOptions(background, platform),
       }
     : {};
+}
+
+/**
+ * Makes a background window that sits inside a screen ignore the mouse, so that it never takes a
+ * click from the person at the machine. Does nothing when `background` is off or the window is
+ * left of the only screen. Call it before the window is shown.
+ */
+export function ignoreMouseInsideScreen(
+  window: BrowserWindow,
+  background: boolean,
+  displays: readonly ScreenRect[],
+  primary: ScreenRect,
+  width: number,
+  height: number,
+): void {
+  if (background && placedInsideScreen(displays, primary, width, height))
+    window.setIgnoreMouseEvents(true);
 }
 
 /**
