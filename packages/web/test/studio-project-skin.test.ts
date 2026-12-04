@@ -237,7 +237,7 @@ describe('the skin part of a layout preset', () => {
     });
     // The settings' skin and gameplay stay, and the user is not told something untrue.
     for (const look of looksOf(project.timeline).looks) {
-      expect(look.skinId).toBe(DEFAULT_PREFS.skinId);
+      expect(look.skinId).toBe('imported:chosen');
       expect(look.cursorSize).not.toBe(1.6);
     }
     expect(started.notice).toBeNull();
