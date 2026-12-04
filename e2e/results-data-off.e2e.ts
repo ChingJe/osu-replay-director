@@ -1,0 +1,216 @@
+// End-to-end check of the Data section of a results card clip that draws no place on the map: with
+// its Top plays turned off the section's controls are disabled (they show the values the clip
+// stores, and a tip says why), and the values come back editable with the same values when Top
+// plays is turned on again; with two results cards, one with Top plays off, the other's section
+// stays usable and an edit of it reaches only that card. The osu! API is answered with made-up data
+// (see fake-online.ts), so the card lists the player's best scores while Top plays is on.
+import { cardClipsOf } from '@ord/core/edit';
+import type { SceneClip } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fakeOnlineAnswers } from './fake-online.ts';
+import { waitForInspector } from './inspector.ts';
+import { settledBox } from './layout.ts';
+import { launchApp, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { savedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
+import { openSyntheticReplayStudio } from './studio-elements.ts';
+import { savedWhen, selectClipAndShow } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+const INSPECTOR = '[data-studio="inspector"]';
+const ROW = (key: string): string => `${INSPECTOR} [data-prop="option:${key}"]`;
+const ORDER = `${INSPECTOR} [data-segmented="leaderboard-order"] button`;
+const SIZE = `${INSPECTOR} [data-segmented="leaderboard-size"] button`;
+const MODS = `${INSPECTOR} [data-segmented="leaderboard-mods-mode"] button`;
+const VARIANTS = ['hd', 'sd', 'pf'].map((key) => `${INSPECTOR} [data-switch="leaderboard-${key}"]`);
+const TOP_PLAYS = `${ROW('topPlays')} [role="switch"]`;
+const PLACE = `${INSPECTOR} [data-prop="player:place"] [data-field="player-place"]`;
+/** The Data keys a results card stores that these tests set. */
+const DATA_KEYS = ['order', 'boardSize', 'modsMode'] as const;
+
+const BEST: readonly (readonly [string, number])[] = [
+  ['Fake Song One', 300],
+  ['Fake Song Two', 200],
+  ['Fake Song Three', 60],
+];
+
+/** The results cards of the saved project, in time order. */
+async function resultsCards(): Promise<SceneClip[]> {
+  const { timeline } = (await savedProject(page)).project;
+  return cardClipsOf(timeline).filter((card) => card.scene === 'results') as SceneClip[];
+}
+
+/** The Data keys the card `id` has stored. */
+async function dataKeysOf(id: string): Promise<Record<string, unknown>> {
+  const card = (await resultsCards()).find((entry) => entry.id === id)!;
+  return Object.fromEntries(DATA_KEYS.map((key) => [key, card.options[key]]));
+}
+
+/** Selects the results card `id` and waits for its inspector, drawn for it, with the Data section. */
+async function showCard(id: string): Promise<void> {
+  await selectClipAndShow(page, `[data-clip="${id}"]`);
+  await waitForInspector(page, id);
+  await page.waitForSelector(ORDER);
+}
+
+/** Whether every control of the Data section that is in view is disabled (true), or none is (false); null when mixed. */
+async function dataDisabled(): Promise<boolean | null> {
+  const states = await page.$$eval([ORDER, SIZE, MODS, ...VARIANTS].join(', '), (nodes) =>
+    nodes.map((node) => (node as HTMLButtonElement).disabled),
+  );
+  expect(states.length).toBeGreaterThan(0);
+  return states.every(Boolean) ? true : states.some(Boolean) ? null : false;
+}
+
+/** The value (the pressed choice) of a segmented control's buttons. */
+function choiceOf(selector: string): Promise<string | null> {
+  return page.$$eval(
+    selector,
+    (nodes) =>
+      nodes
+        .find((node) => node.getAttribute('aria-checked') === 'true')
+        ?.getAttribute('data-value') ?? null,
+  );
+}
+
+/** Moves the pointer onto the middle of `selector` and reads the tip that shows. */
+async function tipOf(selector: string): Promise<string> {
+  const box = await settledBox(page.locator(selector));
+  await page.mouse.move(box.x - 40, box.y - 40);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  const tip = page.locator('.tooltip.is-open');
+  await tip.waitFor({ timeout: 5000 });
+  return (await tip.textContent()) ?? '';
+}
+
+/** Turns the selected card's Top plays on or off and waits until the card stores it. */
+async function setTopPlays(id: string, on: boolean): Promise<void> {
+  const state = await page.getAttribute(TOP_PLAYS, 'aria-checked');
+  if (state !== String(on)) await page.click(TOP_PLAYS);
+  await until(
+    async () => (await resultsCards()).find((card) => card.id === id)!.options.topPlays,
+    (value) => value === on,
+  );
+  await waitForInspector(page, id);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await fakeOnlineAnswers(launched, { topPlays: BEST });
+  await openSyntheticReplayStudio(launched);
+}, 240_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the Data section of a results card that draws no place', () => {
+  let first = '';
+  let second = '';
+  let kept: Record<string, unknown> = {};
+
+  it('is usable while the card lists the best scores, and greyed out with its values when Top plays is off', async () => {
+    first = (await resultsCards())[0]!.id;
+    await showCard(first);
+    expect(await dataDisabled()).toBe(false);
+    // Values that are not the defaults, with the mods choice that has the variant switches.
+    await page.click(`${ORDER}[data-value="score"]`);
+    await page.click(`${SIZE}[data-value="50"]`);
+    await page.click(`${MODS}[data-value="replay"]`);
+    kept = await until(
+      () => dataKeysOf(first),
+      (keys) =>
+        keys.order === 'score' && keys.boardSize !== undefined && keys.modsMode === 'replay',
+    );
+    await until(
+      () => page.$$eval(VARIANTS[0]!, (nodes) => nodes.length),
+      (count) => count === 1,
+    );
+
+    await setTopPlays(first, false);
+    await until(dataDisabled, (state) => state === true);
+    // The card still shows what it stores.
+    expect(await choiceOf(ORDER)).toBe('score');
+    expect(await choiceOf(SIZE)).toBe('50');
+    expect(await choiceOf(MODS)).toBe('replay');
+    expect(await dataKeysOf(first)).toEqual(kept);
+    const tip = await tipOf(ROW('order'));
+    expect(tip).toContain('draws no place on the map');
+    expect(tip).toContain('stay with the clip');
+    await saveShot(page, 'results-data-off');
+  });
+
+  it('comes back editable with the same values when Top plays is turned on again', async () => {
+    await setTopPlays(first, true);
+    await until(dataDisabled, (state) => state === false);
+    expect(await choiceOf(ORDER)).toBe('score');
+    expect(await dataKeysOf(first)).toEqual(kept);
+    await page.click(`${ORDER}[data-value="pp"]`);
+    await until(
+      () => dataKeysOf(first),
+      (keys) => keys.order === 'pp',
+    );
+    // Back to the values the next tests expect.
+    await page.click(`${ORDER}[data-value="score"]`);
+    await until(
+      () => dataKeysOf(first),
+      (keys) => keys.order === 'score',
+    );
+  });
+
+  it('greys out the Place row of the card, and keeps what was typed in it', async () => {
+    await page.waitForSelector(PLACE);
+    expect(await page.isDisabled(PLACE)).toBe(false);
+    await page.fill(PLACE, '7');
+    await page.locator(PLACE).blur();
+    await until(
+      async () => (await resultsCards()).find((card) => card.id === first)!.player?.place,
+      (place) => place === 7,
+    );
+    await setTopPlays(first, false);
+    await until(
+      () => page.isDisabled(PLACE),
+      (disabled) => disabled,
+    );
+    expect(await page.inputValue(PLACE)).toBe('7');
+    expect(await tipOf(`${INSPECTOR} [data-prop="player:place"]`)).toContain('draws no place');
+    await setTopPlays(first, true);
+    await until(
+      () => page.isDisabled(PLACE),
+      (disabled) => !disabled,
+    );
+    expect(await page.inputValue(PLACE)).toBe('7');
+  });
+
+  it('is judged for each card alone: with two results cards, the other one’s Data stays usable', async () => {
+    await page.keyboard.press('Control+KeyK');
+    const split = await savedWhen(
+      page,
+      (timeline) => cardClipsOf(timeline).filter((card) => card.scene === 'results').length === 2,
+    );
+    [first, second] = cardClipsOf(split)
+      .filter((card) => card.scene === 'results')
+      .map((card) => card.id) as [string, string];
+    await showCard(first);
+    await setTopPlays(first, false);
+    await until(dataDisabled, (state) => state === true);
+    await showCard(second);
+    await until(dataDisabled, (state) => state === false);
+    const firstBefore = await dataKeysOf(first);
+    await page.click(`${ORDER}[data-value="pp"]`);
+    await until(
+      () => dataKeysOf(second),
+      (keys) => keys.order === 'pp',
+    );
+    expect(await dataKeysOf(first)).toEqual(firstBefore);
+    await showCard(first);
+    await until(dataDisabled, (state) => state === true);
+    expect(await choiceOf(ORDER)).toBe('score');
+  });
+});
