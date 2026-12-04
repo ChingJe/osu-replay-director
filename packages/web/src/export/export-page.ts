@@ -37,8 +37,10 @@ import {
   projectFromParts,
   prefsFromParts,
   skinFromParts,
+  withSkinGiven,
 } from '../layout-presets/layout-preset-look.ts';
-import { projectOf } from '../project/project.ts';
+import type { SkinGiven } from '../layout-presets/layout-preset-look.ts';
+import { loadLookOf, projectOf } from '../project/project.ts';
 import type { Acceleration } from './encode/codecs.ts';
 import { encodeWithFallback, hardwareChoiceOf } from './encode/hardware-fallback.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
@@ -307,13 +309,21 @@ export async function startExportPage(): Promise<void> {
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
       const opened = await openJobProject(replayId, prefs, layoutPreset);
-      // The skin and gameplay look are the project's (a layout preset the job is made in gives
-      // its own: its clips refer to the layout it is made with).
-      let skin = { skinId: opened.look.skinId, gameplay: opened.look.gameplay };
+      // The play is loaded with the look of the project's first playfield and its intro skip (a
+      // layout preset the job is made in gives its own: its clips refer to the layout it is made
+      // with).
+      let skin: SkinGiven = {
+        seed: { ...opened.seed, look: loadLookOf(opened) },
+        skipIntro: opened.look.skipIntro,
+      };
+      let presetSkin: SkinGiven | null = null;
       if (layoutPreset !== undefined) {
         prefs = prefsFromParts(layoutPreset.parts, prefs);
         const given = skinFromParts(layoutPreset.parts, await call('library.listSkins', {}));
-        if (given !== null) skin = given.skin;
+        if (given !== null) {
+          presetSkin = given.skin;
+          skin = given.skin;
+        }
       }
       // The time line is cut at the frames of the job's rate, so a rate the user gave is set
       // before the job is made.
@@ -321,7 +331,10 @@ export async function startExportPage(): Promise<void> {
         prefs = { ...prefs, export: { ...prefs.export, video: { ...prefs.export.video, fps } } };
       }
       const source = { kind: 'replay', replayId, beatmap, utcOffset: null } as const;
-      const played = await loadExportPlay({ source, look: skin });
+      const played = await loadExportPlay({
+        source: { ...source, skipIntro: skin.skipIntro },
+        look: skin.seed.look,
+      });
       const facts = exportPlayFacts(played);
       let { project } = projectOf(
         opened,
@@ -329,7 +342,7 @@ export async function startExportPage(): Promise<void> {
         facts,
         prefs.playback.backgroundDim / 100,
       );
-      project = { ...project, ...skin };
+      if (presetSkin !== null) project = { ...project, ...withSkinGiven(project, presetSkin) };
       if (layoutPreset !== undefined) {
         project = {
           ...project,
@@ -342,6 +355,7 @@ export async function startExportPage(): Promise<void> {
             mediaLengths: new Map(),
             resolvedRects: new Map(),
             fallbackTheme: classicThemeWithAccent(prefs.export.accent),
+            fallbackSkin: skin.seed,
           }),
         };
       }

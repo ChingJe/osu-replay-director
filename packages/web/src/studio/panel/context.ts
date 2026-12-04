@@ -7,7 +7,6 @@
 import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
 import type { ElementClip, PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
-import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { RowSelection } from './row-selection.ts';
@@ -16,8 +15,6 @@ import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 
 export interface PanelContext {
-  /** The settings a new project starts from (what Skin & gameplay resets to). */
-  readonly defaults: SkinDefaults;
   readonly state: StudioState;
   readonly facts: Readonly<PlayFacts>;
   /** The project's frame length, ms. */

@@ -25,15 +25,12 @@ import type { RowSelection } from './row-selection.ts';
 import { drawnRows } from '../../render/pack/board-row-sites.ts';
 import { RowsListCache, keptScroll } from './rows-list-cache.ts';
 import { keepTyping } from './keep-typing.ts';
-import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import { projectPanel } from './project-panel.ts';
 import { gapPanel, multiPanel, trackPanel } from './selection-panels.ts';
 import { transitionPanel } from './transition-panel.ts';
 
 export interface InspectorConfig {
   readonly state: StudioState;
-  /** The settings a new project starts from (the Project panel's reset goes back to them). */
-  defaults(): SkinDefaults;
   /** The play's facts and the project's frame length, for the panel's frame-sized steps. */
   facts(): PlayFacts;
   frameMs(): number;
@@ -149,12 +146,8 @@ export class Inspector {
       this.config.rowSelection.rowsFor(state.selected.clips),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
-      // The project panel's Skin & gameplay section, and the settings it resets to.
-      state.committed.skinId,
-      state.committed.gameplay,
-      this.config.defaults().playback,
-      this.config.defaults().skinId,
-      this.config.defaults().showHit300,
+      // The project panel's Skip intro.
+      state.committed.skipIntro,
     ];
   }
 
@@ -202,7 +195,6 @@ export class Inspector {
     const { state } = this.config;
     return {
       state,
-      defaults: this.config.defaults(),
       facts: this.config.facts(),
       frameMs: this.config.frameMs(),
       playhead: this.config.playhead(),

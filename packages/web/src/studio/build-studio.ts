@@ -410,7 +410,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     boardRows: (query) => config.controller.current?.session.widgetFeed?.rowsOf(query) ?? null,
     boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
-    defaults: () => config.prefs(),
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),

@@ -3,9 +3,10 @@
  * studio's project, and the player's settings for what a project does not keep), and the look a
  * layout preset's parts give.
  *
- * A project keeps the look of new cards, the skin and how the gameplay looks, the time line (whose
- * clips carry their own looks and themes), the thumbnail and the YouTube text; Auto's cursor and the video export settings are the
- * player's settings, so applying a layout preset sets those there, as the player's own menus do.
+ * A project keeps the look of new cards, the time line (whose clips carry their own looks, themes,
+ * skins and gameplay looks), the intro skip, the thumbnail and the YouTube text; Auto's cursor and
+ * the video export settings are the player's settings, so applying a layout preset sets those
+ * there, as the player's own menus do.
  * No volume the user listens at is among them: the mix is the project's (the time line rules).
  */
 
@@ -22,6 +23,8 @@ import {
   skinByName,
   withFollowedAccent,
   withoutPlayValues,
+  gameplayOfSeed,
+  seedOfSkinPart,
 } from '@ord/core';
 import type {
   LayoutPreset,
@@ -32,16 +35,19 @@ import type {
   ThumbnailDesign,
 } from '@ord/core';
 import {
+  DEFAULT_PLAYFIELD_SEED,
   applyLayoutPresetScenes,
   applyLayoutPresetTracks,
   cardLooksOf,
   applyTimelineRules,
   layoutPresetTracksOf,
+  newPlayfieldSeed,
   timelineRulesOf,
   withClipTheme,
   withPlaySide,
+  withPlayfieldSeed,
 } from '@ord/core/edit';
-import type { AppliedTracks } from '@ord/core/edit';
+import type { AppliedTracks, PlayfieldSeed } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
@@ -53,12 +59,12 @@ import { installedPacks } from '../render/pack/installed-packs.ts';
 export interface LookSources {
   readonly project: Pick<
     StudioProject,
-    'scenes' | 'skinId' | 'gameplay' | 'timeline' | 'thumbnail' | 'youtube'
+    'scenes' | 'skipIntro' | 'timeline' | 'thumbnail' | 'youtube'
   >;
   readonly prefs: Pick<Prefs, 'auto' | 'export'>;
   /** The project's frame length, ms (the tracks' anchors are rounded to it). */
   readonly frameMs: number;
-  /** The name of the skin the video is drawn with; null when it is not known (yet). */
+  /** The name of the skin of the first playfield clip; null when it is not known (yet). */
   readonly skinName: string | null;
 }
 
@@ -82,7 +88,12 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
     thumb: withoutPlayValues(project.thumbnail),
     youtube: project.youtube,
   });
-  if (skinName !== null) parts.skin = { name: skinName, gameplay: project.gameplay };
+  // A layout preset keeps one skin and gameplay look: the first playfield clip's, the first game
+  // sound clip's hit sound choice, and the project's intro skip.
+  if (skinName !== null) {
+    const seed = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED);
+    parts.skin = { name: skinName, gameplay: gameplayOfSeed(seed, project.skipIntro) };
+  }
   return orderedParts(parts);
 }
 
@@ -276,6 +287,13 @@ export function projectFromParts(
   return change;
 }
 
+/** What the skin part of a layout preset gives a project: what its clips take, and its intro skip. */
+export interface SkinGiven {
+  /** Copied into every playfield clip and game sound clip (see `withSkinGiven`). */
+  readonly seed: PlayfieldSeed;
+  readonly skipIntro: boolean;
+}
+
 /**
  * The skin and gameplay look the skin part of `parts` gives a project (the library's skin of the
  * layout preset's skin name; the default skin when the library has none, then named by
@@ -284,13 +302,32 @@ export function projectFromParts(
 export function skinFromParts(
   parts: Readonly<LayoutPresetParts>,
   skins: readonly SkinInfo[],
-): { skin: Pick<StudioProject, 'skinId' | 'gameplay'>; missingSkin: string | null } | null {
+): { skin: SkinGiven; missingSkin: string | null } | null {
   if (parts.skin === undefined) return null;
   const skin = skinByName(skins, parts.skin.name);
   return {
-    skin: { skinId: skin?.id ?? DEFAULT_SKIN_ID, gameplay: structuredClone(parts.skin.gameplay) },
+    skin: {
+      seed: seedOfSkinPart(skin?.id ?? DEFAULT_SKIN_ID, parts.skin.gameplay),
+      skipIntro: parts.skin.gameplay.skipIntro,
+    },
     missingSkin: skin === null ? parts.skin.name : null,
   };
+}
+
+/**
+ * What applying `skin` changes of `project`: a copy of its values in every playfield clip and game
+ * sound clip, once (no clip follows them afterwards), and the intro skip. Nothing for a project it
+ * already fits.
+ */
+export function withSkinGiven(
+  project: Pick<StudioProject, 'timeline' | 'skipIntro'>,
+  skin: SkinGiven,
+): Partial<StudioProject> {
+  const timeline = withPlayfieldSeed(project.timeline, skin.seed);
+  const change: Partial<StudioProject> = {};
+  if (!sameData(timeline, project.timeline)) change.timeline = timeline;
+  if (skin.skipIntro !== project.skipIntro) change.skipIntro = skin.skipIntro;
+  return change;
 }
 
 /**

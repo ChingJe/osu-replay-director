@@ -1,0 +1,149 @@
+/**
+ * The renderers that draw the plays of a video. A playfield clip draws with its own skin, so one
+ * video can have plays in several skins: one renderer for each distinct **skin environment** (the
+ * skin, and whether the beatmap's own skin elements and colours are left out; see
+ * `SkinEnvironment`), made when a clip first needs it and let go of when no clip does. All of them
+ * draw with one WebGL context, the host's: the picture of every play lands in the textures of the
+ * one composition.
+ *
+ * The host is the renderer the playback was loaded with (the video's first playfield's
+ * environment): it owns the context and the canvas, draws the failure effect and gives the
+ * elements their skin images, so it stays until the video is taken down. How a play is shown that
+ * is not a matter of what is loaded (the cursor's size, whether 300s show) is the clip's, set on
+ * the renderer before each draw.
+ */
+
+import { skinEnvironmentKey, skinEnvironmentOf } from '@ord/core/edit';
+import type { PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
+import { loadHudFont } from '../render/hud/font.ts';
+import type { GameRenderer } from '../render/renderer.ts';
+import { loadPlaySkin } from '../playback/load.ts';
+import type { PlayParts } from '../playback/playback-setup.ts';
+import { createEnvironmentGame } from './plan-renderer.ts';
+
+/** What the renderers of the other environments are made from. */
+export interface PlayGamesInput {
+  /** The element the host's canvas is in (a shared renderer has none of its own). */
+  readonly container: HTMLElement;
+  readonly play: Pick<PlayParts, 'data' | 'rules'>;
+  readonly size: { readonly width: number; readonly height: number };
+  /** Told why an environment could not be loaded (its plays are drawn in the host's skin). */
+  readonly onProblem?: (message: string) => void;
+}
+
+export class PlayGames {
+  /** The renderer of the environment the playback was loaded with: the video's first playfield. */
+  readonly host: GameRenderer;
+  private readonly hostKey: string;
+  private readonly input: PlayGamesInput;
+  /** The environments loaded, by key (the host's included). */
+  private readonly loaded = new Map<string, GameRenderer>();
+  /** Loads under way, by key. */
+  private readonly loading = new Map<string, Promise<void>>();
+  /** The environments that could not be loaded: not tried again until no clip needs them. */
+  private readonly failed = new Set<string>();
+  private wanted = new Set<string>();
+  private disposed = false;
+
+  constructor(
+    host: GameRenderer,
+    hostEnvironment: Readonly<SkinEnvironment>,
+    input: PlayGamesInput,
+  ) {
+    this.host = host;
+    this.input = input;
+    this.hostKey = skinEnvironmentKey(hostEnvironment);
+    this.loaded.set(this.hostKey, host);
+  }
+
+  /**
+   * The renderer that draws a play with `look`: its environment's when that is loaded, else the
+   * host's (an environment under way, or one that could not be loaded, shows in the host's skin).
+   */
+  of(look: Readonly<PlayfieldLook>): GameRenderer {
+    return this.loaded.get(skinEnvironmentKey(skinEnvironmentOf(look))) ?? this.host;
+  }
+
+  /** Whether a play with `look` is drawn in its own environment. */
+  ready(look: Readonly<PlayfieldLook>): boolean {
+    return this.loaded.has(skinEnvironmentKey(skinEnvironmentOf(look)));
+  }
+
+  /** How many environments are loaded now (the host's included). */
+  get size(): number {
+    return this.loaded.size;
+  }
+
+  /**
+   * Makes the renderers of `environments` that are not there, and lets go of the others (the
+   * host's stays). Resolves to whether anything was made or let go of, once the loads started
+   * have ended; an environment that cannot be loaded is told (`onProblem`) and drawn in the
+   * host's skin.
+   */
+  async ensure(environments: readonly SkinEnvironment[]): Promise<boolean> {
+    if (this.disposed) return false;
+    const keys = new Map(environments.map((env) => [skinEnvironmentKey(env), env]));
+    this.wanted = new Set(keys.keys());
+    for (const key of this.failed) if (!this.wanted.has(key)) this.failed.delete(key);
+    let changed = false;
+    for (const [key, game] of this.loaded) {
+      if (key === this.hostKey || this.wanted.has(key)) continue;
+      this.loaded.delete(key);
+      game.destroy();
+      changed = true;
+    }
+    const making: Promise<void>[] = [];
+    for (const [key, environment] of keys) {
+      if (this.loaded.has(key) || this.failed.has(key)) continue;
+      let load = this.loading.get(key);
+      if (load === undefined) {
+        load = this.load(key, environment).finally(() => this.loading.delete(key));
+        this.loading.set(key, load);
+        changed = true;
+      }
+      making.push(load);
+    }
+    await Promise.all(making);
+    return changed;
+  }
+
+  private async load(key: string, environment: SkinEnvironment): Promise<void> {
+    const { play, size, container } = this.input;
+    try {
+      const { skin } = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
+      await loadHudFont();
+      const look: PlayfieldLook = {
+        ...environment,
+        cursorSize: 1,
+        automaticCursorSize: false,
+        hideHit300: false,
+      };
+      const game = await createEnvironmentGame(this.host, { container, play, size, skin, look });
+      // Nothing wants it any more (the clips changed while it loaded), or the video is down.
+      if (this.disposed || !this.wanted.has(key)) {
+        game.destroy();
+        return;
+      }
+      this.loaded.set(key, game);
+    } catch (error) {
+      console.warn('A skin of the video could not be loaded:', error);
+      this.failed.add(key);
+      this.input.onProblem?.(
+        `The skin “${environment.skinId}” could not be loaded; its plays are drawn in another skin.`,
+      );
+    }
+  }
+
+  /** Forgets the cursor trail and the shakes of shot `index` in every renderer (its playback started over). */
+  resetShot(index: number): void {
+    for (const game of this.loaded.values()) game.resetShot(index);
+  }
+
+  /** Lets go of every renderer but the host's, which the caller owns (it made it). */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    for (const [key, game] of this.loaded) if (key !== this.hostKey) game.destroy();
+    this.loaded.clear();
+  }
+}

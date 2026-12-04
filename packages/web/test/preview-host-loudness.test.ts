@@ -64,7 +64,7 @@ function setUp() {
       removeAttribute: () => {},
       getBoundingClientRect: () => ({ width: 0, height: 0 }),
     },
-    state: { project: { gameplay: {} } },
+    state: { timeline: { video: [] }, project: { gameplay: {} } },
     facts: {},
     playback: () => ({
       parts: {},

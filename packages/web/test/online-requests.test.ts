@@ -201,6 +201,7 @@ const SOURCE: ExportSource = {
   replayId: 'imported:r1',
   beatmap: { setId: 'imported:set', md5: FLOW_MD5 },
   utcOffset: null,
+  skipIntro: true,
 };
 
 afterEach(() => vi.unstubAllGlobals());

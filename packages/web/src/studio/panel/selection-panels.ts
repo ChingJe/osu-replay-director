@@ -4,7 +4,7 @@
  */
 
 import { clipPlaces, linkOf } from '@ord/core/edit';
-import type { AudioTrack, GameplayAudioClip, VideoTrack } from '@ord/core/edit';
+import type { AudioTrack, GameplayAudioClip, PlayfieldClip, VideoTrack } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
@@ -15,6 +15,7 @@ import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { styleRows } from './element-rows.ts';
 import { stemRows } from './stem-rows.ts';
+import { hitsoundsRow, skinRows } from './skin-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
 import { clipRowRows } from './board-rows.ts';
@@ -81,8 +82,14 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
         'The levels of the selected game sound clips. Each clip keeps its own.',
       ),
       ...stemRows(ctx, gameSounds),
+      hitsoundsRow(ctx, gameSounds),
     );
   }
+  // Playfield clips: the skin and the gameplay look are written to each of them together (one step).
+  const playfields = found.flatMap((place): PlayfieldClip[] =>
+    place.clip.kind === 'playfield' ? [place.clip] : [],
+  );
+  rows.push(...skinRows(ctx, playfields));
   // Reset reaches every clip that has a transform; its values are not edited for several at once.
   const moved = found.filter((place) => 'transform' in place.clip);
   if (moved.length > 0) {

@@ -3,9 +3,10 @@ import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts'
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '@ord/core';
 import { CLASSIC_THEME, builtinSceneChoices, checkExportJob } from '@ord/core';
-import type { ExportSource } from '@ord/core';
-import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import type { ExportJobSource } from '../src/export/build-job.ts';
+import { cardClipsOf, elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
+import { gameSoundClips } from '../../../test-support/game-sound-clips.ts';
+import type { EditTimeline, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import {
   DEFAULT_PROGRAM_SETTINGS,
   programTimeline,
@@ -15,8 +16,7 @@ import { buildExportJob } from '../src/export/build-job.ts';
 import { projectVideoLook } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { skinOfPrefs } from '../src/project/project.ts';
-import type { StudioProject } from '../src/project/project.ts';
+import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { withElement } from './project-fixtures.ts';
 
@@ -29,8 +29,13 @@ const FACTS: PlayFacts = {
 };
 
 const beatmap = { setId: 'imported:Some Set', md5: 'ab'.repeat(16) };
-const replay: ExportSource = { kind: 'replay', replayId: 'stable:0123abcd', beatmap, utcOffset: 0 };
-const auto: ExportSource = {
+const replay: ExportJobSource = {
+  kind: 'replay',
+  replayId: 'stable:0123abcd',
+  beatmap,
+  utcOffset: 0,
+};
+const auto: ExportJobSource = {
   kind: 'auto',
   beatmap,
   mods: [{ acronym: 'HD' }],
@@ -46,12 +51,13 @@ function project(
   program: Partial<ProgramSettings> = {},
   frameMs = 1000 / 60,
   facts: PlayFacts = FACTS,
-): ProjectVideo & Pick<StudioProject, 'skinId' | 'gameplay'> & { timeline: EditTimeline } {
+  seed: PlayfieldSeed = playfieldSeed(DEFAULT_PREFS),
+): ProjectVideo & { skipIntro: boolean; timeline: EditTimeline } {
   return {
-    ...skinOfPrefs(DEFAULT_PREFS),
+    skipIntro: DEFAULT_PREFS.playback.skipIntro,
     timeline: programTimeline(
       { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
-      { tracks, facts, frameMs },
+      { tracks, facts, frameMs, seed },
     ),
   };
 }
@@ -65,7 +71,7 @@ describe('buildExportJob', () => {
         project: project(),
       });
       expect(checkExportJob(job)).toBeNull();
-      expect(job.source).toEqual(source);
+      expect(job.source).toEqual({ ...source, skipIntro: DEFAULT_PREFS.playback.skipIntro });
     }
   });
 
@@ -137,22 +143,27 @@ describe('buildExportJob', () => {
     ];
     // A project made with these settings has their scenes.
     const made = {
-      ...project(segments, DEFAULT_PRESET_TRACKS, {}, 1000 / 120),
+      ...project(segments, DEFAULT_PRESET_TRACKS, {}, 1000 / 120, FACTS, playfieldSeed(prefs)),
       scenes: builtinSceneChoices(),
-      ...skinOfPrefs(prefs),
+      skipIntro: prefs.playback.skipIntro,
     };
     const job = buildExportJob({ source: auto, prefs, project: made });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.look.skinId).toBe('imported:mine');
-    expect(job.look.gameplay).toEqual({
-      cursorSize: 1.25,
-      automaticCursorSize: true,
-      hideHit300: false,
-      skipIntro: false,
-      ignoreBeatmapHitsounds: true,
-      ignoreBeatmapColours: false,
-      ignoreBeatmapSkin: true,
-    });
+    // The skin and gameplay look are on the clips, the intro skip on the source.
+    for (const clip of playfieldClipsOf(job.timeline)) {
+      expect(clip.look).toEqual({
+        skinId: 'imported:mine',
+        cursorSize: 1.25,
+        automaticCursorSize: true,
+        hideHit300: false,
+        ignoreBeatmapColours: false,
+        ignoreBeatmapSkin: true,
+      });
+    }
+    for (const clip of gameSoundClips(job.timeline)) {
+      expect(clip.ignoreBeatmapHitsounds).toBe(true);
+    }
+    expect(job.source.skipIntro).toBe(false);
     // The accent of the settings seeds the clips of a new project (see `withFollowedAccent`); a
     // job carries the themes its clips have, whatever the settings say now.
     const themes = [...elementClipsOf(job.timeline), ...cardClipsOf(job.timeline)].map(
@@ -257,8 +268,8 @@ describe('buildExportJob', () => {
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
   });
 
-  it('draws the skin and gameplay look the project keeps, whatever the settings are now', () => {
-    const kept = skinOfPrefs({
+  it('draws the skin and gameplay look the clips keep, whatever the settings are now', () => {
+    const kept = playfieldSeed({
       ...DEFAULT_PREFS,
       skinId: 'imported:kept',
       showHit300: true,
@@ -270,17 +281,32 @@ describe('buildExportJob', () => {
       showHit300: false,
       playback: { ...DEFAULT_PREFS.playback, cursorSize: 1.5, ignoreBeatmapSkin: false },
     };
-    const job = buildExportJob({ source: replay, prefs: now, project: { ...project(), ...kept } });
+    const made = project([], DEFAULT_PRESET_TRACKS, {}, 1000 / 60, FACTS, kept);
+    const job = buildExportJob({ source: replay, prefs: now, project: made });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.look.skinId).toBe('imported:kept');
-    expect(job.look.gameplay).toEqual(kept.gameplay);
-    expect(job.look.gameplay).toMatchObject({
-      cursorSize: 0.75,
-      hideHit300: false,
-      ignoreBeatmapSkin: true,
-    });
+    const looks = playfieldClipsOf(job.timeline).map((clip) => clip.look);
+    expect(looks.length).toBeGreaterThan(0);
+    for (const look of looks) {
+      expect(look).toEqual(kept.look);
+      expect(look).toMatchObject({ skinId: 'imported:kept', cursorSize: 0.75, hideHit300: false });
+    }
     // A copy: the job travels and must not share the project's object.
-    expect(job.look.gameplay).not.toBe(kept.gameplay);
+    expect(looks[0]).not.toBe(playfieldClipsOf(made.timeline)[0]!.look);
+  });
+
+  it('carries the intro skip of the project on the source, and the skin of each clip as it is', () => {
+    const made = project();
+    const [first] = playfieldClipsOf(made.timeline);
+    first!.look.skinId = 'imported:second';
+    for (const skipIntro of [true, false]) {
+      const job = buildExportJob({
+        source: replay,
+        prefs: DEFAULT_PREFS,
+        project: { ...made, skipIntro },
+      });
+      expect(job.source.skipIntro).toBe(skipIntro);
+      expect(playfieldClipsOf(job.timeline)[0]!.look.skinId).toBe('imported:second');
+    }
   });
 
   it('makes the video of the project alone: its clips as they are', () => {

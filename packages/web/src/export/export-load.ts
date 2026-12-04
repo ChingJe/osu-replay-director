@@ -10,7 +10,7 @@
  */
 
 import { DEFAULT_BOARD_QUERY, findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
-import { elementClipsOf, timelineEnd } from '@ord/core/edit';
+import { elementClipsOf, primaryPlayfieldLook, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type {
   AssetRef,
@@ -246,7 +246,10 @@ async function loadExportParts(
   absent: ReadonlySet<string>,
 ): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
   const { timeline } = job;
-  const play = await loadExportPlay(job);
+  const play = await loadExportPlay({
+    source: job.source,
+    look: primaryPlayfieldLook(job.timeline),
+  });
   const { replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
   if (Math.abs(timeline.clockRate - play.extent.clockRate) > 1e-9) {
@@ -281,7 +284,7 @@ async function loadExportParts(
     playedAt:
       replay !== null ? replay.timestamp : job.source.kind === 'auto' ? job.source.playedAt : null,
     utcOffset: job.source.utcOffset,
-    skinName: await skinName(job.look.skinId),
+    skinName: await skinName(primaryPlayfieldLook(timeline).skinId),
     online,
     performance: exportNeedsPerformance(timeline),
     boards,

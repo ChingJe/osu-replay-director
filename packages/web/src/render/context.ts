@@ -84,8 +84,8 @@ export interface RenderContext {
   readonly earlyFade: Readonly<{ ok: number; meh: number }> | null;
   /** A missed slider tick fades out (lazer) rather than being gone at its time (stable). */
   readonly fadeMissedTicks: boolean;
-  /** Leave out the 300 judgement sprites. */
-  readonly hideHit300: boolean;
+  /** Leave out the 300 judgement sprites. Changed between draws (`GameRenderer.setPlayLook`). */
+  hideHit300: boolean;
   /** Circle radius in osu! pixels. */
   readonly radius: number;
   /** Scale of circle-like sprites: skin pixels to osu! pixels. */

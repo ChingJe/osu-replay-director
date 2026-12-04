@@ -9,6 +9,8 @@ export interface SliderConfig {
   readonly max: number;
   readonly step: number;
   readonly value: number;
+  /** Text shown in place of the value until the slider is moved (several things differ: `Mixed`). */
+  readonly blank?: string;
   format(value: number): string;
   /** Every move of the slider. */
   onInput(value: number): void;
@@ -49,6 +51,10 @@ export function slider(config: SliderConfig): HTMLElement {
   });
   input.addEventListener('change', () => config.onCommit?.(Number(input.value)));
   show(config.value);
+  if (config.blank !== undefined) {
+    output.textContent = config.blank;
+    input.removeAttribute('aria-valuetext');
+  }
   config.follow?.(show);
   return el('div', { class: 'setting-slider' }, [input, output]);
 }

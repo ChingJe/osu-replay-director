@@ -17,7 +17,7 @@ import {
   skipTargetTime,
 } from '@ord/core';
 import type { ExportJob, Game, GameEvent, PlayExtent, Replay, ReplayInfo } from '@ord/core';
-import type { PlayFacts } from '@ord/core/edit';
+import type { PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { playAppearances } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { autoRules } from '../playback/auto-play.ts';
@@ -43,10 +43,13 @@ export interface ExportPlay {
   readonly extent: PlayExtent;
 }
 
-/** What loading a job's play reads of it: what is played, and the skin and gameplay look. */
+/**
+ * What loading a job's play reads of it: what is played, and the look the play is loaded with
+ * (the video's first playfield's: the plays of other skins are loaded by `PlayGames`).
+ */
 export interface PlaySpec {
   readonly source: ExportJob['source'];
-  readonly look: Pick<ExportJob['look'], 'skinId' | 'gameplay'>;
+  readonly look: PlayfieldLook;
 }
 
 /** The library's file name of the job's difficulty, and the set it is listed under. */
@@ -76,7 +79,7 @@ export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
     source.kind === 'replay' ? await findReplay(source.replayId, source.beatmap.md5) : null;
   const replay = replayInfo === null ? null : await loadReplay(replayInfo);
   const rules = source.kind === 'auto' ? autoRules(source.mods) : replayRules(replay!);
-  const data = await loadPlayData(target, rules.mods, look.gameplay);
+  const data = await loadPlayData(target, rules.mods, look);
   const { startTime } = playRange(data, rules);
   const { frames, keyFrames } = playFrames(
     data.beatmap,
@@ -90,7 +93,7 @@ export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
   const result = createPlayGame(play);
   const { events } = recordPlay(result, framesWithUpdates(frames, result.rules.updates));
 
-  const start = playbackStart(startTime, skipTargetTime(data.beatmap), look.gameplay.skipIntro);
+  const start = playbackStart(startTime, skipTargetTime(data.beatmap), source.skipIntro);
   const extent = playExtent(
     start,
     beatmapEndTime(data.beatmap, rules),

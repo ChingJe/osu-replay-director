@@ -4,7 +4,8 @@
  */
 
 import { findOfflineMedia } from '@ord/core';
-import type { ExportJob, ExportOnline, ExportSource } from '@ord/core';
+import type { ExportJob, ExportOnline } from '@ord/core';
+import type { ExportJobSource } from '../export/build-job.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { hasAsset, knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
 import { buildExportJob } from '../export/build-job.ts';
@@ -40,7 +41,7 @@ function exportDialogHost(
 
 /** What the export of the project is made from. */
 export interface ProjectExport {
-  readonly source: ExportSource;
+  readonly source: ExportJobSource;
   readonly online: Readonly<ExportOnline>;
   readonly prefs: Prefs;
   /** Keeps `next` as the player's settings (what the dialog was queued with is among them). */

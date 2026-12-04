@@ -19,7 +19,7 @@ import {
   layoutPresetChanges,
   layoutPresetWithParts,
 } from '@ord/core';
-import { timelineStructure } from '@ord/core/edit';
+import { primaryPlayfieldLook, timelineStructure } from '@ord/core/edit';
 import type {
   LayoutPreset,
   LayoutPresetAsset,
@@ -52,6 +52,7 @@ import {
   partsAsApplied,
   prefsFromParts,
   skinFromParts,
+  withSkinGiven,
   layoutPresetSavedTo,
   followingSaved,
   projectFromParts,
@@ -127,7 +128,9 @@ export class LayoutsTab {
   /** The parts of the look as it is now. */
   private nowParts(): LayoutPresetParts {
     const { project } = this.config.state;
-    const skin = this.skins.find((entry) => entry.id === project.skinId);
+    // A layout preset keeps one skin: that of the first playfield clip.
+    const { skinId } = primaryPlayfieldLook(project.timeline);
+    const skin = this.skins.find((entry) => entry.id === skinId);
     return currentParts({
       project,
       prefs: this.config.prefs(),
@@ -444,9 +447,22 @@ export class LayoutsTab {
       this.config.toast(error.message, 'error');
       return null;
     }
-    // The skin is the project's: it goes in the same step as the rest of the look.
+    // The skin goes into every playfield and game sound clip, in the same step as the rest of the
+    // look (each clip keeps its own copy afterwards).
     const skin = skinFromParts(parts, this.skins);
-    const change = { ...project, ...skin?.skin };
+    const change: Partial<StudioProject> = { ...project };
+    if (skin !== null) {
+      Object.assign(
+        change,
+        withSkinGiven(
+          {
+            timeline: project.timeline ?? state.project.timeline,
+            skipIntro: state.project.skipIntro,
+          },
+          skin.skin,
+        ),
+      );
+    }
     state.commit(layoutPresetId === null ? change : { ...change, layoutPresetId }, label);
     const next = prefsFromParts(parts, prefs);
     if (next !== prefs) this.config.applyPrefs(next);

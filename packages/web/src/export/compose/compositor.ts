@@ -22,7 +22,7 @@
  *   starts in the middle of a video comes to draw the same frames.
  */
 
-import { playEnd } from '@ord/core/edit';
+import { playEnd, primaryPlayfieldLook } from '@ord/core/edit';
 import { referenceScale, sameData } from '@ord/core';
 import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
@@ -34,6 +34,7 @@ import type {
   FramePlan,
   Layer,
   PlayFacts,
+  PlayfieldLook,
 } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { Container, RenderTexture } from 'pixi.js';
@@ -43,7 +44,7 @@ import type { FailureEffect } from '../../scenes/failure-effect.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
-import type { GameRenderer } from '../../render/renderer.ts';
+import type { PlayGames } from '../play-games.ts';
 import type { HudState } from '../../render/types.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
@@ -61,7 +62,12 @@ type ElementLayer = Extract<ClipLayer, { kind: 'element' }>;
 
 /** What the compositor draws from (all made once for an export, then kept). */
 export interface CompositorInput {
-  readonly game: GameRenderer;
+  /**
+   * The renderers that draw the plays, one for each skin environment; the host's one draws what
+   * belongs to no playfield (the failure effect) and owns the WebGL context everything is drawn
+   * with.
+   */
+  readonly games: PlayGames;
   readonly timeline: EditTimeline;
   readonly facts: PlayFacts;
   readonly size: { readonly width: number; readonly height: number };
@@ -100,15 +106,18 @@ export class Compositor {
   private readonly failClips = new Map<string, FailClip>();
   /** The playbacks the plan being composed reads, by session. */
   private shotsOfSession = new Map<string, Shot>();
+  /** The look the failure effect's play is drawn with: the video's first playfield's. */
+  private failLook: Readonly<PlayfieldLook>;
   private disposed = false;
 
   constructor(input: CompositorInput) {
     this.input = input;
     const { size } = input;
-    this.kit = new DrawKit(input.game.pixiRenderer, size);
+    this.kit = new DrawKit(input.games.host.pixiRenderer, size);
     this.pool = new ShotPool(input.makeShot);
     this.perReference = referenceScale(size.height);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
+    this.failLook = primaryPlayfieldLook(input.timeline);
     this.readFailures(input.timeline);
   }
 
@@ -128,6 +137,7 @@ export class Compositor {
 
   /** The time line changed without changing the parts the compositor draws (see `PlanRenderer.setTimeline`). */
   setTimeline(timeline: EditTimeline): void {
+    this.failLook = primaryPlayfieldLook(timeline);
     this.readFailures(timeline);
   }
 
@@ -239,11 +249,11 @@ export class Compositor {
     }
     for (const stage of step.stages) {
       if (stage.kind === 'play') {
-        this.trackStage(this.shotsOfSession.get(stage.session)!, stage.rect, time);
+        this.trackStage(this.shotsOfSession.get(stage.session)!, stage.look, stage.rect, time);
       } else {
         const shot = this.bring(this.pool.use(`fail:${stage.clipId}`), this.failTimeOf(stage));
         shot.session.advance();
-        this.trackStage(shot, stage.rect, time);
+        this.trackStage(shot, this.failLook, stage.rect, time);
       }
     }
   }
@@ -362,12 +372,14 @@ export class Compositor {
    */
   private drawStage(
     shot: Shot,
+    look: Readonly<PlayfieldLook>,
     rect: LayoutRect | null,
     time: number,
     target: RenderTexture | null,
   ): void {
-    const { game } = this.input;
+    const game = this.input.games.of(look);
     game.setPlayfield(rect, 'auto');
+    game.setPlayLook(look);
     game.drawTo(capturedFrame(shot.captured, time), target, {
       hud: 'hidden',
       hudOpacity: 0,
@@ -382,9 +394,15 @@ export class Compositor {
   }
 
   /** What a frame that is gone through does of drawing a play: the cursor's trail and the shakes. */
-  private trackStage(shot: Shot, rect: LayoutRect | null, time: number): void {
-    const { game } = this.input;
+  private trackStage(
+    shot: Shot,
+    look: Readonly<PlayfieldLook>,
+    rect: LayoutRect | null,
+    time: number,
+  ): void {
+    const game = this.input.games.of(look);
     game.setPlayfield(rect, 'auto');
+    game.setPlayLook(look);
     game.trackShot(capturedFrame(shot.captured, time), shot.index);
   }
 
@@ -399,12 +417,12 @@ export class Compositor {
     this.ensureBase(target, canvas);
     // A play at rest goes straight onto what is drawn; any other is drawn apart and laid on it.
     if (placement.opacity === 1 && isRest(placement)) {
-      this.drawStage(shot, placement.rect, time, target);
+      this.drawStage(shot, layer.look, placement.rect, time, target);
       return;
     }
     const picture = this.kit.texture(`play:${shot.index}`);
     this.kit.clearTransparent(picture);
-    this.drawStage(shot, placement.rect, time, picture);
+    this.drawStage(shot, layer.look, placement.rect, time, picture);
     const map = placementMap(
       placement,
       centreOf(this.boxOfPlay(placement.rect)),
@@ -429,7 +447,7 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     this.ensureBase(target, canvas);
-    const picture = this.input.game.backgroundPicture;
+    const picture = this.input.games.host.backgroundPicture;
     let shown: Container;
     if (picture !== null) {
       this.background ??= new BackgroundView(picture);
@@ -503,7 +521,9 @@ export class Compositor {
     target: RenderTexture | null,
     canvas: Canvas,
   ): void {
-    const { game, size } = this.input;
+    const { games, size } = this.input;
+    // The failure effect changes the picture of the renderer that draws the failure's play.
+    const game = games.of(this.failLook);
     const { placement } = layer;
     const effect = this.effectFor(layer);
     const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
@@ -522,14 +542,14 @@ export class Compositor {
       // The colour the effect takes away is that of everything drawn so far, the play included.
       const below = effect?.filterBelow ?? null;
       if (placement.opacity === 1 && isRest(placement)) {
-        this.drawStage(shot, placement.rect, time, target);
+        this.drawStage(shot, this.failLook, placement.rect, time, target);
         if (below !== null && target !== null) this.kit.filterBelow(target, below);
         if (effect !== null) this.kit.draw(effect.display, target);
         return;
       }
       const picture = this.kit.texture(`play:${shot.index}`);
       this.kit.clearTransparent(picture);
-      this.drawStage(shot, placement.rect, time, picture);
+      this.drawStage(shot, this.failLook, placement.rect, time, picture);
       if (effect !== null && below === null) this.kit.draw(effect.display, picture);
       const map = placementMap(
         placement,

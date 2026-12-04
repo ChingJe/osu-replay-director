@@ -85,6 +85,8 @@ export class GameRenderer {
 
   private readonly host: HTMLElement;
   private readonly renderer: WebGLRenderer;
+  /** Whether `renderer` is this one's to destroy: false for one shared by another (`RendererConfig.sharedRenderer`). */
+  private readonly ownsRenderer: boolean;
   private readonly textures: SkinTextures;
   private readonly backgroundTexture: Texture | null;
   /** What a style pack that shows the background reads it with. */
@@ -166,7 +168,11 @@ export class GameRenderer {
    */
   static async create(config: RendererConfig): Promise<GameRenderer> {
     useSoftwareTextCanvases();
-    const renderer = new WebGLRenderer();
+    const shared = config.sharedRenderer;
+    if (shared !== undefined && config.fixedSize !== true) {
+      throw new Error('Only a fixed-size renderer shares another renderer’s WebGL context');
+    }
+    const renderer = shared ?? new WebGLRenderer();
     // Started first and kept as promises: when something else fails while
     // they are still loading, what they load later is released too.
     const texturesLoading = loadSkinTextures(config.skin);
@@ -182,18 +188,21 @@ export class GameRenderer {
       const fixed = config.fixedSize === true;
       const fit = hostFit(config.container, config.frame ?? OUTPUT_FRAME, fixed);
       const [, loadedTextures, loadedBackground] = await Promise.all([
-        renderer.init({
-          width: fit.width,
-          height: fit.height,
-          resolution: fixed ? 1 : deviceResolution(),
-          autoDensity: !fixed,
-          antialias: false,
-          backgroundColor: 0x000000,
-          powerPreference: 'high-performance',
-          // The export reads the canvas after drawing (WebCodecs or a read-back), maybe in a
-          // later task: what was drawn must still be there.
-          preserveDrawingBuffer: fixed,
-        }),
+        // A shared renderer is initialised by its owner.
+        shared !== undefined
+          ? Promise.resolve()
+          : renderer.init({
+              width: fit.width,
+              height: fit.height,
+              resolution: fixed ? 1 : deviceResolution(),
+              autoDensity: !fixed,
+              antialias: false,
+              backgroundColor: 0x000000,
+              powerPreference: 'high-performance',
+              // The export reads the canvas after drawing (WebCodecs or a read-back), maybe in a
+              // later task: what was drawn must still be there.
+              preserveDrawingBuffer: fixed,
+            }),
         texturesLoading,
         backgroundLoading,
       ]);
@@ -209,10 +218,12 @@ export class GameRenderer {
       void backgroundLoading.then((texture) => {
         if (texture) destroyImageTexture(texture);
       });
-      try {
-        renderer.destroy({ removeView: true });
-      } catch {
-        // The renderer may not have finished initialising; nothing more to release.
+      if (shared === undefined) {
+        try {
+          renderer.destroy({ removeView: true });
+        } catch {
+          // The renderer may not have finished initialising; nothing more to release.
+        }
       }
       throw error;
     }
@@ -228,6 +239,7 @@ export class GameRenderer {
     this.root = new Container({ children: [this.stage] });
     this.host = config.container;
     this.renderer = renderer;
+    this.ownsRenderer = config.sharedRenderer === undefined;
     this.textures = textures;
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
@@ -241,8 +253,10 @@ export class GameRenderer {
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
 
     this.canvas = renderer.canvas as HTMLCanvasElement;
-    this.canvas.classList.add('game-canvas');
-    this.host.appendChild(this.canvas);
+    if (this.ownsRenderer) {
+      this.canvas.classList.add('game-canvas');
+      this.host.appendChild(this.canvas);
+    }
 
     // Upload every texture now so that the first use during play costs nothing.
     for (const source of textures.sources) renderer.texture.initSource(source);
@@ -366,7 +380,8 @@ export class GameRenderer {
     // The device pixel ratio changes with browser zoom and between monitors.
     const resolution = this.fixed ? 1 : deviceResolution();
     const resolutionChanged = resolution !== this.renderer.resolution;
-    this.renderer.resize(fit.width, fit.height, resolution);
+    // The owner of a shared renderer sizes it (a shared one is fixed-size: it is never resized).
+    if (this.ownsRenderer) this.renderer.resize(fit.width, fit.height, resolution);
     this.fit = { resolution, scale: fit.scale };
     this.stage.scale.set(fit.scale);
     this.placeLayout(resolution, fit.scale, resolutionChanged);
@@ -684,6 +699,19 @@ export class GameRenderer {
     this.shots.setCursorSize(this.cursorSize(look));
   }
 
+  /**
+   * How the next draws show the play: the cursor's size (with the automatic cursor size) and
+   * whether 300s are left out. A play is drawn with its clip's own values, so the compositor sets
+   * them before each draw; nothing is loaded or made again.
+   */
+  setPlayLook(
+    look: Pick<LookOptions, 'cursorSize' | 'automaticCursorSize'> & { hideHit300: boolean },
+  ): void {
+    if (this.destroyed || this.lost) return;
+    this.shots.setCursorSize(this.cursorSize(look));
+    this.context.hideHit300 = look.hideHit300;
+  }
+
   /** The size the cursor is drawn at, relative to the skin's. */
   private cursorSize(look: Partial<LookOptions>): number {
     return cursorSizeFor(look.cursorSize ?? 1, look.automaticCursorSize ?? false, this.circleSize);
@@ -743,8 +771,9 @@ export class GameRenderer {
     this.sliderBodies.destroy();
     this.textures.destroy();
     if (this.backgroundTexture) destroyImageTexture(this.backgroundTexture);
-    // Also loses the WebGL context, which frees whatever is left on the GPU.
-    this.renderer.destroy({ removeView: true });
+    // Also loses the WebGL context, which frees whatever is left on the GPU. A shared renderer
+    // stays: its owner is still drawing with it.
+    if (this.ownsRenderer) this.renderer.destroy({ removeView: true });
   }
 }
 

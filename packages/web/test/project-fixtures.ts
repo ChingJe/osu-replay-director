@@ -5,17 +5,27 @@ import { builtinSceneChoices, CLASSIC_THEME } from '@ord/core';
 import { BUILTIN_STYLES } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, applyEdit, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, ElementClipType, PlayFacts } from '@ord/core/edit';
+import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import {
-  openProject as openStoredProject,
-  projectOf,
-  skinOfPrefs,
-} from '../src/project/project.ts';
+import { openProject as openStoredProject, projectOf } from '../src/project/project.ts';
+import type { LoadLook } from '../src/project/load-look.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
 
-/** The skin and gameplay look of a project made with the default settings. */
-export const SKIN_LOOK = skinOfPrefs(DEFAULT_PREFS);
+/** What a project made with the default settings keeps of the look besides its time line (the skin and gameplay look are on its clips). */
+export const SKIN_LOOK = { skipIntro: DEFAULT_PREFS.playback.skipIntro };
+
+/** The look a play loaded with the default settings has (what `ProjectHost.attach` is told). */
+export const LOAD_LOOK: LoadLook = {
+  skinId: DEFAULT_PREFS.skinId,
+  ignoreBeatmapSkin: DEFAULT_PREFS.playback.ignoreBeatmapSkin,
+  ignoreBeatmapColours: DEFAULT_PREFS.playback.ignoreBeatmapColours,
+  ignoreBeatmapHitsounds: DEFAULT_PREFS.playback.ignoreBeatmapHitsounds,
+  skipIntro: DEFAULT_PREFS.playback.skipIntro,
+  cursorSize: DEFAULT_PREFS.playback.cursorSize,
+  automaticCursorSize: DEFAULT_PREFS.playback.automaticCursorSize,
+  hideHit300: !DEFAULT_PREFS.showHit300,
+};
 
 /** A play from -1 s to 9 s of a 60 s song, not failed, at the normal rate. */
 export const FACTS: PlayFacts = {
@@ -67,6 +77,7 @@ export function newTimeline(
     rules: DEFAULT_TIMELINE_RULES,
     tracks,
     facts,
+    seed: playfieldSeed(DEFAULT_PREFS),
   });
 }
 
@@ -76,6 +87,7 @@ export const STYLE_CONTEXT = {
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
   fallbackTheme: CLASSIC_THEME,
+  fallbackSkin: playfieldSeed(DEFAULT_PREFS),
 };
 
 /** An edit context for `facts` on a 60 fps grid, with no media lengths and no drawn boxes. */

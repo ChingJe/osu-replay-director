@@ -1,7 +1,8 @@
 /**
  * The export job of a project: the playback's source (the replay, or Auto with its mods and
- * cursor), the studio's project (its skin and gameplay look: cursor size, hidden 300s, whether
- * the beatmap's hit sounds and colours are ignored; its theme, and its edit time line, whose element and card clips carry their styles and options), the files of its pictures, what the osu! website told the preview of the
+ * cursor, and the project's intro skip), the studio's project (its edit time line, whose clips
+ * carry their styles, options and themes, and whose playfield and game sound clips their skins and
+ * gameplay looks), the files of its pictures, what the osu! website told the preview of the
  * play (with the players' pictures the video draws), and the export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
@@ -9,14 +10,7 @@
 import { EXPORT_JOB_VERSION } from '@ord/core';
 import { resolveClipLooks, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import type {
-  AssetInfo,
-  ExportJob,
-  ExportLoudness,
-  ExportOnline,
-  ExportSource,
-  GameplayLook,
-} from '@ord/core';
+import type { AssetInfo, ExportJob, ExportLoudness, ExportOnline, ExportSource } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
@@ -24,13 +18,19 @@ import { NO_ONLINE } from '../playback/online-play.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 import { drawnAvatars } from './job-online.ts';
 
+/** What is played, before the project's intro skip is added (`ExportSource.skipIntro`). */
+export type ExportJobSource = ExportSource extends infer S
+  ? S extends unknown
+    ? Omit<S, 'skipIntro'>
+    : never
+  : never;
+
 export interface ExportJobInput {
-  source: ExportSource;
+  source: ExportJobSource;
   prefs: Prefs;
-  /** The studio's project of the play: its look, its skin and gameplay look, and its time line. */
+  /** The studio's project of the play: its look, its intro skip and its time line (whose playfield and game sound clips carry their skins). */
   project: ProjectVideo & {
-    readonly skinId: string;
-    readonly gameplay: GameplayLook;
+    readonly skipIntro: boolean;
     readonly timeline: EditTimeline;
     /** What the preview measured of the loudness of the whole video's mix; the job carries it. */
     readonly loudness?: ExportLoudness | null;
@@ -57,10 +57,8 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   // project.
   return structuredClone({
     version: EXPORT_JOB_VERSION,
-    source: input.source,
+    source: { ...input.source, skipIntro: project.skipIntro },
     look: {
-      skinId: project.skinId,
-      gameplay: project.gameplay,
       stylePacks: installedPacks().filter((pack) =>
         styled.some((clip) => clip.styleId === pack.manifest.id),
       ),

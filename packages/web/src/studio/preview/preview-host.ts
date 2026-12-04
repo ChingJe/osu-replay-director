@@ -12,7 +12,7 @@
 
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import type { LayoutRect, SceneData } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { primaryPlayfieldLook, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { styledClipsOf } from '@ord/core/edit';
@@ -342,7 +342,7 @@ export class PreviewHost {
         play: playback.parts,
         widgets: feed ?? { sources: playback.session.widgetSources },
         facts: this.config.facts,
-        look: this.config.state.project.gameplay,
+        look: primaryPlayfieldLook(this.config.state.timeline),
         size,
         videoSize: { width: video.width, height: video.height },
         motionBlur: video.motionBlur,
@@ -374,7 +374,6 @@ export class PreviewHost {
               {
                 play: playback.parts,
                 events: playback.session.events,
-                look: this.config.state.project.gameplay,
                 songUrl: playback.songUrl,
               },
               () => this.mixProject(),
@@ -423,6 +422,7 @@ export class PreviewHost {
         },
       });
       renderer.onViews = () => transport.invalidate();
+      renderer.onSkins = () => transport.invalidate();
       // A picture or a frame of a video that was not decoded when the frame was drawn shows on a new draw.
       this.unsubscribeMedia = windowAssetMedia().subscribe(() => {
         if (!transport.playing || transport.waitingForGain) transport.invalidate();

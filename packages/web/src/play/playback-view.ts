@@ -6,14 +6,13 @@
  * them.
  */
 
-import { SKIN_STEP, SWITCH_ROWS, withSwitch } from '../project/skin-gameplay.ts';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import type { SkinInfo } from '@ord/core';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
-import { lookOfOptions, skinFallback, withProjectLook } from './project-look.ts';
+import { lookOfOptions, withProjectLook, withSkinsRepaired } from './project-look.ts';
 import { call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { currentDisplayRate, previewRateOf } from '../studio/preview/display-rate.ts';
@@ -37,9 +36,10 @@ import type { MountedPlayback, PlayController, PlaybackOptions, Resume } from '.
 /**
  * Mounts the playback screen into `root`. A change of skin in the player mounts it again with
  * the new skin, where it was. While the studio is open the playback is the project's: it is
- * loaded with the project's skin and gameplay look, and mounted again when they change (a skin
- * chosen in the studio, an undo, a layout preset applied) or the studio opens or closes on a
- * look that differs from the player's settings.
+ * loaded with the look of the project's first playfield clip and the project's intro skip, and
+ * mounted again when they change (a skin chosen for that clip, an undo, a layout preset applied)
+ * or the studio opens or closes on a look that differs from the player's settings. The skins of
+ * the other playfield clips are loaded by the studio's preview.
  */
 export function mountPlayback(root: HTMLElement, options: PlaybackOptions): MountedPlayback {
   /** The options with the changes made in the player so far, for the next mount. */
@@ -81,15 +81,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     return studio && state !== null ? withProjectLook(tracked(), state.project) : tracked();
   };
   /** The look a playback is loaded with: the project's in the studio, else the player's. */
-  const wantedLook = (studio: boolean): LoadLook => {
-    const state = project.state;
-    return studio && state !== null
-      ? { skinId: state.project.skinId, gameplay: state.project.gameplay }
-      : lookOfOptions(tracked());
-  };
+  const wantedLook = (studio: boolean): LoadLook => lookOfOptions(wanted(studio));
   /**
-   * A project whose skin the library no longer has takes the default skin, as one step of its
-   * history and with a warning: the playback and an export could not be made with it.
+   * A playfield clip whose skin the library no longer has takes the default skin, all of them as
+   * one step of the project's history and with a warning: the playback and an export could not be
+   * made with it.
    */
   const repairSkin = async (): Promise<void> => {
     const state = project.state;
@@ -100,14 +96,14 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     } catch {
       return;
     }
-    const fallback = skinFallback(skins, state.project.skinId);
-    if (fallback === null || project.disposed) return;
-    state.commit({ skinId: fallback.skinId }, `Skin not found: using ${fallback.name}`);
+    const repaired = withSkinsRepaired(state.committed.timeline, skins);
+    if (repaired === null || project.disposed) return;
+    state.commit({ timeline: repaired.timeline }, `Skin not found: using ${repaired.name}`);
     // After the playback is mounted again for the new skin, which takes its toast slot down.
     setTimeout(
       () =>
         showToast(
-          `The skin of this project is not in the library; using ${fallback.name}.`,
+          `A skin of this project is not in the library; using ${repaired.name} instead.`,
           'warning',
         ),
       0,
@@ -117,26 +113,15 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     mounted.dispose();
     mounted = mountOnce(root, wanted(resume.studio), resume, looks);
   };
-  /** In the studio the skin is the project's (one step of its history); in the player it is the player's. */
+  /** Another skin was chosen in the player's top bar (the studio has no such menu: its clips have their own). */
   const chooseSkin = (skinId: string, resume: Resume): void => {
-    const state = project.state;
-    if (resume.studio && state !== null) {
-      if (state.project.skinId !== skinId) state.commit({ skinId }, SKIN_STEP);
-      return;
-    }
     if (latest.target.skinId === skinId) return;
     options.onSkinChange(skinId);
     latest = { ...latest, target: { ...latest.target, skinId } };
     reload(resume);
   };
-  /** In the studio the switch is the project's, a step of its history as in the Project panel; in the player it is the setting. */
+  /** "Ignore beatmap skin" ticked in the player's top bar: the player's setting. */
   const ignoreBeatmapSkin = (ignored: boolean, resume: Resume): void => {
-    const state = project.state;
-    if (resume.studio && state !== null) {
-      const row = SWITCH_ROWS.find((candidate) => candidate.key === 'ignoreBeatmapSkin')!;
-      state.commit({ gameplay: withSwitch(state.committed.gameplay, row, ignored) }, row.step);
-      return;
-    }
     const prefs = loadPrefs();
     applyPrefs(
       { ...prefs, playback: { ...prefs.playback, ignoreBeatmapSkin: ignored } },
@@ -156,7 +141,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       playback: next.playback,
       volume: next.volume,
     };
-    // The skin and gameplay look are the project's: only Auto's cursor loads the playback again.
+    // The skin and gameplay look are the project's clips': only Auto's cursor loads the playback again.
     if (JSON.stringify(next.auto.cursor) !== JSON.stringify(before.auto.cursor)) reload(resume());
     else mounted.setPrefs(next.playback, next.volume);
   };
@@ -203,13 +188,13 @@ interface Looks {
   wanted(studio: boolean): PlaybackOptions;
   /** The skin and gameplay look of `wanted(studio)`, as they are (no round trip through the settings). */
   wantedLook(studio: boolean): LoadLook;
-  /** "Ignore beatmap skin" was changed in the skin menu: the project's look in the studio, else the player's setting. */
+  /** "Ignore beatmap skin" was changed in the skin menu (the player's): the player's setting. */
   ignoreBeatmapSkin(ignored: boolean, resume: Resume): void;
   /** Gives a project whose skin is gone the default skin (see `mountPlayback`). */
   repairSkin(): Promise<void>;
   /** Mounts the playback again, where `resume` says. */
   reload(resume: Resume): void;
-  /** Another skin was chosen: the project's in the studio, else the player's. */
+  /** Another skin was chosen in the player's skin menu. */
   chooseSkin(skinId: string, resume: Resume): void;
   applyPrefs(next: Prefs, resume: () => Resume): void;
 }

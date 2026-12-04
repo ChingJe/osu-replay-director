@@ -40,6 +40,13 @@
   grid-area: tl;
 }
 
+/* The skin is each playfield clip's own (the Inspector), so the studio's top bar has no skin menu
+   and no note about the beatmap's skin: they stay in the player. */
+.playback[data-studio] .playback-top [data-player='skin'],
+.playback[data-studio] .playback-top .beatmap-skin-mark {
+  display: none;
+}
+
 /* The picture leaves room for the viewfinder corners around it. */
 .playback[data-studio] .playback-stage {
   inset: 18px 24px;

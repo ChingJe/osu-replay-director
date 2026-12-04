@@ -15,7 +15,8 @@ import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { defaultLook, layoutPresetLook, skinOfPrefs, withStart } from '../project/project.ts';
+import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
+import { playfieldSeed } from '../prefs/gameplay-look.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 
@@ -190,9 +191,12 @@ export async function startNewProject(
       ...started.look,
       scenes: themed.scenes!,
       thumbnail: themed.thumb!,
-      ...skinOfPrefs(inputs.prefs),
+      skipIntro: inputs.prefs.playback.skipIntro,
     },
     tracks: themed.tracks ?? null,
+    // Every playfield and game sound clip of the new time line starts with the player's choices,
+    // each its own copy.
+    seed: playfieldSeed(inputs.prefs),
   };
 }
 
