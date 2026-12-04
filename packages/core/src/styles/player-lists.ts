@@ -105,6 +105,21 @@ export function checkPlayerMonthly(value: unknown, path: string): void {
   if (Object.keys(months).length === 0) fail(path, 'left out when it has no month');
 }
 
+/**
+ * The description of a badge made from the picture file `fileName`: the name without its
+ * extension, cut to the limit (never in the middle of a character).
+ */
+export function badgeLabelOf(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  const base = dot > 0 ? fileName.slice(0, dot) : fileName;
+  let label = '';
+  for (const character of base) {
+    if (label.length + character.length > PLAYER_LIST_LIMITS.badgeLabel) break;
+    label += character;
+  }
+  return label.replaceAll('\0', '').trim();
+}
+
 /** The files the badges added name. */
 export function badgePictures(badges: Readonly<PlayerBadges> | undefined): AssetRef[] {
   return badges === undefined ? [] : badges.added.map((badge) => badge.picture);

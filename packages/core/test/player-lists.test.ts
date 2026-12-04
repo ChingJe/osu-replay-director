@@ -10,6 +10,7 @@ import { playerValues, sceneDataForCard } from '../src/scenes/player-values.ts';
 import { sceneText } from '../src/scenes/scene-data.ts';
 import {
   PLAYER_LIST_LIMITS,
+  badgeLabelOf,
   checkPlayerBadges,
   checkPlayerMonthly,
   shownBadges,
@@ -71,6 +72,36 @@ describe('the stored badges', () => {
     expect(
       playerPictures({ badges: { removed: [], added: [{ id: 'a', picture: FILE, label: '' }] } }),
     ).toEqual([FILE]);
+  });
+});
+
+describe('the description of a badge made from a picture file', () => {
+  const stored = (label: string) =>
+    problem(() =>
+      checkPlayerBadges({ removed: [], added: [{ id: 'a', picture: FILE, label }] }, 'b'),
+    );
+
+  it('is the file name without its extension', () => {
+    expect(badgeLabelOf('Winner 2024.png')).toBe('Winner 2024');
+    expect(badgeLabelOf('archive.tar.webp')).toBe('archive.tar');
+    expect(badgeLabelOf('.hidden')).toBe('.hidden');
+  });
+
+  it('is cut to what a badge may hold, and a long file name is stored', () => {
+    const name = `${'Screenshot 2024-03-12 at 10.22.33 '.repeat(4)}.png`;
+    const label = badgeLabelOf(name);
+    expect(label.length).toBe(PLAYER_LIST_LIMITS.badgeLabel);
+    expect(label.startsWith('Screenshot 2024-03-12')).toBe(true);
+    expect(stored(label)).toBeNull();
+    // The name as the picture has it (255 characters) is refused: the cut is what makes it fit.
+    expect(stored(name)).toContain('label');
+  });
+
+  it('never cuts a character in two', () => {
+    // 21 two-unit characters are 42 units: twenty fit.
+    const label = badgeLabelOf(`${'\u{1d11e}'.repeat(21)}.png`);
+    expect([...label]).toHaveLength(20);
+    expect(stored(label)).toBeNull();
   });
 });
 

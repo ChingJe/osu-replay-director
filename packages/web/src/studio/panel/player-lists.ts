@@ -6,7 +6,7 @@
  * another clip has.
  */
 
-import { PLAYER_LIST_LIMITS, playerValues, shownMonthly } from '@ord/core';
+import { PLAYER_LIST_LIMITS, badgeLabelOf, playerValues, shownMonthly } from '@ord/core';
 import type { PlayerBadges, PlayerMonthly, SceneData, ShownBadge } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -127,7 +127,10 @@ export function badgesControl(
         if (picture === null) return;
         write({
           ...current,
-          added: [...current.added, { id: newBadgeName(), picture, label: picture.name }],
+          added: [
+            ...current.added,
+            { id: newBadgeName(), picture, label: badgeLabelOf(picture.name) },
+          ],
         });
       })
       .finally(() => {
