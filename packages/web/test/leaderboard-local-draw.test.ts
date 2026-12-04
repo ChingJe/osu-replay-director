@@ -5,7 +5,13 @@
  * them, and a clip that takes the website's scores alone reading what it always did.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BOARD_QUERY, effectiveModsFilter, widgetFrameAt } from '@ord/core';
+import {
+  BUILTIN_STYLES,
+  DEFAULT_BOARD_QUERY,
+  boardQueryOf,
+  effectiveModsFilter,
+  widgetFrameAt,
+} from '@ord/core';
 import type {
   BoardQuery,
   HitWindows,
@@ -167,6 +173,20 @@ describe('the rows a leaderboard element reads from the library', () => {
       rows: ['Bravo:1', 'Alpha:2', 'Player:3', 'Charlie:4'],
       place: 3,
     });
+  });
+
+  it('are the same for a clip saved before the choice existed as for one on the website', () => {
+    const { state } = frameOf();
+    const options = { order: 'pp', boardSize: '50' };
+    const owner = (stored: Record<string, unknown>) => ({
+      type: 'leaderboard' as const,
+      styleId: 'builtin:leaderboard.arc',
+      options: stored,
+    });
+    const old = boardQueryOf(BUILTIN_STYLES, owner(options));
+    const chosen = boardQueryOf(BUILTIN_STYLES, owner({ ...options, scoresFrom: 'website' }));
+    expect(read(state, old)).toEqual(read(state, chosen));
+    expect(read(state, old).rows).toEqual(['Bravo:1', 'Alpha:2', 'Player:3', 'Charlie:4']);
   });
 
   it('are the library’s replays alone for Local, with the live row placed among them', () => {
