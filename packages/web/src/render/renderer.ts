@@ -738,6 +738,11 @@ export class GameRenderer {
    * Releases everything: display objects, slider textures, skin textures and
    * the WebGL context, and removes the canvas. The renderer is unusable afterwards.
    */
+  /** What the skin's textures take decoded, bytes. */
+  get skinBytes(): number {
+    return this.textures.bytes;
+  }
+
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;

@@ -132,6 +132,8 @@ export class PreviewHost {
   private mixSlowedBy = 0;
   /** Time each frame an exact draw goes through takes more than it needs, ms: only the tests set it (`slowWarmUp`). */
   private warmSlowedBy = 0;
+  /** The skin problems told already (the quick and the exact renderer find the same ones). */
+  private readonly told = new Set<string>();
   private volumeAt = 0;
   /** The gain the output was set to last. */
   private listened = 1;
@@ -348,6 +350,11 @@ export class PreviewHost {
         motionBlur: video.motionBlur,
         fps: this.fps,
         project,
+        onProblem: (message) => {
+          if (this.told.has(message)) return;
+          this.told.add(message);
+          this.config.toast(message, 'warning');
+        },
       });
       made.screen = renderer;
       if (this.disposed) {

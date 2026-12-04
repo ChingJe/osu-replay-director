@@ -69,6 +69,16 @@ export class PlayGames {
     return this.loaded.has(skinEnvironmentKey(skinEnvironmentOf(look)));
   }
 
+  /**
+   * What the skins of the environments loaded besides the host's take decoded, bytes (the host's
+   * skin is the one the video has always had, and is not counted).
+   */
+  get extraBytes(): number {
+    let sum = 0;
+    for (const [key, game] of this.loaded) if (key !== this.hostKey) sum += game.skinBytes;
+    return sum;
+  }
+
   /** How many environments are loaded now (the host's included). */
   get size(): number {
     return this.loaded.size;

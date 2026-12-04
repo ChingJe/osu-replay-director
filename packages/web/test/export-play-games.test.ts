@@ -32,6 +32,8 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
     hoisted.made.push(entry);
     return {
       skinId: input.look.skinId,
+      // Each skin's textures take 1 MiB, and the host's (made elsewhere) 5 MiB.
+      skinBytes: 1024 * 1024,
       destroy: () => {
         entry.destroyed = true;
       },
@@ -57,7 +59,12 @@ const look = (skinId: string, extra: Partial<PlayfieldLook> = {}): PlayfieldLook
 });
 
 function games(onProblem?: (message: string) => void) {
-  const host = { host: true, destroy: vi.fn(), resetShot: vi.fn() } as unknown as GameRenderer;
+  const host = {
+    host: true,
+    skinBytes: 5 * 1024 * 1024,
+    destroy: vi.fn(),
+    resetShot: vi.fn(),
+  } as unknown as GameRenderer;
   const input = {
     container: {} as HTMLElement,
     play: { data: { manifest: {} }, rules: {} } as never,
@@ -201,5 +208,18 @@ describe('the shots and the end', () => {
 
   it('knows the environment of a look the way the core does', () => {
     expect(skinEnvironmentOf(look('imported:a', { cursorSize: 2 }))).toEqual(env('imported:a'));
+  });
+});
+
+describe('the memory the skins take', () => {
+  it('counts the textures of the environments besides the host’s, and drops what is let go of', async () => {
+    const { set } = games();
+    expect(set.extraBytes).toBe(0);
+    await set.ensure([HOST_ENV, env('imported:a'), env('imported:b')]);
+    expect(set.extraBytes).toBe(2 * 1024 * 1024);
+    await set.ensure([HOST_ENV, env('imported:b')]);
+    expect(set.extraBytes).toBe(1024 * 1024);
+    set.dispose();
+    expect(set.extraBytes).toBe(0);
   });
 });

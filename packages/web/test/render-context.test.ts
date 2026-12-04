@@ -34,6 +34,7 @@ function fakeTextures(skin: SkinResolver): SkinTextures {
     frameDuration: () => 1000,
     font: () => new Map(),
     sources: [],
+    bytes: 0,
     destroy: () => {},
   };
 }
