@@ -50,6 +50,7 @@ import type {
 } from '@ord/core';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
+import { watchLibraryReplays } from './library-replays.ts';
 import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
@@ -510,6 +511,8 @@ export function feedWidgets(
     return;
   }
   const ask = askThrough(window.ord);
+  // The boards that list the library's replays read them again when the library's change.
+  watchLibraryReplays(window.ord);
   const { data, rules, replay } = play;
   void (async () => {
     const [md5, online, skin] = await Promise.all([

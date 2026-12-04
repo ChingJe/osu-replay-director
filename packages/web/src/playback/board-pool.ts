@@ -48,6 +48,7 @@ import type {
   PlayIdentity,
   RulesClient,
 } from '@ord/core';
+import { libraryReplaysGeneration } from './library-replays.ts';
 import type { Ask } from './online-play.ts';
 
 /** The website's states whose difficulties have a leaderboard. */
@@ -144,6 +145,11 @@ export interface LocalReplays {
   playedId: string | null;
 }
 
+/** Whether two lists of local rows hold the same rows with the same values. */
+function sameRows(a: readonly LocalRow[], b: readonly LocalRow[]): boolean {
+  return a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
+}
+
 /** What names one request of the website: the difficulty and the mods asked for. */
 function requestKey(mods: readonly string[]): string {
   return mods.join(',');
@@ -166,6 +172,8 @@ export class BoardPool {
   private readonly localReplays: LocalReplays | null;
   /** The library's replays of the difficulty once read (or seeded from a job); null until then. */
   private localRows: readonly LocalRow[] | null = null;
+  /** {@link libraryReplaysGeneration} when the library's replays were last read. */
+  private localRead = 0;
   /** The read of the library's replays, while it is being made. */
   private localPending: Promise<void> | null = null;
   /** The boards the user was warned of: not again while the same board is made. */
@@ -257,16 +265,29 @@ export class BoardPool {
     return this.localRows ?? [];
   }
 
-  /** Reads the library's replays once, the first time a board needs them. */
+  /**
+   * Reads the library's replays the first time a board needs them, and again when the library
+   * announced that its replays changed since (a replay came or went, a pp was worked out). A
+   * read that fails keeps what was known (nothing, at first) and is made again the next time.
+   */
   private loadLocal(): Promise<void> {
     const { ask, localReplays } = this;
-    if (this.localKnown() || ask === null || localReplays === null) return Promise.resolve();
+    if (ask === null || localReplays === null) return Promise.resolve();
+    const stale = this.localRows !== null && this.localRead !== libraryReplaysGeneration();
+    if (this.localRows !== null && !stale) return Promise.resolve();
     this.localPending ??= (async () => {
+      const generation = libraryReplaysGeneration();
       const replays = await ask('library.listReplays', { beatmapMd5: localReplays.md5 });
-      // A library that cannot list them lists none: the board shows what else it lists.
-      if (replays === null) console.warn('The library’s replays could not be listed.');
-      this.localRows = localRowsOf(replays ?? [], localReplays.md5, localReplays.playedId);
       this.localPending = null;
+      if (replays === null) {
+        console.warn('The library’s replays could not be listed.');
+        return;
+      }
+      const rows = localRowsOf(replays, localReplays.md5, localReplays.playedId);
+      this.localRead = generation;
+      // The same replays as before change nothing the boards are made of.
+      if (this.localRows !== null && sameRows(this.localRows, rows)) return;
+      this.localRows = rows;
       this.changed();
     })();
     return this.localPending;

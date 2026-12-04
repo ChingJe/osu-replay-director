@@ -17,6 +17,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { BoardPool } from '../src/playback/board-pool.ts';
+import { libraryReplaysChanged } from '../src/playback/library-replays.ts';
 import { askThrough } from '../src/playback/online-play.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
@@ -74,12 +75,13 @@ const WEBSITE = [website(1, 500, 5_000_000), website(2, 150, 900_000)];
  * `lists` is what the library lists (it filters by the MD5 asked for, as the real one does).
  */
 function bridgeOf(lists: ReplayInfo[], failing = false) {
+  const control = { failing };
   const calls: { channel: IpcChannel; request: unknown }[] = [];
   const bridge: Pick<OrdBridge, 'invoke'> = {
     invoke: async (channel, request) => {
       calls.push({ channel, request });
       if (channel === 'library.listReplays') {
-        if (failing) {
+        if (control.failing) {
           return { ok: false, error: { code: 'INTERNAL', message: 'x' } } as IpcResult<never>;
         }
         const md5 = (request as { beatmapMd5?: string }).beatmapMd5;
@@ -98,7 +100,7 @@ function bridgeOf(lists: ReplayInfo[], failing = false) {
       return { ok: false, error: { code: 'INTERNAL', message: 'x' } } as IpcResult<never>;
     },
   };
-  return { bridge, calls };
+  return { bridge, calls, control };
 }
 
 const count = (calls: { channel: IpcChannel }[], channel: IpcChannel): number =>
@@ -209,14 +211,69 @@ describe('a board of local replays', () => {
     expect(count(calls, 'osuApi.leaderboard')).toBe(0);
   });
 
-  it('lists no replay when the library cannot list them, and says so', async () => {
+  it('lists no replay when the library cannot list them, says so, and reads again the next time', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { bridge } = bridgeOf([replay(1)], true);
+    const { bridge, calls, control } = bridgeOf([replay(1)], true);
     const pool = poolOf(bridge);
     await pool.ensure([LOCAL]);
     expect(pool.boardFor(LOCAL)!.local).toEqual([]);
     expect(warn).toHaveBeenCalledOnce();
+    // A failed read is not an answer: the board is not taken for loaded, and the next ask reads again.
+    expect(pool.isLoaded([LOCAL])).toBe(false);
+    control.failing = false;
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(2);
     expect(pool.isLoaded([LOCAL])).toBe(true);
+    expect(pool.boardFor(LOCAL)!.local?.map((row) => row.name)).toEqual(['Local 1']);
+  });
+
+  it('reads the replays again once the library says they changed, and only then', async () => {
+    const lists = [replay(1, { pp: null })];
+    const { bridge, calls } = bridgeOf(lists);
+    const pool = poolOf(bridge);
+    await pool.ensure([LOCAL]);
+    expect(pool.boardFor(LOCAL)!.local?.map((row) => [row.name, row.pp])).toEqual([
+      ['Local 1', null],
+    ]);
+    // Nothing changed: asking again reads nothing and keeps the board.
+    const board = pool.boardFor(LOCAL);
+    const version = pool.version;
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(1);
+    expect(pool.boardFor(LOCAL)).toBe(board);
+    // A replay came and the pp of the first was worked out.
+    lists[0] = replay(1, { pp: 77 });
+    lists.push(replay(2));
+    libraryReplaysChanged();
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(2);
+    expect(pool.version).toBeGreaterThan(version);
+    expect(pool.boardFor(LOCAL)!.local?.map((row) => [row.name, row.pp])).toEqual([
+      ['Local 1', 77],
+      ['Local 2', 102],
+    ]);
+    // The library announced a change that left the rows as they were: the board stays.
+    const same = pool.boardFor(LOCAL);
+    libraryReplaysChanged();
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(3);
+    expect(pool.boardFor(LOCAL)).toBe(same);
+  });
+
+  it('keeps the rows it has when a later read fails, and reads once more after', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { bridge, calls, control } = bridgeOf([replay(1)]);
+    const pool = poolOf(bridge);
+    await pool.ensure([LOCAL]);
+    libraryReplaysChanged();
+    control.failing = true;
+    await pool.ensure([LOCAL]);
+    expect(pool.boardFor(LOCAL)!.local).toHaveLength(1);
+    control.failing = false;
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(3);
+    await pool.ensure([LOCAL]);
+    expect(count(calls, 'library.listReplays')).toBe(3);
   });
 
   it('lists a replay only where the clip’s mods filter lists its mods', async () => {
