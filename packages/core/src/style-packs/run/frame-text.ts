@@ -73,7 +73,7 @@ function endingAtFloor(
   widthOf: (text: string) => number,
   floor: { readonly limit: number; readonly minShrink: number },
 ): string {
-  const letters = graphemes(text);
+  const letters = [...text];
   const kept = largestFit(
     letters.length,
     (count) => widthOf(endWithEllipsis(letters, count)) * floor.minShrink <= floor.limit,
@@ -169,7 +169,7 @@ export function textNode(
       } else {
         // Not even the least shrink makes it fit: the text ends with an ellipsis where it does.
         shrink = Math.min(shrink, floor);
-        const letters = [...text];
+        const letters = graphemes(text);
         const kept = largestFit(letters.length, (count) => {
           line.text = endWithEllipsis(letters, count);
           return fits(shrink);

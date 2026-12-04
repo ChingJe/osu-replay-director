@@ -133,6 +133,51 @@ describe('a text that wraps and is shrunk', () => {
     expect(wrapped({ maxHeight: 5, minShrink: 0.9 }).text).toBe('…');
   });
 
+  it('is cut between the letters a reader sees, never inside one', () => {
+    // A letter with a combining accent, an emoji with a skin tone and a flag are one letter each
+    // but two code points (a flag is two regional indicators): a cut after the first of them
+    // would leave half a letter before the ellipsis.
+    const letters = ['e\u0301', '\u{1F44D}\u{1F3FD}', '\u{1F1EF}\u{1F1F5}'];
+    const whole = 'abc' + letters.join('') + 'cd'.repeat(10);
+    const seen = [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(whole)].map(
+      (part) => part.segment,
+    );
+    const kept = new Set<number>();
+    // Every height from one line to five: the cut falls in different places.
+    for (let lines = 1; lines <= 5; lines++) {
+      const text = shrunk(
+        {
+          wrap: true,
+          width: 25,
+          height: 80,
+          shrink: 'both',
+          maxHeight: lines * 10 + 0.5,
+          minShrink: 1,
+        },
+        whole,
+      );
+      expect(text.text.endsWith('…')).toBe(true);
+      const start = text.text.slice(0, -1);
+      // What stands before the ellipsis is the first letters of the text, whole (the space the
+      // cut may leave at its end is dropped).
+      const count = seen.findIndex(
+        (_, at) =>
+          seen
+            .slice(0, at + 1)
+            .join('')
+            .trimEnd() === start,
+      );
+      expect(count, `${JSON.stringify(start)} at ${lines} lines`).toBeGreaterThanOrEqual(0);
+      kept.add(count);
+    }
+    // The cuts fell on a letter of two code points at least once, or the test says nothing.
+    expect(kept.size).toBeGreaterThan(3);
+    expect(
+      [...kept].some((count) => count >= 2 && count <= 4),
+      'a cut in the middle of the letters of two code points',
+    ).toBe(true);
+  });
+
   it('is a text of one line when wrap is off', () => {
     const text = wrapped({ wrap: false, maxWidth: 30 });
     expect(text.lines).toEqual([]);
