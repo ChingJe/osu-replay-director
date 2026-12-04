@@ -289,3 +289,41 @@ export function modsFilterLabel(
     .map((combination) => combinationName(combination.join('')))
     .join(', ');
 }
+
+/** A mods combination as one comparable text: the acronyms in the order the filter writes them. */
+function combinationKey(mods: readonly string[]): string {
+  return replayCombination(mods).join('');
+}
+
+/**
+ * Whether a play with `mods` is one the mods filter `filter` lists, as the website's boards are
+ * made: its combination (HD, SD, PF and Classic apart, NC as DT) is one the filter names, and a
+ * play with HD, SD or PF is kept only where the filter keeps them. `replayMods`: what "Same as
+ * replay" names.
+ */
+export function modsMatchFilter(
+  mods: readonly string[],
+  filter: Readonly<LeaderboardModsFilter>,
+  replayMods: readonly string[],
+): boolean {
+  if (filter.mode === 'global') return true;
+  const has = (acronym: string): boolean => mods.some((mod) => mod.toUpperCase() === acronym);
+  if (!filter.sd && has('SD')) return false;
+  if (!filter.pf && has('PF')) return false;
+  if (!filter.hd && has('HD')) return false;
+  const wanted =
+    filter.mode === 'replay'
+      ? [combinationKey(replayMods)]
+      : filter.combos.map((combination) => combinationKey(combination.match(/../g) ?? []));
+  return wanted.includes(combinationKey(mods));
+}
+
+/** The rows of `rows` the mods filter lists (see {@link modsMatchFilter}). */
+export function localRowsFor<Row extends { readonly mods: readonly string[] }>(
+  rows: readonly Row[],
+  filter: Readonly<LeaderboardModsFilter>,
+  replayMods: readonly string[],
+): readonly Row[] {
+  if (filter.mode === 'global') return rows;
+  return rows.filter((row) => modsMatchFilter(row.mods, filter, replayMods));
+}

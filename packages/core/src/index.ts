@@ -207,6 +207,7 @@ export { keyBpmAt } from './widgets/key-bpm.ts';
 export { boardRows, livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
 export type { BoardRowEntry } from './widgets/board-row-entries.ts';
 export * from './widgets/board-rows.ts';
+export * from './widgets/local-rows.ts';
 export { isSamePlay, isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
@@ -221,7 +222,13 @@ export {
 } from './edit/stored-options.ts';
 export type { BoardOwner } from './edit/stored-options.ts';
 export * from './widgets/board-query.ts';
-export { exportBoardKey, drawnBoardOwners } from './export/job-boards.ts';
+export {
+  exportBoardKey,
+  drawnBoardOwners,
+  needsLocalRows,
+  timelineBoardQueries,
+  websiteQueries,
+} from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
 export {
   DEFAULT_LEADERBOARD_SIZE,

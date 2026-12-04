@@ -19,7 +19,13 @@ import {
   MAX_EXPORT_WARNINGS,
   classicThemeWithAccent,
 } from '@ord/core';
-import type { ExportOnline, ExportPageApi, ExportWork, PeakLimitedLoudness } from '@ord/core';
+import type {
+  ExportLocal,
+  ExportOnline,
+  ExportPageApi,
+  ExportWork,
+  PeakLimitedLoudness,
+} from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
@@ -279,7 +285,7 @@ async function replayOnline(
   replayId: string,
   md5: string,
   timeline: Readonly<EditTimeline>,
-): Promise<ExportOnline> {
+): Promise<{ online: ExportOnline; local: ExportLocal | null }> {
   const [replays, status] = await Promise.all([
     call('library.listReplays', {}),
     call('osuApi.status', {}).catch(() => null),
@@ -294,6 +300,7 @@ async function replayOnline(
     online: status?.state === 'connected',
     topPlays: timelineNeedsScenes(timeline),
     avatars: true,
+    replayId,
   });
 }
 
@@ -361,7 +368,7 @@ export async function startExportPage(): Promise<void> {
           }),
         };
       }
-      const [assets, online] = await Promise.all([
+      const [assets, { online, local }] = await Promise.all([
         refreshAssets(),
         replayOnline(replayId, beatmap.md5, project.timeline),
       ]);
@@ -373,6 +380,7 @@ export async function startExportPage(): Promise<void> {
           project,
           assets,
           online,
+          local,
         });
       } catch (error) {
         // The command line shows the reason; other errors are the page's bugs and reject.

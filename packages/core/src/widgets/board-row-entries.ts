@@ -8,6 +8,7 @@
 import type { OsuScore } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
 import { rowIdOfAdded, rowIdOfScore, modsOfText } from './board-rows.ts';
+import type { LocalRow, LocalRowSource } from './local-rows.ts';
 import type { AddedRow, RowEdit, RowId } from './board-rows.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
 import type { LeaderboardOrder, LeaderboardRow, LeaderboardSource } from './widget-data.ts';
@@ -27,8 +28,11 @@ export function scoreValue(
   return stablePlay ? score.legacyTotalScore : score.totalScore;
 }
 
-/** Where a row comes from. */
-export type RowOrigin = 'website' | 'replay' | 'added';
+/**
+ * Where a row comes from: the website, the replay itself, the user's own, or a replay of the
+ * library.
+ */
+export type RowOrigin = 'website' | 'replay' | 'added' | 'local';
 
 /** One row of a leaderboard's list. */
 export interface BoardRowEntry {
@@ -44,6 +48,8 @@ export interface BoardRowEntry {
   readonly automatic: boolean;
   /** Whether a value of the row was typed (the tick alone is not one). */
   readonly edited: boolean;
+  /** Where a replay of the library was found (a `local` row only). */
+  readonly replaySource?: LocalRowSource;
 }
 
 /** The grade of a row that has only an accuracy: the usual bands, whatever the hits were. */
@@ -54,6 +60,35 @@ function gradeOfAccuracy(accuracy: number): ReplayRank {
   if (accuracy >= 0.8) return 'B';
   if (accuracy >= 0.7) return 'C';
   return 'D';
+}
+
+/**
+ * A local replay's value in the board's order, as {@link scoreValue} gives a website score's: its
+ * pp (0 where it has none), or its total, which is comparable only with the plays of its own
+ * client (a stable play is ranked by stable's score, a lazer play by the standardised one); null
+ * for a replay of the other client, which has no value to be ranked by.
+ */
+function localValue(row: LocalRow, order: LeaderboardOrder, stablePlay: boolean): number | null {
+  if (order === 'pp') return row.pp ?? 0;
+  return row.client === (stablePlay ? 'stable' : 'lazer') ? row.score : null;
+}
+
+function localBoardRow(row: LocalRow, value: number, stablePlay: boolean): LeaderboardRow {
+  return {
+    rank: 0,
+    id: row.id,
+    username: row.name,
+    userId: null,
+    pp: row.pp,
+    score: value,
+    total: row.client === (stablePlay ? 'stable' : 'lazer') ? row.score : null,
+    accuracy: row.accuracy,
+    maxCombo: row.combo,
+    misses: row.misses,
+    mods: [...row.mods],
+    grade: row.grade,
+    live: false,
+  };
 }
 
 function websiteRow(score: OsuScore, value: number, stablePlay: boolean): LeaderboardRow {
@@ -121,8 +156,9 @@ function addedRow(row: AddedRow, order: LeaderboardOrder): LeaderboardRow {
 
 /**
  * The rows of `source`: the first `size` of its scores as the website gave them, the score of the
- * play itself that was left off, and the rows the clip added; each with what the clip typed for
- * it, best first by the value it shows in the board's order (equal values keep the order they
+ * play itself that was left off, the library's replays it lists (all of them: the size cuts the
+ * rows listed, below) and the rows the clip added; each with what the clip typed for it, best
+ * first by the value it shows in the board's order (equal values keep the order they
  * were in), hidden rows too. A score with no value in the order and none typed for it is left
  * out, as it always was.
  */
@@ -150,6 +186,28 @@ export function boardRowEntries(source: LeaderboardSource, stablePlay: boolean):
   };
   for (const score of source.scores.slice(0, size)) fromWebsite(score, 'website');
   for (const score of source.taken ?? []) fromWebsite(score, 'replay');
+  // A replay downloaded for a score the board lists is that score: the website's row stands for it.
+  const listedScores = new Set(
+    [...source.scores.slice(0, size), ...(source.taken ?? [])].map((score) => score.scoreId),
+  );
+  for (const local of source.local ?? []) {
+    if (local.scoreId !== undefined && listedScores.has(local.scoreId)) continue;
+    const edit = edits[local.id];
+    const value = localValue(local, source.order, stablePlay);
+    const typed = source.order === 'pp' ? edit?.pp : edit?.score;
+    if (value === null && typed === undefined) continue;
+    const base = localBoardRow(local, value ?? 0, stablePlay);
+    entries.push({
+      id: local.id,
+      row: edit === undefined ? base : typedRow(base, edit, source.order),
+      source: base,
+      origin: 'local',
+      shown: edit?.shown ?? true,
+      automatic: true,
+      edited: hasValues(edit),
+      replaySource: local.source,
+    });
+  }
   for (const added of source.rows?.added ?? []) {
     const id = rowIdOfAdded(added);
     entries.push({

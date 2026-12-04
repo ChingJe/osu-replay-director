@@ -11,7 +11,16 @@ import { keptBoardData } from '../src/edit/stored-options.ts';
 import { boardQueryFromOptions } from '../src/widgets/board-query.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
 import { boardQueriesOf, boardQueryOf, readsBoard } from '../src/edit/stored-options.ts';
-import { BOARD_DATA_KEYS, DEFAULT_BOARD_QUERY, boardQueryKey } from '../src/widgets/board-query.ts';
+import {
+  BOARD_DATA_KEYS,
+  BOARD_SCORES_FROM_KEY,
+  DEFAULT_BOARD_QUERY,
+  boardQueryKey,
+  isBoardDataKey,
+  scoresFromOf,
+  usesLocal,
+  usesWebsite,
+} from '../src/widgets/board-query.ts';
 import { leaderboardRequests, requestCount } from '../src/widgets/leaderboard-filter.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
@@ -268,5 +277,117 @@ describe('the board stays with its clip', () => {
       option: { key: 'boardSize', value: '50' },
     });
     expect(optionsOf(changed).boardSize).toBe('50');
+  });
+});
+
+describe('where a leaderboard takes its scores from', () => {
+  const key = BOARD_SCORES_FROM_KEY;
+  const owner = (
+    options: Record<string, unknown>,
+    type: 'leaderboard' | 'results' = 'leaderboard',
+  ) => ({
+    type,
+    styleId: type === 'leaderboard' ? 'builtin:leaderboard.arc' : 'builtin:results.arc',
+    options,
+  });
+
+  it.each(LEADERBOARDS)('is an option of the %s leaderboard: the website by default', (id) => {
+    const spec = BUILTIN_STYLES.get(id)!.options.find((option) => option.key === key);
+    expect(spec).toMatchObject({ kind: 'enum', label: 'Scores from', default: 'website' });
+    expect(
+      (spec as unknown as { choices: { value: string }[] }).choices.map((c) => c.value),
+    ).toEqual(['website', 'local', 'both']);
+  });
+
+  it('is no option of the other owners of a board: only a leaderboard lists replays', () => {
+    for (const id of [...RESULTS, 'builtin:thumbnail.arc']) {
+      expect(
+        BUILTIN_STYLES.get(id)!.options.some((spec) => spec.key === key),
+        id,
+      ).toBe(false);
+    }
+    for (const style of BUILTIN_STYLES.stylesOf('text')) {
+      expect(
+        style.options.some((spec) => spec.key === key),
+        style.id,
+      ).toBe(false);
+    }
+    // The seven keys every owner has are the same as before.
+    expect(BOARD_DATA_KEYS).not.toContain(key);
+    expect(isBoardDataKey(key)).toBe(true);
+  });
+
+  it('is what the clip stored; the website for anything else, and for a clip that stored nothing', () => {
+    const from = (options: Record<string, unknown>) =>
+      scoresFromOf(boardQueryOf(BUILTIN_STYLES, owner(options)));
+    expect(from({})).toBe('website');
+    expect(from({ [key]: 'local' })).toBe('local');
+    expect(from({ [key]: 'both' })).toBe('both');
+    expect(from({ [key]: 'elsewhere' })).toBe('website');
+    expect(usesWebsite({ scoresFrom: 'local' })).toBe(false);
+    expect(usesWebsite({ scoresFrom: 'both' })).toBe(true);
+    expect(usesLocal({ scoresFrom: 'website' })).toBe(false);
+    expect(usesLocal({})).toBe(false);
+    expect(usesLocal({ scoresFrom: 'both' })).toBe(true);
+  });
+
+  it('leaves a clip of the website exactly the query and the key every clip had before there was a choice', () => {
+    const query = boardQueryOf(BUILTIN_STYLES, owner({ order: 'score', boardSize: '50' }));
+    expect(query).not.toHaveProperty('scoresFrom');
+    expect(boardQueryKey(query)).toBe(
+      JSON.stringify(['score', 50, { mode: 'global', combos: [], hd: true, sd: true, pf: true }]),
+    );
+    const stored = boardQueryOf(BUILTIN_STYLES, owner({ [key]: 'website' }));
+    expect(boardQueryKey(stored)).toBe(boardQueryKey(boardQueryOf(BUILTIN_STYLES, owner({}))));
+  });
+
+  it('is a board of its own: another source is another board, to load and to keep', () => {
+    const queries = boardQueriesOf(BUILTIN_STYLES, [
+      owner({}),
+      owner({ [key]: 'local' }),
+      owner({ [key]: 'both' }),
+      owner({ [key]: 'both' }),
+      // A card has no choice: it ranks the play among the website's scores whatever is stored.
+      owner({}, 'results'),
+    ]);
+    expect(new Set(queries.map(boardQueryKey)).size).toBe(3);
+    expect(queries).toHaveLength(3);
+  });
+
+  it('stays with the clip when its style changes and when the options are reset', () => {
+    const draft = scenario();
+    draft.video.push(
+      videoTrack('board', [
+        element('lb', 'leaderboard', 0, 5000, {
+          styleId: 'builtin:leaderboard.classic',
+          options: { rows: 5, [key]: 'local' },
+        }),
+      ]),
+    );
+    const clipOptions = (result: ReturnType<typeof ok>) =>
+      (result.timeline.video.at(-1)!.clips[0] as { options: Record<string, unknown> }).options;
+    expect(
+      clipOptions(ok(draft, { op: 'setLook', clips: ['lb'], styleId: 'builtin:leaderboard.arc' })),
+    ).toMatchObject({
+      [key]: 'local',
+    });
+    expect(
+      clipOptions(ok(draft, { op: 'setLook', clips: ['lb'], resetOptions: true })),
+    ).toMatchObject({
+      [key]: 'local',
+    });
+  });
+
+  it('is kept from what a clip in a style that is not installed stored', () => {
+    const gone = {
+      type: 'leaderboard' as const,
+      styleId: 'pack:leaderboard.gone',
+      options: { [key]: 'both' },
+    };
+    const asked = boardQueryOf(BUILTIN_STYLES, gone);
+    expect(scoresFromOf(asked)).toBe('both');
+    const fallback = BUILTIN_STYLES.defaultOf('leaderboard')!;
+    const resolved = resolveOptions(fallback.options, keptBoardData(fallback, gone.options));
+    expect(boardQueryFromOptions(resolved.values)).toEqual(asked);
   });
 });

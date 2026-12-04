@@ -3,16 +3,20 @@
  * audio and the output (see `validate.ts`).
  */
 
+import { REPLAY_RANKS } from '../grades.ts';
 import { parseLibraryId } from '../library/ids.ts';
+import { LOCAL_ROW_LIMITS, LOCAL_ROW_SOURCES } from '../widgets/local-rows.ts';
 import { AUTO_CURSOR_STYLES, AUTO_KEY_STYLES } from '../auto/auto-cursor.ts';
 import {
   boolean,
   fail,
   integer,
   isPlainObject,
+  list,
   number,
   object,
   oneOf,
+  pattern,
   text,
 } from '../field-checks.ts';
 import { isSettingValue } from '../mods.ts';
@@ -203,5 +207,62 @@ export function checkGameplayLook(value: unknown, path: string): void {
     'ignoreBeatmapSkin',
   ] as const) {
     boolean(fields[key], `${path}.${key}`);
+  }
+}
+
+/** A local row's id. */
+const LOCAL_ID = /^r:[0-9a-f]{8,64}$/;
+
+/** A mod's acronym. */
+const ACRONYM = /^[A-Z0-9]{1,3}$/;
+
+/** Throws `Invalid` at the first field of `value` that is not a `LocalRow`; returns its id. */
+function checkLocalRow(value: unknown, path: string): string {
+  const fields = object(
+    value,
+    path,
+    [
+      'id',
+      'name',
+      'source',
+      'client',
+      'score',
+      'accuracy',
+      'combo',
+      'misses',
+      'mods',
+      'grade',
+      'pp',
+    ],
+    ['scoreId'],
+  );
+  const id = pattern(fields.id, `${path}.id`, LOCAL_ID, 'r: and the start of a file’s SHA-256');
+  text(fields.name, `${path}.name`, LOCAL_ROW_LIMITS.name);
+  oneOf(fields.source, `${path}.source`, LOCAL_ROW_SOURCES);
+  oneOf(fields.client, `${path}.client`, ['stable', 'lazer']);
+  const { score, combo, misses, pp, scoreId } = LOCAL_ROW_LIMITS;
+  integer(fields.score, `${path}.score`, score.min, score.max);
+  number(fields.accuracy, `${path}.accuracy`, 0, 1);
+  integer(fields.combo, `${path}.combo`, combo.min, combo.max);
+  integer(fields.misses, `${path}.misses`, misses.min, misses.max);
+  oneOf(fields.grade, `${path}.grade`, REPLAY_RANKS);
+  if (fields.pp !== null) number(fields.pp, `${path}.pp`, pp.min, pp.max);
+  if (fields.scoreId !== undefined) {
+    integer(fields.scoreId, `${path}.scoreId`, scoreId.min, scoreId.max);
+  }
+  for (const [index, mod] of list(fields.mods, `${path}.mods`, LOCAL_ROW_LIMITS.mods).entries()) {
+    pattern(mod, `${path}.mods[${index}]`, ACRONYM, 'a mod acronym');
+  }
+  return id;
+}
+
+/** Throws `Invalid` at the first field of `value` that is not an `ExportLocal`; no row twice. */
+export function checkExportLocal(value: unknown, path: string): void {
+  const fields = object(value, path, ['rows']);
+  const seen = new Set<string>();
+  for (const [index, row] of list(fields.rows, `${path}.rows`, LOCAL_ROW_LIMITS.rows).entries()) {
+    const id = checkLocalRow(row, `${path}.rows[${index}]`);
+    if (seen.has(id)) fail(`${path}.rows[${index}].id`, 'different from the rows before');
+    seen.add(id);
   }
 }

@@ -211,7 +211,12 @@ function fieldRow(
       value: mixed ? 'mixed' : own,
       files: ctx.files,
       framing: targets.length === 1,
-      dataLabel: targets.every((target) => target.entry.origin === 'added') ? 'None' : 'Website',
+      // Rows of the user's own and the library's replays have no picture of the website.
+      dataLabel: targets.every(
+        (target) => target.entry.origin === 'added' || target.entry.origin === 'local',
+      )
+        ? 'None'
+        : 'Website',
       toast: (message) => ctx.state.say(message),
       choose: (asset) => change({ avatar: { asset, frame: { x: 0, y: 0, scale: 1 } } }, []),
       none: () => change({ avatar: { asset: null, frame: { x: 0, y: 0, scale: 1 } } }, []),

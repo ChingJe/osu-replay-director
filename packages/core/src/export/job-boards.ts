@@ -8,6 +8,7 @@ import type { BoardOwner } from '../edit/stored-options.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 
+import { usesLocal, usesWebsite } from '../widgets/board-query.ts';
 import type { BoardQuery } from '../widgets/board-query.ts';
 import { effectiveModsFilter } from '../widgets/leaderboard-filter.ts';
 
@@ -35,6 +36,16 @@ export function timelineBoardQueries(
   styles: StyleRegistry,
 ): BoardQuery[] {
   return boardQueriesOf(styles, drawnBoardOwners(timeline));
+}
+
+/** The boards among `queries` that list scores of the website (a job keeps those of it). */
+export function websiteQueries(queries: readonly Readonly<BoardQuery>[]): BoardQuery[] {
+  return queries.filter(usesWebsite);
+}
+
+/** Whether a board among `queries` lists the library's replays (a job then keeps them). */
+export function needsLocalRows(queries: readonly Readonly<BoardQuery>[]): boolean {
+  return queries.some(usesLocal);
 }
 
 /**

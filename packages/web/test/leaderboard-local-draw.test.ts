@@ -1,0 +1,266 @@
+/**
+ * What a leaderboard element reads of the library's replays: a board that takes its scores from
+ * Local or Both reads them with the values of their files, ranked beside the website's scores
+ * with the live row placed among them, a clip's own rows (a typed name or picture) applying to
+ * them, and a clip that takes the website's scores alone reading what it always did.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  BUILTIN_STYLES,
+  DEFAULT_BOARD_QUERY,
+  boardQueryOf,
+  effectiveModsFilter,
+  widgetFrameAt,
+} from '@ord/core';
+import type {
+  BoardQuery,
+  HitWindows,
+  Item,
+  LocalRow,
+  OsuScore,
+  OsuBeatmap,
+  Value,
+  WidgetSources,
+} from '@ord/core';
+import { BoardPool } from '../src/playback/board-pool.ts';
+import { rowIdOfItem } from '../src/render/pack/leaderboard-items.ts';
+import { readPackValues } from '../src/render/pack/pack-values.ts';
+import type { HudState } from '../src/render/types.ts';
+
+const WINDOWS: HitWindows = { hit300: 40, hit100: 80, hit50: 120, missAfter: 130 };
+const FILE = { sha256: 'a'.repeat(64), type: 'png' as const, name: 'me.png' };
+const NONE = { asset: null, frame: { x: 0, y: 0, scale: 1 } };
+
+function score(id: number, name: string, pp: number, total: number): OsuScore {
+  return {
+    scoreId: id,
+    legacyScoreId: null,
+    user: { userId: id, username: name, countryCode: null, avatarUrl: null },
+    beatmapId: 1,
+    mods: [],
+    statistics: { great: 1, ok: 0, meh: 0, miss: 0 },
+    maxCombo: 100,
+    accuracy: 0.99,
+    rank: 'S',
+    pp,
+    totalScore: total,
+    legacyTotalScore: null,
+    endedAt: 0,
+    passed: true,
+    hasReplay: false,
+  } as unknown as OsuScore;
+}
+
+const SCORES = [
+  score(1, 'Alpha', 100, 900_000),
+  score(2, 'Bravo', 130, 800_000),
+  score(3, 'Charlie', 60, 700_000),
+];
+
+/** A replay of the library as a row: lazer's, with `pp` and `score`. */
+function local(name: string, pp: number | null, total: number): LocalRow {
+  return {
+    id: `r:${Buffer.from(name).toString('hex').padStart(8, '0')}`,
+    name,
+    source: 'imported',
+    client: 'lazer',
+    score: total,
+    accuracy: 0.97,
+    combo: 99,
+    misses: 2,
+    mods: ['HD', 'CL'],
+    grade: 'A',
+    pp,
+  };
+}
+
+const ZED = local('Zed', 110, 950_000);
+const YAN = local('Yan', 20, 100_000);
+
+/**
+ * A pool of the three website scores and the library's two replays, and the sources and frame that
+ * ask it.
+ */
+function frameOf() {
+  const pool = new BoardPool({ beatmapId: 1, status: 'ranked' } as OsuBeatmap, [], 'lazer');
+  pool.setPlay({ client: 'lazer', hasPp: true });
+  pool.seed(
+    [
+      {
+        filter: JSON.stringify(effectiveModsFilter(DEFAULT_BOARD_QUERY.mods)),
+        order: null,
+        scores: SCORES,
+        incomplete: false,
+        limits: [],
+      },
+    ],
+    { rows: [ZED, YAN] },
+  );
+  const sources = {
+    client: 'lazer',
+    mods: [],
+    clockRate: 1,
+    firstObjectTime: 0,
+    lastObjectEnd: 1000,
+    introStart: 0,
+    bpm: [],
+    difficulty: null,
+    performance: {
+      points: [{ time: 0, starRating: 1, pp: 80, fcPp: 120 }],
+      finalPp: 80,
+      fcPp: 120,
+      ssPp: 120,
+      calculatorVersion: 'test',
+    },
+    boards: pool.lookup,
+    player: null,
+    playerName: 'Player',
+    avatars: [],
+    markedFailTime: null,
+    sliderBreakTimes: [],
+  } as unknown as WidgetSources;
+  const live = {
+    score: 850_000,
+    accuracy: 0.98,
+    combo: 10,
+    maxCombo: 10,
+    misses: 0,
+    health: 1,
+    grade: 'A' as const,
+  };
+  const widgets = widgetFrameAt(sources, live, 500);
+  const state = {
+    score: 850_000,
+    combo: 10,
+    maxCombo: 10,
+    accuracy: 0.98,
+    client: 'lazer',
+    health: 1,
+    judgements: { count300: 1, count100: 0, count50: 0, countMiss: 0 },
+    widgetSources: sources,
+    widgets,
+  } as unknown as HudState;
+  return { state };
+}
+
+/** The rows and the live place `query` reads. */
+function read(state: HudState, query: BoardQuery): { rows: string[]; place: Value } {
+  const into = new Map<string, Value>();
+  readPackValues(
+    into,
+    ['leaderboard.rows', 'leaderboard.liveRank'],
+    state,
+    WINDOWS,
+    500,
+    null,
+    null,
+    false,
+    query,
+  );
+  const rows = (into.get('leaderboard.rows') as Item[]).map(
+    (item) => `${String(item.name)}:${String(item.rank)}`,
+  );
+  return { rows, place: into.get('leaderboard.liveRank')! };
+}
+
+const LOCAL: BoardQuery = { ...DEFAULT_BOARD_QUERY, scoresFrom: 'local' };
+const BOTH: BoardQuery = { ...DEFAULT_BOARD_QUERY, scoresFrom: 'both' };
+
+describe('the rows a leaderboard element reads from the library', () => {
+  it('are the website’s scores alone for a clip that takes them from the website', () => {
+    const { state } = frameOf();
+    expect(read(state, DEFAULT_BOARD_QUERY)).toEqual({
+      rows: ['Bravo:1', 'Alpha:2', 'Player:3', 'Charlie:4'],
+      place: 3,
+    });
+  });
+
+  it('are the same for a clip saved before the choice existed as for one on the website', () => {
+    const { state } = frameOf();
+    const options = { order: 'pp', boardSize: '50' };
+    const owner = (stored: Record<string, unknown>) => ({
+      type: 'leaderboard' as const,
+      styleId: 'builtin:leaderboard.arc',
+      options: stored,
+    });
+    const old = boardQueryOf(BUILTIN_STYLES, owner(options));
+    const chosen = boardQueryOf(BUILTIN_STYLES, owner({ ...options, scoresFrom: 'website' }));
+    expect(read(state, old)).toEqual(read(state, chosen));
+    expect(read(state, old).rows).toEqual(['Bravo:1', 'Alpha:2', 'Player:3', 'Charlie:4']);
+  });
+
+  it('are the library’s replays alone for Local, with the live row placed among them', () => {
+    const { state } = frameOf();
+    // Zed 110 pp, the live row 80 pp, Yan 20 pp.
+    expect(read(state, LOCAL)).toEqual({ rows: ['Zed:1', 'Player:2', 'Yan:3'], place: 2 });
+  });
+
+  it('are both, ranked together, for Both', () => {
+    const { state } = frameOf();
+    expect(read(state, BOTH)).toEqual({
+      rows: ['Bravo:1', 'Zed:2', 'Alpha:3', 'Player:4', 'Charlie:5', 'Yan:6'],
+      place: 4,
+    });
+  });
+
+  it('give a replay the values of its file, its row’s id and no picture', () => {
+    const { state } = frameOf();
+    const into = new Map<string, Value>();
+    readPackValues(into, ['leaderboard.rows'], state, WINDOWS, 500, null, null, false, LOCAL);
+    const items = into.get('leaderboard.rows') as Item[];
+    const zed = items.find((item) => item.name === 'Zed')!;
+    expect(zed).toMatchObject({
+      pp: 110,
+      'score.total': 950_000,
+      'combo.max': 99,
+      'count.miss': 2,
+      // Classic only marks a stable replay: it is no mod of the play.
+      mods: 'HD',
+      grade: 'A',
+      avatar: null,
+      live: false,
+    });
+    expect(rowIdOfItem(zed)).toBe(ZED.id);
+    expect(rowIdOfItem(items.find((item) => item.live === true))).toBeUndefined();
+  });
+
+  it('take what the clip typed for a replay: its name and its picture, and a value that moves it', () => {
+    const { state } = frameOf();
+    const typed: BoardQuery = {
+      ...LOCAL,
+      rows: {
+        edits: {
+          [YAN.id]: { name: 'Typed Yan', pp: 500, avatar: { asset: FILE, frame: NONE.frame } },
+          [ZED.id]: { shown: false },
+        },
+        added: [],
+      },
+    };
+    expect(read(state, typed).rows).toEqual(['Typed Yan:1', 'Player:2']);
+    const into = new Map<string, Value>();
+    readPackValues(into, ['leaderboard.rows'], state, WINDOWS, 500, null, null, false, typed);
+    const yan = (into.get('leaderboard.rows') as Item[]).find((item) => item.name === 'Typed Yan')!;
+    expect(yan.avatar).toMatchObject({ kind: 'image', source: 'library', id: FILE.sha256 });
+    // The same replay on another clip is as its file says.
+    expect(read(state, LOCAL).rows).toEqual(['Zed:1', 'Player:2', 'Yan:3']);
+  });
+
+  it('keep the names of the longest kind whole: a replay’s name is never cut', () => {
+    const long = local('W'.repeat(40), 200, 1);
+    const pool = new BoardPool({ beatmapId: 1, status: 'ranked' } as OsuBeatmap, [], 'lazer');
+    pool.setPlay({ client: 'lazer', hasPp: true });
+    pool.seed([], { rows: [long] });
+    const { state } = frameOf();
+    const sources = { ...state.widgetSources!, boards: pool.lookup };
+    const here = {
+      ...state,
+      widgetSources: sources,
+      widgets: widgetFrameAt(
+        sources,
+        { score: 1, accuracy: 1, combo: 1, maxCombo: 1, misses: 0, health: 1, grade: 'S' },
+        500,
+      ),
+    } as HudState;
+    expect(read(here, LOCAL).rows[0]).toBe(`${'W'.repeat(40)}:1`);
+  });
+});
