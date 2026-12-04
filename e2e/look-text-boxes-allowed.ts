@@ -19,6 +19,10 @@ const FONT_BOX_TALLER =
 const SQUEEZED_TO_FIT =
   'A long text is shrunk to fit its box, not shortened, and goes under the least squeeze that stays readable; it wants a different fit (an ellipsis, or wrapping).';
 
+/** For a name, which is never cut and has no least size: it is made smaller to fit its room. */
+const NAME_SHRUNK_TO_FIT =
+  'A name is a username: fifteen of the widest letters (or a longer one the user typed in) are made smaller, evenly in width and height, to fit their room, below the least size a title is shrunk to, rather than shortened.';
+
 /** For a long figure that is squeezed to fit the space the pack leaves for it. */
 const FIGURE_SQUEEZED =
   'A figure of seven to ten characters is shrunk to fit the space the pack leaves for it, past the least squeeze that stays readable.';
@@ -80,14 +84,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     platforms: ['linux'],
     tiers: ['extreme', 'ordinary'],
     reason: FONT_BOX_TALLER,
-  }),
-  ...allow('builtin:beatmapCard', ['arc', 'arcade', 'hairline'], {
-    rule: 'squashed',
-    a: 'creator',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason:
-      "A mapper's name is never cut: fifteen of the widest letters are squeezed to their room, past the least squeeze that stays readable, rather than shortened.",
   }),
   ...allow('builtin:bpm', ['hairline'], {
     rule: 'outside-pack',
@@ -203,12 +199,19 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       "The stand-in avatar's initial and the grade letter at its corner overlap by under 3 px in the real font.",
   }),
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'block', 'hairline'], {
+  ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
+    tiers: ['extreme'],
+    reason: NAME_SHRUNK_TO_FIT,
+  }),
+  ...allow('builtin:results', ['arcade'], {
+    rule: 'squashed',
+    a: 'creator',
+    measurers: ['real-font'],
+    tiers: ['extreme'],
+    reason: NAME_SHRUNK_TO_FIT,
   }),
   ...allow('builtin:score', ['hairline'], {
     rule: 'outside-pack',
