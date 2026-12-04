@@ -1,5 +1,3 @@
-export { PLAYER_PICTURE_TYPES } from './player-lists.ts';
-
 /**
  * The player values a clip can show in place of what the replay and the osu! website say: the
  * name, the pictures, the country and the figures of the player's profile. A clip stores only the
@@ -24,6 +22,8 @@ import {
 import type { PlayerBadges, PlayerMonthly } from './player-lists.ts';
 import { PICTURE_FRAME_LIMITS } from './picture-frame.ts';
 import type { PictureFrame } from './picture-frame.ts';
+
+export { PLAYER_PICTURE_TYPES } from './player-lists.ts';
 
 /**
  * A picture the user chose, under the frame the style draws (the frame is a mask over it). `asset`
