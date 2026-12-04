@@ -14,13 +14,14 @@ import { ACCENT, present } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
 import {
   avatar,
-  baselineAt,
   cardText,
   facts,
   legend,
+  mapperRow,
   placed,
   plainStars,
   strainChart,
+  strut,
   topPlayRow,
 } from './parts/index.ts';
 import type { Fact, PartContext } from './parts/index.ts';
@@ -57,76 +58,95 @@ const TITLE_X = 80;
 const TITLE_GAP = 24;
 
 /**
- * The room of the title (`share` of it) and of the version (the rest): from the left edge up to
- * the stars' plate, whose width is worked out from the characters of its text at most as wide
- * as the glyphs get, less the gap between the two texts.
+ * The room of the title: from the left edge up to the stars' plate, whose width is worked out
+ * from the characters of its text at most as wide as the glyphs get, less the gap between the two.
  */
-function titleRoom(context: PartContext, share: number): string {
+function titleRoom(context: PartContext): string {
   const plate = `(length(beatmap.stars.text ?? '') + 2) * ${STARS_SIZE * STARS_GLYPH} + ${2 * STARS_PADDING}`;
-  return context.tests.use(
-    `(${STARS_RIGHT} - ${TITLE_X} - ${TITLE_GAP} - 12 - (${plate})) * ${share}`,
-  );
+  return context.tests.use(`${STARS_RIGHT} - ${TITLE_X} - ${TITLE_GAP} - (${plate})`);
 }
 
+/** Where the header starts, and how high its three rows are, with the gaps between them. */
+const HEAD_TOP = 38;
+const HEAD_GAP = 8;
+const HEAD_ROW_GAP = 6;
+const ARTIST_ROW = 26;
+const MAPPER_ROW = 29;
+/**
+ * The title shrinks to this share of its size at the least, and its lines are kept within the
+ * height of two at that size (a little over what the font needs for them). With the rows under
+ * it, whose last text hangs a little under its row, the header ends above y 186 at the lowest.
+ */
+const TITLE_SIZE = 46;
+const TITLE_FLOOR = 0.7;
+const TITLE_MAX_HEIGHT = 75;
+/** The width of the artist's row, and of the row of the version and the mapper. */
+const HEAD_ROW_WIDTH = 860;
+const MAPPER_NAME_MOST = 240;
+
+/**
+ * The beatmap's three rows: the title, the artist, the version with the mapper. They are boxes
+ * that hug what they hold, one under the other from the same top whatever the title does, so a
+ * title of two lines pushes the rows under it down (the last row ends by y 186 at the lowest,
+ * above the player).
+ */
 function title(context: PartContext): StyleNode {
   const { motions } = context;
-  // The title and the version shrink by different amounts: they stand on one baseline.
-  const baseline = baselineAt(context, 'display', 46);
   return placed(
     'head',
-    { x: 0, y: 0 },
+    { x: TITLE_X, y: HEAD_TOP },
     [
-      {
-        type: 'group',
-        id: 'head-title',
-        x: 80,
-        y: 50,
-        width: 0,
-        height: 0,
-        layout: { direction: 'row', gap: 12 },
-        children: [
+      placed(
+        'head-title',
+        { x: 0, y: 0 },
+        [
           cardText(context, {
             id: 'title',
-            // Without a title the version starts where the title would, not after a gap.
+            // Without a title its row has nothing in it (and takes up nothing).
             visible: present('beatmap.title.text'),
             text: '{beatmap.title.text}',
-            y: baseline,
-            valign: 'baseline',
-            size: 46,
+            width: titleRoom(context),
+            size: TITLE_SIZE,
             weight: 900,
             colour: 'theme.text',
             font: 'display',
-            cut: titleRoom(context, 0.62),
-          }),
-          cardText(context, {
-            id: 'version',
-            visible: present('beatmap.version.text'),
-            text: '[{beatmap.version.text}]',
-            y: baseline,
-            valign: 'baseline',
-            size: 46,
-            weight: 900,
-            colour: ACCENT,
-            font: 'display',
-            cut: titleRoom(context, 0.38),
+            wrapped: { floor: TITLE_FLOOR, maxHeight: TITLE_MAX_HEIGHT },
           }),
         ],
-      },
-      cardText(context, {
-        id: 'artist',
-        // Whichever of the two is missing leaves out its part, and the dot between them.
-        // The creator is part of this one line, so it is cut with the artist; a name that
-        // stands alone (the beatmap card's) is never cut.
-        text: `{beatmap.artist.text}{(${present('beatmap.artist.text')} and ${present('beatmap.creator.text')}) ? ' · ' : ''}{${present('beatmap.creator.text')} ? 'mapped by ' + beatmap.creator.text : ''}`,
-        x: 80,
-        y: 112,
-        size: 26,
-        weight: 700,
-        colour: 'theme.muted',
-        cut: 860,
-      }),
+        { extra: { hug: true } },
+      ),
+      placed(
+        'head-rows',
+        { x: 0, y: 0 },
+        [
+          placed('head-artist', { x: 0, y: 0, height: ARTIST_ROW }, [
+            strut('head-artist-strut', 1, ARTIST_ROW),
+            cardText(context, {
+              id: 'artist',
+              visible: present('beatmap.artist.text'),
+              text: '{beatmap.artist.text}',
+              size: 26,
+              weight: 700,
+              colour: 'theme.muted',
+              cut: HEAD_ROW_WIDTH,
+            }),
+          ]),
+          placed('head-mapper', { x: 0, y: 0, height: MAPPER_ROW }, [
+            strut('head-mapper-strut', 1, MAPPER_ROW),
+            mapperRow(context, {
+              size: 26,
+              width: HEAD_ROW_WIDTH,
+              nameMost: MAPPER_NAME_MOST,
+            }),
+          ]),
+        ],
+        { extra: { hug: true, layout: { direction: 'column', gap: HEAD_ROW_GAP } } },
+      ),
     ],
-    { motion: motions.from(0, -24, { delay: 0, duration: 520 }) },
+    {
+      motion: motions.from(0, -24, { delay: 0, duration: 520 }),
+      extra: { layout: { direction: 'column', gap: HEAD_GAP } },
+    },
   );
 }
 
@@ -281,7 +301,7 @@ function playerRow(context: PartContext, tokens: CardTokens): StyleNode {
         weight: 900,
         colour: 'theme.text',
         font: 'display',
-        fit: 560,
+        evenFit: 560,
       }),
       cardText(context, {
         id: 'player-line',

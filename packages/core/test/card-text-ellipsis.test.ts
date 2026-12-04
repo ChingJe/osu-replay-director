@@ -34,7 +34,7 @@ function dataWith(title: string, offline: boolean): SceneData {
       ...base.beatmap,
       title,
       artist: title,
-      version: title.slice(0, 40),
+      version: title,
       creator: NAME,
     },
     online:
@@ -79,9 +79,11 @@ const STATES: Readonly<
   results: [
     {
       offline: false,
-      cut: ['title', 'version', 'artist', 'row-title'],
-      names: ['player-name'],
-      rows: [['title', 'version']],
+      // The title wraps instead (`results-header.test.ts`). The artist has 860 px, which the
+      // fixed-width font does not fill with 80 characters.
+      cut: ['version', 'row-title'],
+      names: ['player-name', 'creator'],
+      rows: [['version', 'mapped-by', 'creator']],
     },
   ],
   playerCard: [

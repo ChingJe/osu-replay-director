@@ -48,10 +48,11 @@ export interface CardTextSpec {
   readonly cut?: number | string;
   /**
    * A title that wraps (`width` is the width it breaks at): shrunk evenly, as little as keeps
-   * its lines within `lines` lines at the least size, and broken into lines once one line is not
-   * enough; what is still too long at that size ends with an ellipsis.
+   * its lines within `maxHeight` px at the least size `floor`, and broken into lines once one line
+   * is not enough; what is still too long at that size ends with an ellipsis. See
+   * {@link linesHeight}.
    */
-  readonly wrapped?: { readonly lines: number; readonly floor: number };
+  readonly wrapped?: { readonly floor: number; readonly maxHeight: number };
   /**
    * Shrunk evenly (in width and in height) to fit this width, with no floor and never cut: for a
    * name, which is only ever made smaller.
@@ -81,21 +82,22 @@ const TITLE_LINE_HEIGHT = 1.05;
  */
 const HEIGHT_SLACK = 0.5;
 
-/**
- * The properties of a title that wraps: its height is limited to `lines` lines of the least size
- * it shrinks to, which is where it gives up shrinking and ends with an ellipsis.
- */
-function wrappedTitle(
-  size: number | string,
-  wrapped: { readonly lines: number; readonly floor: number },
-): Record<string, unknown> {
-  if (typeof size !== 'number') throw new RangeError('A title that wraps has a size in px');
+/** The `maxHeight` of a title of `size` px that may take `lines` lines at the least size `floor`. */
+export function linesHeight(size: number, lines: number, floor: number): number {
+  return Math.ceil(lines * TITLE_LINE_HEIGHT * size * floor) + HEIGHT_SLACK;
+}
+
+/** The properties of a title that wraps (see `CardTextSpec.wrapped`). */
+function wrappedTitle(wrapped: {
+  readonly floor: number;
+  readonly maxHeight: number;
+}): Record<string, unknown> {
   return {
     wrap: true,
     shrink: 'both',
     minShrink: wrapped.floor,
     lineHeight: TITLE_LINE_HEIGHT,
-    maxHeight: Math.ceil(wrapped.lines * TITLE_LINE_HEIGHT * size * wrapped.floor) + HEIGHT_SLACK,
+    maxHeight: wrapped.maxHeight,
   };
 }
 
@@ -128,7 +130,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     ...(spec.fit === undefined ? {} : { maxWidth: spec.fit, shrink: 'x' }),
     ...(spec.cut === undefined ? {} : oneLine(spec.cut)),
     ...(spec.evenFit === undefined ? {} : { maxWidth: spec.evenFit, shrink: 'both' }),
-    ...(spec.wrapped === undefined ? {} : wrappedTitle(spec.size, spec.wrapped)),
+    ...(spec.wrapped === undefined ? {} : wrappedTitle(spec.wrapped)),
     ...spec.extra,
   };
   if (shadow !== null) {

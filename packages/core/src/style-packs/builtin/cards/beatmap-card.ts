@@ -6,14 +6,15 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf, cornerRadius, num, present } from './expr.ts';
+import { ACCENT, anyOf, cornerRadius } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
 import {
   attributeBar,
   banner,
-  baselineAt,
   cardText,
   facts,
+  linesHeight,
+  mapperRow,
   panel,
   placed,
   plainStars,
@@ -54,17 +55,9 @@ const MAPPER_ROW = 36;
 /** The title shrinks to this share of its size at the least, and then breaks into this many lines. */
 const TITLE_FLOOR = 0.6;
 const TITLE_LINES = 3;
-/**
- * The width of the row of the version, "mapped by" and the mapper's name. The name is estimated
- * from its characters (at most as wide as 15 of them), "mapped by" is a constant (the widest it
- * gets, a text's shadow included), and the version has what is left.
- */
+/** The width of the row of the version, "mapped by" and the mapper's name, and of the name at most. */
 const MAPPER_WIDTH = 645;
-const MAPPER_SIZE = 28;
-const NAME_GLYPH = 0.62;
 const NAME_MOST = 260;
-const MAPPED_BY_WIDTH = 160;
-const MAPPER_GAP = 10;
 
 /**
  * How wide the title and the artist may be: up to the star rating's plate, whose width is worked
@@ -310,67 +303,6 @@ function rankedStatus(context: PartContext): StyleNode {
   );
 }
 
-/** What the width of the mapper's name is estimated at, from its characters (an expression). */
-function mapperRoom(context: PartContext): string {
-  const glyphs = `length(beatmap.creator.text ?? '') * ${num(NAME_GLYPH * MAPPER_SIZE)}`;
-  return context.tests.use(`min(${NAME_MOST}, ${glyphs})`);
-}
-
-/** What the version has of the row: the rest of it, after "mapped by" and the name. */
-function versionRoom(context: PartContext): string {
-  const rest = MAPPER_WIDTH - MAPPED_BY_WIDTH - 2 * MAPPER_GAP;
-  return context.tests.use(`${rest} - ${mapperRoom(context)}`);
-}
-
-/** The row of the version, "mapped by" and the mapper's name, on one baseline however each shrinks. */
-function mapperRow(context: PartContext): StyleNode {
-  const mapper = baselineAt(context, 'body', MAPPER_SIZE);
-  return {
-    type: 'group',
-    id: 'mapper-row',
-    x: 0,
-    y: 0,
-    width: 0,
-    height: 0,
-    layout: { direction: 'row', gap: MAPPER_GAP },
-    children: [
-      cardText(context, {
-        id: 'version',
-        visible: present('beatmap.version.text'),
-        text: '[{beatmap.version.text}]',
-        y: mapper,
-        valign: 'baseline',
-        size: MAPPER_SIZE,
-        weight: 700,
-        colour: ACCENT,
-        cut: versionRoom(context),
-      }),
-      cardText(context, {
-        id: 'mapped-by',
-        visible: present('beatmap.creator.text'),
-        text: 'mapped by',
-        y: mapper,
-        valign: 'baseline',
-        size: MAPPER_SIZE,
-        weight: 700,
-        colour: 'theme.muted',
-      }),
-      cardText(context, {
-        id: 'creator',
-        visible: present('beatmap.creator.text'),
-        text: '{beatmap.creator.text}',
-        y: mapper,
-        valign: 'baseline',
-        size: MAPPER_SIZE,
-        weight: 700,
-        colour: 'theme.text',
-        // A mapper's name is a username: made smaller to fit its room, never cut.
-        evenFit: mapperRoom(context),
-      }),
-    ],
-  };
-}
-
 /**
  * The title, the artist and the row of the version one under the other, left of the stars: a
  * column of boxes that hug what they hold, so that each row stands under the lines the title
@@ -397,7 +329,7 @@ function header(context: PartContext): StyleNode {
             weight: 900,
             colour: 'theme.text',
             font: 'display',
-            wrapped: { lines: TITLE_LINES, floor: TITLE_FLOOR },
+            wrapped: { floor: TITLE_FLOOR, maxHeight: linesHeight(64, TITLE_LINES, TITLE_FLOOR) },
           }),
         ],
         { extra: { hug: true } },
@@ -415,7 +347,7 @@ function header(context: PartContext): StyleNode {
       ]),
       placed('mapper-slot', { x: 0, y: 0, height: MAPPER_ROW }, [
         strut('mapper-slot-strut', 1, MAPPER_ROW),
-        mapperRow(context),
+        mapperRow(context, { size: 28, width: MAPPER_WIDTH, nameMost: NAME_MOST }),
       ]),
     ],
     {
