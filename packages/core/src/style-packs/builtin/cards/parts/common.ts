@@ -46,6 +46,17 @@ export interface CardTextSpec {
    * title, a version, an artist.
    */
   readonly cut?: number | string;
+  /**
+   * A title that wraps (`width` is the width it breaks at): shrunk evenly, as little as keeps
+   * its lines within `lines` lines at the least size, and broken into lines once one line is not
+   * enough; what is still too long at that size ends with an ellipsis.
+   */
+  readonly wrapped?: { readonly lines: number; readonly floor: number };
+  /**
+   * Shrunk evenly (in width and in height) to fit this width, with no floor and never cut: for a
+   * name, which is only ever made smaller.
+   */
+  readonly evenFit?: number | string;
   /** No shadow: for text that stands on a plate of its own and the small text of a chart. */
   readonly flat?: boolean;
   /** A hard shadow of this text's own, in place of the look's. */
@@ -59,6 +70,33 @@ function heavyWeight(context: PartContext, spec: CardTextSpec): number {
   const own =
     spec.font === 'display' || spec.font === 'numbers' ? context.tokens.weights[spec.font] : null;
   return own !== null && spec.weight >= 800 ? own : spec.weight;
+}
+
+/** The space between the lines of a title that wraps, as a share of its size. */
+const TITLE_LINE_HEIGHT = 1.05;
+
+/**
+ * A little more than the lines at the floor measure, px: they measure the limit to within what a
+ * float adds up to, and the last of the lines must not be the one that does not fit by that.
+ */
+const HEIGHT_SLACK = 0.5;
+
+/**
+ * The properties of a title that wraps: its height is limited to `lines` lines of the least size
+ * it shrinks to, which is where it gives up shrinking and ends with an ellipsis.
+ */
+function wrappedTitle(
+  size: number | string,
+  wrapped: { readonly lines: number; readonly floor: number },
+): Record<string, unknown> {
+  if (typeof size !== 'number') throw new RangeError('A title that wraps has a size in px');
+  return {
+    wrap: true,
+    shrink: 'both',
+    minShrink: wrapped.floor,
+    lineHeight: TITLE_LINE_HEIGHT,
+    maxHeight: Math.ceil(wrapped.lines * TITLE_LINE_HEIGHT * size * wrapped.floor) + HEIGHT_SLACK,
+  };
 }
 
 /** The text of a card. */
@@ -89,6 +127,8 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
       : {}),
     ...(spec.fit === undefined ? {} : { maxWidth: spec.fit, shrink: 'x' }),
     ...(spec.cut === undefined ? {} : oneLine(spec.cut)),
+    ...(spec.evenFit === undefined ? {} : { maxWidth: spec.evenFit, shrink: 'both' }),
+    ...(spec.wrapped === undefined ? {} : wrappedTitle(spec.size, spec.wrapped)),
     ...spec.extra,
   };
   if (shadow !== null) {

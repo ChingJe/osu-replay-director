@@ -42,14 +42,6 @@ export const ALLOWED: readonly Allowed[] = [
     reason:
       'The second word of the ranked-date label is cut by the clip of the facts group when the facts are measured wide.',
   }),
-  ...allow('builtin:beatmapCard', ['hairline'], {
-    rule: 'same-row',
-    a: 'creator',
-    b: 'ranked-text',
-    measurers: ['pessimistic'],
-    tiers: ['extreme', 'ordinary'],
-    reason: 'A long name of the mapper runs into the ranked date on the same line.',
-  }),
   ...allow('builtin:strainGraph', ['hairline'], {
     rule: 'outside-pack',
     a: 'title-skills',

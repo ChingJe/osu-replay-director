@@ -4,7 +4,7 @@ export { avatar } from './avatar.ts';
 export { banner } from './banner.ts';
 export { attributeBar } from './bars.ts';
 export { playCountChart, strainChart } from './charts.ts';
-export { baselineAt, cardText, placed } from './common.ts';
+export { baselineAt, cardText, placed, strut } from './common.ts';
 export type { PartContext } from './common.ts';
 export { facts } from './facts.ts';
 export type { Fact } from './facts.ts';

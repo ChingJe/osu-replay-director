@@ -70,7 +70,8 @@ const STATES: Readonly<
   beatmapCard: [
     {
       offline: false,
-      cut: ['title', 'artist', 'version'],
+      // The title wraps instead (`beatmap-card-banner.test.ts`).
+      cut: ['artist', 'version'],
       names: ['creator'],
       rows: [['version', 'mapped-by', 'creator']],
     },

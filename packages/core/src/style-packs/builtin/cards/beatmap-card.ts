@@ -6,7 +6,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
-import { ACCENT, anyOf, cornerRadius, present } from './expr.ts';
+import { ACCENT, anyOf, cornerRadius, num, present } from './expr.ts';
 import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
 import {
   attributeBar,
@@ -18,6 +18,7 @@ import {
   placed,
   plainStars,
   strainChart,
+  strut,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM } from '../shared.ts';
@@ -27,17 +28,43 @@ const RIGHT = BANNER_RIGHT;
 
 /** The left edge of the titles, and the gap kept between them and the star rating. */
 const TITLES_X = 612;
+/** The top of the banner, when it is 206 px high (the card is centred on what it holds). */
+const BANNER_Y = 214;
+/** How far above the banner the line of a look without a plate is drawn. */
+const RULE_REACH = 14;
 const TITLES_GAP = 24;
 /** The width of a glyph of the stars' text as a share of its size, at most, and its plate's padding. */
 const STARS_GLYPH = 0.66;
 const STARS_SIZE = 72;
 const STARS_PADDING = 22;
+/** The banner is at least this high (a title of one line); it grows with a title of more. */
+const BANNER_HEIGHT = 206;
+/** The space above the titles and under them, inside the banner. */
+const BANNER_PADDING = 22;
 /**
- * The room of the version and of the mapper's name: with "mapped by" they end before the ranked
- * line, which stands under the stars and takes at most about 280 px from the right edge.
+ * Where the rows of the header stand, from the first line of the title on, for a title of one
+ * line: the artist 78 px below it and the version row 42 px below that. The title's box is held
+ * open down to the first of them (and a little above, where the banner's padding ends), so a
+ * longer title pushes the rows under it down by what it adds.
  */
-const VERSION_ROOM = 280;
-const CREATOR_ROOM = 220;
+const TITLE_LEAD = 4;
+const TITLE_ROW = 78;
+const ARTIST_ROW = 42;
+const MAPPER_ROW = 36;
+/** The title shrinks to this share of its size at the least, and then breaks into this many lines. */
+const TITLE_FLOOR = 0.6;
+const TITLE_LINES = 3;
+/**
+ * The width of the row of the version, "mapped by" and the mapper's name. The name is estimated
+ * from its characters (at most as wide as 15 of them), "mapped by" is a constant (the widest it
+ * gets, a text's shadow included), and the version has what is left.
+ */
+const MAPPER_WIDTH = 645;
+const MAPPER_SIZE = 28;
+const NAME_GLYPH = 0.62;
+const NAME_MOST = 260;
+const MAPPED_BY_WIDTH = 160;
+const MAPPER_GAP = 10;
 
 /**
  * How wide the title and the artist may be: up to the star rating's plate, whose width is worked
@@ -249,7 +276,7 @@ function rankedStatus(context: PartContext): StyleNode {
   });
   return placed(
     'ranked',
-    { x: RIGHT - 500, y: 370 },
+    { x: RIGHT - 500 - X0, y: 156 },
     [
       {
         type: 'group',
@@ -283,6 +310,148 @@ function rankedStatus(context: PartContext): StyleNode {
   );
 }
 
+/** What the width of the mapper's name is estimated at, from its characters (an expression). */
+function mapperRoom(context: PartContext): string {
+  const glyphs = `length(beatmap.creator.text ?? '') * ${num(NAME_GLYPH * MAPPER_SIZE)}`;
+  return context.tests.use(`min(${NAME_MOST}, ${glyphs})`);
+}
+
+/** What the version has of the row: the rest of it, after "mapped by" and the name. */
+function versionRoom(context: PartContext): string {
+  const rest = MAPPER_WIDTH - MAPPED_BY_WIDTH - 2 * MAPPER_GAP;
+  return context.tests.use(`${rest} - ${mapperRoom(context)}`);
+}
+
+/** The row of the version, "mapped by" and the mapper's name, on one baseline however each shrinks. */
+function mapperRow(context: PartContext): StyleNode {
+  const mapper = baselineAt(context, 'body', MAPPER_SIZE);
+  return {
+    type: 'group',
+    id: 'mapper-row',
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    layout: { direction: 'row', gap: MAPPER_GAP },
+    children: [
+      cardText(context, {
+        id: 'version',
+        visible: present('beatmap.version.text'),
+        text: '[{beatmap.version.text}]',
+        y: mapper,
+        valign: 'baseline',
+        size: MAPPER_SIZE,
+        weight: 700,
+        colour: ACCENT,
+        cut: versionRoom(context),
+      }),
+      cardText(context, {
+        id: 'mapped-by',
+        visible: present('beatmap.creator.text'),
+        text: 'mapped by',
+        y: mapper,
+        valign: 'baseline',
+        size: MAPPER_SIZE,
+        weight: 700,
+        colour: 'theme.muted',
+      }),
+      cardText(context, {
+        id: 'creator',
+        visible: present('beatmap.creator.text'),
+        text: '{beatmap.creator.text}',
+        y: mapper,
+        valign: 'baseline',
+        size: MAPPER_SIZE,
+        weight: 700,
+        colour: 'theme.text',
+        // A mapper's name is a username: made smaller to fit its room, never cut.
+        evenFit: mapperRoom(context),
+      }),
+    ],
+  };
+}
+
+/**
+ * The title, the artist and the row of the version one under the other, left of the stars: a
+ * column of boxes that hug what they hold, so that each row stands under the lines the title
+ * has. The group hugs them and keeps the banner's padding under the last row.
+ */
+function header(context: PartContext): StyleNode {
+  const { motions } = context;
+  return placed(
+    'titles',
+    { x: TITLES_X - X0, y: BANNER_PADDING },
+    [
+      // A box at least as high as one line of the title (and a little more above it), around the
+      // title as it wraps.
+      placed(
+        'title-block',
+        { x: 0, y: 0 },
+        [
+          { ...strut('title-block-strut', 1, TITLE_ROW + TITLE_LEAD), y: -TITLE_LEAD },
+          cardText(context, {
+            id: 'title',
+            text: '{beatmap.title.text}',
+            width: titleRoom(context),
+            size: 64,
+            weight: 900,
+            colour: 'theme.text',
+            font: 'display',
+            wrapped: { lines: TITLE_LINES, floor: TITLE_FLOOR },
+          }),
+        ],
+        { extra: { hug: true } },
+      ),
+      placed('artist-row', { x: 0, y: 0, height: ARTIST_ROW }, [
+        strut('artist-row-strut', 1, ARTIST_ROW),
+        cardText(context, {
+          id: 'artist',
+          text: '{beatmap.artist.text}',
+          size: 30,
+          weight: 700,
+          colour: 'theme.muted',
+          cut: titleRoom(context),
+        }),
+      ]),
+      placed('mapper-slot', { x: 0, y: 0, height: MAPPER_ROW }, [
+        strut('mapper-slot-strut', 1, MAPPER_ROW),
+        mapperRow(context),
+      ]),
+    ],
+    {
+      motion: motions.from(-40, 0, { delay: 240, duration: 520 }),
+      extra: {
+        hug: true,
+        padding: [0, 0, BANNER_PADDING, 0],
+        layout: { direction: 'column', gap: 0 },
+      },
+    },
+  );
+}
+
+/**
+ * Something that stands in the middle of the banner, whatever its height: a group as large as
+ * the banner that centres what it holds. `span` is the part of a banner of the least height
+ * that the content stands in, as measured from the top: the content is held to a box that is
+ * as far from the bottom as from the top (so it is where it was at the least height).
+ */
+function inTheMiddle(
+  id: string,
+  children: StyleNode[],
+  span: readonly [top: number, bottom: number],
+): StyleNode {
+  return {
+    type: 'group',
+    id,
+    x: 0,
+    y: 0,
+    width: '100%',
+    height: '100%',
+    centerY: true,
+    children: [...children, { ...strut(`${id}-span`, 1, span[1] - span[0]), y: span[0] }],
+  };
+}
+
 function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { motions } = context;
   const plain = tokens.label.kind === 'outline';
@@ -291,178 +460,132 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     { delay: 320, duration: 900 },
     { before: '★ ' },
   );
-  const y = 214;
-  const height = 206;
   const radius = cornerRadius(tokens, 10);
-  // The version, "mapped by" and the name stand on one baseline, however each is shrunk.
-  const mapper = baselineAt(context, 'body', 28);
-  return [
-    banner(context, {
-      id: 'banner',
-      x: X0,
-      y,
-      width: WIDTH,
-      height,
-      image: 'beatmap.background',
-      wipe: { delay: 0, duration: 560 },
-    }),
-    placed(
-      'thumb',
-      { x: 328, y: y + 27, width: 250, height: 152 },
-      [
-        {
-          type: 'rect',
-          id: 'thumb-base',
-          width: 250,
-          height: 152,
-          radius,
-          fill: 'theme.surfaceSolid',
-          shadow: { x: 0, y: 3, blur: 0, colour: 'alpha(#000000, 0.45)' },
-        },
-        {
-          type: 'image',
-          id: 'thumb-picture',
-          src: 'beatmap.background',
-          fit: 'cover',
-          width: 250,
-          height: 152,
-          radius,
-        },
-      ],
-      { motion: motions.from(-24, 0, { delay: 160, duration: 480 }) },
-    ),
-    placed(
-      'titles',
-      { x: TITLES_X, y: y + 26 },
-      [
-        cardText(context, {
-          id: 'title',
-          text: '{beatmap.title.text}',
-          size: 64,
-          weight: 900,
-          colour: 'theme.text',
-          font: 'display',
-          cut: titleRoom(context),
-        }),
-        cardText(context, {
-          id: 'artist',
-          text: '{beatmap.artist.text}',
-          y: 78,
-          size: 30,
-          weight: 700,
-          colour: 'theme.muted',
-          cut: titleRoom(context),
-        }),
-        {
-          type: 'group',
-          id: 'mapper-row',
-          x: 0,
-          y: 120,
-          width: 0,
-          height: 0,
-          layout: { direction: 'row', gap: 10 },
-          children: [
+  const thumb = placed(
+    'thumb',
+    { x: 328 - X0, y: 27, width: 250, height: 152 },
+    [
+      {
+        type: 'rect',
+        id: 'thumb-base',
+        width: 250,
+        height: 152,
+        radius,
+        fill: 'theme.surfaceSolid',
+        shadow: { x: 0, y: 3, blur: 0, colour: 'alpha(#000000, 0.45)' },
+      },
+      {
+        type: 'image',
+        id: 'thumb-picture',
+        src: 'beatmap.background',
+        fit: 'cover',
+        width: 250,
+        height: 152,
+        radius,
+      },
+    ],
+    { motion: motions.from(-24, 0, { delay: 160, duration: 480 }) },
+  );
+  const stars = placed(
+    'stars',
+    { x: -X0, y: 40 },
+    [
+      // The plate is sized by the final text, kept clear, so that it does not grow while the
+      // number counts up.
+      ...(plain
+        ? []
+        : [
             cardText(context, {
-              id: 'version',
-              visible: present('beatmap.version.text'),
-              text: '[{beatmap.version.text}]',
-              y: mapper,
-              valign: 'baseline',
-              size: 28,
-              weight: 700,
-              colour: ACCENT,
-              cut: VERSION_ROOM,
-            }),
-            cardText(context, {
-              id: 'mapped-by',
-              visible: present('beatmap.creator.text'),
-              text: 'mapped by',
-              y: mapper,
-              valign: 'baseline',
-              size: 28,
-              weight: 700,
-              colour: 'theme.muted',
-            }),
-            cardText(context, {
-              id: 'creator',
-              visible: present('beatmap.creator.text'),
-              text: '{beatmap.creator.text}',
-              y: mapper,
-              valign: 'baseline',
-              size: 28,
-              weight: 700,
-              colour: 'theme.text',
-              // A mapper's name is a username: squeezed to its room, never cut.
-              fit: CREATOR_ROOM,
-            }),
-          ],
-        },
-      ],
-      { motion: motions.from(-40, 0, { delay: 240, duration: 520 }) },
-    ),
-    placed(
-      'stars',
-      { x: 0, y: y + 40 },
-      [
-        // The plate is sized by the final text, kept clear, so that it does not grow while the
-        // number counts up.
-        ...(plain
-          ? []
-          : [
-              cardText(context, {
-                id: 'stars-plate',
-                text: '★ {beatmap.stars.text}',
-                x: RIGHT - STARS_PADDING,
-                y: 0,
-                align: 'right',
-                size: STARS_SIZE,
-                weight: 900,
-                colour: 'alpha(#000000, 0)',
-                font: 'numbers',
-                flat: true,
-                extra: {
-                  plate: {
-                    fill: 'beatmap.stars.colour',
-                    radius: cornerRadius(tokens, 10),
-                    padding: [STARS_PADDING, 4],
-                  },
-                },
-              }),
-            ]),
-        plain
-          ? plainStars(context, {
-              id: 'rating',
-              right: RIGHT - STARS_PADDING,
-              y: 0,
-              size: STARS_SIZE,
-              counting: counted,
-            })
-          : cardText(context, {
-              id: 'stars-text',
-              text: counted,
+              id: 'stars-plate',
+              text: '★ {beatmap.stars.text}',
               x: RIGHT - STARS_PADDING,
               y: 0,
               align: 'right',
               size: STARS_SIZE,
               weight: 900,
-              colour: 'beatmap.stars.textColour',
+              colour: 'alpha(#000000, 0)',
               font: 'numbers',
               flat: true,
+              extra: {
+                plate: {
+                  fill: 'beatmap.stars.colour',
+                  radius: cornerRadius(tokens, 10),
+                  padding: [STARS_PADDING, 4],
+                },
+              },
             }),
+          ]),
+      plain
+        ? plainStars(context, {
+            id: 'rating',
+            right: RIGHT - STARS_PADDING,
+            y: 0,
+            size: STARS_SIZE,
+            counting: counted,
+          })
+        : cardText(context, {
+            id: 'stars-text',
+            text: counted,
+            x: RIGHT - STARS_PADDING,
+            y: 0,
+            align: 'right',
+            size: STARS_SIZE,
+            weight: 900,
+            colour: 'beatmap.stars.textColour',
+            font: 'numbers',
+            flat: true,
+          }),
+    ],
+    { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
+  );
+  // The banner is as high as the header it holds, at least 206 px. What stands on it apart from
+  // the header stays in the middle of it, where it was at 206 px.
+  const bannerBox = placed(
+    'banner-box',
+    { x: 0, y: 0, width: WIDTH },
+    [
+      strut('banner-box-strut', WIDTH, BANNER_HEIGHT),
+      banner(context, {
+        id: 'banner',
+        x: 0,
+        y: 0,
+        width: WIDTH,
+        height: 'fill',
+        image: 'beatmap.background',
+        wipe: { delay: 0, duration: 560 },
+      }),
+      inTheMiddle('thumb-slot', [thumb], [27, 179]),
+      header(context),
+      inTheMiddle('stars-slot', [stars], [40, BANNER_HEIGHT - 40]),
+      inTheMiddle('ranked-slot', [rankedStatus(context)], [20, BANNER_HEIGHT - 20]),
+    ],
+    { extra: { hug: true, minWidth: WIDTH } },
+  );
+  return [
+    // The banner and, under it, the panel: the panel follows the banner's height.
+    placed(
+      'stack',
+      { x: X0, y: BANNER_Y },
+      [
+        bannerBox,
+        panel(context, {
+          id: 'panel',
+          x: 0,
+          y: 0,
+          width: WIDTH,
+          padding: { top: 34, bottom: 12 },
+          gap: 0,
+          rows: [barsRow(context), chartRow(context), factsRow(context)],
+          unfold: { delay: 500, duration: 520 },
+        }),
       ],
-      { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
+      { extra: { layout: { direction: 'column', gap: 0 } } },
     ),
-    rankedStatus(context),
-    panel(context, {
-      id: 'panel',
-      x: X0,
-      y: y + height,
-      width: WIDTH,
-      padding: { top: 34, bottom: 12 },
-      gap: 0,
-      rows: [barsRow(context), chartRow(context), factsRow(context)],
-      unfold: { delay: 500, duration: 520 },
-    }),
+    // The line over the banner of a look without a plate is part of what the card is centred on,
+    // though it is drawn outside the banner's box.
+    ...(tokens.banner.kind === 'lines'
+      ? [{ ...strut('rule-reach', 1, RULE_REACH), x: X0, y: BANNER_Y - RULE_REACH }]
+      : []),
   ];
 }
 
