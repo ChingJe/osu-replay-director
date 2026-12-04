@@ -196,6 +196,8 @@ preset and a project that never touched them keep the website's scores, and a sp
 into both halves. With several leaderboards selected the list holds the rows of all of them and a
 change is written to the leaderboards that list the row.
 
+A results card has a **Top plays** section that lists the player's best scores the card shows, with this play among them in the place its pp gives it (its own line, **This play**, is always listed). It works like the leaderboard's Rows: untick a score to leave it off, select one (Ctrl or Shift for more) to change its beatmap name, mods, accuracy and pp, and add a score of your own with the **+** button. The pp the play adds to the player's total is worked out from exactly the scores the card lists (the best first, each counting 95% of the one above it, up to the hundredth) and this play's pp, so leaving a score off or typing a pp changes it; a style that shows the player's total pp with this play also gets a **pp gain** row in the Player section, where you can type the gain yourself. No request is made for any of this: the best scores come from the one request the card already makes. The scores belong to the card, like a leaderboard's rows. A player card's Player section can also take a badge off (or add a picture of your own as a badge) and change the number of plays in each of the last twelve months; what you do not change follows the website.
+
 The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
 and the Arc, Block, Hairline and Arcade styles) can follow the player. With **List**
 set to **Follow player** (the default) the leaderboard shows a window of the whole list, up to 100
