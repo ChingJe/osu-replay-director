@@ -3,11 +3,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0 opacity 0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -228,11 +228,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0 opacity 0.99
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -453,11 +453,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -678,11 +678,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -903,11 +903,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -1141,11 +1141,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -1379,11 +1379,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -1617,11 +1617,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -1855,11 +1855,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -2094,11 +2094,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -2316,11 +2316,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -2538,11 +2538,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -2677,11 +2677,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -2822,11 +2822,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 947.84x48.3
       text#title 0,0 947.84x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -3029,11 +3029,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -3267,11 +3267,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -3494,11 +3494,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -3721,11 +3721,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -3957,11 +3957,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -4096,11 +4096,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -4237,11 +4237,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -4461,11 +4461,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -4696,11 +4696,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -4927,11 +4927,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Song {x} Mix" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -5163,13 +5163,13 @@ group#card 0,0 1920x1080
 ## long names, settled (2200 ms)
 group#card 0,0 1920x1080
   group#head 80,38 0x0
-    group#head-title 0,0 822.44x75
+    group#head-title 0,0 822.44x79
       text#title 0,0 822.44x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,83 860x63.2
+    group#head-rows 0,85 860x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Somebody's Extra Insane Difficulty Name That Go…" body 26 w700 left/baseline #ff4f1f
@@ -5403,11 +5403,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -5591,11 +5591,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -5731,11 +5731,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f
@@ -5969,11 +5969,11 @@ group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3
       text#title 0,0 847.52x0 "Velvet Horizon" display 46 w400 italic left/top #f2efe8
-    group#head-rows 0,56.3 423x63.2
+    group#head-rows 0,54.3 423x61.2
       group#head-artist 0,0 0x26
         rect#head-artist-strut 0,0 1x26 fill none
         text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a8a59f
-      group#head-mapper 0,32 0x29
+      group#head-mapper 0,30 0x29
         rect#head-mapper-strut 0,0 1x29 fill none
         group#mapper-row 0,0 0x0
           text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #ff4f1f

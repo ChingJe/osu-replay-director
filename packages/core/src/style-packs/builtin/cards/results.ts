@@ -17,6 +17,7 @@ import {
   cardText,
   facts,
   legend,
+  linesHeight,
   mapperRow,
   placed,
   plainStars,
@@ -68,18 +69,18 @@ function titleRoom(context: PartContext): string {
 
 /** Where the header starts, and how high its three rows are, with the gaps between them. */
 const HEAD_TOP = 38;
-const HEAD_GAP = 8;
-const HEAD_ROW_GAP = 6;
+const HEAD_GAP = 6;
+const HEAD_ROW_GAP = 4;
 const ARTIST_ROW = 26;
 const MAPPER_ROW = 29;
 /**
  * The title shrinks to this share of its size at the least, and its lines are kept within the
- * height of two at that size (a little over what the font needs for them). With the rows under
- * it, whose last text hangs a little under its row, the header ends above y 186 at the lowest.
+ * height of two at that size, the font's box included (`linesHeight`: the first line of a wrapped
+ * text is as high as the font's box), so that two lines stay two with every font.
  */
 const TITLE_SIZE = 46;
 const TITLE_FLOOR = 0.7;
-const TITLE_MAX_HEIGHT = 75;
+const TITLE_MAX_HEIGHT = linesHeight(TITLE_SIZE, 2, TITLE_FLOOR);
 /** The width of the artist's row, and of the row of the version and the mapper. */
 const HEAD_ROW_WIDTH = 860;
 const MAPPER_NAME_MOST = 240;

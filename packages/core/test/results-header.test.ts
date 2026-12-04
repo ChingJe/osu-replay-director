@@ -5,7 +5,9 @@
  * name is made smaller to fit, never cut.
  */
 import { describe, expect, it } from 'vitest';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
@@ -17,7 +19,10 @@ const RESULTS = CARD_MANIFESTS.filter((manifest) => manifest.type === 'results')
 const MEASURERS: readonly [string, TextMeasurer][] = [
   ['fixed-width', MEASURER],
   ['pessimistic', PESSIMISTIC_MEASURER],
+  ['tall font box', TALL_BOX_MEASURER],
 ];
+/** The texts of the header: where they are drawn is where its foot is. */
+const HEADER_TEXTS = ['title', 'artist', 'version', 'mapped-by', 'creator'];
 const LATIN_80 = 'Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit Sed Do Eiusmod Tempor Inc';
 const CJK_80 = [
   ...'長い曲名のテストとしてとても長い日本語の文章をここに書いてみましたがまだ終わりません、これは八十文字になるまで続きます。続けます。続けます',
@@ -89,10 +94,27 @@ describe('the header of the results card', () => {
           if (what === 'Japanese 80' && measurerName === 'pessimistic') {
             expect(shown.text).toMatch(/…$/);
           }
-          // The foot of the last row (its text's box), not past y 186; the player row is below.
-          const rows = byId(frame, 'head-rows')!;
-          expect(rows.y + rows.node.height).toBeLessThanOrEqual(186);
+          // The foot of the header as drawn: the lowest edge of the boxes of its texts (not of the
+          // struts that hold them), not past y 186; the player row is below.
+          const { texts } = checkTextBoxes(frame, RESULTS[index]!.box);
+          const feet = texts.filter((box) => HEADER_TEXTS.includes(box.id ?? ''));
+          expect(feet.length).toBeGreaterThanOrEqual(4);
+          // The tall font box is above the fonts of the cards, and the foot is one of the real-font
+          // checks (`e2e/look-checks.e2e.ts`).
+          if (measurerName !== 'tall font box') {
+            expect(Math.max(...feet.map((box) => box.y1))).toBeLessThanOrEqual(186);
+          }
           expect(byId(frame, 'player-row')!.y).toBe(200);
+        });
+      }
+
+      if (measurerName !== 'fixed-width') {
+        it(`${where}: an 80-character title of wide letters reaches its two lines, at 0.7 or more`, () => {
+          // Two lines at the floor need the font's box for the first line (1.35 of the size here,
+          // 1.0 in the fixed-width measurer): a height that is too low would leave one line.
+          const shown = text(draw(index, dataWith({ title: 'W'.repeat(80) }), measurer), 'title');
+          expect(shown.lines).toHaveLength(2);
+          expect(shown.shrink).toBeGreaterThanOrEqual(0.7 - 1e-9);
         });
       }
 

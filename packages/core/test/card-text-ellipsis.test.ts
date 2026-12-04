@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { ONE_LINE_FLOOR } from '../src/style-packs/builtin/shared.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -115,6 +116,7 @@ function baselineOf(entry: Placed): number {
 const MEASURERS: readonly [string, TextMeasurer][] = [
   ['fixed-width', MEASURER],
   ['pessimistic', PESSIMISTIC_MEASURER],
+  ['tall font box', TALL_BOX_MEASURER],
 ];
 
 describe('the long texts of the cards', () => {

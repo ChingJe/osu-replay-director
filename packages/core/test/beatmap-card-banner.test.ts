@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import { TALL_BOX_MEASURER } from '../../../test-support/tall-box-measurer.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode, GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
@@ -31,6 +32,7 @@ const CJK_NAME = [...CJK_80].slice(0, 15).join('');
 const MEASURERS: readonly [string, TextMeasurer][] = [
   ['fixed-width', MEASURER],
   ['pessimistic', PESSIMISTIC_MEASURER],
+  ['tall font box', TALL_BOX_MEASURER],
 ];
 
 /** The sample beatmap with these names. */
@@ -199,7 +201,7 @@ describe('the title of the beatmap card', () => {
           expect(title.shrink).toBeGreaterThanOrEqual(0.6 - 1e-9);
           // Whole, or cut at the end of the third line with an ellipsis. The wide measurer
           // cannot fit 80 characters in three lines at 0.6, so it cuts; the fixed one can.
-          if (measurerName === 'pessimistic') expect(title.text).toMatch(/…$/);
+          if (measurerName !== 'fixed-width') expect(title.text).toMatch(/…$/);
           if (title.text !== text) {
             expect(title.text).toMatch(/…$/);
             expect(text.startsWith(title.text.slice(0, -1))).toBe(true);
@@ -217,7 +219,15 @@ describe('the title of the beatmap card', () => {
           // 22 px above the box of the titles, and 22 px under the last row of it.
           expect(header.y - banner.y).toBeCloseTo(22, 3);
           const last = byId(frame, 'mapper-slot-strut')!;
-          expect(banner.y + banner.height - (last.y + last.node.height)).toBeCloseTo(22, 3);
+          const below = banner.y + banner.height - (last.y + last.node.height);
+          if (measurerName === 'tall font box') {
+            // The mapper's text is taller than its row here: it hangs a little under it and the
+            // banner holds it.
+            expect(below).toBeGreaterThanOrEqual(22);
+            expect(below).toBeLessThan(22 + 4);
+          } else {
+            expect(below).toBeCloseTo(22, 3);
+          }
           // The title stands at the top of the box (4 px under the banner's padding), as one line does.
           expect(byId(frame, 'title')!.y - header.y).toBeCloseTo(4, 3);
           expect(title.lines.length).toBeGreaterThanOrEqual(2);
