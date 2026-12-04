@@ -23,7 +23,8 @@ export function libraryReplaysGeneration(): number {
 
 /** Starts counting the changes the library announces (once, for the window's life). */
 export function watchLibraryReplays(ord: Pick<OrdBridge, 'on'> | undefined): void {
-  if (listening || ord === undefined) return;
+  // A bridge that cannot listen (a partial one in a test) announces nothing.
+  if (listening || typeof ord?.on !== 'function') return;
   listening = true;
   onLibraryChanged(ord, (kinds) => {
     if (kinds.includes('replays')) libraryReplaysChanged();
