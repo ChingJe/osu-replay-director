@@ -73,7 +73,7 @@ function endingAtFloor(
   widthOf: (text: string) => number,
   floor: { readonly limit: number; readonly minShrink: number },
 ): string {
-  const letters = [...text];
+  const letters = graphemes(text);
   const kept = largestFit(
     letters.length,
     (count) => widthOf(endWithEllipsis(letters, count)) * floor.minShrink <= floor.limit,
