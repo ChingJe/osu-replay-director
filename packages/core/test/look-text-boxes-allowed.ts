@@ -64,20 +64,6 @@ export const ALLOWED: readonly Allowed[] = [
     tiers: ['extreme'],
     reason: 'The BPM label is wider than its block when measured wide.',
   }),
-  ...allow('builtin:playerCard', ['hairline'], {
-    rule: 'squashed',
-    a: 'name',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['extreme', 'ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'block'], {
-    rule: 'squashed',
-    a: 'name',
-    measurers: ['fixed-width', 'pessimistic'],
-    tiers: ['ordinary'],
-    reason: SQUEEZED_TO_FIT,
-  }),
   ...allow('builtin:playerInfo', ['block'], {
     rule: 'squashed',
     a: 'global-rank-number',

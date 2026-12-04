@@ -2059,7 +2059,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 84 w400 italic left/top #f2efe8
-        group#country 524.48,31 48x34
+        group#country 620.44,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
           text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
@@ -2067,7 +2067,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 88.95 w300 right/top #f2efe8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
@@ -2299,7 +2299,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 84 w400 italic left/top #f2efe8
-        group#country 228.8,31 48x34
+        group#country 512.96,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
           text#country-text 12,17 0x0 "FI" body 24 w800 left/middle #f2efe8 cap 16.8 shift 0,1.2
@@ -2307,7 +2307,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f2efe8
         text#country-name 140,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 112 w300 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 73.03 w300 right/top #f2efe8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412

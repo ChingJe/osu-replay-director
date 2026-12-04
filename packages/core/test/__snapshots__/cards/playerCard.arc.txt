@@ -971,14 +971,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-        group#country 540,28 40x34
+        group#country 592,28 40x34
           rect#country-strut 8,0 0x34 fill none
           text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2 plate -8,-17 40x34 slant 8 fill #16181b@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#global-rank 1584,22 0x0 "#1,284" numbers 90.8 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412
@@ -1057,14 +1057,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-        group#country 308,28 40x34
+        group#country 535.53,28 40x34
           rect#country-strut 8,0 0x34 fill none
           text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f0f0f0 cap 16.8 shift 0,1.2 plate -8,-17 40x34 slant 8 fill #16181b@0.92
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
         text#country-name 142,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 75.37 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412

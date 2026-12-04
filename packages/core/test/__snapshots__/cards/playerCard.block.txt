@@ -1645,7 +1645,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #f4f4f0
-        group#country 540,28 52x34
+        group#country 590,28 52x34
           rect#country-strut 14,0 0x34 fill none
           rect#country-plate 0,0 52x34 fill #f4f4f0
           text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #0b0b0c cap 16.8 shift 0,1.2
@@ -1653,7 +1653,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f4f4f0
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #8d8d93
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #f4f4f0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 91.07 w800 right/top #f4f4f0
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f4f4f0
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412
@@ -1827,7 +1827,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #f4f4f0
-        group#country 308,28 52x34
+        group#country 537.23,28 52x34
           rect#country-strut 14,0 0x34 fill none
           rect#country-plate 0,0 52x34 fill #f4f4f0
           text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #0b0b0c cap 16.8 shift 0,1.2
@@ -1835,7 +1835,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f4f4f0
         text#country-name 140,0 0x0 "Finland" body 32 w700 left/top #8d8d93
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 100 w800 right/top #f4f4f0
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 75.62 w800 right/top #f4f4f0
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f4f4f0
     group#panel-clip 300,440 1320x412 clip
       group#panel 0,0 1320x412
