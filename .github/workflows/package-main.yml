@@ -13,11 +13,11 @@ on:
 permissions:
   contents: read
 
-# A newer merge supersedes a run that is still going: only the state of main now matters, and a
-# package that broke in a middle commit shows again in the newer run unless that fixed it.
+# Each merge commit on main gets its own package result. A shared group would cancel the run of a
+# merge that is followed within seconds by another one, leaving a cancelled run on main.
 concurrency:
-  group: package-main
-  cancel-in-progress: true
+  group: package-main-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   version:
