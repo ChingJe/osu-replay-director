@@ -248,6 +248,18 @@
 .studio-row--off {
   opacity: 0.45;
 }
+/*
+ * The Data section and the Place row of a card that draws no place: the controls are disabled
+ * (they dim themselves), so the texts beside them dim to match.
+ */
+.studio-data--off .studio-row__label,
+.studio-data--off .studio-combo__name,
+.studio-data--off .studio-combo__count,
+.studio-data--off.studio-sec,
+.studio-data--off.studio-note,
+.studio-data--off.studio-requests {
+  opacity: 0.45;
+}
 
 .studio-sec--tools {
   display: flex;

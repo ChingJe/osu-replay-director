@@ -12,6 +12,7 @@ import {
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
   isPictureField,
+  overriddenFields,
   playerFieldsOf,
   playerValues,
   sceneDataForCard,
@@ -29,6 +30,7 @@ import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { PanelContext } from './context.ts';
 import { badgesControl, monthlyControl } from './player-lists.ts';
+import { fieldsToReset, placeOffTip } from './place-use.ts';
 import { withTip } from './parts.ts';
 
 type StyledClip = ElementClip | SceneClip;
@@ -171,16 +173,31 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
       : null;
   const ids = (list: readonly { clip: StyledClip }[]): string[] =>
     list.map((entry) => entry.clip.id);
-  const anyTyped = shown.some((entry) => entry.clip.player !== undefined);
+  // The reset leaves a place that is greyed alone: it cannot be changed.
+  const resets = fieldsToReset(
+    shown.filter((entry) => entry.fields.includes('place')).map((entry) => entry.clip),
+    ctx.sceneData,
+  );
+  const anyTyped = shown.some((entry) =>
+    overriddenFields(entry.clip.player).some((field) => resets.includes(field)),
+  );
   const multi = clips.length > 1;
   const tip = multi
     ? 'One edit sets the value in every selected clip that shows it. The clips stay independent: change one later and the others keep theirs.'
     : 'This clip’s own values: no other clip follows them.';
-  const rows: HTMLElement[] = [heading(state, ctx, ids(shown), anyTyped, tip)];
+  const rows: HTMLElement[] = [heading(state, ctx, ids(shown), resets, anyTyped, tip)];
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
     if (those.length === 0) continue;
-    rows.push(fieldRow(ctx, field, those, data, place, clips.length));
+    // Where the look draws no place, what was typed for it stays but cannot be changed.
+    const off =
+      field === 'place'
+        ? placeOffTip(
+            those.map((entry) => entry.clip),
+            ctx.sceneData,
+          )
+        : null;
+    rows.push(fieldRow(ctx, field, those, data, place, clips.length, off));
   }
   return rows;
 }
@@ -190,6 +207,7 @@ function heading(
   state: StudioState,
   ctx: PanelContext,
   ids: readonly string[],
+  resets: readonly PlayerField[],
   anyTyped: boolean,
   tip: string,
 ): HTMLElement {
@@ -221,7 +239,7 @@ function heading(
   reset.append(icon('rotate-ccw', 'sm'));
   reset.disabled = !anyTyped;
   reset.addEventListener('click', () => {
-    void ctx.state.edit({ op: 'resetPlayer', clips: [...ids] });
+    void ctx.state.edit({ op: 'resetPlayer', clips: [...ids], fields: [...resets] });
   });
   return withTip(
     el('div', { class: 'studio-sec studio-sec--tools', attrs: { 'data-studio': 'player' } }, [
@@ -250,6 +268,7 @@ function fieldRow(
   data: ReturnType<typeof playerValues> | null,
   place: number | null,
   selected: number,
+  off: string | null,
 ): HTMLElement {
   const { state } = ctx;
   const ids = those.map((entry) => entry.clip.id);
@@ -332,6 +351,7 @@ function fieldRow(
     control = textControl(field, typed, mixed, dataValue, write, reset);
   }
 
+  if (off !== null) tip = off;
   const label = el('span', { class: 'studio-row__label', text: LABELS[field] });
   const resetButton = el('button', {
     class: 'icon-btn icon-btn--sm player-reset',
@@ -345,12 +365,18 @@ function fieldRow(
   resetButton.append(icon('rotate-ccw', 'sm'));
   resetButton.style.visibility = anyTyped ? 'visible' : 'hidden';
   resetButton.addEventListener('click', reset);
+  if (off !== null) {
+    for (const part of [...control.querySelectorAll<HTMLInputElement>('input'), resetButton]) {
+      part.disabled = true;
+      part.dataset.tip = off;
+    }
+  }
   const main = el('div', { class: 'studio-row studio-row--player' }, [label, control, resetButton]);
   return withTip(
     el(
       'div',
       {
-        class: `studio-player-field${anyTyped ? ' studio-player-field--edited' : ''}`,
+        class: `studio-player-field${anyTyped ? ' studio-player-field--edited' : ''}${off === null ? '' : ' studio-data--off'}`,
         attrs: { 'data-prop': `player:${field}` },
       },
       [main, below],
