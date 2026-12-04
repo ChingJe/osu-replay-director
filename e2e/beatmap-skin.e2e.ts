@@ -25,6 +25,7 @@ import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 import { clickTimeline, waitForPlayback } from './player.ts';
+import { clickClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { DEFAULT_PROGRAM_SETTINGS } from '../test-support/program-settings.ts';
 
@@ -252,12 +253,15 @@ describe("the notice of a beatmap's skin", () => {
     await page.waitForSelector(MARKER, { state: 'visible' });
   });
 
-  it('shows in the studio, where the checkbox is a step of the project history', async () => {
+  it("is not in the studio's top bar: the clip's own switch is a step of the project history", async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    await page.waitForSelector(MARKER, { state: 'visible' });
+    await reloaded();
+    // The skin of a playfield clip is the clip's own: the bar has neither the menu nor the marker.
+    expect(await page.isVisible(MARKER)).toBe(false);
+    expect(await page.isVisible(SKIN_MENU)).toBe(false);
     await saveShot(page, 'beatmap-skin-notice-studio');
-    // The bar holds the marker without pushing a control out of it, narrow or wide.
+    // The bar holds what it has without pushing a control out of it, narrow or wide.
     for (const width of [1280, 1536, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       const fits = await page.$eval('.playback-top', (bar) => bar.scrollWidth <= bar.clientWidth);
@@ -265,15 +269,21 @@ describe("the notice of a beatmap's skin", () => {
     }
     await page.setViewportSize({ width: 1280, height: 720 });
 
-    await clickIgnoreInSkinMenu();
-    expect(await page.isVisible(MARKER)).toBe(false);
+    const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+    const timeline = (live!.project as { timeline: Parameters<typeof playfieldClipsOf>[0] })
+      .timeline;
+    await clickClip(page, playfieldClipsOf(timeline)[0]!.id);
+    const SWITCH = '[data-switch="clip-ignoreBeatmapSkin"]';
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
+    await page.click(SWITCH);
+    await reloaded();
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
     await pressAndReload('Control+z');
-    await page.waitForSelector(MARKER, { state: 'visible' });
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
     await pressAndReload('Control+Shift+z');
-    expect(await page.isVisible(MARKER)).toBe(false);
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
     await pressAndReload('Control+z');
-    await page.waitForSelector(MARKER, { state: 'visible' });
-    // The player's setting was not touched by the project's.
+    // The player's setting was not touched by the clip's.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     await page.waitForSelector(MARKER, { state: 'visible' });
