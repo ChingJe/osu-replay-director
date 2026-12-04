@@ -445,7 +445,12 @@ function checkRepeat(
   const inner: Place = {
     scope: {
       ...place.scope,
-      repeat: { item: each?.fields ?? null, slot: moves, since: each?.since, list: each?.source },
+      repeat: {
+        item: each?.fields ?? null,
+        slot: moves,
+        since: each?.since,
+        list: each?.source ?? null,
+      },
     },
     depth: place.depth + 1,
   };
@@ -530,7 +535,8 @@ function checkMoves(
   const type = context.historyExpression(
     `${path}.key`,
     node.key,
-    context.historyScope(each.source, { repeat: { item: identity } }),
+    // The key says who an item is and draws nothing: what it reads is no read of the list.
+    context.historyScope(each.source, { repeat: { item: identity, list: null } }),
   );
   if (type !== null && type !== 'text' && type !== 'number') {
     context.report(`${path}.key`, `is ${type}, where text or a number is wanted`);
@@ -661,7 +667,7 @@ function checkPolygon(
     const list = checkEach(context, node.each, `${path}.each`, scope);
     const inner: ExprScope = {
       ...scope,
-      repeat: { item: list?.fields ?? null, since: list?.since, list: list?.source },
+      repeat: { item: list?.fields ?? null, since: list?.since, list: list?.source ?? null },
     };
     for (const axis of ['pointX', 'pointY'] as const) {
       if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');

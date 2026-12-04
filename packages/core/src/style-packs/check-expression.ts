@@ -89,7 +89,7 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
       throw new ExpressionError(`reads "${name}", which the repeated list does not have`);
     const since = scope.repeat.since?.[name.slice('item.'.length)];
     if (since !== undefined) usage.since.set(name, since);
-    if (scope.repeat.list !== undefined) noteItemRead(usage, scope.repeat.list, name);
+    if (scope.repeat.list !== null) noteItemRead(usage, scope.repeat.list, name);
     return field;
   }
   if (name.startsWith('event.')) {

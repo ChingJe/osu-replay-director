@@ -27,9 +27,11 @@ export interface ExprScope {
     since?: Readonly<Record<string, number>> | undefined;
     /**
      * The list value the items come from (see `listSource`): the names read in the item are noted
-     * under it (`Usage.items`). Left out where nothing is drawn (the `key` of a repeat).
+     * under it (`Usage.items`). Null where there is no list to note them under (a repeat that
+     * counts, an `each` that is not sound) and where nothing is drawn (the `key` of a repeat).
+     * Every scope of a repeat says which, so that none leaves the names out by forgetting it.
      */
-    list?: string | undefined;
+    list: string | null;
   };
   /** In the `before` and `after` points of a polygon: its first and last point (`first.x`). */
   ends?: boolean;
