@@ -29,6 +29,7 @@ import { pictureFadeDecor } from './fade-view.ts';
 import { keyHead, keyLane } from './key-view.ts';
 import type { AnyTrack, TimelineRow } from './model.ts';
 import { groupIsSelected, timelineRows } from './model.ts';
+import { summaryBars } from './group-summary.ts';
 import type { Span } from './regions.ts';
 import { dropZoneNodes } from './transition-drop.ts';
 import { transitionNodes } from './transition-view.ts';
@@ -303,35 +304,66 @@ function trackLane(
 }
 
 /**
- * The block of a group row: the span of its member clips, with their name. It is selected when
- * every member clip is, and shows as moving while one of them is dragged, so it follows them live.
+ * The frame of a group row on its lane: the span of its member clips, with no fill and no name
+ * (those are in the header and the tooltip), so the row does not read as a clip. Collapsed, it
+ * holds one thin bar for each member track's clips; open, the members show their own clips and
+ * only the frame is left. It is selected when every member clip is, and shows as moving while
+ * one of them is dragged, so it follows them live.
  */
 function groupSpanNode(
   model: ViewModel,
   row: Extract<TimelineRow, { kind: 'group' }>,
   span: { start: number; end: number },
 ): HTMLElement {
-  const { axis } = model;
+  const { axis, timeline } = model;
   const { group } = row;
+  const count = `${row.members.length} track${row.members.length === 1 ? '' : 's'}`;
+  const text = `${group.name}: ${count}, ${formatLength(span.end - span.start)}`;
+  const left = axis.x(span.start);
   const node = place(
     el('div', {
-      class: 'tl-gspan',
+      class: row.open ? 'tl-gspan tl-gspan--open' : 'tl-gspan',
       attrs: {
         'data-group-span': group.id,
         'aria-selected': String(groupIsSelected(row.clips, model.selection.clips)),
         'data-moving': String(row.clips.some((id) => model.moving.has(id))),
+        'data-tip': `${text}. Click to select their clips`,
+        'aria-label': text,
       },
     }),
-    axis.x(span.start),
+    left,
     axis.x(span.end - span.start),
   );
+  if (row.open) return node;
+  const bars = summaryBars(
+    row.members.map((member) => ({
+      off: member.kind === 'video' ? member.disabled : member.muted,
+      clips: (member.clips as readonly (VideoClip | AudioClip)[]).map((clip) => ({
+        kind: kindClass(clip),
+        start: clip.start,
+        end: clipEnd(clip, timeline.clockRate),
+        disabled: clip.disabled,
+      })),
+    })),
+    (ms) => axis.x(ms),
+    left,
+  );
   node.append(
-    el('span', { class: 'tl-gspan__label' }, [
-      el('span', { text: group.name }),
-      el('em', {
-        text: `${row.members.length} track${row.members.length === 1 ? '' : 's'} · ${formatLength(span.end - span.start)}`,
+    el(
+      'div',
+      { class: 'tl-gspan__bars' },
+      bars.map((bar) => {
+        const item = el('i', {
+          class: `tl-gspan__bar tl-clip--${bar.kind}`,
+          attrs: { 'data-off': String(bar.faded) },
+        });
+        item.style.left = `${bar.left}px`;
+        item.style.width = `${bar.width}px`;
+        item.style.top = `${bar.top}%`;
+        item.style.height = `${bar.height}%`;
+        return item;
       }),
-    ]),
+    ),
   );
   return node;
 }

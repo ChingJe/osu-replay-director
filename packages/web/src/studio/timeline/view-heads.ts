@@ -1,6 +1,6 @@
 /**
- * The headers of the track list: a track's (grip, keyframe toggle, name, lock, hide,
- * disable, or the audio track's volume, mute and solo) and a group row's (grip, collapse, name,
+ * The headers of the track list: a track's (grip, keyframe diamond, name, lock, hide,
+ * disable, or the audio track's volume, mute and solo) and a group row's (grip, collapse, folder, name,
  * lock, hide or mute: the buttons show and set the flag of every member track).
  */
 
@@ -57,17 +57,17 @@ export function trackHead(
   const label = el('span', { class: 'tl-label', text: row.label });
   if (track.kind === 'video') {
     const shown = model.open.has(track.id);
-    head.append(
-      button(
-        'keys',
-        shown ? 'chevron-down' : 'chevron-right',
-        shown
-          ? 'Hide the keyframe rows'
-          : 'Show the keyframe rows: Position, Scale, Rotation, Opacity, Crop',
-        { 'data-track': track.id },
-        shown,
-      ),
+    const keys = button(
+      'keys',
+      null,
+      shown
+        ? 'Hide the keyframe rows'
+        : 'Show the keyframe rows: Position, Scale, Rotation, Opacity, Crop',
+      { 'data-track': track.id },
+      shown,
     );
+    keys.append(el('i', { class: 'tl-keytoggle' }));
+    head.append(keys);
     head.append(label, nameNode(model, track.id, track.name, 'rename-track'));
     head.append(
       button(
@@ -182,9 +182,10 @@ export function groupHead(
     button(
       'collapse',
       row.open ? 'chevron-down' : 'chevron-right',
-      row.open ? 'Collapse: hide the member tracks' : 'Expand: show the member tracks',
+      row.open ? 'Collapse the group: hide its tracks' : 'Expand the group: show its tracks',
       { 'data-group': group.id },
     ),
+    el('span', { class: 'tl-folder' }, [icon('folder', 'sm')]),
     el('span', { class: 'tl-groupname' }, [
       nameNode(model, group.id, group.name, 'rename-group'),
       el('span', {

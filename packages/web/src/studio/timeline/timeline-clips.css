@@ -10,6 +10,49 @@
 .tl-row--member .tl-head {
   padding-left: 14px;
 }
+/* The tree's guide line in the indent of the members, with a tick under the last one; accent while a track is dragged in. */
+.tl-row--member .tl-head::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-border-strong);
+}
+.tl-row--member.tl-row--tail .tl-head::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  bottom: 0;
+  width: 5px;
+  height: 1px;
+  background: var(--color-border-strong);
+}
+.tl-row--member[data-lit] .tl-head::before,
+.tl-row--member[data-lit] .tl-head::after {
+  background: var(--color-accent);
+  width: 2px;
+}
+.tl-row--member[data-lit] .tl-head::after {
+  width: 5px;
+  height: 2px;
+}
+/* A group row is a folder: its header a step lighter than a track's, its lane in the shade of the section rows. */
+.tl-row--group .tl-head {
+  background: var(--color-surface-3);
+  color: var(--color-text);
+}
+.tl-row--group .tl-lane {
+  background: var(--color-surface-2);
+}
+.tl-folder {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  flex: none;
+  color: var(--color-text-2);
+}
 .tl-row[data-group-on='true'] .tl-head {
   box-shadow: inset 4px 0 0 var(--gc);
 }
@@ -17,7 +60,10 @@
   background: color-mix(in srgb, var(--gc) 9%, var(--color-timeline-track, transparent));
 }
 .tl-row--group[data-group-on='true'] .tl-head {
-  background: color-mix(in srgb, var(--gc) 22%, var(--color-surface-2));
+  background: color-mix(in srgb, var(--gc) 22%, var(--color-surface-3));
+}
+.tl-row--group[data-group-on='true'] .tl-lane {
+  background: color-mix(in srgb, var(--gc) 9%, var(--color-surface-2));
 }
 /* The group row selected (every one of its clips is): the accent frame joins the band. */
 .tl-row--group[data-group-on='true'] .tl-head[aria-selected='true'] {
@@ -394,44 +440,56 @@
 .tl-gap[aria-selected='true'] {
   outline: 1px solid var(--color-accent);
 }
-/* The block of a group row: the span of its clips, in the group colour; selected when all its clips are. */
+/*
+ * The frame of a group row on its lane: the span of its clips, with no fill and no name. Collapsed,
+ * it holds a thin bar for each member track's clips; selected when all its clips are.
+ */
 .tl-gspan {
   position: absolute;
-  top: 2px;
-  bottom: 2px;
+  top: 3px;
+  bottom: 3px;
   min-width: 4px;
-  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-strong);
   border-radius: 2px;
-  background: color-mix(in srgb, var(--color-group) 22%, var(--color-surface-3));
-  border-top: 2px solid var(--color-group);
   cursor: pointer;
 }
+.tl-gspan:hover {
+  border-color: var(--color-text-3);
+}
+.tl-gspan--open {
+  border-color: var(--color-border);
+}
 .tl-gspan[aria-selected='true'] {
+  border-color: transparent;
   box-shadow: inset 0 0 0 2px var(--color-accent);
-  background: color-mix(in srgb, var(--color-group) 34%, var(--color-surface-3));
+  background: var(--color-accent-soft);
 }
 .tl-gspan[data-moving='true'] {
+  border-color: transparent;
   box-shadow:
     inset 0 0 0 2px var(--color-accent),
     0 0 0 1px #000;
   cursor: grabbing;
 }
-.tl-gspan__label {
+.tl-gspan__bars {
   position: absolute;
-  left: 4px;
-  top: 2px;
-  padding: 0 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--color-surface-1) 80%, transparent);
-  display: flex;
-  gap: 6px;
-  font-size: 11px;
-  white-space: nowrap;
+  inset: 2px -1px;
   pointer-events: none;
 }
-.tl-gspan__label em {
-  color: var(--color-text-3);
-  font-style: normal;
+.tl-gspan__bar {
+  position: absolute;
+  box-sizing: border-box;
+  /* The half-pixel borders keep a hairline between the bands of neighbouring tracks. */
+  border-top: 0.5px solid transparent;
+  border-bottom: 0.5px solid transparent;
+  background: var(--clip);
+  background-clip: padding-box;
+  border-radius: 1px;
+  opacity: 0.85;
+}
+.tl-gspan__bar[data-off='true'] {
+  opacity: 0.3;
 }
 .tl-window {
   position: absolute;
