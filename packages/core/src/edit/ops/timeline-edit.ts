@@ -12,6 +12,7 @@ import type { Anchor, BoxOnStyleChange, LayoutRect } from '../../styles/referenc
 import type { OptionValue } from '../../styles/option-schema.ts';
 import type { PlayerField, PlayerOverrides } from '../../styles/player-overrides.ts';
 import type { AddedRow, RowEdit, RowId } from '../../widgets/board-rows.ts';
+import type { AddedTopPlay, TopPlayEdit } from '../../scenes/top-plays.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type {
   AudioClip,
@@ -223,6 +224,27 @@ export type TimelineEdit =
   | { op: 'removeRows'; clips: string[]; rows: RowId[] }
   /** Put leaderboards back to the rows the website gives: every tick, typed value and added row. */
   | { op: 'resetRows'; clips: string[] }
+  /**
+   * Change the best scores results cards list. Each change names a results card and one of its
+   * scores: what to set on it (`set`: whether it is listed, the values typed for it) and which
+   * of its fields to put back to the website's (`reset`). A score the card does not list now
+   * keeps what is typed for it. Each clip's own.
+   */
+  | {
+      op: 'setTopPlays';
+      changes: {
+        clip: string;
+        row: RowId;
+        set?: Partial<TopPlayEdit>;
+        reset?: (keyof TopPlayEdit)[];
+      }[];
+    }
+  /** Add a score of the user's own to results cards (each gets its own copy). */
+  | { op: 'addTopPlays'; clips: string[]; play: AddedTopPlay }
+  /** Take scores of the user's own off results cards. */
+  | { op: 'removeTopPlays'; clips: string[]; rows: RowId[] }
+  /** Put results cards back to the website's best scores: every tick, typed value and added score. */
+  | { op: 'resetTopPlays'; clips: string[] }
   /**
    * Put the transform of clips back to its default place: the box of the style, no offset, 100 %,
    * not turned, opaque, not cropped, no keyframes, and an element's anchor automatic. Clips with

@@ -18,9 +18,11 @@ export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] 
   );
 }
 
-/** The key of a card's look (see `lookKey`): its scene, style, options and theme, and the player values it shows. */
+/** The key of a card's look (see `lookKey`): its scene, style, options and theme, the player values it shows and the best scores it lists. */
 export function cardLookKey(
-  card: Readonly<Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme' | 'player'>>,
+  card: Readonly<
+    Pick<SceneClip, 'scene' | 'styleId' | 'options' | 'theme' | 'player' | 'topPlays'>
+  >,
 ): string {
   return lookKey({
     type: card.scene,
@@ -28,6 +30,7 @@ export function cardLookKey(
     options: card.options,
     theme: card.theme,
     player: card.player,
+    topPlays: card.topPlays,
   });
 }
 

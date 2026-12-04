@@ -35,7 +35,7 @@ import type {
 } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS, FAIL_CLIP_LIMITS, MIN_CLIP_MS } from './limits.ts';
 import type { TimelineEdit, TransformProperty } from './ops/timeline-edit.ts';
-import { playerProperties, rowProperties } from './clip-properties-rows.ts';
+import { playerProperties, rowProperties, topPlayProperties } from './clip-properties-rows.ts';
 
 /**
  * What kind of clip a property belongs to: `background`, `playfield`, `fail`, a card
@@ -652,6 +652,7 @@ export function clipProperties(styles: StyleRegistry): ClipProperty[] {
     ...fixedProperties(),
     ...playerProperties(shared),
     ...rowProperties(shared),
+    ...topPlayProperties(),
     ...optionProperties(styles),
   ];
 }

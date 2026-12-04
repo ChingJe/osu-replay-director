@@ -7,6 +7,7 @@ import type { StyledType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
+import type { TopPlays } from '../scenes/top-plays.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 
 /**
@@ -23,6 +24,8 @@ export interface StyledLook {
   player?: PlayerOverrides | undefined;
   /** The rows a leaderboard changed; part of what is drawn. */
   rows?: BoardRows | undefined;
+  /** The best scores a results card changed; part of what is drawn. */
+  topPlays?: TopPlays | undefined;
 }
 
 /**
@@ -68,7 +71,7 @@ export function styleKey(
 
 /**
  * The look of a clip as a string: its type, its style, its options, its theme, the player values it
- * shows and the rows it changed. Clips with the same key are drawn by one part. A card's type is
+ * shows, the rows and the best scores it changed. Clips with the same key are drawn by one part. A card's type is
  * its scene's name (`playerCard`...), which no element type shares, so the key of a card never
  * equals an element's. A clip with neither player values nor rows has no part for them in its key.
  */
@@ -77,6 +80,7 @@ export function lookKey(clip: Readonly<StyledLook>): string {
   const own: string[] = [];
   if (clip.player !== undefined) own.push(pairsKey(clip.player));
   if (clip.rows !== undefined) own.push(rowsKey(clip.rows));
+  if (clip.topPlays !== undefined) own.push(rowsKey(clip.topPlays));
   return own.length === 0 ? key : `${key.slice(0, -1)},${own.join(',')}]`;
 }
 
@@ -89,8 +93,8 @@ function pairsKey(fields: Readonly<object>): string {
   );
 }
 
-/** The rows a leaderboard changed as a string: the edits in the order of their ids. */
-function rowsKey(rows: Readonly<BoardRows>): string {
+/** The rows a leaderboard (or the best scores a results card) changed as a string: the edits in the order of their ids. */
+function rowsKey(rows: Readonly<BoardRows | TopPlays>): string {
   return JSON.stringify({
     edits: Object.keys(rows.edits)
       .sort()

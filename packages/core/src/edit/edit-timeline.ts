@@ -20,6 +20,7 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
+import type { TopPlays } from '../scenes/top-plays.ts';
 import type { FailureStyle } from './play-facts.ts';
 
 /**
@@ -281,6 +282,12 @@ export interface SceneClip extends ClipBase {
    * does not keep them.
    */
   player?: PlayerOverrides;
+  /**
+   * The best scores this card lists, as its user changed them (a results card only; see
+   * `TopPlays`); absent: it lists the website's. They are the clip's own: no other card follows
+   * them, and a layout preset does not keep them.
+   */
+  topPlays?: TopPlays;
   /** `SCENE_CLIP_LIMITS`: from 1,000 ms to the longest video. */
   duration: number;
   /**
