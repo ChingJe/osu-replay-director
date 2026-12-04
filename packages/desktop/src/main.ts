@@ -315,21 +315,29 @@ const closeGuard = createCloseGuard({
 });
 
 const WINDOW_WIDTH = 1280;
+const WINDOW_HEIGHT = 800;
 
 function createWindow(): BrowserWindow {
   const displays = screen.getAllDisplays().map((display) => display.bounds);
   const primary = screen.getPrimaryDisplay().bounds;
   const window = new BrowserWindow({
     width: WINDOW_WIDTH,
-    height: 800,
+    height: WINDOW_HEIGHT,
     show: false,
     title: 'osu-replay-director',
     icon: appPaths.icon,
     backgroundColor: bootBackground?.current() ?? DEFAULT_BOOT_BACKGROUND,
-    ...backgroundWindowOptions(backgroundWindows, displays, primary, WINDOW_WIDTH),
+    ...backgroundWindowOptions(backgroundWindows, displays, primary, WINDOW_WIDTH, WINDOW_HEIGHT),
     webPreferences: secureWebPreferences(preload, { devTools }),
   });
-  ignoreMouseInsideScreen(window, backgroundWindows, displays, primary);
+  ignoreMouseInsideScreen(
+    window,
+    backgroundWindows,
+    displays,
+    primary,
+    WINDOW_WIDTH,
+    WINDOW_HEIGHT,
+  );
   // Shown at once, with the loading page the page's HTML starts with (index.html).
   showNow(window, backgroundWindows);
   if (backgroundWindows) emulateFullScreen(window);

@@ -36,10 +36,11 @@ const { app, BrowserWindow, screen } = require('electron');
 app.whenReady().then(() => {
   const background = process.env.ORD_TEST_BACKGROUND_WINDOWS === '1';
   // Placed as background-windows.ts places the application's windows: at the top-left of the
-  // first non-primary screen (and then ignoring the mouse), else left of every screen.
+  // first non-primary screen when the window fits in it (and then ignoring the mouse), else left of every screen.
   const bounds = screen.getAllDisplays().map((display) => display.bounds);
   const p = screen.getPrimaryDisplay().bounds;
-  const second = bounds.find((b) => b.x !== p.x || b.y !== p.y || b.width !== p.width || b.height !== p.height);
+  const other = bounds.find((b) => b.x !== p.x || b.y !== p.y || b.width !== p.width || b.height !== p.height);
+  const second = other && other.width >= 640 && other.height >= 400 ? other : undefined;
   const lefts = bounds.map((b) => b.x);
   const tops = bounds.map((b) => b.y);
   const position = second
