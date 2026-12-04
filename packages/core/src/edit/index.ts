@@ -36,6 +36,7 @@ export {
   firstLooksOf,
   newCardLooksOf,
   styledClipsOf,
+  styledLookKey,
 } from './card-look.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
 export { withClipTheme } from './clip-theme.ts';

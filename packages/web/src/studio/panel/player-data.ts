@@ -18,7 +18,7 @@ import {
   shownTopPlays,
 } from '@ord/core';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '@ord/core';
-import { clipsShowingPlayer, lookKey } from '@ord/core/edit';
+import { clipsShowingPlayer, styledLookKey } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { framedSites } from '../../render/pack/framed-sites.ts';
@@ -139,14 +139,7 @@ function typedText(field: PlayerField, value: unknown): string {
 
 /** The frame the style puts the clip's picture `sha256` in now (its size in any unit); undefined when it draws none. */
 function drawnFrameOf(clip: StyledClip, sha256: string): { w: number; h: number } | undefined {
-  const key = lookKey({
-    type: clip.kind === 'scene' ? clip.scene : clip.type,
-    styleId: clip.styleId,
-    options: clip.options,
-    theme: clip.theme,
-    player: clip.player,
-    rows: clip.kind === 'element' ? clip.rows : undefined,
-  });
+  const key = styledLookKey(clip);
   const site = framedSites(key).find((entry) => entry.sha256 === sha256);
   return site === undefined ? undefined : { w: site.width, h: site.height };
 }

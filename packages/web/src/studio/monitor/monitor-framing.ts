@@ -8,7 +8,7 @@
 import { isPictureField, movedPictureFrame } from '@ord/core';
 import type { AssetRef, PictureFrame, PlayerOverrides } from '@ord/core';
 import type { ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
-import { lookKey } from '@ord/core/edit';
+import { styledLookKey } from '@ord/core/edit';
 import { apply } from '../../geometry/affine.ts';
 import { framedSites } from '../../render/pack/framed-sites.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
@@ -49,16 +49,7 @@ export function framingHandles(
   if (clip === undefined || target === undefined || player === undefined) return [];
   if (target.inverse === null) return [];
   const sites = [
-    ...framedSites(
-      lookKey({
-        type: clip.kind === 'scene' ? clip.scene : clip.type,
-        styleId: clip.styleId,
-        options: clip.options,
-        theme: clip.theme,
-        player,
-        rows: clip.kind === 'element' ? clip.rows : undefined,
-      }),
-    ),
+    ...framedSites(styledLookKey(clip)),
   ];
   const found: FramingHandle[] = [];
   for (const field of ['avatar', 'cover'] as const) {
