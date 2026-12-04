@@ -78,7 +78,13 @@ async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob 
   if (!played) throw new Error('The replay was not imported');
   const job = sampleExportJob();
   const beatmap = await difficultyKey(page, DIFFICULTY);
-  job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
+  job.source = {
+    kind: 'replay',
+    replayId: played.id,
+    beatmap,
+    utcOffset: null,
+    skipIntro: job.source.skipIntro,
+  };
   // The layout preset's frame rate: the time line is cut at the job's frames, and a layout preset is only
   // applied to a job of the same rate.
   job.video = { ...job.video, fps: LAYOUT_PRESET_FPS };

@@ -57,7 +57,6 @@ beforeAll(async () => {
   base = sampleExportJob();
   if (base.source.kind !== 'auto') throw new Error('The sample job plays Auto');
   base.source = { ...base.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
-  base.look.skinId = 'builtin:clean';
   base.video = { ...base.video, width: 1280, height: 720, fps: FPS };
   base.output = { folder: videos, fileNameTemplate: 'edit', range: null };
   // A player card, the play, the results: short, with a second of the play after the card.

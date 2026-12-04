@@ -14,6 +14,7 @@
 //
 // A few frames of each are written as PNGs to `test-results/e2e/export-real-checks`
 // (`ORD_EXPORT_FRAMES_DIR` names another folder) to be looked at.
+import { gameSoundClips } from '../test-support/game-sound-clips.ts';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -434,8 +435,13 @@ describeWithLocalData(
     ): ExportJob {
       const { beatmap, replay } = imported.get(name)!;
       const job = sampleExportJob();
-      job.source = { kind: 'replay', replayId: replay.id, beatmap, utcOffset: null };
-      job.look.skinId = 'builtin:clean';
+      job.source = {
+        kind: 'replay',
+        replayId: replay.id,
+        beatmap,
+        utcOffset: null,
+        skipIntro: true,
+      };
       job.video = { ...job.video, width: 1280, height: 720, fps: FPS };
       job.timeline = editTimelineOf(program, job, longPlayFacts(clockRate(replay.mods), failTime));
       job.output = { folder: videos, fileNameTemplate: name, range: null };
@@ -506,7 +512,7 @@ describeWithLocalData(
         const job = jobOf(name, start, start + SYNC_MS * play.rate);
         const programMs = SYNC_MS;
         job.output.fileNameTemplate = `sync-${name}-${encoder}`;
-        job.look.gameplay.ignoreBeatmapHitsounds = true;
+        for (const clip of gameSoundClips(job.timeline)) clip.ignoreBeatmapHitsounds = true;
         // Only the hit sounds sound: the music is silenced on every sound track, and the mix is
         // written as it is.
         job.timeline.master = { ...job.timeline.master, normalize: false };

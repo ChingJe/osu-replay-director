@@ -7,6 +7,7 @@
 // The top bar tells when the beatmap's skin is drawn (a marker left of the Skin menu) and the Skin
 // menu ends with an "Ignore beatmap skin" checkbox, in the player and in the studio, and for a set
 // without skin elements of its own neither is there.
+import { playfieldClipsOf } from '@ord/core/edit';
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -331,7 +332,8 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
         longPlayFacts(1),
       );
       job.output = { folder: videos, fileNameTemplate: name, range: null };
-      job.look.gameplay.ignoreBeatmapSkin = ignoreBeatmapSkin;
+      for (const clip of playfieldClipsOf(job.timeline))
+        clip.look.ignoreBeatmapSkin = ignoreBeatmapSkin;
       return job;
     }
 
