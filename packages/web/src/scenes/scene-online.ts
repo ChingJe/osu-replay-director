@@ -20,7 +20,6 @@ import {
   livePlaceKnown,
   scoreValue,
   playGain,
-  weightedTopPp,
 } from '@ord/core';
 import type {
   LeaderboardSource,
@@ -55,11 +54,6 @@ export interface SceneOnlineInput {
   mods: readonly string[];
   /** The client the play was set in. */
   client: RulesClient;
-}
-
-/** The weighted sum of best scores, best first, as the website counts them. */
-export function weightedPp(scores: readonly OsuScore[]): number {
-  return weightedTopPp(scores.map((score) => score.pp));
 }
 
 /**

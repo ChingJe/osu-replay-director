@@ -246,7 +246,6 @@ export {
   shownTopPlays,
   shownTopPlaysFrom,
   topPlayEntries,
-  weightedTopPp,
 } from './scenes/top-plays-shown.ts';
 export type { ShownTopPlay, TopPlayEntry } from './scenes/top-plays-shown.ts';
 export * from './styles/player-lists.ts';
