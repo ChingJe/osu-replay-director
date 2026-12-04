@@ -27,6 +27,7 @@ export async function openJobProject(
   return startNewProject(
     openProject(scenes, stored?.status === 'ok' ? stored.project : null),
     { scenes, prefs },
-    { source: readLayoutPreset, given: layoutPreset, skins: () => call('library.listSkins', {}) },
+    // No skins: the export page gives the job's layout preset's skin part to the project itself.
+    { source: readLayoutPreset, given: layoutPreset },
   );
 }

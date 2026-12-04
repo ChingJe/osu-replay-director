@@ -151,8 +151,10 @@ export interface StartSources {
   readonly forgetsGone?: boolean | undefined;
   /**
    * The skins of the library, to give the layout preset's skin part its skin by name. Without it
-   * the skin part is not read and the clips start with the settings' skin (a job that is given its
-   * own layout preset takes the skin part itself).
+   * the skin part is not read and the clips start with the settings' skin. A caller that applies
+   * the skin part to the project itself (the export page does, to a stored project too) leaves it
+   * out so that the part is not applied twice. When the list cannot be read the clips start with
+   * the settings' skin as well, and no notice is made about the skin.
    */
   readonly skins?: (() => Promise<readonly SkinInfo[]>) | undefined;
 }
@@ -190,17 +192,20 @@ export async function startNewProject(
   // The layout preset's skin part, when it has one, is what the clips start with (spec: the
   // preset's skin, else the settings').
   if (started.skin !== undefined && sources.skins !== undefined) {
-    const skins = await sources.skins().catch((): readonly SkinInfo[] => []);
-    const given = skinFromParts({ skin: started.skin }, skins)!;
-    seed = given.skin.seed;
-    skipIntro = given.skin.skipIntro;
-    if (given.missingSkin !== null) {
-      notice = [
-        notice,
-        `The skin “${given.missingSkin}” of the layout preset is not in the library: the default skin is used`,
-      ]
-        .filter((text) => text !== null)
-        .join('; ');
+    // An unreadable list says nothing about the skin: the settings' skin stays, without a notice.
+    const skins = await sources.skins().catch((): null => null);
+    if (skins !== null) {
+      const given = skinFromParts({ skin: started.skin }, skins)!;
+      seed = given.skin.seed;
+      skipIntro = given.skin.skipIntro;
+      if (given.missingSkin !== null) {
+        notice = [
+          notice,
+          `The skin “${given.missingSkin}” of the layout preset is not in the library: the default skin is used`,
+        ]
+          .filter((text) => text !== null)
+          .join('; ');
+      }
     }
   }
   // Fixed here, once: a clip keeps the accent it starts with when the settings' accent changes.

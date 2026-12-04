@@ -180,12 +180,15 @@ describe('the skin part of a layout preset', () => {
   const skins = [{ id: 'imported:named', name: 'Named' }] as unknown as SkinInfo[];
 
   /** A new project started from a layout preset with this skin part. */
-  async function startedFromPreset(skin: LayoutPresetParts['skin']) {
+  async function startedFromPreset(
+    skin: LayoutPresetParts['skin'],
+    listSkins: () => Promise<readonly SkinInfo[]> = async () => skins,
+  ) {
     const preset = { ...sampleLayoutPreset(), parts: { skin } } as LayoutPreset;
     const started = await startNewProject(
       openProject('replay:1', SCENES, projectMemory()),
       { scenes: SCENES, prefs: CHOSEN },
-      { source: async () => null, given: preset, skins: async () => skins },
+      { source: async () => null, given: preset, skins: listSkins },
     );
     return { started, ...projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM) };
   }
@@ -226,6 +229,18 @@ describe('the skin part of a layout preset', () => {
       expect(look.skinId).toBe(DEFAULT_PREFS.skinId);
     }
     expect(started.notice).toContain('Gone');
+  });
+
+  it('does not say the skin is missing when the skins cannot be listed', async () => {
+    const { project, started } = await startedFromPreset({ name: 'Named', gameplay }, async () => {
+      throw new Error('library unavailable');
+    });
+    // The settings' skin and gameplay stay, and the user is not told something untrue.
+    for (const look of looksOf(project.timeline).looks) {
+      expect(look.skinId).toBe(DEFAULT_PREFS.skinId);
+      expect(look.cursorSize).not.toBe(1.6);
+    }
+    expect(started.notice).toBeNull();
   });
 
   it('gives the library’s skin of that name and its gameplay look to be copied into the clips', () => {
