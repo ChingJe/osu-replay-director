@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
+import { chooseClipSkin as chooseSkinInRow } from './inspector.ts';
 import { clickClip, openAutoStudio, playerJob } from './studio-elements.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { waitForPlayback } from './player.ts';
@@ -126,8 +127,7 @@ const savedSkins = async (): Promise<string[]> =>
 async function chooseClipSkin(skinId: string): Promise<void> {
   const [clip] = playfieldClipsOf((await savedProject(page)).project.timeline);
   await clickClip(page, clip!.id);
-  await page.click('[data-select="clip-skin"] .select__btn');
-  await page.click(`[data-select="clip-skin"] [role="option"][data-value="${skinId}"]`);
+  await chooseSkinInRow(page, skinId);
   await savedProjectWhen(page, (saved) =>
     playfieldClipsOf(saved.project.timeline).every((entry) => entry.look.skinId === skinId),
   );

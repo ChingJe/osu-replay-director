@@ -41,10 +41,21 @@ clip; its **Skin & gameplay** section in the inspector has:
 - **Ignore beatmap skin** and **Ignore beatmap colours**, which use the skin's images and the skin's
   colours instead of the beatmap's own.
 
+The **↺** button at the right of the heading sets the skin and the gameplay look of the selected
+playfield clips back to the current values in **Settings → Playback**, in one step; it is greyed out
+when they already match.
+
 With several playfield clips selected the section edits all of them: a row where they differ says
 **Mixed**, and setting a value sets it for every selected clip. A video can draw at most four
 different skin settings (a skin, with or without the beatmap's skin and colours) at once, because each
-is kept on the graphics card; an edit that would need a fifth is refused with a message.
+is kept on the graphics card (the skins after the first count against **Media memory limit** in
+**Settings → Performance**, so the preview keeps less video cached); an edit that would need a fifth is
+refused with a message.
+
+The skin of the **first playfield clip** that is drawn is also the skin of what belongs to the video
+as a whole and not to one play: the images of the skin HUD elements, the failure effect, and the
+skin's own sound effects (the failure sound, and the hit sounds when a game sound clip ignores the
+beatmap's). Change that clip's skin to change them.
 
 A game sound clip has **Ignore beatmap hitsounds**, which plays the skin's hit sounds instead of the
 beatmap's own samples. **Skip intro**, in the **Project** panel with nothing selected, starts the

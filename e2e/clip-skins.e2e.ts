@@ -5,7 +5,7 @@ import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { waitForInspector } from './inspector.ts';
+import { chooseClipSkin, waitForInspector } from './inspector.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -78,8 +78,7 @@ describe('the skin of a playfield clip', () => {
 
     await clickClip(page, second!.id);
     await waitForInspector(page, [second!.id]);
-    await page.click('[data-select="clip-skin"] .select__btn');
-    await page.click('[data-select="clip-skin"] [role="option"][data-value="builtin:flat"]');
+    await chooseClipSkin(page, 'builtin:flat');
     const after = playClips(
       await savedWhen(page, (t) => playClips(t)[1]!.look.skinId === 'builtin:flat'),
     );

@@ -124,6 +124,8 @@ describe('the section of a playfield clip', () => {
     expect(await page.locator(`${SKIN} .val`).textContent()).toBe('Clean (built-in)');
     expect(await page.locator(CURSOR).count()).toBe(1);
     expect(await page.textContent('[data-studio="inspector"]')).not.toMatch(/dim/i);
+    // The look is the settings' so far: the reset has nothing to do.
+    expect(await page.isDisabled('[data-studio="skin-reset"]')).toBe(true);
     await saveShot(page, 'clip-skin-inspector', { stable: ['[data-studio="inspector"]'] });
   });
 
@@ -167,6 +169,39 @@ describe('the section of a playfield clip', () => {
       hideHit300: true,
       ignoreBeatmapColours: false,
     });
+  });
+});
+
+describe('the reset of the section', () => {
+  const RESET = '[data-studio="skin-reset"]';
+
+  it('puts the selected clip back to the settings’ values in one step, undo takes it back', async () => {
+    await page.locator(CURSOR).fill('1.5');
+    await undoNames('Cursor size of');
+    await page.click('[data-switch="clip-ignoreBeatmapColours"]');
+    await undoNames('Ignore beatmap colours of');
+    await reloaded();
+    expect(await page.isEnabled(RESET)).toBe(true);
+    await page.click(RESET);
+    await undoNames('Skin & gameplay of');
+    await reloaded();
+    expect(playfieldClipsOf(await liveTimeline())[0]!.look).toMatchObject({
+      skinId: 'builtin:clean',
+      cursorSize: 1,
+      ignoreBeatmapColours: false,
+    });
+    expect(await page.isDisabled(RESET)).toBe(true);
+    await undo();
+    await reloaded();
+    expect(playfieldClipsOf(await liveTimeline())[0]!.look).toMatchObject({
+      cursorSize: 1.5,
+      ignoreBeatmapColours: true,
+    });
+    // Back as it was for the tests after.
+    await undo();
+    await undo();
+    await reloaded();
+    expect(playfieldClipsOf(await liveTimeline())[0]!.look.cursorSize).toBe(1);
   });
 });
 
