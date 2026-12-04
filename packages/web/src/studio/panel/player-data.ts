@@ -14,6 +14,8 @@ import {
   isPictureField,
   playerFieldsOf,
   playerValues,
+  sceneDataForCard,
+  shownTopPlays,
 } from '@ord/core';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '@ord/core';
 import { clipsShowingPlayer, lookKey } from '@ord/core/edit';
@@ -26,6 +28,7 @@ import { countryControl, pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { PanelContext } from './context.ts';
+import { badgesControl, monthlyControl } from './player-lists.ts';
 import { withTip } from './parts.ts';
 
 type StyledClip = ElementClip | SceneClip;
@@ -57,16 +60,26 @@ const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
   accuracy: 'The profile’s ranked accuracy, in percent.',
   playTime: 'Hours played.',
   cover: 'The picture across the top of the card, under its frame.',
+  badges:
+    'The badges the card shows: leave one of the website’s off, or add a picture of your own.',
+  monthly: 'The plays of each of the newest twelve months. Empty follows the website.',
+  ppGain:
+    'Worked out from the top plays this clip shows and the pp of this play. Typed here, it is the pp gain this clip shows.',
   place:
     'Worked out from this clip’s Data and the website’s scores. Typed here, it is the place this clip shows.',
 };
 
 /** Where the data's value of a field comes from, for the tip of a row. */
-const SOURCES: Partial<Record<PlayerField, string>> = { name: 'replay', place: 'data' };
+const SOURCES: Partial<Record<PlayerField, string>> = {
+  name: 'replay',
+  place: 'data',
+  ppGain: 'data',
+};
 
 /** What a tip says when the data has no value for the field. */
 function noneFrom(field: PlayerField): string {
   if (field === 'place') return 'No place is worked out for this clip';
+  if (field === 'ppGain') return 'No pp gain is worked out for this clip';
   return `The ${SOURCES[field] ?? 'website'} gives none`;
 }
 
@@ -87,8 +100,10 @@ function dataText(
   field: PlayerField,
   data: ReturnType<typeof playerValues> | null,
   place: number | null,
+  gain: number | null,
 ): string {
   if (field === 'place') return place === null ? '' : String(place);
+  if (field === 'ppGain') return gain === null ? '' : NUMBER_KINDS.ppGain!.format(gain);
   if (data === null) return '';
   const kind = NUMBER_KINDS[field];
   switch (field) {
@@ -224,6 +239,16 @@ function heading(
   );
 }
 
+/**
+ * The pp gain the card `clip` works out for itself (from the best scores it lists and the pp of
+ * this play), whatever pp gain was typed; null when it is not known.
+ */
+function gainOf(ctx: PanelContext, clip: StyledClip): number | null {
+  if (ctx.sceneData === null) return null;
+  const topPlays = clip.kind === 'scene' ? clip.topPlays : undefined;
+  return shownTopPlays(sceneDataForCard(ctx.sceneData, { topPlays })).gain;
+}
+
 /** One field's row: its label, its control and the reset that gives the data's value back. */
 function fieldRow(
   ctx: PanelContext,
@@ -244,7 +269,13 @@ function fieldRow(
   const reset = (): void => {
     void state.edit({ op: 'resetPlayer', clips: [...ids], fields: [field] });
   };
-  const dataValue = dataText(field, data, place);
+  const list = field === 'badges' || field === 'monthly';
+  const dataValue = dataText(
+    field,
+    data,
+    place,
+    field === 'ppGain' ? gainOf(ctx, those[0]!.clip) : null,
+  );
   const from = SOURCES[field] ?? 'website';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
   if (selected > 1) {
@@ -253,7 +284,7 @@ function fieldRow(
     tip += `Typed in. The ${from}: ${dataValue === '' ? 'none' : dataValue}.`;
   } else {
     tip +=
-      dataValue === '' && !isPictureField(field) && field !== 'country'
+      dataValue === '' && !isPictureField(field) && field !== 'country' && !list
         ? `${noneFrom(field)}: the look leaves it out until one is typed.`
         : `From the ${from}.`;
   }
@@ -288,6 +319,22 @@ function fieldRow(
       data: data?.country ?? null,
       choose: (code) => write(code),
     });
+  } else if (field === 'badges') {
+    const built = badgesControl(
+      ctx,
+      those.map((entry) => entry.clip),
+      { write: (value) => write(value), reset },
+    );
+    control = built.control;
+    below = built.below;
+  } else if (field === 'monthly') {
+    const built = monthlyControl(
+      ctx,
+      those.map((entry) => entry.clip),
+      { write: (value) => write(value), reset },
+    );
+    control = built.control;
+    below = built.below;
   } else {
     control = textControl(field, typed, mixed, dataValue, write, reset);
   }

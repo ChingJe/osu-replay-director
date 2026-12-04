@@ -54,4 +54,5 @@ export const NUMBER_KINDS: Partial<Record<PlayerField, NumberKind>> = {
   level: decimalNumber(PLAYER_LIMITS.level),
   playCount: wholeNumber(PLAYER_LIMITS.playCount, false),
   playTime: wholeNumber(PLAYER_LIMITS.playTime, false),
+  ppGain: decimalNumber(PLAYER_LIMITS.ppGain),
 };

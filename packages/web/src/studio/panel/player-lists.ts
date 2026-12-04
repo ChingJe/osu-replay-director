@@ -1,0 +1,222 @@
+/**
+ * The Player section's two list fields: the badges (leave one of the website's off, add a picture
+ * of your own) and the plays per month (a count typed for each month). The value is each clip's
+ * own; with several clips selected the rows edit together only while the clips show the same list
+ * (`Mixed` otherwise: Reset makes them one list again), so that one edit never overwrites what
+ * another clip has.
+ */
+
+import { PLAYER_LIST_LIMITS, playerValues, shownMonthly } from '@ord/core';
+import type { PlayerBadges, PlayerMonthly, SceneData, ShownBadge } from '@ord/core';
+import type { ElementClip, SceneClip } from '@ord/core/edit';
+import { el } from '../../dom.ts';
+import { pictureUrl } from '../../render/media/pictures.ts';
+import { icon } from '../../ui/icons.ts';
+import { pickPicture } from '../../ui/player-controls.ts';
+import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
+import type { PanelContext } from './context.ts';
+import { gridMonths, monthLabel } from './month-grid.ts';
+
+type StyledClip = ElementClip | SceneClip;
+
+/** What the two list fields write and take back: one value for all the clips, or none (the data's). */
+export interface ListFieldEdit<T> {
+  write(value: T): void;
+  reset(): void;
+}
+
+/** The player of the play as a clip shows it (its own values on the data). */
+function shownOf(ctx: PanelContext, clip: StyledClip): ReturnType<typeof playerValues> | null {
+  const data: SceneData | null = ctx.sceneData;
+  return data === null
+    ? null
+    : playerValues(clip.player, { name: data.player.name, online: data.player.online });
+}
+
+/** A new name for a badge: unique among the badges of a clip. */
+function newBadgeName(): string {
+  return `b${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** A badge, small: its picture, or a box with its first letter when its picture was not downloaded. */
+function badgeBox(ctx: PanelContext, badge: ShownBadge): HTMLElement {
+  const sha = badge.own === null ? (ctx.sceneData?.pictures[badge.key] ?? null) : badge.own.sha256;
+  const box = el('span', { class: 'player-badge__pic' });
+  if (sha === null) {
+    box.append(el('span', { text: badge.description.slice(0, 1) }));
+  } else {
+    box.append(
+      el('img', {
+        attrs: {
+          src: badge.own === null ? pictureUrl(sha) : `ord://asset/${sha}`,
+          alt: '',
+          draggable: 'false',
+        },
+      }),
+    );
+  }
+  return box;
+}
+
+/**
+ * The badges field of `those` (the clips that show it): what they show now, each badge with a ×,
+ * and a button that adds a picture of your own as a badge.
+ */
+export function badgesControl(
+  ctx: PanelContext,
+  those: readonly StyledClip[],
+  edit: ListFieldEdit<PlayerBadges>,
+): { control: HTMLElement; below: HTMLElement | null } {
+  const lists = those.map((clip) => shownOf(ctx, clip)?.badges?.list ?? []);
+  const typed = those.map((clip) => clip.player?.badges);
+  const mixed = lists.some((list) => JSON.stringify(list) !== JSON.stringify(lists[0]));
+  const first = lists[0] ?? [];
+  const label = mixed
+    ? 'Mixed'
+    : first.length === 0
+      ? 'None'
+      : `${first.length} ${first.length === 1 ? 'badge' : 'badges'}`;
+  const control = el('span', { class: 'player-badges__count', text: label });
+  if (mixed) {
+    control.dataset.tip =
+      'These clips show different badges. Reset them to follow the website, then change them together.';
+    return { control, below: null };
+  }
+  const current: PlayerBadges = typed[0] ?? { removed: [], added: [] };
+  const write = (next: PlayerBadges): void => {
+    if (next.removed.length === 0 && next.added.length === 0) edit.reset();
+    else edit.write(next);
+  };
+  const cells = first.map((badge) => {
+    const remove = el('button', {
+      class: 'player-badge__x',
+      attrs: {
+        type: 'button',
+        'aria-label': `Remove the badge ${badge.description}`,
+        'data-tip': 'Remove this badge',
+        'data-studio': 'player-badge-remove',
+      },
+    });
+    remove.append(icon('x', 'sm'));
+    remove.addEventListener('click', () => {
+      write(
+        badge.own === null
+          ? { ...current, removed: [...current.removed, badge.key] }
+          : { ...current, added: current.added.filter((added) => added.id !== badge.key) },
+      );
+    });
+    const cell = el('span', { class: 'player-badge' }, [badgeBox(ctx, badge), remove]);
+    cell.dataset.tip = badge.description;
+    return cell;
+  });
+  const add = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: {
+      type: 'button',
+      'aria-label': 'Add a picture as a badge',
+      'data-tip': 'Add a picture of your own as a badge',
+      'data-studio': 'player-badge-add',
+    },
+  });
+  add.append(icon('plus', 'sm'));
+  add.disabled = current.added.length >= PLAYER_LIST_LIMITS.addedBadges;
+  add.addEventListener('click', () => {
+    add.disabled = true;
+    void pickPicture(ctx.files, (message) => ctx.state.say(message))
+      .then((picture) => {
+        if (picture === null) return;
+        write({
+          ...current,
+          added: [...current.added, { id: newBadgeName(), picture, label: picture.name }],
+        });
+      })
+      .finally(() => {
+        add.disabled = false;
+      });
+  });
+  return {
+    control,
+    below: el('div', { class: 'player-badges', attrs: { 'data-studio': 'player-badges' } }, [
+      ...cells,
+      add,
+    ]),
+  };
+}
+
+/**
+ * The plays-per-month field of `those`: a cell for each of the newest twelve months, typed with
+ * the count the clips show for it (the website's count as the hint); an emptied cell goes back to
+ * the website's.
+ */
+export function monthlyControl(
+  ctx: PanelContext,
+  those: readonly StyledClip[],
+  edit: ListFieldEdit<PlayerMonthly>,
+): { control: HTMLElement; below: HTMLElement | null } {
+  const shown = those.map((clip) => shownOf(ctx, clip)?.monthly ?? []);
+  const mixed = shown.some((list) => JSON.stringify(list) !== JSON.stringify(shown[0]));
+  const control = el('span', { class: 'player-badges__count', text: mixed ? 'Mixed' : '' });
+  if (mixed) {
+    control.dataset.tip =
+      'These clips show different counts. Reset them to follow the website, then change them together.';
+    return { control, below: null };
+  }
+  const website = ctx.sceneData?.player.online?.monthlyPlayCounts ?? [];
+  const hint = new Map(shownMonthly(undefined, website).map((entry) => [entry.month, entry.count]));
+  const months = gridMonths(shown[0] ?? [], ctx.sceneData?.player.playedAt ?? null);
+  const typed = those[0]?.player?.monthly ?? {};
+  const counts = new Map((shown[0] ?? []).map((entry) => [entry.month, entry.count]));
+  const cells = months.map((month) => {
+    const edited = Object.hasOwn(typed, month);
+    const input = el('input', {
+      attrs: {
+        type: 'text',
+        value: edited ? String(counts.get(month) ?? '') : '',
+        placeholder: hint.has(month) ? String(hint.get(month)) : '—',
+        maxlength: '12',
+        'aria-label': `Plays in ${monthLabel(month)}`,
+        'data-field': `player-monthly-${month}`,
+      },
+    });
+    let kept = input.value;
+    const done = (): void => {
+      if (!input.isConnected || 'replaced' in input.dataset) return;
+      const raw = input.value.trim();
+      if (raw === kept) {
+        input.value = kept;
+        return;
+      }
+      const next = { ...typed } as PlayerMonthly;
+      if (raw === '') delete next[month];
+      else {
+        const value = NUMBER_KINDS.playCount!.parse(raw);
+        if (value === undefined || value === null) {
+          input.value = kept;
+          input.setAttribute('aria-invalid', 'true');
+          return;
+        }
+        input.removeAttribute('aria-invalid');
+        next[month] = value;
+      }
+      kept = raw;
+      if (Object.keys(next).length === 0) edit.reset();
+      else edit.write(next);
+    };
+    input.addEventListener('change', done);
+    input.addEventListener('blur', done);
+    input.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (event.key !== 'Enter') return;
+      done();
+      input.blur();
+    });
+    return el('label', { class: `player-month${edited ? ' is-edited' : ''}` }, [
+      el('span', { text: monthLabel(month) }),
+      el('span', { class: 'input input--sm studio-num' }, [input]),
+    ]);
+  });
+  return {
+    control,
+    below: el('div', { class: 'player-months', attrs: { 'data-studio': 'player-months' } }, cells),
+  };
+}
