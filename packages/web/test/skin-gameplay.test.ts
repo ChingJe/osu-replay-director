@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, playfieldClipsOf } from '@ord/core/edit';
 import type { PlayfieldClip } from '@ord/core/edit';
+import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import {
   SWITCH_ROWS,
+  allHaveLook,
   sharedValue,
   switchPatch,
   switchShown,
@@ -151,5 +153,37 @@ describe('a new project’s Background clip', () => {
   it('starts with the Dim the settings have (their percent over 100)', () => {
     expect(dimOf(0.4)).toBeCloseTo(0.4);
     expect(dimOf(DEFAULT_PREFS.playback.backgroundDim / 100)).toBeCloseTo(0.7);
+  });
+});
+
+describe('the reset of the section', () => {
+  it('has nothing to do when every clip has the look the settings give, and something when one differs', () => {
+    const clips = playfieldClipsOf(splitPlay());
+    const seedLook = { ...clips[0]!.look };
+    expect(allHaveLook(clips, seedLook)).toBe(true);
+    expect(allHaveLook(clips, { ...seedLook, cursorSize: 1.5 })).toBe(false);
+    const changed = clips.map((clip, index) =>
+      index === 1 ? { ...clip, look: { ...clip.look, hideHit300: false } } : clip,
+    );
+    expect(allHaveLook(changed, seedLook)).toBe(false);
+  });
+
+  it('writes the look to the clips named in one step and to no other clip', () => {
+    const state = newState(project());
+    const [first, second] = playfieldClipsOf(state.committed.timeline);
+    state.edit({
+      op: 'setPlayfieldLook',
+      clips: [first!.id, second!.id],
+      patch: { cursorSize: 1.5, skinId: 'imported:other' },
+    });
+    state.edit({
+      op: 'setPlayfieldLook',
+      clips: [first!.id],
+      patch: { ...playfieldSeed(DEFAULT_PREFS).look },
+    });
+    const [reset, kept] = playfieldClipsOf(state.project.timeline);
+    expect(reset!.look).toEqual(playfieldSeed(DEFAULT_PREFS).look);
+    expect(kept!.look).toMatchObject({ cursorSize: 1.5, skinId: 'imported:other' });
+    expect(state.undoLabel).toMatch(/^Skin & gameplay of/);
   });
 });

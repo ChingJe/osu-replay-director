@@ -41,7 +41,9 @@
 }
 
 /* The skin is each playfield clip's own (the Inspector), so the studio's top bar has no skin menu
-   and no note about the beatmap's skin: they stay in the player. */
+   and no note about the beatmap's skin: they stay in the player. The playback stays mounted when the
+   studio opens and closes (it is not loaded again unless the look changes), so the player's menu is
+   hidden here rather than left out of the top bar. */
 .playback[data-studio] .playback-top [data-player='skin'],
 .playback[data-studio] .playback-top .beatmap-skin-mark {
   display: none;

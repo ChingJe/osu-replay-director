@@ -8,9 +8,11 @@
 
 import type { SkinInfo } from '@ord/core';
 import type { GameplayAudioClip, PlayfieldClip, PlayfieldLook } from '@ord/core/edit';
+import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import {
   HITSOUNDS_TIP,
+  allHaveLook,
   MIXED_TIP,
   SWITCH_ROWS,
   sharedValue,
@@ -19,15 +21,53 @@ import {
 } from '../../project/skin-gameplay.ts';
 import type { SwitchRow } from '../../project/skin-gameplay.ts';
 import { skinOptionLabel, skinOptions } from '../../skin/skin-options.ts';
+import { icon } from '../../ui/icons.ts';
 import { formRow } from '../../ui/options-form.ts';
 import { Select } from '../../ui/select.ts';
 import { slider } from '../../ui/slider.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { section, withTip } from './parts.ts';
+import { withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
 
 const SECTION_TIP =
   'Each playfield clip keeps its own skin and gameplay look. Settings › Playback holds what new projects start with.';
+
+/**
+ * The heading, with the reset at its right end: the clips selected take the look the settings give
+ * a new video (the skin, the cursor size and the switches) in one step. It is the clips' own values
+ * that are written, so it changes no other clip.
+ */
+function heading(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElement {
+  const { state, seed } = ctx;
+  const same = allHaveLook(clips, seed.look);
+  const reset = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: {
+      type: 'button',
+      'data-studio': 'skin-reset',
+      'aria-label': 'Reset skin and gameplay to the settings',
+    },
+  });
+  reset.append(icon('rotate-ccw', 'sm'));
+  reset.disabled = same;
+  reset.dataset.tip = same
+    ? 'Same as the values in Settings › Playback'
+    : 'Reset to the values in Settings › Playback';
+  reset.addEventListener('click', () => {
+    void state.edit({
+      op: 'setPlayfieldLook',
+      clips: clips.map((clip) => clip.id),
+      patch: { ...seed.look },
+    });
+  });
+  return withTip(
+    el('div', { class: 'studio-sec studio-sec--tools', attrs: { 'data-studio': 'skin-section' } }, [
+      el('span', { text: 'Skin & gameplay' }),
+      reset,
+    ]),
+    SECTION_TIP,
+  );
+}
 
 /** Marks `row` as showing a value that differs between the clips selected. */
 function markMixed(row: HTMLElement): HTMLElement {
@@ -126,7 +166,7 @@ function switchRow(
 export function skinRows(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElement[] {
   if (clips.length === 0) return [];
   return [
-    withTip(section('Skin & gameplay'), SECTION_TIP),
+    heading(ctx, clips),
     skinRow(ctx, clips),
     cursorRow(ctx, clips),
     ...SWITCH_ROWS.map((row) => switchRow(ctx, clips, row)),

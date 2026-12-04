@@ -8,7 +8,7 @@
 import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
 import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
 import { lookKey, isWholeLink } from '@ord/core/edit';
-import type { ElementClip, PlayFacts } from '@ord/core/edit';
+import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { installedPacks } from '../../render/pack/installed-packs.ts';
@@ -31,6 +31,8 @@ import { transitionPanel } from './transition-panel.ts';
 
 export interface InspectorConfig {
   readonly state: StudioState;
+  /** What the settings give a new video's playfield clips (the Skin & gameplay reset goes back to it). */
+  seed(): Readonly<PlayfieldSeed>;
   /** The play's facts and the project's frame length, for the panel's frame-sized steps. */
   facts(): PlayFacts;
   frameMs(): number;
@@ -195,6 +197,7 @@ export class Inspector {
     const { state } = this.config;
     return {
       state,
+      seed: this.config.seed(),
       facts: this.config.facts(),
       frameMs: this.config.frameMs(),
       playhead: this.config.playhead(),

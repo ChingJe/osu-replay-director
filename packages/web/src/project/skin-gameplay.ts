@@ -4,6 +4,7 @@
  * (`studio/panel/skin-rows.ts`).
  */
 
+import { sameData } from '@ord/core';
 import type { PlayfieldClip, PlayfieldLook } from '@ord/core/edit';
 
 /** The switches of a playfield clip's look, in the order the section lists them. */
@@ -65,4 +66,12 @@ export function switchShown(clips: readonly PlayfieldClip[], row: SwitchRow): bo
 /** The look fields the switch `row` sets when it is turned `on` (what it shows). */
 export function switchPatch(row: SwitchRow, on: boolean): Partial<PlayfieldLook> {
   return { [row.key]: row.inverted === true ? !on : on };
+}
+
+/** Whether every one of `clips` already has `look` (the reset has nothing to do). */
+export function allHaveLook(
+  clips: readonly PlayfieldClip[],
+  look: Readonly<PlayfieldLook>,
+): boolean {
+  return clips.every((clip) => sameData(clip.look, look));
 }

@@ -35,6 +35,7 @@ import {
 import type {
   AssetRef,
   ExportLoudness,
+  LayoutPresetParts,
   ProjectPlay,
   SceneChoice,
   SceneKind,
@@ -48,7 +49,7 @@ import {
   fitTimelineToPlay,
   timelineAssets,
   timelineEnd,
-  primaryPlayfieldLook,
+  storedPlayfieldSeed,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -272,6 +273,8 @@ export interface Start {
   readonly rules: TimelineRules | null;
   readonly tracks: LayoutPresetTracks | null;
   readonly notice: string | null;
+  /** The skin part of the layout preset, when it has one: a new project's clips start with it. */
+  readonly skin?: LayoutPresetParts['skin'];
 }
 
 /** A project's look and what it keeps besides, read before the play is loaded. */
@@ -285,12 +288,15 @@ export interface OpenedProject {
   readonly tracks: LayoutPresetTracks | null;
   /**
    * What the playfield and game sound clips of a time line made now start with: the settings' skin
-   * and gameplay look for a new project (`startNewProject`), the default ones for a stored project
-   * whose time line cannot be used and is made again.
+   * and gameplay look for a new project (`startNewProject`), the look the stored time line's first
+   * playfield and game sound clip had for a stored project whose time line cannot be used and is
+   * made again (the default look when it has none).
    */
   readonly seed: PlayfieldSeed;
   /** What {@link projectOf} tells about a new project's start. */
   readonly notice: string | null;
+  /** The skin part of the layout preset the project starts from, when it has one (see `startNewProject`). */
+  readonly skin?: LayoutPresetParts['skin'];
 }
 
 /**
@@ -310,7 +316,8 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
       kept,
       rules: null,
       tracks: null,
-      seed: playfieldSeed(DEFAULT_PREFS),
+      // A time line that fails its check is made again from the look it had.
+      seed: storedPlayfieldSeed(kept.timeline, playfieldSeed(DEFAULT_PREFS)),
       notice: null,
     };
   }
@@ -334,24 +341,17 @@ export function withStart(opened: OpenedProject, start: Start): OpenedProject {
     look: start.look,
     rules: start.rules,
     tracks: start.tracks,
+    ...(start.skin === undefined ? {} : { skin: start.skin }),
     // What the stored project's reading told stays told.
     notice: [opened.notice, start.notice].filter((text) => text !== null).join('; ') || null,
   };
 }
 
 /**
- * The look a play is loaded with for `opened`: that of the stored time line's first playfield clip,
- * the seed's when there is no usable one (a time line that fails its check is made again from
- * the seed once the play is known).
+ * The look a play is loaded with for `opened`: that of the stored time line's first playfield clip
+ * (the seed holds it), the settings' for a new project.
  */
-export function loadLookOf(opened: Pick<OpenedProject, 'kept' | 'seed'>): PlayfieldLook {
-  try {
-    const stored = opened.kept?.timeline as Pick<EditTimeline, 'video'> | undefined;
-    const look = stored === undefined ? undefined : primaryPlayfieldLook(stored);
-    if (look !== undefined && typeof look.skinId === 'string') return look;
-  } catch {
-    // A time line that is not shaped like one has no look to load with.
-  }
+export function loadLookOf(opened: Pick<OpenedProject, 'seed'>): PlayfieldLook {
   return opened.seed.look;
 }
 

@@ -19,7 +19,7 @@ import {
   layoutPresetChanges,
   layoutPresetWithParts,
 } from '@ord/core';
-import { primaryPlayfieldLook, timelineStructure } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_SEED, newPlayfieldSeed, timelineStructure } from '@ord/core/edit';
 import type {
   LayoutPreset,
   LayoutPresetAsset,
@@ -128,8 +128,9 @@ export class LayoutsTab {
   /** The parts of the look as it is now. */
   private nowParts(): LayoutPresetParts {
     const { project } = this.config.state;
-    // A layout preset keeps one skin: that of the first playfield clip.
-    const { skinId } = primaryPlayfieldLook(project.timeline);
+    // A layout preset keeps one skin and look: the first playfield clip's (the same clip the
+    // gameplay switches are saved from).
+    const { skinId } = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED).look;
     const skin = this.skins.find((entry) => entry.id === skinId);
     return currentParts({
       project,

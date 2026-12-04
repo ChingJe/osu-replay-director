@@ -27,6 +27,6 @@ export async function openJobProject(
   return startNewProject(
     openProject(scenes, stored?.status === 'ok' ? stored.project : null),
     { scenes, prefs },
-    { source: readLayoutPreset, given: layoutPreset },
+    { source: readLayoutPreset, given: layoutPreset, skins: () => call('library.listSkins', {}) },
   );
 }

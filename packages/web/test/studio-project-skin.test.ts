@@ -6,13 +6,14 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
-import type { LayoutPresetParts, SkinInfo } from '@ord/core';
+import type { LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
+import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { skinFromParts, withSkinGiven } from '../src/layout-presets/layout-preset-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { forgetLayoutPreset } from '../src/prefs/prefs-store.ts';
-import { projectOf } from '../src/project/project.ts';
+import { loadLookOf, projectOf } from '../src/project/project.ts';
 import { DEFAULT_TIMELINE_RULES, playfieldClipsOf } from '@ord/core/edit';
 import { gameSoundClips } from '../../../test-support/game-sound-clips.ts';
 import type { EditTimeline } from '@ord/core/edit';
@@ -129,6 +130,38 @@ describe('the skin of a project’s clips', () => {
     expect(playfieldClipsOf(reopened.project.timeline)[0]!.look.cursorSize).toBe(1);
   });
 
+  it('makes a time line that fails its check again with the look its first playfield had', () => {
+    const store = projectMemory();
+    const made = loadProject('replay:1', SCENES, store);
+    const broken = JSON.parse(JSON.stringify(made)) as typeof made;
+    const [first] = playfieldClipsOf(broken.timeline);
+    first!.look = {
+      ...first!.look,
+      skinId: 'imported:custom',
+      cursorSize: 1.4,
+      hideHit300: false,
+      ignoreBeatmapSkin: true,
+    };
+    for (const sound of gameSoundClips(broken.timeline)) sound.ignoreBeatmapHitsounds = true;
+    // The time line is unusable for another reason than its looks.
+    (broken.timeline as { groups: unknown }).groups = 'none';
+    store.set('replay:1', { ...broken, edited: true });
+    const opened = openProject('replay:1', SCENES, store);
+    expect(loadLookOf(opened)).toMatchObject({ skinId: 'imported:custom', cursorSize: 1.4 });
+    const reopened = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
+    expect(reopened.origin).toBe('rebuilt');
+    const { looks, hitsounds } = looksOf(reopened.project.timeline);
+    for (const look of looks) {
+      expect(look).toMatchObject({
+        skinId: 'imported:custom',
+        cursorSize: 1.4,
+        hideHit300: false,
+        ignoreBeatmapSkin: true,
+      });
+    }
+    expect(hitsounds.every((ignored) => ignored)).toBe(true);
+  });
+
   it('changes by clip in one step of the history, which undo takes back', () => {
     const project = loadProject('replay:1', SCENES, projectMemory());
     const state = newState(project);
@@ -145,6 +178,18 @@ describe('the skin of a project’s clips', () => {
 
 describe('the skin part of a layout preset', () => {
   const skins = [{ id: 'imported:named', name: 'Named' }] as unknown as SkinInfo[];
+
+  /** A new project started from a layout preset with this skin part. */
+  async function startedFromPreset(skin: LayoutPresetParts['skin']) {
+    const preset = { ...sampleLayoutPreset(), parts: { skin } } as LayoutPreset;
+    const started = await startNewProject(
+      openProject('replay:1', SCENES, projectMemory()),
+      { scenes: SCENES, prefs: CHOSEN },
+      { source: async () => null, given: preset, skins: async () => skins },
+    );
+    return { started, ...projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM) };
+  }
+
   const gameplay = {
     cursorSize: 1.6,
     automaticCursorSize: true,
@@ -155,6 +200,33 @@ describe('the skin part of a layout preset', () => {
     ignoreBeatmapSkin: false,
   };
   const parts: LayoutPresetParts = { skin: { name: 'Named', gameplay } };
+
+  it('is what the clips of a new project start with, instead of the settings', async () => {
+    const { project, started } = await startedFromPreset({ name: 'Named', gameplay });
+    const { looks, hitsounds } = looksOf(project.timeline);
+    expect(looks.length).toBeGreaterThan(0);
+    for (const look of looks) {
+      expect(look).toEqual({
+        skinId: 'imported:named',
+        cursorSize: 1.6,
+        automaticCursorSize: true,
+        hideHit300: false,
+        ignoreBeatmapColours: true,
+        ignoreBeatmapSkin: false,
+      });
+    }
+    expect(hitsounds.every((ignored) => ignored)).toBe(true);
+    expect(project.skipIntro).toBe(false);
+    expect(started.notice).toBeNull();
+  });
+
+  it('names a skin the library lacks when a new project starts, and uses the default one', async () => {
+    const { project, started } = await startedFromPreset({ name: 'Gone', gameplay });
+    for (const look of looksOf(project.timeline).looks) {
+      expect(look.skinId).toBe(DEFAULT_PREFS.skinId);
+    }
+    expect(started.notice).toContain('Gone');
+  });
 
   it('gives the library’s skin of that name and its gameplay look to be copied into the clips', () => {
     const given = skinFromParts(parts, skins)!;
