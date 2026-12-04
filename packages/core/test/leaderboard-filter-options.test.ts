@@ -87,7 +87,8 @@ describe('the leaderboard filter options', () => {
       result.pack.needs,
       'a'.repeat(64),
     );
-    expect(style.options.map((option) => option.key)).toEqual(KEYS);
+    // The mods filter, and where the scores come from.
+    expect(style.options.map((option) => option.key)).toEqual([...KEYS, 'scoresFrom']);
   });
 
   it('are not added to the style of a pack of another type', () => {
@@ -112,5 +113,18 @@ describe('the leaderboard filter options', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.errors.some((error) => error.path === 'params[0].key')).toBe(true);
+  });
+
+  it('are refused as a parameter named after where the scores come from, too', () => {
+    const result = validateStylePack(
+      leaderboardPack([{ key: 'scoresFrom', kind: 'boolean', label: 'x', default: true }]),
+      ['style.json'],
+      { allowBuiltin: false },
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.find((error) => error.path === 'params[0].key')?.message).toContain(
+      'a setting every leaderboard has already',
+    );
   });
 });

@@ -182,13 +182,25 @@ keeping its own settings. A new text with `{rank}` takes the place by PP, among 
 own Data: it is filled in when the text is made, so writing `{rank}` later does not follow a
 leaderboard.
 
+A leaderboard's Data section also says where its scores come from (**Scores from**): the
+**Website** (the osu! leaderboard, as before), your **Local replays** or **Both**. Local replays
+are the replays of the same difficulty in your library, from stable, lazer or imported, anyone's,
+except the one being played. Each is listed with what its file says (the name, the score, the
+accuracy, the combo, the mods) and the pp the library worked out for it; none has a picture, which you can
+set on its row. Local replays are read from the library, never asked of the website, so a leaderboard
+of them alone takes no request; with **Both** a local replay of a score the website lists shows once. The
+mods filter limits the local replays like the website's scores, and when the leaderboard is ranked by
+score a replay recorded by the other game (stable or lazer) is left out, since their scores are not
+comparable. The choice belongs to the leaderboard clip and a layout preset keeps it; an export carries the replays' values, so
+the video lists what the preview did.
+
 A leaderboard also has a **Rows** section that lists the scores it shows, with the place each has on the board. Untick a row to leave it
 off, or tick it again; your own score on the website that is this replay is left off by default
 (marked `= replay`), and ticking it lists it next to the replay's row. Select a row (Ctrl or Shift for more rows), in the list or by clicking it on the monitor, to change what it shows: its
 name, picture, score, accuracy, combo, mods and pp. A typed value wins over the score's own, and the
 board is ranked by the values it shows, so a typed score or pp moves the row. The **+** button adds a row of
 your own, **Select the rows with the same name** picks every row of one player, and the reset button
-puts the leaderboard back to the website's scores. The replay's own row is always listed, among the scores in the place its value gives it (its tick is always on; last, with no place, when several leaderboards are selected),
+puts the leaderboard back to the scores as they come. The replay's own row is always listed, among the scores in the place its value gives it (its tick is always on; last, with no place, when several leaderboards are selected),
 and cannot be changed here: its
 name and picture are the clip's Player values, and so are those of the player's other scores unless
 you type them in the row. The rows belong to the leaderboard clip: another leaderboard, a layout

@@ -27,6 +27,7 @@ interface SortedRows {
   readonly stablePlay: boolean;
   readonly taken: LeaderboardSource['taken'];
   readonly changed: LeaderboardSource['rows'];
+  readonly local: LeaderboardSource['local'];
   /** Every row there is, listed or not, best first (see `boardRowEntries`). */
   readonly entries: readonly BoardRowEntry[];
   /** The rows the board lists, best first, ranks not set. */
@@ -57,7 +58,8 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     cached.size === size &&
     cached.stablePlay === stablePlay &&
     cached.taken === source.taken &&
-    cached.changed === source.rows
+    cached.changed === source.rows &&
+    cached.local === source.local
   ) {
     return cached;
   }
@@ -75,9 +77,13 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     stablePlay,
     taken: source.taken,
     changed: source.rows,
+    local: source.local,
     entries,
     rows,
-    full: (source.limits?.length ?? 0) > 0 || source.scores.length > size,
+    // The size cut some scores or replays off: more rows may rank above a play below the rows
+    // listed.
+    full:
+      (source.limits?.length ?? 0) > 0 || source.scores.length + (source.local?.length ?? 0) > size,
   };
   sortedCache.set(source, sorted);
   return sorted;

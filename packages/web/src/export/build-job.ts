@@ -6,12 +6,13 @@
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
-import { EXPORT_JOB_VERSION } from '@ord/core';
+import { EXPORT_JOB_VERSION, needsLocalRows, timelineBoardQueries } from '@ord/core';
 import { resolveClipLooks, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
   AssetInfo,
   ExportJob,
+  ExportLocal,
   ExportLoudness,
   ExportOnline,
   ExportSource,
@@ -42,6 +43,11 @@ export interface ExportJobInput {
    * preview has: the job keeps those its video draws. Nothing of the website when absent.
    */
   online?: Readonly<ExportOnline>;
+  /**
+   * The library's replays the leaderboards of the time line list (`WidgetFeed.exportedLocal`);
+   * null when none does.
+   */
+  local?: Readonly<ExportLocal> | null;
 }
 
 /** The job; it passes `checkExportJob`. */
@@ -70,6 +76,11 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     video: defaults.video,
     output: { ...defaults.output, range: null },
     online: { ...online, avatars: drawnAvatars(online, timeline) },
+    // Kept exactly when a clip lists the replays (the check of a job requires it); a preview that
+    // read none (it had no library to ask) leaves the clips a list of no replays.
+    ...(needsLocalRows(timelineBoardQueries(timeline, currentStyles()))
+      ? { local: input.local ?? { rows: [] } }
+      : {}),
     ...(project.loudness == null ? {} : { loudness: project.loudness }),
   });
 }

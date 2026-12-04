@@ -168,6 +168,27 @@ describe('the inputs of the places', () => {
       ...base,
       boards: () => Object.assign(boardOf(base), { limits: [score('Echo', 50, 123)] }),
     }),
+    local: (base) => ({
+      ...base,
+      boards: () =>
+        Object.assign(boardOf(base), {
+          local: [
+            {
+              id: 'r:00000001' as const,
+              name: 'Replay',
+              source: 'imported' as const,
+              client: 'lazer' as const,
+              score: 1,
+              accuracy: 1,
+              combo: 1,
+              misses: 0,
+              mods: [],
+              grade: 'S' as const,
+              pp: 90,
+            },
+          ],
+        }),
+    }),
     size: (base) => ({
       ...base,
       boards: () => Object.assign(boardOf(base), { size: 50 as const }),

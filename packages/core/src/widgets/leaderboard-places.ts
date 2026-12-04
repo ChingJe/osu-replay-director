@@ -34,6 +34,7 @@ export interface PlaceInputs {
   readonly board: object;
   readonly scores: unknown;
   readonly limits: unknown;
+  readonly local: unknown;
   readonly size: unknown;
   readonly knownFrom: unknown;
   readonly order: string;
@@ -56,6 +57,7 @@ export function placeInputs(
     board,
     scores: board.scores,
     limits: board.limits,
+    local: board.local,
     size: board.size,
     knownFrom: board.knownFrom,
     order: board.order,

@@ -19,7 +19,10 @@ import type {
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { BOARD_DATA_OPTIONS } from '../src/style-packs/board-data-options.ts';
+import {
+  BOARD_DATA_OPTIONS,
+  BOARD_SCORES_FROM_OPTION,
+} from '../src/style-packs/board-data-options.ts';
 import { LEADERBOARD_FILTER_OPTIONS } from '../src/style-packs/leaderboard-filter-options.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -349,7 +352,7 @@ describe('the built-in style packs', () => {
       // Every leaderboard also has the mods filter (see leaderboard-filter-options.test.ts), and a
       // style that reads the place on a leaderboard has the board data (see board-query.test.ts).
       const filter = id.startsWith('builtin:leaderboard.')
-        ? LEADERBOARD_FILTER_OPTIONS
+        ? [...LEADERBOARD_FILTER_OPTIONS, BOARD_SCORES_FROM_OPTION]
         : found.needs.includes('board')
           ? BOARD_DATA_OPTIONS
           : [];

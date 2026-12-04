@@ -33,6 +33,7 @@ import type {
   BoardQuery,
   BoardRowEntry,
   ExportBoard,
+  ExportLocal,
   GameEvent,
   LiveValues,
   OrdBridge,
@@ -49,6 +50,7 @@ import type {
 } from '@ord/core';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
+import { watchLibraryReplays } from './library-replays.ts';
 import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
@@ -332,6 +334,14 @@ export class WidgetFeed {
   }
 
   /**
+   * The library's replays the boards of `queries` list, as an export job keeps them; null when
+   * none lists them.
+   */
+  exportedLocal(queries: readonly Readonly<BoardQuery>[]): ExportLocal | null {
+    return this.pool?.exportedLocal(queries) ?? null;
+  }
+
+  /**
    * The website's answers are in: the widgets show them (with initials until the pictures).
    * `play` is what they were loaded for: boards asked for later are loaded from it.
    */
@@ -482,6 +492,11 @@ export interface WidgetPlay {
   readonly startTime: number;
   /** When the play was played (`PlaybackSetup.playedAt`). */
   readonly playedAt: number;
+  /**
+   * The library id of the replay being played; null for Auto (no other play is left out of a
+   * board).
+   */
+  readonly replayId?: string | null;
   /** The boards the video asks of the website (`projectBoardQueries`). */
   readonly boards: readonly Readonly<BoardQuery>[];
 }
@@ -502,6 +517,8 @@ export function feedWidgets(
     return;
   }
   const ask = askThrough(window.ord);
+  // The boards that list the library's replays read them again when the library's change.
+  watchLibraryReplays(window.ord);
   const { data, rules, replay } = play;
   void (async () => {
     const [md5, online, skin] = await Promise.all([
@@ -521,7 +538,13 @@ export function feedWidgets(
       replayMods,
       client: rules.client,
     });
-    const pool = new BoardPool(parts.beatmap, replayMods, rules.client, ask);
+    const pool = new BoardPool(
+      parts.beatmap,
+      replayMods,
+      rules.client,
+      ask,
+      isMd5Hex(md5) ? { md5, playedId: play.replayId ?? null } : null,
+    );
     // The boards the layout asks for are in before the widgets show.
     await pool.ensure(play.boards);
     const sources = await loadWidgetSources({

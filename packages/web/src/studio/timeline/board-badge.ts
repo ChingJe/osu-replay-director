@@ -1,10 +1,11 @@
 /**
  * The mark on a clip that shows the play's place on a leaderboard: the scores its own Data lists
- * and how it ranks them (`Global · PP`, `HDDT · Score`), so that clips with different boards
+ * and how it ranks them (`Global · PP`, `HDDT · Score`, `Local · Score`, `Global + local · PP`),
+ * so that clips with different boards
  * can be told apart on the time line.
  */
 
-import { boardQueryOf, modsFilterLabel, readsBoard } from '@ord/core';
+import { boardQueryOf, modsFilterLabel, readsBoard, scoresFromOf } from '@ord/core';
 import type { BoardOwner } from '@ord/core';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -31,7 +32,18 @@ export function boardBadgeText(
       : mode === 'replay'
         ? 'Replay mods'
         : modsFilterLabel(query.mods, replayMods).replaceAll(', ', '+') || 'Custom';
-  return `${scores} · ${query.order === 'pp' ? 'PP' : 'Score'}`;
+  const from = scoresFromOf(query);
+  // The website's scores are the default and need no mark; a board of the library's replays says
+  // so.
+  const shown =
+    from === 'website'
+      ? scores
+      : from === 'local'
+        ? scores === 'Global'
+          ? 'Local'
+          : `${scores} local`
+        : `${scores} + local`;
+  return `${shown} · ${query.order === 'pp' ? 'PP' : 'Score'}`;
 }
 
 /** The mark itself, or null. */

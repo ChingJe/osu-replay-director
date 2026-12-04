@@ -300,6 +300,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         replay,
         startTime,
         playedAt,
+        replayId: options.replay?.id ?? null,
         boards: options.renderer.boards(),
       });
       return session;

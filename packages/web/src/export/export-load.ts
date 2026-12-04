@@ -264,7 +264,7 @@ async function loadExportParts(
     rules.mods.map((mod) => mod.acronym),
     rules.client,
   );
-  boards.seed(online.boards);
+  boards.seed(online.boards, job.local ?? null);
   const widgets = await loadWidgetSources({
     bridge: window.ord!,
     beatmapKey: job.source.beatmap,
