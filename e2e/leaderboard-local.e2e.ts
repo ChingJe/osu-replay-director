@@ -1,9 +1,10 @@
-// End-to-end check of "Scores from" on a leaderboard clip, on a synthetic map with three replays
-// of it in the library (the one played and two of other players) and the osu! API answered by
-// made-up data (see fake-online.ts): the Data section's Local and Both list the other replays in
-// the Rows list and in the playback, the website is asked for nothing for Local, the replay being
-// played is left out, the choice belongs to the clip it was made on, and the export job keeps the
-// replays' values and draws a frame with them.
+// End-to-end check of "Scores from" on a leaderboard clip, of what only the running application
+// shows: on a synthetic map with three replays of it in the library (the one played and two of
+// other players) and the osu! API answered by made-up data (see fake-online.ts), the Data
+// section's Local and Both list the other replays (read from the library through its IPC) in the
+// Rows list and in the playback, the website is asked for nothing for Local, and the export job
+// keeps the replays' values and draws a frame with them. What a board lists, ranks and edits is
+// proved by the unit tests of the board pool and the widgets.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { elementClipsOf } from '@ord/core/edit';
@@ -192,34 +193,6 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     );
   });
 
-  it('applies the rows’ edits to a replay: a tick leaves it off, a typed name replaces its own', async () => {
-    const row = `${LISTED}[data-row^="r:"]`;
-    const id = (await page.locator(row).first().getAttribute('data-row'))!;
-    await page.click(`${row}[data-row="${id}"] input`);
-    await until(
-      async () => (await savedElementClips(page)).find((clip) => clip.id === first)!.rows,
-      (rows) => rows?.edits?.[id]?.shown === false,
-    );
-    // The row stays in the list, off.
-    expect(await page.getAttribute(`${LISTED}[data-row="${id}"]`, 'class')).toContain('is-off');
-    expect(await listedNames()).toHaveLength(WEBSITE.length + LOCAL.length);
-    await page.click(`${row}[data-row="${id}"] input`);
-    await until(
-      async () => (await savedElementClips(page)).find((clip) => clip.id === first)!.rows,
-      (rows) => rows === undefined,
-    );
-    // A typed name stands in place of the replay's own, and the replay's has a reset.
-    await page.click(`${LISTED}[data-row="${id}"] .studio-rows__name`);
-    await page.waitForSelector(`${INSPECTOR} [data-field="row-name"]`);
-    const field = `${INSPECTOR} [data-prop="rows:name"] [data-field="row-name"]`;
-    await page.fill(field, 'Typed Local');
-    await page.locator(field).blur();
-    await until(listedNames, (names) => names.includes('Typed Local'));
-    expect((await listedNames()).length).toBe(WEBSITE.length + LOCAL.length);
-    await page.click(`${INSPECTOR} [data-studio="rows-reset-row"]`);
-    await until(listedNames, (names) => !names.includes('Typed Local'));
-  });
-
   it('is kept by the export job as the replays’ values, and its frame lists them', async () => {
     const job = await playerJob(page);
     const clip = elementClipsOf(job.timeline).find((entry) => entry.id === first)!;
@@ -269,29 +242,5 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
       );
     }
     expect(launched.consoleErrors).toEqual([]);
-  });
-
-  it('is the clip’s own choice: another leaderboard keeps the website', async () => {
-    const known = new Set((await savedElementClips(page)).map((clip) => clip.id));
-    const refused = await page.evaluate(async () => {
-      const live = window.__ordTestProject!()!;
-      const timeline = (
-        live.project as { timeline: { video: { clips: { kind: string; start: number }[] }[] } }
-      ).timeline;
-      const play = timeline.video
-        .flatMap((track) => track.clips)
-        .find((c) => c.kind === 'playfield')!;
-      return window.__ordTestEdit!({ op: 'addElement', type: 'leaderboard', at: play.start });
-    });
-    expect(refused).toBeNull();
-    const second = (
-      await until(
-        async () => (await savedElementClips(page)).filter((clip) => !known.has(clip.id)),
-        (clips) => clips.length > 0,
-        { timeoutMs: 30_000 },
-      )
-    )[0]!.id;
-    expect((await optionsOf(second)).scoresFrom ?? 'website').toBe('website');
-    expect((await optionsOf(first)).scoresFrom).toBe('both');
   });
 });
