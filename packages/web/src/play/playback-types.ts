@@ -53,7 +53,10 @@ export interface PlaybackOptions {
   readonly volume: VolumeSettings;
   /** The user changed the volumes in the player (to remember them). */
   onVolumeChange(volume: VolumeSettings): void;
-  /** Auto's settings were changed in the player (to remember them). */
+  /**
+   * Auto's cursor was changed in the player's top bar or options panel while the studio is closed
+   * (to remember it in the settings). In the studio the project takes it.
+   */
   onAutoChange(settings: AutoSettings): void;
   /** Another skin was chosen in the player (to remember it); the playback reloads with it. */
   onSkinChange(skinId: string): void;
@@ -164,6 +167,8 @@ export interface PlayContext {
   wake(): void;
   /** Takes the settings a layout preset gives (see `mountPlayback`). */
   applyPrefs(next: Prefs): void;
+  /** Auto's options changed: the project's while the studio is open, else the player's. */
+  changeAuto(auto: AutoSettings): void;
   /**
    * Loads the playback again when it is not loaded with the look it should have: the project's
    * skin and gameplay look while the studio is open, the player's settings otherwise. `open` is

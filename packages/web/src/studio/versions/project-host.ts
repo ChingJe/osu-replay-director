@@ -31,6 +31,7 @@ import { sameLook } from '../../project/load-look.ts';
 import type { LoadLook } from '../../project/load-look.ts';
 import { playfieldSeed } from '../../prefs/gameplay-look.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
+import type { AutoSettings } from '../../prefs/prefs.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -392,7 +393,7 @@ export class ProjectHost {
         notice: `The saved project of this play could not be used, so it starts afresh${fileName === null ? '' : ` (the old file was kept as ${fileName})`}`,
       };
     }
-    const begun = await this.begin(
+    this.opened = await this.begin(
       damaged
         ? {
             ...opened,
@@ -401,13 +402,11 @@ export class ProjectHost {
           }
         : opened,
     );
-    // Auto's play is the project's: a new one was given the settings' by `begin`; one that was
-    // stored without (not written by a released version) takes the settings' now, once. A replay
-    // has none.
-    this.opened = {
-      ...begun,
-      auto: this.play.kind === 'auto' ? (begun.auto ?? loadPrefs().auto) : null,
-    };
+  }
+
+  /** How the project's Auto play is played, once it is read; null for a replay's (and before). */
+  get auto(): AutoSettings | null {
+    return (this.current?.project ?? this.opened).auto;
   }
 
   /** The project's id; null while it is a draft with no file. */

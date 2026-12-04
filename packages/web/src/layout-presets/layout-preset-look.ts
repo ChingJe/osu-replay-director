@@ -204,9 +204,9 @@ export function appliedNotes(
  * and cuts and take the layout preset's look; the structure tracks, the sound of the play and the
  * cards and the user's cuts of the play stay; without a tracks part the elements are not touched;
  * each clip takes the theme of the saved clip, the classic theme in the settings' accent), the
- * scenes (their themes too), the time line's cards, failure screen and music, the thumbnail (whose data it shows stays the
- * project's), the YouTube text and, for an Auto project, Auto's cursor. Throws a `LayoutPresetApplyError`, having changed nothing, when the
- * tracks cannot be applied. `warn` is told what could not be done as the layout preset has
+ * scenes (their themes too), the time line's cards, failure screen and music, the thumbnail (whose
+ * data it shows stays the project's), the YouTube text and, for an Auto project, Auto's cursor.
+ * Throws a `LayoutPresetApplyError`, having changed nothing, when the tracks cannot be applied. `warn` is told what could not be done as the layout preset has
  * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed). A
  * layout preset that has a theme of version 1 but not all of the parts that carry one pastes it into
  * the clips of the parts it lacks, once, when it goes with the parts applied (see

@@ -20,11 +20,12 @@ import {
   prefsFromParts,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
-import { AUTO_STEP_LABEL, AutoCommit } from '../src/play/auto-commit.ts';
+import { AUTO_STEP_LABEL, AutoChanges, AutoCommit } from '../src/play/auto-commit.ts';
 import { flushProjects, loadStoredProject } from '../src/project/project-files.ts';
 import { openProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK, editContext, loadProject, newState } from './project-fixtures.ts';
+import type { PlayFacts } from '@ord/core/edit';
 
 vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
 
@@ -189,16 +190,21 @@ describe('a project host', () => {
       (opened) =>
         startNewProject(
           opened,
-          { scenes: builtinSceneLooks(), prefs: loadPrefs() },
+          { scenes: builtinSceneLooks(), autoPlay: play.kind === 'auto', prefs: loadPrefs() },
           { source: () => Promise.resolve(null) },
         ),
       () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
     );
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
-  const opened = async (play: ProjectPlay, id?: string) => {
+  const opened = async (
+    play: ProjectPlay,
+    id?: string,
+    facts: PlayFacts = FACTS,
+    look = LOAD_LOOK,
+  ) => {
     const made = host(play, id);
     await made.ready();
-    return { made, ...made.attach(FACTS, context, LOAD_LOOK) };
+    return { made, ...made.attach(facts, context, look) };
   };
   const hosts: ProjectHost[] = [];
   afterEach(() => {
@@ -235,6 +241,33 @@ describe('a project host', () => {
     const second = await opened(AUTO_PLAY, id);
     hosts.push(second.made);
     expect(second.state.committed.auto).toEqual(SETTINGS);
+  });
+
+  it('lays a project out for the play of its own mods, not of the settings', async () => {
+    // A play with DT is shorter and starts earlier than the same play without mods.
+    const dt: PlayFacts = {
+      ...FACTS,
+      play: { start: -667, end: 6000, failTime: null, clockRate: 1.5 },
+    };
+    const dtLook = { ...LOAD_LOOK, autoMods: [{ acronym: 'DT' }] };
+    savePrefs(withSettings({ ...SETTINGS, mods: [{ acronym: 'DT' }] }));
+    const first = await opened(AUTO_PLAY, undefined, dt, dtLook);
+    hosts.push(first.made);
+    expect(first.made.auto!.mods).toEqual([{ acronym: 'DT' }]);
+    first.state.commit({ layoutPresetId: 'edited' }, 'Edit');
+    await flushProjects();
+    const stored = JSON.stringify(first.state.committed.timeline);
+    // The settings have no mods now. What the loader asks the host for is the project's.
+    savePrefs(withSettings({ ...SETTINGS, mods: [] }));
+    const again = await opened(AUTO_PLAY, first.made.id!, dt, dtLook);
+    hosts.push(again.made);
+    expect(again.made.auto!.mods).toEqual([{ acronym: 'DT' }]);
+    expect(again.origin).toBe('kept');
+    expect(JSON.stringify(again.state.committed.timeline)).toBe(stored);
+    // Laid out for the settings' play instead, the same project would not fit.
+    const wrong = await opened(AUTO_PLAY, first.made.id!, FACTS, LOAD_LOOK);
+    hosts.push(wrong.made);
+    expect(wrong.origin).not.toBe('kept');
   });
 
   it('gives an Auto project saved without a play the settings, and a replay project none', async () => {
@@ -351,6 +384,84 @@ describe('the Auto options in the studio', () => {
 
   it('do nothing before the studio has a project', () => {
     expect(() => new AutoCommit(() => null).set(SETTINGS)).not.toThrow();
+  });
+});
+
+describe('starting a project', () => {
+  const scenes = builtinSceneLooks();
+  const start = (stored: unknown, autoPlay: boolean) =>
+    startNewProject(
+      openProject(scenes, stored),
+      { scenes, autoPlay, prefs: withSettings(SETTINGS) },
+      { source: () => Promise.resolve(null) },
+    );
+  const keptAuto: AutoSettings = { ...SETTINGS, mods: [{ acronym: 'HD' }], naturalPreset: 'loose' };
+  const stored = (auto: unknown) => ({ ...json(loadProject('k', scenes)), auto });
+
+  it('seeds a new Auto project with a copy of the settings and a new replay project with none', async () => {
+    const auto = (await start(null, true)).auto;
+    expect(auto).toEqual(SETTINGS);
+    expect(auto).not.toBe(SETTINGS);
+    expect((await start(null, false)).auto).toBeNull();
+  });
+
+  it('leaves the Auto play of a stored project as it is, and takes none from a replay project', async () => {
+    expect((await start(stored(keptAuto), true)).auto).toEqual(keptAuto);
+    expect((await start(stored(keptAuto), false)).auto).toBeNull();
+  });
+
+  it('gives a stored Auto project that has none the settings, once', async () => {
+    expect((await start(stored(null), true)).auto).toEqual(SETTINGS);
+    expect((await start(stored(null), false)).auto).toBeNull();
+  });
+});
+
+describe('where a change of the options goes', () => {
+  const player = (settings: AutoSettings) => {
+    const state = { current: settings, set: vi.fn() };
+    return {
+      state,
+      source: {
+        current: () => state.current,
+        set: (auto: AutoSettings) => {
+          state.current = auto;
+          state.set(auto);
+        },
+      },
+    };
+  };
+  const dancer = (auto: AutoSettings): AutoSettings => ({
+    ...auto,
+    cursor: { ...auto.cursor, style: 'dancer' },
+  });
+
+  it('is the project while the studio is open, and the settings of the player otherwise', () => {
+    const studio = newState({ ...loadProject('k', builtinSceneLooks()), auto: SETTINGS });
+    const { state, source } = player(DEFAULT_PREFS.auto);
+    const changes = new AutoChanges(new AutoCommit(() => studio), source);
+    // The panel is made once; each change is sent by where the studio is when it is made.
+    changes.change(dancer(SETTINGS), true);
+    expect(studio.committed.auto!.cursor.style).toBe('dancer');
+    expect(state.set).not.toHaveBeenCalled();
+    changes.change({ ...SETTINGS, cursor: { ...SETTINGS.cursor, seed: 9 } }, false);
+    expect(state.set).toHaveBeenCalledTimes(1);
+    expect(studio.committed.auto!.cursor.seed).toBe(SETTINGS.cursor.seed);
+    changes.change({ ...dancer(SETTINGS), cursor: { ...dancer(SETTINGS).cursor, seed: 5 } }, true);
+    expect(studio.committed.auto!.cursor.seed).toBe(5);
+    expect(state.set).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the settings’ mods when the player changes the cursor: the options show the project’s', () => {
+    const { state, source } = player(DEFAULT_PREFS.auto);
+    const changes = new AutoChanges(new AutoCommit(() => null), source);
+    // The options show the project's mods; only the cursor and its preset are the player's.
+    changes.change({ ...SETTINGS, cursor: SETTINGS.cursor, naturalPreset: 'snappy' }, false);
+    expect(state.current).toEqual({
+      ...DEFAULT_PREFS.auto,
+      cursor: SETTINGS.cursor,
+      naturalPreset: 'snappy',
+    });
+    expect(state.current.mods).toEqual([]);
   });
 });
 

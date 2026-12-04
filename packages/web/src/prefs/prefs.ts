@@ -51,6 +51,7 @@ import type { StudioLayoutPrefs } from './studio-layout-prefs.ts';
  * project made for an Auto play keeps its own (`StudioProject.auto`).
  */
 export type AutoSettings = AutoPlay;
+// (The same value as core's `AutoPlay`, which a project keeps; this is the name the settings use.)
 
 export interface Prefs {
   /** Library id of the selected skin; the built-in Clean skin by default. */

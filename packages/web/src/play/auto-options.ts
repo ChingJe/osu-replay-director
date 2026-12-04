@@ -131,6 +131,11 @@ export class AutoOptions {
     this.syncButton();
   }
 
+  /** The settings the play is shown and worked out with now. */
+  get current(): AutoSettings {
+    return this.settings;
+  }
+
   setOpen(open: boolean): void {
     const shown = open && this.settings.cursor.style === 'natural';
     if (shown === this.open) return;

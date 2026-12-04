@@ -2,7 +2,8 @@
  * The skin and gameplay look a playback is loaded with. The player outside the studio uses the
  * player's settings; while the studio is open the video is the project, so the playback is loaded
  * with the skin of the project's first playfield clip and the project's intro skip instead (see
- * `mountPlayback`). The other playfield clips' skins are loaded by the studio's preview, one for each
+ * `mountPlayback`). An Auto play is played with the project's mods always, and with its cursor in the
+ * studio. The other playfield clips' skins are loaded by the studio's preview, one for each
  * skin environment. Pure.
  */
 
@@ -18,22 +19,18 @@ import type { PlaybackOptions } from './playback-types.ts';
 interface ProjectSkin {
   readonly timeline: Pick<EditTimeline, 'video'>;
   readonly skipIntro: boolean;
-  /** How the project's Auto play is played; null for the project of a replay. */
-  readonly auto: AutoSettings | null;
 }
 
 /**
  * The options a playback is loaded with while the studio is open: the skin and the ignored parts
  * of the beatmap's look of the project's first playfield, and its intro skip. How the cursor and
  * the 300s are drawn stay the player's: every playfield clip draws with its own. The audio offset
- * and the background dim stay the player's too (the project's background is a clip). An Auto play
- * is played with the mods and the cursor of the project, not of the settings.
+ * and the background dim stay the player's too (the project's background is a clip).
  */
 export function withProjectLook(options: PlaybackOptions, project: ProjectSkin): PlaybackOptions {
   const look = primaryPlayfieldLook(project.timeline);
   return {
     ...options,
-    ...(options.replay === null && project.auto !== null ? { auto: project.auto } : {}),
     target: { ...options.target, skinId: look.skinId },
     playback: {
       ...options.playback,
@@ -42,6 +39,22 @@ export function withProjectLook(options: PlaybackOptions, project: ProjectSkin):
       ignoreBeatmapSkin: look.ignoreBeatmapSkin,
     },
   };
+}
+
+/**
+ * The options with the Auto play of the project `project` (null: a replay's, which has none). The
+ * mods are always the project's: they set how long the play is, and the project's time line is
+ * laid out for that. The cursor is the project's while the studio is open (`studio`), the
+ * player's otherwise. A replay has no Auto play to change.
+ */
+export function withProjectAuto(
+  options: PlaybackOptions,
+  project: { readonly auto: AutoSettings | null },
+  studio: boolean,
+): PlaybackOptions {
+  const { auto } = project;
+  if (options.replay !== null || auto === null) return options;
+  return { ...options, auto: studio ? auto : { ...options.auto, mods: auto.mods } };
 }
 
 /** The look `options` load a playback with. */

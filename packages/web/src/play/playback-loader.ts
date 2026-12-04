@@ -18,7 +18,8 @@ import { clampToTimeline } from '../playback/timeline-range.ts';
 import { markersOf } from '../playback/timeline-markers.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
-import { lookOfOptions } from './project-look.ts';
+import { lookOfOptions, withProjectAuto } from './project-look.ts';
+import type { AutoSettings } from '../prefs/prefs.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
@@ -80,12 +81,17 @@ function studioBoxes(ctx: PlayContext): ReadonlyMap<string, LayoutRect> {
 }
 
 /** Auto's cursor menu and options, regenerating the play on every change. */
-function autoOptions(ctx: PlayContext, setup: PlaybackSetup): NonNullable<Loaded['auto']> {
+function autoOptions(
+  ctx: PlayContext,
+  setup: PlaybackSetup,
+  settings: AutoSettings,
+): NonNullable<Loaded['auto']> {
   const generator = new AutoGenerator(setup.data.beatmap, setup.data.parsed, setup.rules.mods);
   const auto = new AutoOptions({
-    settings: ctx.options.auto,
+    settings,
     generator,
-    onChange: ctx.options.onAutoChange,
+    // Where a change goes is decided when it is made: the studio can open and close on this panel.
+    onChange: (next) => ctx.changeAuto(next),
     onFrames: (frames) => ctx.controller.playAutoFrames(frames),
     onPanel() {
       // The picture's area changes; the resize observer refits it.
@@ -102,11 +108,14 @@ export async function loadPlayback(
   const { options, project, controller, chrome } = ctx;
   // A new project's look (the layout preset it starts from) is needed to draw the video.
   await project.ready();
+  // An Auto play is played with the project's mods (its time line is laid out for that play) and,
+  // in the studio, its cursor.
+  const { auto } = withProjectAuto(options, project, ctx.here().studio);
   const setup = await setUpPlayback({
     target: options.target,
     replay: options.replay,
-    auto: options.auto.cursor,
-    autoMods: options.auto.mods,
+    auto: auto.cursor,
+    autoMods: auto.mods,
     speed: controller.speed,
     renderer: ctx.rendererSettings,
     audio: options.output.context,
@@ -144,7 +153,7 @@ export async function loadPlayback(
       showHit300: options.showHit300,
       playback: ctx.look,
       replay: options.replay,
-      auto: options.auto,
+      auto,
     }),
   );
   if (attached.origin === 'fitted') {
@@ -200,7 +209,7 @@ export async function loadPlayback(
       wake: () => ctx.wake(),
       syncLook: (open) => ctx.syncLook(open),
     }),
-    auto: options.replay ? null : autoOptions(ctx, setup),
+    auto: options.replay ? null : autoOptions(ctx, setup, auto),
     facts,
     songLength: setup.songLength,
   };

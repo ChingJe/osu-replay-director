@@ -46,7 +46,7 @@ import type { ProjectMemory } from './project-fixtures.ts';
 beforeEach(() => forgetLayoutPreset());
 
 const SCENES = builtinSceneLooks();
-const INPUTS = { scenes: SCENES, prefs: DEFAULT_PREFS };
+const INPUTS = { scenes: SCENES, autoPlay: true, prefs: DEFAULT_PREFS };
 
 /** The tracks of `timeline`, all ticked, as a layout preset saves them. */
 function savedTracks(base: StudioProject, timeline = base.timeline): LayoutPresetTracks {
@@ -139,7 +139,7 @@ describe('the look of a new project', () => {
   it('has the Auto play of the settings, and the cursor of the layout preset when it has one', async () => {
     const cursor = { ...DEFAULT_PREFS.auto.cursor, style: 'dancer' } as const;
     const auto = { ...DEFAULT_PREFS.auto, mods: [{ acronym: 'HR' }] };
-    const inputs = { scenes: SCENES, prefs: { ...DEFAULT_PREFS, auto } };
+    const inputs = { scenes: SCENES, autoPlay: true, prefs: { ...DEFAULT_PREFS, auto } };
     const plain = await startNewProject(openProject('replay:1', SCENES, projectMemory()), inputs, {
       source: library(null).source,
     });
@@ -431,6 +431,7 @@ function themesOf(project: StudioProject) {
 describe('the theme of a new project', () => {
   const at = (accent: string) => ({
     scenes: SCENES,
+    autoPlay: false,
     prefs: { ...DEFAULT_PREFS, export: { ...DEFAULT_PREFS.export, accent } },
   });
   const open = (key: string, inputs: typeof INPUTS, store: ProjectMemory = projectMemory()) =>

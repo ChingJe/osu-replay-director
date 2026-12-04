@@ -65,7 +65,7 @@ describe('the skin of a project’s clips', () => {
   it('is taken from the settings by every clip when a new project starts, each with its own copy', async () => {
     const started = await startNewProject(
       openProject('replay:1', SCENES, projectMemory()),
-      { scenes: SCENES, prefs: CHOSEN },
+      { scenes: SCENES, autoPlay: false, prefs: CHOSEN },
       { source: async () => null },
     );
     const { project } = projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
@@ -89,7 +89,7 @@ describe('the skin of a project’s clips', () => {
     const store = projectMemory();
     const started = await startNewProject(
       openProject('replay:1', SCENES, store),
-      { scenes: SCENES, prefs: CHOSEN },
+      { scenes: SCENES, autoPlay: false, prefs: CHOSEN },
       { source: async () => null },
     );
     const made = projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project;
@@ -98,7 +98,7 @@ describe('the skin of a project’s clips', () => {
     const later: Prefs = { ...CHOSEN, skinId: 'imported:later', showHit300: false };
     const reopened = await startNewProject(
       openProject('replay:1', SCENES, store),
-      { scenes: SCENES, prefs: later },
+      { scenes: SCENES, autoPlay: false, prefs: later },
       { source: async () => null },
     );
     const project = projectOf(reopened, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project;
@@ -187,7 +187,7 @@ describe('the skin part of a layout preset', () => {
     const preset = { ...sampleLayoutPreset(), parts: { skin } } as LayoutPreset;
     const started = await startNewProject(
       openProject('replay:1', SCENES, projectMemory()),
-      { scenes: SCENES, prefs: CHOSEN },
+      { scenes: SCENES, autoPlay: false, prefs: CHOSEN },
       { source: async () => null, given: preset, skins: listSkins },
     );
     return { started, ...projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM) };

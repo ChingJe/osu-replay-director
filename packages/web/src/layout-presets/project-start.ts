@@ -27,6 +27,8 @@ export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
 /** What a new project's look is made with besides the layout preset: the settings' scenes and theme. */
 export interface StartInputs {
   readonly scenes: SceneDefaults;
+  /** Whether the play is Auto's: only then the project has an Auto play (a replay's has none). */
+  readonly autoPlay: boolean;
   /**
    * The settings now: the skin and gameplay look and the Auto play a new project takes, and the
    * accent and timeline rules.
@@ -189,7 +191,12 @@ export async function startNewProject(
   inputs: StartInputs,
   sources: StartSources,
 ): Promise<OpenedProject> {
-  if (opened.kept !== null) return opened;
+  if (opened.kept !== null) {
+    // A stored project keeps its own Auto play. One that was stored without (it was not written
+    // by a released version) takes the settings' once, and a replay's has none.
+    const auto = inputs.autoPlay ? (opened.auto ?? structuredClone(inputs.prefs.auto)) : null;
+    return { ...opened, auto };
+  }
   const started = await startedFrom(opened, inputs, sources);
   let seed = playfieldSeed(inputs.prefs);
   let skipIntro = inputs.prefs.playback.skipIntro;
@@ -231,10 +238,12 @@ export async function startNewProject(
     },
     // Fixed here, once: an Auto project keeps the play it starts with when the settings change.
     // The layout preset's cursor part, when it has one, is the cursor (a replay's project drops it).
-    auto: structuredClone({
-      ...inputs.prefs.auto,
-      cursor: started.cursor?.auto ?? inputs.prefs.auto.cursor,
-    }),
+    auto: inputs.autoPlay
+      ? structuredClone({
+          ...inputs.prefs.auto,
+          cursor: started.cursor?.auto ?? inputs.prefs.auto.cursor,
+        })
+      : null,
     tracks: themed.tracks ?? null,
     notice,
     // Every playfield and game sound clip of the new time line starts with the preset's skin part
