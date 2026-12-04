@@ -148,6 +148,9 @@ export interface LocalReplays {
   playedId: string | null;
 }
 
+/** The most reads of the library's replays one wait makes, when changes keep coming meanwhile. */
+const MAX_LOCAL_READS = 4;
+
 /** Whether two lists of local rows hold the same rows with the same values. */
 function sameRows(a: readonly LocalRow[], b: readonly LocalRow[]): boolean {
   return a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
@@ -297,22 +300,34 @@ export class BoardPool {
     const stale = this.localRows !== null && this.localRead !== libraryReplaysGeneration();
     if (this.localRows !== null && !stale) return Promise.resolve();
     this.localPending ??= (async () => {
-      const generation = libraryReplaysGeneration();
-      const replays = await ask('library.listReplays', { beatmapMd5: localReplays.md5 });
-      this.localPending = null;
-      if (replays === null) {
-        // Once for a run of failures: every ask reads again, and each need not say it again.
-        if (!this.localFailed) console.warn('The library’s replays could not be listed.');
-        this.localFailed = true;
-        return;
+      try {
+        // A change announced while a read is under way is read once more, so that the board is not
+        // left on rows older than the library's: one more read per change, none without one.
+        for (let reads = 0; reads < MAX_LOCAL_READS; reads++) {
+          const generation = libraryReplaysGeneration();
+          // A call that throws is a read that failed.
+          const replays = await ask('library.listReplays', { beatmapMd5: localReplays.md5 }).catch(
+            () => null,
+          );
+          if (replays === null) {
+            // Once for a run of failures: every ask reads again, and each need not say it again.
+            if (!this.localFailed) console.warn('The library’s replays could not be listed.');
+            this.localFailed = true;
+            return;
+          }
+          this.localFailed = false;
+          const rows = localRowsOf(replays, localReplays.md5, localReplays.playedId);
+          this.localRead = generation;
+          // The same replays as before change nothing the boards are made of.
+          if (this.localRows === null || !sameRows(this.localRows, rows)) {
+            this.localRows = rows;
+            this.changed();
+          }
+          if (generation === libraryReplaysGeneration()) return;
+        }
+      } finally {
+        this.localPending = null;
       }
-      this.localFailed = false;
-      const rows = localRowsOf(replays, localReplays.md5, localReplays.playedId);
-      this.localRead = generation;
-      // The same replays as before change nothing the boards are made of.
-      if (this.localRows !== null && sameRows(this.localRows, rows)) return;
-      this.localRows = rows;
-      this.changed();
     })();
     return this.localPending;
   }

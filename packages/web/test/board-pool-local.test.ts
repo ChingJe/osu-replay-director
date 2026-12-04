@@ -19,6 +19,7 @@ import type {
 import { BoardPool } from '../src/playback/board-pool.ts';
 import { libraryReplaysChanged } from '../src/playback/library-replays.ts';
 import { askThrough } from '../src/playback/online-play.ts';
+import type { Ask } from '../src/playback/online-play.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 const BEATMAP = { beatmapId: 42, status: 'ranked' } as never;
@@ -284,6 +285,60 @@ describe('a board of local replays', () => {
     await reading;
     expect(pool.isAsked(LOCAL)).toBe(true);
     expect(pool.isLoaded([LOCAL])).toBe(true);
+  });
+
+  it('reads once more when the library changes during a read, even if the rows are the same', async () => {
+    let reads = 0;
+    const ask = (async () => {
+      reads++;
+      // The library's replays change while the first read is under way; it returns what it had.
+      if (reads === 1) libraryReplaysChanged();
+      return [replay(1)];
+    }) as Ask;
+    const pool = new BoardPool(BEATMAP, [], 'lazer', ask, { md5: MD5, playedId: null });
+    pool.setPlay({ client: 'lazer', hasPp: true });
+    await pool.ensure([LOCAL]);
+    expect(reads).toBe(2);
+    expect(pool.isAsked(LOCAL)).toBe(true);
+    expect(pool.isLoaded([LOCAL])).toBe(true);
+    await pool.ensure([LOCAL]);
+    expect(reads).toBe(2);
+  });
+
+  it('stops reading after a few reads when changes keep coming, and is read again at the next ask', async () => {
+    let reads = 0;
+    const ask = (async () => {
+      reads++;
+      libraryReplaysChanged();
+      return [replay(1)];
+    }) as Ask;
+    const pool = new BoardPool(BEATMAP, [], 'lazer', ask, { md5: MD5, playedId: null });
+    pool.setPlay({ client: 'lazer', hasPp: true });
+    await pool.ensure([LOCAL]);
+    expect(reads).toBe(4);
+    expect(pool.isLoaded([LOCAL])).toBe(false);
+    await pool.ensure([LOCAL]);
+    expect(reads).toBe(8);
+  });
+
+  it('takes a read that throws for a failed one, and reads again the next time', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let reads = 0;
+    const ask = (async () => {
+      reads++;
+      if (reads === 1) throw new Error('gone');
+      return [replay(1)];
+    }) as Ask;
+    const pool = new BoardPool(BEATMAP, [], 'lazer', ask, { md5: MD5, playedId: null });
+    pool.setPlay({ client: 'lazer', hasPp: true });
+    await pool.ensure([LOCAL]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(pool.isLoaded([LOCAL])).toBe(false);
+    expect(pool.isAsked(LOCAL)).toBe(false);
+    await pool.ensure([LOCAL]);
+    expect(reads).toBe(2);
+    expect(pool.isLoaded([LOCAL])).toBe(true);
+    expect(pool.boardFor(LOCAL)!.local).toHaveLength(1);
   });
 
   it('keeps the rows it has when a later read fails, and reads once more after', async () => {
