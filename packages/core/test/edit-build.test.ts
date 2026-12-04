@@ -433,6 +433,7 @@ describe('buildEditTimeline', () => {
         fadeOutMs: 0,
         volume: [],
         stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+        ignoreBeatmapHitsounds: false,
         part: 'play',
         inPoint: 1000,
         outPoint: 61_000,

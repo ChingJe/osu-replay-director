@@ -1,12 +1,13 @@
-/** The property panel when nothing is selected: the project's skin and gameplay look, and its master mix. */
+/** The property panel when nothing is selected: the project's intro skip, and its master mix. */
 
 import { timelineEnd } from '@ord/core/edit';
+import { createSwitch } from '../../ui/switch.ts';
+import { formRow } from '../../ui/options-form.ts';
 import type { MasterBus } from '@ord/core/edit';
 import { formatLength } from '../../ui/time-format.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import type { PanelContext } from './context.ts';
 import { button, head, infoRow, section, withFocusTip, withTip } from './parts.ts';
-import { skinSection } from './skin-section.ts';
 
 /**
  * "0.0 dB · Loudness -14 LUFS": the master volume, and the loudness the export normalises to
@@ -15,6 +16,27 @@ import { skinSection } from './skin-section.ts';
 export function masterSummary(master: Readonly<MasterBus>): string {
   const loudness = master.normalize ? `${master.targetLufs} LUFS` : 'off';
   return `${formatDb(master.volumeDb)} dB · Loudness ${loudness}`;
+}
+
+/** The Skip intro row: where the replay starts is the project's, a step of its history. */
+function skipIntroRow(ctx: PanelContext): HTMLElement {
+  const { state } = ctx;
+  const line = formRow(
+    'Skip intro',
+    createSwitch({
+      label: 'Skip intro',
+      stateText: { on: '', off: '' },
+      name: 'project-skipIntro',
+      checked: state.committed.skipIntro,
+      onChange: (skipIntro) => state.commit({ skipIntro }, 'Skip intro'),
+    }),
+    'project:skipIntro',
+  );
+  line.classList.add('studio-row--switch');
+  return withTip(
+    line,
+    'Starts the gameplay where the skip button would go, when the beatmap has an intro to skip.',
+  );
 }
 
 /** The rows of the project. */
@@ -27,7 +49,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       'Select a clip, a group or a track to edit it.',
       'About the project panel',
     ),
-    ...skinSection(ctx.state, ctx.defaults),
+    skipIntroRow(ctx),
     section('Master'),
     withTip(
       infoRow(

@@ -34,7 +34,7 @@ import {
 import type { FrameKeys, LayoutRect, MotionBlurSettings, SceneData } from '@ord/core';
 import { FramePlanner, clipLayers, elementClipFile, lookKey } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
-import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
+import type { EditTimeline, Layer, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
@@ -48,10 +48,12 @@ import { mediaSources } from './clip-media.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import type { MediaNeed } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import type { HudState, PartLook } from '../render/types.ts';
+import type { HudState, PartLook, RendererConfig } from '../render/types.ts';
+import type { SkinResolver } from '../skin/types.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import { IDENTITY } from '../geometry/affine.ts';
 import { Compositor } from './compose/compositor.ts';
+import type { PlayGames } from './play-games.ts';
 import type { Shot } from './compose/shot-pool.ts';
 import { ExportFailure } from './export-failure.ts';
 import { ManualMusic, SILENT_HIT_SOUNDS } from './manual-music.ts';
@@ -61,8 +63,11 @@ import type { RunOptions } from './frame-run.ts';
 
 /** What a renderer draws frames of: the play and the renderer the compositor draws with. */
 export interface PlanRenderSetup {
-  /** A fixed-size renderer at the video's size; the caller owns it. */
-  readonly game: GameRenderer;
+  /**
+   * The renderers that draw the plays, in one skin environment each (the host's, a fixed-size
+   * renderer at the video's size, draws the rest of the frame); the caller owns them.
+   */
+  readonly games: PlayGames;
   /** What sessions of the play are made from. */
   readonly play: PlayParts;
   /** Where the information widgets' sources are (the sessions read them when they draw). */
@@ -74,11 +79,11 @@ export interface PlanRenderSetup {
   readonly fps: number;
   readonly motionBlur: MotionBlurSettings;
   /**
-   * Makes the playback of the play for the renderer's shot `index`, on its own clock. Absent:
+   * Makes the playback of the play for the renderers' shot `index`, on its own clock. Absent:
    * a new one each time. A caller that makes more renderers over the same play keeps them
    * (each is made again from the start by the next frame, so they need not be new).
    */
-  readonly makeShot?: (index: number, game: GameRenderer) => Shot;
+  readonly makeShot?: (index: number, games: PlayGames) => Shot;
 }
 
 /** What the time line and the look of the video are, which an edit of the project changes. */
@@ -123,7 +128,7 @@ export class PlanRenderer {
   constructor(setup: PlanRenderSetup, project: PlanProject) {
     this.setup = setup;
     this.scenes = project.scenes;
-    const { game } = setup;
+    const game = setup.games.host;
     const { timeline } = project;
     // The looks some clip has, but not those whose file the library lacks: nothing is made of
     // them (a part would ask for the file), their clips draw the placeholder.
@@ -177,7 +182,7 @@ export class PlanRenderer {
     this.mediaOf = mediaSources(timeline);
     this.frameKeys = frameKeysOf(this.planner, setup.fps);
     this.compositor = new Compositor({
-      game,
+      games: setup.games,
       timeline,
       facts: setup.facts,
       size: setup.size,
@@ -201,8 +206,8 @@ export class PlanRenderer {
   /** A playback of the play on its own manual clock, drawing with the renderer's shot `index`. */
   private makeShot(index: number): Shot {
     const { setup } = this;
-    if (setup.makeShot !== undefined) return setup.makeShot(index, setup.game);
-    return createShot(setup.play, setup.widgets, setup.game, index);
+    if (setup.makeShot !== undefined) return setup.makeShot(index, setup.games);
+    return createShot(setup.play, setup.widgets, setup.games, index);
   }
 
   /**
@@ -334,16 +339,16 @@ export class PlanRenderer {
   }
 }
 
-/** A playback of `play` on its own manual clock, drawing with `game`'s shot `index`. */
+/** A playback of `play` on its own manual clock, drawing with the renderers' shot `index`. */
 export function createShot(
   play: PlayParts,
   widgets: Readonly<Pick<WidgetFeed, 'sources'>>,
-  game: GameRenderer,
+  games: Pick<PlayGames, 'resetShot'>,
   index: number,
 ): Shot {
   const music = new ManualMusic();
   // The session's frames are kept and drawn by the compositor, into the target it chooses.
-  const { renderer, captured } = capturingRenderer(() => game.resetShot(index));
+  const { renderer, captured } = capturingRenderer(() => games.resetShot(index));
   const session = createPlaySession(play, {
     renderer,
     music,
@@ -358,35 +363,34 @@ export interface PlanGameInput {
   /** The element the canvas is appended to. */
   readonly container: HTMLElement;
   readonly play: Pick<PlayParts, 'data' | 'rules'>;
-  /** How the gameplay looks (the Playback settings that decide it). */
-  readonly look: {
-    readonly cursorSize: number;
-    readonly automaticCursorSize: boolean;
-    readonly hideHit300: boolean;
-    readonly ignoreBeatmapColours: boolean;
-  };
+  /**
+   * How the play is drawn when the renderer is made: the video's first playfield's look (the
+   * playback is loaded with its skin). Each play is drawn with its own clip's look afterwards
+   * (`GameRenderer.setPlayLook`).
+   */
+  readonly look: PlayfieldLook;
   /** The video's size in pixels. */
   readonly size: { readonly width: number; readonly height: number };
 }
 
-/**
- * The fixed-size renderer that draws the plays of a video (the gameplay only: the element clips
- * are `PlanRenderer`'s). Its canvas is the video's size, and keeps what was drawn.
- */
-export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer> {
-  const { look, size } = input;
-  const { data, rules } = input.play;
+/** The renderer config the fixed-size renderers of a video's plays have in common. */
+function planGameConfig(
+  container: HTMLElement,
+  play: Pick<PlayParts, 'data' | 'rules'>,
+  look: PlayfieldLook,
+  size: { readonly width: number; readonly height: number },
+  skin: SkinResolver,
+): RendererConfig {
+  const { data, rules } = play;
   const colours = playedBeatmapColours(data.parsed.colours, look);
-  await loadHudFont();
-  // The renderer draws the plays only: the element clips are the compositor's (`ElementLayers`).
-  return GameRenderer.create({
-    container: input.container,
+  return {
+    container,
     frame: { width: size.width, height: size.height },
     fixedSize: true,
     beatmap: data.beatmap,
     hitWindows: rules.hitWindows(data.beatmap.difficulty),
-    skin: data.skin,
-    comboColours: resolveComboColours(colours.combo, data.skin.ini.colours.combo),
+    skin,
+    comboColours: resolveComboColours(colours.combo, skin.ini.colours.combo),
     sliderBorder: colours.sliderBorder,
     sliderTrackOverride: colours.sliderTrackOverride,
     backgroundUrl: data.backgroundUrl,
@@ -403,6 +407,40 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
       hideHit300: look.hideHit300,
     },
     video: {},
+  };
+}
+
+/**
+ * The fixed-size renderer that draws the plays of a video (the gameplay only: the element clips
+ * are `PlanRenderer`'s) in the skin the play was loaded with. Its canvas is the video's size, and
+ * keeps what was drawn. It owns the WebGL context the compositor draws with; the plays of other
+ * skins are drawn by renderers that share it (`PlayGames`).
+ */
+export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer> {
+  await loadHudFont();
+  // The renderer draws the plays only: the element clips are the compositor's (`ElementLayers`).
+  return GameRenderer.create(
+    planGameConfig(input.container, input.play, input.look, input.size, input.play.data.skin),
+  );
+}
+
+/**
+ * A renderer for the plays of another skin environment, drawing with the WebGL context of
+ * `host` (the renderer `createPlanGame` made): what it draws lands in the same textures and canvas.
+ * It draws no background, as the host does not.
+ */
+export async function createEnvironmentGame(
+  host: GameRenderer,
+  input: Omit<PlanGameInput, 'look'> & {
+    readonly skin: SkinResolver;
+    readonly look: PlayfieldLook;
+  },
+): Promise<GameRenderer> {
+  return GameRenderer.create({
+    ...planGameConfig(input.container, input.play, input.look, input.size, input.skin),
+    sharedRenderer: host.pixiRenderer,
+    // The host has the picture; a shared renderer has no use for one.
+    backgroundUrl: null,
   });
 }
 

@@ -147,15 +147,9 @@ body[data-manual='open'] .playback {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Narrow bars keep the icon alone (the words are in its tooltip); the studio's bar holds more, so it
-   gives them up earlier. */
+/* Narrow bars keep the icon alone (the words are in its tooltip). */
 @media (max-width: 1099px) {
   .beatmap-skin-mark__text {
-    display: none;
-  }
-}
-@media (max-width: 1499px) {
-  .playback[data-studio] .beatmap-skin-mark__text {
     display: none;
   }
 }

@@ -111,7 +111,6 @@ beforeAll(async () => {
   job = sampleExportJob();
   if (job.source.kind !== 'auto') throw new Error('The sample job plays Auto');
   job.source = { ...job.source, beatmap: await difficultyKey(page, DIFFICULTY), mods: [] };
-  job.look.skinId = 'builtin:clean';
   job.video = { ...job.video, width: 1280, height: 720, fps: 30 };
   job.timeline = editTimelineOf(PROGRAM, job);
   job.output = { folder: videos, fileNameTemplate: 'video', range: null };
@@ -341,6 +340,7 @@ describeWithFfmpeg('Exporting real videos', () => {
         replayId: fails.id,
         beatmap: { setId: copy.source.beatmap.setId, md5: syntheticBeatmapMd5(HARD_OSU) },
         utcOffset: null,
+        skipIntro: copy.source.skipIntro,
       };
     };
     // When it fails is what the engine finds: a short export of it says.

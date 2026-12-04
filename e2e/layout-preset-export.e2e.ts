@@ -84,8 +84,13 @@ beforeAll(async () => {
   videos = path.join(launched.tempDir, 'out');
   const job = sampleExportJob();
   const beatmap = await difficultyKey(page, DIFFICULTY);
-  job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
-  job.look.skinId = 'builtin:clean';
+  job.source = {
+    kind: 'replay',
+    replayId: played.id,
+    beatmap,
+    utcOffset: null,
+    skipIntro: job.source.skipIntro,
+  };
   job.video = { ...job.video, width: 1920, height: 1080, fps: 30 };
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1));
   job.online = await fakeOnlineOf(page, {

@@ -5,6 +5,7 @@
  */
 
 import { Invalid } from '../../field-checks.ts';
+import { MAX_SKIN_ENVIRONMENTS, drawnSkinEnvironments } from '../playfield-look.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import { editTimelineProblem } from '../check-edit-timeline.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
@@ -24,6 +25,7 @@ import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
 import { setAccent } from './set-theme.ts';
+import { setHitsounds, setPlayfieldLook } from './set-skin.ts';
 import { resetPlayer, setPlayer } from './set-player.ts';
 import { addRows, removeRows, resetRows, setRows } from './set-rows.ts';
 import { addTopPlays, removeTopPlays, resetTopPlays, setTopPlays } from './set-top-plays.ts';
@@ -101,6 +103,10 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setLook(draft, edit);
     case 'setAccent':
       return setAccent(draft, edit);
+    case 'setPlayfieldLook':
+      return setPlayfieldLook(draft, edit);
+    case 'setHitsounds':
+      return setHitsounds(draft, edit);
     case 'setPlayer':
       return setPlayer(draft, edit);
     case 'resetPlayer':
@@ -167,6 +173,12 @@ export function applyEdit(
     const outcome = run(draft, edit);
     verifyTracks(draft);
     settleTimelineTransitions(draft.tl);
+    // The one refusal a user meets in an ordinary edit gets a plain sentence.
+    if (drawnSkinEnvironments(draft.tl).length > MAX_SKIN_ENVIRONMENTS) {
+      refuse(
+        `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches).`,
+      );
+    }
     const problem = editTimelineProblem(draft.tl, { looks: 'stored', assets: assetsOf(draft.tl) });
     if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
     return {

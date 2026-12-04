@@ -9,6 +9,8 @@
  * is where in (`programClipsOf` in `edit-timeline.ts`).
  */
 import { builtinSceneChoices } from '../packages/core/src/scenes/scene-styles.ts';
+import { DEFAULT_PLAYFIELD_SEED } from '../packages/core/src/edit/playfield-look.ts';
+import type { PlayfieldSeed } from '../packages/core/src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../packages/core/src/theme/theme.ts';
 import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
 import type { FailureStyle } from '../packages/core/src/edit/play-facts.ts';
@@ -77,6 +79,8 @@ export interface BridgeInput {
   facts: Readonly<PlayFacts>;
   /** The frame length, ms (edits keep times on its grid). */
   frameMs: number;
+  /** What the playfield and game sound clips start with (the default skin's when absent). */
+  seed?: Readonly<PlayfieldSeed>;
 }
 
 /** The rules of a new time line the studio's choices come to. */
@@ -119,6 +123,7 @@ function apply(timeline: EditTimeline, input: BridgeInput, edit: TimelineEdit): 
     mediaLengths: new Map(),
     resolvedRects: new Map(),
     fallbackTheme: CLASSIC_THEME,
+    fallbackSkin: DEFAULT_PLAYFIELD_SEED,
   });
   if (!result.ok) throw new RangeError(`The time line could not be cut: ${result.reason}`);
   return result.timeline;
@@ -227,6 +232,7 @@ function bridgeTimeline(program: Readonly<ProgramSettings>, input: BridgeInput):
     rules: rulesOf(program),
     tracks: input.tracks ?? defaultPresetTracks(CLASSIC_THEME),
     facts,
+    ...(input.seed === undefined ? {} : { seed: input.seed }),
   });
   const rate = facts.play.clockRate;
   const whole = gameplayOf(timeline)[0];

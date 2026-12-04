@@ -19,7 +19,7 @@ import {
   versionNames,
 } from '@ord/core';
 import type { BoardQuery, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { newPlayfieldSeed, timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -29,6 +29,7 @@ import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { sameLook } from '../../project/load-look.ts';
 import type { LoadLook } from '../../project/load-look.ts';
+import { playfieldSeed } from '../../prefs/gameplay-look.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
@@ -92,7 +93,13 @@ export function projectOfPlay(play: {
 /** What an edit needs of the page: the lengths of the files and the boxes drawn (the rest the host adds). */
 export type PageEditContext = Omit<
   EditContext,
-  'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange' | 'keepsAspect' | 'fallbackTheme'
+  | 'facts'
+  | 'frameMs'
+  | 'styles'
+  | 'boxOnStyleChange'
+  | 'keepsAspect'
+  | 'fallbackTheme'
+  | 'fallbackSkin'
 >;
 
 /** What `attach` found of the project's time line. */
@@ -461,6 +468,9 @@ export class ProjectHost {
       // A clip put in on a time line with none that has a theme starts in the classic theme as
       // the export settings' accent has it now.
       fallbackTheme: classicThemeWithAccent(loadPrefs().export.accent),
+      // A playfield or game sound clip put in on a time line with none starts with the player's
+      // skin and gameplay choices as they are now.
+      fallbackSkin: playfieldSeed(loadPrefs()),
     });
     if (this.current === null) {
       const { project, origin, notes } = projectOf(
@@ -499,6 +509,8 @@ export class ProjectHost {
         look: state.committed,
         rules: null,
         tracks: null,
+        // A time line made again keeps the look of the playfields it has.
+        seed: newPlayfieldSeed(state.committed.timeline, playfieldSeed(loadPrefs())),
         notice: null,
         kept: {
           timeline: state.committed.timeline,

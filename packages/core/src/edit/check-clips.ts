@@ -24,6 +24,7 @@ import { checkPlayerOverrides } from '../styles/player-overrides.ts';
 import { checkBoardRows } from '../widgets/board-rows.ts';
 import { checkTopPlays } from '../scenes/top-plays.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
+import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
@@ -159,7 +160,7 @@ export function checkTransform(value: unknown, path: string, counts: CheckCounts
 const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeOutMs'];
 const VIDEO_CLIP_KEYS = {
   background: ['duration', 'dim', 'blur', 'colour', 'transform'],
-  playfield: ['inPoint', 'outPoint', 'transform'],
+  playfield: ['inPoint', 'outPoint', 'look', 'transform'],
   scene: ['scene', 'styleId', 'options', 'theme', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'theme', 'duration', 'transform'],
   element: [
@@ -176,7 +177,7 @@ const VIDEO_CLIP_KEYS = {
 } as const;
 const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
-  gameplayAudio: ['part', 'stems'],
+  gameplayAudio: ['part', 'stems', 'ignoreBeatmapHitsounds'],
   song: ['inPoint', 'duration', 'speed'],
   media: ['source', 'inPoint', 'duration', 'stream', 'loop', 'speed', 'keepPitch'],
 } as const;
@@ -277,6 +278,7 @@ export function checkVideoClip(
       break;
     case 'playfield': {
       checkSourceRange(fields, path);
+      checkPlayfieldLook(fields.look, `${path}.look`);
       length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;
       break;
     }
@@ -392,6 +394,7 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
   switch (kind) {
     case 'gameplayAudio':
       checkStems(fields.stems, `${path}.stems`);
+      boolean(fields.ignoreBeatmapHitsounds, `${path}.ignoreBeatmapHitsounds`);
       if (part === 'play') {
         checkSourceRange(fields, path);
         length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;

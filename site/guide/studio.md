@@ -17,7 +17,8 @@ export draws it.
 - The **monitor** in the middle is the picture. Elements on it can be picked, moved and resized.
 - The panel at the left has four tabs: **Layouts**, **Elements**, **Media** and **Transitions**.
 - The **inspector** at the right edits whatever is selected. With nothing selected it shows the
-  **Project** panel: **Skin & gameplay** (the skin and how the gameplay looks) and the master level.
+  **Project** panel: **Skip intro** and the master level. A playfield clip has the **Skin & gameplay**
+  section, and a game sound clip **Ignore beatmap hitsounds**.
 - The **timeline** below has two tabs, **Timeline** and **Mixer**.
 - The switch at the top, **Video** and **Thumbnail**, changes the workspace. The thumbnail workspace
   is described in [Export](/guide/export#thumbnail).
@@ -28,25 +29,42 @@ is: the monitor shows exactly that, whatever the player's **Hide UI** (`H`) is s
 
 ### Skin & gameplay
 
-The project keeps its own **skin** and how the gameplay looks. A new project takes the defaults in
-**Settings → Playback** at that moment; after that the project's values are its own, so changing
-the settings never changes a project that is open or one you made before. With nothing selected,
-the first section of the inspector's **Project** panel is **Skin & gameplay**:
+Every playfield clip keeps its own **skin** and how the gameplay looks, so two plays in one video can
+be drawn in different skins. A new project's clips take the defaults in **Settings → Playback** at that
+moment; after that each clip's values are its own, so changing the settings never changes a project
+that is open or one you made before, and changing one clip never changes another. Select a playfield
+clip; its **Skin & gameplay** section in the inspector has:
 
-- **Skin** is the same choice as the **Skin** menu of the top bar; each change is a step you can undo.
+- **Skin**: each change is a step you can undo.
 - **Cursor size** and **Follow circle size** (the cursor also scales with the beatmap's circle size).
 - **Show 300s**, which draws the 300 judgements osu! normally hides.
-- **Skip intro**, which starts the gameplay where the skip button would go.
-- **Ignore beatmap skin**, **Ignore beatmap colours** and **Ignore beatmap hitsounds**, which use the
-  skin's images, the skin's colours and the skin's hit sounds instead of the beatmap's own.
-  When the beatmap has skin elements, the top bar's **Skin** menu has the same **Ignore beatmap skin**
-  checkbox, with a **Using beatmap skin** marker beside it while they are drawn.
+- **Ignore beatmap skin** and **Ignore beatmap colours**, which use the skin's images and the skin's
+  colours instead of the beatmap's own.
 
-Hover a row for what it does. Each change is one step of the history (the cursor size when you let
-go of the slider). The **↺** button at the right of the heading sets the whole section back to the
-current defaults in **Settings → Playback**; it is greyed out when they already match. How dark the
-background is belongs to the **Background** clip, whose **Dim** you set in the inspector. A layout
-preset that has a skin part applies it to the project.
+The **↺** button at the right of the heading sets the skin and the gameplay look of the selected
+playfield clips back to the current values in **Settings → Playback**, in one step; it is greyed out
+when they already match.
+
+With several playfield clips selected the section edits all of them: a row where they differ says
+**Mixed**, and setting a value sets it for every selected clip. A video can draw at most four
+different skin settings (a skin, with or without the beatmap's skin and colours) at once, because each
+is kept on the graphics card (the skins after the first count against **Media memory limit** in
+**Settings → Performance**, so the preview keeps less video cached); an edit that would need a fifth is
+refused with a message.
+
+The skin of the **first playfield clip** that is drawn is also the skin of what belongs to the video
+as a whole and not to one play: the images of the skin HUD elements, the failure effect, and the
+skin's own sound effects (the failure sound, and the hit sounds when a game sound clip ignores the
+beatmap's). Change that clip's skin to change them.
+
+A game sound clip has **Ignore beatmap hitsounds**, which plays the skin's hit sounds instead of the
+beatmap's own samples. **Skip intro**, in the **Project** panel with nothing selected, starts the
+gameplay where the skip button would go; it belongs to the project, as it decides which part of the
+replay the video is cut from. The skin menu of the top bar belongs to the player: in the studio it is
+not shown. Hover a row for what it does. How dark the background is belongs to the **Background**
+clip, whose **Dim** you set in the inspector. A layout preset that has a skin part gives its skin and
+gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
+afterwards.
 
 ## The monitor
 

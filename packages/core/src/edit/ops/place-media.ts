@@ -23,6 +23,7 @@ import { linkOf } from '../links.ts';
 import { BEATMAP_VIDEO_TRACK, isBeatmapVideoTrack } from '../beatmap-video.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
 import { newClipTheme } from '../clip-theme.ts';
+import { newPlayfieldSeed } from '../playfield-look.ts';
 import { elementCategory, elementClipFile, linkedSoundsOf } from '../element-look.ts';
 import type { ComponentTheme } from '../../theme/theme.ts';
 import { fileMediaClips, fileSoundClips } from '../file-media.ts';
@@ -303,7 +304,16 @@ function groupsOf(
     return fileGroups(item.items, at, theme);
   }
   if (item.kind !== 'project') return fileGroups([item], at, theme);
-  const made = projectMediaClips(item.item, draft.tl, draft.ctx.facts, edit.params, at, theme);
+  const seed = newPlayfieldSeed(draft.tl, draft.ctx.fallbackSkin);
+  const made = projectMediaClips(
+    item.item,
+    draft.tl,
+    draft.ctx.facts,
+    edit.params,
+    at,
+    theme,
+    seed,
+  );
   if (made === null) return null;
   const groups: PlaceGroup[] = [];
   const group = (lane: 'video' | 'audio', clips: readonly NewClip[]): PlaceGroup => ({

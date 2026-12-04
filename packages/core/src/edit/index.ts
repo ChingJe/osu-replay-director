@@ -40,6 +40,18 @@ export {
 } from './card-look.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
 export { withClipTheme } from './clip-theme.ts';
+export {
+  DEFAULT_PLAYFIELD_SEED,
+  drawnSkinEnvironments,
+  newPlayfieldSeed,
+  storedPlayfieldSeed,
+  playfieldClipsOf,
+  primaryPlayfieldLook,
+  skinEnvironmentKey,
+  skinEnvironmentOf,
+  withPlayfieldSeed,
+} from './playfield-look.ts';
+export type { PlayfieldSeed, SkinEnvironment } from './playfield-look.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export {

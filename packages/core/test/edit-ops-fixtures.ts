@@ -1,5 +1,6 @@
 // Helpers of the tests of the edit operations: a context on a 50 fps grid (20 ms frames), and
 // `ok` / `refused`, which also check that the input is never changed and the result is valid.
+import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { expect } from 'vitest';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
@@ -25,6 +26,7 @@ export const CTX: EditContext = {
   boxOnStyleChange: () => 'keep' as const,
   keepsAspect: () => false,
   fallbackTheme: CLASSIC_THEME,
+  fallbackSkin: DEFAULT_PLAYFIELD_SEED,
   facts: FACTS,
   frameMs: 20,
   mediaLengths: new Map(),

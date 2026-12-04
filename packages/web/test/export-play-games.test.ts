@@ -1,0 +1,225 @@
+// The renderers of a video's plays, one for each skin environment: made when a clip first needs
+// one, kept while some clip does, let go of when none does; the host's is never made or let go of
+// here. The renderers themselves need a GPU (the e2e tests draw with them), so they are fakes.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PLAYFIELD_SEED, skinEnvironmentOf } from '@ord/core/edit';
+import type { PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
+import { PlayGames } from '../src/export/play-games.ts';
+import type { GameRenderer } from '../src/render/renderer.ts';
+
+const hoisted = vi.hoisted(() => ({
+  /** The skins loaded, in order, and the renderers made with them. */
+  skinsLoaded: [] as string[],
+  made: [] as { skinId: string; destroyed: boolean; resets: number[] }[],
+  /** A load that has not finished: the test finishes it. */
+  held: new Map<string, () => void>(),
+  failing: new Set<string>(),
+}));
+
+vi.mock('../src/playback/load.ts', () => ({
+  loadPlaySkin: async (skinId: string) => {
+    hoisted.skinsLoaded.push(skinId);
+    if (hoisted.failing.has(skinId)) throw new Error(`no skin ${skinId}`);
+    const hold = hoisted.held.get(skinId);
+    if (hold !== undefined) await new Promise<void>((resolve) => hoisted.held.set(skinId, resolve));
+    return { skin: { name: skinId }, hasBeatmapSkin: false };
+  },
+}));
+vi.mock('../src/render/hud/font.ts', () => ({ loadHudFont: async () => undefined }));
+vi.mock('../src/export/plan-renderer.ts', () => ({
+  createEnvironmentGame: async (_host: unknown, input: { look: PlayfieldLook }) => {
+    const entry = { skinId: input.look.skinId, destroyed: false, resets: [] as number[] };
+    hoisted.made.push(entry);
+    return {
+      skinId: input.look.skinId,
+      // Each skin's textures take 1 MiB, and the host's (made elsewhere) 5 MiB.
+      skinBytes: 1024 * 1024,
+      destroy: () => {
+        entry.destroyed = true;
+      },
+      resetShot: (index: number) => entry.resets.push(index),
+    };
+  },
+}));
+
+const HOST_ENV: SkinEnvironment = {
+  skinId: 'builtin:clean',
+  ignoreBeatmapSkin: false,
+  ignoreBeatmapColours: false,
+};
+const env = (skinId: string, extra: Partial<SkinEnvironment> = {}): SkinEnvironment => ({
+  ...HOST_ENV,
+  skinId,
+  ...extra,
+});
+const look = (skinId: string, extra: Partial<PlayfieldLook> = {}): PlayfieldLook => ({
+  ...DEFAULT_PLAYFIELD_SEED.look,
+  skinId,
+  ...extra,
+});
+
+function games(onProblem?: (message: string) => void) {
+  const host = {
+    host: true,
+    skinBytes: 5 * 1024 * 1024,
+    destroy: vi.fn(),
+    resetShot: vi.fn(),
+  } as unknown as GameRenderer;
+  const input = {
+    container: {} as HTMLElement,
+    play: { data: { manifest: {} }, rules: {} } as never,
+    size: { width: 640, height: 360 },
+    ...(onProblem === undefined ? {} : { onProblem }),
+  };
+  return { host, set: new PlayGames(host, HOST_ENV, input) };
+}
+
+beforeEach(() => {
+  hoisted.skinsLoaded.length = 0;
+  hoisted.made.length = 0;
+  hoisted.held.clear();
+  hoisted.failing.clear();
+});
+
+describe('the renderer of a look', () => {
+  it('is the host’s for the host’s own environment, whatever the cursor and 300s say', () => {
+    const { host, set } = games();
+    expect(set.of(look('builtin:clean'))).toBe(host);
+    expect(set.of(look('builtin:clean', { cursorSize: 2, hideHit300: false }))).toBe(host);
+    expect(set.ready(look('builtin:clean'))).toBe(true);
+  });
+
+  it('is the host’s too while the environment is not loaded, and its own once it is', async () => {
+    const { host, set } = games();
+    expect(set.of(look('imported:a'))).toBe(host);
+    expect(set.ready(look('imported:a'))).toBe(false);
+    await set.ensure([env('imported:a')]);
+    expect(set.ready(look('imported:a'))).toBe(true);
+    expect(set.of(look('imported:a'))).not.toBe(host);
+    // The same skin with the beatmap's skin left out is another environment.
+    expect(set.of(look('imported:a', { ignoreBeatmapSkin: true }))).toBe(host);
+  });
+});
+
+describe('ensure', () => {
+  it('makes one renderer for each environment asked for, by its key, once however often it is asked', async () => {
+    const { set } = games();
+    expect(await set.ensure([env('imported:a'), env('imported:b')])).toBe(true);
+    expect(hoisted.skinsLoaded).toEqual(['imported:a', 'imported:b']);
+    expect(await set.ensure([env('imported:a'), env('imported:b')])).toBe(false);
+    expect(await set.ensure([env('imported:b')])).toBe(true);
+    expect(hoisted.skinsLoaded).toEqual(['imported:a', 'imported:b']);
+    expect(set.size).toBe(2);
+  });
+
+  it('does not make the host’s environment again', async () => {
+    const { set } = games();
+    expect(await set.ensure([HOST_ENV])).toBe(false);
+    expect(hoisted.skinsLoaded).toEqual([]);
+    expect(set.size).toBe(1);
+  });
+
+  it('lets go of a renderer when no clip needs its environment, and keeps the host’s', async () => {
+    const { host, set } = games();
+    await set.ensure([env('imported:a'), env('imported:b')]);
+    expect(await set.ensure([env('imported:b')])).toBe(true);
+    expect(hoisted.made.map((entry) => [entry.skinId, entry.destroyed])).toEqual([
+      ['imported:a', true],
+      ['imported:b', false],
+    ]);
+    await set.ensure([]);
+    expect(hoisted.made.every((entry) => entry.destroyed)).toBe(true);
+    expect(host.destroy).not.toHaveBeenCalled();
+    expect(set.of(look('imported:a'))).toBe(host);
+    expect(set.size).toBe(1);
+  });
+
+  it('makes an environment again when it is needed again after it was let go of', async () => {
+    const { set } = games();
+    await set.ensure([env('imported:a')]);
+    await set.ensure([]);
+    await set.ensure([env('imported:a')]);
+    expect(hoisted.skinsLoaded).toEqual(['imported:a', 'imported:a']);
+    expect(hoisted.made.map((entry) => entry.destroyed)).toEqual([true, false]);
+  });
+
+  it('loads an environment once when it is asked for again while it loads', async () => {
+    const { set } = games();
+    hoisted.held.set('imported:slow', () => undefined);
+    const first = set.ensure([env('imported:slow')]);
+    const second = set.ensure([env('imported:slow')]);
+    await Promise.resolve();
+    hoisted.held.get('imported:slow')!();
+    await Promise.all([first, second]);
+    expect(hoisted.skinsLoaded).toEqual(['imported:slow']);
+    expect(hoisted.made).toHaveLength(1);
+  });
+
+  it('lets go of what finished loading after no clip needed it any more', async () => {
+    const { set } = games();
+    hoisted.held.set('imported:late', () => undefined);
+    const loading = set.ensure([env('imported:late')]);
+    await Promise.resolve();
+    await set.ensure([]);
+    hoisted.held.get('imported:late')!();
+    await loading;
+    expect(hoisted.made.map((entry) => entry.destroyed)).toEqual([true]);
+    expect(set.ready(look('imported:late'))).toBe(false);
+  });
+
+  it('tells why an environment could not be loaded, draws its plays in the host’s skin and does not try again until it is needed anew', async () => {
+    const problems: string[] = [];
+    const { host, set } = games((message) => problems.push(message));
+    hoisted.failing.add('imported:bad');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await set.ensure([env('imported:bad')]);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('imported:bad');
+    expect(set.of(look('imported:bad'))).toBe(host);
+    await set.ensure([env('imported:bad')]);
+    expect(hoisted.skinsLoaded).toEqual(['imported:bad']);
+    // Not needed for a moment: forgotten, so a later need tries again.
+    await set.ensure([]);
+    hoisted.failing.clear();
+    await set.ensure([env('imported:bad')]);
+    expect(hoisted.skinsLoaded).toEqual(['imported:bad', 'imported:bad']);
+    expect(set.ready(look('imported:bad'))).toBe(true);
+  });
+});
+
+describe('the shots and the end', () => {
+  it('forgets a shot’s cursor trail in every renderer, the host’s included', async () => {
+    const { host, set } = games();
+    await set.ensure([env('imported:a')]);
+    set.resetShot(3);
+    expect(host.resetShot).toHaveBeenCalledWith(3);
+    expect(hoisted.made[0]!.resets).toEqual([3]);
+  });
+
+  it('lets go of every renderer but the host’s when disposed, and makes none after', async () => {
+    const { host, set } = games();
+    await set.ensure([env('imported:a')]);
+    set.dispose();
+    expect(hoisted.made[0]!.destroyed).toBe(true);
+    expect(host.destroy).not.toHaveBeenCalled();
+    expect(await set.ensure([env('imported:b')])).toBe(false);
+    expect(hoisted.skinsLoaded).toEqual(['imported:a']);
+  });
+
+  it('knows the environment of a look the way the core does', () => {
+    expect(skinEnvironmentOf(look('imported:a', { cursorSize: 2 }))).toEqual(env('imported:a'));
+  });
+});
+
+describe('the memory the skins take', () => {
+  it('counts the textures of the environments besides the host’s, and drops what is let go of', async () => {
+    const { set } = games();
+    expect(set.extraBytes).toBe(0);
+    await set.ensure([HOST_ENV, env('imported:a'), env('imported:b')]);
+    expect(set.extraBytes).toBe(2 * 1024 * 1024);
+    await set.ensure([HOST_ENV, env('imported:b')]);
+    expect(set.extraBytes).toBe(1024 * 1024);
+    set.dispose();
+    expect(set.extraBytes).toBe(0);
+  });
+});

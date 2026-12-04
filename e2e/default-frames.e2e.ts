@@ -29,7 +29,7 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { playfieldClipsOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -113,6 +113,13 @@ if (CONTROL_ACCENT !== undefined && !/^#[0-9a-f]{6}$/i.test(CONTROL_ACCENT)) {
     `ORD_FRAME_CONTROL_ACCENT must be a colour like #ff00aa, not "${CONTROL_ACCENT}"`,
   );
 }
+/**
+ * A skin id ORD_FRAME_CONTROL_SKIN=builtin:flat sets as the skin of the last playfield clip of
+ * each case after its project is opened: a control run, which must differ from the baseline (a
+ * compare that cannot tell one clip's skin apart would pass for nothing). Only cases that open a
+ * project file can take it.
+ */
+const CONTROL_SKIN = process.env.ORD_FRAME_CONTROL_SKIN;
 /**
  * Frame numbers whose pictures are kept as well (ORD_FRAME_PICTURES=9041,9042), in a stretch that
  * differs and in one that does not: the pictures of two builds of the same frames can then be set
@@ -317,6 +324,22 @@ async function cutOut(
   return timeline;
 }
 
+/** Sets the skin of the last playfield clip of the open project, as the inspector's Skin row does. */
+async function changeLastPlayfieldSkin(skinId: string): Promise<void> {
+  const clips = playfieldClipsOf((await savedProject(page)).project.timeline);
+  const last = clips.at(-1);
+  if (last === undefined) throw new Error('The project has no playfield clip');
+  const edit: TimelineEdit = { op: 'setPlayfieldLook', clips: [last.id], patch: { skinId } };
+  const refused = await page.evaluate((e) => window.__ordTestEdit!(e), edit);
+  expect(refused, 'the skin edit').toBeNull();
+  // A skin that changes what the playback is loaded with loads it again: wait for that to start
+  // (nothing starts when only a later clip's skin changed), then for it to be ready.
+  await page
+    .waitForSelector('.playback[data-state="loading"]', { timeout: 5000 })
+    .catch(() => undefined);
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 120_000 });
+}
+
 /** Sets the accent of the results card of the open project, as the inspector's accent row does. */
 async function changeResultsCardAccent(accent: string): Promise<void> {
   const { timeline } = (await savedProject(page)).project;
@@ -357,6 +380,11 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     ]);
     await openReplayStudio(page, imported!);
   }
+  if (CONTROL_SKIN !== undefined && c.projectFile === undefined) {
+    throw new Error(
+      `${c.id}: ORD_FRAME_CONTROL_SKIN needs a case that opens a project file (select cases with ORD_FRAME_CASES)`,
+    );
+  }
   if (CONTROL_ACCENT !== undefined && c.projectFile === undefined) {
     // A control that is silently skipped would pass for a comparison that cannot tell.
     throw new Error(
@@ -371,6 +399,7 @@ async function prepareStudio(c: FrameCase): Promise<void> {
     await expectProjectOpened(page, c.projectFile);
     if (c.expectTheme !== undefined) await expectThemes(page, c.expectTheme);
     if (CONTROL_ACCENT !== undefined) await changeResultsCardAccent(CONTROL_ACCENT);
+    if (CONTROL_SKIN !== undefined) await changeLastPlayfieldSkin(CONTROL_SKIN);
   }
   if (c.layoutPreset) {
     await page.click('[data-tab="layouts"]');

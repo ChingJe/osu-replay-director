@@ -1,23 +1,25 @@
 // End-to-end check that the exported video is the project: the player's Hide UI (H) is a view
 // toggle that never reaches a job and has no button or key in the studio; the eye of a video track
-// is its output switch (one control, no preview-only state) and reaches the job; and the project
-// keeps its skin, which the player's own choice does not change.
+// is its output switch (one control, no preview-only state) and reaches the job; and the skin is
+// the playfield clip's own (the studio has no skin menu in its top bar; the player's choice does
+// not change the clips).
 import type { ExportJob } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
-import { openAutoStudio, playerJob } from './studio-elements.ts';
+import { chooseClipSkin as chooseSkinInRow } from './inspector.ts';
+import { clickClip, openAutoStudio, playerJob } from './studio-elements.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
 import { waitForPlayback } from './player.ts';
 import { openStudioWith } from './preview-setup.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 
-const SKIN = '[data-select="player-skin"] .val';
-const CLEAN = 'Clean (built-in)';
+const MENU = '[data-select="player-skin"]';
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -113,51 +115,60 @@ describe('the eye of a video track', () => {
   });
 });
 
-describe('the skin of a project', () => {
-  it('stays the project’s when the player’s choice changes, and is chosen in the studio', async () => {
-    // The project was made with the player's skin; the player then chooses another.
-    expect(await page.textContent(SKIN)).toBe(CLEAN);
-    await toggleStudio(false);
-    await page.click('[data-select="player-skin"] .select__btn');
-    await page.click('[data-select="player-skin"] [role="option"][data-value="builtin:flat"]');
-    await page.waitForFunction(
-      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent !== name,
-      CLEAN,
-    );
-    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    const player = await page.textContent(SKIN);
-    expect(player).not.toBe(CLEAN);
-    expect((await jobNow()).look.skinId).toBe('builtin:clean');
+/** The skins of the playfield clips of the job (a project made with the player's skin: all the same). */
+const skinsOf = (job: ExportJob): string[] =>
+  playfieldClipsOf(job.timeline).map((clip) => clip.look.skinId);
 
-    // The studio shows the project's skin, and its menu changes the project's.
+/** The skins of the playfield clips of the project the studio has saved. */
+const savedSkins = async (): Promise<string[]> =>
+  playfieldClipsOf((await savedProject(page)).project.timeline).map((clip) => clip.look.skinId);
+
+/** Chooses `skinId` in the Skin row of the playfield clip's Inspector (one step of the history). */
+async function chooseClipSkin(skinId: string): Promise<void> {
+  const [clip] = playfieldClipsOf((await savedProject(page)).project.timeline);
+  await clickClip(page, clip!.id);
+  await chooseSkinInRow(page, skinId);
+  await savedProjectWhen(page, (saved) =>
+    playfieldClipsOf(saved.project.timeline).every((entry) => entry.look.skinId === skinId),
+  );
+}
+
+describe('the skin of a playfield clip', () => {
+  it('has no menu in the studio’s top bar, and the player keeps its own', async () => {
+    expect(await page.isVisible(MENU)).toBe(false);
+    await toggleStudio(false);
+    expect(await page.isVisible(MENU)).toBe(true);
     await toggleStudio(true);
-    expect(await page.textContent(SKIN)).toBe(CLEAN);
-    await page.click('[data-select="player-skin"] .select__btn');
-    await page.click('[data-select="player-skin"] [role="option"][data-value="builtin:flat"]');
-    await page.waitForFunction(
-      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent !== name,
-      CLEAN,
-      { timeout: 60_000 },
-    );
-    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    await waitForPlayback(page, () => true);
-    await saveShot(page, 'ux2-studio-project-skin');
-    expect((await jobNow()).look.skinId).toBe('builtin:flat');
+  });
 
-    // One step of the history: undo goes back to the skin the project had.
-    await page.keyboard.press('Control+KeyZ');
-    await page.waitForFunction(
-      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
-      CLEAN,
-      { timeout: 60_000 },
-    );
-    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    await waitForPlayback(page, () => true);
-    expect((await jobNow()).look.skinId).toBe('builtin:clean');
-
-    // Out of the studio the player has its own choice again.
+  it('stays the clip’s when the player’s choice changes, and is chosen in the Inspector', async () => {
+    // The project was made with the player's skin; the player then chooses another.
+    expect(await savedSkins()).toEqual(['builtin:clean']);
     await toggleStudio(false);
-    expect(await page.textContent(SKIN)).toBe(player);
+    await page.click(`${MENU} .select__btn`);
+    await page.click(`${MENU} [role="option"][data-value="builtin:flat"]`);
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    expect(skinsOf(await jobNow())).toEqual(['builtin:clean']);
+    expect(await savedSkins()).toEqual(['builtin:clean']);
+
+    // The clip's own Skin row changes the clip's, and so the job's.
+    await toggleStudio(true);
+    await chooseClipSkin('builtin:flat');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, () => true);
+    await saveShot(page, 'ux2-studio-clip-skin');
+    expect(skinsOf(await jobNow())).toEqual(['builtin:flat']);
+
+    // One step of the history: undo goes back to the skin the clip had.
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (saved) =>
+      playfieldClipsOf(saved.project.timeline).every(
+        (clip) => clip.look.skinId === 'builtin:clean',
+      ),
+    );
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, () => true);
+    expect(skinsOf(await jobNow())).toEqual(['builtin:clean']);
   });
 });
 
@@ -165,14 +176,12 @@ describe('a remount in the studio', () => {
   const status = () => page.evaluate(() => window.__ordTestPreview!.status());
 
   it('keeps the playhead and the playing preview, at a results card', async () => {
-    await toggleStudio(true);
     await page.waitForFunction(() => window.__ordTestPreview?.status().ready === true);
     // A frame in the results card (60 fps): the video time is not the player's.
     await page.evaluate(() => window.__ordTestPreview!.seekFrame(1260));
     await page.evaluate(() => window.__ordTestPreview!.play());
     await page.waitForFunction(() => window.__ordTestPreview!.status().playing === true);
-    await page.click('[data-select="player-skin"] .select__btn');
-    await page.click('[data-select="player-skin"] [role="option"][data-value="builtin:flat"]');
+    await chooseClipSkin('builtin:flat');
     await page.waitForFunction(
       () =>
         window.__ordTestPreview?.status().ready === true &&
@@ -189,10 +198,10 @@ describe('a remount in the studio', () => {
     await page.evaluate(() => window.__ordTestPreview!.play());
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Control+KeyZ');
-    await page.waitForFunction(
-      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
-      CLEAN,
-      { timeout: 60_000 },
+    await savedProjectWhen(page, (saved) =>
+      playfieldClipsOf(saved.project.timeline).every(
+        (clip) => clip.look.skinId === 'builtin:clean',
+      ),
     );
     await page.waitForFunction(
       () =>
@@ -213,7 +222,7 @@ describe('a project whose skin is gone', () => {
       false,
       () => undefined,
       (project) => {
-        project.skinId = 'imported:Gone';
+        for (const clip of playfieldClipsOf(project.timeline)) clip.look.skinId = 'imported:Gone';
       },
     );
     // The warning is shown as the studio opens, before the playback is loaded again.
@@ -222,12 +231,7 @@ describe('a project whose skin is gone', () => {
       undefined,
       { timeout: 30_000 },
     );
-    await page.waitForFunction(
-      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
-      CLEAN,
-      { timeout: 60_000 },
-    );
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-    expect((await jobNow()).look.skinId).toBe('builtin:clean');
+    expect(skinsOf(await jobNow())).toEqual(['builtin:clean']);
   });
 });

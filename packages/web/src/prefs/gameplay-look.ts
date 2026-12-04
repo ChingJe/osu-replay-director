@@ -1,21 +1,25 @@
 /**
- * How the gameplay of a video looks by the player's settings: the cursor,
- * and what is ignored of the beatmap's own look. The export job, the studio's preview and a
- * layout preset's skin part all take it from the prefs the same way.
+ * How the gameplay of a new video looks by the player's settings: the skin, the cursor, and what
+ * is ignored of the beatmap's own look. A new project's playfield clips and game sound clips each
+ * take a copy of it once; a layout preset's skin part takes the same.
  */
 
-import type { GameplayLook } from '@ord/core';
+import type { PlayfieldSeed } from '@ord/core/edit';
 import type { Prefs } from './prefs.ts';
 
-/** How the gameplay of a video looks by the player's settings. */
-export function gameplayLook(prefs: Pick<Prefs, 'playback' | 'showHit300'>): GameplayLook {
+/** What the playfield clips and game sound clips of a new video start with, by the player's settings. */
+export function playfieldSeed(
+  prefs: Pick<Prefs, 'skinId' | 'playback' | 'showHit300'>,
+): PlayfieldSeed {
   return {
-    cursorSize: prefs.playback.cursorSize,
-    automaticCursorSize: prefs.playback.automaticCursorSize,
-    hideHit300: !prefs.showHit300,
-    skipIntro: prefs.playback.skipIntro,
+    look: {
+      skinId: prefs.skinId,
+      cursorSize: prefs.playback.cursorSize,
+      automaticCursorSize: prefs.playback.automaticCursorSize,
+      hideHit300: !prefs.showHit300,
+      ignoreBeatmapColours: prefs.playback.ignoreBeatmapColours,
+      ignoreBeatmapSkin: prefs.playback.ignoreBeatmapSkin,
+    },
     ignoreBeatmapHitsounds: prefs.playback.ignoreBeatmapHitsounds,
-    ignoreBeatmapColours: prefs.playback.ignoreBeatmapColours,
-    ignoreBeatmapSkin: prefs.playback.ignoreBeatmapSkin,
   };
 }

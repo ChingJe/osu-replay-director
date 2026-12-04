@@ -1,3 +1,9 @@
+import {
+  gameSoundClipsOf,
+  playfieldClipsOf,
+  withPlayfieldSeed,
+} from '../src/edit/playfield-look.ts';
+import { seedOfSkinPart } from '../src/layout-presets/skin-part.ts';
 import { TRACKS_CONTEXT } from './tracks-context.ts';
 import { describe, expect, it } from 'vitest';
 import {
@@ -180,9 +186,24 @@ describe('applyLayoutPresetToJob', () => {
         cards.find((made) => made.id === card.id),
       );
     }
-    expect(job.timeline).toEqual(own);
-    expect(job.look.skinId).toBe('imported:some-skin');
-    expect(job.look.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
+    // The skin part is copied into the clips (checked below); the rest of the time line is the job's own.
+    const { skin } = layoutPreset.parts;
+    expect(job.timeline).toEqual(
+      withPlayfieldSeed(own, seedOfSkinPart('imported:some-skin', skin!.gameplay)),
+    );
+    // The skin part is copied into every playfield clip and game sound clip, once.
+    const gameplay = layoutPreset.parts.skin!.gameplay;
+    const seed = seedOfSkinPart('imported:some-skin', gameplay);
+    const playfields = playfieldClipsOf(job.timeline);
+    expect(playfields.length).toBeGreaterThan(0);
+    for (const clip of playfields) expect(clip.look).toEqual(seed.look);
+    expect(new Set(playfields.map((clip) => clip.look)).size).toBe(playfields.length);
+    const sounds = gameSoundClipsOf(job.timeline);
+    expect(sounds.length).toBeGreaterThan(0);
+    for (const clip of sounds) {
+      expect(clip.ignoreBeatmapHitsounds).toBe(gameplay.ignoreBeatmapHitsounds);
+    }
+    expect(job.source.skipIntro).toBe(gameplay.skipIntro);
     expect(job.source.kind === 'auto' && job.source.cursor).toEqual(
       layoutPreset.parts.cursor!.auto,
     );

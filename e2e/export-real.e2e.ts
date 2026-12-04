@@ -78,8 +78,13 @@ describeWithLocalData(
       const { beatmap, replay } = imported!;
       videos = path.join(launched.tempDir, 'out');
       job = sampleExportJob();
-      job.source = { kind: 'replay', replayId: replay.id, beatmap, utcOffset: null };
-      job.look.skinId = 'builtin:clean';
+      job.source = {
+        kind: 'replay',
+        replayId: replay.id,
+        beatmap,
+        utcOffset: null,
+        skipIntro: true,
+      };
       // 12 s of the play, from 20 s in, between a player card and the results.
       program = {
         ...DEFAULT_PROGRAM_SETTINGS,

@@ -103,7 +103,7 @@ export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
-export { MAX_TEMPLATE_LENGTH, checkGameplayLook } from './export/check-job-parts.ts';
+export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportBoard, ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
@@ -383,6 +383,7 @@ export {
   holdsOnlyLegacyTheme,
   skinByName,
 } from './layout-presets/layout-preset-parts.ts';
+export { gameplayOfSeed, seedOfSkinPart } from './layout-presets/skin-part.ts';
 export { savedElementClips } from './edit/preset-tracks.ts';
 export { layoutPresetChanges } from './layout-presets/layout-preset-changes.ts';
 export { sameData } from './layout-presets/same-data.ts';

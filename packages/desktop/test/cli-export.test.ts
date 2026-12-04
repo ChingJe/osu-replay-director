@@ -10,7 +10,7 @@ import type {
   LayoutPreset,
   ReplayInfo,
 } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import { cardClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import { ExportQueue, NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from '../src/cli/cli.ts';
 import type { CliOverrides } from '../src/cli/cli.ts';
@@ -92,7 +92,8 @@ async function harness(
     describe: async (job) => {
       onDescribe?.();
       if (job.source.beatmap.md5 === 'f'.repeat(32)) throw new NotInLibraryError('beatmap');
-      if (job.look.skinId === 'imported:gone') throw new NotInLibraryError('skin');
+      if (playfieldClipsOf(job.timeline).some((clip) => clip.look.skinId === 'imported:gone'))
+        throw new NotInLibraryError('skin');
       return { title: 'somebody – T [D]', fileNameValues: VALUES };
     },
     ffmpeg: async () => {
@@ -211,7 +212,7 @@ async function harness(
 /** The job the render window's page would make of a replay. */
 function replayJob(replayId: string, beatmap: ExportBeatmap): ExportJob {
   const job = sampleExportJob();
-  job.source = { kind: 'replay', replayId, beatmap, utcOffset: null };
+  job.source = { kind: 'replay', replayId, beatmap, utcOffset: null, skipIntro: true };
   return job;
 }
 
@@ -336,7 +337,11 @@ describe('CliExport', () => {
   });
 
   it('exits 2 when a job file names a skin the library lacks', async () => {
-    files['skin.json'] = jobFile((job) => (job.look.skinId = 'imported:gone'));
+    files['skin.json'] = jobFile((job) =>
+      playfieldClipsOf(job.timeline).forEach((clip) => {
+        clip.look.skinId = 'imported:gone';
+      }),
+    );
     const { run, queue } = await harness([path.join(root, 'skin.json')]);
     expect(await run.run()).toBe(CLI_EXIT_CODES.usage);
     expect(queue.state().items).toEqual([]);
@@ -428,8 +433,11 @@ describe('--layout-preset', () => {
     for (const card of cards) expect(card.theme.accent).toBe(SAMPLE_ACCENT);
     // The page makes the job in the layout preset's layout and time line (its clips refer to them).
     expect(layoutPresetsAsked).toEqual([layoutPreset]);
-    expect(replay!.look.skinId).toBe('imported:skin');
-    expect(replay!.look.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
+    // The skin part is in every playfield clip and the intro skip is the source's.
+    const looks = playfieldClipsOf(replay!.timeline).map((clip) => clip.look);
+    expect(looks.length).toBeGreaterThan(0);
+    for (const look of looks) expect(look.skinId).toBe('imported:skin');
+    expect(replay!.source.skipIntro).toBe(layoutPreset.parts.skin!.gameplay.skipIntro);
     expect(replay!.video.quality).toBe('archive');
     // The command line's own option wins over the layout preset's 30 fps.
     expect(replay!.video.fps).toBe(60);

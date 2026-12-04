@@ -42,6 +42,7 @@ import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
 import { styleRows } from './element-rows.ts';
 import { clipRowRows } from './board-rows.ts';
+import { hitsoundsRow, skinRows } from './skin-rows.ts';
 import { accentRowOf } from './look-edits.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, note } from './parts.ts';
@@ -280,7 +281,9 @@ function videoRows(
       accentRowOf(state, [clip]),
     );
   }
-  if (clip.kind === 'playfield') rows.push(...playfieldSourceRows(ctx, place));
+  if (clip.kind === 'playfield') {
+    rows.push(...playfieldSourceRows(ctx, place), ...skinRows(ctx, [clip]));
+  }
   rows.push(...elementRows(ctx, place, media));
   return rows;
 }
@@ -294,7 +297,7 @@ function audioRows(
   const clip = place.clip;
   const rows: HTMLElement[] = [...soundRows(ctx, clip)];
   if (clip.kind === 'gameplayAudio') {
-    rows.push(...stemRows(ctx, [clip]));
+    rows.push(...stemRows(ctx, [clip]), hitsoundsRow(ctx, [clip]));
   }
   if (clip.kind === 'media') {
     rows.push(

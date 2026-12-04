@@ -1,7 +1,7 @@
 /**
  * What it takes to draw one clip of the time line at one moment, gathered in one place
  * (`clipDrawInput`): the clip's look as it is resolved, the frame plan's layer for it, the theme,
- * the skin and gameplay look of a playfield, what decides the place the play takes on a
+ * the skin and gameplay look of a playfield (its own), what decides the place the play takes on a
  * leaderboard (the order, the size and the mods filter the clip's own Data ask for), and
  * the clip's own sound with its levels. The picture and the sound a clip gives are a function of
  * this value and of the play's data, so two clips that are independent have draw inputs that do not
@@ -17,7 +17,6 @@ import type {
   BoardOwner,
   BoardQuery,
   ComponentTheme,
-  GameplayLook,
   PlayerOverrides,
   StyledType,
   StyleRegistry,
@@ -25,9 +24,15 @@ import type {
   TopPlays,
 } from '@ord/core';
 import { clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
-import type { AnyClip, ClipLayer, EditTimeline, PlayFacts, PropertyOwner } from '@ord/core/edit';
+import type {
+  AnyClip,
+  ClipLayer,
+  EditTimeline,
+  PlayFacts,
+  PlayfieldLook,
+  PropertyOwner,
+} from '@ord/core/edit';
 import type { AutoSettings } from '../prefs/prefs.ts';
-import type { StudioProject } from './project.ts';
 
 /** What a clip's draw input is read from besides the time line. */
 export interface DrawSources {
@@ -36,15 +41,11 @@ export interface DrawSources {
   readonly facts: PlayFacts;
   /** The project's frame length, ms. */
   readonly frameMs: number;
-  readonly project: Pick<StudioProject, 'skinId' | 'gameplay'>;
   /** The settings that still reach a drawing: Auto's play. */
   readonly prefs: { readonly auto: AutoSettings };
   /** Whether the play is Auto's, which plays with the settings' mods and cursor. */
   readonly auto: boolean;
 }
-
-/** The gameplay look without `skipIntro`, which decides where the replay starts (the play's source), not how it is drawn. */
-type DrawnGameplay = Omit<GameplayLook, 'skipIntro'>;
 
 /** Everything a clip is drawn or heard from. A plain value: two inputs are the same when their JSON is. */
 export interface ClipDrawInput {
@@ -55,10 +56,9 @@ export interface ClipDrawInput {
   readonly look: { styleId: string; options: Record<string, unknown> } | null;
   /** The component theme the clip is drawn with (an element, a card or a failure effect); null for any other clip. */
   readonly theme: ComponentTheme | null;
-  /** A playfield's skin, gameplay look and, for an Auto play, the settings Auto plays with. */
+  /** A playfield's own skin and gameplay look and, for an Auto play, the settings Auto plays with. */
   readonly playfield: {
-    skinId: string;
-    gameplay: DrawnGameplay;
+    look: PlayfieldLook;
     auto: { mods: AutoSettings['mods']; cursor: AutoSettings['cursor'] } | null;
   } | null;
   /** The player values the clip shows in place of the data's (a card or an element); null when it has none. */
@@ -72,12 +72,6 @@ export interface ClipDrawInput {
     clip: unknown;
     ignoreBeatmapHitsounds: boolean;
   } | null;
-}
-
-/** The gameplay look as the drawing reads it. */
-function drawnGameplay(gameplay: Readonly<GameplayLook>): DrawnGameplay {
-  const { skipIntro: _skipIntro, ...drawn } = gameplay;
-  return drawn;
 }
 
 /** The layer of clip `id` in the frame at `frameTime` (the side of a dissolve counts), or null. */
@@ -140,8 +134,7 @@ export function clipDrawInput(
     playfield:
       clip.kind === 'playfield'
         ? {
-            skinId: sources.project.skinId,
-            gameplay: drawnGameplay(sources.project.gameplay),
+            look: clip.look,
             auto: sources.auto
               ? { mods: sources.prefs.auto.mods, cursor: sources.prefs.auto.cursor }
               : null,
@@ -156,8 +149,7 @@ export function clipDrawInput(
     sound: isSound
       ? {
           clip,
-          ignoreBeatmapHitsounds:
-            clip.kind === 'gameplayAudio' && sources.project.gameplay.ignoreBeatmapHitsounds,
+          ignoreBeatmapHitsounds: clip.kind === 'gameplayAudio' && clip.ignoreBeatmapHitsounds,
         }
       : null,
   };

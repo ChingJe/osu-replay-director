@@ -160,7 +160,7 @@ export async function exportAudio(
 ): Promise<void> {
   const { job, play, facts, offline } = loaded;
   const { data } = play.play;
-  const sounds = playSounds(play.play, play.events, job.look.gameplay);
+  const sounds = playSounds(play.play, play.events);
   const problems: string[] = [];
   const music = data.audioUrl === null ? null : await decode(data.audioUrl, problems);
   options.signal?.throwIfAborted();

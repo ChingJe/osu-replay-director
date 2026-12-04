@@ -24,10 +24,17 @@ import type {
   SceneChoice,
   SceneKind,
 } from '@ord/core';
-import { cardLookKey, clipLayers } from '@ord/core/edit';
+import {
+  cardLookKey,
+  clipLayers,
+  drawnSkinEnvironments,
+  skinEnvironmentKey,
+  skinEnvironmentOf,
+} from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
+import { PlayGames } from '../../export/play-games.ts';
 import type { Shot } from '../../export/compose/shot-pool.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
@@ -37,6 +44,7 @@ import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts'
 import { withOwnCovers } from '../../scenes/own-covers.ts';
 import { cardLookKeys, cardLooks, failLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
+import { mediaMemory } from '../../render/media/media-memory.ts';
 import { makeOnce } from './make-once.ts';
 import { planChange } from './plan-change.ts';
 import type { MadeFrom } from './plan-change.ts';
@@ -45,6 +53,8 @@ import type { DrawHow } from './preview-transport.ts';
 
 /** The frames a quick draw of a moved-to frame goes through before it, in seconds of video. */
 const QUICK_WARM_SECONDS = 1.5;
+/** The number the next renderer's owner name for the memory it reserves gets. */
+let nextOwner = 0;
 
 /** What of the project the picture is drawn from. */
 export interface PreviewProject {
@@ -81,12 +91,20 @@ export interface PreviewRendererInput {
   /** The motion blur its frames are drawn with (the export's when they are to be its frames). */
   readonly motionBlur: MotionBlurSettings;
   readonly project: PreviewProject;
+  /** Told when a skin of the video could not be loaded (its plays are drawn in another skin). */
+  readonly onProblem?: ((message: string) => void) | undefined;
 }
 
 export class PreviewRenderer {
   readonly canvas: HTMLCanvasElement;
   private readonly input: PreviewRendererInput;
   private readonly game: GameRenderer;
+  /** The renderers of the plays, one for each skin environment the video draws (the host's is `game`). */
+  private readonly games: PlayGames;
+  /** The skin environments the renderers were last asked to have, to tell when they must change. */
+  private environmentsKey = '';
+  /** What the skins' memory is counted under (one owner for each renderer). */
+  private readonly memoryOwner = `preview-skins-${nextOwner++}`;
   /** The playbacks, by the renderer's shot index: they outlive the renderer of a project. */
   private readonly shots = new Map<number, Shot>();
   private plan: PlanRenderer | null = null;
@@ -109,10 +127,18 @@ export class PreviewRenderer {
   onViews: () => void = () => {};
   /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
   onNeedScenes: () => void = () => {};
+  /** Called when the renderer of a skin was made or let go of, so that the frame is drawn again with it. */
+  onSkins: () => void = () => {};
 
   private constructor(input: PreviewRendererInput, game: GameRenderer) {
     this.input = input;
     this.game = game;
+    this.games = new PlayGames(game, skinEnvironmentOf(input.look), {
+      container: input.container,
+      play: input.play,
+      size: input.size,
+      onProblem: (message) => (input.onProblem ?? console.warn)(message),
+    });
     this.canvas = game.canvas;
     this.current = input.project;
   }
@@ -226,12 +252,30 @@ export class PreviewRenderer {
     }
   }
 
+  /**
+   * Has the renderers of the skin environments the time line draws (and none of the others): made
+   * when a clip first uses one, let go of when none does. Never in the middle of a draw (see `apply`).
+   */
+  private followSkins(timeline: Readonly<EditTimeline>): void {
+    const environments = drawnSkinEnvironments(timeline);
+    const key = JSON.stringify(environments.map(skinEnvironmentKey));
+    if (key === this.environmentsKey) return;
+    this.environmentsKey = key;
+    void this.games.ensure(environments).then((changed) => {
+      if (this.disposed) return;
+      // The textures of the skins besides the host's count against the studio's memory limit.
+      mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
+      if (changed) this.onSkins();
+    });
+  }
+
   /** Takes the project that was given, making again what it changes. */
   private apply(): void {
     const next = this.pending;
     if (next === null && this.plan !== null) return;
     const { project, scenes } = next ?? { project: this.current, scenes: this.currentScenes };
     this.pending = null;
+    this.followSkins(project.timeline);
     const timelineBefore = this.current.timeline;
     this.current = project;
     this.currentScenes = scenes;
@@ -278,14 +322,14 @@ export class PreviewRenderer {
     };
     this.plan = new PlanRenderer(
       {
-        game: this.game,
+        games: this.games,
         play: this.input.play,
         widgets: this.input.widgets,
         facts: this.input.facts,
         size: this.input.size,
         fps: this.input.fps,
         motionBlur: this.input.motionBlur,
-        makeShot: (index, game) => this.shotOf(index, game),
+        makeShot: (index, games) => this.shotOf(index, games),
       },
       planProject,
     );
@@ -305,10 +349,10 @@ export class PreviewRenderer {
     }
   }
 
-  private shotOf(index: number, game: GameRenderer): Shot {
+  private shotOf(index: number, games: PlayGames): Shot {
     let shot = this.shots.get(index);
     if (shot === undefined) {
-      shot = createShot(this.input.play, this.input.widgets, game, index);
+      shot = createShot(this.input.play, this.input.widgets, games, index);
       this.shots.set(index, shot);
     }
     return shot;
@@ -366,6 +410,8 @@ export class PreviewRenderer {
     this.shots.clear();
     for (const view of this.sceneViews.values()) view.destroy();
     this.sceneViews.clear();
+    this.games.dispose();
+    mediaMemory.reserve(this.memoryOwner, 0);
     this.game.destroy();
   }
 }

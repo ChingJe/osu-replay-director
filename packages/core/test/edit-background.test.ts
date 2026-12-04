@@ -1,5 +1,6 @@
 // The background clip: the beatmap's picture under each scene of a new time line, its checks, its
 // layer in the frame plan, how the edits treat it, and how it follows the scenes when they move.
+import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
@@ -310,6 +311,7 @@ describe('the background follows its scenes', () => {
     boxOnStyleChange: () => 'keep' as const,
     keepsAspect: () => false,
     fallbackTheme: CLASSIC_THEME,
+    fallbackSkin: DEFAULT_PLAYFIELD_SEED,
     mediaLengths: new Map(),
     resolvedRects: new Map(),
   };

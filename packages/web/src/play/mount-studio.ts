@@ -66,7 +66,7 @@ export interface StudioHost {
   /** The picture's area changed. */
   wake(): void;
   /** The studio opened or closed: the playback is loaded with the look the studio or the player has. */
-  syncLook(): void;
+  syncLook(open: boolean): void;
 }
 
 /**
@@ -186,7 +186,7 @@ export function mountStudio(host: StudioHost): Studio {
       if (open) top.insertBefore(studio.button, exportButton);
       else panel.insertControl(studio.button);
       host.wake();
-      host.syncLook();
+      host.syncLook(open);
     },
   });
   made = studio;

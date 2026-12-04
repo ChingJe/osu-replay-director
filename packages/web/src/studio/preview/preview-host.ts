@@ -12,7 +12,7 @@
 
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import type { LayoutRect, SceneData } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { primaryPlayfieldLook, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { styledClipsOf } from '@ord/core/edit';
@@ -132,6 +132,8 @@ export class PreviewHost {
   private mixSlowedBy = 0;
   /** Time each frame an exact draw goes through takes more than it needs, ms: only the tests set it (`slowWarmUp`). */
   private warmSlowedBy = 0;
+  /** The skin problems told already (the quick and the exact renderer find the same ones). */
+  private readonly told = new Set<string>();
   private volumeAt = 0;
   /** The gain the output was set to last. */
   private listened = 1;
@@ -342,12 +344,17 @@ export class PreviewHost {
         play: playback.parts,
         widgets: feed ?? { sources: playback.session.widgetSources },
         facts: this.config.facts,
-        look: this.config.state.project.gameplay,
+        look: primaryPlayfieldLook(this.config.state.timeline),
         size,
         videoSize: { width: video.width, height: video.height },
         motionBlur: video.motionBlur,
         fps: this.fps,
         project,
+        onProblem: (message) => {
+          if (this.told.has(message)) return;
+          this.told.add(message);
+          this.config.toast(message, 'warning');
+        },
       });
       made.screen = renderer;
       if (this.disposed) {
@@ -374,7 +381,6 @@ export class PreviewHost {
               {
                 play: playback.parts,
                 events: playback.session.events,
-                look: this.config.state.project.gameplay,
                 songUrl: playback.songUrl,
               },
               () => this.mixProject(),
@@ -423,6 +429,7 @@ export class PreviewHost {
         },
       });
       renderer.onViews = () => transport.invalidate();
+      renderer.onSkins = () => transport.invalidate();
       // A picture or a frame of a video that was not decoded when the frame was drawn shows on a new draw.
       this.unsubscribeMedia = windowAssetMedia().subscribe(() => {
         if (!transport.playing || transport.waitingForGain) transport.invalidate();

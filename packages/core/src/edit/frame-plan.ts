@@ -7,7 +7,7 @@
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { Crop, EditTimeline, ElementClipType, Vec2 } from './edit-timeline.ts';
+import type { Crop, EditTimeline, ElementClipType, PlayfieldLook, Vec2 } from './edit-timeline.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
 import { buildFramePlan } from './plan/build.ts';
 
@@ -91,6 +91,8 @@ export type ClipLayer =
       session: string;
       track: number;
       time: number;
+      /** How the clip draws the play (its skin, its cursor, its 300s). */
+      look: PlayfieldLook;
       placement: Placement;
     }
   | {

@@ -49,6 +49,7 @@ export class PreviewScreen implements PreviewPicture {
   private disposed = false;
   onViews: () => void = () => {};
   onNeedScenes: () => void = () => {};
+  onSkins: () => void = () => {};
 
   private constructor(input: PreviewScreenInput, quick: PreviewRenderer) {
     this.input = input;
@@ -74,6 +75,7 @@ export class PreviewScreen implements PreviewPicture {
   private hook(renderer: PreviewRenderer): void {
     renderer.onViews = () => this.onViews();
     renderer.onNeedScenes = () => this.onNeedScenes();
+    renderer.onSkins = () => this.onSkins();
   }
 
   /** The canvas of the renderer that drew the frame on show. */

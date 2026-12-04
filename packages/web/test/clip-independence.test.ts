@@ -25,7 +25,6 @@ import type { AnyClip, EditTimeline } from '@ord/core/edit';
 import { clipDrawInput, thumbnailDrawInput } from '../src/project/clip-draw-input.ts';
 import type { DrawSources } from '../src/project/clip-draw-input.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { skinOfPrefs } from '../src/project/project.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import {
   FRAME_MS,
@@ -89,7 +88,7 @@ type Snapshot = Map<string, string>;
 function world(timeline: EditTimeline): World {
   return {
     timeline,
-    project: skinOfPrefs(DEFAULT_PREFS),
+    project: { skipIntro: DEFAULT_PREFS.playback.skipIntro },
     prefs: { export: DEFAULT_PREFS.export, auto: DEFAULT_PREFS.auto },
     auto: true,
     thumbnail: newThumbnailDesign(),
@@ -102,7 +101,6 @@ function sourcesOf(state: World): DrawSources {
     styles: STYLES,
     facts: FACTS,
     frameMs: FRAME_MS,
-    project: state.project,
     prefs: state.prefs,
     auto: state.auto,
   };

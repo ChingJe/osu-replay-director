@@ -35,6 +35,8 @@ export interface SelectConfig<T extends string> {
   readonly options: readonly SelectOption<T>[];
   /** The option selected; null selects none (a value that differs between the things shown). */
   readonly value: T | null;
+  /** What the button says while none is selected (`Mixed` for a value that differs); empty when absent. */
+  readonly emptyLabel?: string;
   readonly small?: boolean;
   /** Value for automated tests (`data-select`). */
   readonly name: string;
@@ -53,6 +55,7 @@ export class Select<T extends string> {
   private footerItem: HTMLButtonElement | null = null;
   private current: T | null;
   private readonly onChange: (value: T) => void;
+  private readonly emptyLabel: string;
   /** Ends the listeners that close the open list; null while closed. */
   private dismiss: AbortController | null = null;
 
@@ -65,6 +68,7 @@ export class Select<T extends string> {
 
   constructor(config: SelectConfig<T>) {
     this.current = config.value;
+    this.emptyLabel = config.emptyLabel ?? '';
     this.onChange = config.onChange;
     this.valueText = el('span', { class: 'val' });
     this.button = el(
@@ -195,7 +199,7 @@ export class Select<T extends string> {
 
   private render(): void {
     const selected = this.options.find((option) => option.value === this.current);
-    this.valueText.textContent = selected?.label ?? '';
+    this.valueText.textContent = selected?.label ?? this.emptyLabel;
     this.items.forEach((item, index) => {
       item.setAttribute('aria-selected', String(this.options[index]?.value === this.current));
     });

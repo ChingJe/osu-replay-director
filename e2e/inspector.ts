@@ -81,3 +81,24 @@ export async function delayStudioFrames(page: Page, ms: number): Promise<void> {
       });
   }, ms);
 }
+
+/**
+ * Chooses `skinId` in the Skin row of the selected playfield clip's inspector. The inspector is
+ * drawn again when the project changes under it (a measured loudness, say), which closes an open
+ * menu, so a menu that closes before the choice is made is opened again.
+ */
+export async function chooseClipSkin(page: Page, skinId: string): Promise<void> {
+  const select = '[data-select="clip-skin"]';
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await waitForInspector(page);
+    try {
+      await page.click(`${select} .select__btn`, { timeout: 5000 });
+      await page.click(`${select} [role="option"][data-value="${skinId}"]`, { timeout: 5000 });
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(`The skin ${skinId} could not be chosen in the inspector`, { cause: lastError });
+}

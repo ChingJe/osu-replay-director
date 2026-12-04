@@ -243,6 +243,28 @@ export interface BackgroundClip extends ClipBase {
   transform: ClipTransform;
 }
 
+/**
+ * How a playfield clip draws the play: the skin and what of the beatmap's own look is left out.
+ * Every playfield clip keeps its own, so two plays on one time line can be drawn with two skins.
+ * - `skinId`: the library id of the skin.
+ * - `cursorSize`: 1 being the skin's; 0.5–2.
+ * - `automaticCursorSize`: osu!'s automatic cursor size: the cursor size is also scaled by the
+ *   beatmap's circle size.
+ * - `hideHit300`: whether 300 judgements are left out.
+ * - `ignoreBeatmapColours`: osu!'s "ignore beatmap colours": the skin's combo and slider colours
+ *   instead of the beatmap's `[Colours]`.
+ * - `ignoreBeatmapSkin`: osu!'s "ignore beatmap skin": every image is the skin's (the skin
+ *   elements in the beatmap's folder are left out).
+ */
+export interface PlayfieldLook {
+  skinId: string;
+  cursorSize: number;
+  automaticCursorSize: boolean;
+  hideHit300: boolean;
+  ignoreBeatmapColours: boolean;
+  ignoreBeatmapSkin: boolean;
+}
+
 export interface PlayfieldClip extends ClipBase {
   kind: 'playfield';
   /**
@@ -251,6 +273,8 @@ export interface PlayfieldClip extends ClipBase {
    */
   inPoint: number;
   outPoint: number;
+  /** How it is drawn (the clip's own). */
+  look: PlayfieldLook;
   transform: ClipTransform;
 }
 
@@ -470,6 +494,11 @@ export type GameplayAudioClip = AudioClipBase & {
    * applied like the clip's own gain. 0 dB keeps the level. Every game sound clip keeps its own.
    */
   stems: GameStems;
+  /**
+   * osu!'s "ignore beatmap hitsounds": every hit sound of this clip is the skin's (the beatmap
+   * folder's samples are left out). The clip's own.
+   */
+  ignoreBeatmapHitsounds: boolean;
 } & (
     | {
         /** The sound of the beatmap range `[inPoint, outPoint)`, at the playfield clips' rate and pitch. */

@@ -6,13 +6,20 @@
 
 import { boardQueryOf, sceneDataForCard } from '@ord/core';
 import type { CardChanges, SceneChoice, SceneKind, YuvLayout } from '@ord/core';
-import { cardClipsOf, cardLookKey } from '@ord/core/edit';
+import {
+  cardClipsOf,
+  cardLookKey,
+  drawnSkinEnvironments,
+  primaryPlayfieldLook,
+  skinEnvironmentOf,
+} from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import type { GameRenderer } from '../render/renderer.ts';
 import { createSceneView } from '../scenes/create-scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
+import { ExportFailure } from './export-failure.ts';
+import { PlayGames } from './play-games.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';
 import type { FrameSource } from './frame-source.ts';
 import { graphicsAdapterName } from './graphics-adapter.ts';
@@ -48,7 +55,7 @@ export interface FrameRenderer {
 class ExportFrameRenderer implements FrameRenderer {
   readonly canvas: HTMLCanvasElement;
   private readonly host: HTMLElement;
-  private readonly game: GameRenderer;
+  private readonly games: PlayGames;
   private readonly renderer: PlanRenderer;
   private readonly scenes: ReadonlyMap<string, SceneView>;
   private readonly size: { readonly width: number; readonly height: number };
@@ -59,19 +66,19 @@ class ExportFrameRenderer implements FrameRenderer {
   constructor(
     loaded: LoadedExport,
     host: HTMLElement,
-    game: GameRenderer,
+    games: PlayGames,
     scenes: ReadonlyMap<string, SceneView>,
   ) {
     this.host = host;
-    this.game = game;
-    this.canvas = game.canvas;
+    this.games = games;
+    this.canvas = games.host.canvas;
     const { job } = loaded;
     const { width, height } = job.video;
     this.size = { width, height };
     this.scenes = scenes;
     this.renderer = new PlanRenderer(
       {
-        game,
+        games,
         play: loaded.play.play,
         widgets: { sources: loaded.widgets },
         facts: loaded.facts,
@@ -100,15 +107,16 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 
   get adapter(): string | null {
-    return graphicsAdapterName(this.game.pixiRenderer.gl as WebGL2RenderingContext);
+    return graphicsAdapterName(this.games.host.pixiRenderer.gl as WebGL2RenderingContext);
   }
 
   frameSource(layout: YuvLayout): FrameSource {
     this.reader?.dispose();
     // The renderer only starts on WebGL 2.
-    const gl = this.game.pixiRenderer.gl as WebGL2RenderingContext;
+    const { pixiRenderer } = this.games.host;
+    const gl = pixiRenderer.gl as WebGL2RenderingContext;
     const { width, height } = this.size;
-    const forget = (): void => this.game.pixiRenderer.resetState();
+    const forget = (): void => pixiRenderer.resetState();
     const reader =
       (testWantsRgbaFrames() ? null : createYuvReader(gl, width, height, layout, forget)) ??
       createRgbaReader(gl, width, height, forget);
@@ -123,7 +131,8 @@ class ExportFrameRenderer implements FrameRenderer {
     this.reader = null;
     this.renderer.dispose();
     for (const view of this.scenes.values()) view.destroy();
-    this.game.destroy();
+    this.games.dispose();
+    this.games.host.destroy();
     this.host.remove();
   }
 }
@@ -172,18 +181,27 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
   const host = document.createElement('div');
   host.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden';
   document.body.append(host);
-  let game: GameRenderer | null = null;
+  let games: PlayGames | null = null;
   try {
-    game = await createPlanGame({
+    // The video is loaded with its first playfield's skin; the plays of the other skins are drawn
+    // by renderers that share its WebGL context, all made before the first frame.
+    const look = primaryPlayfieldLook(job.timeline);
+    const play = loaded.play.play;
+    const problems: string[] = [];
+    const game = await createPlanGame({ container: host, play, look, size: job.video });
+    games = new PlayGames(game, skinEnvironmentOf(look), {
       container: host,
-      play: loaded.play.play,
-      look: job.look.gameplay,
+      play,
       size: job.video,
+      onProblem: (message) => problems.push(message),
     });
+    await games.ensure(drawnSkinEnvironments(job.timeline));
+    if (problems.length > 0) throw new ExportFailure(problems[0]!);
     const scenes = await createScenes(loaded);
-    return new ExportFrameRenderer(loaded, host, game, scenes);
+    return new ExportFrameRenderer(loaded, host, games, scenes);
   } catch (error) {
-    game?.destroy();
+    games?.dispose();
+    games?.host.destroy();
     host.remove();
     throw error;
   }
