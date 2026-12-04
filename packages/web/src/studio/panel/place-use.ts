@@ -15,7 +15,8 @@
  */
 
 import { PlaceCheck, resolveStoredOptions, resolveStyle } from '@ord/core';
-import type { SceneData } from '@ord/core';
+import { PLAYER_FIELDS } from '@ord/core';
+import type { PlayerField, SceneData } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { paramValues } from '../../render/pack/pack-params.ts';
@@ -76,4 +77,18 @@ export function placeOffTip(
   data: SceneData | null,
 ): string | null {
   return clips.some((clip) => drawsPlace(clip, data)) ? null : NO_PLACE_TIP;
+}
+
+/**
+ * The fields the Player section's reset puts back on its clips: all of them, but the place while
+ * its row is greyed (`withPlace`: the clips that show it). A greyed row cannot be changed, so the
+ * place typed in stays for when it is drawn again.
+ */
+export function fieldsToReset(
+  withPlace: readonly (ElementClip | SceneClip)[],
+  data: SceneData | null,
+): PlayerField[] {
+  return withPlace.length > 0 && placeOffTip(withPlace, data) !== null
+    ? PLAYER_FIELDS.filter((field) => field !== 'place')
+    : [...PLAYER_FIELDS];
 }

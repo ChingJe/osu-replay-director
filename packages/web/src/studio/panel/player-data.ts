@@ -12,6 +12,7 @@ import {
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
   isPictureField,
+  overriddenFields,
   playerFieldsOf,
   playerValues,
   sceneDataForCard,
@@ -29,7 +30,7 @@ import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { PanelContext } from './context.ts';
 import { badgesControl, monthlyControl } from './player-lists.ts';
-import { placeOffTip } from './place-use.ts';
+import { fieldsToReset, placeOffTip } from './place-use.ts';
 import { withTip } from './parts.ts';
 
 type StyledClip = ElementClip | SceneClip;
@@ -172,12 +173,19 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
       : null;
   const ids = (list: readonly { clip: StyledClip }[]): string[] =>
     list.map((entry) => entry.clip.id);
-  const anyTyped = shown.some((entry) => entry.clip.player !== undefined);
+  // The reset leaves a place that is greyed alone: it cannot be changed.
+  const resets = fieldsToReset(
+    shown.filter((entry) => entry.fields.includes('place')).map((entry) => entry.clip),
+    ctx.sceneData,
+  );
+  const anyTyped = shown.some((entry) =>
+    overriddenFields(entry.clip.player).some((field) => resets.includes(field)),
+  );
   const multi = clips.length > 1;
   const tip = multi
     ? 'One edit sets the value in every selected clip that shows it. The clips stay independent: change one later and the others keep theirs.'
     : 'This clip’s own values: no other clip follows them.';
-  const rows: HTMLElement[] = [heading(state, ctx, ids(shown), anyTyped, tip)];
+  const rows: HTMLElement[] = [heading(state, ctx, ids(shown), resets, anyTyped, tip)];
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
     if (those.length === 0) continue;
@@ -199,6 +207,7 @@ function heading(
   state: StudioState,
   ctx: PanelContext,
   ids: readonly string[],
+  resets: readonly PlayerField[],
   anyTyped: boolean,
   tip: string,
 ): HTMLElement {
@@ -230,7 +239,7 @@ function heading(
   reset.append(icon('rotate-ccw', 'sm'));
   reset.disabled = !anyTyped;
   reset.addEventListener('click', () => {
-    void ctx.state.edit({ op: 'resetPlayer', clips: [...ids] });
+    void ctx.state.edit({ op: 'resetPlayer', clips: [...ids], fields: [...resets] });
   });
   return withTip(
     el('div', { class: 'studio-sec studio-sec--tools', attrs: { 'data-studio': 'player' } }, [
