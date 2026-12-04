@@ -62,6 +62,7 @@ function pictureUseText(use: AssetUses['pictures'][number]): string {
   const parts = [
     use.fields.length > 0 ? `${use.fields.join(' and ')} of the player` : null,
     use.rows > 0 ? `${use.rows} ${use.rows === 1 ? 'row' : 'rows'}` : null,
+    use.badges > 0 ? `${use.badges} ${use.badges === 1 ? 'badge' : 'badges'}` : null,
   ].filter((part) => part !== null);
   return `${parts.join(' and ')} · the picture is taken off`;
 }

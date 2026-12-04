@@ -9,7 +9,7 @@ import type { PlayerField } from './player-overrides.ts';
 /**
  * The field each name of a play's or a card's values stands for, by the name before any suffix:
  * `player.name` and its text `player.name.text` are the name. A name that is not here is not a
- * player value that can be overridden (`player.badges`, `player.monthlyPlays`…).
+ * player value that can be overridden.
  */
 const NAME_FIELDS: Readonly<Record<string, PlayerField>> = Object.freeze({
   'player.name': 'name',
@@ -24,6 +24,13 @@ const NAME_FIELDS: Readonly<Record<string, PlayerField>> = Object.freeze({
   'player.playCount': 'playCount',
   'player.playTime': 'playTime',
   'player.cover': 'cover',
+  'player.badges': 'badges',
+  'player.badgeImages': 'badges',
+  'player.monthlyPlays': 'monthly',
+  'player.monthlyPlays.ticks': 'monthly',
+  'player.monthlyPlays.years': 'monthly',
+  'player.monthlyPlays.span': 'monthly',
+  'online.totalPp': 'ppGain',
   'online.leaderboardRank': 'place',
   'leaderboard.liveRank': 'place',
 });

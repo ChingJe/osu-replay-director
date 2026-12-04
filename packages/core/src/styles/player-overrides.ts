@@ -1,3 +1,5 @@
+export { PLAYER_PICTURE_TYPES } from './player-lists.ts';
+
 /**
  * The player values a clip can show in place of what the replay and the osu! website say: the
  * name, the pictures, the country and the figures of the player's profile. A clip stores only the
@@ -10,10 +12,16 @@
  * styles.
  */
 
-import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetRef } from '../asset-refs.ts';
-import { fail, integer, number, object, oneOf, pattern, text } from '../field-checks.ts';
+import { fail, integer, number, object, pattern, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
+import {
+  badgePictures,
+  checkPictureAsset,
+  checkPlayerBadges,
+  checkPlayerMonthly,
+} from './player-lists.ts';
+import type { PlayerBadges, PlayerMonthly } from './player-lists.ts';
 import { PICTURE_FRAME_LIMITS } from './picture-frame.ts';
 import type { PictureFrame } from './picture-frame.ts';
 
@@ -25,9 +33,6 @@ export interface FramedPicture {
   asset: AssetRef | null;
   frame: PictureFrame;
 }
-
-/** The kinds of file a framed picture can be (still pictures). */
-export const PLAYER_PICTURE_TYPES = ['png', 'jpeg', 'webp'] as const;
 
 /** The player values of one clip that differ from the data; a field not present follows the data. */
 export interface PlayerOverrides {
@@ -49,8 +54,14 @@ export interface PlayerOverrides {
   playTime?: number;
   /** The picture across the top of the profile (a card). */
   cover?: FramedPicture;
+  /** The badges: the website's with some left off, and the user's own. */
+  badges?: PlayerBadges;
+  /** The plays per month, the counts typed for some months (the others follow the website). */
+  monthly?: PlayerMonthly;
   /** The play's place on the board the clip ranks it among (a card); null: none. */
   place?: number | null;
+  /** The pp this play adds to the player's total (a card); typed, it is shown as it is. */
+  ppGain?: number;
 }
 
 /** Every field, in the order the inspector lists them. */
@@ -66,7 +77,10 @@ export const PLAYER_FIELDS = [
   'playCount',
   'playTime',
   'cover',
+  'badges',
+  'monthly',
   'place',
+  'ppGain',
 ] as const;
 export type PlayerField = (typeof PLAYER_FIELDS)[number];
 
@@ -95,6 +109,7 @@ export const PLAYER_LIMITS = Object.freeze({
   level: Object.freeze({ min: 0, max: 9_999 }),
   playCount: Object.freeze({ min: 0, max: 999_999_999 }),
   playTime: Object.freeze({ min: 0, max: 99_999 }),
+  ppGain: Object.freeze({ min: 0, max: 100_000 }),
 });
 
 /** A country code: two upper-case letters. */
@@ -103,12 +118,7 @@ const COUNTRY_CODE = /^[A-Z]{2}$/;
 /** Throws `Invalid` at the first field of `value` that is not a framed picture. */
 export function checkFramedPicture(value: unknown, path: string): void {
   const fields = object(value, path, ['asset', 'frame']);
-  if (fields.asset !== null) {
-    const asset = object(fields.asset, `${path}.asset`, ['sha256', 'type', 'name']);
-    pattern(asset.sha256, `${path}.asset.sha256`, ASSET_KEY, 'a SHA-256 or link key');
-    oneOf(asset.type, `${path}.asset.type`, PLAYER_PICTURE_TYPES);
-    text(asset.name, `${path}.asset.name`, 255, 0);
-  }
+  if (fields.asset !== null) checkPictureAsset(fields.asset, `${path}.asset`);
   const frame = object(fields.frame, `${path}.frame`, ['x', 'y', 'scale']);
   const { offset, scale } = PICTURE_FRAME_LIMITS;
   number(frame.x, `${path}.frame.x`, offset.min, offset.max);
@@ -129,7 +139,7 @@ function checkRank(value: unknown, path: string, limits: { min: number; max: num
 export function checkPlayerOverrides(value: unknown, path: string): void {
   const fields: Fields = object(value, path, [], PLAYER_FIELDS);
   if (Object.keys(fields).length === 0) fail(path, 'left out when it has no field');
-  const { rank, place, pp, accuracy, level, playCount, playTime } = PLAYER_LIMITS;
+  const { rank, place, pp, accuracy, level, playCount, playTime, ppGain } = PLAYER_LIMITS;
   const at = (field: string): string => `${path}.${field}`;
   if (fields.name !== undefined) text(fields.name, at('name'), PLAYER_LIMITS.name);
   if (fields.avatar !== undefined) checkFramedPicture(fields.avatar, at('avatar'));
@@ -150,6 +160,9 @@ export function checkPlayerOverrides(value: unknown, path: string): void {
   if (fields.playTime !== undefined) {
     integer(fields.playTime, at('playTime'), playTime.min, playTime.max);
   }
+  if (fields.badges !== undefined) checkPlayerBadges(fields.badges, at('badges'));
+  if (fields.monthly !== undefined) checkPlayerMonthly(fields.monthly, at('monthly'));
+  if (fields.ppGain !== undefined) number(fields.ppGain, at('ppGain'), ppGain.min, ppGain.max);
 }
 
 /** The files the framed pictures of `player` name (none for a picture that is switched off). */
@@ -159,6 +172,7 @@ export function playerPictures(player: Readonly<PlayerOverrides> | undefined): A
     const picture = player?.[field as 'avatar' | 'cover'];
     if (picture?.asset != null) found.push(picture.asset);
   }
+  found.push(...badgePictures(player?.badges));
   return found;
 }
 

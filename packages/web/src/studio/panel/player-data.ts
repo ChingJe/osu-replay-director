@@ -43,7 +43,10 @@ const LABELS: Readonly<Record<PlayerField, string>> = {
   playCount: 'Play count',
   playTime: 'Play time',
   cover: 'Cover',
+  badges: 'Badges',
+  monthly: 'Plays per month',
   place: 'Place',
+  ppGain: 'pp gain',
 };
 
 /** What a row says on hover beyond its label. */
