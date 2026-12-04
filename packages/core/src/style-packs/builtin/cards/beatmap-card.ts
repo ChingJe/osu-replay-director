@@ -29,11 +29,11 @@ const RIGHT = BANNER_RIGHT;
 
 /** The left edge of the titles, and the gap kept between them and the star rating. */
 const TITLES_X = 612;
+const TITLES_GAP = 24;
 /** The top of the banner, when it is 206 px high (the card is centred on what it holds). */
 const BANNER_Y = 214;
 /** How far above the banner the line of a look without a plate is drawn. */
 const RULE_REACH = 14;
-const TITLES_GAP = 24;
 /** The width of a glyph of the stars' text as a share of its size, at most, and its plate's padding. */
 const STARS_GLYPH = 0.66;
 const STARS_SIZE = 72;
