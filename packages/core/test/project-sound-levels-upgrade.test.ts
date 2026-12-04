@@ -31,6 +31,7 @@ const upgrade = (project: unknown): Json =>
   upgradeStoredProject(project, 1, {
     styles: BUILTIN_STYLES,
     accent: CLASSIC_THEME.accent,
+    auto: null,
   }) as Json;
 
 const SAMPLE = 'project-game-sound-levels.json';
@@ -105,7 +106,11 @@ describe('upgrading the levels of the game sound', () => {
   it('does not change the project that was read, and lets a project of version 2 through', () => {
     expect(tracksOf(stored)[0]).toHaveProperty('stems');
     expect(
-      upgradeStoredProject(upgraded, 2, { styles: BUILTIN_STYLES, accent: CLASSIC_THEME.accent }),
+      upgradeStoredProject(upgraded, 2, {
+        styles: BUILTIN_STYLES,
+        accent: CLASSIC_THEME.accent,
+        auto: null,
+      }),
     ).toBe(upgraded);
   });
 

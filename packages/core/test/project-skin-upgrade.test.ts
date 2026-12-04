@@ -38,6 +38,7 @@ const upgrade = (project: unknown): Json =>
   upgradeStoredProject(project, 1, {
     styles: BUILTIN_STYLES,
     accent: CLASSIC_THEME.accent,
+    auto: null,
   }) as Json;
 
 /** The clips of kind `kind` of the project's tracks (`video` or `audio`). */
@@ -154,7 +155,9 @@ describe('the skin and gameplay look of a project of version 1', () => {
 
   it('is done once: a project of the current version is not touched, and nothing has a look twice', () => {
     const after = upgrade(stored('builtin:flat', { cursorSize: 1.2 }));
-    expect(upgradeStoredProject(after, 2, { styles: BUILTIN_STYLES, accent: '#fff' })).toBe(after);
+    expect(
+      upgradeStoredProject(after, 2, { styles: BUILTIN_STYLES, accent: '#fff', auto: null }),
+    ).toBe(after);
     // A version 1 project without the old fields (a copy made by hand) gets no look written.
     const lookless = structuredClone(after);
     for (const clip of clipsOf(lookless, 'video', 'playfield')) clip.look.skinId = 'imported:Mine';

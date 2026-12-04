@@ -48,6 +48,7 @@ const upgrade = (project: unknown): Json =>
   upgradeStoredProject(project, 1, {
     styles: BUILTIN_STYLES,
     accent: CLASSIC_THEME.accent,
+    auto: null,
   }) as Json;
 
 /** Every clip of the video tracks with the type or card it is, and the track it is on. */
@@ -174,6 +175,9 @@ describe('upgrading a project written by 0.2.2', () => {
           delete copy.skinId;
           delete copy.gameplay;
           delete copy.skipIntro;
+          // Auto's play, which the settings gave a version-1 project, is written into it (see the
+          // test of that step).
+          delete copy.auto;
           for (const track of copy.timeline.video as Json[]) {
             for (const clip of track.clips as Json[]) delete clip.look;
           }
@@ -190,6 +194,7 @@ describe('upgrading a project written by 0.2.2', () => {
           upgradeStoredProject(upgraded, 2, {
             styles: BUILTIN_STYLES,
             accent: CLASSIC_THEME.accent,
+            auto: null,
           }),
         ).toBe(upgraded);
       });
@@ -281,11 +286,19 @@ describe('upgrading a project written by 0.2.2', () => {
   it('lets a file that is not shaped like a project through for the checks that follow', () => {
     for (const value of [null, 'text', 7, [], { timeline: 3 }, { timeline: { video: 'x' } }]) {
       expect(() =>
-        upgradeStoredProject(value, 1, { styles: BUILTIN_STYLES, accent: CLASSIC_THEME.accent }),
+        upgradeStoredProject(value, 1, {
+          styles: BUILTIN_STYLES,
+          accent: CLASSIC_THEME.accent,
+          auto: null,
+        }),
       ).not.toThrow();
     }
     expect(
-      upgradeStoredProject(null, 1, { styles: BUILTIN_STYLES, accent: CLASSIC_THEME.accent }),
+      upgradeStoredProject(null, 1, {
+        styles: BUILTIN_STYLES,
+        accent: CLASSIC_THEME.accent,
+        auto: null,
+      }),
     ).toBeNull();
   });
 });
