@@ -5,7 +5,7 @@
  */
 
 import { resolveSceneChoice } from '@ord/core';
-import type { PlayerOverrides, SceneChoice, SceneKind } from '@ord/core';
+import type { CardChanges, SceneChoice, SceneKind } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -14,14 +14,14 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 export interface CardLook {
   readonly kind: SceneKind;
   readonly look: SceneChoice;
-  /** The card's own player values; absent: the data's. */
-  readonly player: PlayerOverrides | undefined;
+  /** The card's own player values and best scores; absent: the data's. */
+  readonly own: CardChanges;
 }
 
 /**
  * The looks the card clips of `timeline` have, by the key of the look as stored (`cardLookKey`,
  * which the plan's card layers carry): the scene and the look resolved against the installed styles
- * (a style this version lacks is drawn in the scene's default), and the player values the card
+ * (a style this version lacks is drawn in the scene's default), and the player values and best scores the card
  * shows in place of the data's.
  */
 export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<string, CardLook> {
@@ -33,7 +33,7 @@ export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<
       looks.set(key, {
         kind: card.scene,
         look: resolveSceneChoice(card.scene, card, styles).choice,
-        player: card.player,
+        own: { player: card.player, topPlays: card.topPlays },
       });
     }
   }

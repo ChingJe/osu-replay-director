@@ -12,13 +12,13 @@
  */
 
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
-import { boardQueryOf, sceneDataWithPlayer } from '@ord/core';
+import { boardQueryOf, sceneDataForCard } from '@ord/core';
 import type {
   BoardQuery,
   AssetRef,
   LayoutRect,
   MotionBlurSettings,
-  PlayerOverrides,
+  CardChanges,
   SceneData,
   SceneChoice,
   SceneKind,
@@ -163,20 +163,21 @@ export class PreviewRenderer {
   }
 
   /** What a view is made from: a pack of another version (the same id) makes another view. */
-  private viewKey(kind: SceneKind, look: SceneChoice, player: PlayerOverrides | undefined): string {
+  private viewKey(kind: SceneKind, look: SceneChoice, own: CardChanges): string {
     return JSON.stringify([
       kind,
       look.styleId,
       look.options,
       look.theme,
       scenePackOf(look.styleId)?.sha256 ?? null,
-      player ?? null,
+      own.player ?? null,
+      own.topPlays ?? null,
     ]);
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
-    for (const { kind, look, player } of cardLooks(project.timeline).values()) {
-      const key = this.viewKey(kind, look, player);
+    for (const { kind, look, own } of cardLooks(project.timeline).values()) {
+      const key = this.viewKey(kind, look, own);
       makeOnce(
         this.making,
         key,
@@ -184,11 +185,11 @@ export class PreviewRenderer {
         () =>
           createSceneView(
             look,
-            // The card shows its place on the board its own Data names, and the player as its own
-            // values say.
-            sceneDataWithPlayer(
+            // The card shows its place on the board its own Data names, the player as its own
+            // values say and the best scores it lists.
+            sceneDataForCard(
               scenes.dataFor(boardQueryOf(currentStyles(), { type: kind, ...look })),
-              player,
+              own,
             ),
             { avatar: scenes.avatarUrl },
             clipLookKey({
@@ -196,7 +197,8 @@ export class PreviewRenderer {
               styleId: look.styleId,
               options: look.options,
               theme: look.theme,
-              player,
+              player: own.player,
+              topPlays: own.topPlays,
             }),
           ),
         (view) => {
@@ -235,8 +237,8 @@ export class PreviewRenderer {
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
-    for (const [lookKey, { kind, look, player }] of cardLooks(project.timeline)) {
-      const key = this.viewKey(kind, look, player);
+    for (const [lookKey, { kind, look, own }] of cardLooks(project.timeline)) {
+      const key = this.viewKey(kind, look, own);
       const view = this.sceneViews.get(key);
       if (view !== undefined) {
         views.set(key, view);
