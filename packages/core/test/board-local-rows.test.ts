@@ -1,5 +1,6 @@
 /**
- * What a leaderboard lists when it takes its scores from the library's replays (`LeaderboardSource.local`):
+ * What a leaderboard lists when it takes its scores from the library's replays
+ * (`LeaderboardSource.local`):
  * them alone or beside the website's, ranked by the board's order and cut to its size, a replay of
  * the other client left out of a board by score, a replay of a score the website lists shown
  * once, and the rows' edits applying to them as to any row.

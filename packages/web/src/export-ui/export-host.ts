@@ -42,7 +42,9 @@ function exportDialogHost(
 export interface ProjectExport {
   readonly source: ExportSource;
   readonly online: Readonly<ExportOnline>;
-  /** The library's replays the leaderboards list (`WidgetFeed.exportedLocal`); null when none does. */
+  /**
+   * The library's replays the leaderboards list (`WidgetFeed.exportedLocal`); null when none does.
+   */
   readonly local?: Readonly<ExportLocal> | null;
   readonly prefs: Prefs;
   /** Keeps `next` as the player's settings (what the dialog was queued with is among them). */

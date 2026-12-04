@@ -71,7 +71,10 @@ function local(name: string, pp: number | null, total: number): LocalRow {
 const ZED = local('Zed', 110, 950_000);
 const YAN = local('Yan', 20, 100_000);
 
-/** A pool of the three website scores and the library's two replays, and the sources and frame that ask it. */
+/**
+ * A pool of the three website scores and the library's two replays, and the sources and frame that
+ * ask it.
+ */
 function frameOf() {
   const pool = new BoardPool({ beatmapId: 1, status: 'ranked' } as OsuBeatmap, [], 'lazer');
   pool.setPlay({ client: 'lazer', hasPp: true });

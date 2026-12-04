@@ -333,7 +333,10 @@ export class WidgetFeed {
     return this.pool?.exported(queries) ?? [];
   }
 
-  /** The library's replays the boards of `queries` list, as an export job keeps them; null when none lists them. */
+  /**
+   * The library's replays the boards of `queries` list, as an export job keeps them; null when
+   * none lists them.
+   */
   exportedLocal(queries: readonly Readonly<BoardQuery>[]): ExportLocal | null {
     return this.pool?.exportedLocal(queries) ?? null;
   }
@@ -489,7 +492,10 @@ export interface WidgetPlay {
   readonly startTime: number;
   /** When the play was played (`PlaybackSetup.playedAt`). */
   readonly playedAt: number;
-  /** The library id of the replay being played; null for Auto (no other play is left out of a board). */
+  /**
+   * The library id of the replay being played; null for Auto (no other play is left out of a
+   * board).
+   */
   readonly replayId?: string | null;
   /** The boards the video asks of the website (`projectBoardQueries`). */
   readonly boards: readonly Readonly<BoardQuery>[];

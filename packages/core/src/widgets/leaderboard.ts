@@ -80,7 +80,8 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     local: source.local,
     entries,
     rows,
-    // The size cut some scores or replays off: more rows may rank above a play below the rows listed.
+    // The size cut some scores or replays off: more rows may rank above a play below the rows
+    // listed.
     full:
       (source.limits?.length ?? 0) > 0 || source.scores.length + (source.local?.length ?? 0) > size,
   };

@@ -1,4 +1,6 @@
-/** The count of the library's replay changes a board reads them again by (`watchLibraryReplays`). */
+/**
+ * The count of the library's replay changes a board reads them again by (`watchLibraryReplays`).
+ */
 import { describe, expect, it } from 'vitest';
 import type { OrdBridge } from '@ord/core';
 import { libraryReplaysGeneration, watchLibraryReplays } from '../src/playback/library-replays.ts';

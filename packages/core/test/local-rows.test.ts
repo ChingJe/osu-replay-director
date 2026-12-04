@@ -104,7 +104,8 @@ describe('localRowsOf', () => {
     expect(localRowsOf(replays, MD5, `imported:${hash(1)}`).map((row) => row.id)).toEqual([
       `r:${hash(2)}`,
     ]);
-    // The same file under the id of another source is the same play (the id after the source is its own).
+    // The same file under the id of another source is the same play (the id after the source is its
+    // own).
     expect(localRowsOf(replays, MD5, `lazer:${hash(1)}`).map((row) => row.id)).toEqual([
       `r:${hash(2)}`,
     ]);

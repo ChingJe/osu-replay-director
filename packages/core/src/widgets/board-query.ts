@@ -29,10 +29,14 @@ import type { LeaderboardOrder } from './widget-data.ts';
 export const SCORES_FROM = ['website', 'local', 'both'] as const;
 export type ScoresFrom = (typeof SCORES_FROM)[number];
 
-/** What a leaderboard that stored nothing takes its scores from (and what every other owner does). */
+/**
+ * What a leaderboard that stored nothing takes its scores from (and what every other owner does).
+ */
 export const DEFAULT_SCORES_FROM: ScoresFrom = 'website';
 
-/** The option key that holds where a leaderboard takes its scores from (a leaderboard has it only). */
+/**
+ * The option key that holds where a leaderboard takes its scores from (a leaderboard has it only).
+ */
 export const BOARD_SCORES_FROM_KEY = 'scoresFrom';
 
 /** Which scores a board lists and how it ranks them. */

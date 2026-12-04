@@ -43,7 +43,10 @@ export interface ExportJobInput {
    * preview has: the job keeps those its video draws. Nothing of the website when absent.
    */
   online?: Readonly<ExportOnline>;
-  /** The library's replays the leaderboards of the time line list (`WidgetFeed.exportedLocal`); null when none does. */
+  /**
+   * The library's replays the leaderboards of the time line list (`WidgetFeed.exportedLocal`);
+   * null when none does.
+   */
   local?: Readonly<ExportLocal> | null;
 }
 

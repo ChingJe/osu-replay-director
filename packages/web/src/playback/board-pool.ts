@@ -137,7 +137,10 @@ export interface LoadedBoard {
   limits: OsuScore[];
 }
 
-/** Where the library's replays of the play's difficulty are read from, and which one is the play itself. */
+/**
+ * Where the library's replays of the play's difficulty are read from, and which one is the play
+ * itself.
+ */
 export interface LocalReplays {
   /** The MD5 of the difficulty's `.osu`. */
   md5: string;
@@ -246,7 +249,10 @@ export class BoardPool {
     });
   }
 
-  /** Whether every request of every board of `queries` has its answer and its replays are read (none is on its way). */
+  /**
+   * Whether every request of every board of `queries` has its answer and its replays are read
+   * (none is on its way).
+   */
   isLoaded(queries: readonly Readonly<BoardQuery>[]): boolean {
     return queries.every(
       (query) =>
@@ -255,7 +261,9 @@ export class BoardPool {
     );
   }
 
-  /** Whether the library's replays are known: read, seeded, or there is nowhere to read them from. */
+  /**
+   * Whether the library's replays are known: read, seeded, or there is nowhere to read them from.
+   */
   private localKnown(): boolean {
     return this.localRows !== null || this.localReplays === null || this.ask === null;
   }

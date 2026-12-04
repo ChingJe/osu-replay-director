@@ -20,10 +20,15 @@ import type { RowId } from './board-rows.ts';
 /** The ways a replay can have been found, as {@link LocalRowSource} lists them. */
 export const LOCAL_ROW_SOURCES: readonly LocalRowSource[] = ['imported', 'stable', 'lazer'];
 
-/** Where a local replay was found: imported into the application, or read from an osu! installation. */
+/**
+ * Where a local replay was found: imported into the application, or read from an osu!
+ * installation.
+ */
 export type LocalRowSource = 'imported' | 'stable' | 'lazer';
 
-/** One replay of the difficulty, as the board lists it; the values are those of the replay's file. */
+/**
+ * One replay of the difficulty, as the board lists it; the values are those of the replay's file.
+ */
 export interface LocalRow {
   /** `r:` and the start of the replay file's SHA-256. */
   id: RowId;
@@ -75,7 +80,10 @@ function contentIdOf(id: string): string | null {
   return parsed !== null && CONTENT_ID.test(parsed.id) ? parsed.id : null;
 }
 
-/** The name a replay is listed under: what it names, at most {@link LOCAL_ROW_LIMITS}`.name` characters. */
+/**
+ * The name a replay is listed under: what it names, at most {@link LOCAL_ROW_LIMITS}`.name`
+ * characters.
+ */
 function nameOf(info: Pick<ReplayInfo, 'playerName'>): string {
   const name = (info.playerName ?? '').replaceAll('\0', '').trim();
   if (name === '') return UNKNOWN_PLAYER;

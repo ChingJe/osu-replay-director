@@ -28,7 +28,10 @@ export function scoreValue(
   return stablePlay ? score.legacyTotalScore : score.totalScore;
 }
 
-/** Where a row comes from: the website, the replay itself, the user's own, or a replay of the library. */
+/**
+ * Where a row comes from: the website, the replay itself, the user's own, or a replay of the
+ * library.
+ */
 export type RowOrigin = 'website' | 'replay' | 'added' | 'local';
 
 /** One row of a leaderboard's list. */
@@ -154,7 +157,8 @@ function addedRow(row: AddedRow, order: LeaderboardOrder): LeaderboardRow {
 /**
  * The rows of `source`: the first `size` of its scores as the website gave them, the score of the
  * play itself that was left off, the library's replays it lists (all of them: the size cuts the
- * rows listed, below) and the rows the clip added; each with what the clip typed for it, best first by the value it shows in the board's order (equal values keep the order they
+ * rows listed, below) and the rows the clip added; each with what the clip typed for it, best
+ * first by the value it shows in the board's order (equal values keep the order they
  * were in), hidden rows too. A score with no value in the order and none typed for it is left
  * out, as it always was.
  */

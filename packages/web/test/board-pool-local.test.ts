@@ -218,7 +218,8 @@ describe('a board of local replays', () => {
     await pool.ensure([LOCAL]);
     expect(pool.boardFor(LOCAL)!.local).toEqual([]);
     expect(warn).toHaveBeenCalledOnce();
-    // A failed read is not an answer: the board is not taken for loaded, and the next ask reads again.
+    // A failed read is not an answer: the board is not taken for loaded, and the next ask reads
+    // again.
     expect(pool.isLoaded([LOCAL])).toBe(false);
     control.failing = false;
     await pool.ensure([LOCAL]);

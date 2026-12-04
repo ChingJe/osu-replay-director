@@ -90,7 +90,10 @@ describeWithLocalData(
   () => {
     const folder = (): string => localPath(LOCAL_FILES.replaySetR1);
 
-    /** Every stable replay of the set that holds a header; its file's bytes are read when it is listed. */
+    /**
+     * Every stable replay of the set that holds a header; its file's bytes are read when it is
+     * listed.
+     */
     function headers() {
       return readdirSync(folder())
         .filter((name) => name.endsWith('.osr'))

@@ -1,6 +1,7 @@
 /**
  * The mark on a clip that shows the play's place on a leaderboard: the scores its own Data lists
- * and how it ranks them (`Global · PP`, `HDDT · Score`, `Local · Score`, `Global + local · PP`), so that clips with different boards
+ * and how it ranks them (`Global · PP`, `HDDT · Score`, `Local · Score`, `Global + local · PP`),
+ * so that clips with different boards
  * can be told apart on the time line.
  */
 
@@ -32,7 +33,8 @@ export function boardBadgeText(
         ? 'Replay mods'
         : modsFilterLabel(query.mods, replayMods).replaceAll(', ', '+') || 'Custom';
   const from = scoresFromOf(query);
-  // The website's scores are the default and need no mark; a board of the library's replays says so.
+  // The website's scores are the default and need no mark; a board of the library's replays says
+  // so.
   const shown =
     from === 'website'
       ? scores
