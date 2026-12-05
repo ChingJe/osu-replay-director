@@ -42,7 +42,10 @@ export interface RowEntry<R, O extends string> {
   readonly automatic: boolean;
   /** Whether a value of the row was typed (the tick alone is not one). */
   readonly edited: boolean;
-  /** See {@link RowStart.gradeFollowsAccuracy}. */
+  /**
+   * Whether its grade is the usual band of the accuracy it shows: a row that starts so (see
+   * {@link RowStart.gradeFollowsAccuracy}) and has no grade typed for it.
+   */
   readonly gradeFollowsAccuracy: boolean;
 }
 
@@ -56,7 +59,7 @@ function hasValues(edit: object | undefined): boolean {
  * hidden rows too, best first by `value` (equal rows keep the order of `starts`, where the rows
  * the user added are to be last).
  */
-export function rowEntries<R, E extends { shown?: boolean }, O extends string>(
+export function rowEntries<R, E extends { shown?: boolean; grade?: unknown }, O extends string>(
   starts: readonly RowStart<R, O>[],
   edits: Readonly<Record<string, E>>,
   typed: (start: RowStart<R, O>, edit: E) => R,
@@ -72,7 +75,7 @@ export function rowEntries<R, E extends { shown?: boolean }, O extends string>(
       shown: edit?.shown ?? start.automatic,
       automatic: start.automatic,
       edited: hasValues(edit),
-      gradeFollowsAccuracy: start.gradeFollowsAccuracy,
+      gradeFollowsAccuracy: start.gradeFollowsAccuracy && edit?.grade === undefined,
     };
   });
   // A stable sort: equal values stay in the order they were given in.

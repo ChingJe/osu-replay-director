@@ -15,12 +15,15 @@ import {
 } from '../src/scores/row-fields.ts';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import { topPlayEntries } from '../src/scenes/top-plays-shown.ts';
+import type { TopPlayEntry } from '../src/scenes/top-plays-shown.ts';
+import type { TopPlayEdit } from '../src/scenes/top-plays.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { BOARD_ROW_FIELDS, TOP_PLAY_FIELDS } from '../src/style-packs/row-reads.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import type { StyleDefinition, StyleReads } from '../src/styles/registry.ts';
 import { boardRowEntries } from '../src/widgets/board-row-entries.ts';
-import type { AddedRow } from '../src/widgets/board-rows.ts';
+import type { BoardRowEntry } from '../src/widgets/board-row-entries.ts';
+import type { AddedRow, RowEdit } from '../src/widgets/board-rows.ts';
 import { rankingOrder } from '../src/widgets/leaderboard-merge.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { SCORES } from './leaderboard-fixtures.ts';
@@ -155,6 +158,32 @@ describe('the values of a leaderboard’s rows a clip can type', () => {
     const name = boardRowFieldsOf(STYLES, 'test:leaderboard.name', 'pp');
     expect(rowFieldEditable(name, 'accuracy', entry!)).toBe(false);
   });
+
+  it('have no accuracy for such a row once a grade is typed for it', () => {
+    const old: AddedRow = {
+      id: 'old',
+      name: 'Old',
+      score: 1,
+      accuracy: 0.9,
+      combo: 1,
+      mods: '',
+      pp: 1,
+    };
+    const entryWith = (edit: RowEdit): BoardRowEntry =>
+      boardRowEntries(
+        { scores: [], order: 'pp', rows: { edits: { 'a:old': edit }, added: [old] } },
+        false,
+      )[0]!;
+    const grade = boardRowFieldsOf(STYLES, 'test:leaderboard.grade', 'pp');
+    // The grade typed is the one drawn: the accuracy no longer changes it.
+    const graded = entryWith({ grade: 'D' });
+    expect(graded.row.grade).toBe('D');
+    expect(rowFieldEditable(grade, 'accuracy', graded)).toBe(false);
+    // Another value typed for the row leaves its grade following the accuracy.
+    const named = entryWith({ name: 'Renamed' });
+    expect(named.row.grade).toBe('A');
+    expect(rowFieldEditable(grade, 'accuracy', named)).toBe(true);
+  });
 });
 
 describe('the values of a card’s best scores a clip can type', () => {
@@ -194,6 +223,23 @@ describe('the values of a card’s best scores a clip can type', () => {
     const fields = topPlayFieldsOf(STYLES, 'test:results.grade');
     expect(rowFieldEditable(fields, 'accuracy', old)).toBe(true);
     expect(rowFieldEditable(fields, 'accuracy', PLAIN)).toBe(false);
+  });
+
+  it('have no accuracy for such a score once a grade is typed for it', () => {
+    const entryWith = (edit: TopPlayEdit): TopPlayEntry => {
+      const data = sceneDataForCard(sampleSceneData({ online: true, failed: false }), {
+        topPlays: {
+          edits: { 'a:old': edit },
+          added: [{ id: 'old', title: 'Old', mods: '', accuracy: 0.9, pp: 1 }],
+        },
+      });
+      return topPlayEntries(data).find((entry) => entry.id === 'a:old')!;
+    };
+    const fields = topPlayFieldsOf(STYLES, 'test:results.grade');
+    const graded = entryWith({ grade: 'D' });
+    expect(graded.row.grade).toBe('D');
+    expect(rowFieldEditable(fields, 'accuracy', graded)).toBe(false);
+    expect(rowFieldEditable(fields, 'accuracy', entryWith({ title: 'Renamed' }))).toBe(true);
   });
 });
 
