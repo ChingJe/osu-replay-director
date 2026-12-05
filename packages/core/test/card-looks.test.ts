@@ -131,6 +131,40 @@ describe('finding the cards', () => {
   });
 });
 
+describe('the skin of the mod icons of a card', () => {
+  it('goes with the look of the first card of its kind to a card put in later, and to no other kind', () => {
+    const value = cards();
+    card(value, 'r1').skinId = 'imported:mine';
+    const looks = newCardLooksOf(value, builtinSceneLooks());
+    expect(looks.results.skinId).toBe('imported:mine');
+    expect(Object.hasOwn(looks.beatmapCard, 'skinId')).toBe(false);
+    // The cards of the time line, in order, carry each its own.
+    expect(cardLooksOf(value, builtinSceneLooks()).results[0]!.skinId).toBe('imported:mine');
+    // The card that has none gives a look without the key.
+    delete card(value, 'r1').skinId;
+    expect(Object.hasOwn(newCardLooksOf(value, builtinSceneLooks()).results, 'skinId')).toBe(false);
+  });
+
+  it('is part of the key of a look: two cards of the same style and options with other skins are two looks', () => {
+    const value = cards();
+    const keyOf = (id: string) => cardLookKey(card(value, id));
+    expect(keyOf('r1')).toBe(keyOf('r1'));
+    const before = keyOf('r1');
+    card(value, 'r1').skinId = 'imported:mine';
+    expect(keyOf('r1')).not.toBe(before);
+    expect(keyOf('r2')).toBe(before);
+    card(value, 'r2').skinId = 'imported:other';
+    expect(keyOf('r2')).not.toBe(keyOf('r1'));
+  });
+
+  it('is the card’s own: setting it on one card leaves the other as it was', () => {
+    const value = cards();
+    const first = ok(value, { op: 'setModIcons', clips: ['r1'], skinId: 'imported:mine' });
+    expect(card(first.timeline, 'r1').skinId).toBe('imported:mine');
+    expect(Object.hasOwn(card(first.timeline, 'r2'), 'skinId')).toBe(false);
+  });
+});
+
 describe('lookKey of a card', () => {
   it('does not depend on the order of the options, and tells looks apart', () => {
     const a = scene('a', 0, 1000, { options: { x: 1, y: 2 } });
