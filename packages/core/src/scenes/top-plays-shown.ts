@@ -18,14 +18,22 @@ import type { OsuScore } from '../api-osu.ts';
 import { TOP_PLAYS_SIZE } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
 import { modAcronyms } from '../mods.ts';
-import { gradeOfAccuracy } from '../widgets/board-row-entries.ts';
-import { modsOfText } from '../widgets/board-rows.ts';
-import type { RowId } from '../widgets/board-rows.ts';
+import { placeAmongRows, rowEntries } from '../scores/row-entries.ts';
+import type { RowEntry, RowStart } from '../scores/row-entries.ts';
+import {
+  gradeOfAccuracy,
+  modsOfText,
+  rowIdOfAdded,
+  rowIdOfScore,
+  textOfMods,
+} from '../scores/score-rows.ts';
+import type { RowId } from '../scores/score-rows.ts';
+import type { FramedPicture } from '../styles/player-overrides.ts';
 import { playerValues } from './player-values.ts';
 import type { PlayerValues } from './player-values.ts';
 import type { SceneData } from './scene-data.ts';
-import { noTopPlays, topPlayIdOfAdded, topPlayIdOfScore } from './top-plays.ts';
-import type { TopPlays } from './top-plays.ts';
+import { noTopPlays } from './top-plays.ts';
+import type { AddedTopPlay, TopPlayEdit, TopPlays } from './top-plays.ts';
 
 /** The weight of each further best score. */
 const WEIGHT = 0.95;
@@ -44,25 +52,32 @@ export function weightedTopPp(pps: readonly (number | null)[]): number {
   return total;
 }
 
+/** Where a best score comes from: the website's best scores, or a score the user added. */
+type TopPlayOrigin = 'website' | 'added';
+
 /** One best score as a card lists it (this play is not one of them: it is `ShownTopPlays.index`). */
 export interface ShownTopPlay {
   readonly id: RowId;
-  /** Where it comes from: the website's best scores, or a score the user added. */
-  readonly origin: 'website' | 'added';
+  readonly origin: TopPlayOrigin;
   /** The website's score; null for one the user added. */
   readonly score: OsuScore | null;
   readonly title: string | null;
   readonly version: string | null;
   /** The address of the beatmap's cover; null when it has none. */
   readonly coverUrl: string | null;
-  /** For a score the user added, the usual band of its accuracy (there are no judgements to give it one). */
+  /**
+   * A picture typed in place of the cover (with no file: no cover at all); absent: the cover is
+   * the one at `coverUrl`.
+   */
+  readonly cover?: FramedPicture;
+  /** For a score the user added with no grade of its own, the usual band of its accuracy. */
   readonly grade: ReplayRank;
   /** As the card writes them (`NM` for none). */
   readonly mods: readonly string[];
   readonly maxCombo: number;
   readonly accuracy: number;
   readonly pp: number | null;
-  /** When it was set; null for one the user added. */
+  /** When it was set; null for one the user added until a date is typed for it. */
   readonly endedAt: number | null;
 }
 
@@ -83,7 +98,7 @@ export interface ShownTopPlays {
 /** A website score as a row. */
 function websiteRow(score: OsuScore): ShownTopPlay {
   return {
-    id: topPlayIdOfScore(score),
+    id: rowIdOfScore(score),
     origin: 'website',
     score,
     title: score.beatmap?.title ?? null,
@@ -98,82 +113,77 @@ function websiteRow(score: OsuScore): ShownTopPlay {
   };
 }
 
+/** A score the user added, with the values it was added with: no difficulty, cover or date. */
+function addedRow(added: AddedTopPlay): ShownTopPlay {
+  return {
+    id: rowIdOfAdded(added),
+    origin: 'added',
+    score: null,
+    title: added.title,
+    version: null,
+    coverUrl: null,
+    grade: added.grade ?? gradeOfAccuracy(added.accuracy),
+    mods: typedMods(added.mods),
+    maxCombo: added.combo ?? 0,
+    accuracy: added.accuracy,
+    pp: added.pp,
+    endedAt: null,
+  };
+}
+
 /** The mods a text writes, as a card writes them (`NM` for none). */
 function typedMods(text: string): string[] {
   const mods = modsOfText(text);
   return mods.length > 0 ? mods : ['NM'];
 }
 
-/** One best score of a card's list, listed or left off: what the inspector lists. */
-export interface TopPlayEntry {
-  readonly id: RowId;
-  readonly origin: 'website' | 'added';
-  /** The score as the card lists it when it is listed: what the card typed is on it. */
-  readonly row: ShownTopPlay;
-  /** The score as its source gives it, before what was typed; null for one the user added. */
-  readonly source: ShownTopPlay | null;
-  /** Whether the card lists it. */
-  readonly shown: boolean;
-  /** Whether it is listed when nothing was typed: every one is. */
-  readonly automatic: true;
-  /** Whether a value of the score was typed (the tick alone is not one). */
-  readonly edited: boolean;
+/** The score of `start` with the values `edit` typed on it. */
+function typedRow(start: RowStart<ShownTopPlay, TopPlayOrigin>, edit: TopPlayEdit): ShownTopPlay {
+  const row = start.initial;
+  const accuracy = edit.accuracy ?? row.accuracy;
+  return {
+    ...row,
+    title: edit.title ?? row.title,
+    version: edit.version ?? row.version,
+    ...(edit.cover === undefined ? {} : { cover: edit.cover }),
+    grade: edit.grade ?? (start.gradeFollowsAccuracy ? gradeOfAccuracy(accuracy) : row.grade),
+    mods: edit.mods === undefined ? row.mods : typedMods(edit.mods),
+    maxCombo: edit.combo ?? row.maxCombo,
+    accuracy,
+    pp: edit.pp ?? row.pp,
+    endedAt: edit.date ?? row.endedAt,
+  };
 }
 
+/** One best score of a card's list, listed or left off: what the inspector lists. */
+export type TopPlayEntry = RowEntry<ShownTopPlay, TopPlayOrigin>;
+
+/** A score's pp as the list is ranked by it: one with none ranks as 0. */
+const ppOf = (row: ShownTopPlay): number => row.pp ?? 0;
+
 /**
- * Every best score of the card, listed or left off: the website's with what `own` typed on them
- * and the scores `own` added, best pp first (a tie keeps the order they were in).
+ * Every best score of the card, listed or left off: the website's and the scores `own` added,
+ * each with what `own` typed on it, best pp first (scores of the same pp keep the order they were
+ * in: the website's before the ones added).
  */
 function entriesOf(base: readonly ShownTopPlay[], own: Readonly<TopPlays>): TopPlayEntry[] {
-  const entries: TopPlayEntry[] = base.map((source) => {
-    const edit = own.edits[source.id];
-    const typed = edit !== undefined && Object.keys(edit).some((key) => key !== 'shown');
-    return {
-      id: source.id,
-      origin: 'website',
-      row:
-        edit === undefined
-          ? source
-          : {
-              ...source,
-              title: edit.title ?? source.title,
-              mods: edit.mods === undefined ? source.mods : typedMods(edit.mods),
-              accuracy: edit.accuracy ?? source.accuracy,
-              pp: edit.pp ?? source.pp,
-            },
-      source,
-      shown: edit?.shown ?? true,
+  const starts: RowStart<ShownTopPlay, TopPlayOrigin>[] = [
+    ...base.map((initial) => ({
+      id: initial.id,
+      initial,
+      origin: 'website' as const,
       automatic: true,
-      edited: typed,
-    };
-  });
-  for (const added of own.added) {
-    const id = topPlayIdOfAdded(added);
-    entries.push({
-      id,
-      origin: 'added',
-      row: {
-        id,
-        origin: 'added',
-        score: null,
-        title: added.title,
-        version: null,
-        coverUrl: null,
-        grade: gradeOfAccuracy(added.accuracy),
-        mods: typedMods(added.mods),
-        maxCombo: 0,
-        accuracy: added.accuracy,
-        pp: added.pp,
-        endedAt: null,
-      },
-      source: null,
-      shown: own.edits[id]?.shown ?? true,
+      gradeFollowsAccuracy: false,
+    })),
+    ...own.added.map((added) => ({
+      id: rowIdOfAdded(added),
+      initial: addedRow(added),
+      origin: 'added' as const,
       automatic: true,
-      edited: false,
-    });
-  }
-  // Array.prototype.sort is stable: equal pp keep the order they were listed in.
-  return entries.sort((a, b) => (b.row.pp ?? 0) - (a.row.pp ?? 0));
+      gradeFollowsAccuracy: added.grade === undefined,
+    })),
+  ];
+  return rowEntries(starts, own.edits, typedRow, ppOf);
 }
 
 /** The website's best scores of `data` as rows, in the order the website gave them. */
@@ -301,10 +311,12 @@ export function shownTopPlaysFrom(input: TopPlaysInput): ShownTopPlays {
   };
 }
 
-/** Where a play of `pp` stands among `rows` (from 0; after the scores of the same pp); null below the hundredth. */
+/**
+ * Where a play of `pp` stands among `rows` (from 0; after the website's scores of the same pp and
+ * before the scores of that pp the card added); null below the hundredth.
+ */
 function placeAmong(rows: readonly ShownTopPlay[], pp: number): number | null {
-  const found = rows.findIndex((row) => (row.pp ?? 0) < pp);
-  const at = found < 0 ? rows.length : found;
+  const at = placeAmongRows(rows, pp, ppOf, (row) => row.origin === 'added');
   return at < TOP_PLAYS_SIZE ? at : null;
 }
 
@@ -325,4 +337,29 @@ export function shownTopPlays(data: SceneData): ShownTopPlays {
     }),
     typedPp: data.player.overrides !== undefined && Object.hasOwn(data.player.overrides, 'pp'),
   });
+}
+
+/** The name a score added with the plus button starts with. */
+const NEW_SCORE_TITLE = 'New score';
+
+/**
+ * A score for the best scores of `data`'s card as the plus button adds it, named `id` inside the
+ * card: it starts with the values of this play (its mods, accuracy, highest combo and grade, and
+ * the pp this play goes among the scores by; 0 for a play that has none), without a difficulty, a
+ * cover or a date. A score of this play's pp ranks right below it, so adding one leaves this
+ * play where it stands.
+ * @internal Only its tests call it so far.
+ */
+export function addedTopPlayOfPlay(id: string, data: SceneData): AddedTopPlay {
+  const { play } = data;
+  return {
+    id,
+    title: NEW_SCORE_TITLE,
+    // As the card writes this play's mods, less its word for none.
+    mods: textOfMods(modAcronyms(play.mods).filter((mod) => mod !== 'NM')),
+    accuracy: play.accuracy,
+    pp: data.online?.countsAs?.pp ?? play.pp ?? 0,
+    grade: play.grade,
+    combo: play.maxCombo,
+  };
 }

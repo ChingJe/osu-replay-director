@@ -135,14 +135,15 @@ describe('addTopPlays and removeTopPlays', () => {
     const added = ok(scenario(), { op: 'addTopPlays', clips: ['a', 'b'], play: ADDED }).timeline;
     expect(topOf(added, 'a')!.added).toEqual([ADDED]);
     expect(topOf(added, 'a')!.added[0]).not.toBe(topOf(added, 'b')!.added[0]);
-    // The values of an added score are its own: typing writes into it, only `shown` is an edit.
+    // What is typed for an added score is kept with the typed values of the other scores; the
+    // score is as it was added.
     const typed = ok(added, {
       op: 'setTopPlays',
       changes: [{ clip: 'a', row: 'a:mine', set: { pp: 400, shown: false } }],
     }).timeline;
     expect(topOf(typed, 'a')).toEqual({
-      edits: { 'a:mine': { shown: false } },
-      added: [{ ...ADDED, pp: 400 }],
+      edits: { 'a:mine': { pp: 400, shown: false } },
+      added: [ADDED],
     });
     const gone = ok(typed, { op: 'removeTopPlays', clips: ['a'], rows: ['a:mine'] }).timeline;
     expect(topOf(gone, 'a')).toBeUndefined();
@@ -268,22 +269,31 @@ describe('the look of a card', () => {
 });
 
 describe('the catalogue of properties', () => {
-  it('lists the ticks, the four values and the added scores for a results card only', () => {
+  it('lists the ticks, the nine values and the added scores for a results card only', () => {
     const props = clipProperties(BUILTIN_STYLES).filter((p) => p.id.startsWith('topPlays:'));
     expect(props.map((p) => p.id).sort()).toEqual([
       'topPlays:accuracy',
       'topPlays:add',
+      'topPlays:addedValues',
+      'topPlays:combo',
+      'topPlays:cover',
+      'topPlays:date',
+      'topPlays:grade',
       'topPlays:mods',
       'topPlays:pp',
       'topPlays:shown',
       'topPlays:title',
+      'topPlays:version',
     ]);
     const tl = scenario();
     const results = clipOf(tl, 'a')!;
     const player = clipOf(tl, 'p')!;
     for (const prop of props) {
       expect(prop.owners).toEqual(['scene:results']);
-      expect(prop.applies(results, BUILTIN_STYLES), prop.id).toBe(true);
+      // A card that added no score has none to type a value for.
+      expect(prop.applies(results, BUILTIN_STYLES), prop.id).toBe(
+        prop.id !== 'topPlays:addedValues',
+      );
       expect(prop.applies(player, BUILTIN_STYLES), prop.id).toBe(false);
       for (const value of prop.samples(results, BUILTIN_STYLES)) {
         // Every sample is accepted by the edit, as the inspector makes it.

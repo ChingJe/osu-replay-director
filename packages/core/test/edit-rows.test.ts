@@ -171,9 +171,10 @@ describe('addRows and removeRows', () => {
       op: 'setRows',
       changes: [{ clip: 'a', row: 'a:mine', set: { name: 'Renamed', shown: false } }],
     }).timeline;
-    expect(rowsOf(tl, 'a')!.added[0]!.name).toBe('Renamed');
-    expect(rowsOf(tl, 'a')!.edits).toEqual({ 'a:mine': { shown: false } });
-    expect(rowsOf(tl, 'b')!.added[0]!.name).toBe('Made up');
+    // What is typed for it is kept with the typed values of the other rows; the row is as it was added.
+    expect(rowsOf(tl, 'a')!.edits).toEqual({ 'a:mine': { name: 'Renamed', shown: false } });
+    expect(rowsOf(tl, 'a')!.added).toEqual([ADDED]);
+    expect(rowsOf(tl, 'b')).toEqual({ edits: {}, added: [ADDED] });
     tl = ok(tl, { op: 'removeRows', clips: ['a'], rows: ['a:mine'] }).timeline;
     expect(rowsOf(tl, 'a')).toBeUndefined();
     expect(rowsOf(tl, 'b')!.added).toHaveLength(1);

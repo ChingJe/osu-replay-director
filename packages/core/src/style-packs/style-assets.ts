@@ -11,13 +11,15 @@ import { PLAYER_PICTURE_TYPES, playerPictures } from '../styles/player-overrides
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import { boardRowsPictures } from '../widgets/board-rows.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
+import { topPlaysPictures } from '../scenes/top-plays.ts';
+import type { TopPlays } from '../scenes/top-plays.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from './builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 
 /** What names files by styles: element clips, the scenes' cards and the thumbnail's style (each optional). */
 export interface AssetUsers {
-  /** The element clips of a time line (only their style and options are read). */
+  /** The element and card clips of a time line (their style, options and the pictures typed for what they show are read). */
   readonly clips?:
     | readonly Readonly<{
         styleId: string;
@@ -26,6 +28,8 @@ export interface AssetUsers {
         player?: PlayerOverrides | undefined;
         /** The pictures of its rows are too. */
         rows?: BoardRows | undefined;
+        /** And the covers typed for its best scores. */
+        topPlays?: TopPlays | undefined;
       }>[]
     | undefined;
   /** Each scene's style and option values (a `SceneChoice`; the styles do not import the scenes). */
@@ -106,8 +110,13 @@ export function assetReferences(
   };
   for (const clip of users.clips ?? []) {
     collect(clip.styleId, clip.options);
-    // A picture of the user's for the player or a row must be a still picture of the kinds the framing takes.
-    for (const { sha256 } of [...playerPictures(clip.player), ...boardRowsPictures(clip.rows)]) {
+    // A picture of the user's for the player, a row or a best score must be a still picture of
+    // the kinds the framing takes.
+    for (const { sha256 } of [
+      ...playerPictures(clip.player),
+      ...boardRowsPictures(clip.rows),
+      ...topPlaysPictures(clip.topPlays),
+    ]) {
       const before = known.get(sha256);
       known.set(
         sha256,

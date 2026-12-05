@@ -1,15 +1,23 @@
 /**
  * The rows of a leaderboard before the live row is placed among them: the website's scores, the
- * score of the website that is the play itself (left off unless the clip lists it again) and the
- * clip's own rows, each with what the clip typed for it (`BoardRows`), ranked by the values they
- * show. The one rule for every reader: the board's rows, the places and the inspector's list.
+ * score of the website that is the play itself (left off unless the clip lists it again), the
+ * library's replays and the clip's own rows, each with what the clip typed for it (`BoardRows`),
+ * ranked by the values they show. The one rule for every reader: the board's rows, the places and
+ * the inspector's list.
+ *
+ * The rows are a list of scores as any other (`scores/row-entries.ts` lays the typed values over
+ * the ones a row starts with and ranks the rows); here is only what is the leaderboard's own:
+ * where the rows come from, which value they are ranked by and what each typed value is called
+ * on a row.
  */
 
 import type { OsuScore } from '../api-osu.ts';
-import type { ReplayRank } from '../api-library.ts';
+import { rowEntries } from '../scores/row-entries.ts';
+import type { RowEntry, RowStart } from '../scores/row-entries.ts';
+import { gradeOfAccuracy } from '../scores/score-rows.ts';
 import { rowIdOfAdded, rowIdOfScore, modsOfText } from './board-rows.ts';
 import type { LocalRow, LocalRowSource } from './local-rows.ts';
-import type { AddedRow, RowEdit, RowId } from './board-rows.ts';
+import type { AddedRow, RowEdit } from './board-rows.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
 import type { LeaderboardOrder, LeaderboardRow, LeaderboardSource } from './widget-data.ts';
 
@@ -35,31 +43,9 @@ export function scoreValue(
 export type RowOrigin = 'website' | 'replay' | 'added' | 'local';
 
 /** One row of a leaderboard's list. */
-export interface BoardRowEntry {
-  readonly id: RowId;
-  /** The row as the board draws it when it is listed: what the clip typed is on it. */
-  readonly row: LeaderboardRow;
-  /** The row as its source gives it, before what was typed; null for a row of the user's own. */
-  readonly source: LeaderboardRow | null;
-  readonly origin: RowOrigin;
-  /** Whether the board lists it. */
-  readonly shown: boolean;
-  /** Whether it is listed when nothing was typed (not the score of the website that is the replay). */
-  readonly automatic: boolean;
-  /** Whether a value of the row was typed (the tick alone is not one). */
-  readonly edited: boolean;
+export interface BoardRowEntry extends RowEntry<LeaderboardRow, RowOrigin> {
   /** Where a replay of the library was found (a `local` row only). */
   readonly replaySource?: LocalRowSource;
-}
-
-/** The grade of a row that has only an accuracy: the usual bands, whatever the hits were. */
-export function gradeOfAccuracy(accuracy: number): ReplayRank {
-  if (accuracy >= 1) return 'X';
-  if (accuracy >= 0.95) return 'S';
-  if (accuracy >= 0.9) return 'A';
-  if (accuracy >= 0.8) return 'B';
-  if (accuracy >= 0.7) return 'C';
-  return 'D';
 }
 
 /**
@@ -109,8 +95,37 @@ function websiteRow(score: OsuScore, value: number, stablePlay: boolean): Leader
   };
 }
 
-/** `row` with the values `edit` typed on it; `order` says which figure is the row's value. */
-function typedRow(row: LeaderboardRow, edit: RowEdit, order: LeaderboardOrder): LeaderboardRow {
+/** A row the user added, with the values it was added with. */
+function addedRow(row: AddedRow, order: LeaderboardOrder): LeaderboardRow {
+  return {
+    rank: 0,
+    id: rowIdOfAdded(row),
+    username: row.name,
+    userId: null,
+    pp: row.pp,
+    score: order === 'pp' ? (row.pp ?? 0) : row.score,
+    total: row.score,
+    accuracy: row.accuracy,
+    maxCombo: row.combo,
+    misses: row.misses ?? 0,
+    mods: modsOfText(row.mods),
+    grade: row.grade ?? gradeOfAccuracy(row.accuracy),
+    live: false,
+    // Its name and picture are its own: it follows no player's values.
+    typed: { name: true, avatar: row.avatar },
+  };
+}
+
+/**
+ * The row of `start` with the values `edit` typed on it; `order` says which figure is the row's
+ * value.
+ */
+function typedRow(
+  start: RowStart<LeaderboardRow, RowOrigin>,
+  edit: RowEdit,
+  order: LeaderboardOrder,
+): LeaderboardRow {
+  const row = start.initial;
   const next = { ...row };
   if (edit.name !== undefined) next.username = edit.name;
   if (edit.pp !== undefined) {
@@ -123,65 +138,46 @@ function typedRow(row: LeaderboardRow, edit: RowEdit, order: LeaderboardOrder): 
   }
   if (edit.accuracy !== undefined) next.accuracy = edit.accuracy;
   if (edit.combo !== undefined) next.maxCombo = edit.combo;
+  if (edit.misses !== undefined) next.misses = edit.misses;
   if (edit.mods !== undefined) next.mods = modsOfText(edit.mods);
+  if (edit.grade !== undefined) next.grade = edit.grade;
+  else if (start.gradeFollowsAccuracy) next.grade = gradeOfAccuracy(next.accuracy);
   if (edit.name !== undefined || edit.avatar !== undefined) {
-    next.typed = { name: edit.name !== undefined, avatar: edit.avatar };
+    next.typed = {
+      name: edit.name !== undefined || row.typed?.name === true,
+      avatar: edit.avatar ?? row.typed?.avatar,
+    };
   }
   return next;
-}
-
-/** Whether `edit` typed a value of any kind (not only the tick). */
-function hasValues(edit: RowEdit | undefined): boolean {
-  return edit !== undefined && Object.keys(edit).some((key) => key !== 'shown');
-}
-
-function addedRow(row: AddedRow, order: LeaderboardOrder): LeaderboardRow {
-  return {
-    rank: 0,
-    id: rowIdOfAdded(row),
-    username: row.name,
-    userId: null,
-    pp: row.pp,
-    score: order === 'pp' ? (row.pp ?? 0) : row.score,
-    total: row.score,
-    accuracy: row.accuracy,
-    maxCombo: row.combo,
-    misses: 0,
-    mods: modsOfText(row.mods),
-    grade: gradeOfAccuracy(row.accuracy),
-    live: false,
-    typed: { name: true, avatar: row.avatar },
-  };
 }
 
 /**
  * The rows of `source`: the first `size` of its scores as the website gave them, the score of the
  * play itself that was left off, the library's replays it lists (all of them: the size cuts the
  * rows listed, below) and the rows the clip added; each with what the clip typed for it, best
- * first by the value it shows in the board's order (equal values keep the order they
- * were in), hidden rows too. A score with no value in the order and none typed for it is left
- * out, as it always was.
+ * first by the value it shows in the board's order (rows that show the same value keep the order
+ * they were in: those of a source before the ones the clip added), hidden rows too. A score with
+ * no value in the order and none typed for it is left out, as it always was.
  */
 export function boardRowEntries(source: LeaderboardSource, stablePlay: boolean): BoardRowEntry[] {
   const size = source.size ?? DEFAULT_LEADERBOARD_SIZE;
   const edits = source.rows?.edits ?? {};
-  const entries: BoardRowEntry[] = [];
+  const { order } = source;
+  const starts: RowStart<LeaderboardRow, RowOrigin>[] = [];
+  const found = new Map<string, LocalRowSource>();
+  /** Whether a row with `value` in the order is ranked: it has one, or one was typed for it. */
+  const ranked = (id: string, value: number | null): boolean =>
+    value !== null || (order === 'pp' ? edits[id]?.pp : edits[id]?.score) !== undefined;
   const fromWebsite = (score: OsuScore, origin: 'website' | 'replay'): void => {
     const id = rowIdOfScore(score);
-    const edit = edits[id];
-    const value = scoreValue(score, source.order, stablePlay);
-    const typed = source.order === 'pp' ? edit?.pp : edit?.score;
-    if (value === null && typed === undefined) return;
-    const base = websiteRow(score, value ?? 0, stablePlay);
-    const automatic = origin === 'website';
-    entries.push({
+    const value = scoreValue(score, order, stablePlay);
+    if (!ranked(id, value)) return;
+    starts.push({
       id,
-      row: edit === undefined ? base : typedRow(base, edit, source.order),
-      source: base,
+      initial: websiteRow(score, value ?? 0, stablePlay),
       origin,
-      shown: edit?.shown ?? automatic,
-      automatic,
-      edited: hasValues(edit),
+      automatic: origin === 'website',
+      gradeFollowsAccuracy: false,
     });
   };
   for (const score of source.scores.slice(0, size)) fromWebsite(score, 'website');
@@ -192,34 +188,35 @@ export function boardRowEntries(source: LeaderboardSource, stablePlay: boolean):
   );
   for (const local of source.local ?? []) {
     if (local.scoreId !== undefined && listedScores.has(local.scoreId)) continue;
-    const edit = edits[local.id];
-    const value = localValue(local, source.order, stablePlay);
-    const typed = source.order === 'pp' ? edit?.pp : edit?.score;
-    if (value === null && typed === undefined) continue;
-    const base = localBoardRow(local, value ?? 0, stablePlay);
-    entries.push({
+    const value = localValue(local, order, stablePlay);
+    if (!ranked(local.id, value)) continue;
+    found.set(local.id, local.source);
+    starts.push({
       id: local.id,
-      row: edit === undefined ? base : typedRow(base, edit, source.order),
-      source: base,
+      initial: localBoardRow(local, value ?? 0, stablePlay),
       origin: 'local',
-      shown: edit?.shown ?? true,
       automatic: true,
-      edited: hasValues(edit),
-      replaySource: local.source,
+      gradeFollowsAccuracy: false,
     });
   }
+  // The rows the clip added are last: of rows that show the same value they rank last.
   for (const added of source.rows?.added ?? []) {
-    const id = rowIdOfAdded(added);
-    entries.push({
-      id,
-      row: addedRow(added, source.order),
-      source: null,
+    starts.push({
+      id: rowIdOfAdded(added),
+      initial: addedRow(added, order),
       origin: 'added',
-      shown: edits[id]?.shown ?? true,
       automatic: true,
-      edited: false,
+      gradeFollowsAccuracy: added.grade === undefined,
     });
   }
-  // A stable sort: equal values stay in the order they were listed in.
-  return entries.sort((a, b) => b.row.score - a.row.score);
+  const entries = rowEntries(
+    starts,
+    edits,
+    (start, edit: RowEdit) => typedRow(start, edit, order),
+    (row) => row.score,
+  );
+  return entries.map((entry) => {
+    const replaySource = found.get(entry.id);
+    return replaySource === undefined ? entry : { ...entry, replaySource };
+  });
 }

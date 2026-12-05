@@ -204,10 +204,18 @@ describe('rows added', () => {
       '*:4',
       'Charlie:5',
     ]);
-    expect(names(board({ edits: {}, added: [added()] }, 'score'), 80)).toEqual([
+    expect(names(board({ edits: {}, added: [added({ score: 860_000 })] }, 'score'), 80)).toEqual([
       'Alpha:1',
       'Made up:2',
       '*:3',
+      'Bravo:4',
+      'Charlie:5',
+    ]);
+    // An added row with the play's own score ranks below the play.
+    expect(names(board({ edits: {}, added: [added()] }, 'score'), 80)).toEqual([
+      'Alpha:1',
+      '*:2',
+      'Made up:3',
       'Bravo:4',
       'Charlie:5',
     ]);
@@ -294,9 +302,11 @@ describe('the list of rows', () => {
       [CHARLIE, true, false, 'website'],
       ['a:x', true, false, 'added'],
     ]);
-    expect(entries[1]!.source!.username).toBe('Alpha');
+    expect(entries[1]!.source.username).toBe('Alpha');
     expect(entries[1]!.row.username).toBe('Anon');
-    expect(entries[3]!.source).toBeNull();
+    // A row the user added starts with the values it was added with.
+    expect(entries[3]!.source).toEqual(entries[3]!.row);
+    expect(entries[3]!.source.username).toBe('Mine');
   });
 
   it('is made again for other rows and the same for the same source', () => {

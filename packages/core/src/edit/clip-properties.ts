@@ -689,7 +689,7 @@ export function clipProperties(styles: StyleRegistry): ClipProperty[] {
     ...fixedProperties(),
     ...playerProperties(shared),
     ...rowProperties(shared),
-    ...topPlayProperties(),
+    ...topPlayProperties(shared),
     ...optionProperties(styles),
   ];
 }

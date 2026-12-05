@@ -118,13 +118,14 @@ const TOP_PLAYS_KIND: ScoreListKind<ShownTopPlay, TopPlaysView> = {
     clean: 'Every score is the website’s',
   },
   nameOf: (row) => row.title ?? 'A score',
+  // A score of the user's own has no source to follow: its field holds the value typed for it,
+  // else the one it was added with.
   typed: (view, entry, field) => {
     const own = view.clip.topPlays;
-    if (entry.origin === 'added') {
-      const score = own?.added.find((added) => `a:${added.id}` === entry.id);
-      return (score as unknown as Record<string, unknown> | undefined)?.[field];
-    }
-    return (own?.edits[entry.id] as Record<string, unknown> | undefined)?.[field];
+    const typed = (own?.edits[entry.id] as Record<string, unknown> | undefined)?.[field];
+    if (typed !== undefined || entry.origin !== 'added') return typed;
+    const score = own?.added.find((added) => `a:${added.id}` === entry.id);
+    return (score as unknown as Record<string, unknown> | undefined)?.[field];
   },
   changed: (view) => view.clip.topPlays !== undefined,
   edit: {

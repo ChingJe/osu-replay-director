@@ -6,6 +6,7 @@
  */
 
 import { copyData, firstProblem } from '../../field-checks.ts';
+import { changeRow, removeAddedRows } from '../../scores/score-rows.ts';
 import {
   BOARD_ROWS_LIMITS,
   ROW_VALUE_FIELDS,
@@ -13,9 +14,8 @@ import {
   checkRowEdit,
   isRowId,
   noRows,
-  rowIdOfAdded,
 } from '../../widgets/board-rows.ts';
-import type { AddedRow, BoardRows, RowEdit, RowId } from '../../widgets/board-rows.ts';
+import type { AddedRow, BoardRows } from '../../widgets/board-rows.ts';
 import type { ElementClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -66,33 +66,6 @@ function guard(clip: ElementClip): void {
   if (problem !== null) refuse(`Not a valid set of rows: ${problem}`);
 }
 
-/** Sets what `set` holds on the row `id` of `rows` and puts back the fields of `reset`. */
-function changeRow(
-  rows: BoardRows,
-  id: RowId,
-  set: Readonly<Partial<RowEdit>>,
-  reset: readonly (keyof RowEdit)[],
-): void {
-  const added = id.startsWith('a:')
-    ? rows.added.find((row) => rowIdOfAdded(row) === id)
-    : undefined;
-  if (id.startsWith('a:') && added === undefined) refuse(`There is no row ${id}`);
-  const edit = copyData(rows.edits[id] ?? {}) as Record<string, unknown>;
-  for (const [field, value] of Object.entries(set)) {
-    if (value === undefined) continue;
-    // The values of a row of the user's own are the row's; only whether it is listed is an edit.
-    if (added !== undefined && field !== 'shown')
-      (added as unknown as Record<string, unknown>)[field] = copyData(value);
-    else edit[field] = copyData(value);
-  }
-  for (const field of reset) {
-    // A row of the user's own has no source to go back to.
-    if (added === undefined || field === 'shown') delete edit[field];
-  }
-  if (Object.keys(edit).length === 0) delete rows.edits[id];
-  else rows.edits[id] = edit as RowEdit;
-}
-
 /** Sets values on rows of leaderboards: each change names the clip, the row, what to set and what to put back. */
 export function setRows(draft: Draft, edit: SetRows): Outcome {
   if (edit.changes.length === 0) refuse('There is nothing to change');
@@ -112,7 +85,10 @@ export function setRows(draft: Draft, edit: SetRows): Outcome {
     }
     const clip = boardClipOf(draft, change.clip);
     touched.set(clip.id, clip);
-    changeRow(rowsOf(clip), change.row, change.set ?? {}, change.reset ?? []);
+    // What is typed for a row is stored by the row's id, whatever kind of row it is.
+    if (!changeRow(rowsOf(clip), change.row, change.set ?? {}, change.reset ?? [])) {
+      refuse(`There is no row ${change.row}`);
+    }
   }
   for (const clip of touched.values()) {
     tidy(clip);
@@ -141,14 +117,11 @@ export function addRows(draft: Draft, edit: AddRows): Outcome {
 export function removeRows(draft: Draft, edit: RemoveRows): Outcome {
   const clips = listed(draft, edit.clips).map((id) => boardClipOf(draft, id));
   const ids = new Set<string>(edit.rows);
-  const removed = clips.filter((clip) =>
-    clip.rows?.added.some((row) => ids.has(rowIdOfAdded(row))),
+  const removed = clips.filter(
+    (clip) => clip.rows !== undefined && removeAddedRows(clip.rows, ids),
   );
   if (removed.length === 0) refuse(`${subject(clips)} has none of these rows of its own`);
   for (const clip of removed) {
-    const rows = clip.rows!;
-    rows.added = rows.added.filter((row) => !ids.has(rowIdOfAdded(row)));
-    for (const id of ids) if (id.startsWith('a:')) delete rows.edits[id];
     tidy(clip);
     touch(draft, clip.id);
   }

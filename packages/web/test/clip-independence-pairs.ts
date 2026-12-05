@@ -3,7 +3,7 @@
 // end-to-end test, which start from a time line and the edit context of their own.
 import { CLASSIC_THEME } from '@ord/core';
 import type { StyleRegistry } from '@ord/core';
-import { DEFAULT_PLAYFIELD_SEED, applyEdit, ownerOf } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_SEED, applyEdit, clipProperties, ownerOf } from '@ord/core/edit';
 import type {
   AnyClip,
   EditContext,
@@ -210,6 +210,19 @@ export function pairOf(
     const [first, second] = clipsOf(timeline).filter((clip) => clip.kind === 'fail');
     timeline = keyed(timeline, first!.id);
     return { timeline, a: clipsOf(timeline).find((clip) => clip.id === first!.id)!, b: second! };
+  }
+  // A clip that lists scores has a row of its own (B, its other half, the same one), so that the
+  // values typed for an added row can be edited: the catalogue's own "add" makes it.
+  const lists = clipProperties(ctx.styles).filter(
+    (property) => property.id === 'rows:add' || property.id === 'topPlays:add',
+  );
+  for (const add of lists) {
+    const clip = clipsOf(timeline).find((entry) => entry.id === found.id)!;
+    if (!add.owners.includes(owner) || !add.applies(clip, ctx.styles)) continue;
+    const track = [...timeline.video, ...timeline.audio].find((entry) =>
+      entry.clips.some((candidate) => candidate.id === clip.id),
+    )!;
+    timeline = step(timeline, add.edit({ clip, track }, add.samples(clip, ctx.styles)[0]));
   }
   // The original is cut in two at a frame in the middle of it: the left half is A, the right B.
   const before = clipsOf(timeline).find((clip) => clip.id === found.id)!;

@@ -80,13 +80,15 @@ function numberKind(
   };
 }
 
-/** What the row has typed for `field` (undefined: it follows its source). */
+/**
+ * What the row has typed for `field` (undefined: it follows its source). A row of the user's own
+ * has no source to follow: the field holds the value typed for it, else the one it was added with.
+ */
 function typedOf(view: BoardView, entry: { id: RowId; origin: string }, field: string): unknown {
-  if (entry.origin === 'added') {
-    const row = view.clip.rows?.added.find((added) => `a:${added.id}` === entry.id);
-    return (row as unknown as Record<string, unknown> | undefined)?.[field];
-  }
-  return (view.clip.rows?.edits[entry.id] as Record<string, unknown> | undefined)?.[field];
+  const typed = (view.clip.rows?.edits[entry.id] as Record<string, unknown> | undefined)?.[field];
+  if (typed !== undefined || entry.origin !== 'added') return typed;
+  const row = view.clip.rows?.added.find((added) => `a:${added.id}` === entry.id);
+  return (row as unknown as Record<string, unknown> | undefined)?.[field];
 }
 
 /** The picture field of the selected rows: the picture's control and its framing. */
@@ -195,8 +197,11 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
   },
   picture: pictureField,
   sameName: {
-    // The name a row's source gives it, else the one it shows.
-    nameOf: (row) => row.per[0]!.entry.source?.username ?? row.per[0]!.entry.row.username,
+    // The name a row's source gives it; a row of the user's own has the one it shows.
+    nameOf: (row) => {
+      const { entry } = row.per[0]!;
+      return entry.origin === 'added' ? entry.row.username : entry.source.username;
+    },
     tip: 'Select the rows with the same name',
   },
 };

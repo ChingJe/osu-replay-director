@@ -186,4 +186,43 @@ describe('the rows a leaderboard element reads', () => {
     // A row nothing was typed for keeps the website's picture of its player (none was loaded).
     expect(by('Charlie').avatar).toBeNull();
   });
+
+  it('give a style the grade and the misses typed for a row, of the website’s or the clip’s own', () => {
+    const { state } = frameOf();
+    const into = new Map<string, Value>();
+    readPackValues(
+      into,
+      ['leaderboard.rows'],
+      state,
+      WINDOWS,
+      500,
+      null,
+      null,
+      false,
+      withRows({
+        edits: { 's:1': { grade: 'XH', misses: 42 }, 'a:x': { misses: 7 } },
+        added: [
+          {
+            id: 'x',
+            name: 'Mine',
+            score: 1,
+            accuracy: 0.9,
+            combo: 1,
+            mods: '',
+            pp: 85,
+            grade: 'D',
+            misses: 1,
+          },
+        ],
+      }),
+    );
+    const items = into.get('leaderboard.rows') as Item[];
+    const by = (name: string): Item => items.find((item) => item.name === name)!;
+    // The website's score was an S with no miss.
+    expect(by('Bravo')).toMatchObject({ grade: 'S', 'count.miss': 0 });
+    expect(by('Alpha')).toMatchObject({ grade: 'SS', 'count.miss': 42 });
+    expect(by('Alpha')['grade.colour']).not.toEqual(by('Bravo')['grade.colour']);
+    // The added row has the grade it was added with and the misses typed for it since.
+    expect(by('Mine')).toMatchObject({ grade: 'D', 'count.miss': 7 });
+  });
 });

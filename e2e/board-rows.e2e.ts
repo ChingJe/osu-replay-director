@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob } from '@ord/core';
+import type { ExportJob, RowEdit } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -304,9 +304,12 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     await page.waitForSelector(`${INSPECTOR} [data-field="row-name"]`);
     await type('name', 'Added Rival');
     await type('pp', '5000');
+    // What is typed for the added row is kept with the typed values of the other rows.
+    const typedForAdded = (rows: ElementClip['rows']): RowEdit | undefined =>
+      rows?.added[0] === undefined ? undefined : rows.edits[`a:${rows.added[0].id}`];
     await until(
       () => rowsOf(first),
-      (rows) => rows?.added?.[0]?.name === 'Added Rival' && rows.added[0].pp === 5000,
+      (rows) => typedForAdded(rows)?.name === 'Added Rival' && typedForAdded(rows)?.pp === 5000,
     );
     expect((await listedNames())[0]).toBe('Added Rival');
     expect(await page.locator(LISTED).first().locator('.studio-rows__origin').textContent()).toBe(
@@ -316,7 +319,7 @@ describeWithFfmpeg('the rows of a leaderboard clip', () => {
     await page.click(`${INSPECTOR} [data-prop="rows:avatar"] [data-asset-pick="avatar"]`);
     await until(
       () => rowsOf(first),
-      (rows) => rows?.added?.[0]?.avatar?.asset?.name === 'Row.png',
+      (rows) => typedForAdded(rows)?.avatar?.asset?.name === 'Row.png',
       { timeoutMs: 30_000 },
     );
     expect(await rowsOf(second)).toBeUndefined();

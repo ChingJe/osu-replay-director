@@ -12,7 +12,6 @@ import type { LeaderboardOrder } from '../widgets/widget-data.ts';
 
 /**
  * The values of a leaderboard's row, in the order they are listed.
- * @internal Only its tests use it so far.
  */
 export const BOARD_ROW_FIELDS = [
   'name',
@@ -29,7 +28,6 @@ export type BoardRowField = (typeof BOARD_ROW_FIELDS)[number];
 
 /**
  * The values of one of the player's best scores, in the order they are listed.
- * @internal Only its tests use it so far.
  */
 export const TOP_PLAY_FIELDS = [
   'title',
@@ -98,7 +96,6 @@ function valuesRead(reads: StyleReads, lists: readonly string[]): Set<string> {
  * board asked to rank by pp ranks by score on a beatmap whose scores have no pp) and never a
  * parameter of the style. The row's value in the units of the order is its pp on a board ranked
  * by pp and its score on one ranked by score.
- * @internal Only its tests call it so far.
  */
 export function boardRowFieldsRead(reads: StyleReads, order: LeaderboardOrder): BoardRowField[] {
   const names = valuesRead(reads, BOARD_ROW_LISTS);
@@ -111,7 +108,6 @@ export function boardRowFieldsRead(reads: StyleReads, order: LeaderboardOrder): 
 /**
  * The values of one of the player's best scores that a style with `reads` shows. The mods count
  * as shown by a style that reads the list of the rows' mods anywhere, too.
- * @internal Only its tests call it so far.
  */
 export function topPlayFieldsRead(reads: StyleReads): TopPlayField[] {
   const names = valuesRead(reads, [TOP_PLAYS_LIST]);

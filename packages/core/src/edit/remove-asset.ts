@@ -16,7 +16,10 @@ import { choiceWithoutAsset, jobAssetHashes } from '../style-packs/style-assets.
 import { badgePictures } from '../styles/player-lists.ts';
 import { PICTURE_FIELDS } from '../styles/player-overrides.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
-import { boardRowsPictures, noRows } from '../widgets/board-rows.ts';
+import { removeRowPictures } from '../scores/score-rows.ts';
+import { TOP_PLAY_PICTURE_FIELDS, noTopPlays, topPlaysPictures } from '../scenes/top-plays.ts';
+import type { TopPlays } from '../scenes/top-plays.ts';
+import { ROW_PICTURE_FIELDS, boardRowsPictures, noRows } from '../widgets/board-rows.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { SceneChoiceOptions } from '../style-packs/style-assets.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -59,7 +62,10 @@ export interface AssetPictureUse {
   readonly type: ElementClipType | null;
   /** The picture fields it has the file in. */
   readonly fields: readonly ('avatar' | 'cover')[];
-  /** How many rows of the leaderboard clip show the file as their picture. */
+  /**
+   * How many rows of the clip show the file: the rows of a leaderboard as their picture, the best
+   * scores of a results card as their cover.
+   */
   readonly rows: number;
   /** How many badges the clip added are the file. */
   readonly badges: number;
@@ -84,10 +90,9 @@ function playerPictureUses(timeline: Readonly<EditTimeline>, sha256: string): As
       const fields = (PICTURE_FIELDS as readonly ('avatar' | 'cover')[]).filter(
         (field) => clip.player?.[field]?.asset?.sha256 === sha256,
       );
-      const rows =
-        clip.kind === 'element'
-          ? boardRowsPictures(clip.rows).filter((asset) => asset.sha256 === sha256).length
-          : 0;
+      const rows = (
+        clip.kind === 'element' ? boardRowsPictures(clip.rows) : topPlaysPictures(clip.topPlays)
+      ).filter((asset) => asset.sha256 === sha256).length;
       const badges = badgePictures(clip.player?.badges).filter(
         (asset) => asset.sha256 === sha256,
       ).length;
@@ -157,11 +162,11 @@ export function assetUses(
 }
 
 /**
- * `clip` without the player pictures and the pictures of rows that are the file `sha256` (the
- * data's picture shows again).
+ * `clip` without the player pictures, the pictures of rows and the covers of best scores that are
+ * the file `sha256` (the data's picture shows again).
  */
 function withoutPlayerPicture(
-  clip: { player?: PlayerOverrides; rows?: BoardRows },
+  clip: { player?: PlayerOverrides; rows?: BoardRows; topPlays?: TopPlays },
   sha256: string,
 ): void {
   const player = clip.player;
@@ -178,15 +183,14 @@ function withoutPlayerPicture(
     }
     if (Object.keys(player).length === 0) delete clip.player;
   }
-  const rows = clip.rows;
-  if (rows === undefined) return;
-  for (const [id, edit] of Object.entries(rows.edits)) {
-    if (edit.avatar?.asset?.sha256 !== sha256) continue;
-    delete edit.avatar;
-    if (Object.keys(edit).length === 0) delete rows.edits[id];
+  if (clip.rows !== undefined) {
+    removeRowPictures(clip.rows, ROW_PICTURE_FIELDS, sha256);
+    if (noRows(clip.rows)) delete clip.rows;
   }
-  for (const row of rows.added) if (row.avatar?.asset?.sha256 === sha256) delete row.avatar;
-  if (noRows(rows)) delete clip.rows;
+  if (clip.topPlays !== undefined) {
+    removeRowPictures(clip.topPlays, TOP_PLAY_PICTURE_FIELDS, sha256);
+    if (noTopPlays(clip.topPlays)) delete clip.topPlays;
+  }
 }
 
 /** What taking a file out of a project came to. */

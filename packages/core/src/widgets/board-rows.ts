@@ -1,42 +1,56 @@
 /**
- * The rows of one leaderboard clip that its user changed: a row of the website's scores left off
- * or listed again, a value of a row typed in (its name, picture, score, accuracy, combo, mods or
- * pp) and rows of the user's own. They belong to the clip they are stored on: no other
- * leaderboard follows them, a layout preset does not keep them and a split copies them. A clip
- * with none shows the board as the website gives it.
+ * The rows of one leaderboard clip that its user changed: a row left off or listed again, a
+ * value typed for a row (its name, picture, grade, mods, accuracy, combo, misses, pp or score)
+ * and rows of the user's own. They belong to the clip they are stored on: no other leaderboard
+ * follows them, a layout preset does not keep them and a split copies them. A clip with none shows
+ * the board as the website gives it.
  *
- * A row is named by what it is, not where it lies: a score of the website by its id, so that a row
- * that leaves the board (the website removed the score) keeps what was typed for it and takes it
- * up again when it returns.
+ * The rows are a list of scores as any other (`scores/score-rows.ts`): every row, a score of the
+ * website's, a replay of the library's or one the user added, has the same values, starts with
+ * its own and shows what was typed over them. This module says only which values a row of a
+ * leaderboard has and what each may hold.
  */
 
+import type { ReplayRank } from '../api-library.ts';
 import type { AssetRef } from '../asset-refs.ts';
-import { fail, integer, list, number, object, pattern, record, text } from '../field-checks.ts';
-import type { Fields } from '../field-checks.ts';
+import { integer, number, text } from '../field-checks.ts';
+import {
+  checkRowEdit as checkEdit,
+  checkRowGrade,
+  checkRowMods,
+  checkScoreRows,
+  noScoreRows,
+  rowPictures,
+} from '../scores/score-rows.ts';
+import type { FieldCheck, RowId, ScoreRows, ScoreRowsSpec } from '../scores/score-rows.ts';
 import { checkFramedPicture } from '../styles/player-overrides.ts';
 import type { FramedPicture } from '../styles/player-overrides.ts';
-import type { OsuScore } from '../api-osu.ts';
 
-/** The name of a row: a score of the website (`s:`), a local replay (`r:`) or a row of the user's own (`a:`). */
-export type RowId = `s:${number}` | `r:${string}` | `a:${string}`;
+export { modsOfText, rowIdOfAdded, rowIdOfScore } from '../scores/score-rows.ts';
+export type { RowId } from '../scores/score-rows.ts';
 
-/** What of a row can be typed in; a field not present follows the row's source. */
+/** What of a row can be typed in; a field not present shows what the row started with. */
 export interface RowEdit {
   /** Whether the row is listed; absent: listed, except the score of the website that is this replay. */
   shown?: boolean;
   name?: string;
   avatar?: FramedPicture;
-  /** The total score, in the units of the client the row's score was set on. */
-  score?: number;
+  grade?: ReplayRank;
+  /** Acronyms written together (`HDDT`), upper case. */
+  mods?: string;
   /** 0–1. */
   accuracy?: number;
   combo?: number;
-  /** Acronyms written together (`HDDT`), upper case. */
-  mods?: string;
+  misses?: number;
   pp?: number;
+  /** The total score, in the units of the client the row's score was set on. */
+  score?: number;
 }
 
-/** A row the user made: its values are its own, there is no source to follow. */
+/**
+ * A row the user made, with the values it started with: there is no source to follow. What is
+ * typed for it since is with the typed values of the other rows (`BoardRows.edits`).
+ */
 export interface AddedRow {
   /** What the row is called inside its leaderboard (the row's id is `a:` and this). */
   id: string;
@@ -48,25 +62,30 @@ export interface AddedRow {
   /** null: the row has no pp. */
   pp: number | null;
   avatar?: FramedPicture;
+  /** Absent (a row stored before rows had grades): the usual band of the accuracy the row shows. */
+  grade?: ReplayRank;
+  /** Absent: none. */
+  misses?: number;
 }
 
 /** The rows a leaderboard clip changed. */
-export interface BoardRows {
-  /** What was typed for a row, by the row's id; a row of the user's own has only `shown` here. */
-  edits: Record<string, RowEdit>;
-  added: AddedRow[];
-}
+export type BoardRows = ScoreRows<RowEdit, AddedRow>;
 
-/** The fields of a row that hold a value to type (everything but `shown`). */
+/**
+ * The fields of a row that hold a value to type (everything but `shown`), in the order they are
+ * listed: every value a leaderboard gives a style of a row.
+ */
 export const ROW_VALUE_FIELDS = [
   'name',
   'avatar',
-  'score',
+  'grade',
+  'mods',
   'accuracy',
   'combo',
-  'mods',
+  'misses',
   'pp',
-] as const;
+  'score',
+] as const satisfies readonly (keyof RowEdit)[];
 
 /** What a row may hold: the limits of the values and of the lists. */
 export const BOARD_ROWS_LIMITS = Object.freeze({
@@ -77,85 +96,52 @@ export const BOARD_ROWS_LIMITS = Object.freeze({
   score: Object.freeze({ min: 0, max: 99_999_999_999 }),
   accuracy: Object.freeze({ min: 0, max: 1 }),
   combo: Object.freeze({ min: 0, max: 99_999 }),
+  misses: Object.freeze({ min: 0, max: 99_999 }),
   mods: 16,
   pp: Object.freeze({ min: 0, max: 100_000 }),
 });
 
 /** A row's id. */
 const ROW_ID = /^(?:s:[1-9]\d{0,15}|r:[0-9a-f]{8,64}|a:[A-Za-z0-9_-]{1,24})$/;
-/** The id an added row has inside its leaderboard. */
-const ADDED_ID = /^[A-Za-z0-9_-]{1,24}$/;
-/** Mods as typed: acronyms written together, upper case. */
-const ROW_MODS = /^(?:[A-Z0-9]{2}){0,8}$/;
 
-/** The id of the row of the website's score `score`. */
-export function rowIdOfScore(score: Readonly<Pick<OsuScore, 'scoreId'>>): RowId {
-  return `s:${score.scoreId}`;
+const { score, accuracy, combo, misses, pp } = BOARD_ROWS_LIMITS;
+
+function checkPp(value: unknown, path: string): void {
+  number(value, path, pp.min, pp.max);
 }
 
-/** The id of the added row `row`. */
-export function rowIdOfAdded(row: Readonly<Pick<AddedRow, 'id'>>): RowId {
-  return `a:${row.id}`;
-}
+/** The rows of a leaderboard among the lists of scores: their ids, limits and values. */
+const BOARD_ROWS_SPEC: ScoreRowsSpec = {
+  ids: ROW_ID,
+  noun: 'row',
+  limits: BOARD_ROWS_LIMITS,
+  fields: {
+    name: (value, path) => void text(value, path, BOARD_ROWS_LIMITS.name),
+    avatar: checkFramedPicture,
+    grade: checkRowGrade,
+    mods: checkRowMods,
+    accuracy: (value, path) => void number(value, path, accuracy.min, accuracy.max),
+    combo: (value, path) => void integer(value, path, combo.min, combo.max),
+    misses: (value, path) => void integer(value, path, misses.min, misses.max),
+    pp: checkPp,
+    score: (value, path) => void integer(value, path, score.min, score.max),
+  } satisfies Record<(typeof ROW_VALUE_FIELDS)[number], FieldCheck>,
+  added: {
+    required: ['name', 'score', 'accuracy', 'combo', 'mods', 'pp'],
+    optional: ['avatar', 'grade', 'misses'],
+    // A row may have no pp.
+    checks: { pp: (value, path) => (value === null ? undefined : checkPp(value, path)) },
+  },
+};
 
 /** Whether `id` names a row. */
 export function isRowId(id: string): id is RowId {
   return ROW_ID.test(id);
 }
 
-/** The acronyms a mods text writes together (`HDDT` is `HD`, `DT`). */
-export function modsOfText(mods: string): string[] {
-  return mods.match(/.{1,2}/g) ?? [];
-}
-
-export function checkRowMods(value: unknown, path: string): void {
-  pattern(
-    value,
-    path,
-    ROW_MODS,
-    'up to 8 mods written together, each two capital letters or digits',
-  );
-}
-
-/** Checks the fields `fields` of a row edit that hold a value to type. */
-function checkValues(fields: Fields, path: string): void {
-  const at = (field: string): string => `${path}.${field}`;
-  const { score, accuracy, combo, pp } = BOARD_ROWS_LIMITS;
-  if (fields.name !== undefined) text(fields.name, at('name'), BOARD_ROWS_LIMITS.name);
-  if (fields.avatar !== undefined) checkFramedPicture(fields.avatar, at('avatar'));
-  if (fields.score !== undefined) integer(fields.score, at('score'), score.min, score.max);
-  if (fields.accuracy !== undefined)
-    number(fields.accuracy, at('accuracy'), accuracy.min, accuracy.max);
-  if (fields.combo !== undefined) integer(fields.combo, at('combo'), combo.min, combo.max);
-  if (fields.mods !== undefined) checkRowMods(fields.mods, at('mods'));
-  if (fields.pp !== undefined) number(fields.pp, at('pp'), pp.min, pp.max);
-}
-
 /** Throws `Invalid` unless `value` is the typed values of one row (at least one field). */
 export function checkRowEdit(value: unknown, path: string): void {
-  const fields = object(value, path, [], ['shown', ...ROW_VALUE_FIELDS]);
-  if (Object.keys(fields).length === 0) fail(path, 'left out when it has no field');
-  if (fields.shown !== undefined && typeof fields.shown !== 'boolean')
-    fail(`${path}.shown`, 'true or false');
-  checkValues(fields, path);
-}
-
-function checkAddedRow(value: unknown, path: string): void {
-  const fields = object(
-    value,
-    path,
-    ['id', 'name', 'score', 'accuracy', 'combo', 'mods', 'pp'],
-    ['avatar'],
-  );
-  pattern(fields.id, `${path}.id`, ADDED_ID, 'letters, digits, - and _, up to 24');
-  text(fields.name, `${path}.name`, BOARD_ROWS_LIMITS.name);
-  const { score, accuracy, combo, pp } = BOARD_ROWS_LIMITS;
-  integer(fields.score, `${path}.score`, score.min, score.max);
-  number(fields.accuracy, `${path}.accuracy`, accuracy.min, accuracy.max);
-  integer(fields.combo, `${path}.combo`, combo.min, combo.max);
-  checkRowMods(fields.mods, `${path}.mods`);
-  if (fields.pp !== null) number(fields.pp, `${path}.pp`, pp.min, pp.max);
-  if (fields.avatar !== undefined) checkFramedPicture(fields.avatar, `${path}.avatar`);
+  checkEdit(BOARD_ROWS_SPEC, value, path);
 }
 
 /**
@@ -164,32 +150,18 @@ function checkAddedRow(value: unknown, path: string): void {
  * least one edit or added row (an empty set is not stored).
  */
 export function checkBoardRows(value: unknown, path: string): void {
-  const fields = object(value, path, ['edits', 'added']);
-  const edits = record(fields.edits, `${path}.edits`, BOARD_ROWS_LIMITS.edited, ROW_ID, 'row ids');
-  for (const [id, edit] of Object.entries(edits)) checkRowEdit(edit, `${path}.edits.${id}`);
-  const added = list(fields.added, `${path}.added`, BOARD_ROWS_LIMITS.added);
-  const names = new Set<string>();
-  added.forEach((row, index) => {
-    checkAddedRow(row, `${path}.added[${index}]`);
-    const { id } = row as AddedRow;
-    if (names.has(id)) fail(`${path}.added[${index}].id`, 'different from the others');
-    names.add(id);
-  });
-  if (Object.keys(edits).length === 0 && added.length === 0)
-    fail(path, 'left out when it has no row');
+  checkScoreRows(BOARD_ROWS_SPEC, value, path);
 }
 
 /** Whether `rows` changes nothing. */
 export function noRows(rows: Readonly<BoardRows> | undefined): boolean {
-  return rows === undefined || (Object.keys(rows.edits).length === 0 && rows.added.length === 0);
+  return noScoreRows(rows);
 }
+
+/** The fields of a row that hold a picture. */
+export const ROW_PICTURE_FIELDS = ['avatar'] as const;
 
 /** The files the framed pictures of `rows` name (none for a picture switched off). */
 export function boardRowsPictures(rows: Readonly<BoardRows> | undefined): AssetRef[] {
-  if (rows === undefined) return [];
-  const found: AssetRef[] = [];
-  for (const edit of Object.values(rows.edits))
-    if (edit.avatar?.asset != null) found.push(edit.avatar.asset);
-  for (const row of rows.added) if (row.avatar?.asset != null) found.push(row.avatar.asset);
-  return found;
+  return rowPictures(rows, ROW_PICTURE_FIELDS);
 }
