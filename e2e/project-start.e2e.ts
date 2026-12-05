@@ -1,5 +1,5 @@
 // End-to-end check, on real plays (local data), that a new project starts from the layout preset
-// chosen last and never from the look of another project, and that a project that exists does
+// new projects start from and never from the look of another project, and that a project that exists does
 // not depend on its layout preset. A layout preset "Base" is saved from the studio of a first play (a video
 // with its sound, a text); that play's layout and time line are then edited. A second play never
 // opened is laid out as the layout preset was saved, not as the first one was edited. In the first

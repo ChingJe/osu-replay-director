@@ -727,7 +727,7 @@ async function writeSummary(): Promise<void> {
 
 /**
  * One test for each case, each in an app of its own: what the app remembers between projects (the
- * layout preset chosen last, the library) would make a case depend on those before it.
+ * layout preset new projects start from, the library) would make a case depend on those before it.
  */
 function suite(): void {
   afterAll(writeSummary);

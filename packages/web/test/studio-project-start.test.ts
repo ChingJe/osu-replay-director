@@ -1,5 +1,5 @@
 /**
- * What a new project starts from: the built-in or saved layout preset the user chose last, as it is in
+ * What a new project starts from: the layout preset new projects start from, as it is in
  * the library, and never the look of another project; and that a stored project never reads a
  * layout preset again.
  */
@@ -437,7 +437,7 @@ describe('a stored project whose time line is missing', () => {
   });
 });
 
-describe('the preset chosen last', () => {
+describe('the layout preset new projects start from', () => {
   it('is none until one is chosen, and survives saving projects', () => {
     const store = projectMemory();
     expect(selectedLayoutPreset()).toBeNull();
