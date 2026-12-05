@@ -5,7 +5,14 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardQuery } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
-import { dayText, parseDay, parseMods, sameDay } from '../src/studio/panel/row-field-rules.ts';
+import {
+  dayText,
+  groupedNumber,
+  parseDay,
+  parseMods,
+  percentNumber,
+} from '../src/studio/panel/row-field-rules.ts';
+import { NUMBER_KINDS, wholeNumber } from '../src/ui/player-numbers.ts';
 import {
   RowsListCache,
   keptScroll,
@@ -146,8 +153,35 @@ describe('typing into a row’s field', () => {
     expect(parseDay('2100-01-01', limits)).toBeUndefined();
   });
 
-  it('takes two times of one day as the same day', () => {
-    expect(sameDay(Date.UTC(2024, 1, 9), Date.UTC(2024, 1, 9, 18, 30))).toBe(true);
-    expect(sameDay(Date.UTC(2024, 1, 9, 23, 59), Date.UTC(2024, 1, 10))).toBe(false);
+  it('writes two times of one day as the same day', () => {
+    expect(dayText(Date.UTC(2024, 1, 9, 18, 30))).toBe(dayText(Date.UTC(2024, 1, 9)));
+    expect(dayText(Date.UTC(2024, 1, 10))).not.toBe(dayText(Date.UTC(2024, 1, 9, 23, 59)));
+  });
+
+  it('writes a whole number with commas and its sign, and reads it back with or without them', () => {
+    const combo = groupedNumber(wholeNumber({ min: 0, max: 99_999 }, false), 'x');
+    expect(combo.format(1412)).toBe('1,412x');
+    expect(combo.format(8)).toBe('8x');
+    for (const text of ['1,412x', '1412x', '1,412', '1412', '1412X', ' 1,412 x']) {
+      expect(combo.parse(text), text).toBe(1412);
+    }
+    expect(combo.parse('x')).toBeUndefined();
+    expect(combo.parse('100,000x')).toBeUndefined();
+    const score = groupedNumber(wholeNumber({ min: 0, max: 2_000_000_000 }, false));
+    expect(score.format(1_000_000)).toBe('1,000,000');
+    expect(score.format(999)).toBe('999');
+    expect(score.parse('1,000,000')).toBe(1_000_000);
+    // A whole number without a sign of its own takes none.
+    expect(score.parse('5x')).toBeUndefined();
+  });
+
+  it('writes an accuracy to two decimals with the percent sign, and reads it back with or without it', () => {
+    const accuracy = percentNumber(NUMBER_KINDS.accuracy!);
+    expect(accuracy.format(0.9812)).toBe('98.12%');
+    expect(accuracy.format(1)).toBe('100.00%');
+    expect(accuracy.format(0.98768)).toBe('98.77%');
+    expect(accuracy.parse('98.12%')).toBe(0.9812);
+    expect(accuracy.parse('98.12')).toBe(0.9812);
+    expect(accuracy.parse('101%')).toBeUndefined();
   });
 });

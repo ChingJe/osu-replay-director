@@ -228,7 +228,7 @@ nothing; the value the board is ranked by can always be typed, and what was type
 kept and cleared by **Reset the row**. The
 board is ranked by the values it shows, so a typed score or pp moves the row. The **+** button adds a row of
 your own that starts with the values the play ends on (its grade, mods, accuracy, combo, misses, pp and score),
-right next to the replay's row: type over what you want to differ. **Select the rows with the same name** picks every row of one player, and the reset button
+right next to the replay's row, and says where the play stands at its end: type over what you want to differ. Numbers are written as `98.12%`, `1,412x` and `1,000,000`, and no mods as `NM`; a field takes a value typed that way or bare (`98.12`, `1412`). The delete button removes a row you added; a row of the website or of a local replay can only be left off with its tick. **Select the rows with the same name** picks every row of one player, and the reset button
 puts the leaderboard back to the scores as they come. The replay's own row is always listed, among the scores in the place its value gives it (its tick is always on; last, with no place, when several leaderboards are selected),
 and cannot be changed here: its
 name and picture are the clip's Player values, and so are those of the player's other scores unless

@@ -27,9 +27,9 @@ import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
 import type { PanelContext, RowPictures } from './context.ts';
-import { ROWS_HOST, drawRows } from './board-rows.ts';
+import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
-import { drawnRows, drawnRowsKey } from '../../render/pack/board-row-sites.ts';
+import { drawnRows } from '../../render/pack/board-row-sites.ts';
 import { ModsDraft } from './mods-draft.ts';
 import { RowsListCache, keptScroll } from './rows-list-cache.ts';
 import { keepTyping } from './keep-typing.ts';
@@ -54,6 +54,8 @@ export interface InspectorConfig {
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
   /** The order the board `query` names is in fact ranked by; null while it is not known. */
   boardOrder(query: Readonly<BoardQuery>): LeaderboardOrder | null;
+  /** The place the play has where it ends on the board `query` names (see `PanelContext.playEndPlace`). */
+  playEndPlace(query: Readonly<BoardQuery>): number | null;
   /** Makes the row a leaderboard's plus button adds (see `PanelContext.newRow`); null while the play is not known. */
   newRow(): ((id: string) => AddedRow) | null;
   /** Changes whenever what the boards are made of changes (an answer arrived). */
@@ -224,6 +226,7 @@ export class Inspector {
       replayMods: this.config.replayMods(),
       boardRows: (query) => this.config.boardRows(query),
       boardOrder: (query) => this.config.boardOrder(query),
+      playEndPlace: (query) => this.config.playEndPlace(query),
       newRow: this.config.newRow(),
       boardsVersion: this.config.boardsVersion(),
       rowSelection: this.config.rowSelection,
@@ -251,11 +254,15 @@ export class Inspector {
   /** What the selected leaderboard drew when the Rows section was last drawn (see `drawnRowsKey`). */
   private rowsDrawn: string | null = null;
 
-  /** What the board of the selected leaderboard clip draws now, as the Rows list reads it. */
+  /**
+   * What the Rows section on the page reads of the board drawn now (see `listedBoardKey`): the
+   * board of the first leaderboard it lists, not of the clip selected last.
+   */
   private drawnRowsNow(): string | null {
-    const { state } = this.config;
-    const clip = state.clip === null ? undefined : elementClipOf(state.timeline, state.clip);
-    return clip === undefined ? null : drawnRowsKey(drawnRows(lookKey(clip)));
+    const host = this.body.querySelector<HTMLElement>(`.${ROWS_HOST}`);
+    if (host === null) return null;
+    const ids = (host.dataset.clips ?? '').split(',');
+    return listedBoardKey(this.config.state.timeline, ids, (clip) => drawnRows(lookKey(clip)));
   }
 
   /**
@@ -310,11 +317,12 @@ export class Inspector {
     // The Rows list keeps where it was scrolled to while it is the list of the same clips; a
     // row that was selected since (from the monitor, say) is scrolled into view.
     this.rowsVersion = this.config.boardsVersion();
-    this.rowsDrawn = this.drawnRowsNow();
     const key = shownKey(state.selected);
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
     const before = this.body.dataset.shows;
     this.body.replaceChildren(...rows);
+    // What the list just put on the page was made from.
+    this.rowsDrawn = this.drawnRowsNow();
     this.body.dataset.shows = key;
     const list = this.body.querySelector<HTMLElement>('.studio-rows');
     if (list === null) return;

@@ -125,3 +125,19 @@ export function leaderboardPlaces(
   }
   return places;
 }
+
+/**
+ * The place the play's row has on the leaderboard `query` names where the play ends (1 for the
+ * first), wherever the playhead is; null without a leaderboard, and where the place is not known
+ * (below every row of a board that came back full).
+ */
+export function playEndPlace(
+  sources: WidgetSources,
+  record: PlayRecord,
+  query: Readonly<BoardQuery>,
+): number | null {
+  const board = sources.boards(query);
+  if (board === null) return null;
+  const value = playValue(sources, board, record, Number.POSITIVE_INFINITY);
+  return livePlaceKnown(board, sources, value) ? livePlace(board, sources, value) + 1 : null;
+}

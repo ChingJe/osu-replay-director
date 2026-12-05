@@ -240,7 +240,7 @@ const inputOf = (row: FakeElement): FakeElement & { value: string } =>
   row.querySelector('input') as FakeElement & { value: string };
 const placeholderOf = (row: FakeElement): string | null =>
   row.querySelector('input')!.getAttribute('placeholder');
-const valueOf = (row: FakeElement): string | null =>
+const typedOf = (row: FakeElement): string | null =>
   row.querySelector('input')!.getAttribute('value');
 /** The `data-studio` names of the buttons beside the name of the selected rows, in order. */
 const toolsOf = (lines: FakeElement[]): string[] =>
@@ -528,7 +528,7 @@ describe('the fields of a row of a leaderboard', () => {
     // The text a field shows is taken back as it is, and so is the bare number.
     type(fieldOf(lines, 'combo'), '1,412x');
     expect(typed()).toEqual({ combo: 1412 });
-    expect(valueOf(fieldOf(fields(), 'combo'))).toBe('1,412x');
+    expect(typedOf(fieldOf(fields(), 'combo'))).toBe('1,412x');
     type(fieldOf(fields(), 'combo'), '2500');
     expect(typed()).toEqual({ combo: 2500 });
     type(fieldOf(fields(), 'score'), '1,000,000');
@@ -539,7 +539,7 @@ describe('the fields of a row of a leaderboard', () => {
     expect(typed()).toMatchObject({ accuracy: 0.975 });
     const after = fields();
     expect(
-      ['accuracy', 'combo', 'misses', 'score'].map((name) => valueOf(fieldOf(after, name))),
+      ['accuracy', 'combo', 'misses', 'score'].map((name) => typedOf(fieldOf(after, name))),
     ).toEqual(['97.50%', '2,500x', '1,200', '1,000,000']);
     // No mods is NM, typed so too.
     type(fieldOf(after, 'mods'), 'hddt');
@@ -553,7 +553,7 @@ describe('the fields of a row of a leaderboard', () => {
     expect(placeholderOf(fieldOf(own(), 'mods'))).toBe('HD');
     type(fieldOf(own(), 'mods'), 'nm');
     expect(boardOf(state, boards[0]).rows!.edits['a:mine']).toEqual({ mods: '' });
-    expect(valueOf(fieldOf(own(), 'mods'))).toBe('NM');
+    expect(typedOf(fieldOf(own(), 'mods'))).toBe('NM');
   });
 
   it('takes a value typed as the field shows it for the starting value, though the stored one has more decimals', () => {

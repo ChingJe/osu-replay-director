@@ -11,6 +11,7 @@ import type { RowId } from '@ord/core';
 import type { TimelineEdit } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
+import { showToast } from '../../ui/toast.ts';
 import type { PanelContext } from './context.ts';
 import { withTip } from './parts.ts';
 
@@ -72,16 +73,17 @@ export interface ListField<R> {
     readonly number: boolean;
     /** What the field says while the score has no value to show (how one is typed); a dash when absent. */
     readonly none?: string;
-    /**
-     * Whether a typed value is the one a score started with, so that typing it is no edit; the
-     * very same value when absent.
-     */
-    same?(typed: string | number, started: string | number): boolean;
   };
   /** How a field chosen from a menu is read: its choices, and the score's value among them. */
   readonly choice?: {
     readonly options: readonly string[];
     of(row: R): string;
+    /**
+     * Whether the score's value is worked out from another of its values while none is typed (a
+     * grade that follows the accuracy): putting the field back then shows that, not the value
+     * the score started with.
+     */
+    derived(entry: ListEntry<R>): boolean;
   };
 }
 
@@ -117,6 +119,16 @@ export interface ScoreListKind<R, V extends ListView<R>> {
   typable(view: V): ReadonlySet<string>;
   /** Whether the clip of `view` has anything of its own in this list. */
   changed(view: V): boolean;
+  /**
+   * The place the play has in the list of the clip `id` as the project has it now, where the
+   * play ends (1 for the first); null when it is not known or the play is not in the list.
+   */
+  playPlace(ctx: PanelContext, id: string): number | null;
+  /**
+   * What the plus button says of the play once a score is added: `place` names its place
+   * ("… stays #3."), `unknown` is the sentence for a play without one.
+   */
+  readonly added: { readonly place: string; readonly unknown: string };
   readonly edit: {
     set(
       changes: readonly {
@@ -213,6 +225,22 @@ function newScoreName(): string {
   return `n${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/**
+ * What is said once a score was added: where the play stands with it (`after`), and whether that
+ * is where it stood (`before`). A score is added with the play's values, right below the play,
+ * so the place stays; the other wordings are for a list that says otherwise.
+ */
+function addedNotice(
+  words: { readonly place: string; readonly unknown: string },
+  before: number | null,
+  after: number | null,
+): string {
+  if (after === null) return `Added. ${words.unknown}`;
+  if (before === after) return `Added. ${words.place} stays #${after}.`;
+  if (before === null) return `Added. ${words.place} is #${after}.`;
+  return `Added. ${words.place} went from #${before} to #${after}.`;
+}
+
 /** The heading: its name, the "add a score" button and the one that puts every score back. */
 export function listHeading<R, V extends ListView<R>>(
   ctx: PanelContext,
@@ -240,9 +268,12 @@ export function listHeading<R, V extends ListView<R>>(
     if (adding === null) return;
     // One name for every clip selected: the new score is one score of the list.
     const name = newScoreName();
-    if (ctx.state.edit(adding(name)).ok) {
-      ctx.rowSelection.set(ctx.state.selected.clips, [`a:${name}`]);
-    }
+    // The place of the play is the first clip's, as the places of the list are.
+    const first = ids[0]!;
+    const before = kind.playPlace(ctx, first);
+    if (!ctx.state.edit(adding(name)).ok) return;
+    ctx.rowSelection.set(ctx.state.selected.clips, [`a:${name}`]);
+    showToast(addedNotice(kind.added, before, kind.playPlace(ctx, first)));
   });
   const changed = views.some((view) => kind.changed(view));
   const reset = el('button', {

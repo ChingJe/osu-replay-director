@@ -11,8 +11,11 @@ import {
   TOP_PLAYS_LIMITS,
   TOP_PLAY_VALUE_FIELDS,
   addedTopPlayOfPlay,
+  sceneDataForCard,
+  shownTopPlays,
   topPlayFieldsOf,
 } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { SceneData, ShownTopPlay, TopPlayEntry } from '@ord/core';
 import type { SceneClip, TimelineEdit } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -20,7 +23,15 @@ import { pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS, wholeNumber } from '../../ui/player-numbers.ts';
 import type { NumberKind } from '../../ui/player-numbers.ts';
 import { drawnFrameOf } from './player-data.ts';
-import { DAY_FORMAT, dayText, parseDay, parseMods, sameDay } from './row-field-rules.ts';
+import {
+  DAY_FORMAT,
+  NO_MODS_TEXT,
+  dayText,
+  groupedNumber,
+  parseDay,
+  parseMods,
+  percentNumber,
+} from './row-field-rules.ts';
 import type { ListChange, ListField, ListView, ScoreListKind, Target } from './score-list.ts';
 
 /** One results card of the selection and the best scores it lists. */
@@ -66,14 +77,17 @@ const TEXTS: Readonly<Record<Exclude<FieldKey, 'cover' | 'grade'>, TextField>> =
   },
   mods: {
     maxLength: 16,
-    format: (value) => (value === '' ? 'none' : String(value)),
+    format: (value) => (value === '' ? NO_MODS_TEXT : String(value)),
     parse: parseMods,
     // `NM` is the card's word for none: nothing to type.
     of: (row) => row.mods.filter((mod) => mod !== 'NM').join(''),
     number: true,
   },
-  accuracy: numberField(NUMBER_KINDS.accuracy!, (row) => row.accuracy),
-  combo: numberField(wholeNumber(TOP_PLAYS_LIMITS.combo, false), (row) => row.maxCombo),
+  accuracy: numberField(percentNumber(NUMBER_KINDS.accuracy!), (row) => row.accuracy),
+  combo: numberField(
+    groupedNumber(wholeNumber(TOP_PLAYS_LIMITS.combo, false), 'x'),
+    (row) => row.maxCombo,
+  ),
   pp: numberField(NUMBER_KINDS.pp!, (row) => row.pp),
   date: {
     maxLength: DAY_FORMAT.length,
@@ -81,9 +95,8 @@ const TEXTS: Readonly<Record<Exclude<FieldKey, 'cover' | 'grade'>, TextField>> =
     parse: (raw) => parseDay(raw, TOP_PLAYS_LIMITS.date),
     of: (row) => row.endedAt,
     number: true,
+    // The day is what is typed and shown: the hour a score was set at is no part of it.
     none: DAY_FORMAT,
-    // The day is what is typed and what the card counts from: the hour a score was set at is not.
-    same: (typed, started) => sameDay(Number(typed), Number(started)),
   },
 };
 
@@ -103,13 +116,18 @@ const LABELS: Readonly<Record<FieldKey, string>> = {
 const SCORE_FIELDS: readonly ListField<ShownTopPlay>[] = TOP_PLAY_VALUE_FIELDS.map((key) => {
   const field = { key, label: LABELS[key] };
   if (key === 'cover') return field;
-  if (key === 'grade') return { ...field, choice: { options: ROW_GRADES, of: gradeOf } };
+  if (key === 'grade') {
+    return {
+      ...field,
+      choice: {
+        options: ROW_GRADES,
+        of: (row) => row.grade,
+        derived: (entry) => entry.gradeFollowsAccuracy,
+      },
+    };
+  }
   return { ...field, text: TEXTS[key] };
 });
-
-function gradeOf(row: ShownTopPlay): string {
-  return row.grade;
-}
 
 /** The cover field of the selected scores: the picture's control and its framing. */
 function coverField(
@@ -168,6 +186,18 @@ export const TOP_PLAYS_KIND: ScoreListKind<ShownTopPlay, TopPlaysView> = {
   typed: (view, entry, field) =>
     (view.clip.topPlays?.edits[entry.id] as Record<string, unknown> | undefined)?.[field],
   typable: (view) => topPlayFieldsOf(currentStyles(), view.clip.styleId),
+  playPlace: (ctx, id) => {
+    const clip = cardClipsOf(ctx.state.timeline).find((card) => card.id === id);
+    if (clip === undefined || ctx.sceneData === null) return null;
+    const data = sceneDataForCard(ctx.sceneData, { player: clip.player, topPlays: clip.topPlays });
+    // Where the card puts this play among the scores it lists.
+    const at = shownTopPlays(data).index;
+    return at === null ? null : at + 1;
+  },
+  added: {
+    place: 'This play’s place among the top plays',
+    unknown: 'This play is not among the top plays.',
+  },
   changed: (view) => view.clip.topPlays !== undefined,
   edit: {
     set: (changes) =>

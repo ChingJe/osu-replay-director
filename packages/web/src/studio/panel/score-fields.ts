@@ -26,6 +26,9 @@ import type {
 /** What a greyed field says on hover, and its controls with it. */
 const OFF_TIP = 'This clip’s style does not draw it.';
 
+/** What the delete button says of rows it cannot delete. */
+const ONLY_ADDED_TIP = 'Only a row you added can be deleted; untick a row to leave it off';
+
 /** Whether every value of `values` is the first one. */
 function allSame(values: readonly unknown[]): boolean {
   return values.every((value) => JSON.stringify(value) === JSON.stringify(values[0]));
@@ -41,7 +44,7 @@ function textControl<R, V extends ListView<R>>(
   kind: ScoreListKind<R, V>,
   field: ListField<R>,
   targets: readonly Target<R, V>[],
-  write: (value: string | number) => void,
+  write: (value: string | number) => boolean,
   reset: () => void,
 ): HTMLElement {
   const text = field.text!;
@@ -86,8 +89,14 @@ function textControl<R, V extends ListView<R>>(
       return;
     }
     input.removeAttribute('aria-invalid');
-    kept = raw;
-    write(value);
+    // The value the field has, typed another way (`1412` over `1,412x`): nothing changes.
+    if (kept !== '' && text.format(value) === kept) {
+      input.value = kept;
+      return;
+    }
+    // A value that is not kept as typed (the one the score started with) leaves the field empty.
+    kept = write(value) ? raw : '';
+    if (kept === '') input.value = '';
   };
   input.addEventListener('change', done);
   input.addEventListener('blur', done);
@@ -143,27 +152,45 @@ function fieldRow<R, V extends ListView<R>>(
     field.key,
   );
   const reset = (): void => change(null, [field.key]);
-  /** Writes a typed value; one that every score started with is no edit. */
-  const write = <T extends string | number>(
-    value: T,
-    started: (row: R) => string | number | null,
-    same: (typed: T, started: T) => boolean = (a, b) => a === b,
-  ): void => {
-    const own = targets.every((target) => {
-      const from = started(target.entry.source);
-      return from !== null && same(value, from as T);
-    });
-    if (own) reset();
-    else change({ [field.key]: value }, []);
+  /**
+   * Writes a typed value and answers whether it is kept as typed. A value every selected score
+   * shows of itself once the field is put back (`starts` says so of one score) is no edit: what
+   * was typed for the field is put back, and where nothing was, nothing is done (no step of the
+   * history for a change that changes nothing).
+   */
+  const write = (value: string | number, starts: (target: Target<R, V>) => boolean): boolean => {
+    if (!targets.every(starts)) {
+      change({ [field.key]: value }, []);
+      return true;
+    }
+    if (anyTyped) reset();
+    return false;
   };
   let control: HTMLElement;
   let below: HTMLElement | null = null;
   if (field.text !== undefined) {
     const { text } = field;
-    control = textControl(kind, field, targets, (value) => write(value, text.of, text.same), reset);
+    // Compared as the field writes them: a value typed as the field shows it is the one shown,
+    // though the stored one has more decimals (or is a later hour of the same day).
+    const shownAs = (value: string | number | null): string | null =>
+      value === null ? null : text.format(value);
+    control = textControl(
+      kind,
+      field,
+      targets,
+      (value) => write(value, (target) => shownAs(text.of(target.entry.source)) === shownAs(value)),
+      reset,
+    );
   } else if (field.choice !== undefined) {
     const { choice } = field;
-    control = choiceControl(kind, field, targets, anyTyped, (value) => write(value, choice.of));
+    control = choiceControl(kind, field, targets, anyTyped, (value) => {
+      // A score whose value follows another of its values would not show the picked one once
+      // the field is put back: for it the value is stored.
+      write(
+        value,
+        (target) => !choice.derived(target.entry) && choice.of(target.entry.source) === value,
+      );
+    });
   } else {
     const built = kind.picture(ctx, field, targets, change, off);
     control = built.control;
@@ -263,36 +290,15 @@ export function scoreFields<R, V extends ListView<R>>(
     });
     tools.push(select);
   }
-  if (addedOnly) {
-    const remove = el('button', {
-      class: 'icon-btn icon-btn--sm',
-      attrs: {
-        type: 'button',
-        'aria-label': `Delete the added ${kind.noun.many}`,
-        'data-tip': `Delete the added ${kind.noun.many}`,
-        'data-studio': `${kind.studio}-delete`,
-      },
-    });
-    remove.append(icon('trash-2', 'sm'));
-    remove.addEventListener('click', () => {
-      ctx.rowSelection.set(ctx.state.selected.clips, []);
-      void ctx.state.edit(
-        kind.edit.remove(
-          clipIds,
-          selected.map((row) => row.id),
-        ),
-      );
-    });
-    tools.push(remove);
-  }
+  const rowWord = several ? 'rows' : 'row';
   const resetRow = el('button', {
     class: 'icon-btn icon-btn--sm',
     attrs: {
       type: 'button',
-      'aria-label': `Reset the ${several ? kind.noun.many : kind.noun.one}`,
+      'aria-label': `Reset the ${rowWord}`,
       'data-tip': several
-        ? `Reset the ${kind.noun.many}: back to their starting values`
-        : `Reset the ${kind.noun.one}: back to its starting values`,
+        ? 'Reset the rows: back to their starting values'
+        : 'Reset the row: back to its starting values',
       'data-studio': `${kind.studio}-reset-row`,
     },
   });
@@ -306,6 +312,29 @@ export function scoreFields<R, V extends ListView<R>>(
     ),
   );
   tools.push(resetRow);
+  // Always there, so that the buttons stay where they are from one row to the next: a score of a
+  // source cannot be deleted, only left off with its tick.
+  const remove = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: {
+      type: 'button',
+      'aria-label': `Delete the ${rowWord}`,
+      'data-tip': addedOnly ? `Delete the ${rowWord}` : ONLY_ADDED_TIP,
+      'data-studio': `${kind.studio}-delete`,
+    },
+  });
+  remove.append(icon('trash-2', 'sm'));
+  remove.disabled = !addedOnly;
+  remove.addEventListener('click', () => {
+    ctx.rowSelection.set(ctx.state.selected.clips, []);
+    void ctx.state.edit(
+      kind.edit.remove(
+        clipIds,
+        selected.map((row) => row.id),
+      ),
+    );
+  });
+  tools.push(remove);
   const heading = withTip(
     el('div', { class: 'studio-sec studio-sec--tools studio-sec--sub' }, [
       el('span', { text: name }),

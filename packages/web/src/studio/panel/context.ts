@@ -55,6 +55,11 @@ export interface PanelContext {
    */
   boardOrder(query: Readonly<BoardQuery>): LeaderboardOrder | null;
   /**
+   * The place the play has where it ends on the board `query` names, 1 for the first (what the
+   * plus button says of a row it added); null while it is not known.
+   */
+  playEndPlace(query: Readonly<BoardQuery>): number | null;
+  /**
    * Makes the row the plus button of a leaderboard adds, named `id` inside the leaderboard: one
    * that starts with the values the play ends on. Null while the play's values are not known.
    */

@@ -8,16 +8,23 @@
  * is ranked by (`boardRowFieldsOf`).
  */
 
-import { BOARD_ROWS_LIMITS, ROW_GRADES, ROW_VALUE_FIELDS, boardRowFieldsOf } from '@ord/core';
-import type { FramedPicture, LeaderboardRow } from '@ord/core';
-import type { AddedRow, RowEdit } from '@ord/core';
+import {
+  BOARD_ROWS_LIMITS,
+  ROW_GRADES,
+  ROW_VALUE_FIELDS,
+  boardQueryOf,
+  boardRowFieldsOf,
+} from '@ord/core';
+import type { AddedRow, BoardQuery, FramedPicture, LeaderboardRow, RowEdit } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS, wholeNumber } from '../../ui/player-numbers.ts';
+import { elementClipOf } from '../timeline/key-model.ts';
 import type { NumberKind } from '../../ui/player-numbers.ts';
 import type { BoardView } from './board-rows.ts';
 import type { ListChange, ListField, ScoreListKind, Target } from './score-list.ts';
-import { parseMods } from './row-field-rules.ts';
+import { NO_MODS_TEXT, groupedNumber, parseMods, percentNumber } from './row-field-rules.ts';
 
 /** How a field of a row is typed as text, before it is told whether it is a number. */
 type TextKind = Omit<NonNullable<ListField<LeaderboardRow>['text']>, 'number'>;
@@ -39,11 +46,12 @@ const LABELS: Readonly<Record<FieldKey, string>> = {
   score: 'Score',
 };
 
+/** How each number is typed, and written as the lists write it: `1,000,000`, `98.12%`, `1,412x`. */
 const NUMBERS: Readonly<Record<'score' | 'accuracy' | 'combo' | 'misses' | 'pp', NumberKind>> = {
-  score: wholeNumber(BOARD_ROWS_LIMITS.score, false),
-  accuracy: NUMBER_KINDS.accuracy!,
-  combo: wholeNumber(BOARD_ROWS_LIMITS.combo, false),
-  misses: wholeNumber(BOARD_ROWS_LIMITS.misses, false),
+  score: groupedNumber(wholeNumber(BOARD_ROWS_LIMITS.score, false)),
+  accuracy: percentNumber(NUMBER_KINDS.accuracy!),
+  combo: groupedNumber(wholeNumber(BOARD_ROWS_LIMITS.combo, false), 'x'),
+  misses: groupedNumber(wholeNumber(BOARD_ROWS_LIMITS.misses, false)),
   pp: NUMBER_KINDS.pp!,
 };
 
@@ -57,7 +65,7 @@ const KINDS: Readonly<Record<TextKey, TextKind>> = {
   },
   mods: {
     maxLength: 16,
-    format: (value) => (value === '' ? 'none' : String(value)),
+    format: (value) => (value === '' ? NO_MODS_TEXT : String(value)),
     parse: parseMods,
     of: (row) => row.mods.filter((mod) => mod !== 'CL').join(''),
   },
@@ -117,16 +125,29 @@ function pictureField(
   return { control: built.control, below: built.framing };
 }
 
+/** The grade of a row: one of the nine, or the band of its accuracy while it has none of its own. */
+const GRADE_CHOICE: NonNullable<ListField<LeaderboardRow>['choice']> = {
+  options: ROW_GRADES,
+  of: (row) => row.grade,
+  derived: (entry) => entry.gradeFollowsAccuracy,
+};
+
 /** The fields of a row, as the list types them, in the order a row's values are listed. */
 const ROW_FIELDS: readonly ListField<LeaderboardRow>[] = ROW_VALUE_FIELDS.map((key) => {
   const field = { key, label: LABELS[key] };
   if (key === 'avatar') return field;
-  if (key === 'grade') return { ...field, choice: { options: ROW_GRADES, of: gradeOf } };
+  if (key === 'grade') return { ...field, choice: GRADE_CHOICE };
   return { ...field, text: { ...KINDS[key], number: key !== 'name' } };
 });
 
-function gradeOf(row: LeaderboardRow): string {
-  return row.grade;
+/** The clip's query of its board: what it asks for, and the rows it changed. */
+export function boardQueryOfClip(clip: Readonly<ElementClip>): BoardQuery {
+  return boardQueryOf(currentStyles(), {
+    type: 'leaderboard',
+    styleId: clip.styleId,
+    options: clip.options,
+    rows: clip.rows,
+  });
 }
 
 /** What the Rows list says of itself and how it edits a leaderboard. */
@@ -154,6 +175,14 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
   typed: (view, entry, field) =>
     (view.clip.rows?.edits[entry.id] as Record<string, unknown> | undefined)?.[field],
   typable: (view) => boardRowFieldsOf(currentStyles(), view.clip.styleId, view.order),
+  playPlace: (ctx, id) => {
+    const clip = elementClipOf(ctx.state.timeline, id);
+    return clip === undefined ? null : ctx.playEndPlace(boardQueryOfClip(clip));
+  },
+  added: {
+    place: 'The player’s place at the end',
+    unknown: 'The player’s place at the end is not known.',
+  },
   changed: (view) => view.clip.rows !== undefined,
   edit: {
     set: (changes) => ({

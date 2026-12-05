@@ -224,8 +224,9 @@ describe('the fields of a row of a leaderboard clip', () => {
     await seek(clip.start + 300);
     const early = await until(liveRow, (row) => row.value !== '' && row.value !== '—');
     await page.click(`${INSPECTOR} [data-studio="rows-add"]`);
-    const rows = await until(rowsOf, (own) => own?.added.length === 1);
+    // What is said of the place is read at once: a notice goes away by itself.
     const notice = await page.textContent('.toast .msg:has-text("Added.")');
+    const rows = await until(rowsOf, (own) => own?.added.length === 1);
     const added = rows!.added[0]!;
     expect(added.name).toBe('New player');
     expect(added.pp).toBeGreaterThan(Number(early.value));
