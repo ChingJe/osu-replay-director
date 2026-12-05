@@ -38,7 +38,10 @@ export function addedRowAtPlayEnd(
     name: NEW_ROW_NAME,
     score: within(record.scores.at(-1)?.value ?? 0, score),
     accuracy: record.accuracy.at(-1)?.value ?? record.initialAccuracy,
-    combo: within(Math.max(0, ...record.combos.map((entry) => entry.value)), combo),
+    combo: within(
+      record.combos.reduce((highest, entry) => Math.max(highest, entry.value), 0),
+      combo,
+    ),
     mods: textOfMods(sources.mods.map((mod) => mod.acronym)),
     pp: ppAt(sources, Number.POSITIVE_INFINITY),
     grade,
