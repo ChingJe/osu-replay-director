@@ -265,3 +265,40 @@ describe('the side blocks in the layout presets’ boxes', () => {
     }
   });
 });
+
+describe('the Arc leaderboard’s Mods gap in the layout presets’ box', () => {
+  const arc = CHECKED_SETS.find(({ tokens }) => tokens.id === 'arc')!.tokens;
+
+  for (const gap of [0, 4, 13, 20]) {
+    it(`leaves ${gap} px (scaled) between the pp and the mods, and the name clear of the pp`, () => {
+      const tree = board(
+        arc,
+        BOARD,
+        { name: 'WWWWWWWWWWWWWWW', mods: 'HDDT' },
+        { modsGap: gap },
+        PESSIMISTIC_MEASURER,
+      );
+      const scale = (tree[0] as GroupFrame).scaleX;
+      const pp = absolute(tree, 'pp')!;
+      const mods = absolute(tree, 'mods')!;
+      // The mods column does not move; the pp column keeps `gap` between them.
+      expect(mods.x + (mods.node as GroupFrame).width * mods.scale).toBeCloseTo(316, 6);
+      expect(mods.x - pp.x).toBeCloseTo(gap * scale, 6);
+      const name = absolute(tree, 'name')!;
+      const ppWidth = (pp.node as TextFrame).textWidth * pp.scale;
+      expect(name.x + (name.node as TextFrame).textWidth * name.scale).toBeLessThan(pp.x - ppWidth);
+      expect((name.node as TextFrame).shrink).toBeGreaterThanOrEqual(0.4);
+    });
+  }
+
+  it('moves the combo and the misses with the pp', () => {
+    const at = (gap: number) => {
+      const tree = board(arc, BOARD, { 'count.miss': 3 }, { modsGap: gap });
+      return ['combo', 'misses', 'accuracy'].map((id) => absolute(tree, id)!.x);
+    };
+    const [a, b] = [at(4), at(13)];
+    for (const index of [0, 1, 2]) {
+      expect(a[index]! - b[index]!, String(index)).toBeCloseTo(9 * 1.06, 6);
+    }
+  });
+});
