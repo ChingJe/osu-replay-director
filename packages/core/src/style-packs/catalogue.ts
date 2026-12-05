@@ -17,6 +17,7 @@ import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { FOLLOW_VALUES } from './follow-names.ts';
+import { FORMAT_VERSION_3 } from './types.ts';
 
 /** The types an expression can have. `null` (no data) is a value of every type. */
 export type ExprType =
@@ -337,6 +338,15 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'leaderboard.rows': only('leaderboard', 'list', 'The rows of the live leaderboard, best first.', {
     need: ['online', 'performance'],
   }),
+  'leaderboard.rowMods': {
+    ...only(
+      'leaderboard',
+      'list',
+      'The mods of all the rows of `leaderboard.rows`, one after the other (`modStart` and `modEnd` of a row say which are its).',
+      { need: ['online', 'performance'] },
+    ),
+    since: FORMAT_VERSION_3,
+  },
   ...FOLLOW_VALUES,
 });
 

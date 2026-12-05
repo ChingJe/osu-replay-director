@@ -17,6 +17,26 @@ import type {
 } from '@ord/core';
 import { leaderboardRowItems } from './leaderboard-items.ts';
 
+/**
+ * The row `row` as an item of the history. Where its mods are in the list of the rows' mods is
+ * the frame's own (the rows of a state are not the rows of the frame), so the item has no
+ * `modStart`, `modEnd` or `modIcons`; the places of a moving list are told by what names a row.
+ */
+function historyItem(
+  row: Parameters<typeof leaderboardRowItems>[0][number],
+  sources: Readonly<WidgetSources>,
+  record: PlayRecord,
+  player: Readonly<PlayerOverrides> | undefined,
+): Item {
+  const { modStart: _start, modEnd: _end, modIcons: _icons, ...item } = leaderboardRowItems(
+    [row],
+    sources,
+    record.client,
+    player,
+  )[0]!;
+  return item;
+}
+
 /** The most histories kept at once. */
 const MAX_KEPT = 32;
 
@@ -43,12 +63,12 @@ export function leaderboardHistory(
       const board = widgetFrameAt(sources, moment.live, moment.time).board(query);
       if (board === null) return [];
       const items = board.rows.flatMap((row) => {
-        if (row.live) return leaderboardRowItems([row], sources, record.client, player);
+        if (row.live) return [historyItem(row, sources, record, player)];
         // The row's id tells rows of one name apart (the rows a clip added have no player).
         const key = `${row.id}|${row.userId}|${row.username}|${row.rank}`;
         let item = shared.get(key);
         if (item === undefined) {
-          item = leaderboardRowItems([row], sources, record.client, player)[0]!;
+          item = historyItem(row, sources, record, player);
           shared.set(key, item);
         }
         return [item];

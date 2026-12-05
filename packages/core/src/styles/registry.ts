@@ -58,6 +58,8 @@ export interface StyleReads {
   items: Readonly<Record<string, readonly string[]>>;
   /** Whether it reads the mods of the player's best scores (`online.topPlays.mods`) anywhere. */
   topPlayMods: boolean;
+  /** Whether it reads the mods of a leaderboard's rows (`leaderboard.rowMods`) anywhere. */
+  rowMods: boolean;
 }
 
 export interface StyleDefinition {

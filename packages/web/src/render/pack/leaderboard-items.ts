@@ -5,6 +5,7 @@ import {
   formatAccuracy,
   gradeColour,
   gradeLetter,
+  modItem,
   playerPictureValue,
   playerValues,
   STYLE_PACK_LIMITS,
@@ -15,6 +16,7 @@ import type {
   RowId,
   PlayerOverrides,
   PlayerPicture,
+  ModIconLookup,
   ReplayRank,
   RulesClient,
   Value,
@@ -49,6 +51,37 @@ export function gradeColourOf(grade: ReplayRank): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
 }
 
+/** The mods a row shows, as acronyms: its own, without Classic (it is on every stable replay). */
+function shownRowMods(row: Readonly<LeaderboardRow>): string[] {
+  return row.mods.filter((mod) => mod !== 'CL').slice(0, STYLE_PACK_LIMITS.mods);
+}
+
+/**
+ * The mods of the rows as the items of `leaderboard.rowMods`: each row's mods one after the other,
+ * in the order of the rows, at most `leaderboardRowMods` of them. A row's `modStart` and `modEnd`
+ * say which are its (`rowModSpans`).
+ */
+export function leaderboardRowMods(
+  rows: readonly LeaderboardRow[],
+  icons: ModIconLookup | null = null,
+): Item[] {
+  return rows
+    .slice(0, STYLE_PACK_LIMITS.leaderboardRows)
+    .flatMap((row) => shownRowMods(row).map((acronym) => modItem(acronym, icons)))
+    .slice(0, STYLE_PACK_LIMITS.leaderboardRowMods);
+}
+
+/** Where each row's mods are in the list `leaderboardRowMods` gives for `rows`: from and up to, in the order of the rows. */
+function rowModSpans(rows: readonly LeaderboardRow[]): (readonly [number, number])[] {
+  const cap = STYLE_PACK_LIMITS.leaderboardRowMods;
+  let at = 0;
+  return rows.map((row): readonly [number, number] => {
+    const start = Math.min(at, cap);
+    at += shownRowMods(row).length;
+    return [start, Math.min(at, cap)];
+  });
+}
+
 /**
  * The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of
  * them. The play's own row (`live`) and the other rows of the same player (`playerId`: the
@@ -62,8 +95,11 @@ export function leaderboardRowItems(
   client: RulesClient,
   player?: Readonly<PlayerOverrides>,
   playerId: number | null = sources?.player?.userId ?? null,
+  icons: ModIconLookup | null = null,
 ): Item[] {
-  return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => {
+  const shown = rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows);
+  const spans = rowModSpans(shown);
+  return shown.map((row, at): Item => {
     // The play's own row is the player, and so are the player's other scores: they show the
     // leaderboard clip's own name and picture, except for what was typed for the row itself.
     const isPlayer = row.live || (playerId !== null && row.userId === playerId);
@@ -88,6 +124,9 @@ export function leaderboardRowItems(
       'combo.max': row.maxCombo,
       'count.miss': row.misses,
       mods: row.mods.filter((mod) => mod !== 'CL').join(''),
+      modStart: spans[at]![0],
+      modEnd: spans[at]![1],
+      modIcons: icons !== null && shownRowMods(row).some((acronym) => icons(acronym) !== null),
       grade: gradeLetter(row.grade),
       'grade.colour': gradeColourOf(row.grade),
       'accuracy.text': formatAccuracy(row.accuracy, client),

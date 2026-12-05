@@ -24,6 +24,7 @@ import type {
   BoardQuery,
   HitWindows,
   Item,
+  ModIconLookup,
   PackBeatmap,
   PackPlayData,
   PlayerOverrides,
@@ -32,7 +33,12 @@ import type {
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
-import { avatarRef, gradeColourOf, leaderboardRowItems } from './leaderboard-items.ts';
+import {
+  avatarRef,
+  gradeColourOf,
+  leaderboardRowItems,
+  leaderboardRowMods,
+} from './leaderboard-items.ts';
 import { modItems } from './mod-items.ts';
 import { pressItems } from './press-items.ts';
 import { readingPeak, strainItems } from './strain-items.ts';
@@ -55,6 +61,8 @@ interface Frame {
   readonly board: Readonly<BoardQuery>;
   /** The player values the element shows in place of the data's: its own. */
   readonly player: Readonly<PlayerOverrides> | undefined;
+  /** The icons of the skin its clip chose for mods; null when the clip chose none. */
+  readonly icons: ModIconLookup | null;
 }
 
 type Reader = (frame: Frame) => Value;
@@ -63,7 +71,19 @@ function leaderboardItems(frame: Frame): Value {
   const board = frame.widgets?.board(frame.board);
   return board == null
     ? null
-    : leaderboardRowItems(board.rows, frame.sources, frame.state.client, frame.player);
+    : leaderboardRowItems(
+        board.rows,
+        frame.sources,
+        frame.state.client,
+        frame.player,
+        frame.sources?.player?.userId ?? null,
+        frame.icons,
+      );
+}
+
+function leaderboardMods(frame: Frame): Value {
+  const board = frame.widgets?.board(frame.board);
+  return board == null ? null : leaderboardRowMods(board.rows, frame.icons);
 }
 
 /**
@@ -157,6 +177,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'strains.readingPeak': (f: Frame) => readingPeak(f.sources?.difficulty?.strains),
     'strains.position': (f: Frame) => f.widgets?.strainPosition ?? null,
     'leaderboard.rows': leaderboardItems,
+    'leaderboard.rowMods': leaderboardMods,
     'leaderboard.liveRank': (f: Frame) =>
       f.player !== undefined && Object.hasOwn(f.player, 'place')
         ? (f.player.place ?? null)
@@ -185,7 +206,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.background': (f: Frame): Value =>
       f.hasBackground ? { kind: 'image', source: 'beatmap', id: 'background' } : null,
     'play.mods': (f: Frame) => f.sources?.playText?.mods ?? null,
-    'play.modList': (f: Frame) => modItems(f.sources),
+    'play.modList': (f: Frame) => modItems(f.sources, f.icons),
     'countdown.active': (f: Frame) => f.state.countdown !== null,
     'countdown.seconds': (f: Frame) => f.state.countdown?.remainingSeconds ?? null,
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,
@@ -209,6 +230,7 @@ export function readPackValues(
   hasBackground = false,
   board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
   player?: Readonly<PlayerOverrides>,
+  icons: ModIconLookup | null = null,
 ): void {
   into.clear();
   const sources = state.widgetSources ?? null;
@@ -230,6 +252,7 @@ export function readPackValues(
     rate,
     board,
     player,
+    icons,
   };
   for (const name of names) {
     const read = READERS[name];

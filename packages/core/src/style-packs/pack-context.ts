@@ -18,6 +18,9 @@ import { STYLE_PACK_LIMITS } from './limits.ts';
 /** The list of the mods of the player's best scores, which each row reads a part of. */
 const TOP_PLAY_MODS = 'online.topPlays.mods';
 
+/** The list of the mods of the rows of a leaderboard, which each row reads a part of. */
+const ROW_MODS = 'leaderboard.rowMods';
+
 /** One thing wrong in a pack: where in `style.json` (or which file), and what. */
 export interface StylePackError {
   /** A JSON path such as `root[2].style.width`, or an archive path such as `images/frame.png`. */
@@ -94,6 +97,7 @@ export class PackContext {
         lists.map((list) => [list, [...this.usage.items.get(list)!].sort()]),
       ),
       topPlayMods: this.usage.values.has(TOP_PLAY_MODS),
+      rowMods: this.usage.values.has(ROW_MODS),
     };
   }
 

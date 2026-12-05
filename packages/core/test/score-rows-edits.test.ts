@@ -78,7 +78,7 @@ const ACCURACY_CARD: StyleDefinition = {
   name: 'Accuracy',
   options: [],
   needs: ['online'],
-  reads: { items: { 'online.topPlays': ['item.title', 'item.accuracy.text'] }, topPlayMods: false },
+  reads: { items: { 'online.topPlays': ['item.title', 'item.accuracy.text'] }, topPlayMods: false, rowMods: false },
 };
 /** A card of a pack that writes the difficulty of each best score, which the built-in cards do not. */
 const DIFFICULTY_CARD: StyleDefinition = {
@@ -87,7 +87,7 @@ const DIFFICULTY_CARD: StyleDefinition = {
   name: 'Difficulty',
   options: [],
   needs: ['online'],
-  reads: { items: { 'online.topPlays': ['item.title', 'item.version'] }, topPlayMods: false },
+  reads: { items: { 'online.topPlays': ['item.title', 'item.version'] }, topPlayMods: false, rowMods: false },
 };
 const STYLES = registryWithPacks(BUILTIN_STYLES, [ACCURACY_CARD, DIFFICULTY_CARD]);
 const WITH_PACK = { ...CTX, styles: STYLES };

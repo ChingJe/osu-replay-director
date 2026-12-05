@@ -36,6 +36,8 @@ import { formatAccuracy } from '../../grades.ts';
 import { starColor, starTextColor } from '../../star-colors.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { SCENE_FIELD_TYPES } from '../scene-names.ts';
+import { modItem } from './mod-icon-items.ts';
+import type { ModIconLookup } from './mod-icon-items.ts';
 import { colourOfHex, colourOfNumber } from './values.ts';
 import type { Item, Value } from './values.ts';
 
@@ -96,21 +98,21 @@ function shownPlayer(data: SceneData): PlayerValues {
 }
 
 /** The mods of a play as the items of `play.modList`: Classic is left out of a stable play. */
-function modItems(data: SceneData): Item[] {
+function modItems(data: SceneData, icons: ModIconLookup | null): Item[] {
   const stable = data.play.client === 'stable';
   return data.play.mods
     .map((mod) => mod.acronym)
     .filter((acronym) => !(stable && acronym === 'CL'))
     .slice(0, STYLE_PACK_LIMITS.mods)
-    .map((acronym): Item => ({ acronym }));
+    .map((acronym): Item => modItem(acronym, icons));
 }
 
 /** The mods of a play as a card writes them (`play.mods`): Classic left out, `NM` for none. */
-function modBadgeItems(data: SceneData): Item[] {
+function modBadgeItems(data: SceneData, icons: ModIconLookup | null): Item[] {
   return (sceneText(data, 'play.mods') ?? 'NM')
     .split(' ')
     .slice(0, STYLE_PACK_LIMITS.mods)
-    .map((acronym): Item => ({ acronym }));
+    .map((acronym): Item => modItem(acronym, icons));
 }
 
 /**
@@ -136,7 +138,10 @@ function coverOf(data: SceneData, score: ShownTopPlay, inView: boolean): Value {
 }
 
 /** The best scores of the player and this play among them, and the mods of every row. */
-function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: number } {
+function topPlayLists(
+  data: SceneData,
+  icons: ModIconLookup | null,
+): { rows: Item[]; mods: Item[]; first: number } {
   const { online } = data;
   if (online === null) return { rows: [], mods: [], first: 0 };
   const now = topPlaysNow(data);
@@ -178,7 +183,7 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
   const mods: Item[] = [];
   const rows = entries.map(({ row, at, rank, live, title, version, cover }): Item => {
     const modStart = mods.length;
-    for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods)) mods.push({ acronym });
+    for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods)) mods.push(modItem(acronym, icons));
     return {
       at,
       rank,
@@ -206,7 +211,10 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
  * `scene.length`, is the view's: it changes with the moment). A value whose data is missing has
  * no value (null); a list whose data is missing is empty.
  */
-export function sceneValues(data: SceneData): Map<string, Value> {
+export function sceneValues(
+  data: SceneData,
+  icons: ModIconLookup | null = null,
+): Map<string, Value> {
   const values = new Map<string, Value>();
   for (const field of SCENE_FIELDS) {
     const text = sceneText(data, field);
@@ -218,7 +226,7 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   const stars = data.beatmap.stars;
   const play = data.play;
   const months = monthlyPlays(shownPlayer(data).monthly.slice(-STYLE_PACK_LIMITS.sceneMonths));
-  const topPlays = topPlayLists(data);
+  const topPlays = topPlayLists(data, icons);
   const set = (name: string, value: Value): void => {
     values.set(name, value);
   };
@@ -253,8 +261,8 @@ export function sceneValues(data: SceneData): Map<string, Value> {
       return image === null ? [] : [{ image, description: badge.description }];
     }),
   );
-  set('play.modList', modItems(data));
-  set('play.modBadges', modBadgeItems(data));
+  set('play.modList', modItems(data, icons));
+  set('play.modBadges', modBadgeItems(data, icons));
   set('scene.online', data.online !== null);
   set('online.topPlayIndex', data.online === null ? null : shownTopPlays(data).index);
   set('online.previousFirst.name', first?.user.username ?? null);

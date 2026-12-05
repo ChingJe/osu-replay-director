@@ -249,7 +249,7 @@ describe('the names a pack reads in the items of a list', () => {
   });
 
   it('are none for a pack that repeats no list', () => {
-    expect(readsOf(minimalPack())).toEqual({ items: {}, topPlayMods: false });
+    expect(readsOf(minimalPack())).toEqual({ items: {}, topPlayMods: false, rowMods: false });
     expect(readsOf(boardPack({ root: [repeat('leaderboard.rows', 'row')] })).items).toEqual({});
   });
 });
@@ -260,6 +260,7 @@ describe('the reads a style keeps', () => {
     expect(styleOf(json).reads).toEqual({
       items: { 'leaderboard.rows': ['item.mods', 'item.name'] },
       topPlayMods: false,
+      rowMods: false,
     });
   });
 
@@ -310,10 +311,11 @@ describe('the reads a style keeps', () => {
   });
 
   it('are kept by every style that is a pack and by no style the renderer draws itself', () => {
-    expect(styleOf(minimalPack()).reads).toEqual({ items: {}, topPlayMods: false });
+    expect(styleOf(minimalPack()).reads).toEqual({ items: {}, topPlayMods: false, rowMods: false });
     expect(BUILTIN_STYLES.get('builtin:score.classic')!.reads).toEqual({
       items: {},
       topPlayMods: false,
+      rowMods: false,
     });
     expect(BUILTIN_STYLES.get('builtin:score.skin')!.reads).toBeUndefined();
     expect(BUILTIN_STYLES.get('builtin:playfield.stable')!.reads).toBeUndefined();
@@ -416,7 +418,7 @@ describe('the values of a leaderboard’s row a style reads', () => {
   });
 
   it('reads nothing of a row in a pack that draws no rows', () => {
-    expect(boardRowFieldsRead({ items: {}, topPlayMods: false }, 'pp')).toEqual([]);
+    expect(boardRowFieldsRead({ items: {}, topPlayMods: false, rowMods: false }, 'pp')).toEqual([]);
     const card = resultsPack({ root: [repeat('online.topPlays', '{item.grade}{item.title}')] });
     expect(topPlayFieldsRead(readsOf(card))).toEqual(['title', 'grade']);
     expect(boardRowFieldsRead(readsOf(card), 'pp')).toEqual([]);
@@ -447,7 +449,7 @@ describe('the values of a best score a style reads', () => {
         root: [{ type: 'text', text: '{fixed(length(online.topPlays.mods), 0)}', ...TEXT }],
       }),
     );
-    expect(style.reads).toEqual({ items: {}, topPlayMods: true });
+    expect(style.reads).toEqual({ items: {}, topPlayMods: true, rowMods: false });
     expect(topPlayFieldsRead(style.reads!)).toEqual(['mods']);
   });
 

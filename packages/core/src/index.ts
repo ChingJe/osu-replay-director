@@ -5,6 +5,7 @@ export * from './types.ts';
 export * from './beatmap/types.ts';
 export { BeatmapParseError, parseBeatmap } from './beatmap/parser.ts';
 export * from './skin/skin-files.ts';
+export * from './skin/mod-icons.ts';
 export * from './skin/skin-ini.ts';
 export { fileIndexKey, foldName, lookupFile, pathsToFileNames } from './file-names.ts';
 export {
@@ -257,6 +258,8 @@ export {
 export type { ShownTopPlay, TopPlayEntry } from './scenes/top-plays-shown.ts';
 export * from './styles/player-lists.ts';
 export { playerPictureValue } from './style-packs/run/player-picture.ts';
+export { modIconRef, modItem, parseModIconId } from './style-packs/run/mod-icon-items.ts';
+export type { ModIcon, ModIconLookup } from './style-packs/run/mod-icon-items.ts';
 export { scenePictureUrls, topPlayCoverUrls, topPlayRank } from './scenes/scene-pictures.ts';
 export {
   ANCHORS,
