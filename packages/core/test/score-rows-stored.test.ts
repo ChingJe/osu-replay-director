@@ -3,8 +3,9 @@
  * values: what was typed for a row of the website's lies in `edits`, and a row the user added has
  * the values it was given, and those typed for it since, written into `added` itself. Such a
  * project opens as it is, and what the styles read of it (the rows of the board, the list of best
- * scores) is what it was: the figures below were worked out by the version that stored such
- * projects, before a row could hold more values.
+ * scores) is what it was. The figures below were recorded by running this file on the code as it
+ * was before the rows of the two lists were given one module, where it passes unchanged; they are
+ * to be recorded again in the same way when a row gains a value that the styles here read.
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
