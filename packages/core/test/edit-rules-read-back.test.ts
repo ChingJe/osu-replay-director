@@ -172,10 +172,52 @@ describe('the rules a time line reads back after an edit', () => {
       enabled: false,
       duration: 8000,
     });
-    // The first card that is on is then where the intro starts: its transitions are read.
-    expect(timelineRulesOf(off, base, false).transitions.intro).toEqual({
-      in: null,
-      out: DEFAULT_TIMELINE_RULES.transitions.intro.out,
+    // A card that is off keeps the transitions it has: they are still read.
+    expect(timelineRulesOf(off, base, false).transitions.intro).toEqual(
+      DEFAULT_TIMELINE_RULES.transitions.intro,
+    );
+  });
+
+  describe('the intro’s transitions', () => {
+    const dips = rules((r) => {
+      r.transitions.intro = {
+        in: { kind: 'dipToBlack', durationMs: 700 },
+        out: { kind: 'dipToBlack', durationMs: 800 },
+      };
+    });
+
+    it('stay the preset’s when an intro card is switched off, either of them', () => {
+      const built = build(dips);
+      expect(timelineRulesOf(built, dips, false).transitions.intro).toEqual(dips.transitions.intro);
+      for (const card of ['beatmap-card', 'player-card']) {
+        const off = edited(built, {
+          op: 'setEnabled',
+          clips: [card],
+          enabled: false,
+          alone: false,
+        });
+        const read = timelineRulesOf(off, dips, false);
+        expect(read.transitions.intro, card).toEqual(dips.transitions.intro);
+        // Nothing of the transitions differs from the preset, so nothing is listed for them.
+        expect(read.transitions, card).toEqual(dips.transitions);
+      }
+    });
+
+    it('are the base’s when no intro card is left, and are read from the card there is when one is deleted', () => {
+      const built = build(dips);
+      const one = edited(built, { op: 'delete', clips: ['beatmap-card'], alone: false });
+      // The player card's end has no transition: that is what the time line says.
+      expect(timelineRulesOf(one, dips, false).transitions.intro).toEqual({
+        in: dips.transitions.intro.in,
+        out: null,
+      });
+      const none = edited(one, { op: 'delete', clips: ['player-card'], alone: false });
+      const other = rules((r) => {
+        r.transitions.intro = { in: null, out: { kind: 'crossDissolve', durationMs: 450 } };
+      });
+      expect(timelineRulesOf(none, other, false).transitions.intro).toEqual(
+        other.transitions.intro,
+      );
     });
   });
 

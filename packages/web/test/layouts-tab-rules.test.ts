@@ -388,6 +388,45 @@ describe('the Modified box', () => {
   });
 });
 
+describe('switching an intro card off or taking it away', () => {
+  const dips = rules((r) => {
+    r.transitions.intro = {
+      in: { kind: 'dipToBlack', durationMs: 700 },
+      out: { kind: 'dipToBlack', durationMs: 800 },
+    };
+  });
+
+  it('lists the card and no change of the card transitions when it is only disabled', async () => {
+    const mine = stored(dips);
+    const { tab, state } = setup(await startedFrom(mine, FACTS), [mine]);
+    const off = state.edit({
+      op: 'setEnabled',
+      clips: ['beatmap-card'],
+      enabled: false,
+      alone: false,
+    });
+    expect(off.ok).toBe(true);
+    const { changes } = tab.applied()!;
+    expect(changes.map(({ label, from, to }) => `${label}: ${from} → ${to}`)).toEqual([
+      'Beatmap card: 5 s → off',
+    ]);
+    // Saved back, the preset keeps its 800 ms dip.
+    expect(tab.nowParts().timeline!.transitions.intro).toEqual(dips.transitions.intro);
+  });
+
+  it('falls back to the layout preset’s transitions when no intro card is left', async () => {
+    const mine = stored(dips);
+    const { tab, state } = setup(await startedFrom(mine, FACTS), [mine]);
+    const gone = state.edit({
+      op: 'delete',
+      clips: ['beatmap-card', 'player-card'],
+      alone: false,
+    });
+    expect(gone.ok).toBe(true);
+    expect(tab.nowParts().timeline!.transitions.intro).toEqual(dips.transitions.intro);
+  });
+});
+
 /** Where every clip is, how long, from where in its source, and whether it is on. */
 function places(timeline: EditTimeline): unknown[] {
   return [...timeline.video, ...timeline.audio].map((track) => [

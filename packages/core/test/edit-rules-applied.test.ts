@@ -5,7 +5,7 @@
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
-import { withFailureStyleAndMix } from '../src/edit/apply-rules.ts';
+import { timelineRulesOf, withFailureStyleAndMix } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -111,5 +111,65 @@ describe('the rules of a layout preset on a time line that exists', () => {
     // Put back what the rules gave: the rest is untouched.
     const back = withFailureStyleAndMix(after, rules());
     expect(back).toEqual(before);
+  });
+});
+
+describe('the game sound clips of a time line whose clip is on another track', () => {
+  /** The time line of a failed play with its first game sound clip on an audio track of its own. */
+  function withClipElsewhere(): EditTimeline {
+    const timeline = build();
+    const gameplay = timeline.audio.find((track) => track.id === 'gameplay-audio')!;
+    const [moved] = gameplay.clips.splice(
+      gameplay.clips.findIndex((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play'),
+      1,
+    );
+    timeline.audio.push({
+      ...structuredClone(gameplay),
+      id: 'mine',
+      name: 'Mine',
+      volumeDb: -4,
+      clips: [moved!],
+    });
+    return timeline;
+  }
+  const soundsOn = (timeline: EditTimeline, id: string) =>
+    timeline.audio
+      .find((track) => track.id === id)!
+      .clips.filter((clip) => clip.kind === 'gameplayAudio');
+
+  it('take the rules’ stems as every other game sound clip does, and its track keeps its fader', () => {
+    const after = withFailureStyleAndMix(withClipElsewhere(), OTHER);
+    for (const id of ['mine', 'gameplay-audio']) {
+      const sounds = soundsOn(after, id);
+      expect(sounds.length, id).toBe(1);
+      expect(sounds[0]!.stems, id).toEqual(OTHER.mix.gameplay.stems);
+    }
+    expect(after.audio.find((track) => track.id === 'mine')!.volumeDb).toBe(-4);
+    expect(after.audio.find((track) => track.id === 'gameplay-audio')!.volumeDb).toBe(-3);
+  });
+
+  it('are read back from the earliest one, whichever track it is on', () => {
+    const timeline = withClipElsewhere();
+    const mine = soundsOn(timeline, 'mine')[0]!;
+    mine.stems = { musicDb: -4, hitsoundsDb: -5, effectsDb: -6 };
+    expect(timelineRulesOf(timeline, rules(), true).mix.gameplay.stems).toEqual(mine.stems);
+    // Applying the rules reads back as the rules, with a clip on another track as well.
+    expect(
+      timelineRulesOf(withFailureStyleAndMix(timeline, OTHER), OTHER, true).mix.gameplay,
+    ).toEqual(OTHER.mix.gameplay);
+  });
+});
+
+describe('the failure effect on a locked track', () => {
+  it('is not given the style', () => {
+    const timeline = build();
+    const track = timeline.video.find((entry) => entry.clips.some((clip) => clip.kind === 'fail'))!;
+    track.locked = true;
+    const after = withFailureStyleAndMix(timeline, OTHER);
+    const styleOf = (value: EditTimeline) =>
+      value.video.flatMap((entry) => entry.clips).find((clip) => clip.kind === 'fail')!;
+    expect(styleOf(after)).toEqual(styleOf(timeline));
+    // The mix is not a clip's time and still arrives.
+    expect(after.master).toEqual(OTHER.mix.master);
   });
 });

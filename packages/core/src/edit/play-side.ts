@@ -25,9 +25,9 @@ export type PlaySideRules = Pick<TimelineRules['transitions'], 'intro' | 'result
  * What the play fades with at its start and at its end: the transition of the card before it
  * (the intro's `out`) and of the card after it (the results' `in`), as a dissolve of the same
  * length: the clip itself fades, as a dip would darken every track below it, compounding on
- * the many tracks the elements are on. Null where there is no such card that is on, the rule has
- * no transition there, or the play failed (no results card follows the play, the failure effect
- * does).
+ * the many tracks the elements are on. Null where there is no such card (or it is switched
+ * off, its time blank), the rule has no transition there, or the play failed (no results card
+ * follows the play, the failure effect does).
  */
 function playSideSpecs(
   timeline: Readonly<EditTimeline>,
@@ -40,8 +40,11 @@ function playSideSpecs(
   const results = cardsOf(timeline, ['results'])[0];
   const passed = Math.abs(play.end - play.playEnd) <= TIME_EPSILON;
   return {
-    start: intro === undefined ? null : dissolve(transitions.intro.out),
-    end: results === undefined || !passed ? null : dissolve(transitions.results.in),
+    start: intro === undefined || intro.clip.disabled ? null : dissolve(transitions.intro.out),
+    end:
+      results === undefined || results.clip.disabled || !passed
+        ? null
+        : dissolve(transitions.results.in),
   };
 }
 

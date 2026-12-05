@@ -30,14 +30,14 @@ interface Found {
 }
 
 /**
- * The card clips of `scenes` that are on, over every track, in order of start. A disabled card
- * is off, as one that was deleted is: the rules read nothing from it and put nothing on it.
+ * The card clips of `scenes`, over every track, in order of start. A card the user switched off is
+ * one of them: it keeps its place (and its time stays blank), so its transitions stay as well.
  */
 export function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly string[]): Found[] {
   const found: Found[] = [];
   for (const track of timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind === 'scene' && !clip.disabled && scenes.includes(clip.scene)) {
+      if (clip.kind === 'scene' && scenes.includes(clip.scene)) {
         found.push({ track, clip });
       }
     }
@@ -46,8 +46,8 @@ export function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly strin
 }
 
 /**
- * The first intro card that is on (where the video opens) and the last one (the card that leads
- * into the play, the one that ends last); null when the time line has no intro card that is on.
+ * The first intro card (where the video opens) and the last one (the card that leads into the
+ * play, the one that ends last); null when the time line has no intro card.
  */
 export function introEnds(timeline: Readonly<EditTimeline>): { first: Found; last: Found } | null {
   const intro = cardsOf(timeline, ['playerCard', 'beatmapCard']);
@@ -95,9 +95,9 @@ function specAt(
 
 /**
  * The transitions `timeline` has where the rules put them: on the start of the first intro card
- * that is on and the end of the last, on the two ends of the earliest results card that is on,
- * and on the end of the earliest failure effect. Where it has no such card (or failure effect)
- * to read from, `base`'s.
+ * and the end of the last, on the two ends of the earliest results card, and on the end of the
+ * earliest failure effect; a card that is switched off is read as one that is on. Where it has no
+ * such card (or failure effect) to read from, `base`'s.
  */
 export function ruleTransitionsOf(
   timeline: Readonly<EditTimeline>,
