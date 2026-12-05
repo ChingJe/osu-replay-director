@@ -29,6 +29,12 @@ export const PICTURE_FRAMES = {
   cover: { w: 282, h: 54 },
 } as const;
 
+/**
+ * A frame this much wider than it is high has the framing's row to itself, with the slider under
+ * it: beside a frame of 72 pixels' height that wide, the panel has no room left for the slider.
+ */
+const WIDE_FRAME_RATIO = 1.25;
+
 /** How long a wheel turn waits for the next before the framing is kept, ms. */
 const WHEEL_QUIET_MS = 300;
 
@@ -153,6 +159,7 @@ function framingEditor(
 ): HTMLElement {
   const reference = config.frameSize ?? PICTURE_FRAMES[config.field];
   const ratio = reference.w / reference.h;
+  const wide = ratio >= WIDE_FRAME_RATIO;
   const frame: PictureFrame = { ...start };
   const image = el('img', {
     attrs: { src: `ord://asset/${asset.sha256}`, alt: '', draggable: 'false' },
@@ -160,7 +167,7 @@ function framingEditor(
   const view = el(
     'div',
     {
-      class: `player-frame${ratio >= 2 ? ' player-frame--wide' : ''}`,
+      class: `player-frame${wide ? ' player-frame--wide' : ''}`,
       attrs: {
         'data-studio': `player-frame-${config.field}`,
         'data-tip': 'Drag to move the picture inside the frame; the wheel zooms.',
@@ -168,10 +175,11 @@ function framingEditor(
     },
     [image],
   );
-  // The preview keeps the proportions of the frame: a wide one takes the row's width, the others
-  // a height of 72 pixels.
+  // The preview keeps the proportions of the frame: a wide one takes the row's width (one less
+  // than twice as wide as high stops at a height of 96 pixels), the others a height of 72 pixels.
   view.style.aspectRatio = `${reference.w} / ${reference.h}`;
-  if (ratio < 2) view.style.width = `${Math.round(72 * ratio)}px`;
+  if (!wide) view.style.width = `${Math.round(72 * ratio)}px`;
+  else if (ratio < 2) view.style.maxWidth = `${Math.round(96 * ratio)}px`;
   const reset = el('button', {
     class: 'btn btn--sm',
     text: 'Reset framing',
@@ -271,7 +279,7 @@ function framingEditor(
       keep();
     },
   });
-  return el('div', { class: `player-framing${ratio >= 2 ? ' player-framing--wide' : ''}` }, [
+  return el('div', { class: `player-framing${wide ? ' player-framing--wide' : ''}` }, [
     view,
     el('div', { class: 'player-framing__ctl' }, [
       el('label', { class: 'player-framing__scale' }, [el('span', { text: 'Scale' }), scale]),
