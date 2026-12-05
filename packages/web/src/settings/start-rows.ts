@@ -83,6 +83,17 @@ export function ownRulesReason(ctx: SettingsContext): string | null {
     : `“${name}” has its own value. Change it in a project and save the layout preset.`;
 }
 
+/**
+ * The list's choice `value` (one of its options): `Default` forgets the layout preset, any other
+ * is the one new projects start from now. The switch that follows an applied layout preset does
+ * not matter here: the list always chooses.
+ */
+export function chooseStart(options: readonly SelectOption<string>[], value: string): void {
+  const chosen = options.find((option) => option.value === value);
+  if (value === DEFAULT_VALUE || chosen === undefined) forgetLayoutPreset();
+  else rememberLayoutPreset({ id: value, name: chosen.label });
+}
+
 export function startLayoutPresetControl(ctx: SettingsContext): HTMLElement {
   const { options, value } = startChoiceOf(selectedLayoutPreset(), ctx.data.layoutPresets);
   return new Select<string>({
@@ -91,9 +102,7 @@ export function startLayoutPresetControl(ctx: SettingsContext): HTMLElement {
     options,
     value,
     onChange: (next) => {
-      const chosen = options.find((option) => option.value === next);
-      if (next === DEFAULT_VALUE || chosen === undefined) forgetLayoutPreset();
-      else rememberLayoutPreset({ id: next, name: chosen.label });
+      chooseStart(options, next);
       // The two rows of Video export may be greyed by the new choice.
       ctx.refreshRow('intro-music');
       ctx.refreshRow('loudness');

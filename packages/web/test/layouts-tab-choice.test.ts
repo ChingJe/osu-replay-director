@@ -21,6 +21,7 @@ import {
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
+import { chooseStart, startChoiceOf } from '../src/settings/start-rows.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
@@ -225,16 +226,28 @@ describe('with the switch on', () => {
     expect(selectedLayoutPreset()).toEqual(START);
   });
 
-  it('is the one the list in the settings chose, when a click on a row came first, and the other way round', () => {
+  it('is the layout preset applied, when the list in the settings chose another one before', () => {
     page();
     const { actions } = tab();
+    const { options } = startChoiceOf(null, []);
     // The list chose X, then a click on the row of Y.
-    rememberLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
+    chooseStart(options, 'builtin:no-hud');
+    expect(selectedLayoutPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
     actions.applyBuiltin('builtin:showcase', 'Showcase');
     expect(selectedLayoutPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
+  });
+
+  it('is the one the list in the settings chose, when a click on a row came before', () => {
+    page();
+    const { actions } = tab();
+    const { options } = startChoiceOf(null, []);
     // A click on the row of Y, then the list chose X.
-    rememberLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
+    actions.applyBuiltin('builtin:showcase', 'Showcase');
+    chooseStart(options, 'builtin:no-hud');
     expect(selectedLayoutPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
+    // Default forgets it: new projects start from the default look.
+    chooseStart(options, 'default');
+    expect(selectedLayoutPreset()).toBeNull();
   });
 });
 
@@ -258,7 +271,7 @@ describe('with the switch off', () => {
   }
 
   it('is still chosen by the list in the settings', () => {
-    rememberLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
+    chooseStart(startChoiceOf(null, []).options, 'builtin:no-hud');
     expect(selectedLayoutPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
   });
 });
