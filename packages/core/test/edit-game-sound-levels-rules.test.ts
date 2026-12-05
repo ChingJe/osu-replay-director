@@ -19,7 +19,6 @@ import { CTX } from './edit-ops-fixtures.ts';
 
 const FAILED = facts({ end: 31_000, failTime: 31_000 });
 const LEVELS = { musicDb: -6, hitsoundsDb: -2, effectsDb: 1.5 };
-const ZERO = { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 };
 
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
   const value = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
@@ -54,7 +53,7 @@ describe('applying the mix rules to game sound clips', () => {
     expect(clips[0]!.stems).not.toBe(clips[1]!.stems);
   });
 
-  it('leaves a game sound clip that is on another track as it is', () => {
+  it('gives a game sound clip that is on another track the stems, and leaves its track’s fader', () => {
     const base = build();
     const moved = applyEdit(base, { op: 'addTrack', kind: 'audio', index: 2, group: null }, CTX);
     if (!moved.ok) throw new Error(moved.reason);
@@ -76,7 +75,10 @@ describe('applying the mix rules to game sound clips', () => {
       rules((r) => (r.mix.gameplay.stems = { ...LEVELS })),
     );
     expect(gameSounds(result, 'gameplay-audio')[0]!.stems).toEqual(LEVELS);
-    expect(gameSounds(result, spare)[0]!.stems).toEqual({ ...ZERO, musicDb: -20 });
+    expect(gameSounds(result, spare)[0]!.stems).toEqual(LEVELS);
+    const faderOf = (timeline: typeof result) =>
+      timeline.audio.find((track) => track.id === spare)!.volumeDb;
+    expect(faderOf(result)).toBe(faderOf(own.timeline));
   });
 });
 
