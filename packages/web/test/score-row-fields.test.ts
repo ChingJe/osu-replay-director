@@ -417,7 +417,7 @@ describe('the fields of a row of a leaderboard', () => {
 
   it('adds nothing while the values the play ends on are not known', () => {
     const { state, boards } = studio();
-    const ctx = { ...context(state, [boards[0]], []), newRow: () => null } as PanelContext;
+    const ctx = { ...context(state, [boards[0]], []), newRow: null } as PanelContext;
     const lines = drawRows(ctx, [boardOf(state, boards[0])]) as unknown as FakeElement[];
     const add = one(lines, '[data-studio="rows-add"]');
     expect(add.disabled).toBe(true);
@@ -469,7 +469,7 @@ describe('the fields of a best score of a results card', () => {
     const { state, cards } = studio();
     const card = cardOf(state, cards[0]);
     const lines = clipTopPlayRows(context(state, [cards[0]], [first.id]), [
-      { ...card, styleId: 'example:results.gone' },
+      { ...card, styleId: 'example:results.gone' } as { kind: string },
     ]) as unknown as FakeElement[];
     expect(fieldNames(lines)).toEqual(SCORE_FIELDS);
     expect(greyed(lines)).toEqual([]);

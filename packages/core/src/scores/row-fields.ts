@@ -54,7 +54,6 @@ function knownStyle(
  * The values of a row that a leaderboard clip drawn in the style `styleId` can type, on a board
  * ranked by `order`: the order the rows are in fact ranked by (`LeaderboardSource.order`), which
  * is not always the one the clip asks for. The same set for the same style and order.
- * @internal Only its tests call it so far.
  */
 export function boardRowFieldsOf(
   styles: StyleRegistry,
@@ -78,7 +77,6 @@ export function boardRowFieldsOf(
 /**
  * The values of a best score that a results card drawn in the style `styleId` can type. The same
  * set for the same style.
- * @internal Only its tests call it so far.
  */
 export function topPlayFieldsOf(styles: StyleRegistry, styleId: string): ReadonlySet<TopPlayField> {
   const style = knownStyle(styles, 'results', styleId);
@@ -103,7 +101,6 @@ interface TypedRow {
  * {@link boardRowFieldsOf}, {@link topPlayFieldsOf}): the clip's style shows it. The accuracy of a
  * row whose grade follows its accuracy can be typed where the grade is shown, as it changes the
  * grade that is drawn.
- * @internal Only its tests call it so far.
  */
 export function rowFieldEditable(
   fields: ReadonlySet<string>,
@@ -120,7 +117,6 @@ export function rowFieldEditable(
  * the row in each clip, with the values that clip can type): in any of them. The value typed is
  * written to every one of the clips; those whose style does not show it keep it for a style that
  * does.
- * @internal Only its tests call it so far.
  */
 export function rowFieldEditableInAny(
   rows: readonly { readonly fields: ReadonlySet<string>; readonly row: TypedRow }[],

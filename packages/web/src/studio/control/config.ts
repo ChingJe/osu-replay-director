@@ -30,7 +30,7 @@ export interface PlaySpan {
 export interface StudioController {
   readonly current: {
     readonly session: ControlledSession &
-      Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result'>;
+      Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result' | 'record'>;
     readonly renderer: {
       setHudShown(shown: boolean, scenes?: boolean): void;
       /** The lines of the text of the look `key` as drawn, in its own coordinates; null for none. */

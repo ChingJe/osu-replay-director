@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardQuery } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
-import { keepsWhenEmptied, parseMods } from '../src/studio/panel/row-field-rules.ts';
+import { dayText, parseDay, parseMods, sameDay } from '../src/studio/panel/row-field-rules.ts';
 import {
   RowsListCache,
   keptScroll,
@@ -133,9 +133,21 @@ describe('typing into a row’s field', () => {
     expect(parseMods('')).toBeUndefined();
   });
 
-  it('gives the value back when emptied only for rows with no score to go back to', () => {
-    expect(keepsWhenEmptied([{ origin: 'added' }, { origin: 'added' }])).toBe(true);
-    expect(keepsWhenEmptied([{ origin: 'added' }, { origin: 'website' }])).toBe(false);
-    expect(keepsWhenEmptied([{ origin: 'local' }])).toBe(false);
+  it('reads a day as the year, the month and the day, and writes it the same way', () => {
+    const limits = { min: Date.UTC(2007, 0, 1), max: Date.UTC(2099, 11, 31) };
+    expect(parseDay('2024-02-29', limits)).toBe(Date.UTC(2024, 1, 29));
+    expect(parseDay('2024-2-9', limits)).toBe(Date.UTC(2024, 1, 9));
+    expect(dayText(Date.UTC(2024, 1, 9, 23, 59))).toBe('2024-02-09');
+    // A day the calendar does not have, a text that is no day, and days outside the limits.
+    expect(parseDay('2023-02-29', limits)).toBeUndefined();
+    expect(parseDay('2024-13-01', limits)).toBeUndefined();
+    expect(parseDay('29/02/2024', limits)).toBeUndefined();
+    expect(parseDay('2006-12-31', limits)).toBeUndefined();
+    expect(parseDay('2100-01-01', limits)).toBeUndefined();
+  });
+
+  it('takes two times of one day as the same day', () => {
+    expect(sameDay(Date.UTC(2024, 1, 9), Date.UTC(2024, 1, 9, 18, 30))).toBe(true);
+    expect(sameDay(Date.UTC(2024, 1, 9, 23, 59), Date.UTC(2024, 1, 10))).toBe(false);
   });
 });

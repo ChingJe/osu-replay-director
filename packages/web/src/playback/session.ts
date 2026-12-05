@@ -43,6 +43,7 @@ import type {
   GameEvent,
   GameFrame,
   KeyFrame,
+  PlayRecord,
   ProcessedBeatmap,
   WidgetSources,
 } from '@ord/core';
@@ -291,6 +292,11 @@ export class PlaybackSession {
   get widgetFeed(): Readonly<WidgetFeed> | null {
     const feed = this.options.widgets;
     return feed instanceof WidgetFeed ? feed : null;
+  }
+
+  /** What the whole play scored, moment by moment (worked out once, when the session was made). */
+  get record(): PlayRecord {
+    return this.records.play;
   }
 
   /** Every event of the whole play (worked out once, when the session was made), in order. */

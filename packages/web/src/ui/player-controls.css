@@ -94,6 +94,22 @@
   font-style: italic;
 }
 
+/*
+ * A value of a score the clip's style does not draw: its controls are disabled (the buttons dim
+ * themselves), so the field and the picture dim with the label, and the hover is the row's.
+ */
+.studio-score-field.studio-data--off .input,
+.studio-score-field.studio-data--off .player-pic__thumb {
+  opacity: 0.45;
+}
+.studio-score-field.studio-data--off .input > input {
+  pointer-events: none;
+}
+/* A menu that shows the value the score started with, not a typed one: the ink of a placeholder. */
+.studio-score-choice--started .select__btn .val {
+  color: var(--color-text-3);
+}
+
 /* The badges and the plays per month of the Player section. */
 .player-badges__count {
   color: var(--color-text-2, inherit);

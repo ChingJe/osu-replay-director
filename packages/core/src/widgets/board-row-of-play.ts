@@ -22,7 +22,6 @@ const NEW_ROW_NAME = 'New player';
  * `grade`, the grade the play ends on), wherever the playhead is. A row of the play's values
  * ranks right below the play at its end, so adding one does not move the play there; while the
  * play has not reached them yet the row stands above it.
- * @internal Only its tests call it so far.
  */
 export function addedRowAtPlayEnd(
   id: string,

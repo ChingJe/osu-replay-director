@@ -18,13 +18,19 @@ import { nextSelection } from './row-selection.ts';
 import { listDeps, withLive } from './rows-list-cache.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import { ROWS_KIND } from './board-row-fields.ts';
-import { listHeading, scoreFields, tickBox, unionRows } from './score-list.ts';
+import { scoreFields } from './score-fields.ts';
+import { listHeading, tickBox, unionRows } from './score-list.ts';
 import type { UnionRow as ListUnionRow } from './score-list.ts';
 
 /** One leaderboard clip of the selection and the rows its board lists. */
 export interface BoardView {
   readonly clip: ElementClip;
   readonly query: BoardQuery;
+  /**
+   * The order the board is in fact ranked by: the one the clip asks for, or the score where the
+   * scores have no pp to rank by. It decides which value of a row always can be typed.
+   */
+  readonly order: BoardQuery['order'];
   readonly entries: readonly BoardRowEntry[];
 }
 
@@ -44,7 +50,7 @@ function rowTip(entry: BoardRowEntry): string {
     entry.origin === 'replay'
       ? 'Your score on the website that is this replay: it is listed once, as the replay’s row. Tick it to list it as well.'
       : entry.origin === 'added'
-        ? 'A row you added.'
+        ? 'A row you added. Its starting values are the ones it was added with.'
         : entry.origin === 'local'
           ? 'A replay of your library: what its file says. It has no picture unless typed here.'
           : 'A score of the website. A score of the player follows the Player values of this clip unless typed here.';
@@ -68,7 +74,12 @@ function viewsOf(ctx: PanelContext, clips: readonly ElementClip[]): BoardView[] 
         options: clip.options,
         rows: clip.rows,
       });
-      return { clip, query, entries: ctx.boardRows(query) ?? [] };
+      return {
+        clip,
+        query,
+        order: ctx.boardOrder(query) ?? query.order,
+        entries: ctx.boardRows(query) ?? [],
+      };
     });
 }
 

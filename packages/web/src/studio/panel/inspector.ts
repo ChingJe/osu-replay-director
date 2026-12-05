@@ -6,7 +6,14 @@
  */
 
 import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
-import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
+import type {
+  AddedRow,
+  BoardQuery,
+  BoardRowEntry,
+  LayoutRect,
+  LeaderboardOrder,
+  SceneData,
+} from '@ord/core';
 import { lookKey, isWholeLink } from '@ord/core/edit';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -45,6 +52,10 @@ export interface InspectorConfig {
   replayMods(): readonly string[];
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** The order the board `query` names is in fact ranked by; null while it is not known. */
+  boardOrder(query: Readonly<BoardQuery>): LeaderboardOrder | null;
+  /** Makes the row a leaderboard's plus button adds (see `PanelContext.newRow`); null while the play is not known. */
+  newRow(): ((id: string) => AddedRow) | null;
   /** Changes whenever what the boards are made of changes (an answer arrived). */
   boardsVersion(): number;
   /** The rows selected in the Rows list, shared with the monitor. */
@@ -212,6 +223,8 @@ export class Inspector {
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
       boardRows: (query) => this.config.boardRows(query),
+      boardOrder: (query) => this.config.boardOrder(query),
+      newRow: this.config.newRow(),
       boardsVersion: this.config.boardsVersion(),
       rowSelection: this.config.rowSelection,
       rowsList: this.rowsList,

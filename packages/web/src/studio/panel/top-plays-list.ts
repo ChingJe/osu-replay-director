@@ -7,149 +7,20 @@
  * listed, and the pp gain the card shows is worked out from what the card lists.
  */
 
-import {
-  TOP_PLAYS_LIMITS,
-  sceneDataForCard,
-  shownTopPlays,
-  topPlayEntries,
-  topPlayRank,
-} from '@ord/core';
-import type { RowId, SceneData, ShownTopPlay, TopPlayEntry } from '@ord/core';
-import type { TimelineEdit, SceneClip } from '@ord/core/edit';
+import { sceneDataForCard, shownTopPlays, topPlayEntries, topPlayRank } from '@ord/core';
+import type { RowId, ShownTopPlay, TopPlayEntry } from '@ord/core';
+import type { SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import type { PanelContext } from './context.ts';
 import { nextSelection } from './row-selection.ts';
 import { withLive } from './rows-list-cache.ts';
-import { listHeading, scoreFields, tickBox, unionRows } from './score-list.ts';
-import type { ListField, ListView, ScoreListKind, UnionRow as ListUnionRow } from './score-list.ts';
-import { parseMods } from './row-field-rules.ts';
-
-/** One results card of the selection and the best scores it lists. */
-export interface TopPlaysView extends ListView<ShownTopPlay> {
-  readonly clip: SceneClip;
-  readonly entries: readonly TopPlayEntry[];
-  /** Where this play stands and how it is worked out, for this card. */
-  readonly data: SceneData | null;
-}
+import { scoreFields } from './score-fields.ts';
+import { listHeading, tickBox, unionRows } from './score-list.ts';
+import type { UnionRow as ListUnionRow } from './score-list.ts';
+import { TOP_PLAYS_KIND } from './top-play-fields.ts';
+import type { TopPlaysView } from './top-play-fields.ts';
 
 type TopUnionRow = ListUnionRow<ShownTopPlay, TopPlaysView>;
-
-/** What the values of a score are typed as. */
-const PP = NUMBER_KINDS.pp!;
-const ACCURACY = NUMBER_KINDS.accuracy!;
-
-/** The fields of a score, as the list types them. */
-const SCORE_FIELDS: readonly ListField<ShownTopPlay>[] = [
-  {
-    key: 'title',
-    label: 'Beatmap',
-    text: {
-      maxLength: TOP_PLAYS_LIMITS.title,
-      format: String,
-      parse: (raw) => raw,
-      of: (row) => row.title,
-      number: false,
-    },
-  },
-  {
-    key: 'mods',
-    label: 'Mods',
-    text: {
-      maxLength: 16,
-      format: (value) => (value === '' ? 'none' : String(value)),
-      parse: parseMods,
-      // `NM` is the card's word for none: nothing to type.
-      of: (row) => row.mods.filter((mod) => mod !== 'NM').join(''),
-      number: true,
-    },
-  },
-  {
-    key: 'accuracy',
-    label: 'Accuracy',
-    text: {
-      maxLength: 16,
-      format: (value) => ACCURACY.format(Number(value)),
-      parse: (raw) => ACCURACY.parse(raw) ?? undefined,
-      of: (row) => row.accuracy,
-      number: true,
-    },
-  },
-  {
-    key: 'pp',
-    label: 'pp',
-    text: {
-      maxLength: 16,
-      format: (value) => PP.format(Number(value)),
-      parse: (raw) => PP.parse(raw) ?? undefined,
-      of: (row) => row.pp,
-      number: true,
-    },
-  },
-];
-
-/** What a score added with the plus button starts with. */
-const NEW_SCORE = { title: 'New score', mods: '', accuracy: 0.98, pp: 300 } as const;
-
-/** A name for a score the user adds: unique among the scores of a card. */
-function newScoreName(): string {
-  return `n${Math.random().toString(36).slice(2, 10)}`;
-}
-
-/** What the Top plays list says of itself and how it edits a results card. */
-const TOP_PLAYS_KIND: ScoreListKind<ShownTopPlay, TopPlaysView> = {
-  name: 'topPlays',
-  field: 'top',
-  studio: 'top-plays',
-  title: 'Top plays',
-  noun: { one: 'score', many: 'scores' },
-  fields: SCORE_FIELDS,
-  tips: {
-    section:
-      'The player’s best scores the card lists, this play among them. Untick one to leave it off; select one (Ctrl or Shift for more) to change it. These scores belong to this card; a layout preset does not keep them.',
-    several:
-      'The best scores of the selected cards; a score of the website is the same score in each. A change is written to the cards that list it.',
-    fields: 'What this score shows on the card. A typed value wins over the score’s own.',
-    fieldsSeveral: (scores, clips) =>
-      `One edit sets the value in each of the ${scores} selected scores (on ${clips} cards).`,
-  },
-  resetTips: {
-    changed: 'Back to the website’s best scores: every tick, typed value and added score',
-    clean: 'Every score is the website’s',
-  },
-  nameOf: (row) => row.title ?? 'A score',
-  // A score of the user's own has no source to follow: its field holds the value typed for it,
-  // else the one it was added with.
-  typed: (view, entry, field) => {
-    const own = view.clip.topPlays;
-    const typed = (own?.edits[entry.id] as Record<string, unknown> | undefined)?.[field];
-    if (typed !== undefined || entry.origin !== 'added') return typed;
-    const score = own?.added.find((added) => `a:${added.id}` === entry.id);
-    return (score as unknown as Record<string, unknown> | undefined)?.[field];
-  },
-  changed: (view) => view.clip.topPlays !== undefined,
-  edit: {
-    set: (changes) =>
-      ({
-        op: 'setTopPlays',
-        changes: changes.map((change) => ({
-          clip: change.clip,
-          row: change.row,
-          ...(change.set === undefined ? {} : { set: change.set }),
-          ...(change.reset === undefined ? {} : { reset: [...change.reset] }),
-        })),
-      }) as TimelineEdit,
-    add: (clips) => {
-      const id = newScoreName();
-      return {
-        edit: { op: 'addTopPlays', clips: [...clips], play: { id, ...NEW_SCORE } },
-        id: `a:${id}`,
-      };
-    },
-    remove: (clips, rows) => ({ op: 'removeTopPlays', clips: [...clips], rows: [...rows] }),
-    reset: (clips) => ({ op: 'resetTopPlays', clips: [...clips] }),
-  },
-};
 
 /** The class of the element that holds the Top plays section (it takes no room of its own). */
 const TOP_PLAYS_HOST = 'studio-top-plays-host';
@@ -178,7 +49,7 @@ function ppText(pp: number | null): string {
 function scoreTip(entry: TopPlayEntry): string {
   const note =
     entry.origin === 'added'
-      ? 'A score you added.'
+      ? 'A score you added. Its starting values are the ones it was added with.'
       : 'One of the player’s best scores on the website.';
   return entry.edited ? `${note} Edited.` : note;
 }
