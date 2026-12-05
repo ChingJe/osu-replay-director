@@ -757,6 +757,7 @@ export class ThumbnailWorkspace {
     this.nudging.dispose();
     this.resize.disconnect();
     this.stopPacks();
+    this.modIcons.dispose();
     this.canvas.dispose();
     this.sources.dispose();
     this.element.remove();

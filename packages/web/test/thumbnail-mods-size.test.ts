@@ -4,8 +4,9 @@
  * thumbnail leaves the other's as it was, and a design saved before the option is left alone.
  */
 import { describe, expect, it } from 'vitest';
-import { newThumbnailDesign, thumbnailData, withThumbnailSkin } from '@ord/core';
+import { builtinSceneLooks, newThumbnailDesign, thumbnailData, withThumbnailSkin } from '@ord/core';
 import type { ThumbnailDesign } from '@ord/core';
+import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 import { thumbnailStyleInput } from '../src/thumbnail/style-input.ts';
 import type { ThumbnailScene } from '../src/thumbnail/render.ts';
 
@@ -74,6 +75,17 @@ describe('the skin of the thumbnail’s mod icons', () => {
     expect(Object.hasOwn(one, 'skinId')).toBe(false);
     expect(Object.hasOwn(other, 'skinId')).toBe(false);
     expect(Object.hasOwn(withThumbnailSkin(chosen, null), 'skinId')).toBe(false);
+  });
+
+  it('leaves every clip of the video as it was when it is chosen', () => {
+    const state = newState(loadProject('replay:1', builtinSceneLooks(), projectMemory()));
+    const before = JSON.stringify(state.timeline);
+    state.commit(
+      { thumbnail: withThumbnailSkin(state.project.thumbnail, 'imported:mine') },
+      'Mod icons of Thumbnail',
+    );
+    expect(state.project.thumbnail.skinId).toBe('imported:mine');
+    expect(JSON.stringify(state.timeline)).toBe(before);
   });
 
   it('is not written into a new thumbnail', () => {

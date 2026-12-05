@@ -21,7 +21,6 @@ import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { exportThumbnail, openThumbnailWorkspace } from './thumbnail-sets-rig.ts';
 import { openThumbnailStudio } from './thumbnail-setup.ts';
-import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -143,9 +142,13 @@ describe('the thumbnail’s Mod icons', () => {
     const badges = await canvasPicture();
     const badgesPng = await exportThumbnail(launched, path.join(folder, 'badges.png'));
     const iconSkin = await skinIdOf(ICON_SKIN);
+    const clipsBefore = JSON.stringify((await savedProjectWhen(page, () => true)).project.timeline);
     await choose(iconSkin);
     const saved = await savedProjectWhen(page, (s) => thumbnailOf(s).skinId === iconSkin);
     expect(thumbnailOf(saved).skinId).toBe(iconSkin);
+    await page.waitForSelector(`${CONTROL}[data-icons="some"]`);
+    // The video's clips are as they were: the thumbnail's skin is not one of theirs.
+    expect(JSON.stringify(saved.project.timeline)).toBe(clipsBefore);
     const icons = await changedFrom(badges);
     await saveShot(page, 'thumbnail-mod-icons');
     const first = await exportThumbnail(launched, path.join(folder, 'icons-a.png'));
@@ -169,7 +172,8 @@ describe('the thumbnail’s Mod icons', () => {
     const badges = await canvasPicture();
     await choose(await skinIdOf(PLAIN_SKIN));
     await savedProjectWhen(page, (s) => thumbnailOf(s).skinId !== undefined);
-    await quietFor(500);
+    // The skin's files are read (it has no icon): only then is the picture compared.
+    await page.waitForSelector(`${CONTROL}[data-icons="none"]`);
     await expect.poll(canvasPicture).toBe(badges);
     await choose('');
   });

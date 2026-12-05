@@ -9,6 +9,7 @@ import type { SkinInfo } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import type { StudioState } from '../project/studio-state.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { skinOptionLabel, skinOptions } from '../skin/skin-options.ts';
 import { Select } from '../ui/select.ts';
 
@@ -24,6 +25,8 @@ export interface ModIconsControl {
   readonly element: HTMLElement;
   /** The project changed: the select shows the thumbnail's choice. */
   update(): void;
+  /** Stops following the icon store. */
+  dispose(): void;
 }
 
 /** The `Mod icons` control of the thumbnail of `state`'s project. */
@@ -63,6 +66,16 @@ export function createModIconsControl(state: StudioState): ModIconsControl {
     { class: 'thumb-accent', attrs: { 'data-tip': TIP, 'data-thumb': 'mod-icons' } },
     [el('span', { text: 'Mod icons' }), select.element],
   );
+  // What the choice has, for the tests and for a reader of the page: `data-icons` is `text` for
+  // text badges, `loading` while the skin's icons are read, then `some` or `none`.
+  const mark = (): void => {
+    const skin = state.project.thumbnail.skinId;
+    const has = skin === undefined ? null : windowModIcons().hasIcons(skin);
+    element.dataset.icons =
+      skin === undefined ? 'text' : has === null ? 'loading' : has ? 'some' : 'none';
+  };
+  mark();
+  const stop = windowModIcons().subscribe(mark);
   void call('library.listSkins', {}).then(
     (list: SkinInfo[]) => {
       skins = list;
@@ -76,6 +89,8 @@ export function createModIconsControl(state: StudioState): ModIconsControl {
     update: () => {
       select.setOptions(options());
       select.setValue(choice());
+      mark();
     },
+    dispose: stop,
   };
 }
