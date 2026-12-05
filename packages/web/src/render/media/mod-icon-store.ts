@@ -2,8 +2,10 @@
  * The mod icons of the skins the clips of a window draw them from. A clip with a `skinId` shows
  * each mod with the icon of that skin (`selection-mod-*`, see core's `mod-icons.ts`); the store
  * loads, per skin, only those pictures (nothing else of the skin), trims their transparent edges
- * and keeps one texture for each. The skins held are bounded: the one used longest ago is let go
- * of first, its textures destroyed.
+ * and keeps one texture for each. The skins held are bounded, but never those an element draws
+ * from (`hold`): a skin that is let go of is one nothing uses, and the one used longest ago goes
+ * first, its textures destroyed (also when it is let go of while still loading). A project that
+ * uses more skins than the bound keeps them all while it is open.
  *
  * What a skin has is known only once it is loaded: until then a mod has no icon (the style draws
  * its text badge) and the listeners are told when the icons are there. An export waits for them
@@ -27,6 +29,8 @@ export interface DecodedIcon {
   readonly height: number;
   /** The texture of `bounds` of the picture, which holds nothing else of it. */
   crop(bounds: Readonly<PixelBounds>): Promise<Texture>;
+  /** Lets go of the picture when no texture is made of it (a picture with nothing in it). */
+  discard(): void;
 }
 
 /** How the icons of a skin are read (the browser's by default; tests pass fakes). */
@@ -62,7 +66,10 @@ export async function loadModIcons(
         if (bytes === null) return;
         const picture = await io.decode(bytes);
         const bounds = trimBounds(picture.rgba, picture.width, picture.height);
-        if (bounds === null) return;
+        if (bounds === null) {
+          picture.discard();
+          return;
+        }
         icons.set(acronym, {
           texture: await picture.crop(bounds),
           aspect: iconAspect(bounds),
@@ -96,6 +103,7 @@ const BROWSER_MOD_ICON_IO: ModIconIo = {
       rgba: data,
       width: bitmap.width,
       height: bitmap.height,
+      discard: () => bitmap.close(),
       crop: async (bounds) => {
         const part = await createImageBitmap(
           bitmap,
@@ -109,6 +117,8 @@ const BROWSER_MOD_ICON_IO: ModIconIo = {
           resource: part,
           alphaMode: 'premultiply-alpha-on-upload',
           scaleMode: 'linear',
+          // An icon is drawn a good deal smaller than a skin's own picture: smooth sampling.
+          autoGenerateMipmaps: true,
           autoGarbageCollect: false,
         });
         return new Texture({ source });
@@ -142,6 +152,27 @@ export class ModIconStore {
     return () => void this.listeners.delete(listener);
   }
 
+  /** How many elements draw from each skin now: those skins are not let go of. */
+  private readonly pins = new Map<string, number>();
+
+  /**
+   * Starts loading skin `skinId` (if it is not) and keeps it for as long as the element that draws
+   * from it lives; returns the call that lets it go (once).
+   */
+  hold(skinId: string): () => void {
+    this.pins.set(skinId, (this.pins.get(skinId) ?? 0) + 1);
+    this.entry(skinId);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const left = (this.pins.get(skinId) ?? 1) - 1;
+      if (left <= 0) this.pins.delete(skinId);
+      else this.pins.set(skinId, left);
+      this.trim();
+    };
+  }
+
   private entry(skinId: string): Held {
     const entry = this.held.get(skinId);
     if (entry !== undefined) {
@@ -164,23 +195,36 @@ export class ModIconStore {
         )
         .then(() => {
           created.settled = true;
-          if (this.held.get(skinId) === created) for (const listener of this.listeners) listener();
+          if (this.held.get(skinId) === created) {
+            for (const listener of this.listeners) listener();
+          } else {
+            // Let go of while it was loading: nothing will draw these.
+            this.destroyIcons(created);
+          }
         }),
     };
     this.held.set(skinId, created);
-    while (this.held.size > this.limit) {
-      const [oldest] = this.held.keys();
-      if (oldest === undefined) break;
-      this.release(oldest);
-    }
+    this.trim();
     return created;
+  }
+
+  /** Lets go of the skins nothing draws from, the one used longest ago first, while there are more than the bound. */
+  private trim(): void {
+    for (const skinId of [...this.held.keys()]) {
+      if (this.held.size <= this.limit) break;
+      if (!this.pins.has(skinId)) this.release(skinId);
+    }
   }
 
   private release(skinId: string): void {
     const entry = this.held.get(skinId);
     this.held.delete(skinId);
-    if (entry?.icons == null) return;
-    for (const { texture } of entry.icons.values()) texture.destroy(true);
+    if (entry !== undefined) this.destroyIcons(entry);
+  }
+
+  private destroyIcons(entry: Held): void {
+    for (const { texture } of entry.icons?.values() ?? []) texture.destroy(true);
+    entry.icons = null;
   }
 
   /** The icons of skin `skinId`: loaded on the first ask; a mod has none while they load. */

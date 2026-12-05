@@ -128,6 +128,8 @@ export class PackElement implements HudElement {
   private readonly skinId: string | null;
   private readonly modIcons: ModIconStore;
   private readonly stopIcons: (() => void) | null;
+  /** Lets go of the skin's icons, which the store keeps while this element draws from them. */
+  private readonly releaseSkin: (() => void) | null;
 
   constructor(init: PackElementInit) {
     this.media = init.media;
@@ -170,6 +172,7 @@ export class PackElement implements HudElement {
       init.skinId !== undefined && this.renderer.program.values.some((v) => MOD_VALUES.includes(v))
         ? init.skinId
         : null;
+    this.releaseSkin = this.skinId === null ? null : this.modIcons.hold(this.skinId);
     // The icons arriving draw again, also while paused.
     this.stopIcons =
       this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
@@ -286,6 +289,7 @@ export class PackElement implements HudElement {
   destroy(): void {
     this.unlisted?.();
     this.stopIcons?.();
+    this.releaseSkin?.();
     for (const picture of this.held.values()) this.media.release(picture);
     this.held.clear();
     this.renderer.destroy();
