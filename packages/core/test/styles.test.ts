@@ -230,6 +230,8 @@ describe('the style registry', () => {
           ],
         },
       ],
+      // Every style that is a pack says what it reads of its lists' items; this one has no list.
+      reads: { items: {}, topPlayMods: false },
     });
     const file = BUILTIN_STYLES.get('builtin:image.plain')!.options[0]!;
     expect(file).toMatchObject({ kind: 'asset', types: ['png', 'jpeg', 'webp', 'gif'] });

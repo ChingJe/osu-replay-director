@@ -4,6 +4,7 @@
  */
 
 import type { StyledType } from '../styles/element-types.ts';
+import { STYLE_NEEDS } from '../styles/registry.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { ExprType } from './catalogue.ts';
 
@@ -24,6 +25,13 @@ export interface ExprScope {
     slot?: boolean;
     /** The format version that added each field of the item a later version added. */
     since?: Readonly<Record<string, number>> | undefined;
+    /**
+     * The list value the items come from (see `listSource`): the names read in the item are noted
+     * under it (`Usage.items`). Null where there is no list to note them under (a repeat that
+     * counts, an `each` that is not sound) and where nothing is drawn (the `key` of a repeat).
+     * Every scope of a repeat says which, so that none leaves the names out by forgetting it.
+     */
+    list: string | null;
   };
   /** In the `before` and `after` points of a polygon: its first and last point (`first.x`). */
   ends?: boolean;
@@ -55,8 +63,24 @@ export interface Usage {
   needs: Set<StyleNeed>;
   /** The format version each name read needs, for the names a later version added. */
   since: Map<string, number>;
+  /**
+   * The names read in the items of each list (`item.pp`), by the list value the items come from:
+   * what a `repeat` or `polygon` over the list reads of each item.
+   */
+  items: Map<string, Set<string>>;
 }
 
 export function newUsage(): Usage {
-  return { values: new Set(), events: new Set(), needs: new Set(), since: new Map() };
+  return {
+    values: new Set(),
+    events: new Set(),
+    needs: new Set(),
+    since: new Map(),
+    items: new Map(),
+  };
+}
+
+/** The needs in the order `STYLE_NEEDS` lists them. */
+export function orderedNeeds(needs: ReadonlySet<StyleNeed>): StyleNeed[] {
+  return STYLE_NEEDS.filter((need) => needs.has(need));
 }

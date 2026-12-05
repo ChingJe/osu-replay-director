@@ -44,6 +44,22 @@ export interface StylePackInfo {
   fonts: { family: string; license: string }[];
 }
 
+/**
+ * What a style pack reads of the items of its lists, noted while the pack is checked. It says
+ * which values of a row of scores (a leaderboard's rows, the player's best scores) the style can
+ * show, from the pack alone: the values of its options and the data of a play change nothing.
+ */
+export interface StyleReads {
+  /**
+   * The names read in the items of each list, as written (`item.score.total`) and sorted, by the
+   * list value the items come from (`leaderboard.rows`). A list whose items nothing reads a
+   * field of is absent.
+   */
+  items: Readonly<Record<string, readonly string[]>>;
+  /** Whether it reads the mods of the player's best scores (`online.topPlays.mods`) anywhere. */
+  topPlayMods: boolean;
+}
+
 export interface StyleDefinition {
   id: string;
   type: StyledType;
@@ -56,6 +72,11 @@ export interface StyleDefinition {
    * in what it reads: the fields a clip drawn in it can override. Absent: it reads none.
    */
   players?: readonly PlayerField[];
+  /**
+   * What the style reads of the items of its lists. Every style that is a style pack has it (the
+   * application's own packs too); a style the renderer draws itself has none.
+   */
+  reads?: StyleReads;
   /** Set for the style of an installed style pack; the application's own styles have none. */
   pack?: StylePackInfo;
 }

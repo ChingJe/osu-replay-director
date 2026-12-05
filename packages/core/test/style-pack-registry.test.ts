@@ -7,7 +7,8 @@ import {
   schemaProblem,
 } from '../src/styles/option-schema.ts';
 import { registryWithPacks, resolveStyle } from '../src/styles/registry.ts';
-import { packStyleDefinition, paramSpec } from '../src/style-packs/pack-style.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { paramSpec } from '../src/style-packs/param-spec.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { examplePack, minimalPack } from './style-pack-fixtures.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';

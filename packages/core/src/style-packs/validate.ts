@@ -17,13 +17,13 @@ import type { StyledType } from '../styles/element-types.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { STYLE_ID } from '../styles/registry.ts';
-import type { StyleNeed } from '../styles/registry.ts';
+import type { StyleNeed, StyleReads } from '../styles/registry.ts';
 import { FONT_IDS, FONT_ROLES } from '../theme/theme.ts';
 import { FONT_FILE, IMAGE_FILE } from './archive.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import { PackContext } from './pack-context.ts';
 import type { StylePackError } from './pack-context.ts';
-import { orderedNeeds } from './pack-style.ts';
+import { orderedNeeds } from './check-scope.ts';
 import { STYLE_PACK_FORMAT, STYLE_PACK_FORMAT_VERSION } from './types.ts';
 import type { StylePackManifest } from './types.ts';
 import { checkKeyframes } from './validate-keyframes.ts';
@@ -79,6 +79,8 @@ export interface ValidatedStylePack {
   values: string[];
   /** Every event it reacts to or measures, sorted. */
   events: string[];
+  /** What it reads of the items of its lists. */
+  reads: StyleReads;
 }
 
 export type StylePackResult =
@@ -403,6 +405,58 @@ export function validateStylePack(
       omitted: 0,
     };
   }
+  const context = checkedPack(json, fileNames, options);
+  const { errors } = context;
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      errors: errors.slice(0, STYLE_PACK_LIMITS.errors),
+      omitted: Math.max(0, errors.length - STYLE_PACK_LIMITS.errors),
+    };
+  }
+  const manifest = json as unknown as StylePackManifest;
+  const reads = context.reads();
+  READS.set(manifest, reads);
+  return {
+    ok: true,
+    pack: {
+      manifest,
+      needs: orderedNeeds(context.usage.needs),
+      values: [...context.usage.values].sort(),
+      events: [...context.usage.events].sort(),
+      reads,
+    },
+  };
+}
+
+/**
+ * What each manifest reads, once found: a manifest the check gave, or one `packReads` was asked
+ * about. A manifest is not changed once checked, and an entry goes when its manifest does.
+ */
+const READS = new WeakMap<StylePackManifest, StyleReads>();
+
+/**
+ * What a sound pack reads of the items of its lists, from its `style.json` alone. A manifest
+ * `validateStylePack` gave has it already; another (the one of an installed pack, read from where
+ * it is kept) is checked again, as `validateStylePack` does, for what that check notes, once: the
+ * styles of the same packs are made several times over (a job is checked, then drawn). The files
+ * beside the manifest are not there to compare, and nothing an expression reads depends on them
+ * or on whose pack it is.
+ */
+export function packReads(manifest: StylePackManifest): StyleReads {
+  const known = READS.get(manifest);
+  if (known !== undefined) return known;
+  const reads = checkedPack(manifest as unknown as Record<string, unknown>, [], {}).reads();
+  READS.set(manifest, reads);
+  return reads;
+}
+
+/** Runs every check of a pack on `json`; the context holds the problems and what the pack reads. */
+function checkedPack(
+  json: Record<string, unknown>,
+  fileNames: readonly string[],
+  options: ValidateOptions,
+): PackContext {
   const elementType = typeof json.type === 'string' ? (json.type as StyledType) : 'text';
   const builtin =
     options.allowBuiltin === true && typeof json.id === 'string' && json.id.startsWith('builtin:');
@@ -426,23 +480,7 @@ export function validateStylePack(
   checkKeyframes(context, json.keyframes);
   checkUnused(context, files, fileNames);
   checkVersionFor(context, json.formatVersion);
-  const { errors } = context;
-  if (errors.length > 0) {
-    return {
-      ok: false,
-      errors: errors.slice(0, STYLE_PACK_LIMITS.errors),
-      omitted: Math.max(0, errors.length - STYLE_PACK_LIMITS.errors),
-    };
-  }
-  return {
-    ok: true,
-    pack: {
-      manifest: json as unknown as StylePackManifest,
-      needs: orderedNeeds(context.usage.needs),
-      values: [...context.usage.values].sort(),
-      events: [...context.usage.events].sort(),
-    },
-  };
+  return context;
 }
 
 /** The line an install lists for `error`. */
