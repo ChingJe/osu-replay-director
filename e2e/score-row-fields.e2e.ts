@@ -309,7 +309,7 @@ describe('the fields of a best score of a results card clip', () => {
     const field = `${TOP_FIELD('accuracy')} [data-field="top-accuracy"]`;
     await until(
       () => page.inputValue(field),
-      (value) => value === '50',
+      (value) => value === '50.00%',
     );
     expect(await page.isDisabled(field)).toBe(true);
     expect(await page.isDisabled(`${INSPECTOR} [data-studio="top-plays-reset-accuracy"]`)).toBe(
