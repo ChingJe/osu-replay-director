@@ -49,6 +49,23 @@ const PLAIN_SKIN = 'Plain Skin';
 const ROW = '[data-studio="inspector"] [data-prop="modIcons"]';
 const SELECT = `${ROW} [data-select="clip-mod-icons"]`;
 const NOTE = '[data-studio="mod-icons-note"]';
+const BACK = '[data-tip="Back to the library"]';
+const ROWS_LIST = '[data-studio="inspector"] [data-studio="rows-list"]';
+
+/**
+ * Opens what the application lists besides the video: the library's replay and beatmap lists and
+ * the online leaderboard tab of a difficulty. None of them draws a skin's mod icon.
+ */
+async function visitLibraryLists(): Promise<void> {
+  await page.click('[data-tab="replays"]');
+  await page.waitForSelector('#replay-table');
+  await page.click('[data-tab="beatmaps"]');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#beatmap-sets [data-set-id]');
+  await page.click('[data-subtab="online"]');
+  await page.waitForSelector('#online-leaderboard');
+  await page.click('[data-subtab="auto"]');
+}
 
 /** An icon of `width`×`height` pixels with a transparent margin of 10 pixels all around. */
 function iconPng(
@@ -145,6 +162,9 @@ beforeAll(async () => {
       ['Icon Skin', 'Plain Skin'].every((name) => result.value.some((s) => s.name === name))
     );
   });
+  // Before any clip has a skin: the lists of the library read no icon.
+  await visitLibraryLists();
+  expect(iconRequests).toEqual([]);
   await openStudioWith(
     page,
     true,
@@ -188,6 +208,8 @@ describe('the Mod icons row of a leaderboard clip', () => {
       'Draw each mod with the icon of this skin. A mod the skin has no icon for keeps its text badge. This is the clip’s own choice: changing the gameplay clip’s skin does not change it.',
     );
     expect(await page.textContent(`${SELECT} .select__btn`)).toContain('Text badges');
+    // The Rows list of the Inspector reads none of a skin's mod icons either.
+    await page.waitForSelector(ROWS_LIST);
     // The application's own screens read none of a skin's mod icons.
     expect(iconRequests).toEqual([]);
   });
@@ -296,6 +318,31 @@ describeWithFfmpeg('the icons in an export', () => {
     expect(identical).toBe(2);
     expect(render.errors).toEqual([]);
   }, 900_000);
+
+  it('logged no console errors', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
+
+describe('the application’s own lists, with clips that have a skin', () => {
+  it('read no icon: the Inspector’s Rows and the library’s lists', async () => {
+    const iconSkin = await skinIdOf(ICON_SKIN);
+    const [one, two] = boards(await savedTimeline(page));
+    await edit({ op: 'setModIcons', clips: [one!.id, two!.id], skinId: iconSkin });
+    await clearSelection();
+    await settle();
+    // The video drew the icons, and the icons are in the store: the requests so far are its own.
+    const drawn = iconRequests.length;
+    expect(drawn).toBeGreaterThan(0);
+    await clickClip(page, one!.id);
+    await waitForInspector(page, [one!.id]);
+    await page.waitForSelector(ROWS_LIST);
+    await page.click(BACK);
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await visitLibraryLists();
+    expect(iconRequests.length).toBe(drawn);
+    expect(iconRequests.every((url) => url.includes('selection-mod-hidden'))).toBe(true);
+  });
 
   it('logged no console errors', () => {
     expect(launched.consoleErrors).toEqual([]);
