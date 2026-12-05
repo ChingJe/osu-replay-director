@@ -118,6 +118,19 @@ export function drawnRows(key: string): readonly DrawnRow[] | null {
   return null;
 }
 
+/**
+ * What a list of the rows `rows` shows of them, as one text: the place of each and the value of
+ * the play's own row. It is another text when the list would read another place or value, so a
+ * list drawn before the board was (a board is made again after a change of its rows) can tell
+ * that it is to be drawn again. Null for no board.
+ */
+export function drawnRowsKey(rows: readonly DrawnRow[] | null): string | null {
+  if (rows === null) return null;
+  return rows
+    .map((row) => `${row.id ?? ''}:${row.rank ?? ''}:${row.live ? (row.value ?? '') : ''}`)
+    .join(',');
+}
+
 /** The rows of the items of a style's `leaderboard.rows` list, in `order`'s value. */
 export function drawnRowsOf(items: unknown, order: 'pp' | 'score'): DrawnRow[] | null {
   if (!Array.isArray(items)) return null;

@@ -57,12 +57,24 @@ function range(use: AssetClipUse): string {
   return `${formatSeconds(use.start)}–${formatSeconds(use.end)}`;
 }
 
-/** What a clip that shows the file as a picture says: its player's pictures and the rows' own. */
-function pictureUseText(use: AssetUses['pictures'][number]): string {
+/** `2 rows`: a count with the word for one or for several. */
+function counted(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/**
+ * What a clip that shows the file as a picture says: its player's pictures, the pictures of its
+ * rows (a leaderboard's rows, a results card's best scores) and its badges.
+ *
+ * @internal Exported for its test; the dialog is the only caller.
+ */
+export function pictureUseText(use: AssetUses['pictures'][number]): string {
+  // A results card lists best scores, not rows: the dialog names them as the card's list does.
+  const [one, many] = use.scene === null ? ['row', 'rows'] : ['best score', 'best scores'];
   const parts = [
     use.fields.length > 0 ? `${use.fields.join(' and ')} of the player` : null,
-    use.rows > 0 ? `${use.rows} ${use.rows === 1 ? 'row' : 'rows'}` : null,
-    use.badges > 0 ? `${use.badges} ${use.badges === 1 ? 'badge' : 'badges'}` : null,
+    use.rows > 0 ? counted(use.rows, one, many) : null,
+    use.badges > 0 ? counted(use.badges, 'badge', 'badges') : null,
   ].filter((part) => part !== null);
   return `${parts.join(' and ')} · the picture is taken off`;
 }

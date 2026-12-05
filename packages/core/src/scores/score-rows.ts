@@ -43,7 +43,7 @@ interface Named {
 }
 
 /** The grades a row can show, best first. */
-const ROW_GRADES: readonly ReplayRank[] = ['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F'];
+export const ROW_GRADES: readonly ReplayRank[] = ['XH', 'X', 'SH', 'S', 'A', 'B', 'C', 'D', 'F'];
 
 /** The id an added row has inside its list. */
 const ADDED_ID = /^[A-Za-z0-9_-]{1,24}$/;

@@ -4,7 +4,14 @@
  * drawing, so that the parts read plain values.
  */
 
-import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
+import type {
+  AddedRow,
+  BoardQuery,
+  BoardRowEntry,
+  LayoutRect,
+  LeaderboardOrder,
+  SceneData,
+} from '@ord/core';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -42,6 +49,21 @@ export interface PanelContext {
   readonly sceneData: SceneData | null;
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /**
+   * The order the board `query` names is in fact ranked by (not always the one asked for: scores
+   * without pp are ranked by score); null while the board is not known.
+   */
+  boardOrder(query: Readonly<BoardQuery>): LeaderboardOrder | null;
+  /**
+   * The place the play has where it ends on the board `query` names, 1 for the first (what the
+   * plus button says of a row it added); null while it is not known.
+   */
+  playEndPlace(query: Readonly<BoardQuery>): number | null;
+  /**
+   * Makes the row the plus button of a leaderboard adds, named `id` inside the leaderboard: one
+   * that starts with the values the play ends on. Null while the play's values are not known.
+   */
+  readonly newRow: ((id: string) => AddedRow) | null;
   /** Changes whenever scores of a leaderboard arrive (what `boardRows` lists is another). */
   readonly boardsVersion: number;
   /** The rows selected in the Rows list. */
