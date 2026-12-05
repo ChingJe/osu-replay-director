@@ -57,6 +57,34 @@ describe('a new design', () => {
   });
 });
 
+describe('a design saved before Mods size and the skin of mod icons', () => {
+  /** What v0.1.0 stored: the options of a style with no `modsSize`, and no `skinId`. */
+  function old(): Record<string, unknown> {
+    const { modsSize: _size, ...options } = newThumbnailDesign().options;
+    return { ...JSON.parse(JSON.stringify(newThumbnailDesign())), options };
+  }
+
+  it('passes the check and is kept as it is, with neither of the two written into it', () => {
+    const saved = old();
+    expect(check(saved)).toBeNull();
+    const kept = keptThumbnailDesign(saved, CLASSIC_THEME)!;
+    expect(kept.dropped).toBe(0);
+    expect(kept.design).toEqual(saved);
+    expect(Object.hasOwn(kept.design.options, 'modsSize')).toBe(false);
+    expect(Object.hasOwn(kept.design, 'skinId')).toBe(false);
+  });
+
+  it('is drawn with the mods row 52 high: the option it resolves to is the default', () => {
+    const { design } = resolveThumbnailStyle(old() as unknown as ThumbnailDesign, BUILTIN_STYLES);
+    expect(design.options.modsSize).toBe(52);
+  });
+
+  it('takes the skin of mod icons that is a library id and refuses one that is not', () => {
+    expect(check({ ...old(), skinId: 'imported:mine' })).toBeNull();
+    expect(check({ ...old(), skinId: 'not a library id' })).not.toBeNull();
+  });
+});
+
 describe('editing a design', () => {
   it('keeps the layers and the typed values when the style is changed, and resets its options', () => {
     const design = sample();
