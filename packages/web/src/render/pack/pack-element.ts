@@ -25,6 +25,8 @@ import type {
   Value,
 } from '@ord/core';
 import type { AssetMedia, Picture } from '../media/asset-media.ts';
+import { windowModIcons } from '../media/mod-icon-store.ts';
+import type { ModIconStore } from '../media/mod-icon-store.ts';
 import { pictureKey } from '../media/pictures.ts';
 import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
@@ -54,7 +56,20 @@ export interface PackElementInit {
   readonly rows?: Readonly<BoardRows> | undefined;
   /** The key of the clip's look: the frames of its framed pictures are listed under it. */
   readonly siteKey?: string | undefined;
+  /** The skin whose icons the element draws its mods with; absent: text badges. */
+  readonly skinId?: string | undefined;
+  /** Where the icons come from (the window's by default). */
+  readonly modIcons?: ModIconStore | undefined;
 }
+
+/** The values of a pack that list mods: the ones a skin's icons are for. */
+const MOD_VALUES: readonly string[] = [
+  'play.modList',
+  'play.modBadges',
+  'play.modIcons',
+  'leaderboard.rowMods',
+  'online.topPlays.mods',
+];
 
 /** The lines of the wrapping texts under `nodes`, placed by the groups' offsets and scales. */
 function collectLines(
@@ -109,6 +124,10 @@ export class PackElement implements HudElement {
   private readonly readsRows: boolean;
   /** The list of pictures last loaded for the rows; a new list is loaded when it is another. */
   private loadedAvatars: readonly AvatarRef[] | null = null;
+  /** The skin of the mod icons, when the clip chose one and the pack lists mods. */
+  private readonly skinId: string | null;
+  private readonly modIcons: ModIconStore;
+  private readonly stopIcons: (() => void) | null;
 
   constructor(init: PackElementInit) {
     this.media = init.media;
@@ -146,6 +165,14 @@ export class PackElement implements HudElement {
     });
     this.display = this.renderer.display;
     this.liveParams = liveTemplates(init.pack.manifest, init.options);
+    this.modIcons = init.modIcons ?? windowModIcons();
+    this.skinId =
+      init.skinId !== undefined && this.renderer.program.values.some((v) => MOD_VALUES.includes(v))
+        ? init.skinId
+        : null;
+    // The icons arriving draw again, also while paused.
+    this.stopIcons =
+      this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
     // The rows' pictures are loaded when the pack draws them with these options: the rule an
     // export uses to carry them.
     this.readsRows =
@@ -186,6 +213,7 @@ export class PackElement implements HudElement {
           this.background() !== null,
           this.board,
           this.player,
+          this.skinId === null ? null : this.modIcons.lookup(this.skinId),
         );
         scope.time = time;
         if (this.liveParams.length > 0) {
@@ -242,6 +270,7 @@ export class PackElement implements HudElement {
   }
 
   private pictureOf(ref: ImageRef, time: number): DrawablePicture | null {
+    if (ref.source === 'modIcon') return this.modIcons.picture(ref);
     if (ref.source === 'beatmap') {
       const texture = this.background();
       return texture === null ? null : { texture, slice: null };
@@ -256,6 +285,7 @@ export class PackElement implements HudElement {
 
   destroy(): void {
     this.unlisted?.();
+    this.stopIcons?.();
     for (const picture of this.held.values()) this.media.release(picture);
     this.held.clear();
     this.renderer.destroy();

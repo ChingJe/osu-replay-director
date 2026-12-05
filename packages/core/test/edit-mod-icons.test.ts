@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { lookKey } from '../src/edit/clip-look.ts';
+import { drawnSkinEnvironments } from '../src/edit/playfield-look.ts';
 import { clipProperties } from '../src/edit/clip-properties.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
@@ -13,7 +14,6 @@ import { withSkinIds } from '../src/edit/preset-tracks-skins.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { clipOf, ok, problemOf, refused } from './edit-ops-fixtures.ts';
 import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
-
 
 const SKIN = 'imported:Some skin';
 const OTHER = 'builtin:flat';
@@ -26,7 +26,9 @@ function scenario(): EditTimeline {
         element('a', 'leaderboard', 0, 4000, { styleId: 'builtin:leaderboard.arc' }),
         element('b', 'leaderboard', 4000, 4000, { styleId: 'builtin:leaderboard.arc' }),
       ]),
-      videoTrack('plain', [element('c', 'leaderboard', 0, 8000, { styleId: 'builtin:leaderboard.classic' })]),
+      videoTrack('plain', [
+        element('c', 'leaderboard', 0, 8000, { styleId: 'builtin:leaderboard.classic' }),
+      ]),
       videoTrack('counter', [element('pp', 'pp', 0, 8000)]),
       videoTrack('cards', [scene('card', 9000, 3000, { scene: 'results' })]),
     ],
@@ -45,11 +47,19 @@ describe('setModIcons', () => {
     expect(result.label).toBe('Mod icons of Leaderboard');
   });
 
+  it('adds no skin environment to the time line: the icons are not the playfield’s skin', () => {
+    const before = drawnSkinEnvironments(scenario()).length;
+    const after = ok(scenario(), { op: 'setModIcons', clips: ['a', 'b', 'card'], skinId: SKIN });
+    expect(drawnSkinEnvironments(after.timeline)).toHaveLength(before);
+  });
+
   it('keeps the other half of a split clip as it was, and the two halves apart afterwards', () => {
-    const split = ok(
-      ok(scenario(), { op: 'setModIcons', clips: ['a'], skinId: SKIN }).timeline,
-      { op: 'split', clips: ['a'], at: 2000, alone: false },
-    );
+    const split = ok(ok(scenario(), { op: 'setModIcons', clips: ['a'], skinId: SKIN }).timeline, {
+      op: 'split',
+      clips: ['a'],
+      at: 2000,
+      alone: false,
+    });
     const halves = split.timeline.video[0]!.clips.filter(
       (clip) => clip.kind === 'element' && clip.type === 'leaderboard' && clip.start < 4000,
     ) as ElementClip[];
@@ -65,9 +75,13 @@ describe('setModIcons', () => {
 
   it('is part of the look a part is shared by: another skin is another look', () => {
     const tl = ok(scenario(), { op: 'setModIcons', clips: ['a'], skinId: SKIN }).timeline;
-    expect(lookKey(clipOf(tl, 'a') as ElementClip)).not.toBe(lookKey(clipOf(tl, 'b') as ElementClip));
+    expect(lookKey(clipOf(tl, 'a') as ElementClip)).not.toBe(
+      lookKey(clipOf(tl, 'b') as ElementClip),
+    );
     const same = ok(tl, { op: 'setModIcons', clips: ['b'], skinId: SKIN }).timeline;
-    expect(lookKey(clipOf(same, 'a') as ElementClip)).toBe(lookKey(clipOf(same, 'b') as ElementClip));
+    expect(lookKey(clipOf(same, 'a') as ElementClip)).toBe(
+      lookKey(clipOf(same, 'b') as ElementClip),
+    );
   });
 
   it('takes the skin off with null, leaving no `skinId` at all', () => {
@@ -78,7 +92,11 @@ describe('setModIcons', () => {
   });
 
   it('leaves a clip whose style draws no mod icons as it is, and refuses when none does', () => {
-    const result = ok(scenario(), { op: 'setModIcons', clips: ['a', 'c', 'pp', 'card'], skinId: SKIN });
+    const result = ok(scenario(), {
+      op: 'setModIcons',
+      clips: ['a', 'c', 'pp', 'card'],
+      skinId: SKIN,
+    });
     expect(skinOf(result.timeline, 'a')).toBe(SKIN);
     for (const id of ['c', 'pp', 'card']) expect(skinOf(result.timeline, id), id).toBeUndefined();
     expect(refused(scenario(), { op: 'setModIcons', clips: ['c', 'pp'], skinId: SKIN })).toContain(
@@ -136,10 +154,20 @@ describe('the skin of a clip in a stored time line', () => {
     const named = layoutPresetTracksOf(tl, 20, (id) => (id === SKIN ? 'Some skin' : null));
     const saved = savedElementClips(named);
     expect(saved.find((clip) => clip.id === 'a')!.skinName).toBe('Some skin');
-    expect(Object.hasOwn(saved.find((clip) => clip.id === 'a')!, 'skinId')).toBe(false);
+    expect(
+      Object.hasOwn(
+        saved.find((clip) => clip.id === 'a')!,
+        'skinId',
+      ),
+    ).toBe(false);
     expect(JSON.stringify(named)).not.toContain(SKIN);
     // Clips that chose no skin save no name at all.
-    expect(Object.hasOwn(saved.find((clip) => clip.id === 'b')!, 'skinName')).toBe(false);
+    expect(
+      Object.hasOwn(
+        saved.find((clip) => clip.id === 'b')!,
+        'skinName',
+      ),
+    ).toBe(false);
     // A skin the library cannot name is saved as text badges.
     const unknown = layoutPresetTracksOf(tl, 20, () => null);
     expect(JSON.stringify(unknown)).not.toContain('skinName');

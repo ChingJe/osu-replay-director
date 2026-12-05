@@ -76,6 +76,8 @@ export interface HudStyleContext {
   readonly rows?: Readonly<BoardRows> | undefined;
   /** The key of the clip's look, under which its framed pictures are listed (see `framed-sites.ts`). */
   readonly siteKey?: string | undefined;
+  /** The skin whose mod icons the element draws; absent: text badges. */
+  readonly skinId?: string | undefined;
 }
 
 /** An element that draws itself into its box at the box's size (see `HudStyle`). */
@@ -202,6 +204,7 @@ function packHudStyle(pack: Readonly<PackSource>): HudStyle {
       player: c.player,
       rows: c.rows,
       siteKey: c.siteKey,
+      skinId: c.skinId,
     });
   return manifest.box.resize === 'fill'
     ? { placement: 'fill', defaultBox, create: make }
