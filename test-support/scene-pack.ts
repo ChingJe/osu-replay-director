@@ -30,6 +30,11 @@ export interface ScenePackOptions {
   cover?: boolean;
   /** Shows the player's total pp with the play (`online.totalPp`) as a text under the bar. */
   gain?: boolean;
+  /**
+   * Lists the first five best scores under the bar, each as its beatmap and its difficulty
+   * (`item.title`, `item.version`): a card that draws the difficulty of a best score.
+   */
+  topPlays?: boolean;
 }
 
 /** The `style.json` of the pack for the scene `kind`. */
@@ -37,7 +42,8 @@ export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {
   const { name = 'plain', version = '1.0.0', natural = 4000, settle = 1000, background } = options;
   return {
     format: 'osu-replay-director/style',
-    formatVersion: 1,
+    // Lists of values are of the second version of the format.
+    formatVersion: options.topPlays === true ? 2 : 1,
     id: `example:${kind}.${name}`,
     type: kind,
     name: `Plain ${name}`,
@@ -129,6 +135,29 @@ export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {
               size: 64,
               colour: '#ffffff',
               align: 'center',
+            },
+          ]
+        : []),
+      ...(options.topPlays === true
+        ? [
+            {
+              type: 'repeat',
+              id: 'best',
+              each: 'slice(online.topPlays, 0, 5)',
+              max: 5,
+              x: 560,
+              y: 680,
+              width: 800,
+              height: 300,
+              item: {
+                type: 'text',
+                id: 'best-score',
+                text: '{item.title} [{item.version}]',
+                x: 0,
+                y: 'index * 56',
+                size: 40,
+                colour: '#ffffff',
+              },
             },
           ]
         : []),
