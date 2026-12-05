@@ -7,7 +7,7 @@ import path from 'node:path';
 import type { ExportJob } from '@ord/core';
 import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, TimelineEdit } from '@ord/core/edit';
-import type { ElectronApplication, Locator, Page } from 'playwright';
+import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, invoke, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -406,14 +406,9 @@ export function quickJob(
  * Clicks the clip `id` on the timeline, opening the groups its track is in first: the skin's and
  * the widgets' groups start collapsed, so their member tracks are opened. One closed group is
  * looked for and pressed in the page in one step: the timeline draws its rows again as a group
- * opens, so a button counted a moment ago may already be gone. `click` is how the clip is clicked
- * (the modifier keys, and where in the clip: a short clip may have a transition over its middle).
+ * opens, so a button counted a moment ago may already be gone.
  */
-export async function clickClip(
-  page: Page,
-  id: string,
-  click: Parameters<Locator['click']>[0] = {},
-): Promise<void> {
+export async function clickClip(page: Page, id: string): Promise<void> {
   const clip = page.locator(`[data-clip="${id}"]`).first();
   for (let tries = 0; tries < 100 && (await clip.count()) === 0; tries++) {
     const pressed = await page.evaluate(() => {
@@ -431,7 +426,7 @@ export async function clickClip(
         ),
     );
   }
-  await clip.click(click);
+  await clip.click();
   // The inspector is drawn on the next frame: until then it is the previous selection's.
   await waitForInspector(page);
 }
