@@ -212,6 +212,11 @@ export type TimelineEdit =
   /** Whether game sound clips ignore the beatmap's hit sounds, each clip's own. */
   | { op: 'setHitsounds'; clips: string[]; ignore: boolean }
   /**
+   * Set the skin whose mod icons element and card clips draw, each clip's own (null: text
+   * badges). A clip whose style draws no mod icons keeps what it has; refused when none does.
+   */
+  | { op: 'setModIcons'; clips: string[]; skinId: string | null }
+  /**
    * Set one player value (what the clip shows of the player instead of the data's) on the element
    * and card clips whose style shows it; the others are left as they are. Each clip's own.
    */

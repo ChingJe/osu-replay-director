@@ -207,6 +207,11 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
       f.hasBackground ? { kind: 'image', source: 'beatmap', id: 'background' } : null,
     'play.mods': (f: Frame) => f.sources?.playText?.mods ?? null,
     'play.modList': (f: Frame) => modItems(f.sources, f.icons),
+    'play.modIcons': (f: Frame) =>
+      f.icons !== null &&
+      ((modItems(f.sources, f.icons) as readonly Item[] | null) ?? []).some(
+        (mod) => mod.icon !== undefined,
+      ),
     'countdown.active': (f: Frame) => f.state.countdown !== null,
     'countdown.seconds': (f: Frame) => f.state.countdown?.remainingSeconds ?? null,
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,

@@ -15,6 +15,7 @@ import {
   ppRoom,
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
+import { modIconsGroup } from './mod-icons.ts';
 import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { LeaderboardSlabs, SetTokens } from './token-types.ts';
 
@@ -189,10 +190,28 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           maxWidth: fromRight.mods - mods.width - fromRight.pp - 4,
           shrink: 'both',
         }),
+        modIconsGroup({
+          x: right(fromRight.mods),
+          y: lower - mods.height / 2,
+          column: mods.width,
+          height: mods.height,
+          badge: {
+            fill: 'theme.text',
+            text: (spec) =>
+              text({
+                ...spec,
+                align: 'center',
+                size: mods.size,
+                weight: 900,
+                colour: onMods,
+                shrink: 'both',
+              }),
+          },
+        }),
         {
           type: 'group',
           id: 'mods',
-          visible: "item.mods != ''",
+          visible: "item.mods != '' and item.modIcons != true",
           x: right(fromRight.mods),
           y: lower - mods.height / 2,
           width: mods.width,

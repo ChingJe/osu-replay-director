@@ -170,6 +170,31 @@ describe('the values a style reads of a frame', () => {
     expect((values.get('play.modList') as readonly Item[])[0]!['icon.aspect']).toBe(1.3);
   });
 
+  it('says in `play.modIcons` whether any of the play’s mods is an icon', () => {
+    const asked = (icons: ModIconLookup | null, mods: string[]): Value => {
+      const into = new Map<string, Value>();
+      const sources = { client: 'lazer', mods: mods.map((acronym) => ({ acronym })) };
+      readPackValues(
+        into,
+        ['play.modIcons'],
+        { client: 'lazer', widgetSources: sources } as unknown as HudState,
+        WINDOWS,
+        0,
+        null,
+        null,
+        false,
+        undefined,
+        undefined,
+        icons,
+      );
+      return into.get('play.modIcons') ?? null;
+    };
+    expect(asked(SKIN, ['HD', 'DT'])).toBe(true);
+    expect(asked(SKIN, ['DT', 'FL'])).toBe(false);
+    expect(asked(SKIN, [])).toBe(false);
+    expect(asked(null, ['HD'])).toBe(false);
+  });
+
   it('has no icon anywhere without a skin', () => {
     const values = read(null);
     for (const name of ['leaderboard.rowMods', 'play.modList']) {

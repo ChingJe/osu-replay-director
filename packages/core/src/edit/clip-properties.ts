@@ -17,6 +17,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { ElementType } from '../styles/element-types.ts';
+import { clipReadsModIcons } from '../styles/mod-icon-reads.ts';
 import { acceptsValue, defaultOptions } from '../styles/option-schema.ts';
 import type { OptionSpec, OptionValue } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -623,6 +624,27 @@ function fixedProperties(): ClipProperty[] {
         op: 'setLook',
         clips: [target.clip.id],
         styleId: value as string,
+      }),
+    }),
+    // The skin whose mod icons the clip draws: its own (the gameplay clip's skin is not followed),
+    // and a row of the clips whose style draws mod icons only.
+    fixed({
+      id: 'modIcons',
+      owners: STYLED_OWNERS,
+      applies: (clip, styles) =>
+        (clip.kind === 'element' || clip.kind === 'scene') &&
+        clipReadsModIcons(styles, {
+          type: clip.kind === 'scene' ? clip.scene : clip.type,
+          styleId: clip.styleId,
+        }),
+      samples: (clip) =>
+        ['builtin:flat', 'builtin:neon'].filter(
+          (value) => value !== (clip as ElementClip | SceneClip).skinId,
+        ),
+      edit: (target, value) => ({
+        op: 'setModIcons',
+        clips: [target.clip.id],
+        skinId: value as string,
       }),
     }),
     // The accent of the clip's own component theme (the rest of a theme has no row).

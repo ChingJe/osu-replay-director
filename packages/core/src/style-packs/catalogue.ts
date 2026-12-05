@@ -295,6 +295,13 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beatmap.background': general('image', 'The beatmap’s background picture; no value without one.'),
   'play.mods': general('text', 'The mods as acronyms (`HDDT`); `NM` for none.'),
   'play.modList': general('list', 'The mods of the play, one item each.'),
+  'play.modIcons': {
+    ...general(
+      'boolean',
+      'True when the play’s mods are drawn as icons: the clip chose a skin that has an icon for at least one of `play.modList`.',
+    ),
+    since: FORMAT_VERSION_3,
+  },
   'countdown.active': general('boolean', 'True while an intro or break countdown shows.'),
   'countdown.seconds': general('number', 'Whole seconds left of the countdown, at least 1.', {
     unit: 's',

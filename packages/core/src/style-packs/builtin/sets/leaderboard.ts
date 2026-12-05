@@ -17,6 +17,7 @@ import {
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { leaderboardLines } from './leaderboard-lines.ts';
+import { modIconsGroup } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-types.ts';
@@ -267,10 +268,28 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           colour: muted,
           tabular: true,
         }),
+        modIconsGroup({
+          x: `var(--contentWidth) - ${fromRight.mods}`,
+          y: (row.height - mods.height) / 2,
+          column: mods.width,
+          height: mods.height,
+          badge: {
+            fill: platePalette(tokens).raised,
+            text: (spec) =>
+              setText(tokens, {
+                ...spec,
+                align: 'center',
+                size: 10,
+                weight: 800,
+                shrink: 'both',
+                colour: tokens.palette.neutral,
+              }),
+          },
+        }),
         {
           type: 'group',
           id: 'mods',
-          visible: "item.mods != ''",
+          visible: "item.mods != '' and item.modIcons != true",
           x: `var(--contentWidth) - ${fromRight.mods}`,
           y: (row.height - mods.height) / 2,
           width: mods.width,
