@@ -211,6 +211,17 @@ export function modLabel(mod: AppliedMod): string {
   return rate === range.fallback ? acronym : `${acronym}(${rate}x)`;
 }
 
+/**
+ * The acronyms (upper case) of the mods among `mods` that are set to a rate other than their
+ * default (`DT(1.3x)`): what a list that writes only the acronym cannot tell, so that a skin's
+ * icon, which cannot tell it either, is not drawn for them.
+ */
+export function changedRateAcronyms(mods: readonly AppliedMod[]): string[] {
+  return mods
+    .filter((mod) => modLabel(mod) !== canonicalAcronym(mod.acronym))
+    .map((mod) => canonicalAcronym(mod.acronym));
+}
+
 /** The mod `acronym` among `mods` (in any case), or undefined. */
 export function findMod(mods: Iterable<AppliedMod>, acronym: string): AppliedMod | undefined {
   const wanted = canonicalAcronym(acronym);

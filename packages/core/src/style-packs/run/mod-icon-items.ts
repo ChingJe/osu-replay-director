@@ -28,6 +28,20 @@ export function parseModIconId(id: string): { acronym: string; skinId: string } 
 }
 
 /**
+ * `icons` without the icons of the mods in `acronyms`: a mod set to a rate of its own (`DT(1.3x)`)
+ * has no icon in a list that writes only its acronym, as in the list that writes the rate.
+ */
+export function withoutIconsFor(
+  icons: ModIconLookup | null | undefined,
+  acronyms: readonly string[],
+): ModIconLookup | null {
+  if (icons == null) return null;
+  return acronyms.length === 0
+    ? icons
+    : (acronym) => (acronyms.includes(acronym) ? null : icons(acronym));
+}
+
+/**
  * The item of the mod `acronym`: with its icon when `icons` has one. An item without an icon has
  * no `icon` and no `icon.aspect` at all, which a style reads as no value.
  */

@@ -12,6 +12,8 @@
  */
 
 import type { OsuScore } from '../api-osu.ts';
+import { changedRateAcronyms } from '../mods.ts';
+import type { AppliedMod } from '../mods.ts';
 import { rowEntries } from '../scores/row-entries.ts';
 import type { RowEntry, RowStart } from '../scores/row-entries.ts';
 import { gradeOfAccuracy } from '../scores/score-rows.ts';
@@ -72,9 +74,16 @@ function localBoardRow(row: LocalRow, value: number, stablePlay: boolean): Leade
     maxCombo: row.combo,
     misses: row.misses,
     mods: [...row.mods],
+    ...(row.rateMods === undefined ? {} : { rateMods: [...row.rateMods] }),
     grade: row.grade,
     live: false,
   };
+}
+
+/** `rateMods` of a row whose mods include some set to a rate of their own; nothing otherwise. */
+function rateModsOf(mods: readonly AppliedMod[]): { rateMods?: string[] } {
+  const rates = changedRateAcronyms(mods);
+  return rates.length === 0 ? {} : { rateMods: rates };
 }
 
 function websiteRow(score: OsuScore, value: number, stablePlay: boolean): LeaderboardRow {
@@ -90,6 +99,7 @@ function websiteRow(score: OsuScore, value: number, stablePlay: boolean): Leader
     maxCombo: score.maxCombo,
     misses: score.statistics.miss,
     mods: score.mods.map((mod) => mod.acronym),
+    ...rateModsOf(score.mods),
     grade: score.rank,
     live: false,
   };
@@ -139,7 +149,11 @@ function typedRow(
   if (edit.accuracy !== undefined) next.accuracy = edit.accuracy;
   if (edit.combo !== undefined) next.maxCombo = edit.combo;
   if (edit.misses !== undefined) next.misses = edit.misses;
-  if (edit.mods !== undefined) next.mods = modsOfText(edit.mods);
+  if (edit.mods !== undefined) {
+    next.mods = modsOfText(edit.mods);
+    // The mods typed for the row are written as they are: none is set to a rate of its own.
+    delete next.rateMods;
+  }
   if (edit.grade !== undefined) next.grade = edit.grade;
   else if (start.gradeFollowsAccuracy) next.grade = gradeOfAccuracy(next.accuracy);
   if (edit.name !== undefined || edit.avatar !== undefined) {

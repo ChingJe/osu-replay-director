@@ -205,6 +205,11 @@ export interface LeaderboardRow {
   maxCombo: number;
   misses: number;
   mods: string[];
+  /**
+   * The acronyms among `mods` that are set to a rate of their own (`DT(1.3x)`): the row writes
+   * only the acronym, and a skin's icon would hide the rate, so those mods have none. Absent: none.
+   */
+  rateMods?: string[];
   /** The website's grade of the score; the live row's grade so far (`F` once it failed). */
   grade: ReplayRank;
   /** The live row of the play being shown. */

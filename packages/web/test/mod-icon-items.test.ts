@@ -207,3 +207,40 @@ describe('the values a style reads of a frame', () => {
     }
   });
 });
+
+describe('a mod set to a rate of its own', () => {
+  /** A skin with the icons of HD and DT. */
+  const BOTH: ModIconLookup = (acronym) =>
+    acronym === 'HD' || acronym === 'DT'
+      ? { image: modIconRef('skin:a', acronym), aspect: 1.3 }
+      : null;
+
+  it('has no icon in the list of the play’s mods, which writes only its acronym', () => {
+    const sources = {
+      client: 'lazer',
+      mods: [{ acronym: 'HD' }, { acronym: 'DT', settings: { speed_change: 1.3 } }],
+    } as unknown as WidgetSources;
+    const items = modItems(sources, BOTH) as readonly Item[];
+    expect(acronyms(items)).toEqual(['HD', 'DT']);
+    expect(items.map((mod) => 'icon' in mod)).toEqual([true, false]);
+    // At the default rate it is the plain mod, with its icon.
+    const plain = {
+      client: 'lazer',
+      mods: [{ acronym: 'DT', settings: { speed_change: 1.5 } }],
+    } as unknown as WidgetSources;
+    expect((modItems(plain, BOTH) as readonly Item[]).map((mod) => 'icon' in mod)).toEqual([true]);
+  });
+
+  it('has no icon in a row’s mods, and the row has none to draw when it has no other', () => {
+    const rows = [
+      { ...row('A', ['HD', 'DT']), rateMods: ['DT'] },
+      { ...row('B', ['DT']), rateMods: ['DT'] },
+      row('C', ['DT']),
+    ];
+    const mods = leaderboardRowMods(rows, BOTH);
+    expect(acronyms(mods)).toEqual(['HD', 'DT', 'DT', 'DT']);
+    expect(mods.map((mod) => 'icon' in mod)).toEqual([true, false, false, true]);
+    const items = leaderboardRowItems(rows, null, 'lazer', undefined, null, BOTH);
+    expect(items.map((item) => item.hasModIcons)).toEqual([true, false, true]);
+  });
+});

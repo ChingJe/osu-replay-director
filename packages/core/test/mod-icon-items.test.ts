@@ -68,6 +68,11 @@ describe('the lists of mods of a card', () => {
     expect(badges.map((mod) => mod.acronym)).toEqual(['HD', 'DT(1.3x)']);
     expect('icon' in badges[0]!).toBe(true);
     expect('icon' in badges[1]!).toBe(false);
+    // `play.modList` writes the acronym only, and has no icon for the mod set to a rate either.
+    const listed = items(sceneValues(data, SKIN), 'play.modList');
+    expect(listed.map((mod) => mod.acronym)).toEqual(['HD', 'DT']);
+    expect('icon' in listed[0]!).toBe(true);
+    expect('icon' in listed[1]!).toBe(false);
   });
 
   it('are the same as before without a skin', () => {

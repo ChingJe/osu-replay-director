@@ -1,6 +1,6 @@
 /** The play's mods as the items of `play.modList`. */
 
-import { modItem, STYLE_PACK_LIMITS } from '@ord/core';
+import { changedRateAcronyms, modItem, STYLE_PACK_LIMITS, withoutIconsFor } from '@ord/core';
 import type { ModIconLookup, Value, WidgetSources } from '@ord/core';
 
 /**
@@ -18,10 +18,13 @@ export function modItems(
   icons: ModIconLookup | null = null,
 ): Value {
   if (sources === null) return null;
+  // A mod set to a rate of its own (`DT(1.3x)`) is written as its acronym here, which an icon
+  // would not tell from the plain mod: it has none.
+  const shown = withoutIconsFor(icons, changedRateAcronyms(sources.mods));
   return shownMods(
     sources.mods.map((mod) => mod.acronym),
     sources.client === 'stable',
   )
     .slice(0, STYLE_PACK_LIMITS.mods)
-    .map((acronym) => modItem(acronym, icons));
+    .map((acronym) => modItem(acronym, shown));
 }

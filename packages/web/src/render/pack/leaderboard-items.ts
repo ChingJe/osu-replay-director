@@ -6,6 +6,7 @@ import {
   gradeColour,
   gradeLetter,
   modItem,
+  withoutIconsFor,
   playerPictureValue,
   playerValues,
   STYLE_PACK_LIMITS,
@@ -51,6 +52,17 @@ export function gradeColourOf(grade: ReplayRank): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
 }
 
+/** The icons of the skin as `row` has them: not for a mod set to a rate of its own, which the row writes as its acronym. */
+function iconsOf(row: Readonly<LeaderboardRow>, icons: ModIconLookup | null): ModIconLookup | null {
+  return withoutIconsFor(icons, row.rateMods ?? []);
+}
+
+/** Whether the skin has an icon for at least one of the row's mods. */
+function hasIconFor(row: Readonly<LeaderboardRow>, icons: ModIconLookup | null): boolean {
+  const own = iconsOf(row, icons);
+  return own !== null && shownRowMods(row).some((acronym) => own(acronym) !== null);
+}
+
 /** The mods a row shows, as acronyms: its own, without Classic (it is on every stable replay). */
 function shownRowMods(row: Readonly<LeaderboardRow>): string[] {
   return row.mods.filter((mod) => mod !== 'CL').slice(0, STYLE_PACK_LIMITS.mods);
@@ -67,7 +79,10 @@ export function leaderboardRowMods(
 ): Item[] {
   return rows
     .slice(0, STYLE_PACK_LIMITS.leaderboardRows)
-    .flatMap((row) => shownRowMods(row).map((acronym) => modItem(acronym, icons)))
+    .flatMap((row) => {
+      const own = iconsOf(row, icons);
+      return shownRowMods(row).map((acronym) => modItem(acronym, own));
+    })
     .slice(0, STYLE_PACK_LIMITS.leaderboardRowMods);
 }
 
@@ -126,7 +141,7 @@ export function leaderboardRowItems(
       mods: row.mods.filter((mod) => mod !== 'CL').join(''),
       modStart: spans[at]![0],
       modEnd: spans[at]![1],
-      hasModIcons: icons !== null && shownRowMods(row).some((acronym) => icons(acronym) !== null),
+      hasModIcons: hasIconFor(row, icons),
       grade: gradeLetter(row.grade),
       'grade.colour': gradeColourOf(row.grade),
       'accuracy.text': formatAccuracy(row.accuracy, client),

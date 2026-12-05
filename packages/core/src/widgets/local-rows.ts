@@ -12,7 +12,7 @@
 import type { ReplayInfo, ReplayRank } from '../api-library.ts';
 import { rankOfGrade, replayAccuracy, replayHitCounts } from '../grades.ts';
 import { parseLibraryId } from '../library/ids.ts';
-import { hasSilverGrades } from '../mods.ts';
+import { changedRateAcronyms, hasSilverGrades } from '../mods.ts';
 import { computeGrade } from '../rules/stable/scoring.ts';
 import type { RulesClient } from '../types.ts';
 import type { RowId } from './board-rows.ts';
@@ -45,6 +45,8 @@ export interface LocalRow {
   misses: number;
   /** The mods' acronyms, Classic (which only marks a stable replay) left out. */
   mods: string[];
+  /** The acronyms among `mods` set to a rate of their own (`DT(1.3x)`); absent: none. */
+  rateMods?: string[];
   grade: ReplayRank;
   /** The pp the library worked out for the replay; null for a play that has none (or not yet). */
   pp: number | null;
@@ -96,6 +98,12 @@ function gradeOf(info: ReplayInfo): ReplayRank {
 }
 
 /** A replay of the library as a row; null for one whose id is not the content id of a file. */
+/** `rateMods` of a row whose mods include some set to a rate of their own; nothing otherwise. */
+function rateModsOf(mods: ReplayInfo['mods']): { rateMods?: string[] } {
+  const rates = changedRateAcronyms(mods).filter((mod) => mod !== 'CL');
+  return rates.length === 0 ? {} : { rateMods: rates };
+}
+
 function localRowOf(info: ReplayInfo): LocalRow | null {
   const parsed = parseLibraryId(info.id);
   if (parsed === null || !CONTENT_ID.test(parsed.id) || parsed.source === 'builtin') return null;
@@ -110,6 +118,7 @@ function localRowOf(info: ReplayInfo): LocalRow | null {
     combo: info.maxCombo,
     misses: info.counts.miss,
     mods: info.mods.map((mod) => mod.acronym.toUpperCase()).filter((mod) => mod !== 'CL'),
+    ...rateModsOf(info.mods),
     grade: gradeOf(info),
     pp: typeof pp === 'number' && Number.isFinite(pp) ? pp : null,
     ...(info.apiScoreId === undefined ? {} : { scoreId: info.apiScoreId }),

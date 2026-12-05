@@ -4,6 +4,7 @@
  */
 
 import type { ReplayRank } from '../api-library.ts';
+import { changedRateAcronyms } from '../mods.ts';
 import { placeAmongRows, tiedAddedRows } from '../scores/row-entries.ts';
 import { isAddedRowId } from '../scores/score-rows.ts';
 import { boardRowEntries, scoreValue } from './board-row-entries.ts';
@@ -185,6 +186,7 @@ export function liveLeaderboard(
   const index = placeOf(website, value);
   const known = isKnown(sorted, index, value, source.knownFrom);
   const rows: LeaderboardRow[] = [];
+  const rates = changedRateAcronyms(sources.mods);
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({
     rank: known ? index + 1 : null,
@@ -197,6 +199,7 @@ export function liveLeaderboard(
     maxCombo: live.maxCombo,
     misses: live.misses,
     mods: sources.mods.map((mod) => mod.acronym),
+    ...(rates.length === 0 ? {} : { rateMods: rates }),
     grade,
     live: true,
   });

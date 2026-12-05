@@ -7,7 +7,7 @@
  * `scenes/scene-charts.ts`, which the scene's own renderer reads too.
  */
 
-import { clockRate } from '../../mods.ts';
+import { changedRateAcronyms, clockRate } from '../../mods.ts';
 import { gradeColour } from '../../grade-colors.ts';
 import {
   agoText,
@@ -36,7 +36,7 @@ import { formatAccuracy } from '../../grades.ts';
 import { starColor, starTextColor } from '../../star-colors.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { SCENE_FIELD_TYPES } from '../scene-names.ts';
-import { modItem } from './mod-icon-items.ts';
+import { modItem, withoutIconsFor } from './mod-icon-items.ts';
 import type { ModIconLookup } from './mod-icon-items.ts';
 import { colourOfHex, colourOfNumber } from './values.ts';
 import type { Item, Value } from './values.ts';
@@ -100,11 +100,12 @@ function shownPlayer(data: SceneData): PlayerValues {
 /** The mods of a play as the items of `play.modList`: Classic is left out of a stable play. */
 function modItems(data: SceneData, icons: ModIconLookup | null): Item[] {
   const stable = data.play.client === 'stable';
+  const shown = withoutIconsFor(icons, changedRateAcronyms(data.play.mods));
   return data.play.mods
     .map((mod) => mod.acronym)
     .filter((acronym) => !(stable && acronym === 'CL'))
     .slice(0, STYLE_PACK_LIMITS.mods)
-    .map((acronym): Item => modItem(acronym, icons));
+    .map((acronym): Item => modItem(acronym, shown));
 }
 
 /** The mods of a play as a card writes them (`play.mods`): Classic left out, `NM` for none. */

@@ -258,7 +258,12 @@ export {
 export type { ShownTopPlay, TopPlayEntry } from './scenes/top-plays-shown.ts';
 export * from './styles/player-lists.ts';
 export { playerPictureValue } from './style-packs/run/player-picture.ts';
-export { modIconRef, modItem, parseModIconId } from './style-packs/run/mod-icon-items.ts';
+export {
+  modIconRef,
+  modItem,
+  parseModIconId,
+  withoutIconsFor,
+} from './style-packs/run/mod-icon-items.ts';
 export type { ModIcon, ModIconLookup } from './style-packs/run/mod-icon-items.ts';
 export { scenePictureUrls, topPlayCoverUrls, topPlayRank } from './scenes/scene-pictures.ts';
 export {
