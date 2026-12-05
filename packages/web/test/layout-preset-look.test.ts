@@ -63,9 +63,18 @@ const FRAME_MS = 1000 / 60;
 const INTRO_OUT_MS = DEFAULT_TIMELINE_RULES.transitions.intro.out!.durationMs;
 const RESULTS_IN_MS = DEFAULT_TIMELINE_RULES.transitions.results.in!.durationMs;
 
-/** The look as it is now as parts, on the 60 fps grid of the test projects. */
-const currentParts = (sources: Omit<LookSources, 'frameMs'>) =>
-  currentPartsOf({ ...sources, frameMs: FRAME_MS });
+/**
+ * The look as it is now as parts, on the 60 fps grid of the test projects (a play that passed);
+ * the rules are read against the settings' unless `rules` says against which.
+ */
+const currentParts = (
+  sources: Omit<LookSources, 'frameMs' | 'rules'> & { rules?: LookSources['rules'] },
+) =>
+  currentPartsOf({
+    rules: { base: sources.prefs.export.timeline, failed: false },
+    ...sources,
+    frameMs: FRAME_MS,
+  });
 
 const SKINS: SkinInfo[] = [
   { id: 'builtin:clean', name: 'Clean', author: '', builtin: true },
@@ -249,14 +258,29 @@ describe('a layout preset applied, and the look saved again', () => {
     const { project: next, prefs, missingSkin } = applied(layoutPreset);
     expect(missingSkin).toBeNull();
     expect(firstSkinOf(next)).toBe('imported:some');
-    const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
+    const now = currentParts({
+      project: next,
+      prefs,
+      skinName: 'Some Skin',
+      rules: { base: layoutPreset.parts.timeline!, failed: false },
+    });
+    // The cards of a project that exists stay as the user has them: both on, five seconds each.
+    const cards = DEFAULT_TIMELINE_RULES.intro;
     for (const part of LAYOUT_PRESET_PARTS) {
-      // The sample thumbnail holds values typed for one play, which a preset does not keep.
       const expected =
-        part === 'thumb' ? { ...layoutPreset.parts.thumb!, fields: {} } : layoutPreset.parts[part];
+        part === 'thumb'
+          ? // The sample thumbnail holds values typed for one play, which a preset does not keep.
+            { ...layoutPreset.parts.thumb!, fields: {} }
+          : part === 'timeline'
+            ? { ...layoutPreset.parts.timeline!, intro: cards }
+            : layoutPreset.parts[part];
       expect(now[part], part).toEqual(expected);
     }
-    expect(layoutPresetChanges(layoutPreset.parts, now, tracksContext(next))).toEqual([]);
+    expect(
+      layoutPresetChanges(layoutPreset.parts, now, tracksContext(next)).map(
+        ({ label, from, to }) => `${label}: ${from} → ${to}`,
+      ),
+    ).toEqual(['Player card: 3 s → 5 s', 'Beatmap card: off → 5 s']);
   });
 
   describe('the values typed for the thumbnail', () => {
@@ -706,6 +730,9 @@ describe('the difference from a layout preset', () => {
       tracksContext(edited),
     );
     expect(changes.map((change) => [change.label, change.to])).toEqual([
+      // The cards the project had before the layout preset was applied are its own.
+      ['Player card', '5 s'],
+      ['Beatmap card', '5 s'],
       ['Elements & tracks', '1 track changed'],
       ['Hide 300s', 'off'],
     ]);
@@ -861,11 +888,11 @@ describe('a layout preset with tracks applied to a project', () => {
     expect(next.timeline).toEqual(base.timeline);
   });
 
-  it('lays the clips against the cards the time line rules just made', () => {
+  it('leaves the cards and the play where they are when the layout preset’s rules have another length', () => {
     const base = project();
     const layoutPreset = layoutPresetOf(base, savedTracks(base));
     const before = starts(base.timeline);
-    // A longer player card moves the play: the clips over the play are laid on the new place.
+    // A longer player card in the rules: an open project keeps the card it has, so nothing moves.
     layoutPreset.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
     layoutPreset.parts.timeline.intro.playerCard.duration = 8000;
     const target = project();
@@ -878,17 +905,16 @@ describe('a layout preset with tracks applied to a project', () => {
         newState(target).editContext(),
       ),
     };
-    const after = starts(next.timeline);
-    expect(after.play).toBe(before.play + 3000);
-    expect(after.hud).toBe(after.play);
+    expect(starts(next.timeline)).toEqual(before);
+    expect(next.timeline).toEqual(base.timeline);
   });
 
-  it('fades the tracks it adds with the cards’ transitions, as the tracks the time line had', () => {
+  it('fades the tracks it adds with the project’s cards, whatever transitions its rules have', () => {
     const base = project();
     const layoutPreset = layoutPresetOf(base, savedTracks(base));
     layoutPreset.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
     layoutPreset.parts.timeline.transitions.intro.out = { kind: 'crossDissolve', durationMs: 640 };
-    // A project without the pp track: applying the layout preset puts it back, after the rules.
+    // A project without the pp track: applying the layout preset puts it back.
     const target = project();
     target.timeline = structuredClone(target.timeline);
     target.timeline.video = target.timeline.video.filter((track) => track.id !== 'pp');
@@ -900,11 +926,11 @@ describe('a layout preset with tracks applied to a project', () => {
     );
     const added = next.timeline!.video.find((track) => track.id === 'pp')!;
     expect(added.transitions.map((t) => [t.at.edge, t.kind, t.durationMs])).toEqual([
-      ['start', 'crossDissolve', 640],
+      ['start', 'crossDissolve', INTRO_OUT_MS],
       ['end', 'crossDissolve', RESULTS_IN_MS],
     ]);
     const kept = next.timeline!.video.find((track) => track.id === 'skin-combo')!;
-    expect(kept.transitions.map((t) => t.durationMs)).toEqual([640, RESULTS_IN_MS]);
+    expect(kept.transitions.map((t) => t.durationMs)).toEqual([INTRO_OUT_MS, RESULTS_IN_MS]);
   });
 
   it('fades the tracks it adds with the project’s cards when it has no rules of its own', () => {

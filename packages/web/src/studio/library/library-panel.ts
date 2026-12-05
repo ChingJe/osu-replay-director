@@ -11,6 +11,7 @@
  */
 
 import { ELEMENT_TYPE_INFO } from '@ord/core';
+import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
@@ -85,7 +86,7 @@ export class LibraryPanel {
       toast: (message, kind) => config.toast(message, kind),
       refresh: () => this.update(),
       ...config.media,
-      appPrefs: () => config.prefs(),
+      projectParams: () => this.projectParams(),
       add: (item) => this.add(item),
       addBeatmapVideo: (file) => this.addBeatmapVideo(file),
       draggable: (node, item) => this.draggable(node, item),
@@ -172,6 +173,12 @@ export class LibraryPanel {
     }
   }
 
+  /** What a clip of the project's own media starts with now. */
+  private projectParams(): ProjectMediaParams {
+    const { state, layoutPresets } = this.config;
+    return projectMediaParams(state, this.config.prefs(), layoutPresets);
+  }
+
   /** Puts `item` on the timeline where the rules put it (a button pressed); says why if it cannot. */
   private add(item: LibraryItem): Promise<void> {
     return addAndReport(
@@ -180,7 +187,7 @@ export class LibraryPanel {
       {
         playhead: this.config.playhead(),
         drop: null,
-        params: projectMediaParams(this.config.state, this.config.prefs()),
+        params: this.projectParams(),
         pictureMs: this.config.prefs().media.pictureSeconds * 1000,
         fit: () => this.config.fitTimeline(),
       },
@@ -196,7 +203,7 @@ export class LibraryPanel {
     const { state } = this.config;
     const added = await addBeatmapVideo(state, file, {
       prefs: () => this.config.prefs().media,
-      params: () => projectMediaParams(state, this.config.prefs()),
+      params: () => this.projectParams(),
       // The panel is part of the studio: while it is there the screen is.
       gone: () => false,
       select: true,

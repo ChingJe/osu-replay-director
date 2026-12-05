@@ -9,6 +9,7 @@
  */
 
 import type { AssetRef } from '@ord/core';
+import type { ProjectMediaParams } from '@ord/core/edit';
 import {
   assetName,
   hasAsset,
@@ -40,7 +41,6 @@ import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
 import { projectSection } from './project-section.ts';
 import type { BeatmapVideoFile } from './beatmap-video-import.ts';
-import type { Prefs } from '../../prefs/prefs.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength } from '../../ui/time-format.ts';
@@ -55,8 +55,8 @@ export interface MediaTabConfig extends Pick<RemovalProject, 'projectId'> {
   readonly files: FileChooser;
   /** How media files are brought in now. */
   prefs(): MediaPrefs;
-  /** The player's settings now (the project's own media take their lengths and looks from them). */
-  appPrefs(): Prefs;
+  /** What a clip of the project's own media starts with now (its length, its look). */
+  projectParams(): ProjectMediaParams;
   /** The settings' ffmpeg row. */
   openSettings(page: 'video'): void;
   toast(message: string, kind?: ToastKind): void;
@@ -596,7 +596,7 @@ export class MediaTab {
       ...projectSection({
         state,
         bins: this.config.bins,
-        prefs: () => this.config.appPrefs(),
+        params: () => this.config.projectParams(),
         add: (item) => this.config.add(item),
         draggable: (node, item) => this.config.draggable(node, item),
         beatmapVideo: this.config.beatmapVideo,

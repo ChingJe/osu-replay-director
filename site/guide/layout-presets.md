@@ -38,11 +38,15 @@ parts (see [Choose parts…](#choose-parts)).
   cards and your own sound tracks.
 - Every Playfield clip, a cut of the play on a track of its own included, takes the layout preset's
   Playfield position in the same way.
-- Applying a layout preset's cards and transitions also writes the play's fades again: the Cross
-  Dissolves at the start and the end of the playfield and HUD clips, and the fade in of the play's
-  sound, follow the transitions of the cards next to the play (see
-  [The play fades with the cards](/guide/timeline#the-play-fades-with-the-cards)). A transition of
-  your own on those edges is replaced.
+- Of the **Intro, outro, failure & mix** part, an open project takes the failure effect's style and
+  the mix: the faders of Gameplay audio and Card music, the levels of the game sound clips, and the
+  master. Nothing else of it reaches the project: your cards keep their lengths, their transitions
+  and their music, a card you deleted or disabled stays so, and no clip moves. To give an open
+  project other card lengths, drag the cards' edges.
+- The tracks a layout preset adds fade with the cards next to the play, as in a new project (see
+  [The play fades with the cards](/guide/timeline#the-play-fades-with-the-cards)), by the
+  transitions your cards have now. The transitions and fades already on your clips stay as they
+  are.
 
 ### Cards
 
@@ -65,7 +69,9 @@ has three buttons:
   parts the preset already had. A built-in layout preset cannot be written over, so for one of
   those the button opens **Save as new…** instead.
 - **Save as new…** saves the project's look as a new layout preset.
-- **Revert** applies the layout preset again, and so puts every change back.
+- **Revert** applies the layout preset again, and so puts the look back. The lengths, transitions
+  and music of your cards are not the look: they stay as you have them, and stay listed until you
+  save them or change them back.
 
 Right after saving or applying, the box is empty. A card is listed only once you change its look
 from what the preset would give it.

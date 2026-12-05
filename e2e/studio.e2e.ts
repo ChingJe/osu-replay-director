@@ -108,6 +108,8 @@ async function whyModified(project: { timeline: EditTimeline }, id: string): Pro
     project: full,
     prefs,
     skinName: skin?.name ?? null,
+    // A built-in preset keeps no rules: the settings' are what the project is read against.
+    rules: { base: prefs.export.timeline, failed: false },
     frameMs,
   });
   const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;

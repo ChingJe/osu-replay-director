@@ -56,6 +56,7 @@ import {
   layoutPresetSavedTo,
   followingSaved,
   projectFromParts,
+  rulesBaseOf,
   LayoutPresetApplyError,
 } from '../../layout-presets/layout-preset-look.ts';
 import { chooseLookToSave } from '../../layout-presets-ui/save-look.ts';
@@ -125,18 +126,28 @@ export class LayoutsTab {
     }
   }
 
-  /** The parts of the look as it is now. */
+  /**
+   * The parts of the look as it is now. The time line rules are read back against the layout
+   * preset the project is made with (see `rulesBaseOf`), so what the project cannot say is saved,
+   * and compared, as that layout preset has it.
+   */
   private nowParts(): LayoutPresetParts {
     const { project } = this.config.state;
+    const prefs = this.config.prefs();
+    const { facts, frameMs } = this.config.state.editContext();
     // A layout preset keeps one skin and look: the first playfield clip's (the same clip the
     // gameplay switches are saved from).
     const { skinId } = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED).look;
     const skin = this.skins.find((entry) => entry.id === skinId);
     return currentParts({
       project,
-      prefs: this.config.prefs(),
+      prefs,
       skinName: skin?.name ?? null,
-      frameMs: this.config.state.editContext().frameMs,
+      rules: {
+        base: rulesBaseOf(project, this.config.layoutPresets, prefs),
+        failed: facts.play.failTime !== null,
+      },
+      frameMs,
     });
   }
 

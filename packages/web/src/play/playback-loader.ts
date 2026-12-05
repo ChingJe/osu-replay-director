@@ -221,6 +221,7 @@ export async function loadPlayback(
       state: attached.state,
       data,
       prefs: loadPrefs,
+      layoutPresets: options.layoutPresets,
       gone: () => project.disposed,
       toast: (message, kind) => showToast(message, kind),
     });

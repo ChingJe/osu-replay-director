@@ -502,6 +502,7 @@ describe('a layout preset’s cursor part', () => {
         prefs,
         frameMs: 1000 / 60,
         skinName: null,
+        rules: { base: prefs.export.timeline, failed: false },
       }).cursor;
     expect(saved({ auto: SETTINGS })).toEqual({ auto: SETTINGS.cursor });
     expect(saved({ auto: null })).toEqual({ auto: CURSOR });

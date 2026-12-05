@@ -288,6 +288,7 @@ describe('a new project', () => {
       state,
       data: { parsed: parsedWith(video), manifest: MANIFEST },
       prefs: () => prefsWith(beatmapVideo),
+      layoutPresets: { find: () => null },
       gone: () => false,
       toast: (message) => toasts.push(message),
     });

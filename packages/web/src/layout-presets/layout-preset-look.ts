@@ -39,21 +39,50 @@ import {
   applyLayoutPresetScenes,
   applyLayoutPresetTracks,
   cardLooksOf,
-  applyTimelineRules,
   layoutPresetTracksOf,
   newPlayfieldSeed,
   timelineRulesOf,
   withClipTheme,
-  withPlaySide,
+  withFailureStyleAndMix,
+  withPlaySideOnTracks,
   withPlayfieldSeed,
 } from '@ord/core/edit';
-import type { AppliedTracks, PlayfieldSeed } from '@ord/core/edit';
+import type { AppliedTracks, PlayfieldSeed, TimelineRules } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { cardBackgroundOf, layingNotes } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 import { installedPacks } from '../render/pack/installed-packs.ts';
+import type { LayoutPresetLibrary } from './layout-preset-library.ts';
+
+/**
+ * How the time line rules are read back from a project: what its time line cannot say (a card
+ * that is off, the failure effect of a play that passed) is `base`'s, and `failed` tells whether
+ * the play failed (its results then have no music by the rules, whatever they say).
+ */
+export interface RulesReading {
+  readonly base: Readonly<TimelineRules>;
+  readonly failed: boolean;
+}
+
+/**
+ * What the rules of `project` are read back against: the `timeline` part of the layout preset
+ * the project is made with (the one the Layouts tab marks, which saving writes to and Modified
+ * compares with), as the library has it now. A project made with a built-in preset or the
+ * default look, or whose layout preset is gone or keeps no rules, is read against the rules a new
+ * project of it would be laid out by: the settings' (the program's, with the settings' intro
+ * music and loudness switch).
+ */
+export function rulesBaseOf(
+  project: Pick<StudioProject, 'layoutPresetId'>,
+  layoutPresets: Pick<LayoutPresetLibrary, 'find'>,
+  prefs: Pick<Prefs, 'export'>,
+): Readonly<TimelineRules> {
+  return (
+    layoutPresets.find(project.layoutPresetId)?.layoutPreset.parts.timeline ?? prefs.export.timeline
+  );
+}
 
 /** What of the application makes the look: the project, the settings and the project's skin's name. */
 export interface LookSources {
@@ -62,6 +91,8 @@ export interface LookSources {
     'scenes' | 'skipIntro' | 'timeline' | 'thumbnail' | 'youtube' | 'auto'
   >;
   readonly prefs: Pick<Prefs, 'auto' | 'export'>;
+  /** How the time line rules are read back (see `rulesBaseOf`). */
+  readonly rules: RulesReading;
   /** The project's frame length, ms (the tracks' anchors are rounded to it). */
   readonly frameMs: number;
   /** The name of the skin of the first playfield clip; null when it is not known (yet). */
@@ -72,13 +103,14 @@ export interface LookSources {
  * Every part of the look as it is now (the skin only when its name is known). The tracks and the
  * cards' looks are what the clips name, a style of a removed pack included (as the project keeps
  * them until it is opened again): the preset keeps what the project says. Each kind of card has
- * the look of its first card; the project's own `scenes` is the look of a kind with no card.
+ * the look of its first card; the project's own `scenes` is the look of a kind with no card. The
+ * time line rules are what the time line says, and `rules.base`'s for what it cannot say.
  */
 export function currentParts(sources: LookSources): LayoutPresetParts {
-  const { project, prefs, skinName } = sources;
+  const { project, prefs, skinName, rules } = sources;
   const parts: LayoutPresetParts = structuredClone({
     scenes: cardLooksOf(project.timeline, project.scenes),
-    timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
+    timeline: timelineRulesOf(project.timeline, rules.base, rules.failed),
     tracks: layoutPresetTracksOf(project.timeline, sources.frameMs),
     // The project's own cursor when it plays Auto; a replay's project has none, so the settings'.
     cursor: { auto: project.auto?.cursor ?? prefs.auto.cursor },
@@ -204,8 +236,12 @@ export function appliedNotes(
  * and cuts and take the layout preset's look; the structure tracks, the sound of the play and the
  * cards and the user's cuts of the play stay; without a tracks part the elements are not touched;
  * each clip takes the theme of the saved clip, the classic theme in the settings' accent), the
- * scenes (their themes too), the time line's cards, failure screen and music, the thumbnail (whose
- * data it shows stays the project's), the YouTube text and, for an Auto project, Auto's cursor.
+ * scenes (their themes too), the thumbnail (whose data it shows stays the project's), the YouTube
+ * text and, for an Auto project, Auto's cursor. Of the time line rules a project that exists takes
+ * the failure effect's style and the mix, nothing else: no clip is moved, resized, added, enabled
+ * or disabled by them, and the cards' transitions and the fades of their songs stay the user's.
+ * The play's picture fades with the cards only on the tracks the layout preset adds, by the
+ * transitions the project's cards have; the clips the project had keep their own.
  * Throws a `LayoutPresetApplyError`, having changed nothing, when the tracks cannot be applied.
  * `warn` is told what could not be done as the layout preset has it; `inform`, what the tracks'
  * application did (kept keyframes, tracks added and removed). A layout preset that has a theme of
@@ -233,30 +269,18 @@ export function projectFromParts(
     change.auto = { ...project.auto, cursor: structuredClone(parts.cursor.auto) };
   }
   let timeline = project.timeline;
-  let rulesApplied = false;
   if (parts.timeline !== undefined) {
-    const applied = applyTimelineRules(timeline, parts.timeline, context);
-    if (applied.ok) {
-      timeline = applied.timeline;
-      rulesApplied = true;
-    } else {
-      warn(`The layout preset's cards and failure screen were not applied: ${applied.reason}`);
-    }
+    const mixed = withFailureStyleAndMix(timeline, parts.timeline);
+    if (!sameData(mixed, timeline)) timeline = mixed;
   }
   if (parts.tracks !== undefined) {
     try {
       const applied = applyLayoutPresetTracks(timeline, parts.tracks, {
         appears: context.facts.appears,
       });
-      timeline = applied.timeline;
-      // The tracks it added follow the cards as the play's picture does: the play's fades are
-      // written again, from the layout preset's rules when they were applied, else from the
-      // transitions the project's cards have now.
-      const transitions =
-        rulesApplied && parts.timeline !== undefined
-          ? parts.timeline.transitions
-          : timelineRulesOf(timeline, prefs.export.timeline).transitions;
-      timeline = withPlaySide(timeline, transitions);
+      // The tracks it added follow the cards as the play's picture does in a new project, by
+      // the transitions the project's cards have now. The clips that were there keep theirs.
+      timeline = withPlaySideOnTracks(applied.timeline, new Set(applied.addedTracks));
       for (const note of layingNotes(applied)) warn(note);
       for (const note of appliedNotes(applied)) inform(note);
     } catch (error) {

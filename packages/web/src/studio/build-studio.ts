@@ -277,7 +277,7 @@ function wireFileDrops(
   const fileDrops = new FileDrops({
     active: () => hooks.isOpen(),
     state,
-    params: () => projectMediaParams(state, config.prefs()),
+    params: () => projectMediaParams(state, config.prefs(), config.layoutPresets),
     regions: {
       screen: config.screen,
       timeline: timeline.element,

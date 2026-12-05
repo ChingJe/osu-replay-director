@@ -16,9 +16,7 @@ import {
   projectMediaUses,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
-import { projectMediaParams } from './project-media-params.ts';
 import { el } from '../../dom.ts';
-import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import type { BeatmapVideoFile } from './beatmap-video-import.ts';
@@ -91,7 +89,8 @@ export interface ProjectSectionConfig {
   readonly state: StudioState;
   /** Where the section's folded state is kept. */
   readonly bins: BinState;
-  prefs(): Prefs;
+  /** What a clip of the project's own media starts with now (see `projectMediaParams`). */
+  params(): ProjectMediaParams;
   /** Puts `item` on the timeline at the playhead; settles once it is, or why not is said. */
   add(item: LibraryItem): Promise<void>;
   /** Makes `node` draggable onto a track of the timeline as `item`. */
@@ -206,7 +205,7 @@ function beatmapVideoUses(timeline: Readonly<EditTimeline>): number {
 export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const { state } = config;
   const { facts } = state.editContext();
-  const params = projectMediaParams(state, config.prefs());
+  const params = config.params();
   const { timeline } = state.committed;
   const play = (timeline.playExtent.end - timeline.playExtent.start) / timeline.clockRate;
   const rows = PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts)).map((media) =>
