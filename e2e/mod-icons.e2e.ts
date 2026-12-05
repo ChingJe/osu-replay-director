@@ -19,7 +19,7 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
-import { answerImportDialog, invoke } from './launch.ts';
+import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -220,6 +220,13 @@ describe('the Mod icons row of a leaderboard clip', () => {
     // The icons are loaded as they are used: the picture settles on them.
     await settle();
     expect(await previewHash(page, inFirst)).not.toBe(firstBadges);
+    // The picture, for a look at the icons (test-results/e2e).
+    const shown = await page.evaluate(() => window.__ordTestPreview!.png());
+    await mkdir(screenshotDir, { recursive: true });
+    await writeFile(
+      path.join(screenshotDir, 'mod-icons-first-half.png'),
+      Buffer.from(shown!.split(',')[1]!, 'base64'),
+    );
     // The skin is the clip's own choice: the application read the one icon the skin has for it.
     expect(iconRequests.length).toBeGreaterThan(0);
     expect(iconRequests.every((url) => url.includes('selection-mod-hidden'))).toBe(true);
