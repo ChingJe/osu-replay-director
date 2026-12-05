@@ -255,9 +255,20 @@ player.
 The Arc, Block, Hairline and Arcade leaderboards have an **Other rows** option, how strongly the rows
 of the other players show next to the player's own (100% leaves them as they are). A new leaderboard
 dims them by its style's default; one saved before the option existed keeps showing them as they were.
+The Arc leaderboard also has **Mods gap**, the space between the pp and the mods column (0 to 20 px).
+A new Arc leaderboard has 4 px; the built-in Arc layout preset sets 13 px, to match its wider box. A
+clip saved without the option keeps the 4 px it always had.
+
 The strain graph, the leaderboard and the keys of these styles fill their box: they draw at the
 scale the box's height gives them and spread their columns across its width, so a narrow box keeps
-its text at its size.
+its text at its size. A leaderboard in a box taller than 400 pixels (in the 1920 by 1080 frame) may be
+laid out up to about 2% narrower than its natural width, so that its columns end at the box's right
+edge; a box 400 pixels high or less keeps its natural width, as it always did.
+In the same frame, the built-in layout presets of these four looks put the strain graph and the
+leaderboard in a column 316 pixels wide at the left. The keys are in a box 296 pixels wide that
+starts at x 1604, so that both sides are 316 pixels from the frame's edge. The leaderboard is 424
+pixels high, which spaces its rows about 50 pixels apart. The Showcase layout preset's leaderboard is
+315 by 408 pixels. A project or a layout preset you saved earlier keeps the boxes it has.
 
 ## Layout presets
 

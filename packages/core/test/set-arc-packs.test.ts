@@ -78,6 +78,7 @@ describe('the Arc packs', () => {
       anchor: 'bottom',
       scrollTime: 300,
       avatars: true,
+      modsGap: 4,
       otherRows: 55,
       footer: true,
     });

@@ -19,16 +19,38 @@ export const FIT_WIDTH = 'var(--fitWidth)';
 export const FIT_SHIFT = 'var(--fitShift)';
 
 /**
+ * The least width, in the pack's own pixels, that a leaderboard taller than its natural height is
+ * laid out across. At scale 1.06 (a box 424 high) the natural 304 px would be 322 px wide, 6 past
+ * a 316 px box; so a taller box may be laid out across less than 304 px, down to about 2 % less.
+ * What is narrower than this hangs out of the box, as it always did.
+ */
+const BOARD_FLOOR_WIDTH = 298;
+
+/**
+ * The least width, in the pack's own pixels, a pack of `type` is laid out across, as an expression
+ * of the scale `fitScale`. A narrower box would run the columns, which are designed for the
+ * natural width, into each other, so the pack keeps its width and the rest hangs out of the box.
+ * Only the leaderboard gives way, and only above its natural height (scale above 1), where the
+ * natural width at that scale would no longer fit the box the layout presets give it: it may be
+ * squeezed to its natural width over the scale, but not below `BOARD_FLOOR_WIDTH`. At or below
+ * its natural height (every box a project stored before the layout presets' box was taller, and
+ * the natural one) the minimum is the natural width, so those are drawn as they always were.
+ */
+function leastWidth(type: SetElementType, naturalWidth: number): string {
+  if (type !== 'leaderboard') return String(naturalWidth);
+  return `var(--fitScale) <= 1 ? ${naturalWidth} : max(${BOARD_FLOOR_WIDTH}, ${naturalWidth} / var(--fitScale))`;
+}
+
+/**
  * The variables of a pack that fills its box: the scale and the width and shift it implies. The
- * width is never below the natural one: a narrower box (a key overlay's, kept when the style
- * changes) would run the columns, which are designed for that width, into each other, so the pack
- * keeps its width and the rest hangs out of the box.
+ * width is never below the least one of the type (`leastWidth`).
  */
 export function fitVars(type: SetElementType): Record<string, string> {
   const { width, height } = SET_BOXES[type];
   return {
     fitScale: `box.height / ${height}`,
-    fitWidth: `max(${width}, box.width / var(--fitScale))`,
+    fitLeast: leastWidth(type, width),
+    fitWidth: 'max(var(--fitLeast), box.width / var(--fitScale))',
     fitShift: `var(--fitWidth) - ${width}`,
   };
 }

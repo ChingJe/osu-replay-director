@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { BuiltinLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import { LAYOUT_BOXES, SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
+import type { SetBox } from '../src/style-packs/builtin/sets/geometry.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-packs/types.ts';
 import { strays } from './set-pack-bounds.ts';
@@ -37,14 +38,16 @@ function presetElements(preset: Readonly<BuiltinLayoutPreset>) {
 }
 
 describe('the layout presets of the sets', () => {
-  it('give each element its pack’s box, the side blocks at the frame’s edges and at their natural height', () => {
-    const boxes = Object.fromEntries(
-      Object.entries(SET_BOXES).map(([type, box]) => [type, [box.x, box.y, box.width, box.height]]),
-    );
+  it('give each element the layout box, the side blocks at the frame’s edges and as wide as each other', () => {
+    const table = (boxes: Record<string, SetBox>) =>
+      Object.fromEntries(
+        Object.entries(boxes).map(([type, box]) => [type, [box.x, box.y, box.width, box.height]]),
+      );
     // The boxes of the design, written out once more here: a change to one is a change to a set.
-    // The side blocks are as wide as the playfield's circles allow (at CS 4 they cover x 302–1618):
-    // the left column flush left from x 200 down, the keys ending at the right edge.
-    expect(boxes).toEqual({
+    // The natural boxes (what a pack is drawn in without a box of its clip's own, and what the
+    // projects and presets stored before the layout boxes changed hold) end at x 304 and start at
+    // x 1620.
+    expect(table(SET_BOXES)).toEqual({
       health: [460, 0, 1000, 64],
       stars: [470, 38, 140, 36],
       bpm: [614, 38, 150, 36],
@@ -58,6 +61,22 @@ describe('the layout presets of the sets', () => {
       hitError: [816, 1000, 288, 56],
       pp: [1120, 1000, 240, 56],
     });
+    // The layout presets' boxes: the three side blocks are 316 wide on both sides, and the
+    // leaderboard is 1.06 times its natural height, which spaces its rows about 50 px apart.
+    expect(table(LAYOUT_BOXES)).toEqual({
+      health: [460, 0, 1000, 64],
+      stars: [470, 38, 140, 36],
+      bpm: [614, 38, 150, 36],
+      playerInfo: [770, 0, 380, 124],
+      score: [1156, 38, 160, 36],
+      accuracy: [1320, 38, 130, 36],
+      strainGraph: [0, 200, 316, 162],
+      leaderboard: [0, 374, 316, 424],
+      keys: [1604, 396, 296, 104],
+      combo: [560, 1000, 240, 56],
+      hitError: [816, 1000, 288, 56],
+      pp: [1120, 1000, 240, 56],
+    });
     const packs = new Map(checkedPacks().map((entry) => [entry.manifest.id, entry.manifest]));
     for (const id of PRESET_IDS) {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
@@ -65,12 +84,20 @@ describe('the layout presets of the sets', () => {
       for (const element of presetElements(preset)) {
         if (GAME_ELEMENTS.has(element.id)) continue;
         const pack = packs.get(`builtin:${element.type}.${set}`)!;
+        const box = LAYOUT_BOXES[element.type as keyof typeof LAYOUT_BOXES];
         expect(element.styleId, element.id).toBe(pack.id);
         expect(element.rect, element.id).toEqual({
-          x: pack.place.x,
-          y: pack.place.y,
-          width: pack.box.width,
-          height: pack.box.height,
+          x: box.x,
+          y: box.y,
+          width: box.width,
+          height: box.height,
+        });
+        // The pack itself keeps its natural size and place.
+        const natural = SET_BOXES[element.type as keyof typeof SET_BOXES];
+        expect(pack.place, element.id).toEqual({ x: natural.x, y: natural.y });
+        expect(pack.box, element.id).toMatchObject({
+          width: natural.width,
+          height: natural.height,
         });
       }
     }
@@ -84,11 +111,35 @@ describe('the layout presets of the sets', () => {
     }
   });
 
+  it('keep the boxes of every built-in preset, Showcase included, out of the playfield', () => {
+    // Showcase's unstable-rate box (y 972–1064) has always started 18 px above the playfield's
+    // lower edge (y 990). It is not one of the side blocks, and its box is not changed here.
+    const KNOWN_OVERLAPS = new Set(['builtin:showcase hit-error']);
+    const crossing: string[] = [];
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
+      for (const element of presetElements(preset)) {
+        const box = element.rect;
+        if (GAME_ELEMENTS.has(element.id) || box === null) continue;
+        const across =
+          box.x < PLAYFIELD.x + PLAYFIELD.width &&
+          box.x + box.width > PLAYFIELD.x &&
+          box.y < PLAYFIELD.y + PLAYFIELD.height &&
+          box.y + box.height > PLAYFIELD.y;
+        if (across && !KNOWN_OVERLAPS.has(`${preset.id} ${element.id}`)) {
+          crossing.push(`${preset.id} ${element.id}`);
+        }
+      }
+    }
+    expect(crossing).toEqual([]);
+  });
+
   it('keep every information element inside the frame and out of the playfield', () => {
     for (const id of PRESET_IDS) {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
       const placed = presetElements(preset).filter((element) => !GAME_ELEMENTS.has(element.id));
-      expect(placed.map((element) => element.type).sort()).toEqual(Object.keys(SET_BOXES).sort());
+      expect(placed.map((element) => element.type).sort()).toEqual(
+        Object.keys(LAYOUT_BOXES).sort(),
+      );
       for (const { id: name, rect } of placed) {
         const box = rect!;
         expect(box.x, name).toBeGreaterThanOrEqual(0);

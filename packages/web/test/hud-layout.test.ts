@@ -109,6 +109,26 @@ describe('placing an element in its box', () => {
     }
   });
 
+  it('draws the Showcase leaderboard stretched into its 315 by 408 box, inside it', () => {
+    // A style that scales (leaderboard.avatar, natural 340 by 440) is placed in its box, not laid
+    // out across it: the leaderboard is sized freely, so the box is filled to its edges.
+    const rect = { x: 0, y: 350, width: 315, height: 408 };
+    for (const { width, height } of OUTPUT_RESOLUTIONS) {
+      const s = height / 1080;
+      const placed = placeInBox(
+        { frameWidth: width, frameHeight: height, rect, anchor: 'auto', rotation: 0 },
+        { width: 340, height: 440 },
+        false,
+      );
+      expect(placed.x).toBeCloseTo(0, 9);
+      expect(placed.y).toBeCloseTo(350 * s, 9);
+      expect(340 * placed.scaleX).toBeCloseTo(315 * s, 9);
+      expect(440 * placed.scaleY).toBeCloseTo(408 * s, 9);
+      // About 0.927 either way: a 0.1 % stretch, not a visible one.
+      expect(placed.scaleX / placed.scaleY).toBeCloseTo(1, 2);
+    }
+  });
+
   it('gives a widget at its natural size exactly the frame scale', () => {
     const rect = { x: 1832, y: 380, width: 72, height: 160 };
     for (const { width, height } of OUTPUT_RESOLUTIONS) {

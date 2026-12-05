@@ -412,12 +412,15 @@ interface LeaderboardPictured {
 
 /**
  * Plain rows: the play's row has a bar (`mark` wide, `markHeight` high) to the left of its
- * content.
+ * content. The space between the pp column and the mods column is an option (`Mods gap`): the
+ * distances in `fromRight` are those at `modsGap`, the option's default, and the pp, the
+ * accuracy, the combo and the misses move right or left of them by the difference.
  */
 export interface LeaderboardPlain extends LeaderboardPictured {
   readonly kind: 'plain';
   readonly mark: number;
   readonly markHeight: number;
+  readonly modsGap: number;
 }
 
 /**

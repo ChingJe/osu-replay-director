@@ -1,0 +1,754 @@
+## natural 304x400
+group#fit 0,0 0x0
+  group#board 0,0 304x400
+    group#rows 0,0 0x0
+      group#row 0,0 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "1" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,46 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "2" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #4f6a8a
+              text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,92 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "3" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a5a68
+              text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,138 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #ffd200
+          rect#body-block 30,2 274x42 fill #f4f4f0
+          group#others 0,0 0x0
+            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #000000
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,184 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "5" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,230 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "6" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a845a
+              text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
+      group#row 0,276 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "7" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a6a4f
+              text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,322 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "8" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDTHR" numbers 10 w800 center/middle #c9ced4
+    rect#footer-block 0,368 304x24 fill #0b0b0c
+    text#footer 152,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## wider 340x400
+group#fit 0,0 0x0
+  group#board 0,0 340x400
+    group#rows 0,0 0x0
+      group#row 0,0 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 310x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "1" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 212,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 288,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 288,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
+            group#mods 294,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,46 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 310x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "2" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #4f6a8a
+              text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 212,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
+            text#pp 288,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 288,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 294,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,92 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 310x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "3" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a5a68
+              text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 212,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
+            text#pp 288,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 288,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 294,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,138 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #ffd200
+          rect#body-block 30,2 310x42 fill #f4f4f0
+          group#others 0,0 0x0
+            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #000000
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+            text#combo 212,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 288,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            text#accuracy 288,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
+            group#mods 294,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,184 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 310x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "5" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+            text#combo 212,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
+            text#pp 288,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 288,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
+            group#mods 294,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,230 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 310x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "6" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a845a
+              text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 212,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
+            text#pp 288,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 288,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
+      group#row 0,276 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 310x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "7" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a6a4f
+              text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 212,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            text#misses 230,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 288,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 288,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 294,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,322 340x46
+        group#content 0,0 340x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 310x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "8" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 212,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
+            text#pp 288,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 288,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 294,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDTHR" numbers 10 w800 center/middle #c9ced4
+    rect#footer-block 0,368 340x24 fill #0b0b0c
+    text#footer 170,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## narrower 280x400
+group#fit 0,0 0x0
+  group#board 0,0 304x400
+    group#rows 0,0 0x0
+      group#row 0,0 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "1" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,46 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "2" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #4f6a8a
+              text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,92 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "3" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a5a68
+              text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,138 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #ffd200
+          rect#body-block 30,2 274x42 fill #f4f4f0
+          group#others 0,0 0x0
+            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #000000
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,184 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "5" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,230 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "6" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a845a
+              text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
+      group#row 0,276 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "7" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a6a4f
+              text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,322 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "8" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDTHR" numbers 10 w800 center/middle #c9ced4
+    rect#footer-block 0,368 304x24 fill #0b0b0c
+    text#footer 152,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## seven-eighths 266x350
+group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
+  group#board 0,0 304x400
+    group#rows 0,0 0x0
+      group#row 0,0 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "1" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,46 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "2" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #4f6a8a
+              text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,92 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "3" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a5a68
+              text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,138 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #ffd200
+          rect#body-block 30,2 274x42 fill #f4f4f0
+          group#others 0,0 0x0
+            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #000000
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,184 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "5" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,230 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "6" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a845a
+              text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
+      group#row 0,276 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "7" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a6a4f
+              text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,322 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "8" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDTHR" numbers 10 w800 center/middle #c9ced4
+    rect#footer-block 0,368 304x24 fill #0b0b0c
+    text#footer 152,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93
+
+## narrow 72x160
+group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
+  group#board 0,0 304x400
+    group#rows 0,0 0x0
+      group#row 0,0 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "1" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "A" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "ALDER" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "9.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,548x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "702pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "99.00%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,46 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "2" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #4f6a8a
+              text#initial 17,17 0x0 "B" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "BIRCH" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "8.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,511x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "681pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDHR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,92 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "3" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a5a68
+              text#initial 17,17 0x0 "C" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "S" numbers 14 w900 right/middle #ffffff tint #f1c94a
+            text#name 72,14 0x0 "CEDAR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "7.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,474x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "660pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "98.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
+      group#row 0,138 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #ffd200
+          rect#body-block 30,2 274x42 fill #f4f4f0
+          group#others 0,0 0x0
+            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #000000
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "PLAYER" numbers 17 w700 left/middle #000000
+            text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #555555
+            text#combo 176,33 0x0 "1,437x" numbers 14 w600 right/middle #555555
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "515pp" numbers 18 w800 right/middle #000000
+            text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #555555
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,184 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "5" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #5a8580
+              text#initial 17,17 0x0 "E" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "ELM" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.7M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,400x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "618pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.40%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "DT" numbers 10 w800 center/middle #c9ced4
+      group#row 0,230 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "6" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a845a
+              text#initial 17,17 0x0 "F" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "FIR" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "6.1M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,363x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "597pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "97.00%" numbers 14 w600 right/middle #8d8d93
+      group#row 0,276 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "7" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #8a6a4f
+              text#initial 17,17 0x0 "G" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "GORSE" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "5.5M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,326x" numbers 14 w600 right/middle #8d8d93
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#pp 252,14 0x0 "576pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.60%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HR" numbers 10 w800 center/middle #c9ced4
+      group#row 0,322 304x46
+        group#content 0,0 304x46
+          rect#rank-block 0,2 30x42 fill #26262a
+          rect#body-block 30,2 274x42 fill #0b0b0c
+          group#others 0,0 0x0 opacity 0.6
+            text#rank 15,23 0x0 "8" numbers 18 w800 center/middle #f4f4f0
+            group#picture 34,6 34x34
+              rect#stand-in 0,0 34x34 fill #76608a
+              text#initial 17,17 0x0 "H" numbers 17 w800 center/middle #f4f4f0
+            text#grade 67,36 0x0 "A" numbers 14 w900 right/middle #ffffff tint #6fdc8c
+            text#name 72,14 0x0 "HAZEL" numbers 17 w700 left/middle #f4f4f0
+            text#score 72,33 0x0 "4.9M" numbers 14 w600 left/middle #8d8d93
+            text#combo 176,33 0x0 "1,289x" numbers 14 w600 right/middle #8d8d93
+            text#pp 252,14 0x0 "555pp" numbers 18 w800 right/middle #f4f4f0
+            text#accuracy 252,33 0x0 "96.20%" numbers 14 w600 right/middle #8d8d93
+            group#mods 258,13 36x20
+              rect#mods-plate 0,0 36x20 fill #26262a
+              text#mods-text 18,10.5 0x0 "HDDTHR" numbers 10 w800 center/middle #c9ced4
+    rect#footer-block 0,368 304x24 fill #0b0b0c
+    text#footer 152,380 0x0 "SORTED BY SCORE" body 14 w800 center/middle #8d8d93

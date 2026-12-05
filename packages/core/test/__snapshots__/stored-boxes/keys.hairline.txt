@@ -1,0 +1,79 @@
+## natural 280x104
+group#fit 0,0 0x0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 190,24 0x0 "180" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-1 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-1 222,38 58x3 fill #000000@0
+    text#count-1 280,19 0x0 "760" numbers 30 w300 right/middle #f2efe8
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,23 110x2 fill #ff4f1f
+    text#speed-2 190,24 0x0 "90" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-2 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-2 222,38 58x3 fill #ff4f1f
+    text#count-2 280,19 0x0 "724" numbers 30 w300 right/middle #f2efe8
+
+## wider 316x104
+group#fit 0,0 0x0
+  group#row-1 0,0 316x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 226,24 0x0 "180" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-1 230,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-1 258,38 58x3 fill #000000@0
+    text#count-1 316,19 0x0 "760" numbers 30 w300 right/middle #f2efe8
+  group#row-2 0,56 316x48
+    group#blocks-2 0,0 0x0
+      rect 0,23 146x2 fill #ff4f1f
+    text#speed-2 226,24 0x0 "90" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-2 230,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-2 258,38 58x3 fill #ff4f1f
+    text#count-2 316,19 0x0 "724" numbers 30 w300 right/middle #f2efe8
+
+## narrower 256x104
+group#fit -24,0 0x0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 190,24 0x0 "180" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-1 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-1 222,38 58x3 fill #000000@0
+    text#count-1 280,19 0x0 "760" numbers 30 w300 right/middle #f2efe8
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,23 110x2 fill #ff4f1f
+    text#speed-2 190,24 0x0 "90" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-2 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-2 222,38 58x3 fill #ff4f1f
+    text#count-2 280,19 0x0 "724" numbers 30 w300 right/middle #f2efe8
+
+## seven-eighths 245x91
+group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 190,24 0x0 "180" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-1 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-1 222,38 58x3 fill #000000@0
+    text#count-1 280,19 0x0 "760" numbers 30 w300 right/middle #f2efe8
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,23 110x2 fill #ff4f1f
+    text#speed-2 190,24 0x0 "90" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-2 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-2 222,38 58x3 fill #ff4f1f
+    text#count-2 280,19 0x0 "724" numbers 30 w300 right/middle #f2efe8
+
+## narrow 72x160
+group#fit -358.77,0 0x0 scale 1.54,1.54 origin 0,0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 190,24 0x0 "180" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-1 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-1 222,38 58x3 fill #000000@0
+    text#count-1 280,19 0x0 "760" numbers 30 w300 right/middle #f2efe8
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,23 110x2 fill #ff4f1f
+    text#speed-2 190,24 0x0 "90" numbers 22 w300 right/middle #f2efe8
+    text#speed-unit-2 194,26.2 0x0 "BPM" body 12 w500 left/middle #f2efe8@0.62
+    rect#bar-2 222,38 58x3 fill #ff4f1f
+    text#count-2 280,19 0x0 "724" numbers 30 w300 right/middle #f2efe8

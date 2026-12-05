@@ -108,6 +108,9 @@ Change something a layout preset saves after applying it, and the preset's row s
 badge. The fixed tracks (background, playfield, cards, gameplay audio and card music) keep no eye or
 mute state in a preset, so turning one off does not count; for the playfield, only moving or scaling
 it does.
+A built-in layout preset can change between versions (the boxes of the strain graph, the leaderboard
+and the keys of Arc, Block, Hairline and Arcade did). A project that started from one keeps the boxes it
+was saved with, and then shows **Modified** until you apply the layout preset again.
 A **Modified** box above the list also names what changed, for example "Results 2: Arc → Block". It
 has three buttons:
 

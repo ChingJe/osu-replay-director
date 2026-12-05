@@ -65,8 +65,9 @@ const REGIONS: readonly {
     y: PLAYFIELD.y,
     width: PLAYFIELD.x,
     height: PLAYFIELD.height,
-    // The strain graph and the leaderboard are drawn at their natural height, 304 wide; a floor that
-    // the old 7/8 drawing met too, so that it only catches a column that is gone.
+    // The strain graph and the leaderboard are 316 wide, the leaderboard 424 high; a floor that the
+    // narrower drawings (304 wide, and the old 7/8 one) met too, so that it only catches a column
+    // that is gone.
     least: 22_000,
   },
   {

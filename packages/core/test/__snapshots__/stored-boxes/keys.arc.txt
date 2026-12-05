@@ -1,0 +1,79 @@
+## natural 280x104
+group#fit 0,0 0x0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 226,24 0x0 "180bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-1 232,0 5x48 fill #2c3036
+    text#count-1 280,16 0x0 "760" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-1 280,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,9 148x30 fill #4aa3df
+    text#speed-2 226,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-2 232,0 5x48 fill #4aa3df
+    text#count-2 280,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-2 280,34 0x0 "K2" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## wider 316x104
+group#fit 0,0 0x0
+  group#row-1 0,0 316x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 262,24 0x0 "180bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-1 268,0 5x48 fill #2c3036
+    text#count-1 316,16 0x0 "760" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-1 316,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#row-2 0,56 316x48
+    group#blocks-2 0,0 0x0
+      rect 0,9 184x30 fill #4aa3df
+    text#speed-2 262,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-2 268,0 5x48 fill #4aa3df
+    text#count-2 316,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-2 316,34 0x0 "K2" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## narrower 256x104
+group#fit -24,0 0x0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 226,24 0x0 "180bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-1 232,0 5x48 fill #2c3036
+    text#count-1 280,16 0x0 "760" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-1 280,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,9 148x30 fill #4aa3df
+    text#speed-2 226,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-2 232,0 5x48 fill #4aa3df
+    text#count-2 280,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-2 280,34 0x0 "K2" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## seven-eighths 245x91
+group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 226,24 0x0 "180bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-1 232,0 5x48 fill #2c3036
+    text#count-1 280,16 0x0 "760" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-1 280,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,9 148x30 fill #4aa3df
+    text#speed-2 226,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-2 232,0 5x48 fill #4aa3df
+    text#count-2 280,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-2 280,34 0x0 "K2" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## narrow 72x160
+group#fit -358.77,0 0x0 scale 1.54,1.54 origin 0,0
+  group#row-1 0,0 280x48
+    group#blocks-1 0,0 0x0
+    text#speed-1 226,24 0x0 "180bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-1 232,0 5x48 fill #2c3036
+    text#count-1 280,16 0x0 "760" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-1 280,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
+  group#row-2 0,56 280x48
+    group#blocks-2 0,0 0x0
+      rect 0,9 148x30 fill #4aa3df
+    text#speed-2 226,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    rect#bar-2 232,0 5x48 fill #4aa3df
+    text#count-2 280,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#label-2 280,34 0x0 "K2" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000

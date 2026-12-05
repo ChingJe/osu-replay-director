@@ -82,9 +82,14 @@ export function ppRoom(size: number, unit: boolean): number {
 /**
  * The options of a set's leaderboard: the rows, the order, how the list follows the play (the
  * list, the player's position, the scroll time), the pictures when it has any, how strongly the
- * other players' rows show (`dimmed`, per cent: the set's own default) and the footer.
+ * other players' rows show (`dimmed`, per cent: the set's own default), the options only this
+ * set has (`extra`) and the footer.
  */
-export function boardParams(pictures: boolean, dimmed: number): StyleParam[] {
+export function boardParams(
+  pictures: boolean,
+  dimmed: number,
+  extra: readonly StyleParam[] = [],
+): StyleParam[] {
   return [
     rowsParam(8, 12),
     ORDER_PARAM,
@@ -111,6 +116,7 @@ export function boardParams(pictures: boolean, dimmed: number): StyleParam[] {
       unit: '%',
       help: 'How strongly the rows of the other players show; 100% leaves them as they are.',
     },
+    ...extra,
     { key: 'footer', kind: 'boolean', label: 'Sort order footer', default: true },
   ];
 }
