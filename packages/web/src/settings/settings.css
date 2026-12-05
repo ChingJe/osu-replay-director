@@ -193,6 +193,14 @@
   justify-content: flex-start;
 }
 
+/*
+ * A list whose chosen name is long (a skin or a layout preset) is cut short in its button, so that
+ * it does not take the room of the row's name.
+ */
+.setting:not(.setting--wide) .setting__control .select {
+  max-width: 340px;
+}
+
 .setting--wide .setting__control > * {
   flex: 1 1 100%;
   min-width: 0;
