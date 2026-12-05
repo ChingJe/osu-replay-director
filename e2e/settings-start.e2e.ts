@@ -273,6 +273,63 @@ describe('the layout preset new projects start from', () => {
     expect(await projectStartedFrom()).toBe('builtin:no-hud');
   });
 
+  it('keeps a layout preset with a very long name inside its rows and in the tip of the greyed rows', async () => {
+    // 80 characters, wide letters and CJK ones.
+    const long = `${'W'.repeat(15)}${'日本語のレイアウト'.repeat(8)}`.slice(0, 80);
+    await invoke(page, 'layoutPresets.save', {
+      id: null,
+      layoutPreset: {
+        ...mine.layoutPreset,
+        manifest: { ...mine.layoutPreset.manifest, name: long },
+      },
+    });
+    const wide = await layoutPresetNamed(page, long);
+    await openSettings(page, 'playback');
+    await chooseStart(page, `layoutPreset:${wide.id}`);
+    const inside = () =>
+      page.evaluate((rowSelector) => {
+        const row = document.querySelector<HTMLElement>(rowSelector)!;
+        const content = document.querySelector<HTMLElement>('.settings__content')!;
+        const rowBox = row.getBoundingClientRect();
+        const buttonBox = row.querySelector('.select__btn')!.getBoundingClientRect();
+        // The row's name keeps its line: it is not squeezed into a column of a word each.
+        const label = row.querySelector<HTMLElement>('.setting__label')!.getBoundingClientRect();
+        return {
+          buttonInRow: buttonBox.right <= rowBox.right + 0.5 && buttonBox.left >= rowBox.left,
+          noSidewaysScroll: content.scrollWidth <= content.clientWidth,
+          nameOnOneLine: label.height < 30,
+        };
+      }, START);
+    expect(await inside()).toEqual({
+      buttonInRow: true,
+      noSidewaysScroll: true,
+      nameOnOneLine: true,
+    });
+    // And in the smallest window the app supports.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    expect(await inside()).toEqual({
+      buttonInRow: true,
+      noSidewaysScroll: true,
+      nameOnOneLine: true,
+    });
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await saveShot(page, 'settings-start-long-name');
+    await openSettings(page, 'video');
+    const label = page.locator('[data-setting="intro-music"] .setting__label');
+    expect(await label.getAttribute('data-tip')).toContain(long);
+    await label.hover();
+    await page.waitForSelector('.tooltip.is-open');
+    const tip = await page.locator('.tooltip.is-open').boundingBox();
+    const size = page.viewportSize()!;
+    expect(tip!.x).toBeGreaterThanOrEqual(0);
+    expect(tip!.x + tip!.width).toBeLessThanOrEqual(size.width);
+    await saveShot(page, 'settings-video-greyed-long-name');
+    await openSettings(page, 'playback');
+    await chooseStart(page, `layoutPreset:${mine.id}`);
+    await closeSettings(page);
+    await invoke(page, 'layoutPresets.delete', { id: wide.id });
+  });
+
   it('shows Default once the layout preset chosen is deleted, and says so once to the next project', async () => {
     await openSettings(page, 'playback');
     await chooseStart(page, `layoutPreset:${mine.id}`);
