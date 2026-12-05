@@ -100,6 +100,31 @@ async function chooseModIcons(value: string): Promise<void> {
   throw new Error(`Mod icons ${value} could not be chosen`, { cause: lastError });
 }
 
+/** Clicks a clip near its right end: the transition between the two halves of a card covers its middle. */
+const AT_END = { position: { x: 0.8, y: 0.5 } } as const;
+
+/**
+ * Selects the clip `id` with a click at a place of it that is free: a transition covers the start
+ * or the end of a card, and the ruler's header can cover the clip of a track scrolled under it.
+ * `modifiers` are held for the click.
+ */
+async function clickFreeSpot(id: string, modifiers: ('Control' | 'Shift')[] = []): Promise<void> {
+  const clip = page.locator(`[data-clip="${id}"]`).first();
+  const box = (await clip.boundingBox())!;
+  let lastError: unknown = null;
+  for (const share of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+    const position = { x: Math.max(2, box.width * share), y: box.height / 2 };
+    try {
+      await clip.click({ modifiers, position, trial: true, timeout: 2000 });
+      await clip.click({ modifiers, position });
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(`No free place to click the clip ${id}`, { cause: lastError });
+}
+
 /** Clears the selection: a click on the black of the stage (a selected clip is drawn on the monitor). */
 async function clearSelection(): Promise<void> {
   const stage = (await page.locator('.playback-stage').boundingBox())!;
@@ -203,7 +228,7 @@ describe('the Mod icons row of a results card', () => {
     const secondBadges = await previewHash(page, inSecond);
     const iconSkin = await skinIdOf(ICON_SKIN);
 
-    await clickClip(page, first.id);
+    await clickFreeSpot(first.id);
     await waitForInspector(page, [first.id]);
     await chooseModIcons(iconSkin);
     const after = cards(await savedWhen(page, (t) => cards(t)[0]!.skinId === iconSkin));
@@ -243,12 +268,9 @@ describe('the Mod icons row of a results card', () => {
     const plain = await skinIdOf(PLAIN_SKIN);
     await edit({ op: 'setModIcons', clips: [board!.id], skinId: plain });
     await edit({ op: 'setModIcons', clips: [second.id], skinId: iconSkin });
-    await clickClip(page, second.id);
-    await waitForInspector(page, [second.id]);
-    await page
-      .locator(`[data-clip="${board!.id}"]`)
-      .first()
-      .click({ modifiers: ['Control'] });
+    await clickClip(page, board!.id);
+    await waitForInspector(page, [board!.id]);
+    await clickFreeSpot(second.id, ['Control']);
     await page.waitForSelector(ROW);
     expect(await page.getAttribute(ROW, 'data-mixed')).toBe('true');
     expect(await page.textContent(`${SELECT} .select__btn`)).toContain('Mixed');
