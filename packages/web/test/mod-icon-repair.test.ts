@@ -7,7 +7,10 @@ import { builtinSceneLooks } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { repairMissingModIconSkins } from '../src/project/mod-icon-repair.ts';
+import {
+  repairMissingModIconSkins,
+  repairModIconSkinsAtOpen,
+} from '../src/project/mod-icon-repair.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadProject, newState, projectMemory, withElement } from './project-fixtures.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
@@ -41,7 +44,10 @@ describe('repairMissingModIconSkins', () => {
     expect(skinOf(state.timeline, 1)).toBeUndefined();
     expect(told).toHaveLength(1);
     expect(told[0]![1]).toBe('warning');
-    expect(told[0]![0]).toContain('deleted');
+    // The skin is gone, so its id (opaque for an imported skin) is not shown.
+    expect(told[0]![0]).toBe(
+      'The skin of the mod icons of a clip is not in the library: text badges are used',
+    );
     // One step: undoing it brings the skin back.
     state.undo();
     expect(skinOf(state.timeline, 1)).toBe('imported:deleted');
@@ -61,5 +67,51 @@ describe('repairMissingModIconSkins', () => {
     state.edit({ op: 'setLook', clips: [clip!.id], styleId: 'builtin:leaderboard.classic' });
     expect(repairMissingModIconSkins(state, SKINS, () => {})).toBe(true);
     expect(elementClipsOf(state.timeline).every((c) => c.skinId === undefined)).toBe(true);
+  });
+
+  it('puts right a clip on a locked track too, and says how many clips', () => {
+    const state = stateWith('imported:deleted', 'imported:deleted');
+    const locked = state.timeline.video.map((track) =>
+      track.clips.some((clip) => clip.kind === 'element' && clip.skinId !== undefined)
+        ? { ...track, locked: true }
+        : track,
+    );
+    state.commit({ timeline: { ...state.timeline, video: locked } }, 'Lock');
+    expect(state.timeline.video.some((track) => track.locked === true)).toBe(true);
+    const told: string[] = [];
+    expect(repairMissingModIconSkins(state, SKINS, (m) => told.push(m))).toBe(true);
+    expect(elementClipsOf(state.timeline).every((c) => c.skinId === undefined)).toBe(true);
+    expect(told).toEqual([
+      'The skin of the mod icons of 2 clips is not in the library: text badges are used',
+    ]);
+  });
+});
+
+describe('the repair when a studio opens', () => {
+  it('lists the library’s skins and repairs against them', async () => {
+    const state = stateWith('imported:kept', 'imported:deleted');
+    const told: string[] = [];
+    await repairModIconSkinsAtOpen(
+      state,
+      async () => SKINS,
+      (m) => told.push(m),
+    );
+    expect(skinOf(state.timeline, 1)).toBeUndefined();
+    expect(told).toHaveLength(1);
+  });
+
+  it('changes and says nothing when the skins cannot be listed', async () => {
+    const state = stateWith('imported:kept', 'imported:deleted');
+    const told: string[] = [];
+    const changed = await repairModIconSkinsAtOpen(
+      state,
+      async () => {
+        throw new Error('library unavailable');
+      },
+      (m) => told.push(m),
+    );
+    expect(changed).toBe(false);
+    expect(skinOf(state.timeline, 1)).toBe('imported:deleted');
+    expect(told).toEqual([]);
   });
 });
