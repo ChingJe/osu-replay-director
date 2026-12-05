@@ -44,6 +44,11 @@ export function withoutIconsFor(
 /** A mod written as more than its acronym (`DT(1.3x)`, a speed set by hand): an icon would hide what it adds. */
 const PLAIN_ACRONYM = /^[A-Za-z0-9]+$/;
 
+/** Whether `acronym` is a mod's acronym alone: only such a mod can be drawn as an icon. */
+export function isPlainModAcronym(acronym: string): boolean {
+  return PLAIN_ACRONYM.test(acronym);
+}
+
 /**
  * The item of the mod `acronym`: with its icon when `icons` has one. An item without an icon has
  * no `icon` and no `icon.aspect` at all, which a style reads as no value. A mod written with more
@@ -51,6 +56,6 @@ const PLAIN_ACRONYM = /^[A-Za-z0-9]+$/;
  * no icon even when the skin has one for the mod: the badge shows the rate, an icon would not.
  */
 export function modItem(acronym: string, icons: ModIconLookup | null | undefined): Item {
-  const icon = PLAIN_ACRONYM.test(acronym) ? (icons?.(acronym) ?? null) : null;
+  const icon = isPlainModAcronym(acronym) ? (icons?.(acronym) ?? null) : null;
   return icon === null ? { acronym } : { acronym, icon: icon.image, 'icon.aspect': icon.aspect };
 }

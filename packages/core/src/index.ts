@@ -259,6 +259,7 @@ export type { ShownTopPlay, TopPlayEntry } from './scenes/top-plays-shown.ts';
 export * from './styles/player-lists.ts';
 export { playerPictureValue } from './style-packs/run/player-picture.ts';
 export {
+  isPlainModAcronym,
   modIconRef,
   modItem,
   parseModIconId,

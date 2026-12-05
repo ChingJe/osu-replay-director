@@ -4,7 +4,7 @@
  * square frame).
  */
 
-import { DEFAULT_PICTURE_FRAME, framedPictureRect, statusKind } from '@ord/core';
+import { DEFAULT_PICTURE_FRAME, framedPictureRect, isPlainModAcronym, statusKind } from '@ord/core';
 import type {
   BadgeElement,
   ImageElement,
@@ -164,7 +164,7 @@ export function modsLayout(
   context.font = thumbnailFont('condensed', 800, h * 0.5);
   context.letterSpacing = '0px';
   // A mod written with its rate (`DT(1.3x)`) and `NM` are never icons: the badge says what the icon would not.
-  const pictures = list.map((mod) => (/^[A-Za-z0-9]+$/.test(mod) ? (icons?.(mod) ?? null) : null));
+  const pictures = list.map((mod) => (isPlainModAcronym(mod) ? (icons?.(mod) ?? null) : null));
   const widths = list.map((mod, index) =>
     pictures[index] === null
       ? context.measureText(mod).width + h * 0.7
