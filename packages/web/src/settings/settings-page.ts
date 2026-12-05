@@ -69,7 +69,10 @@ export class SettingsPage {
     ]);
     const text = el('div', { class: 'setting__text' }, [label]);
     // What a row does is the hover tip of its name; only a consequence to weigh stays on screen.
-    if (row.description) label.dataset.tip = row.description;
+    // A row that is off says why instead.
+    const off = builder.off?.(this.#ctx) ?? null;
+    if (off !== null) label.dataset.tip = off;
+    else if (row.description) label.dataset.tip = row.description;
     if (row.inline)
       text.append(el('p', { class: 'setting__desc' }, this.#marked(row.inline, words)));
     const described = builder.describe?.(this.#ctx);
@@ -77,7 +80,7 @@ export class SettingsPage {
     return el(
       'div',
       {
-        class: `setting${row.wide ? ' setting--wide' : ''}`,
+        class: `setting${row.wide ? ' setting--wide' : ''}${off === null ? '' : ' setting--off'}`,
         attrs: { id: `setting-${row.id}`, 'data-setting': row.id },
       },
       [text, el('div', { class: 'setting__control' }, [builder.build(this.#ctx)])],

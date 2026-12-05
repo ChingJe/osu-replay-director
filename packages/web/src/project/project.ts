@@ -278,8 +278,8 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
 }
 
 /**
- * What a new project starts from beyond the default look: the look of the built-in or saved layout preset the
- * user chose last, the time line rules and tracks of that layout preset (null: the settings' rules, no
+ * What a new project starts from beyond the default look: the look of the layout preset new projects
+ * start from, the time line rules and tracks of that layout preset (null: the settings' rules, no
  * tracks), and what is to be told when it could not be used.
  */
 export interface Start {
@@ -326,8 +326,8 @@ export interface OpenedProject {
 /**
  * The project the main process stored (`stored`: the project as it was saved; null or undefined
  * when there is none); for one that is not stored (or no longer passes), a new one with the
- * default look (with `scenes`), which {@link withStart} gives the look of the layout preset the user
- * chose last. A stored project that does not pass is told in the new one's `notice`. Nothing
+ * default look (with `scenes`), which {@link withStart} gives the look of the layout preset new
+ * projects start from. A stored project that does not pass is told in the new one's `notice`. Nothing
  * but the stored project is read: a layout preset that was deleted, renamed or changed since does
  * not change it. Its time line is made by {@link projectOf} once the play is known.
  */

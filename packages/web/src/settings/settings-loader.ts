@@ -11,10 +11,23 @@ import type { SettingsCategory } from './setting-rows.ts';
 import type { SettingsContext } from './settings-context.ts';
 import { findFfmpeg, usesFfmpeg } from './video-rows.ts';
 
+/** The rows that show the layout presets: the list of the one new projects start from, and what it greys. */
+const LAYOUT_PRESET_ROWS = ['start-layout-preset', 'intro-music', 'loudness'];
+
 /** Returns what asks for the data of a category; starts listening to what the main process tells. */
 export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCategory) => void {
   const { data, signal, refreshRow } = ctx;
   const loaded = new Set<string>();
+  /** Reads the user's layout presets, for the list of the layout preset new projects start from. */
+  const readLayoutPresets = (): void => {
+    call('layoutPresets.list', {})
+      .then((layoutPresets) => {
+        if (signal.aborted) return;
+        data.layoutPresets = layoutPresets;
+        for (const id of LAYOUT_PRESET_ROWS) refreshRow(id);
+      })
+      .catch((error: unknown) => ctx.report(error));
+  };
   /** Asks once for what `next`'s rows show (everything when searching would be too much). */
   function load(next: SettingsCategory): void {
     const once = (key: string, run: () => void): void => {
@@ -86,6 +99,9 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
       once('skins', () =>
         fetch(call('library.listSkins', {}), (skins) => (data.skins = skins), ['skin']),
       );
+    // The layout preset new projects start from is chosen in Playback, and has its say in two
+    // rows of Video export.
+    if (next === 'playback' || next === 'video') once('layout-presets', readLayoutPresets);
     if (next === 'video' && usesFfmpeg(ctx))
       once('ffmpeg', () => findFfmpeg(ctx, () => call('ffmpeg.status', {})));
   }
@@ -102,6 +118,7 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
     signal.addEventListener('abort', stop);
   };
   listen('sources.changed', ({ statuses }) => (data.statuses = statuses), ['stable', 'lazer']);
+  listen('layoutPresets.changed', () => readLayoutPresets(), []);
   listen('osuApi.changed', (status) => (data.api = status), ['api', 'privacy']);
 
   return load;

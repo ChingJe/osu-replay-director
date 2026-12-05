@@ -35,6 +35,7 @@ import {
 } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import { startNewProjectsFrom } from './settings-start-rows.ts';
 
 const FIRST = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const SECOND = 'Synthetic Artist - Synthetic Song (Test Mapper) [Second].osu';
@@ -355,6 +356,8 @@ describe('a layout preset saved from the project', () => {
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
     const stored = await layoutPresetNamed(page, 'Own looks');
+    // Saving does not choose it: new projects are told to start from it.
+    await startNewProjectsFrom(page, `layoutPreset:${stored.id}`);
     const inPreset = stored.layoutPreset.parts
       .tracks!.video.flatMap((track) => ('clips' in track ? track.clips : []))
       .map(({ type, styleId, options }) => ({ type, styleId, options }));

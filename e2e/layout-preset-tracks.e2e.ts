@@ -377,7 +377,7 @@ describeWithLocalData(
 
       /**
        * Applies `full` to the studio of `play` with the Apply dialog (`parts` left ticked). The
-       * play starts from the layout preset chosen last, which is not `full`, so that the project is one
+       * play starts from the layout preset new projects start from, which is not `full`, so that the project is one
        * that exists before it is applied.
        */
       async function applyFull(play: ImportedPlay, shotName: string): Promise<EditTimeline> {
@@ -468,9 +468,9 @@ describeWithLocalData(
         await savedWhen(page, (timeline) => timeline.video.some((track) => track.id === 'late'));
       });
 
-      it('lays a play never opened out with the tracks of the layout preset chosen last', async () => {
+      it('lays a play never opened out with the tracks of the layout preset new projects start from', async () => {
         // The layout preset is chosen (in the studio open now) and not applied to the play that opens:
-        // the project of that play is new, made from the layout preset chosen last.
+        // the project of that play is new, made from the layout preset new projects start from.
         await choose(full);
         await openReplayStudio(page, other);
         const after = await savedWhen(page, (timeline) =>

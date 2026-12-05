@@ -147,6 +147,17 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['theme', 'look', 'colours', 'appearance'],
   ),
   topic(
+    'settings-start-layout-preset',
+    'New projects start from',
+    [
+      'The layout preset a new project is made from: its tracks, cards, look and, when it has them, the rules of the time line (which cards, how long, the transitions, the music, the failure effect and the mix). “Default” is the look the app starts with. Projects you already have keep their own look; changing this changes nothing in them.',
+      '“Follow the last applied layout preset” (on by default) makes applying a layout preset to a project in the studio also set this list: a click on its row in the Layouts tab, Apply… with every part ticked, or Import with Apply ticked. Saving a layout preset, Save as new…, Revert, applying only some of its parts and a layout preset without tracks never change it. Switch it off and only this list does.',
+      'A layout preset that was deleted shows as Default here, and the next new project starts from the default look.',
+      'Music under the intro cards and Loudness normalisation in Video export are greyed while the layout preset chosen here has rules of its own: change them in a project and save the layout preset.',
+    ],
+    ['layout preset', 'template', 'start', 'new project', 'apply', 'follow', 'default'],
+  ),
+  topic(
     'settings-skin',
     'Default skin',
     [

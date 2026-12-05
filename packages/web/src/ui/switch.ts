@@ -15,6 +15,8 @@ export interface SwitchConfig {
    * `mixed`, a dash beside it) until clicked, which turns them all on.
    */
   readonly mixed?: boolean;
+  /** The switch cannot be changed (the reason is the tooltip of the row). */
+  readonly disabled?: boolean;
   /** A tooltip for the whole row. */
   readonly tip?: string;
   /** Value for automated tests (`data-switch`). */
@@ -34,6 +36,7 @@ export function createSwitch(config: SwitchConfig): HTMLElement {
       'data-switch': config.name,
     },
   });
+  control.disabled = config.disabled === true;
   const shown = (checked: boolean): string =>
     config.stateText === undefined
       ? config.label

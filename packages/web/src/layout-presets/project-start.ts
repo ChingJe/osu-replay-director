@@ -1,5 +1,5 @@
 /**
- * What a new project starts from: the built-in or saved layout preset the user chose last, as it is now
+ * What a new project starts from: the built-in or saved layout preset chosen for it (see `selectedLayoutPreset`), as it is now
  * (a built-in preset, or the layout preset read from the library by its id), and not the look of any
  * project, so that what one project was edited into stays with that project. Nothing chosen, or
  * what was chosen gone: the default look, and the user is told (once: the choice is forgotten).

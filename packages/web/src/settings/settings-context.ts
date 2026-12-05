@@ -14,6 +14,7 @@ import type {
   PickedFolder,
   SkinInfo,
   StorageUsage,
+  StoredLayoutPreset,
   UpdateStatus,
 } from '@ord/core';
 import { el } from '../dom.ts';
@@ -62,6 +63,8 @@ export interface SettingsData {
   /** Whether ffmpeg is being looked for or tested. */
   ffmpegBusy: boolean;
   skins: readonly SkinInfo[] | null;
+  /** The user's layout presets; null until read. */
+  layoutPresets: readonly StoredLayoutPreset[] | null;
 }
 
 /** The osu! API wizard's progress, kept while the settings are open. */

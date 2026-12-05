@@ -66,6 +66,7 @@
     "settings-theme": "guide/settings#appearance",
     "settings-intro-music": "guide/settings#video-export",
     "settings-shortcuts": "guide/settings#keyboard-shortcuts",
+    "settings-start-layout-preset": "guide/layout-presets#new-projects",
     "settings-skin": "guide/settings#playback",
     "settings-auto-cursor": "guide/settings#playback",
     "settings-background-dim": "guide/settings#playback",

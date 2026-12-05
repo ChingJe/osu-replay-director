@@ -52,6 +52,24 @@ describe('the setting rows', () => {
     expect(search('offline')).toContain('media-link-above');
   });
 
+  it('start Playback with where new projects start from and the switch that follows an applied layout preset', () => {
+    const playback = SETTING_ROWS.filter((row) => row.category === 'playback');
+    expect(playback.slice(0, 2).map((row) => [row.id, row.label])).toEqual([
+      ['start-layout-preset', 'New projects start from'],
+      ['follow-applied-layout-preset', 'Follow the last applied layout preset'],
+    ]);
+    expect(playback[0]!.group).toBe('Defaults for new projects and the player');
+    expect(playback[0]!.description).toBe(
+      'The layout preset a new project is made from. Projects you already have keep their own look.',
+    );
+    expect(playback[1]!.description).toBe(
+      'Applying a layout preset to a project also sets “New projects start from”. Saving a layout preset never does.',
+    );
+    expect(search('layout preset')).toEqual(
+      expect.arrayContaining(['start-layout-preset', 'follow-applied-layout-preset']),
+    );
+  });
+
   it('each have a "?" with a manual topic', () => {
     for (const row of SETTING_ROWS) expect(helpTopic(row.help), row.id).toBeDefined();
     expect(helpTopic('settings')).toBeDefined();

@@ -65,7 +65,7 @@ import { icon } from '../../ui/icons.ts';
 import type { ToastKind } from '../../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../../assets/asset-catalogue.ts';
 import { deleteLayoutPreset } from './layout-delete.ts';
-import { rememberLayoutPreset } from '../../prefs/prefs-store.ts';
+import { rememberAppliedLayoutPreset } from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
 import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -327,7 +327,7 @@ export class LayoutsTab {
             actions: {
               saveTo: () => void this.saveTo(applied.stored),
               saveAsNew: () => void this.saveAsNew(),
-              revert: () => void this.applyLayoutPreset(applied.stored),
+              revert: () => void this.revertLayoutPreset(applied.stored),
             },
           }
         : applied === null && builtin !== undefined && builtinChanges.length > 0
@@ -336,7 +336,7 @@ export class LayoutsTab {
               actions: {
                 saveTo: () => void this.saveAsNew(),
                 saveAsNew: () => void this.saveAsNew(),
-                revert: () => this.applyBuiltin(builtin.id, builtin.name),
+                revert: () => this.revertBuiltin(builtin.id, builtin.name),
               },
             }
           : null;
@@ -399,11 +399,12 @@ export class LayoutsTab {
   }
 
   /**
-   * Remembers the built-in or saved layout preset that new projects start from. A layout preset without tracks (a
-   * thumbnail's style alone) is no look to start a project from.
+   * Makes the layout preset applied as a whole the one new projects start from, when the switch
+   * for it is on (Settings › Playback). A layout preset without tracks (a thumbnail's style alone)
+   * is no look to start a project from.
    */
   private remember(id: string, name: string, parts: LayoutPresetParts): void {
-    if (parts.tracks !== undefined) rememberLayoutPreset({ id, name });
+    if (parts.tracks !== undefined) rememberAppliedLayoutPreset({ id, name });
   }
 
   private fail(error: unknown): void {
@@ -411,14 +412,25 @@ export class LayoutsTab {
     this.config.toast(describeError(error), 'error');
   }
 
-  private applyBuiltin(id: string, name: string): void {
+  /** Revert of a project made with the built-in layout preset `id`: its look again, and no layout preset chosen. */
+  private revertBuiltin(id: string, name: string): void {
+    this.applyBuiltin(id, name, false);
+  }
+
+  /** Revert of a project made with `stored`: its look again, and no layout preset chosen. */
+  private revertLayoutPreset(stored: StoredLayoutPreset): Promise<void> {
+    return this.applyLayoutPreset(stored, false);
+  }
+
+  /** Applies the built-in layout preset `id`; `chosen` is false for Revert, which picks no layout preset. */
+  private applyBuiltin(id: string, name: string, chosen = true): void {
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id);
     if (preset === undefined) return;
     // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
     // background clips under the cards start as the preset's card templates say).
     const applied = this.applyParts(preset.parts, id, `Apply ${name}`);
     if (applied === null) return;
-    rememberLayoutPreset({ id, name });
+    if (chosen) rememberAppliedLayoutPreset({ id, name });
     // Clips in styles this version does not draw yet are said so, not hidden.
     const fallbacks = layoutPresetFallbacks(id);
     this.appliedToast(
@@ -531,7 +543,8 @@ export class LayoutsTab {
     });
   }
 
-  private async applyLayoutPreset(stored: StoredLayoutPreset): Promise<void> {
+  /** Applies `stored`; `chosen` is false for Revert, which picks no layout preset. */
+  private async applyLayoutPreset(stored: StoredLayoutPreset, chosen = true): Promise<void> {
     if (this.skins.length === 0) await this.readSkins();
     const name = stored.layoutPreset.manifest.name;
     const applied = this.applyParts(
@@ -540,7 +553,7 @@ export class LayoutsTab {
       `Apply ${name}`,
     );
     if (applied === null) return;
-    this.remember(layoutPresetKey(stored.id), name, stored.layoutPreset.parts);
+    if (chosen) this.remember(layoutPresetKey(stored.id), name, stored.layoutPreset.parts);
     this.appliedToast(`Applied ${name}`, applied);
   }
 
@@ -604,7 +617,6 @@ export class LayoutsTab {
         `${replaced === null ? 'Save' : 'Replace'} layout preset ${name}`,
         layoutPresetKey(stored.id),
       );
-      this.remember(layoutPresetKey(stored.id), name, chosen.parts);
       this.config.toast(
         `${replaced === null ? 'Saved' : 'Replaced'} layout preset ${name}`,
         'success',
@@ -643,11 +655,6 @@ export class LayoutsTab {
       await call('layoutPresets.save', { id: stored.id, layoutPreset });
       await this.config.layoutPresets.refresh();
       this.followSaved(layoutPreset.parts, `Save to ${stored.layoutPreset.manifest.name}`, null);
-      this.remember(
-        layoutPresetKey(stored.id),
-        stored.layoutPreset.manifest.name,
-        layoutPreset.parts,
-      );
       this.config.toast(`Saved to ${stored.layoutPreset.manifest.name}`, 'success');
     } catch (error) {
       this.fail(error);

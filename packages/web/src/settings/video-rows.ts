@@ -44,6 +44,7 @@ import type { HintPart } from './ffmpeg-hint.ts';
 import { slider } from '../ui/slider.ts';
 import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
+import { ownRulesReason } from './start-rows.ts';
 import { EXAMPLE_VIDEO_MINUTES, renderEstimate } from './video-estimate.ts';
 
 const QUALITY_LABELS: Readonly<Record<QualityPreset, string>> = {
@@ -403,7 +404,7 @@ export function audioCodecControl(ctx: SettingsContext): HTMLElement {
 
 /** What the intro cards of a new project play under them: nothing, or the song from its preview point. */
 export function introMusicControl(ctx: SettingsContext): HTMLElement {
-  return new Segmented<'none' | 'preview'>({
+  const control = new Segmented<'none' | 'preview'>({
     label: 'Music under the intro cards',
     name: 'intro-music',
     options: [
@@ -416,12 +417,18 @@ export function introMusicControl(ctx: SettingsContext): HTMLElement {
       const timeline = { ...current.timeline, intro: { ...current.timeline.intro, music } };
       ctx.update({ export: { ...current, timeline } });
     },
-  }).element;
+  });
+  // The layout preset new projects start from has its own value: this one is not used.
+  control.disable(ownRulesReason(ctx));
+  return control.element;
 }
 
 export function loudnessControl(ctx: SettingsContext): HTMLElement {
+  const reason = ownRulesReason(ctx);
   return createSwitch({
     label: 'New projects: to -14 LUFS',
+    disabled: reason !== null,
+    ...(reason === null ? {} : { tip: reason }),
     checked: exportPrefs(ctx).timeline.mix.master.normalize,
     name: 'loudness',
     onChange: (normalize) => {

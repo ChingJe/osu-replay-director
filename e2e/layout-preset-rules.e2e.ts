@@ -22,6 +22,7 @@ import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { layoutPresetNamed, savedProject } from './saved.ts';
 import { openReplayStudio, placeElement, selectClip } from './studio-elements.ts';
+import { startNewProjectsFrom } from './settings-start-rows.ts';
 
 interface ManifestReplay {
   replayFile: string;
@@ -146,6 +147,8 @@ describeWithLocalData(
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
         stored = await layoutPresetNamed(page, NAME);
+        // Saving does not choose it: new projects are told to start from it.
+        await startNewProjectsFrom(page, `layoutPreset:${stored.id}`);
         await rewriteRules((rules) => {
           rules.intro.playerCard = { enabled: false, duration: 7000 };
           // Unlike the default (continue): a play that failed has no such music to read it from.

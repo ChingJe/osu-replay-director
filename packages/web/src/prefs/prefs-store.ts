@@ -5,7 +5,8 @@
  * that changed is written. A write that fails is told and tried again with the next change; the
  * prefs in memory are kept. The page's storage holds nothing.
  *
- * Also kept with the portable settings: the built-in or saved layout preset new projects start from.
+ * Also kept with the portable settings: the built-in or saved layout preset new projects start from,
+ * and whether applying a layout preset to a project makes it that one.
  */
 
 import type { SettingsObject, StoredSettings } from '@ord/core';
@@ -15,7 +16,7 @@ import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { changedHalves, joinPrefs, splitPrefs } from './prefs-split.ts';
 
-/** The built-in or saved layout preset the user chose last: its `layoutPresetId` and, to name it, its name. */
+/** The built-in or saved layout preset new projects start from: its `layoutPresetId` and, to name it, its name. */
 export interface SelectedLayoutPreset {
   readonly id: string;
   readonly name: string;
@@ -24,11 +25,18 @@ export interface SelectedLayoutPreset {
 /** The key of the portable settings the chosen layout preset is kept under. */
 const SELECTED_KEY = 'selectedLayoutPreset';
 
+/**
+ * The key of the portable settings that says whether applying a layout preset to a project makes
+ * it the one new projects start from. Written only when it is off (the default is on).
+ */
+const FOLLOW_KEY = 'followAppliedLayoutPreset';
+
 /** How long after a change the prefs are written (a run of changes is written once). */
 const WRITE_DELAY_MS = 400;
 
 let current: Prefs = DEFAULT_PREFS;
 let selected: SelectedLayoutPreset | null = null;
+let followsApplied = true;
 /** The text last written (or read) of each half, so that an unchanged half is not written. */
 const written = { portable: '', machine: '' };
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,6 +55,11 @@ function readSelected(value: unknown): SelectedLayoutPreset | null {
   if (typeof value !== 'object' || value === null) return null;
   const { id, name } = value as Record<string, unknown>;
   return typeof id === 'string' && id !== '' && typeof name === 'string' ? { id, name } : null;
+}
+
+/** The switch stored as `value`: on unless it is stored as false (a file of a version without it has none). */
+function readFollows(value: unknown): boolean {
+  return value !== false;
 }
 
 /** The prefs now. */
@@ -76,11 +89,31 @@ export function forgetLayoutPreset(): void {
 }
 
 /**
- * Remembers that the user chose `choice` (applied it to a project, or saved the look as it): the
- * projects made from now on start from it, as it is in the library then.
+ * Makes `choice` the layout preset new projects start from (the settings' list does, whatever the
+ * switch says): the projects made from now on start from it, as it is in the library then.
  */
 export function rememberLayoutPreset(choice: SelectedLayoutPreset): void {
   setSelected(choice);
+}
+
+/** Whether applying a layout preset to a project makes it the one new projects start from. */
+export function followsAppliedLayoutPreset(): boolean {
+  return followsApplied;
+}
+
+/** Sets whether applying a layout preset makes it the one new projects start from. */
+export function setFollowsAppliedLayoutPreset(on: boolean): void {
+  followsApplied = on;
+  scheduleWrite();
+}
+
+/**
+ * A layout preset was applied to a project as a whole: it becomes the one new projects start from
+ * when the switch is on, and nothing changes when it is off. Saving a layout preset, and the
+ * other ways of changing a project, never come here.
+ */
+export function rememberAppliedLayoutPreset(choice: SelectedLayoutPreset): void {
+  if (followsApplied) setSelected(choice);
 }
 
 function setSelected(next: SelectedLayoutPreset | null): void {
@@ -99,16 +132,21 @@ function scheduleWrite(): void {
  */
 export function portableSettings(): SettingsObject {
   const { portable } = changedHalves(current);
-  return selected === null ? portable : { ...portable, [SELECTED_KEY]: selected };
+  return {
+    ...portable,
+    ...(selected === null ? {} : { [SELECTED_KEY]: selected }),
+    ...(followsApplied ? {} : { [FOLLOW_KEY]: false }),
+  };
 }
 
 /**
  * The prefs with the portable settings `imported` (from a settings file) in place of the
- * portable half; the settings of this computer stay. The layout preset new projects start from is
- * taken too. Kept once the caller saves the prefs it gets.
+ * portable half; the settings of this computer stay. The layout preset new projects start from, and
+ * whether applying one changes it, are taken too. Kept once the caller saves the prefs it gets.
  */
 export function importPortableSettings(imported: SettingsObject): Prefs {
   selected = readSelected(imported[SELECTED_KEY]);
+  followsApplied = readFollows(imported[FOLLOW_KEY]);
   scheduleWrite();
   return parsePrefs(joinPrefs(imported, splitPrefs(current).machine));
 }
@@ -183,6 +221,7 @@ export async function initPrefs(options: { peek?: boolean } = {}): Promise<strin
   setSaveProblem('prefs-read', null);
   current = parsePrefs(joinPrefs(stored.portable, stored.machine));
   selected = readSelected(stored.portable?.[SELECTED_KEY]);
+  followsApplied = readFollows(stored.portable?.[FOLLOW_KEY]);
   const now = halves();
   // What was read is what is written: only a change makes a write (no file is made for defaults).
   written.portable = now.portable;

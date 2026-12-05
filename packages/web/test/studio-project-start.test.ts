@@ -1,5 +1,5 @@
 /**
- * What a new project starts from: the built-in or saved layout preset the user chose last, as it is in
+ * What a new project starts from: the layout preset new projects start from, as it is in
  * the library, and never the look of another project; and that a stored project never reads a
  * layout preset again.
  */
@@ -27,6 +27,7 @@ import {
   forgetLayoutPreset,
   rememberLayoutPreset,
   selectedLayoutPreset,
+  setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import { projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -43,7 +44,10 @@ import {
 } from './project-fixtures.ts';
 import type { ProjectMemory } from './project-fixtures.ts';
 
-beforeEach(() => forgetLayoutPreset());
+beforeEach(() => {
+  forgetLayoutPreset();
+  setFollowsAppliedLayoutPreset(true);
+});
 
 const SCENES = builtinSceneLooks();
 const INPUTS = { scenes: SCENES, autoPlay: true, prefs: DEFAULT_PREFS };
@@ -383,6 +387,36 @@ describe('a choice that is gone', () => {
   });
 });
 
+describe('two stored projects of one layout preset', () => {
+  it('stay as they were when the layout preset is saved with other rules and the choice and the switch change', async () => {
+    const store = projectMemory();
+    rememberLayoutPreset(MINE);
+    const held = library(layoutPresetWith());
+    // Two plays made from the same layout preset, and kept as the studio keeps them.
+    for (const key of ['replay:1', 'replay:2']) {
+      saveProject(key, (await opened(key, store, held.source)).project, store);
+    }
+    const before = ['replay:1', 'replay:2'].map((key) => structuredClone(store.get(key)));
+    expect(before[0]).toBeDefined();
+    // The layout preset is saved with other rules and another look, the switch is turned off and
+    // another layout preset is chosen.
+    const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
+    rules.intro.playerCard.enabled = false;
+    rules.outro.results.duration = 12_000;
+    held.held.layoutPreset = layoutPresetWith(rules);
+    setFollowsAppliedLayoutPreset(false);
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    // Read again, the projects are the same to the last bit, as is what is stored of them.
+    for (const [index, key] of ['replay:1', 'replay:2'].entries()) {
+      const again = await opened(key, store, held.source);
+      expect(again.origin).toBe('kept');
+      expect(JSON.stringify(again.project.timeline)).toBe(
+        JSON.stringify((before[index] as { timeline: unknown }).timeline),
+      );
+    }
+  });
+});
+
 describe('a stored project whose time line is missing', () => {
   it('keeps its own look and lays the time line out again, without reading a layout preset', async () => {
     const store = projectMemory();
@@ -403,7 +437,7 @@ describe('a stored project whose time line is missing', () => {
   });
 });
 
-describe('the preset chosen last', () => {
+describe('the layout preset new projects start from', () => {
   it('is none until one is chosen, and survives saving projects', () => {
     const store = projectMemory();
     expect(selectedLayoutPreset()).toBeNull();
