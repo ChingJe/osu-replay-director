@@ -78,11 +78,14 @@ function placeMissingRoles(
 
 /**
  * The tracks part of a layout preset from `timeline`: see the module's notes. `frameMs` is the
- * project's frame length, the one anchors are rounded to.
+ * project's frame length, the one anchors are rounded to. `skinNameOf` gives the name of the skin
+ * a clip's mod icons are of (by the library id); a clip whose skin it knows no name of is saved
+ * with text badges.
  */
 export function layoutPresetTracksOf(
   timeline: Readonly<EditTimeline>,
   frameMs: number,
+  skinNameOf: (skinId: string) => string | null = () => null,
 ): LayoutPresetTracks {
   const structure = structureTracks(timeline);
   const saved = new Set<string>();
@@ -144,11 +147,15 @@ export function layoutPresetTracksOf(
         duration: _duration,
         player: _player,
         rows: _rows,
+        skinId,
         ...rest
       } = clip as ElementClip;
+      // The skin of the mod icons is saved by its name; a skin the library has no name for is not saved.
+      const skinName = skinId === undefined ? null : skinNameOf(skinId);
       return [
         {
           ...rest,
+          ...(skinName === null ? {} : { skinName }),
           replay:
             clip.replay === null
               ? null

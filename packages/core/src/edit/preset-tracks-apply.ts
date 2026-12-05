@@ -202,6 +202,9 @@ export function applyLayoutPresetTracks(
       element.options = copyData(taken.saved.options);
       element.theme = copyData(taken.saved.theme);
       element.anchor = taken.saved.anchor;
+      // The saved clip's choice of skin for the mod icons, as `withSkinIds` made it.
+      if (taken.saved.skinId === undefined) delete element.skinId;
+      else element.skinId = taken.saved.skinId;
       if (takeTransform(element.transform, taken.saved.transform)) keptKeyframes++;
     }
   }
