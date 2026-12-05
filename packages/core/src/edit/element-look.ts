@@ -37,6 +37,8 @@ export interface ElementLook {
   player?: PlayerOverrides | undefined;
   /** The rows a leaderboard changed; absent: the board as the website gives it. */
   rows?: BoardRows | undefined;
+  /** The skin whose mod icons it draws; absent: text badges. */
+  skinId?: string | undefined;
 }
 
 /**

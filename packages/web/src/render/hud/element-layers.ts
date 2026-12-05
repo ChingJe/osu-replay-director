@@ -83,6 +83,7 @@ export class ElementLayers {
         player: clipLook.player,
         rows: clipLook.rows,
         siteKey: lookKey(clipLook),
+        skinId: clipLook.skinId,
       };
       const part =
         style.placement === 'box'

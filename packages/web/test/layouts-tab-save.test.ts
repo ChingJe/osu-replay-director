@@ -34,7 +34,7 @@ interface Saved {
 }
 
 /** The main process: keeps what `layoutPresets.save` is asked, and answers the other calls with nothing. */
-function page(saved: Saved[]): void {
+function page(saved: Saved[], skins: unknown[] = []): void {
   const ord = {
     invoke: async (channel: string, request: Saved) => {
       if (channel === 'layoutPresets.save') {
@@ -46,6 +46,7 @@ function page(saved: Saved[]): void {
       }
       if (channel === 'app.info') return { ok: true, value: { version: '1.2.3' } };
       if (channel === 'assets.list') return { ok: true, value: [] };
+      if (channel === 'library.listSkins') return { ok: true, value: skins };
       return { ok: true, value: [] };
     },
     on: () => () => {},
@@ -60,9 +61,9 @@ function stored(id: string, name: string, parts: LayoutPreset['parts']): StoredL
   return { id, modifiedAt: 0, layoutPreset };
 }
 
-function setup(presets: StoredLayoutPreset[]) {
+function setup(presets: StoredLayoutPreset[], skins: unknown[] = []) {
   const saved: Saved[] = [];
-  page(saved);
+  page(saved, skins);
   const toast = vi.fn();
   const layoutPresets = new LayoutPresetLibrary();
   layoutPresets.layoutPresets = presets;
@@ -209,5 +210,25 @@ describe('applying a layout preset to a project', () => {
     // The applied preset must not go on to replace the project's own preset id.
     await quietFor(20);
     expect(state.project.layoutPresetId).toBe('layoutPreset:1');
+  });
+});
+
+describe('saving before the library’s skins are read', () => {
+  const MINE = { id: 'imported:mine', name: 'My Skin', author: '', builtin: false };
+
+  it('keeps the name of the skin of a clip’s mod icons, as the list is waited for', async () => {
+    const { tab, saved, state } = setup([stored('7', 'Channel look', {})], [MINE]);
+    const board = state.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.type === 'leaderboard')!;
+    state.edit({ op: 'setLook', clips: [board.id], styleId: 'builtin:leaderboard.arc' });
+    state.edit({ op: 'setModIcons', clips: [board.id], skinId: MINE.id });
+    // Saved at once, before the tab has had the list.
+    asks.save.mockImplementation(async (input) => {
+      const now = (input as unknown as { now: { tracks: unknown } }).now;
+      return { name: 'Skin look', parts: { tracks: now.tracks }, files: [] };
+    });
+    await tab.saveAsNew();
+    expect(JSON.stringify(saved[0]!.layoutPreset.parts.tracks)).toContain('"skinName":"My Skin"');
   });
 });

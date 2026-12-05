@@ -23,6 +23,7 @@ import {
   standInPicture,
   themeLabel,
 } from './shared.ts';
+import { modIconsGroup } from './sets/mod-icons.ts';
 import type { StyleNode } from '../types.ts';
 
 /** The layout in pixels. */
@@ -37,6 +38,66 @@ const AVATAR_X = ROW.padding + ROW.rankWidth + ROW.gap;
 
 /** The row's width inside the plate's margin, and where its right column ends. */
 const INNER = BOX.width - 2 * ROW.inset;
+
+/** The height of the icons after the combo: a little more than the line's text. */
+const STATS_ICON = 14;
+
+/** How much room the icons after the combo have. */
+const STATS_ICONS_ROOM = 100;
+
+/**
+ * The combo with the icons of the row's mods after it, in place of the line with the mods
+ * written (for a row whose mods are icons): the combo's text, then the icons, on the line the text
+ * stands on.
+ */
+function statsWithIcons(): StyleNode {
+  return {
+    type: 'group',
+    id: 'stats-icons',
+    visible: 'var(--stats) and item.hasModIcons',
+    x: 'var(--nameX)',
+    y: `var(--middle) + 12 - ${STATS_ICON / 2}`,
+    height: STATS_ICON,
+    hug: true,
+    layout: { direction: 'row', gap: 6 },
+    children: [
+      {
+        ...themeLabel({
+          id: 'stats-combo',
+          text: "{thousands(item.combo.max) + 'x'}",
+          y: STATS_ICON / 2,
+          size: 12,
+        }),
+      },
+      modIconsGroup({
+        x: 0,
+        y: 0,
+        column: STATS_ICONS_ROOM,
+        height: STATS_ICON,
+        iconHeight: STATS_ICON,
+        visible: 'true',
+        badge: {
+          fill: 'alpha(theme.text, 0.18)',
+          text: (spec) => ({
+            type: 'text',
+            id: spec.id,
+            text: spec.text,
+            x: spec.x,
+            y: spec.y,
+            align: 'center',
+            valign: 'middle',
+            font: 'theme.numbers',
+            size: 9,
+            weight: 800,
+            maxWidth: spec.maxWidth,
+            shrink: 'both',
+            colour: 'theme.text',
+          }),
+        },
+      }),
+    ],
+  };
+}
 
 /** A row's picture: a stand-in on a tone of the name, the initial, and the profile picture. */
 function pictureNodes(): StyleNode {
@@ -151,9 +212,10 @@ function rowChildren(): StyleNode[] {
         y: 'var(--middle) + 12',
         size: 12,
       }),
-      visible: 'var(--stats)',
+      visible: 'var(--stats) and item.hasModIcons != true',
       x: 'var(--nameX)',
     },
+    statsWithIcons(),
     valueColumn({
       right: INNER - ROW.padding,
       gap: 3,

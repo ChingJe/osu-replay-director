@@ -64,6 +64,8 @@ export interface StyleSectionInput {
   readonly hidden?: (spec: OptionSpec) => boolean;
   /** Rows the caller puts between the note and the form for the style in use (the leaderboard's data). */
   readonly before?: (style: StyleDefinition) => HTMLElement[];
+  /** Rows the caller puts after the form of the style's options (the clips' `Mod icons`). */
+  readonly after?: (style: StyleDefinition) => HTMLElement[];
   /**
    * The theme whose colours the roles of the colour options stand for (the swatches show them):
    * the clip's own, or that of the first when several are shown.
@@ -302,6 +304,7 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
     // Every style that has options can be put back to their defaults, whoever made it.
     parts.push(actions(button('Reset options', 'reset-style-options', input.onReset)));
   }
+  parts.push(...(input.after?.(style) ?? []));
   parts.push(...removePackRow(input.state, style));
   return parts;
 }

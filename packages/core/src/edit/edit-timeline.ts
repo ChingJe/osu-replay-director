@@ -307,6 +307,10 @@ export interface SceneClip extends ClipBase {
    */
   player?: PlayerOverrides;
   /**
+   * The skin whose mod icons this card draws (see `ElementClip.skinId`); absent: text badges.
+   */
+  skinId?: string;
+  /**
    * The best scores this card lists, as its user changed them (a results card only; see
    * `TopPlays`); absent: it lists the website's. They are the clip's own: no other card follows
    * them, and a layout preset does not keep them.
@@ -369,6 +373,13 @@ export interface ElementClip extends ClipBase {
   theme: ComponentTheme;
   /** The player values this element shows in place of the data's, as on a card (`SceneClip.player`). */
   player?: PlayerOverrides;
+  /**
+   * The skin whose mod icons this element draws (a library id, as a playfield's `look.skinId`);
+   * absent: text badges. Its own, like its options: changing the skin of a gameplay clip does
+   * not change it, and it is kept when the style changes. Only a style that reads the icons of
+   * mods draws it.
+   */
+  skinId?: string;
   /**
    * The rows this leaderboard changed (a leaderboard only): rows left off or listed, values typed
    * for a row, rows of its own. Its own: no other leaderboard follows them, and a layout preset does

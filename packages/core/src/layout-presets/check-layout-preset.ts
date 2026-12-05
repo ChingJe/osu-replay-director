@@ -11,6 +11,7 @@
  * style has are checked against its schema.
  */
 
+import { SKIN_NAME_LENGTH } from './skin-name-length.ts';
 import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import {
@@ -56,7 +57,6 @@ import { packStyleIds } from './layout-preset-parts.ts';
 
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const PRESET_ID = /^[a-z][a-z0-9-]{0,31}:[a-z0-9][a-z0-9-]{0,47}$/;
-const SKIN_NAME_LENGTH = 255;
 
 function checkManifest(value: unknown, path: string): void {
   const fields = object(value, path, [

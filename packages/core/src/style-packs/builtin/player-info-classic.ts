@@ -8,6 +8,9 @@ const TEXT_X = AVATAR.size + 12;
 const CENTRE_Y = 36;
 const NAME_Y = 24;
 const DETAILS_Y = 54;
+/** The width of the box. */
+const BOX_WIDTH = 300;
+
 /** A tag on the second line (the country code, a mod): its size and the gap after it. */
 const TAG = { width: 30, height: 18, radius: 4, gap: 6 } as const;
 /** Mod tags shown at most; more would run past the box. */
@@ -72,6 +75,82 @@ function tag(
 }
 
 /**
+ * The second line when the player's mods are icons (the clip chose a skin that has one for a mod):
+ * the country, each mod as its icon (18 high, as wide as the picture) or, for a mod the skin has
+ * none for, the tag of the plain look, then the rank, one after the other.
+ */
+function detailsWithIcons(): StyleNode {
+  return {
+    type: 'group',
+    id: 'details-icons',
+    visible: `${READY} and player.name != null and play.hasModIcons`,
+    x: TEXT_X,
+    y: DETAILS_Y - TAG.height / 2,
+    height: TAG.height,
+    hug: true,
+    // The line is as wide as its icons are: when they do not fit the box it is drawn smaller as a whole.
+    origin: [0, '50%'],
+    fitWidth: BOX_WIDTH - TEXT_X - 4,
+    layout: { direction: 'row', gap: TAG.gap },
+    children: [
+      tag('country-line', 0, '{player.country}', COUNTRY_TAG, {
+        visible: 'player.country != null',
+        y: 0,
+      }),
+      {
+        type: 'group',
+        id: 'mod-icons-line',
+        hug: true,
+        height: TAG.height,
+        children: [
+          {
+            type: 'repeat',
+            id: 'mod-icons',
+            each: 'play.modList',
+            max: MAX_MODS,
+            layout: { direction: 'row', gap: TAG.gap },
+            x: 0,
+            y: 0,
+            width: 0,
+            height: TAG.height,
+            item: {
+              type: 'group',
+              id: 'mod-slot',
+              width: `item.icon != null ? ${TAG.height} * item.icon.aspect : ${TAG.width}`,
+              height: TAG.height,
+              children: [
+                {
+                  type: 'image',
+                  id: 'mod-icon',
+                  visible: 'item.icon != null',
+                  src: 'item.icon',
+                  width: `${TAG.height} * item.icon.aspect`,
+                  height: TAG.height,
+                  fit: 'contain',
+                },
+                tag('mod-line', 0, '{item.acronym}', MOD_TAG, {
+                  visible: 'item.icon == null',
+                  y: 0,
+                }),
+              ],
+            },
+          },
+        ],
+      },
+      widgetText({
+        id: 'rank-line',
+        text: "{'#' + thousands(player.globalRank)}",
+        x: 0,
+        y: TAG.height / 2,
+        size: 15,
+        weight: 500,
+        colour: '#cfd4de',
+      }),
+    ],
+  };
+}
+
+/**
  * A round badge with the player's profile picture (their initial while there is none), the
  * player's name, and below it their country (as its code), the play's mods and their global rank.
  * Without the osu! API only the initial, the name and the mods show.
@@ -81,7 +160,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
   type: 'playerInfo',
   name: 'Classic',
   description: 'The player with a round profile picture, their name, country, mods and rank.',
-  box: { width: 300, height: 72 },
+  box: { width: BOX_WIDTH, height: 72 },
   place: { x: 24, y: 126 },
   vars: {
     // Tags are laid left to right after the text starts: the country (when known), then the mods,
@@ -147,11 +226,13 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
           weight: 700,
         }),
         tag('country', TEXT_X, '{player.country}', COUNTRY_TAG, {
-          visible: 'player.country != null',
+          visible: 'player.country != null and play.hasModIcons != true',
         }),
+        detailsWithIcons(),
         {
           type: 'repeat',
           id: 'mods',
+          visible: 'play.hasModIcons != true',
           each: 'play.modList',
           max: MAX_MODS,
           item: tag(
@@ -172,6 +253,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
             colour: '#cfd4de',
           }),
           x: `${TEXT_X} + ${TAG.width + TAG.gap} * (var(--lead) + var(--mods))`,
+          visible: 'play.hasModIcons != true',
         },
       ],
     },

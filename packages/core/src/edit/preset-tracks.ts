@@ -55,6 +55,13 @@ export type LayoutPresetElementClip = Omit<
 > & {
   replay: { offset: number } | null;
   timing: LayoutPresetClipTiming;
+  /**
+   * The name of the skin whose mod icons the clip draws; absent: text badges. A layout preset
+   * names the skin and never keeps its library id (the library of another computer has other
+   * ids); `withSkinIds` turns the name into the id of the skin of this library before the clips
+   * are laid, which is the only time a saved clip has a `skinId`.
+   */
+  skinName?: string;
 };
 /** A saved sound clip of the user (a file, or a video's sound), timed by `timing`. */
 export type LayoutPresetMediaClip = Omit<MediaAudioClip, 'start' | 'duration'> & {

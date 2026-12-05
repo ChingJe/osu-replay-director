@@ -2,7 +2,7 @@
  * What a project's tracks changed of a layout preset's (`tracksChange`): the tracks added, taken
  * out and changed, matched by track id. A track changed when its name, its eye (on or off), its
  * folder or its number of clips differ, or when any clip's kind, look, anchor, transform,
- * enabled state, name or replay offset differs, or when the clip, placed on this project's play,
+ * enabled state, name, mod icon skin or replay offset differs, or when the clip, placed on this project's play,
  * starts or ends more than a frame away from where the layout preset's clip would be (the anchors
  * are not compared directly: the same clip can be anchored to different points of two plays).
  */
@@ -10,6 +10,7 @@
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { styleKey } from '../edit/clip-look.ts';
+import { PRESET_LOOK_FIELDS, presetLookValue } from '../edit/preset-clip-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -70,11 +71,13 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
 function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
+    // The fields applying a layout preset copies (the same list), and the replay offset.
     if (
       styleKey(a) !== styleKey(b) ||
-      a.anchor !== b.anchor ||
-      !sameData(a.transform, b.transform) ||
-      !sameData(a.replay, b.replay)
+      !sameData(a.replay, b.replay) ||
+      PRESET_LOOK_FIELDS.some(
+        (field) => !sameData(presetLookValue(a, field), presetLookValue(b, field)),
+      )
     ) {
       return false;
     }

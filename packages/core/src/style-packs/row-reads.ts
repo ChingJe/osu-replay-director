@@ -48,16 +48,17 @@ const BOARD_ROW_LISTS = ['leaderboard.rows', 'follow.rows'] as const;
 const TOP_PLAYS_LIST = 'online.topPlays';
 
 /** The name that shows each value of a leaderboard's row, whatever the board is ranked by. */
-const BOARD_ROW_NAMES: Readonly<Record<BoardRowField, string>> = {
-  name: 'item.name',
-  avatar: 'item.avatar',
-  grade: 'item.grade',
-  mods: 'item.mods',
-  accuracy: 'item.accuracy',
-  combo: 'item.combo.max',
-  misses: 'item.count.miss',
-  pp: 'item.pp',
-  score: 'item.score.total',
+const BOARD_ROW_NAMES: Readonly<Record<BoardRowField, readonly string[]>> = {
+  name: ['item.name'],
+  avatar: ['item.avatar'],
+  grade: ['item.grade'],
+  // A row holds its mods as text, and says where its mods are in the list of all the rows' mods.
+  mods: ['item.mods', 'item.modStart', 'item.modEnd'],
+  accuracy: ['item.accuracy'],
+  combo: ['item.combo.max'],
+  misses: ['item.count.miss'],
+  pp: ['item.pp'],
+  score: ['item.score.total'],
 };
 /** The value of a row in the units of the board's order: its pp or its score, as the clip ranks. */
 const ORDER_VALUE = 'item.score';
@@ -91,7 +92,8 @@ function valuesRead(reads: StyleReads, lists: readonly string[]): Set<string> {
 }
 
 /**
- * The values of a leaderboard's row that a style with `reads` shows on a board ranked by `order`:
+ * The values of a leaderboard's row that a style with `reads` shows on a board ranked by `order`
+ * (the mods count as shown by a style that reads the list of the rows' mods anywhere, too):
  * the order the rows are in fact ranked by, which is not always the one the clip asks for (a
  * board asked to rank by pp ranks by score on a beatmap whose scores have no pp) and never a
  * parameter of the style. The row's value in the units of the order is its pp on a board ranked
@@ -101,7 +103,10 @@ export function boardRowFieldsRead(reads: StyleReads, order: LeaderboardOrder): 
   const names = valuesRead(reads, BOARD_ROW_LISTS);
   const ordered: BoardRowField = order === 'pp' ? 'pp' : 'score';
   return BOARD_ROW_FIELDS.filter(
-    (field) => names.has(BOARD_ROW_NAMES[field]) || (field === ordered && names.has(ORDER_VALUE)),
+    (field) =>
+      BOARD_ROW_NAMES[field].some((name) => names.has(name)) ||
+      (field === ordered && names.has(ORDER_VALUE)) ||
+      (field === 'mods' && reads.rowMods),
   );
 }
 

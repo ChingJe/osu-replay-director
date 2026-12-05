@@ -15,8 +15,12 @@ import {
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { OTHER_ROWS_KEY } from '../../../widgets/leaderboard-other-rows.ts';
+import { modIconsGroup } from './mod-icons.ts';
 import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardLines, SetTokens } from './token-types.ts';
+
+/** The width of the column the mods' icons stand in, at the right end of the row. */
+const HAIRLINE_MODS_COLUMN = 32;
 
 /** The ink of a row, and the accent for the play's. */
 function rowInk(tokens: SetTokens): { readonly ink: string; readonly muted: string } {
@@ -134,9 +138,27 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
           y: lower,
           align: 'right',
         }),
+        modIconsGroup({
+          x: right(HAIRLINE_MODS_COLUMN),
+          y: 0,
+          column: HAIRLINE_MODS_COLUMN,
+          height: row.height,
+          badge: {
+            fill: 'alpha(theme.text, 0.14)',
+            text: (spec) =>
+              setText(tokens, {
+                ...spec,
+                align: 'center',
+                size: 10,
+                weight: 800,
+                shrink: 'both',
+                colour: inkMuted(tokens),
+              }),
+          },
+        }),
         small({
           id: 'mods',
-          visible: "item.mods != ''",
+          visible: "item.mods != '' and item.hasModIcons != true",
           text: '{item.mods}',
           x: right(shape.fromRight.mods),
           y: row.height / 2,

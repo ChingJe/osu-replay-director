@@ -353,19 +353,28 @@ export async function startExportPage(): Promise<void> {
       );
       if (presetSkin !== null) project = { ...project, ...withSkinGiven(project, presetSkin) };
       if (layoutPreset !== undefined) {
+        const skins = await call('library.listSkins', {}).catch((): null => null);
         project = {
           ...project,
-          ...projectFromParts(layoutPreset.parts, project, basePrefs, {
-            facts,
-            frameMs: 1000 / prefs.export.video.fps,
-            styles: currentStyles(),
-            boxOnStyleChange,
-            keepsAspect: sizeKeepsAspect,
-            mediaLengths: new Map(),
-            resolvedRects: new Map(),
-            fallbackTheme: classicThemeWithAccent(prefs.export.accent),
-            fallbackSkin: skin.seed,
-          }),
+          ...projectFromParts(
+            layoutPreset.parts,
+            project,
+            basePrefs,
+            {
+              facts,
+              frameMs: 1000 / prefs.export.video.fps,
+              styles: currentStyles(),
+              boxOnStyleChange,
+              keepsAspect: sizeKeepsAspect,
+              mediaLengths: new Map(),
+              resolvedRects: new Map(),
+              fallbackTheme: classicThemeWithAccent(prefs.export.accent),
+              fallbackSkin: skin.seed,
+            },
+            undefined,
+            undefined,
+            skins,
+          ),
         };
       }
       const [assets, { online, local }] = await Promise.all([

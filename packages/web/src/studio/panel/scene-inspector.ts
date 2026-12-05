@@ -19,6 +19,7 @@ import { accentOf, lookEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
+import { modIconRows } from './mod-icon-rows.ts';
 import { styleSection } from './style-section.ts';
 import { sceneStillThumb } from '../style/scene-still-thumb.ts';
 
@@ -87,7 +88,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
   // with that option's stored meaning, not its default); a style that is not installed keeps
   // what the card stores.
   const options = single === null ? look.options : (drawn(looks[0]!) ?? single.options);
-  return styleSection({
+  const rows = styleSection({
     state,
     type: kind,
     describeType,
@@ -117,7 +118,11 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
     before: () => clipBoardDataRows(state, cards, ctx.replayMods, ctx.modsDraft, ctx.sceneData),
+    after: () => modIconRows(state, cards),
   });
+  // Clips in different styles have no style form; the choice of skin is still theirs.
+  if (look.styleId === null) rows.push(...modIconRows(state, cards));
+  return rows;
 }
 
 /** The rows of the card clip `clip` in the inspector: its length, then its style. */

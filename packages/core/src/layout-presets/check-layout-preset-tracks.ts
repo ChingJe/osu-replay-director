@@ -12,6 +12,7 @@ import {
 } from '../edit/check-clips.ts';
 import type { CheckCounts } from '../edit/check-clips.ts';
 import { checkGroups } from '../edit/check-edit-timeline.ts';
+import { SKIN_NAME_LENGTH } from './skin-name-length.ts';
 import { checkSavedTransitions } from '../edit/check-transitions.ts';
 import {
   checkClipLooks,
@@ -79,18 +80,14 @@ function checkElementClip(
   path: string,
   counts: CheckCounts,
 ): LayoutPresetElementClip {
-  const fields = object(value, path, [
-    ...CLIP_KEYS,
-    'type',
-    'styleId',
-    'options',
-    'theme',
-    'anchor',
-    'replay',
-    'media',
-    'transform',
-  ]);
+  const fields = object(
+    value,
+    path,
+    [...CLIP_KEYS, 'type', 'styleId', 'options', 'theme', 'anchor', 'replay', 'media', 'transform'],
+    ['skinName'],
+  );
   oneOf(fields.kind, `${path}.kind`, ['element']);
+  if (fields.skinName !== undefined) text(fields.skinName, `${path}.skinName`, SKIN_NAME_LENGTH, 1);
   checkClipShared(fields, path);
   checkElementIdentity(fields, path);
   if (fields.replay !== null) {

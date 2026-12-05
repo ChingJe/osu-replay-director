@@ -102,6 +102,17 @@ describe('the leaderboard history', () => {
     expect(history.states[2]![0]).toMatchObject({ rank: 1, live: true, mods: '', 'combo.max': 0 });
   });
 
+  it('leaves where a row’s mods are to the frame: its items say nothing of them', () => {
+    const history = leaderboardHistory(sources(), RECORD, Q)!;
+    for (const state of history.states) {
+      for (const item of state) {
+        for (const field of ['modStart', 'modEnd', 'hasModIcons']) {
+          expect(field in item, `${String(item.name)} ${field}`).toBe(false);
+        }
+      }
+    }
+  });
+
   it('shares the item of a website row between the states where it has the same rank', () => {
     const history = leaderboardHistory(sources(), RECORD, Q)!;
     const [first, second, third] = history.states;

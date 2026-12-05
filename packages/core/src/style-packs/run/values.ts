@@ -47,11 +47,12 @@ export type Gradient = LinearGradient | RadialGradient;
  * hash (`library`), a player's profile picture by the hash of the picture (`avatar`: in a
  * scene, the id is the player's and the scene's own picture is shown), another picture of the
  * osu! website (`picture`, by the hash of the downloaded picture: a profile cover, a badge, a
- * beatmap's cover), or the beatmap's background (`beatmap`, whose id is `background`).
+ * beatmap's cover), the beatmap's background (`beatmap`, whose id is `background`), or the icon
+ * a skin has for a mod (`modIcon`, whose id is `<acronym>|<skin's library id>`; see `modIconRef`).
  */
 export interface ImageRef {
   readonly kind: 'image';
-  readonly source: 'pack' | 'library' | 'avatar' | 'picture' | 'beatmap';
+  readonly source: 'pack' | 'library' | 'avatar' | 'picture' | 'beatmap' | 'modIcon';
   readonly id: string;
   /**
    * How a picture the user chose sits in the frame the node draws it in (the picture covers the

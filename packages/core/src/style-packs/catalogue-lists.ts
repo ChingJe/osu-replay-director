@@ -7,6 +7,30 @@
 import { dict, field, fields, typesOf } from './catalogue.ts';
 import type { ExprType, NameInfo } from './catalogue.ts';
 import { FOLLOW_ROW_FIELDS } from './follow-names.ts';
+import { FORMAT_VERSION_3 } from './types.ts';
+
+/**
+ * The fields every list of mods has: the mod's acronym and, when the clip chose a skin that has an
+ * icon for the mod, the icon and its shape. A mod written as more than its acronym (`DT(1.3x)`)
+ * and one the skin has no icon for have none.
+ */
+function modFields(acronymNote: string): Readonly<Record<string, NameInfo>> {
+  return fields({
+    acronym: field('text', acronymNote),
+    icon: field(
+      'image',
+      'The skin’s icon for the mod, its transparent edges trimmed; no value when the clip chose no skin, the skin has no icon for the mod, or the mod is written as more than its acronym.',
+      undefined,
+      FORMAT_VERSION_3,
+    ),
+    'icon.aspect': field(
+      'number',
+      'The icon’s width divided by its height after the trim, at most 2.1; no value without an icon.',
+      undefined,
+      FORMAT_VERSION_3,
+    ),
+  });
+}
 
 /**
  * The fields of the items of each list value, by `item.<field>`. A list holds a bounded number of
@@ -81,9 +105,27 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     'grade.colour': field('colour', 'The colour the grade is drawn in.'),
     'accuracy.text': field('text', 'Accuracy as the client writes it (`98.76%`).'),
     live: field('boolean', 'True for the row of the play being shown.'),
+    modStart: field(
+      'number',
+      'Where the row’s mods start in `leaderboard.rowMods`.',
+      undefined,
+      FORMAT_VERSION_3,
+    ),
+    modEnd: field(
+      'number',
+      'Where the row’s mods end in `leaderboard.rowMods` (not included).',
+      undefined,
+      FORMAT_VERSION_3,
+    ),
+    hasModIcons: field(
+      'boolean',
+      'True when the skin the clip chose has an icon for at least one of the row’s mods (not merely when a skin is chosen). A style draws the mods it has no icon for as badges next to the icons, and all of them in its own way when this is false.',
+      undefined,
+      FORMAT_VERSION_3,
+    ),
   }),
   // The mods of the play, without Classic on a stable play; at most `STYLE_PACK_LIMITS.mods`.
-  'play.modList': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
+  'play.modList': modFields('The mod’s acronym (`HD`).'),
   // The facts of the status of a thumbnail's play (see `thumbnail-names.ts`).
   'status.list': fields({
     text: field('text', 'The fact (`#1`, `NEW TOP PLAY`, `FC`, `2 MISSES`).'),
@@ -103,7 +145,7 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     image: field('image', 'The badge’s picture.'),
     description: field('text', 'What the badge was awarded for.'),
   }),
-  'play.modBadges': fields({ acronym: field('text', 'The mod’s acronym (`HD`), or `NM`.') }),
+  'play.modBadges': modFields('The mod’s acronym (`HD`), or `NM`.'),
   'player.monthlyPlays': fields({
     x: field('number', 'Where the month is along the chart, 0 to 1.'),
     y: field('number', 'The month’s count as a share of the axis’s top, 0 to 1.'),
@@ -179,7 +221,8 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     modStart: field('number', 'Where the row’s mods start in `online.topPlays.mods`.'),
     modEnd: field('number', 'Where the row’s mods end in `online.topPlays.mods` (not included).'),
   }),
-  'online.topPlays.mods': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
+  'online.topPlays.mods': modFields('The mod’s acronym (`HD`).'),
+  'leaderboard.rowMods': modFields('The mod’s acronym (`HD`).'),
 };
 
 /** The fields of the items of each list value, those of the window a follow gives included. */

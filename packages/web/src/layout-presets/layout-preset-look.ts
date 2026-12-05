@@ -40,6 +40,7 @@ import {
   applyLayoutPresetTracks,
   cardLooksOf,
   layoutPresetTracksOf,
+  withSkinIds,
   newPlayfieldSeed,
   timelineRulesOf,
   withClipTheme,
@@ -97,6 +98,11 @@ export interface LookSources {
   readonly frameMs: number;
   /** The name of the skin of the first playfield clip; null when it is not known (yet). */
   readonly skinName: string | null;
+  /**
+   * The name of the skin whose id a clip's mod icons are of, in the library as it is now; absent:
+   * no name is known, and no clip is saved with a skin.
+   */
+  readonly skinNameOf?: (skinId: string) => string | null;
 }
 
 /**
@@ -111,7 +117,7 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
   const parts: LayoutPresetParts = structuredClone({
     scenes: cardLooksOf(project.timeline, project.scenes),
     timeline: timelineRulesOf(project.timeline, rules.base, rules.failed),
-    tracks: layoutPresetTracksOf(project.timeline, sources.frameMs),
+    tracks: layoutPresetTracksOf(project.timeline, sources.frameMs, sources.skinNameOf),
     // The project's own cursor when it plays Auto; a replay's project has none, so the settings'.
     cursor: { auto: project.auto?.cursor ?? prefs.auto.cursor },
     export: {
@@ -243,6 +249,7 @@ export function appliedNotes(
  * The play's picture fades with the cards only on the tracks the layout preset adds, by the
  * transitions the project's cards have; the clips the project had keep their own.
  * Throws a `LayoutPresetApplyError`, having changed nothing, when the tracks cannot be applied.
+ * `skins` are the library's skins, which the names of the clips' mod icons are looked up in.
  * `warn` is told what could not be done as the layout preset has it; `inform`, what the tracks'
  * application did (kept keyframes, tracks added and removed). A layout preset that has a theme of
  * version 1 but not all of the parts that carry one pastes it into the clips of the parts it lacks,
@@ -256,6 +263,7 @@ export function projectFromParts(
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
   inform: (message: string) => void = () => {},
+  skins: readonly SkinInfo[] | null = null,
 ): Partial<StudioProject> {
   // The classic theme is in the settings' accent, as in a new project.
   const parts = withFollowedAccent(given, prefs.export.accent);
@@ -275,7 +283,16 @@ export function projectFromParts(
   }
   if (parts.tracks !== undefined) {
     try {
-      const applied = applyLayoutPresetTracks(timeline, parts.tracks, {
+      // The clips' mod icons are of the library's skins of the names the layout preset has; a
+      // skin the library lacks is told once, its clips draw text badges. Without the list of
+      // skins nothing is known of them: the clips draw text badges, and nothing is told.
+      const named = withSkinIds(parts.tracks, (name) => skinByName(skins ?? [], name)?.id ?? null);
+      for (const name of skins === null ? [] : named.missing) {
+        warn(
+          `The skin “${name}” of the layout preset's mod icons is not in the library: text badges are used`,
+        );
+      }
+      const applied = applyLayoutPresetTracks(timeline, named.tracks, {
         appears: context.facts.appears,
       });
       // The tracks it added follow the cards as the play's picture does in a new project, by

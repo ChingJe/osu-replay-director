@@ -46,6 +46,7 @@ import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { mediaSources } from './clip-media.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { MediaNeed } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState, PartLook, RendererConfig } from '../render/types.ts';
@@ -119,6 +120,8 @@ export class PlanRenderer {
   private readonly setup: PlanRenderSetup;
   /** The file and looping of each picture and video clip: what its frames are decoded from. */
   private mediaOf: ReadonlyMap<string, Pick<MediaNeed, 'file' | 'loop'>>;
+  /** The skins whose mod icons the clips draw: loaded before a frame is drawn that waits for its media. */
+  private iconSkins: ReadonlySet<string>;
   private readonly run: FrameRun;
   private disposed = false;
   readonly warnings: readonly string[];
@@ -147,6 +150,7 @@ export class PlanRenderer {
           theme: clip.theme,
           ...(clip.player === undefined ? {} : { player: clip.player }),
           ...(clip.rows === undefined ? {} : { rows: clip.rows }),
+          ...(clip.skinId === undefined ? {} : { skinId: clip.skinId }),
         };
         if (file === null || !project.absent.has(file)) looks.set(key, look);
         else lost.set(key, look);
@@ -180,6 +184,7 @@ export class PlanRenderer {
     };
     this.planner = new FramePlanner(this.input);
     this.mediaOf = mediaSources(timeline);
+    this.iconSkins = modIconSkinsOf(timeline);
     this.frameKeys = frameKeysOf(this.planner, setup.fps);
     this.compositor = new Compositor({
       games: setup.games,
@@ -218,6 +223,7 @@ export class PlanRenderer {
     this.input = { ...this.input, timeline };
     this.planner = new FramePlanner(this.input);
     this.mediaOf = mediaSources(timeline);
+    this.iconSkins = modIconSkinsOf(timeline);
     this.frameKeys = frameKeysOf(this.planner, this.setup.fps);
     // What the playbacks went through may have changed.
     this.run.invalidate();
@@ -274,6 +280,8 @@ export class PlanRenderer {
 
   /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
   private async prepareMedia(layers: readonly Layer[], wait: boolean): Promise<void> {
+    // A frame never depends on how fast a skin loaded: an export waits for the mod icons.
+    if (wait && this.iconSkins.size > 0) await windowModIcons().ready(this.iconSkins);
     const needs: MediaNeed[] = [];
     for (const layer of clipLayers(layers)) {
       if (layer.kind !== 'element' || layer.clock === null || layer.offline !== null) continue;
@@ -442,6 +450,19 @@ export async function createEnvironmentGame(
     // The host has the picture; a shared renderer has no use for one.
     backgroundUrl: null,
   });
+}
+
+/** The skins whose mod icons the element and card clips of `timeline` draw. */
+function modIconSkinsOf(timeline: Readonly<Pick<EditTimeline, 'video'>>): Set<string> {
+  const skins = new Set<string>();
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if ((clip.kind === 'element' || clip.kind === 'scene') && clip.skinId !== undefined) {
+        skins.add(clip.skinId);
+      }
+    }
+  }
+  return skins;
 }
 
 /**

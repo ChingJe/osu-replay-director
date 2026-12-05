@@ -91,6 +91,10 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     101,
     'The rows `online.topPlays` lists: the player’s best scores (100 at most) and this play.',
   ),
+  leaderboardRowMods: count(
+    3232,
+    'The mods `leaderboard.rowMods` lists: up to 32 for each of the rows; a row’s mods beyond that are not listed.',
+  ),
   sceneTopPlayMods: count(3232, 'The mods `online.topPlays.mods` lists: up to 32 for each row.'),
   historyStates: count(
     5000,

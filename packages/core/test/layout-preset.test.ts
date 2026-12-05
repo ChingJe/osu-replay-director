@@ -804,3 +804,29 @@ describe('the .ordlayout archive', () => {
     );
   });
 });
+
+describe('the skin of a saved clip’s mod icons', () => {
+  /** The first saved element clip of the sample layout preset. */
+  const firstClip = (layoutPreset: LayoutPreset): Record<string, unknown> => {
+    const entry = layoutPreset.parts.tracks!.video.find((track) => 'clips' in track)!;
+    return (entry as { clips: Record<string, unknown>[] }).clips[0]!;
+  };
+
+  it('is kept by its name', () => {
+    expect(check(edited((p) => (firstClip(p).skinName = 'Some skin')))).toBeNull();
+    expect(check(edited((p) => (firstClip(p).skinName = 'x'.repeat(255))))).toBeNull();
+  });
+
+  it('is not a library id, an empty name or a name too long', () => {
+    expect(check(edited((p) => (firstClip(p).skinId = 'imported:Some skin')))).not.toBeNull();
+    expect(check(edited((p) => (firstClip(p).skinName = '')))).toContain('skinName');
+    expect(check(edited((p) => (firstClip(p).skinName = 'x'.repeat(256))))).toContain('skinName');
+    expect(check(edited((p) => (firstClip(p).skinName = 5)))).toContain('skinName');
+  });
+
+  it('is absent from a layout preset saved before there was a choice', () => {
+    const json = JSON.stringify(sampleLayoutPreset());
+    expect(json).not.toContain('skinName');
+    expect(json).not.toContain('skinId');
+  });
+});

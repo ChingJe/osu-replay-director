@@ -30,7 +30,11 @@ import { SCORES } from './leaderboard-fixtures.ts';
 
 /** A leaderboard style of a pack that reads `names` in the rows of `leaderboard.rows`. */
 function boardStyle(id: string, names: readonly string[]): StyleDefinition {
-  const reads: StyleReads = { items: { 'leaderboard.rows': [...names] }, topPlayMods: false };
+  const reads: StyleReads = {
+    items: { 'leaderboard.rows': [...names] },
+    topPlayMods: false,
+    rowMods: false,
+  };
   return {
     id: `test:leaderboard.${id}`,
     type: 'leaderboard',
@@ -43,7 +47,11 @@ function boardStyle(id: string, names: readonly string[]): StyleDefinition {
 
 /** A results card of a pack that reads `names` in the items of `online.topPlays`. */
 function cardStyle(id: string, names: readonly string[]): StyleDefinition {
-  const reads: StyleReads = { items: { 'online.topPlays': [...names] }, topPlayMods: false };
+  const reads: StyleReads = {
+    items: { 'online.topPlays': [...names] },
+    topPlayMods: false,
+    rowMods: false,
+  };
   return { id: `test:results.${id}`, type: 'results', name: id, options: [], needs: [], reads };
 }
 
