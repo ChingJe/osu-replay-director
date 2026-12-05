@@ -97,6 +97,14 @@ export class Select<T extends string> {
       },
       [this.button, this.list],
     );
+    // A name cut short in the button shows whole on hover (the tooltip reads the tip as the pointer
+    // arrives, so it is set here, before the event reaches it). A disabled button keeps its reason.
+    this.button.addEventListener('pointerover', () => {
+      if (this.button.disabled) return;
+      if (this.valueText.scrollWidth > this.valueText.clientWidth) {
+        this.button.dataset.tip = this.valueText.textContent ?? '';
+      } else delete this.button.dataset.tip;
+    });
     this.button.addEventListener('click', () => (this.isOpen ? this.close(true) : this.open()));
     this.button.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
