@@ -214,7 +214,11 @@ describe('a pack of a thumbnail', () => {
     expect(thumbnailOf(arc).layers).toEqual(thumbnailOf(before).layers);
     expect(thumbnailOf(arc).fields).toEqual(thumbnailOf(before).fields);
     // Arc's options, at their defaults (the probe's are not its).
-    expect(thumbnailOf(arc).options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
+    expect(thumbnailOf(arc).options).toEqual({
+      accent: 'accent',
+      modsSize: 52,
+      ...BOARD_DATA_DEFAULTS,
+    });
     await shot('thumbnail-style-arc-with-layer');
     // Back to the pack: its options are at their defaults, the layer is still there.
     await page.click(STYLE_TILE(PACK_ID));
@@ -305,7 +309,7 @@ describe('a pack of a thumbnail', () => {
     const block = thumbnailOf(
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === BLOCK_ID),
     );
-    expect(block.options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
+    expect(block.options).toEqual({ accent: 'accent', modsSize: 52, ...BOARD_DATA_DEFAULTS });
     expect(block.layers).toEqual(before.layers);
     expect(block.fields).toEqual(before.fields);
     // What the style says about itself is the tip of its tile.
@@ -326,7 +330,7 @@ describe('a pack of a thumbnail', () => {
     const arc = thumbnailOf(
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === ARC_ID),
     );
-    expect(arc.options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
+    expect(arc.options).toEqual({ accent: 'accent', modsSize: 52, ...BOARD_DATA_DEFAULTS });
     expect(arc.layers).toEqual(before.layers);
     await expectRowsFit();
     await shot('thumbnail-style-arc');

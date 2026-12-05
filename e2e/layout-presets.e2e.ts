@@ -250,7 +250,7 @@ describe('layout presets', () => {
       await page.click(`[data-layout-preset="builtin:${set}"]`);
       await page.waitForSelector(`[data-layout-preset="builtin:${set}"][aria-pressed="true"]`);
       const thumbnail = await thumbnailStyle(`builtin:thumbnail.${set}`);
-      expect(thumbnail.options).toEqual({ accent: 'accent', ...BOARD_DATA_DEFAULTS });
+      expect(thumbnail.options).toEqual({ accent: 'accent', modsSize: 72, ...BOARD_DATA_DEFAULTS });
       expect(thumbnail.layers).toEqual([]);
     }
     // Stable+ has none of its own: the thumbnail stays in the style the last preset gave.

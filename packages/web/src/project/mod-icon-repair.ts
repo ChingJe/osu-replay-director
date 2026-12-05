@@ -1,9 +1,10 @@
 /**
- * Clips whose mod icons are of a skin the library no longer has (it was deleted, or the id is
- * not one this library knows): they go back to text badges, as one step of the history the user
+ * Clips and the thumbnail whose mod icons are of a skin the library no longer has (it was
+ * deleted, or the id is not one this library knows): they go back to text badges, as one step of the history the user
  * can undo, with a warning.
  */
 
+import { withThumbnailSkin } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { ToastKind } from '../messages.ts';
@@ -60,17 +61,27 @@ export function repairMissingModIconSkins(
   skins: readonly SkinInfo[],
   toast: (message: string, kind?: ToastKind) => void,
 ): boolean {
-  const { clips } = clipsWithMissingSkin(state.timeline, new Set(skins.map((skin) => skin.id)));
-  if (clips.length === 0) return false;
+  const known = new Set(skins.map((skin) => skin.id));
+  const { clips } = clipsWithMissingSkin(state.timeline, known);
+  const { thumbnail } = state.project;
+  const thumbnailLost = thumbnail.skinId !== undefined && !known.has(thumbnail.skinId);
+  if (clips.length === 0 && !thumbnailLost) return false;
   state.commit(
-    { timeline: withoutSkins(state.timeline, new Set(clips)) },
-    clips.length === 1
+    {
+      ...(clips.length > 0 ? { timeline: withoutSkins(state.timeline, new Set(clips)) } : {}),
+      ...(thumbnailLost ? { thumbnail: withThumbnailSkin(thumbnail, null) } : {}),
+    },
+    clips.length + (thumbnailLost ? 1 : 0) === 1
       ? 'Mod icons of a clip back to text badges'
       : 'Mod icons back to text badges',
   );
   // The skin is gone from the library, so its name is not known: only that it is not there.
+  const lost = [
+    ...(clips.length === 0 ? [] : [clips.length === 1 ? 'a clip' : `${clips.length} clips`]),
+    ...(thumbnailLost ? ['the thumbnail'] : []),
+  ].join(' and ');
   toast(
-    `The skin of the mod icons of ${clips.length === 1 ? 'a clip' : `${clips.length} clips`} is not in the library: text badges are used`,
+    `The skin of the mod icons of ${lost} is not in the library: text badges are used`,
     'warning',
   );
   return true;

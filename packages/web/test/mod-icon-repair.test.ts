@@ -3,9 +3,10 @@
  * one step that can be undone, with a warning; the clips of skins that are there are left alone.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { builtinSceneLooks, withThumbnailSkin } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
+import type { SceneClip } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import {
   repairMissingModIconSkins,
@@ -84,6 +85,55 @@ describe('repairMissingModIconSkins', () => {
     expect(told).toEqual([
       'The skin of the mod icons of 2 clips is not in the library: text badges are used',
     ]);
+  });
+});
+
+/** The scene clips of `timeline`. */
+const sceneClipsOf = (timeline: EditTimeline): SceneClip[] =>
+  timeline.video.flatMap((track) =>
+    track.clips.filter((clip): clip is SceneClip => clip.kind === 'scene'),
+  );
+
+describe('the repair of the cards and the thumbnail', () => {
+  /** A project whose results cards and thumbnail have the skins named. */
+  function cardsWith(cards: string, thumbnail: string | null): StudioState {
+    const base = loadProject('replay:1', builtinSceneLooks(), projectMemory());
+    const state = newState({
+      ...base,
+      auto: DEFAULT_PREFS.auto,
+      thumbnail: thumbnail === null ? base.thumbnail : withThumbnailSkin(base.thumbnail, thumbnail),
+    });
+    const ids = sceneClipsOf(state.timeline)
+      .filter((clip) => clip.scene === 'results')
+      .map((clip) => clip.id);
+    state.edit({ op: 'setModIcons', clips: ids, skinId: cards });
+    return state;
+  }
+
+  it('puts a card of a missing skin back to text badges, with the clips', () => {
+    const state = cardsWith('imported:deleted', null);
+    const told: string[] = [];
+    expect(repairMissingModIconSkins(state, SKINS, (m) => told.push(m))).toBe(true);
+    expect(sceneClipsOf(state.timeline).every((clip) => clip.skinId === undefined)).toBe(true);
+    expect(told).toHaveLength(1);
+  });
+
+  it('puts the thumbnail of a missing skin back to text badges, in the same one step', () => {
+    const state = cardsWith('imported:kept', 'imported:deleted');
+    const told: string[] = [];
+    expect(repairMissingModIconSkins(state, SKINS, (m) => told.push(m))).toBe(true);
+    expect(state.project.thumbnail.skinId).toBeUndefined();
+    expect(told).toEqual([
+      'The skin of the mod icons of the thumbnail is not in the library: text badges are used',
+    ]);
+    state.undo();
+    expect(state.project.thumbnail.skinId).toBe('imported:deleted');
+  });
+
+  it('leaves a thumbnail of a skin that is there, and says nothing', () => {
+    const state = cardsWith('imported:kept', 'imported:kept');
+    expect(repairMissingModIconSkins(state, SKINS, () => {})).toBe(false);
+    expect(state.project.thumbnail.skinId).toBe('imported:kept');
   });
 });
 
