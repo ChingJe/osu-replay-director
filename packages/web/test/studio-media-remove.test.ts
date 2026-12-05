@@ -1,7 +1,7 @@
 /**
  * Taking a file out of the project from the Media tab: the project without the file, and the
- * step with its toast that offers to undo it. (What the confirmation dialog shows is the
- * end-to-end test's.)
+ * step with its toast that offers to undo it, and what the confirmation says of a clip that
+ * shows the file as a picture. (The dialog itself is the end-to-end test's.)
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateStylePack, CLASSIC_THEME } from '@ord/core';
@@ -25,7 +25,7 @@ vi.mock('../src/ui/toast.ts', () => ({
   },
 }));
 
-const { commitRemoval, projectWithout, projectWithoutAll, removeFromProject } =
+const { commitRemoval, pictureUseText, projectWithout, projectWithoutAll, removeFromProject } =
   await import('../src/studio/media/media-remove.ts');
 
 const ref = (sha256: string, name: string): AssetRef => ({ sha256, type: 'png', name });
@@ -201,5 +201,27 @@ describe('removeFromProject', () => {
     expect(shown.at(-1)!.message).toMatch(/is locked: unlock it to remove “logo.png”/);
     expect(state.undoLabel).toBeNull();
     expect(state.project.media).toEqual([ref(PICTURE, 'logo.png')]);
+  });
+});
+
+describe('pictureUseText', () => {
+  const use = { id: 'c1', type: null, scene: null, fields: [], rows: 0, badges: 0 } as const;
+
+  it('counts the pictures of a leaderboard as rows', () => {
+    expect(pictureUseText({ ...use, type: 'leaderboard', rows: 1 })).toBe(
+      '1 row · the picture is taken off',
+    );
+    expect(pictureUseText({ ...use, type: 'leaderboard', rows: 3 })).toBe(
+      '3 rows · the picture is taken off',
+    );
+  });
+
+  it('counts the covers of a results card as best scores, not rows', () => {
+    expect(pictureUseText({ ...use, scene: 'results', rows: 1 })).toBe(
+      '1 best score · the picture is taken off',
+    );
+    expect(
+      pictureUseText({ ...use, scene: 'results', fields: ['cover'], rows: 2, badges: 1 }),
+    ).toBe('cover of the player and 2 best scores and 1 badge · the picture is taken off');
   });
 });
