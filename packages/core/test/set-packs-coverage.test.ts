@@ -62,7 +62,7 @@ describe('the layout presets of the sets', () => {
       pp: [1120, 1000, 240, 56],
     });
     // The layout presets' boxes: the three side blocks are 316 wide on both sides, and the
-    // leaderboard is 1.06 times its natural height, which spaces its rows as the reference does.
+    // leaderboard is 1.06 times its natural height, which spaces its rows about 50 px apart.
     expect(table(LAYOUT_BOXES)).toEqual({
       health: [460, 0, 1000, 64],
       stars: [470, 38, 140, 36],
