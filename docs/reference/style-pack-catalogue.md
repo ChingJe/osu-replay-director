@@ -12,10 +12,11 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 ## Format versions
 
-`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 2. A pack of an older version is read and drawn as it always was; a pack that reads something added by a later version than its own is refused.
+`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 3. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
+- Version 3 adds the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later.
 
 ## Values
 

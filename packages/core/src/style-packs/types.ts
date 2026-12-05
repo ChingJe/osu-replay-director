@@ -18,12 +18,19 @@ export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
 export const FORMAT_VERSION_2 = 2;
 
 /**
- * The newest version of the format this program reads; a newer file is refused. It is version 2
+ * The format version that opened three properties to every pack: `overflow` and `textEdge` of a
+ * text and the `slant` of its plate. A pack of version 1 or 2 reads and draws as it always did.
+ * The properties name the version through this constant, so a later version does not move them.
+ */
+export const FORMAT_VERSION_3 = 3;
+
+/**
+ * The newest version of the format this program reads; a newer file is refused. It is version 3
  * for now, which is why the two share a value.
  *
  * @alias
  */
-export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_2;
+export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_3;
 
 export interface StyleParamBase {
   key: string;

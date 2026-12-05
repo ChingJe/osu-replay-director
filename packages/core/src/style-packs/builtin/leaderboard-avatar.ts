@@ -1,7 +1,6 @@
 import {
   FIXED_TOP,
   FOLLOW_DECLARATION,
-  FOLLOW_FORMAT_VERSION,
   FOLLOW_PARAMS,
   LIST_ROWS,
   breakDots,
@@ -193,7 +192,6 @@ function rowChildren(): StyleNode[] {
 export const LEADERBOARD_AVATAR = builtinManifest({
   styleId: 'leaderboard.avatar',
   type: 'leaderboard',
-  formatVersion: FOLLOW_FORMAT_VERSION,
   follow: FOLLOW_DECLARATION,
   name: 'Avatar + grade',
   description: 'Rows with a profile picture, the grade, pp, accuracy, combo and mods.',

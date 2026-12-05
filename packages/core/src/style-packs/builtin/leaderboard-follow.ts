@@ -7,10 +7,6 @@
  */
 
 import type { StyleNode, StyleParam, StylePackManifest } from '../types.ts';
-import { FOLLOW_SINCE } from '../follow-names.ts';
-
-/** The format version of the packs that declare `follow`. */
-export const FOLLOW_FORMAT_VERSION = FOLLOW_SINCE;
 
 /** The expression that tells the window shows (the `List` option). */
 const FOLLOWING = "var(--listMode) == 'follow'";

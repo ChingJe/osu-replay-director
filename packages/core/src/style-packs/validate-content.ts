@@ -7,6 +7,7 @@ import type { ExprScope } from './check-scope.ts';
 import { PARAMETER_REFERENCE } from './keyword-parameters.ts';
 import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
+import { FORMAT_VERSION_3 } from './types.ts';
 import {
   checkGlow,
   checkImageBlur,
@@ -146,10 +147,8 @@ function checkWrapBox(context: PackContext, node: Record<string, unknown>, path:
 
 /**
  * `textEdge: "cap"`: a one-line text is placed by its capital letters (their top to its baseline)
- * instead of the font's own box, which a capital label on a plate needs to look centred. The
- * application's own packs use it; it becomes a property of the public format (and of its schema
- * and its documentation) with the next format version, so a pack of anyone else is refused it for
- * now.
+ * instead of the font's own box, which a capital label on a plate needs to look centred. A
+ * property of format version 3.
  */
 function checkTextEdge(
   context: PackContext,
@@ -157,10 +156,7 @@ function checkTextEdge(
   path: string,
   wraps: boolean,
 ): void {
-  if (!context.builtin) {
-    context.report(`${path}.textEdge`, 'is not available to style packs yet');
-    return;
-  }
+  if (!context.has(`${path}.textEdge`, FORMAT_VERSION_3)) return;
   checkKeyword(context, `${path}.textEdge`, 'textEdge', node.textEdge);
   const edges = valuesOf(context, node.textEdge, 'font');
   if (!edges.includes('cap')) return;
@@ -194,9 +190,8 @@ function valuesOf(context: PackContext, value: unknown, fallback: string): reado
 
 /**
  * `overflow: "ellipsis"`: a one-line text that is still too wide at its `minShrink` ends with an
- * ellipsis. The application's own packs use it; it becomes a property of the public format (and
- * of its schema and documentation) with the next format version, so a pack of anyone else is
- * refused it for now.
+ * ellipsis. A property of format version 3. Where an enum parameter chooses, the text is held to
+ * what an ellipsis needs as soon as one choice is the ellipsis, whatever the parameter says now.
  */
 function checkOverflow(
   context: PackContext,
@@ -204,12 +199,9 @@ function checkOverflow(
   path: string,
   wraps: boolean,
 ): void {
-  if (!context.builtin) {
-    context.report(`${path}.overflow`, 'is not available to style packs yet');
-    return;
-  }
+  if (!context.has(`${path}.overflow`, FORMAT_VERSION_3)) return;
   checkKeyword(context, `${path}.overflow`, 'overflow', node.overflow);
-  if (node.overflow !== 'ellipsis') return;
+  if (!valuesOf(context, node.overflow, 'clip').includes('ellipsis')) return;
   if (wraps) {
     context.report(
       `${path}.overflow`,

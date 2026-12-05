@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
+import {
+  FORMAT_VERSION_2,
+  FORMAT_VERSION_3,
+  STYLE_PACK_FORMAT_VERSION,
+} from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
-import { minimalPack } from './style-pack-fixtures.ts';
+import { followPack, minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
@@ -32,11 +36,21 @@ function problems(pack: Json): string[] {
 }
 
 describe('the format versions of a style pack', () => {
-  it('knows version 2 and refuses a later one', () => {
-    expect(STYLE_PACK_FORMAT_VERSION).toBe(2);
-    expect(problems({ ...minimalPack(), formatVersion: 3 })).toEqual([
+  it('knows version 3 and refuses a later one', () => {
+    expect(STYLE_PACK_FORMAT_VERSION).toBe(3);
+    expect(problems({ ...minimalPack(), formatVersion: 4 })).toEqual([
       'formatVersion: This style pack needs a newer version of osu-replay-director',
     ]);
+    for (const version of [1, 2, 3]) {
+      expect(problems({ ...minimalPack(), formatVersion: version }), `version ${version}`).toEqual(
+        [],
+      );
+    }
+  });
+
+  it('keeps each version where it is when a later one comes', () => {
+    expect(FORMAT_VERSION_2).toBe(2);
+    expect(FORMAT_VERSION_3).toBe(3);
   });
 
   it('reads a pack of version 1 as it always did', () => {
@@ -50,14 +64,123 @@ describe('the format versions of a style pack', () => {
     ]);
   });
 
-  it('takes a pack of version 2 that reads it', () => {
+  it('takes a pack of version 2 or 3 that reads it', () => {
     const text = "{item.score.total == null ? '—' : thousands(item.score.total)}";
     expect(problems(boardPack(2, text))).toEqual([]);
+    expect(problems(boardPack(3, text))).toEqual([]);
+  });
+
+  it('refuses a pack of version 1 that follows the play, and still asks for version 2', () => {
+    const found = problems({ ...followPack(), formatVersion: 1 });
+    expect(found).toContain('follow: needs formatVersion 2 or later (this pack says 1)');
+    expect(found.join('\n')).not.toContain('formatVersion 3');
+    expect(problems({ ...followPack(), formatVersion: 3 })).toEqual([]);
   });
 
   it('does not take the total score from a list that has none', () => {
     const pack = boardPack(2, '{item.score.total}');
     (pack.root as Json[])[0]!.each = 'play.modList';
     expect(problems(pack).join('\n')).toContain('which the repeated list does not have');
+  });
+});
+
+/** The three properties version 3 opened, each with a text that is sound with it in version 3. */
+const VERSION_3_PROPERTIES: [string, string, Json][] = [
+  ['overflow', 'root[0].overflow', { maxWidth: 50, minShrink: 0.5, overflow: 'ellipsis' }],
+  ['overflow', 'root[0].overflow', { overflow: 'clip' }],
+  ['textEdge', 'root[0].textEdge', { valign: 'middle', textEdge: 'cap' }],
+  ['textEdge', 'root[0].textEdge', { textEdge: 'font' }],
+  ['the slant of a plate', 'root[0].plate.slant', { plate: { fill: '#102030', slant: 6 } }],
+  ['the slant of a plate', 'root[0].plate.slant', { plate: { fill: '#102030', slant: 0 } }],
+];
+
+describe('what version 3 added: overflow, textEdge and the slant of a plate', () => {
+  const textPack = (version: number, ...nodes: Json[]): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    root: nodes.map((node) => ({ type: 'text', text: 'a', size: 20, ...node })),
+  });
+
+  it('is open to a pack of anyone that says version 3', () => {
+    const pack = textPack(3, {
+      maxWidth: 50,
+      minShrink: 0.5,
+      overflow: 'ellipsis',
+      valign: 'middle',
+      textEdge: 'cap',
+      plate: { fill: '#102030', slant: 6 },
+    });
+    expect(pack.id).toBe('test:score.plain');
+    expect(problems(pack)).toEqual([]);
+    for (const [, , node] of VERSION_3_PROPERTIES) expect(problems(textPack(3, node))).toEqual([]);
+  });
+
+  it.each(VERSION_3_PROPERTIES)(
+    'refuses %s in a pack of version 1 or 2 with the one line that names version 3 (%s %j)',
+    (_name, path, node) => {
+      for (const version of [1, 2]) {
+        expect(problems(textPack(version, node)), `version ${version}`).toEqual([
+          `${path}: needs formatVersion 3 or later (this pack says ${version})`,
+        ]);
+      }
+    },
+  );
+
+  it('says nothing else about a property the version does not have', () => {
+    // Each of these is wrong in version 3 too; an earlier version only hears about the version.
+    const wrong: [string, Json][] = [
+      ['root[0].overflow', { overflow: 'ellipsis' }],
+      ['root[0].overflow', { overflow: 'fade' }],
+      ['root[0].textEdge', { textEdge: 'cap' }],
+      ['root[0].textEdge', { wrap: true, width: 40, valign: 'middle', textEdge: 'cap' }],
+      ['root[0].plate.slant', { plate: { fill: '#102030', slant: -1 } }],
+      [
+        'root[0].plate.slant',
+        { plate: { fill: '#102030', slant: 4, stroke: { width: 1, colour: '#fff' } } },
+      ],
+    ];
+    for (const [path, node] of wrong) {
+      expect(problems(textPack(3, node)), JSON.stringify(node)).not.toEqual([]);
+      expect(problems(textPack(2, node)), JSON.stringify(node)).toEqual([
+        `${path}: needs formatVersion 3 or later (this pack says 2)`,
+      ]);
+    }
+  });
+
+  it('reports each use at its own place', () => {
+    const pack = textPack(
+      2,
+      { overflow: 'clip' },
+      { textEdge: 'font' },
+      { plate: { fill: '#102030', slant: 2 } },
+    );
+    expect(problems(pack)).toEqual([
+      'root[0].overflow: needs formatVersion 3 or later (this pack says 2)',
+      'root[1].textEdge: needs formatVersion 3 or later (this pack says 2)',
+      'root[2].plate.slant: needs formatVersion 3 or later (this pack says 2)',
+    ]);
+  });
+
+  it('no longer tells anyone that a property is not available to style packs', () => {
+    for (const [, , node] of VERSION_3_PROPERTIES) {
+      for (const version of [1, 2, 3, 4]) {
+        for (const id of ['test:score.plain', 'builtin:score.plain']) {
+          const lines = problems({ ...textPack(version, node), id }).join('\n');
+          expect(lines).not.toContain('is not available to style packs yet');
+        }
+      }
+    }
+  });
+
+  it('reads the properties of a pack that is newer than the program as it reads them now', () => {
+    // The pack is refused for its version alone: what this program knows of it is sound.
+    expect(problems(textPack(4, { textEdge: 'cap', valign: 'middle' }))).toEqual([
+      'formatVersion: This style pack needs a newer version of osu-replay-director',
+    ]);
+  });
+
+  it('does not ask twice for a version when the version itself is not one', () => {
+    const lines = problems({ ...textPack(1, { textEdge: 'font' }), formatVersion: 'three' });
+    expect(lines).toEqual(['formatVersion: must be a whole number from 1']);
   });
 });

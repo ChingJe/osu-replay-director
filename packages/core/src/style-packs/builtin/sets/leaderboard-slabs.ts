@@ -6,7 +6,6 @@ import {
   GLIDING_PP,
   NAME_TEXT,
   TOTAL_SCORE,
-  TOTAL_SCORE_FORMAT_VERSION,
   boardParams,
   boardRows,
   boardVars,
@@ -236,7 +235,6 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
 export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): StylePackManifest {
   const { footer, row } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
-    formatVersion: TOTAL_SCORE_FORMAT_VERSION,
     follow: FOLLOW_DECLARATION,
     description:
       'Rows on dark plates with the rank in a ring, the name, the pp, the accuracy and the mods.',

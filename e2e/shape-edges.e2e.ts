@@ -54,11 +54,11 @@ type Json = Record<string, unknown>;
 
 let made = 0;
 
-/** The json of a pack of a thumbnail (1280 × 720) drawing `root`. */
-function thumbnailJson(id: string, root: Json[]): Json {
+/** The json of a pack of a thumbnail (1280 × 720) of format version `formatVersion` drawing `root`. */
+function thumbnailJson(id: string, root: Json[], formatVersion: number): Json {
   return {
     format: 'osu-replay-director/style',
-    formatVersion: 1,
+    formatVersion,
     id,
     type: 'thumbnail',
     name: 'Edges',
@@ -71,20 +71,15 @@ function thumbnailJson(id: string, root: Json[]): Json {
   };
 }
 
-function checked(json: Json, options?: { allowBuiltin: boolean }): StylePackManifest {
-  const result = validateStylePack(JSON.parse(JSON.stringify(json)), [], options);
+/**
+ * A pack of a thumbnail drawing `root`, as anyone's pack is checked. It is of the first format
+ * version unless it uses what a later one added (`plate.slant` needs version 3).
+ */
+function thumbnail(root: Json[], formatVersion = 1): StylePackManifest {
+  const json = thumbnailJson(`test:thumbnail.edges-${made++}`, root, formatVersion);
+  const result = validateStylePack(JSON.parse(JSON.stringify(json)), []);
   if (!result.ok) throw new Error(result.errors.map((e) => `${e.path}: ${e.message}`).join('; '));
   return json as unknown as StylePackManifest;
-}
-
-/** A pack of a thumbnail drawing `root`, as anyone's pack is checked. */
-function thumbnail(root: Json[]): StylePackManifest {
-  return checked(thumbnailJson(`test:thumbnail.edges-${made++}`, root));
-}
-
-/** A pack of the application's own (it may use `plate.slant`, which is not public yet). */
-function builtinThumbnail(root: Json[]): StylePackManifest {
-  return checked(thumbnailJson(`builtin:thumbnail.edges-${made++}`, root), { allowBuiltin: true });
 }
 
 interface Pixels {
@@ -530,20 +525,23 @@ describe('the slanted plate of a label has no seam where its ends were', () => {
   const FILL = [255, 136, 0];
   const XS = [100, 100.37, 100.5, 100.81, 101.25];
   const plate = (x: number): StylePackManifest =>
-    builtinThumbnail([
-      {
-        type: 'text',
-        text: 'Score',
-        x,
-        y: 300,
-        size: 30,
-        weight: 700,
-        colour: 'alpha(#000000, 0)',
-        align: 'left',
-        valign: 'middle',
-        plate: { fill: '#ff8800', radius: 0, padding: [SLANT, 0], height: 44, slant: SLANT },
-      },
-    ]);
+    thumbnail(
+      [
+        {
+          type: 'text',
+          text: 'Score',
+          x,
+          y: 300,
+          size: 30,
+          weight: 700,
+          colour: 'alpha(#000000, 0)',
+          align: 'left',
+          valign: 'middle',
+          plate: { fill: '#ff8800', radius: 0, padding: [SLANT, 0], height: 44, slant: SLANT },
+        },
+      ],
+      3,
+    );
   /**
    * The pixels well inside the parallelogram of a label, in the rows near its middle, that are not
    * the plate's colour (the ends of an old label met its middle somewhere in them); with where

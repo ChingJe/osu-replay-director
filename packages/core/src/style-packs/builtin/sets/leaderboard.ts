@@ -7,7 +7,6 @@ import {
   GLIDING_PP,
   NAME_TEXT,
   TOTAL_SCORE,
-  TOTAL_SCORE_FORMAT_VERSION,
   boardParams,
   boardRows,
   boardVars,
@@ -282,7 +281,6 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
   if (shape.kind === 'slabs') return leaderboardSlabs(tokens, shape);
   const { nameX, rank, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
-    formatVersion: TOTAL_SCORE_FORMAT_VERSION,
     follow: FOLLOW_DECLARATION,
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),

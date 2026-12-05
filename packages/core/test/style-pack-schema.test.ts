@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 import { PACK_TYPES, validateStylePack } from '../src/style-packs/validate.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { EXAMPLE_PACKS, examplePack, followPack, minimalPack } from './style-pack-fixtures.ts';
@@ -22,6 +23,14 @@ function change(edit: (pack: Json) => void): Json {
   return pack;
 }
 
+/** The smallest pack of version 3, changed by `edit`. */
+function version3(edit: (pack: Json) => void): Json {
+  return change((pack) => {
+    pack.formatVersion = 3;
+    edit(pack);
+  });
+}
+
 describe('the JSON Schema of style.json', () => {
   it('accepts the example packs the validator accepts', () => {
     for (const name of EXAMPLE_PACKS) {
@@ -30,38 +39,75 @@ describe('the JSON Schema of style.json', () => {
     expect(schemaAccepts(SCHEMA, SCHEMA, minimalPack())).toBe(true);
   });
 
-  it('accepts every built-in pack', () => {
-    // The built-in packs use three properties the public format does not have yet: `overflow` ends
-    // a text with an ellipsis, `textEdge` places it by its capital letters, and the `slant` of a
-    // plate makes it a parallelogram. They join the schema with the next format version.
-    const withoutNewest = (manifest: unknown): unknown =>
-      JSON.parse(JSON.stringify(manifest), (key, value: unknown) =>
-        key === 'overflow' || key === 'textEdge' || key === 'slant' ? undefined : value,
-      );
+  it('accepts every built-in pack as it is', () => {
     for (const { manifest } of BUILTIN_PACKS) {
-      expect(schemaAccepts(SCHEMA, SCHEMA, withoutNewest(manifest)), manifest.id).toBe(true);
+      expect(schemaAccepts(SCHEMA, SCHEMA, manifest), manifest.id).toBe(true);
     }
   });
 
-  it('does not list textEdge yet, which only the built-in packs may use', () => {
-    const pack = change((p) => {
-      p.root = [{ type: 'text', text: 'a', textEdge: 'cap' }];
-    });
-    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(false);
+  it('knows the format versions the validator knows', () => {
+    const listed = ((SCHEMA.properties as Json).formatVersion as { enum: number[] }).enum;
+    expect(listed).toEqual(
+      Array.from({ length: STYLE_PACK_FORMAT_VERSION }, (_unused, index) => index + 1),
+    );
+    for (const version of listed) {
+      const pack = change((p) => (p.formatVersion = version));
+      expect(schemaAccepts(SCHEMA, SCHEMA, pack), `version ${version}`).toBe(true);
+      expect(validateStylePack(pack, ['style.json']).ok, `version ${version}`).toBe(true);
+    }
   });
 
-  it('does not list the slant of a plate yet, which only the built-in packs may use', () => {
-    const pack = change((p) => {
-      p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', slant: 4 } }];
-    });
-    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(false);
+  it('lists overflow, textEdge and the slant of a plate, which a pack of version 3 may write', () => {
+    const cut = {
+      key: 'cut',
+      kind: 'enum',
+      label: 'Cut',
+      default: 'clip',
+      choices: [
+        { value: 'clip', label: 'Keep' },
+        { value: 'ellipsis', label: 'Ellipsis' },
+      ],
+    };
+    const edge = {
+      key: 'edge',
+      kind: 'enum',
+      label: 'Edge',
+      default: 'font',
+      choices: [
+        { value: 'font', label: 'Font' },
+        { value: 'cap', label: 'Capitals' },
+      ],
+    };
+    const good: Json[] = [
+      { maxWidth: 50, minShrink: 0.5, overflow: 'ellipsis' },
+      { overflow: 'clip' },
+      { maxWidth: 50, minShrink: 0.5, overflow: 'var(--cut)' },
+      { valign: 'middle', textEdge: 'cap' },
+      { textEdge: 'font' },
+      { valign: 'baseline', textEdge: 'var(--edge)' },
+      { plate: { fill: '#fff', slant: 4 } },
+      { plate: { fill: '#fff', slant: 0, radius: 2, padding: [4, 0], height: 20 } },
+      { plate: { fill: '#fff', slant: 'box.height / 4' } },
+    ];
+    for (const node of good) {
+      const pack = change((p) => {
+        p.formatVersion = 3;
+        p.params = [cut, edge];
+        p.root = [{ type: 'text', text: 'a', ...node }];
+      });
+      expect(schemaAccepts(SCHEMA, SCHEMA, pack), JSON.stringify(node)).toBe(true);
+      expect(validateStylePack(pack, ['style.json']).ok, JSON.stringify(node)).toBe(true);
+    }
   });
 
-  it('does not list overflow yet, which only the built-in packs may use', () => {
-    const pack = change((p) => {
-      p.root = [{ type: 'text', text: 'a', maxWidth: 50, minShrink: 0.5, overflow: 'ellipsis' }];
-    });
-    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(false);
+  it('says of each of the three that it needs version 3, and of the slant that it takes no stroke', () => {
+    const text = ((SCHEMA.$defs as Json)['node-text'] as { properties: Record<string, Json> })
+      .properties;
+    const plate = (text.plate as { properties: Record<string, Json> }).properties;
+    for (const property of [text.overflow, text.textEdge, plate.slant]) {
+      expect(property?.description).toContain('Needs formatVersion 3');
+    }
+    expect(plate.slant!.description).toMatch(/cannot be used .*with a stroke/);
   });
 
   it('accepts the scene of a scene’s pack, and refuses a scene it would not read', () => {
@@ -311,7 +357,7 @@ describe('the JSON Schema of style.json', () => {
     ['a long name', change((p) => (p.name = 'x'.repeat(41)))],
     ['a bad version', change((p) => (p.version = '1'))],
     ['a bad format', change((p) => (p.format = 'x'))],
-    ['a newer format version', change((p) => (p.formatVersion = 3))],
+    ['a newer format version', change((p) => (p.formatVersion = 4))],
     ['a box with no height', change((p) => (p.box = { width: 1 }))],
     ['a place with an extra key', change((p) => (p.place = { x: 1, y: 1, z: 1 }))],
     ['an unknown node type', change((p) => (p.root = [{ type: 'blob' }]))],
@@ -506,6 +552,29 @@ describe('the JSON Schema of style.json', () => {
       change((p) => (p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', radius: -1 } }])),
     ],
     ['a plate on a rect', change((p) => (p.root = [{ type: 'rect', plate: { fill: '#fff' } }]))],
+    [
+      'an overflow that is no keyword',
+      version3((p) => (p.root = [{ type: 'text', text: 'a', overflow: 'fade' }])),
+    ],
+    ['an overflow on a rect', version3((p) => (p.root = [{ type: 'rect', overflow: 'clip' }]))],
+    [
+      'a textEdge that is no keyword',
+      version3((p) => (p.root = [{ type: 'text', text: 'a', textEdge: 'ink' }])),
+    ],
+    [
+      'a textEdge on a group',
+      version3((p) => (p.root = [{ type: 'group', textEdge: 'font', children: [] }])),
+    ],
+    [
+      'a plate with a negative slant',
+      version3((p) => (p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', slant: -1 } }])),
+    ],
+    [
+      'a plate with a slant that is a switch',
+      version3(
+        (p) => (p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', slant: true } }]),
+      ),
+    ],
     [
       'a stroke align that is no keyword',
       change(
@@ -714,6 +783,48 @@ describe('the JSON Schema of style.json', () => {
       ),
     ],
     ['a variable loop', change((p) => (p.vars = { a: 'var(--b)', b: 'var(--a)' }))],
+    [
+      'a slanted plate with a stroke',
+      version3(
+        (p) =>
+          (p.root = [
+            {
+              type: 'text',
+              text: 'a',
+              plate: { fill: '#fff', slant: 4, stroke: { width: 1, colour: '#000' } },
+            },
+          ]),
+      ),
+    ],
+    [
+      'an overflow in a pack of version 2',
+      change((p) => {
+        p.formatVersion = 2;
+        p.root = [{ type: 'text', text: 'a', maxWidth: 50, minShrink: 0.5, overflow: 'ellipsis' }];
+      }),
+    ],
+    [
+      'a textEdge in a pack of version 2',
+      change((p) => {
+        p.formatVersion = 2;
+        p.root = [{ type: 'text', text: 'a', valign: 'middle', textEdge: 'cap' }];
+      }),
+    ],
+    [
+      'the slant of a plate in a pack of version 2',
+      change((p) => {
+        p.formatVersion = 2;
+        p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', slant: 4 } }];
+      }),
+    ],
+    [
+      'an ellipsis with no room to be cut to',
+      version3((p) => (p.root = [{ type: 'text', text: 'a', overflow: 'ellipsis' }])),
+    ],
+    [
+      'a cap edge on a text held by its top',
+      version3((p) => (p.root = [{ type: 'text', text: 'a', textEdge: 'cap' }])),
+    ],
     [
       'a URL as image source',
       change((p) => (p.root = [{ type: 'image', src: 'https://example.com/a.png' }])),

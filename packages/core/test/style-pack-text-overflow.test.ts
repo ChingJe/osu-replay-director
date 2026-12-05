@@ -1,7 +1,7 @@
 /**
  * `overflow: "ellipsis"`: a one-line text that is still too wide at its `minShrink` is cut to the
- * start of it that fits there, ended with an ellipsis. Only the application's own packs may use
- * it (it is not part of the public format yet).
+ * start of it that fits there, ended with an ellipsis. Any pack of format version 3 or later may
+ * use it.
  */
 import { describe, expect, it } from 'vitest';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
@@ -15,16 +15,35 @@ import { minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
-function builtinPack(root: unknown[]): StylePackManifest {
-  const json = { ...minimalPack(), id: 'builtin:score.run', root };
-  const result = validateStylePack(json, ['style.json'], { allowBuiltin: true });
+/** A pack of anyone, of the version that has `overflow`. */
+function packJson(root: unknown[], extra: Json = {}): Json {
+  return { ...minimalPack(), formatVersion: 3, id: 'test:score.run', root, ...extra };
+}
+
+function soundPack(root: unknown[], extra: Json = {}): StylePackManifest {
+  const result = validateStylePack(packJson(root, extra), ['style.json']);
   if (!result.ok) throw new Error(result.errors.map(formatStylePackError).join('\n'));
   return result.pack.manifest;
 }
 
+/** An enum parameter `cut` that offers `values`, the first by default. */
+function cutParam(...values: string[]): Json {
+  return {
+    params: [
+      {
+        key: 'cut',
+        kind: 'enum',
+        label: 'Cut',
+        default: values[0],
+        choices: values.map((value) => ({ value, label: value.toUpperCase() })),
+      },
+    ],
+  };
+}
+
 /** The frame of a text of 10 px (a character is 5 px wide with the fixed-width measurer). */
 function shown(node: Json, text: string, measurer?: TextMeasurer): TextFrame {
-  const manifest = builtinPack([{ type: 'text', text, size: 10, ...node }]);
+  const manifest = soundPack([{ type: 'text', text, size: 10, ...node }]);
   return only(frameOf(manifest, measurer === undefined ? {} : { measurer }), 'text');
 }
 
@@ -114,23 +133,9 @@ describe('a one-line text with overflow ellipsis', () => {
     expect(nodeBox(frame)).toBeNull();
   });
 
-  it('can be switched on by an enum parameter', () => {
-    const json = {
-      ...minimalPack(),
-      id: 'builtin:score.run',
-      params: [
-        {
-          key: 'cut',
-          kind: 'enum',
-          label: 'Cut',
-          default: 'clip',
-          choices: [
-            { value: 'clip', label: 'Keep' },
-            { value: 'ellipsis', label: 'Ellipsis' },
-          ],
-        },
-      ],
-      root: [
+  it('can be switched on by an enum parameter: cut with one choice, kept with the other', () => {
+    const manifest = soundPack(
+      [
         {
           type: 'text',
           text: 'abcdefghij',
@@ -140,87 +145,91 @@ describe('a one-line text with overflow ellipsis', () => {
           overflow: 'var(--cut)',
         },
       ],
-    };
-    const result = validateStylePack(json, ['style.json'], { allowBuiltin: true });
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    const text = (cut: string): string =>
-      only(frameOf(result.pack.manifest, { params: { cut } }), 'text').text;
+      cutParam('clip', 'ellipsis'),
+    );
+    const text = (cut: string): string => only(frameOf(manifest, { params: { cut } }), 'text').text;
     expect(text('clip')).toBe('abcdefghij');
     expect(text('ellipsis')).toBe('abcdefg…');
   });
 });
 
 describe('overflow in a pack', () => {
-  function problems(node: Json, options: { allowBuiltin?: boolean; id?: string } = {}): string[] {
-    const json = {
-      ...minimalPack(),
-      id: options.id ?? 'builtin:score.run',
-      root: [{ type: 'text', text: 'a', ...node }],
-    };
-    const result = validateStylePack(json, ['style.json'], {
-      ...(options.allowBuiltin === undefined ? {} : { allowBuiltin: options.allowBuiltin }),
-    });
+  function problems(node: Json, extra: Json = {}, options: { allowBuiltin?: boolean } = {}) {
+    const json = packJson([{ type: 'text', text: 'a', ...node }], extra);
+    const result = validateStylePack(json, ['style.json'], options);
     return result.ok ? [] : result.errors.map(formatStylePackError);
   }
 
-  it('is refused to a pack of anyone else', () => {
-    const node = { maxWidth: 20, minShrink: 0.5, overflow: 'ellipsis' };
-    expect(problems(node, { id: 'test:score.run' })).toEqual([
-      'root[0].overflow: is not available to style packs yet',
-    ]);
-    // The namespace of the application is refused to others, so the property is too.
-    expect(problems(node, { allowBuiltin: false })).toEqual(
-      expect.arrayContaining(['root[0].overflow: is not available to style packs yet']),
-    );
-    // A pack of another namespace is refused it even where the application's namespace is open.
-    expect(problems(node, { id: 'mine:score.run', allowBuiltin: true })).toEqual([
-      'root[0].overflow: is not available to style packs yet',
-    ]);
-    expect(problems({ overflow: 'clip' }, { id: 'test:score.run' })).toHaveLength(1);
+  const NEEDS_ROOM =
+    'root[0].overflow: needs maxWidth and minShrink: the ellipsis ends a text that is too wide at its least shrink';
+  const WRAPS =
+    'root[0].overflow: cannot be used when the text wraps: a wrapped text already ends with an ellipsis where its maxHeight cuts it';
+  const WRAPPED = { wrap: true, width: 20, maxWidth: 20, shrink: 'both', minShrink: 0.5 };
+
+  it('is accepted in a pack of anyone', () => {
+    expect(problems({ maxWidth: 20, minShrink: 0.5, overflow: 'ellipsis' })).toEqual([]);
+    expect(problems({ overflow: 'clip' })).toEqual([]);
   });
 
-  it('is accepted in the application’s own packs', () => {
-    const node = { maxWidth: 20, minShrink: 0.5, overflow: 'ellipsis' };
-    expect(problems(node, { allowBuiltin: true })).toEqual([]);
-    expect(problems({ overflow: 'clip' }, { allowBuiltin: true })).toEqual([]);
+  it('is checked the same in one of the application’s own packs', () => {
+    const own = { id: 'builtin:score.run' };
+    const open = { allowBuiltin: true };
+    expect(problems({ maxWidth: 20, minShrink: 0.5, overflow: 'ellipsis' }, own, open)).toEqual([]);
+    expect(problems({ overflow: 'ellipsis' }, own, open)).toEqual([NEEDS_ROOM]);
+    expect(problems({ overflow: 'clip' }, { ...own, formatVersion: 1 }, open)).toEqual([
+      'root[0].overflow: needs formatVersion 3 or later (this pack says 1)',
+    ]);
   });
 
   it('needs a maxWidth and a minShrink, and a text that does not wrap', () => {
-    expect(problems({ minShrink: 0.5, overflow: 'ellipsis' }, { allowBuiltin: true })).toEqual([
-      expect.stringContaining('root[0].overflow: needs maxWidth and minShrink'),
-    ]);
-    expect(problems({ maxWidth: 20, overflow: 'ellipsis' }, { allowBuiltin: true })).toEqual([
-      expect.stringContaining('needs maxWidth and minShrink'),
-    ]);
-    expect(
-      problems(
-        {
-          wrap: true,
-          width: 20,
-          maxWidth: 20,
-          shrink: 'both',
-          minShrink: 0.5,
-          overflow: 'ellipsis',
-        },
-        { allowBuiltin: true },
-      ),
-    ).toEqual([expect.stringContaining('cannot be used when the text wraps')]);
+    expect(problems({ minShrink: 0.5, overflow: 'ellipsis' })).toEqual([NEEDS_ROOM]);
+    expect(problems({ maxWidth: 20, overflow: 'ellipsis' })).toEqual([NEEDS_ROOM]);
+    expect(problems({ overflow: 'ellipsis' })).toEqual([NEEDS_ROOM]);
+    expect(problems({ ...WRAPPED, overflow: 'ellipsis' })).toEqual([WRAPS]);
   });
 
-  it('is one of its keywords', () => {
-    expect(problems({ overflow: 'fade' }, { allowBuiltin: true })).toEqual([
+  it('is held to the same when an enum parameter could make it an ellipsis', () => {
+    const either = cutParam('clip', 'ellipsis');
+    const cut = { overflow: 'var(--cut)' };
+    expect(problems({ minShrink: 0.5, ...cut }, either)).toEqual([NEEDS_ROOM]);
+    expect(problems({ maxWidth: 20, ...cut }, either)).toEqual([NEEDS_ROOM]);
+    expect(problems(cut, either)).toEqual([NEEDS_ROOM]);
+    expect(problems({ ...WRAPPED, ...cut }, either)).toEqual([WRAPS]);
+    // Whatever the parameter says now: the choice that is not the default counts too.
+    expect(problems(cut, cutParam('ellipsis', 'clip'))).toEqual([NEEDS_ROOM]);
+    expect(problems({ maxWidth: 20, minShrink: 0.5, ...cut }, either)).toEqual([]);
+    expect(problems({ maxWidth: 20, minShrink: 0.5, wrap: false, ...cut }, either)).toEqual([]);
+  });
+
+  it('is held to nothing when no choice of the parameter is an ellipsis', () => {
+    // Every choice is looked at, and none here is an ellipsis. (An enum needs two different
+    // choices and `overflow` has two keywords, so a sound parameter always offers the ellipsis:
+    // this parameter is refused for itself, and the property has nothing to add.)
+    const never = cutParam('clip');
+    const refused = ['params[0].choices: needs two or more choices'];
+    const cut = { overflow: 'var(--cut)' };
+    expect(problems(cut, never)).toEqual(refused);
+    expect(problems({ maxWidth: 20, ...cut }, never)).toEqual(refused);
+    expect(problems({ minShrink: 0.5, ...cut }, never)).toEqual(refused);
+    expect(problems({ wrap: true, width: 20, ...cut }, never)).toEqual(refused);
+  });
+
+  it('is one of its keywords, also through a parameter', () => {
+    expect(problems({ overflow: 'fade' })).toEqual([
       'root[0].overflow: must be one of clip, ellipsis, or var(--key) of an enum parameter',
+    ]);
+    expect(problems({ overflow: 'var(--cut)' }, cutParam('clip', 'fade'))).toEqual([
+      expect.stringContaining(
+        'root[0].overflow: reads an enum parameter with choices that are not',
+      ),
+    ]);
+    expect(problems({ overflow: 'var(--none)' })).toEqual([
+      'root[0].overflow: "none" is not an enum parameter of the pack',
     ]);
   });
 
   it('is not a property of the other nodes', () => {
-    const json = {
-      ...minimalPack(),
-      id: 'builtin:score.run',
-      root: [{ type: 'rect', overflow: 'ellipsis' }],
-    };
-    const result = validateStylePack(json, ['style.json'], { allowBuiltin: true });
-    expect(result.ok).toBe(false);
+    const json = packJson([{ type: 'rect', overflow: 'ellipsis' }]);
+    expect(validateStylePack(json, ['style.json']).ok).toBe(false);
   });
 });

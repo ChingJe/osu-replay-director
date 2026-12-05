@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '../src/style-packs/limits.ts';
+import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { ValidateOptions } from '../src/style-packs/validate.ts';
 import { EXAMPLE_PACKS, examplePack, minimalPack } from './style-pack-fixtures.ts';
@@ -84,7 +85,7 @@ describe('the shape', () => {
 
   it('refuses a newer format version with the message to update', () => {
     expectProblem(
-      packWith((p) => (p.formatVersion = 3)),
+      packWith((p) => (p.formatVersion = STYLE_PACK_FORMAT_VERSION + 1)),
       'formatVersion',
       'needs a newer version',
     );
