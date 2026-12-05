@@ -4,16 +4,15 @@
  * own (and one stored at it) is drawn in, and its place. `LAYOUT_BOXES` holds the boxes the
  * built-in layout presets put the elements in; they are the natural ones but for the three side
  * blocks (the strain graph, the leaderboard and the keys), which are wider, and the leaderboard
- * is taller, so that the two sides match and the rows are spaced as in the reference video.
+ * is taller, so that the two sides match and the rows are about 50 px apart at 1080p.
  *
- * The side blocks are at the frame's edges, as narrow as the playfield's circles allow: a hit
- * circle on the playfield's edge reaches past it by its radius, at CS 4 about 82 px, so the
- * circles cover x 302–1618, and the left column ends at x 316 and the keys start at x 1604
- * (their natural boxes end at 304 and start at 1620). Their packs fill their box (`FILL_TYPES`)
- * at the scale its height gives them, so that the width alone is what the edge takes. Every box
- * of both lists lies outside the playfield (x 384–1536, y 126–990 when the layout does not move
- * it) or clear of its circles: the top strip above it, a column either side of it, the strip
- * below it.
+ * The side blocks are at the frame's edges: the left column ends at x 316 and the keys start at
+ * x 1604 (their natural boxes end at 304 and start at 1620). Their packs fill their box
+ * (`FILL_TYPES`) at the scale its height gives them, so that the width alone is what the edge
+ * takes. Every box of both lists lies outside the playfield (x 384–1536, y 126–990 when the
+ * layout does not move it): the top strip above it, a column either side of it, the strip below
+ * it. A hit circle on the playfield's edge reaches past it by its radius (about 82 px at CS 4,
+ * 52 px at CS 7), so the circles of CS 5.4 and below can pass under the side blocks.
  */
 
 export interface SetBox {

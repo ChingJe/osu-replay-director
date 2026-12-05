@@ -122,8 +122,8 @@ const SHOWCASE: BuiltinLayoutPreset = {
         ...GAME_PROMPTS,
         element('map-info', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
         // The side blocks are smaller than their styles' natural boxes (320 by 200, 340 by 440 and
-        // 360 by 96) and at the frame's edges, clear of the circles on the playfield's edge (at
-        // CS 4 they reach x 302 and 1618), and centred on one line, y 448: the strain graph at 7/8,
+        // 360 by 96), at the frame's edges and outside the playfield (circles on its edge of CS 5.4
+        // and below can pass under them), and centred on one line, y 448: the strain graph at 7/8,
         // the keys, whose lanes are drawn the whole width, at 4/5. The leaderboard is 315 by 408
         // (0.927 of its natural size, rows about 52 px apart); this style is scaled as a whole,
         // so its box keeps the proportions of the natural 340 by 440.
@@ -142,8 +142,8 @@ const SHOWCASE: BuiltinLayoutPreset = {
 
 /**
  * What a set's layout preset gives a clip of a type beyond the pack's defaults: the Arc
- * leaderboard's gap between the pp and the mods, 13 px (14 px at its box's 1.06 scale, as in the
- * reference video). The option's own default is 4, the gap rows had before the option existed, so
+ * leaderboard's gap between the pp and the mods, 13 px (about 14 px drawn at its box's 1.06
+ * scale). The option's own default is 4, the gap rows had before the option existed, so
  * that clips stored without it look as they did.
  */
 const SET_OPTIONS: Readonly<Record<string, Readonly<Record<string, OptionValues>>>> = {
