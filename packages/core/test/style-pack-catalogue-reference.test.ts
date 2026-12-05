@@ -22,9 +22,13 @@ import {
   SCENE_VALUE_INFO,
 } from '../src/style-packs/scene-names.ts';
 import { THUMBNAIL_VALUE_INFO } from '../src/style-packs/thumbnail-names.ts';
+import { STYLE_PACK_FORMAT_VERSION } from '../src/style-packs/types.ts';
 
 const REFERENCE = fileURLToPath(
   new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),
+);
+const SITE_PAGE = fileURLToPath(
+  new URL('../../../site/reference/style-pack-catalogue.md', import.meta.url),
 );
 const GENERATOR = fileURLToPath(
   new URL('../../../scripts/generate-catalogue-reference.mjs', import.meta.url),
@@ -107,6 +111,23 @@ describe('the generated catalogue reference', () => {
       expect(note.length, note).toBeGreaterThan(8);
       expect(text, note).toContain(note);
     }
+  });
+
+  it('says which format versions there are and what the newest added', () => {
+    expect(STYLE_PACK_FORMAT_VERSION).toBe(3);
+    expect(text).toContain('the pack is written for, from 1 to 3.');
+    const added = text.split('\n').find((line) => line.startsWith('- Version 3 adds'));
+    expect(added).toBeDefined();
+    for (const name of ['`overflow`', '`textEdge`', '`slant`', '`plate`']) {
+      expect(added, name).toContain(name);
+    }
+    expect(added).toContain('stroke');
+  });
+
+  it('is the page of the site too: the site includes this file and holds no copy of its own', () => {
+    const page = readFileSync(SITE_PAGE, 'utf8').replace(/\r\n/g, '\n');
+    const body = page.replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+    expect(body).toBe('<!--@include: ../../docs/reference/style-pack-catalogue.md-->');
   });
 
   it('describes transition() and since() like any other function', () => {

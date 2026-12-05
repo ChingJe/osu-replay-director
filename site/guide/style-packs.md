@@ -93,21 +93,38 @@ The catalogue is part of this site and is also kept in the repository's `docs/re
 ### Format versions
 
 `style.json` says which version of the format it is written for (`formatVersion`). Version 1 is
-the first. A pack of version 1 is read and drawn exactly as before; version 2 adds two things a
-pack may use:
+the first. A pack of an earlier version is read and drawn exactly as before, so a pack only needs
+a later version when it uses what that version added.
+
+Version 2 adds two things a pack may use:
 
 - `item.score.total`, the total score of a row of a leaderboard whatever the board is sorted by.
   `item.score` is in the units of the sort order (the pp when sorted by pp), so a pack that shows a
   row's score should read `item.score.total`.
 - `follow`, a leaderboard that scrolls with the player's row (below).
 
-A pack of version 1 that uses either is refused, with the version it needs. A pack of a later
-version than the application knows asks for a newer application.
+Version 3 adds three properties of a text:
+
+- `overflow`: `"ellipsis"` ends a one-line text with "…" when it is still wider than its `maxWidth`
+  at its `minShrink`. It needs both of those and cannot be used on a text that wraps. The default,
+  `"clip"`, leaves the text as it is.
+- `textEdge`: `"cap"` places a one-line text by the height of its capital letters instead of the
+  font's own box, so a small label sits in the middle of its plate. It needs `valign` `"middle"` or
+  `"baseline"` and cannot be used on a text that wraps. The default is `"font"`.
+- `plate.slant`: a number of pixels that makes the plate behind a text a parallelogram. A slanted
+  plate has square corners, and for now `slant` cannot be used together with the plate's `stroke`.
+
+A pack of version 3 needs osu-replay-director 0.3.0 or later; an earlier release refuses it and
+says that the pack needs a newer version.
+
+A pack that uses something its own version does not have is refused, with the version it needs:
+writing one of the three properties counts whatever its value, so `"overflow": "clip"` needs
+version 3 too. A pack of a later version than the application knows asks for a newer application.
 
 ### A leaderboard that follows the play
 
 The pack of a leaderboard draws the website's scores of the difficulty with the player's own row
-among them. By default it draws the top rows and the player's row last. A pack of version 2 can
+among them. By default it draws the top rows and the player's row last. A pack of version 2 or later can
 instead declare `follow`: the pack then draws a window of a few rows onto the whole list (up to 100
 scores), and the window moves with the player's row as it climbs past scores.
 

@@ -26,7 +26,8 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "enum": [1, 2]
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: follow and item.score.total need 2; overflow and textEdge of a text and the slant of its plate need 3. A pack of version 3 needs osu-replay-director 0.3.0 or later.",
+      "enum": [1, 2, 3]
     },
     "id": {
       "type": "string",
@@ -1267,12 +1268,24 @@
             },
             "height": {
               "oneOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/expr" }]
+            },
+            "slant": {
+              "description": "Makes the plate a parallelogram: its outer width stays, and the left end of its top edge and the right end of its bottom edge each move in by this many pixels (0 or more, at most the plate's width). A plate with a slant above 0 has square corners (radius does nothing). It cannot be used together with a stroke yet: a plate with both is refused. Needs formatVersion 3.",
+              "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]
             }
           }
         },
         "minShrink": {
           "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth or maxHeight.",
           "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/expr" }]
+        },
+        "overflow": {
+          "description": "What a one-line text does when it is still wider than maxWidth at its minShrink: clip (the default) leaves it as it is; ellipsis cuts it to the start that fits there and ends it with an ellipsis (…), never inside a character a reader sees as one. An ellipsis needs maxWidth and minShrink and cannot be used on a text that wraps (a wrapped text is cut by its maxHeight); a text whose overflow reads an enum parameter is held to the same as soon as one choice is ellipsis. Needs formatVersion 3.",
+          "anyOf": [{ "enum": ["clip", "ellipsis"] }, { "$ref": "#/$defs/enum-param" }]
+        },
+        "textEdge": {
+          "description": "What a one-line text is placed by: font (the default) is the font's own box; cap is its capital letters, from their top to the baseline, with the ink centred across the width, so that a label of capitals sits in the middle of its plate. cap cannot be used on a text that wraps and needs valign middle or baseline (a text with no valign is held by its top); a text whose textEdge or valign reads an enum parameter is held to that for every choice. Needs formatVersion 3.",
+          "anyOf": [{ "enum": ["font", "cap"] }, { "$ref": "#/$defs/enum-param" }]
         },
         "bleed": {
           "description": "Room in pixels, 0 to 64 (default 0), kept round the glyphs so that a shadow's blur is not cut off at the edge of the text's own picture. The text's box and place do not change.",
