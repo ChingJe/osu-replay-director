@@ -119,6 +119,31 @@ describe.each(looksOf('results'))('%s mods', (_id, manifest, theme) => {
     expect(texts).toContain('HR');
     expect(texts).not.toContain('HD');
   });
+
+  it('keeps every mod of a row with more mods than it has room for as icons, as text', () => {
+    // The first best score has `mods`; the rows are the website's, each with its own.
+    const firstWith = (mods: string[]) => {
+      const website = ONLINE.online!;
+      const topPlays = website.topPlays.map((score, at) =>
+        at === 0 ? { ...score, mods: mods.map((acronym) => ({ acronym })) } : score,
+      );
+      return { ...ONLINE, online: { ...website, topPlays } } as typeof ONLINE;
+    };
+    const six = ['NF', 'SD', 'PF', 'SO', 'TD', 'RX'];
+    const written = (f: FrameNode[]) =>
+      ['row-mod-lit', 'row-mod-plain'].flatMap((id) =>
+        nodesOf(f, id).map((entry) => (entry.node as TextFrame).text),
+      );
+    const icons = (f: FrameNode[]) =>
+      nodesOf(f, 'row-mod-icon-lit').length + nodesOf(f, 'row-mod-icon-plain').length;
+    const many = frameOf(firstWith(six));
+    // The row has an icon for each of the six, yet more than icons can hold: all six are text.
+    for (const acronym of six) expect(written(many), acronym).toContain(acronym);
+    // Within the room for icons the same row is icons, and none of its mods is text.
+    const few = frameOf(firstWith(six.slice(0, 3)));
+    expect(icons(few)).toBeGreaterThan(icons(many));
+    for (const acronym of six.slice(0, 3)) expect(written(few), acronym).not.toContain(acronym);
+  });
 });
 
 describe.each(looksOf('playerCard'))('%s mods', (_id, manifest, theme) => {
@@ -160,9 +185,30 @@ describe('the best scores’ mods in the values of a card', () => {
     }
     // The row says whether any of its mods is an icon; a row with none does not say so.
     expect(live.hasModIcons).toBe(true);
-    // A row none of whose mods has an icon does not say so.
-    const bare = rows.find((row) => row.modStart === row.modEnd || row.live !== true);
+  });
+
+  it('say nothing of icons for a row none of whose mods has one, though the skin has others', () => {
+    const data = sampleSceneData({ online: true, failed: false });
+    const website = data.online!;
+    website.topPlays = website.topPlays.map((score, at) =>
+      at === 0 ? { ...score, mods: [{ acronym: 'HR' }] } : score,
+    );
+    const noHr: ModIconLookup = (acronym) =>
+      acronym === 'HR' ? null : { image: modIconRef('skin:a', acronym), aspect: 1 };
+    const values = sceneValues(data, noHr);
+    const rows = list(values, 'online.topPlays');
+    const mods = list(values, 'online.topPlays.mods');
+    const bare = rows.find(
+      (row) =>
+        row.modEnd !== row.modStart &&
+        mods
+          .slice(row.modStart as number, row.modEnd as number)
+          .every((mod) => mod.acronym === 'HR'),
+    )!;
     expect(bare).toBeDefined();
+    expect(Object.hasOwn(bare, 'hasModIcons')).toBe(false);
+    // Another row of the same list, with mods that have icons, says so.
+    expect(rows.some((row) => row.hasModIcons === true)).toBe(true);
   });
 
   it('say nothing of icons without a skin', () => {

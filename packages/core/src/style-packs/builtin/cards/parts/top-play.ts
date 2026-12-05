@@ -40,9 +40,10 @@ const PP_ROOM = `(item.pp == null ? ${PP_WIDTH} : ${PP_WIDTH} + ${PP_CHARACTER_W
 const MOD_ICON_HEIGHT = 22;
 
 /**
- * The most mods a row draws when they are icons. A frame may draw 2000 shapes at most, and every
- * row of the list (ten) holds its mods' boxes in full, twice on a plate (the lit row writes in
- * its ink): four icons is what the looks on a plate afford, five the others.
+ * The most mods a row can have to draw them as icons; a row with more draws them all as text. A
+ * frame may draw 2000 shapes at most, and every row of the list (ten) holds its mods' boxes in
+ * full, twice on a plate (the lit row writes in its ink): four icons is what the looks on a plate
+ * afford, five the others.
  */
 const MOD_ICONS_ON_PLATE = 4;
 const MOD_ICONS_OFF_PLATE = 5;
@@ -75,7 +76,11 @@ function modBox(
       flat: true,
       ...(extra === undefined ? {} : { visible: extra }),
     });
-  const rowGate = icons ? 'item.hasModIcons' : 'item.hasModIcons != true';
+  // The icon box is for a row with an icon among at most as many mods as it has room for; a row
+  // with more mods (or none with an icon) keeps the plain box, which draws every mod.
+  const cap = onPlate ? MOD_ICONS_ON_PLATE : MOD_ICONS_OFF_PLATE;
+  const fits = `item.hasModIcons and item.modEnd - item.modStart <= ${cap}`;
+  const rowGate = icons ? fits : `not (${fits})`;
   const gate = visible === null ? rowGate : `${visible} and ${rowGate}`;
   return {
     type: 'group',
