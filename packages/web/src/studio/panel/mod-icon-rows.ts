@@ -7,7 +7,7 @@
 
 import { clipReadsModIcons } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
-import type { ElementClip } from '@ord/core/edit';
+import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { sharedValue, MIXED_TIP } from '../../project/skin-gameplay.ts';
@@ -30,19 +30,22 @@ const NO_MOD_ICONS = 'This skin has no mod icons';
 const TEXT_BADGES = '';
 
 /**
- * The element clips among `clips` whose style draws mod icons. Card clips keep the stored `skinId`
- * the format has, but the cards do not draw icons yet, so they get no row until they do.
+ * The element and card clips among `clips` whose style draws mod icons (the same clips the
+ * property catalogue lists the row for, and `setModIcons` takes).
  */
-export function clipsWithModIcons(clips: readonly { readonly kind: string }[]): ElementClip[] {
+export function clipsWithModIcons(
+  clips: readonly { readonly kind: string }[],
+): (ElementClip | SceneClip)[] {
   const styles = currentStyles();
-  return clips.filter(
-    (clip): clip is ElementClip =>
-      clip.kind === 'element' &&
-      clipReadsModIcons(styles, {
-        type: (clip as ElementClip).type,
-        styleId: (clip as ElementClip).styleId,
-      }),
-  );
+  return clips.filter((clip): clip is ElementClip | SceneClip => {
+    if (clip.kind === 'element') {
+      const { type, styleId } = clip as ElementClip;
+      return clipReadsModIcons(styles, { type, styleId });
+    }
+    if (clip.kind !== 'scene') return false;
+    const { scene, styleId } = clip as SceneClip;
+    return clipReadsModIcons(styles, { type: scene, styleId });
+  });
 }
 
 /**

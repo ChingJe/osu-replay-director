@@ -47,6 +47,8 @@ import {
 import { elementAction, elementMenu } from './element-actions.ts';
 import { exportThumbnail } from './export-png.ts';
 import { loadThumbnailFonts } from './fonts.ts';
+import { createModIconsControl } from './mod-icons-control.ts';
+import type { ModIconsControl } from './mod-icons-control.ts';
 import { LibraryColumn, STYLE_LAYER } from './library-column.ts';
 import { propertiesContent } from './properties-panel.ts';
 import type { ElementAction } from './property-editor.ts';
@@ -101,6 +103,7 @@ export class ThumbnailWorkspace {
   private readonly strip: HTMLElement;
   private readonly zoom: HTMLElement;
   private readonly accentPicker: HTMLInputElement;
+  private readonly modIcons: ModIconsControl;
   private readonly undoButton: HTMLButtonElement;
   private readonly redoButton: HTMLButtonElement;
   private readonly exportButton: HTMLButtonElement;
@@ -217,6 +220,7 @@ export class ThumbnailWorkspace {
       accent();
       state.finish('Thumbnail accent');
     });
+    this.modIcons = createModIconsControl(state);
     this.zoom = el('span', { class: 'studio-readout' });
     const head = el('div', { class: 'studio-panel__head thumb-head' }, [
       el(
@@ -227,6 +231,7 @@ export class ThumbnailWorkspace {
         },
         [el('span', { text: 'Accent' }), this.accentPicker],
       ),
+      this.modIcons.element,
       createSwitch({
         label: 'Snap',
         name: 'thumb-snap',
@@ -354,6 +359,7 @@ export class ThumbnailWorkspace {
     }
     this.sources.follow(design);
     if (document.activeElement !== this.accentPicker) this.accentPicker.value = design.theme.accent;
+    this.modIcons.update();
     this.undoButton.disabled = state.undoLabel === null;
     this.redoButton.disabled = state.redoLabel === null;
     this.canvas.draw();

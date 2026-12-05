@@ -130,9 +130,26 @@ const MOD_COLOURS: Readonly<Record<string, string>> = {
   NM: '#5b6374',
 };
 
-/** The mod badges of an element: each one's text, place and width. */
+/** The icon a skin has for a mod, as a canvas draws it, and its width over its height. */
+export interface ModIconImage {
+  readonly image: CanvasImageSource;
+  readonly aspect: number;
+}
+
+/** The icon of the thumbnail's skin for a mod; null for a mod it has none for (or no skin). */
+export type ModIconsOf = (mod: string) => ModIconImage | null;
+
+/**
+ * The mod badges of an element: each one's text, place and width, and for a mod the thumbnail's
+ * skin has an icon for, its icon (as high as the element, as wide as its picture).
+ */
 export interface ModsLayout {
-  readonly badges: readonly { readonly mod: string; readonly x: number; readonly w: number }[];
+  readonly badges: readonly {
+    readonly mod: string;
+    readonly x: number;
+    readonly w: number;
+    readonly icon: ModIconImage | null;
+  }[];
   readonly box: Box;
 }
 
@@ -140,12 +157,19 @@ export function modsLayout(
   context: Canvas2D,
   element: Readonly<ModsElement>,
   mods: readonly string[],
+  icons: ModIconsOf | null = null,
 ): ModsLayout {
   const list = mods.length > 0 ? mods : element.showNM ? ['NM'] : [];
   const { h } = element;
   context.font = thumbnailFont('condensed', 800, h * 0.5);
   context.letterSpacing = '0px';
-  const widths = list.map((mod) => context.measureText(mod).width + h * 0.7);
+  // A mod written with its rate (`DT(1.3x)`) and `NM` are never icons: the badge says what the icon would not.
+  const pictures = list.map((mod) => (/^[A-Za-z0-9]+$/.test(mod) ? (icons?.(mod) ?? null) : null));
+  const widths = list.map((mod, index) =>
+    pictures[index] === null
+      ? context.measureText(mod).width + h * 0.7
+      : h * pictures[index]!.aspect,
+  );
   const gap = h * element.gap;
   const total = widths.reduce((sum, w) => sum + w, 0) + Math.max(0, list.length - 1) * gap;
   const free = element.w - total;
@@ -153,7 +177,7 @@ export function modsLayout(
     element.x + (element.align === 'center' ? free / 2 : element.align === 'right' ? free : 0);
   const box = { x, y: element.y, w: Math.max(total, h), h };
   const badges = list.map((mod, index) => {
-    const badge = { mod, x, w: widths[index]! };
+    const badge = { mod, x, w: widths[index]!, icon: pictures[index]! };
     x += badge.w + gap;
     return badge;
   });
@@ -170,7 +194,11 @@ export function drawMods(
   context.letterSpacing = '0px';
   context.textBaseline = 'middle';
   context.textAlign = 'center';
-  for (const { mod, x, w } of layout.badges) {
+  for (const { mod, x, w, icon } of layout.badges) {
+    if (icon !== null) {
+      context.drawImage(icon.image, x, y, w, h);
+      continue;
+    }
     // A speed mod with a rate of its own (`DT(1.3x)`) has the colour of its acronym.
     const colour = MOD_COLOURS[mod.slice(0, 2)] ?? '#9aa1b1';
     roundedBox(context, { x, y, w, h }, h * 0.28);

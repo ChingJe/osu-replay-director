@@ -259,6 +259,25 @@ export class ModIconStore {
     return texture === undefined ? null : { texture, slice: null };
   }
 
+  /**
+   * The icon of `acronym` in skin `skinId` as a picture a 2-D canvas draws (the trimmed bitmap the
+   * texture is made of), with its width over its height; null while the skin loads or when it has
+   * none for the mod. For the thumbnail's own layers, which are drawn by Canvas 2D.
+   */
+  canvasIcon(
+    skinId: string,
+    acronym: string,
+  ): { readonly image: CanvasImageSource; readonly aspect: number } | null {
+    const icon = this.held.get(skinId)?.icons?.get(acronym);
+    if (icon === undefined) return null;
+    // The icon's texture is made of one bitmap that holds nothing but the trimmed icon (see
+    // `crop`); a skin read by a test's fake has no such resource and has no canvas icon.
+    const resource: unknown = icon.texture.source.resource;
+    return typeof ImageBitmap !== 'undefined' && resource instanceof ImageBitmap
+      ? { image: resource, aspect: icon.aspect }
+      : null;
+  }
+
   /** What the icons of skin `skinId` take in memory, bytes; 0 for a skin not held. */
   bytesOf(skinId: string): number {
     let bytes = 0;
