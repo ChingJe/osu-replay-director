@@ -158,3 +158,38 @@ describe('the Mods column of a leaderboard’s rows', () => {
     expect(problems(pack).join('\n')).toContain('leaderboard.rowMods');
   });
 });
+
+describe('a pack of an earlier format that has parameters named like the clip’s new field', () => {
+  const NAMES = ['modIcons', 'skinId', 'skin', 'icon'];
+
+  it('loads as it is written, in versions 1 and 2, and reads no icon', () => {
+    for (const version of [1, 2]) {
+      const pack = {
+        ...minimalPack(),
+        formatVersion: version,
+        params: NAMES.map((key) => ({
+          key,
+          kind: 'number',
+          label: key,
+          default: 3,
+          min: 0,
+          max: 9,
+          step: 1,
+        })),
+        root: [
+          { type: 'text', text: 'x', x: 0, y: 40, size: 'var(--modIcons)' },
+          {
+            type: 'rect',
+            x: 0,
+            y: 0,
+            width: 'var(--skinId)',
+            height: 'var(--skin)',
+            fill: '#ffffff',
+          },
+        ],
+      };
+      expect(problems(pack), `version ${version}`).toEqual([]);
+      expect(readsOf(pack).items ?? {}, `version ${version}`).toEqual({});
+    }
+  });
+});
