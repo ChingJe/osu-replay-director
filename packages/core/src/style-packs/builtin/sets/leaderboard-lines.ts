@@ -5,7 +5,6 @@ import {
   GLIDING_PP,
   NAME_TEXT,
   TOTAL_SCORE,
-  TOTAL_SCORE_FORMAT_VERSION,
   boardParams,
   boardRows,
   boardVars,
@@ -159,7 +158,6 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
 export function leaderboardLines(tokens: SetTokens, shape: LeaderboardLines): StylePackManifest {
   const { footer, row } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
-    formatVersion: TOTAL_SCORE_FORMAT_VERSION,
     follow: FOLLOW_DECLARATION,
     description: 'Rows of text with the rank, the name, the pp and the accuracy, on nothing.',
     ...boxAndPlace('leaderboard'),

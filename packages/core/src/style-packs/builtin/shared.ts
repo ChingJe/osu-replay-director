@@ -1,3 +1,4 @@
+import { STYLE_PACK_FORMAT_VERSION } from '../types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../types.ts';
 
 /**
@@ -360,22 +361,23 @@ export function standInPicture(spec: {
 /** The part of a manifest every built-in style shares. */
 type BuiltinSpec = Pick<StylePackManifest, 'type' | 'name' | 'description' | 'box' | 'place'> &
   Partial<
-    Pick<
-      StylePackManifest,
-      'params' | 'vars' | 'notice' | 'keyframes' | 'scene' | 'formatVersion' | 'follow'
-    >
+    Pick<StylePackManifest, 'params' | 'vars' | 'notice' | 'keyframes' | 'scene' | 'follow'>
   > & {
     /** The style's id without the namespace (`score.classic`). */
     readonly styleId: string;
     readonly root: StyleNode[];
   };
 
-/** A built-in pack from what is particular to it. */
+/**
+ * A built-in pack from what is particular to it. Every one says the newest format version, like
+ * a pack written today: the application's packs are held to the checks a pack of anyone is, and
+ * the version is not shown, kept in a project or read when a pack is drawn.
+ */
 export function builtinManifest(spec: BuiltinSpec): StylePackManifest {
   const { styleId: nameId, ...rest } = spec;
   return {
     format: 'osu-replay-director/style',
-    formatVersion: 1,
+    formatVersion: STYLE_PACK_FORMAT_VERSION,
     id: `builtin:${nameId}`,
     version: '1.0.0',
     author: 'osu-replay-director',

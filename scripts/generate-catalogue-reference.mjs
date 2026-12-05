@@ -25,7 +25,7 @@ const catalogue = await import(
 const lists = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-lists.ts')).href
 );
-const { STYLE_PACK_FORMAT_VERSION } = await import(
+const { FORMAT_VERSION_3, STYLE_PACK_FORMAT_VERSION } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
 );
 const { FOLLOW_SINCE } = await import(
@@ -150,10 +150,16 @@ function versionsSection() {
     ...(added.get(FOLLOW_SINCE) ?? []),
     `\`follow\` of a leaderboard pack with the values it opens (${followValues.map(code).join(', ')}) and the fields of \`follow.rows\``,
   ]);
+  // Version 3 added no name a pack reads: it opened properties of the text node, which the JSON
+  // schema describes.
+  added.set(FORMAT_VERSION_3, [
+    ...(added.get(FORMAT_VERSION_3) ?? []),
+    'the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later',
+  ]);
   return [
     '## Format versions',
     '',
-    `\`formatVersion\` in \`style.json\` says which version of this format the pack is written for, from 1 to ${STYLE_PACK_FORMAT_VERSION}. A pack of an older version is read and drawn as it always was; a pack that reads something added by a later version than its own is refused.`,
+    `\`formatVersion\` in \`style.json\` says which version of this format the pack is written for, from 1 to ${STYLE_PACK_FORMAT_VERSION}. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.`,
     '',
     '- Version 1: everything in this reference that no version below adds.',
     ...[...added.keys()]

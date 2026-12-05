@@ -15,6 +15,7 @@ import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from './limits.ts';
 import { FOLLOW_ANCHORS } from './follow-names.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from './keyword-parameters.ts';
 import type { PackContext } from './pack-context.ts';
+import { FORMAT_VERSION_3 } from './types.ts';
 
 /** A whole geometry value as a share of the parent's box: `"50%"`. */
 const PERCENT = /^-?\d+(?:\.\d+)?%$/;
@@ -314,9 +315,8 @@ const PLATE_KEYS = ['fill', 'stroke', 'radius', 'padding', 'height', 'slant'];
  * Checks the `plate` of a text: `{ fill, stroke?, radius?, padding?, height?, slant? }`. The plate's
  * size follows the text; a number written out for `radius`, `padding` or `slant` must not be below
  * 0 and one for `height` must be above 0. `slant` makes the plate a parallelogram, drawn as one
- * shape (a plate and two triangles leave a seam where they meet). The application's own packs use
- * it; it becomes a property of the public format (and of its schema and documentation) with the
- * next format version, so a pack of anyone else is refused it for now.
+ * shape (a plate and two triangles leave a seam where they meet); it is a property of format
+ * version 3, and a plate with one takes no stroke for now.
  */
 export function checkPlate(
   context: PackContext,
@@ -350,13 +350,10 @@ export function checkPlate(
       context.report(`${path}.height`, 'must be larger than 0');
     }
   }
-  if (Object.hasOwn(value, 'slant')) {
-    if (!context.builtin) {
-      context.report(`${path}.slant`, 'is not available to style packs yet');
-      return;
-    }
+  if (Object.hasOwn(value, 'slant') && context.has(`${path}.slant`, FORMAT_VERSION_3)) {
     // A stroke of a rectangular plate is drawn inside it; the outline of a parallelogram is drawn
-    // as a path, centred on its edge. Until the two agree, the two are not used together.
+    // as a path, centred on its edge. Until the two agree, the two are not used together: the two
+    // keys are refused side by side, whatever they hold.
     if (Object.hasOwn(value, 'stroke')) {
       context.report(`${path}.slant`, 'cannot be used with a stroke yet');
     }

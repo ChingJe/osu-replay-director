@@ -87,7 +87,10 @@ export type StylePackResult =
   { ok: true; pack: ValidatedStylePack } | { ok: false; errors: StylePackError[]; omitted: number };
 
 export interface ValidateOptions {
-  /** Accept the `builtin` namespace (the application's own packs, in tests). */
+  /**
+   * Accept an id of the `builtin` namespace (the application's own packs, in tests). It opens
+   * nothing else: those packs are held to every check a pack of anyone is.
+   */
   allowBuiltin?: boolean;
 }
 
@@ -112,8 +115,8 @@ function checkIdentity(
   if (json.format !== STYLE_PACK_FORMAT) {
     context.report('format', `must be "${STYLE_PACK_FORMAT}"`);
   }
-  const version = json.formatVersion;
-  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+  const version = context.formatVersion;
+  if (version === null) {
     context.report('formatVersion', 'must be a whole number from 1');
   } else if (version > STYLE_PACK_FORMAT_VERSION) {
     context.report('formatVersion', 'This style pack needs a newer version of osu-replay-director');
@@ -352,9 +355,15 @@ function checkKeyframeNames(context: PackContext, keyframes: unknown): void {
   }
 }
 
+/** `version` when it is a format version (a whole number from 1), else null. */
+function formatVersionOf(version: unknown): number | null {
+  return typeof version === 'number' && Number.isInteger(version) && version >= 1 ? version : null;
+}
+
 /** What the pack reads that its `formatVersion` does not have yet. */
-function checkVersionFor(context: PackContext, version: unknown): void {
-  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return;
+function checkVersionFor(context: PackContext): void {
+  const version = context.formatVersion;
+  if (version === null) return;
   for (const [name, since] of context.usage.since) {
     if (version < since) {
       context.report(
@@ -458,9 +467,7 @@ function checkedPack(
   options: ValidateOptions,
 ): PackContext {
   const elementType = typeof json.type === 'string' ? (json.type as StyledType) : 'text';
-  const builtin =
-    options.allowBuiltin === true && typeof json.id === 'string' && json.id.startsWith('builtin:');
-  const context = new PackContext(elementType, builtin);
+  const context = new PackContext(elementType, formatVersionOf(json.formatVersion));
   for (const key of Object.keys(json)) {
     if (!TOP_KEYS.includes(key)) context.report(key, 'is not a property of a style pack');
   }
@@ -479,7 +486,7 @@ function checkedPack(
   checkRoot(context, json.root);
   checkKeyframes(context, json.keyframes);
   checkUnused(context, files, fileNames);
-  checkVersionFor(context, json.formatVersion);
+  checkVersionFor(context);
   return context;
 }
 

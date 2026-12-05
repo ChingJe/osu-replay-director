@@ -1,7 +1,6 @@
 import {
   FIXED_TOP,
   FOLLOW_DECLARATION,
-  FOLLOW_FORMAT_VERSION,
   FOLLOW_PARAMS,
   breakDots,
   followWindow,
@@ -121,7 +120,6 @@ export const LEADERBOARD_CLASSIC = builtinManifest({
   type: 'leaderboard',
   name: 'Classic',
   description: 'The leaderboard around the play being shown, rows gliding to their new places.',
-  formatVersion: FOLLOW_FORMAT_VERSION,
   follow: FOLLOW_DECLARATION,
   box: { width: 280, height: 216 },
   place: { x: 24, y: 290 },

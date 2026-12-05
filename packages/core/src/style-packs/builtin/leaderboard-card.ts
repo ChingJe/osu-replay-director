@@ -1,7 +1,6 @@
 import {
   FIXED_TOP,
   FOLLOW_DECLARATION,
-  FOLLOW_FORMAT_VERSION,
   FOLLOW_PARAMS,
   breakDots,
   followWindow,
@@ -150,7 +149,6 @@ function cardChildren(step: string): StyleNode[] {
 export const LEADERBOARD_CARD = builtinManifest({
   styleId: 'leaderboard.card',
   type: 'leaderboard',
-  formatVersion: FOLLOW_FORMAT_VERSION,
   follow: FOLLOW_DECLARATION,
   name: 'Showcase cards',
   description: 'The leaderboard as cards, the play being shown larger and framed.',

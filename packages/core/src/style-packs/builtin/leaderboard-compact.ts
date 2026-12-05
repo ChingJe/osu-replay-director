@@ -1,7 +1,6 @@
 import {
   FIXED_TOP,
   FOLLOW_DECLARATION,
-  FOLLOW_FORMAT_VERSION,
   FOLLOW_PARAMS,
   LIST_ROWS,
   breakDots,
@@ -98,7 +97,6 @@ function rowChildren(): StyleNode[] {
 export const LEADERBOARD_COMPACT = builtinManifest({
   styleId: 'leaderboard.compact',
   type: 'leaderboard',
-  formatVersion: FOLLOW_FORMAT_VERSION,
   follow: FOLLOW_DECLARATION,
   name: 'Compact rows',
   description: 'Thin rows of rank, name and pp, the play being shown highlighted.',
