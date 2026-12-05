@@ -180,7 +180,7 @@ export class ModIconStore {
     const entry = this.held.get(skinId);
     this.held.delete(skinId);
     if (entry?.icons == null) return;
-    for (const { texture } of entry.icons.values()) texture.destroy(false);
+    for (const { texture } of entry.icons.values()) texture.destroy(true);
   }
 
   /** The icons of skin `skinId`: loaded on the first ask; a mod has none while they load. */
