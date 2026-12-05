@@ -1,8 +1,9 @@
 /**
  * The transitions the time line rules give: on the ends of the intro cards and the results card,
  * on the background where it changes with them, and at the end of the failure effect. A new time
- * line has them (`buildEditTimeline`), applying rules puts them back, and a layout preset keeps
- * the ones a time line has (`ruleTransitionsOf`).
+ * line has them (`buildEditTimeline`), and a layout preset keeps the ones a time line has
+ * (`ruleTransitionsOf`). They are the time line's own afterwards: a layout preset applied to a
+ * time line that exists does not write them again.
  */
 
 import { clipEnd, TIME_EPSILON } from './clips.ts';
@@ -29,14 +30,14 @@ interface Found {
 }
 
 /**
- * The card clips of `scenes`, over every track, in order of start. A card the rules switched off
- * is one of them: it keeps its place (and its time stays blank), so its transitions stay as well.
+ * The card clips of `scenes` that are on, over every track, in order of start. A disabled card
+ * is off, as one that was deleted is: the rules read nothing from it and put nothing on it.
  */
 export function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly string[]): Found[] {
   const found: Found[] = [];
   for (const track of timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind === 'scene' && scenes.includes(clip.scene)) {
+      if (clip.kind === 'scene' && !clip.disabled && scenes.includes(clip.scene)) {
         found.push({ track, clip });
       }
     }
@@ -45,8 +46,8 @@ export function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly strin
 }
 
 /**
- * The first intro card (where the video opens) and the last one (the card that leads into the
- * play, the one that ends last); null when the time line has no intro card.
+ * The first intro card that is on (where the video opens) and the last one (the card that leads
+ * into the play, the one that ends last); null when the time line has no intro card that is on.
  */
 export function introEnds(timeline: Readonly<EditTimeline>): { first: Found; last: Found } | null {
   const intro = cardsOf(timeline, ['playerCard', 'beatmapCard']);
@@ -93,12 +94,17 @@ function specAt(
 }
 
 /**
- * The transitions `timeline` has where the rules put them; where it has no card (or failure
- * effect) to read from, `base`'s.
+ * The transitions `timeline` has where the rules put them: on the start of the first intro card
+ * that is on and the end of the last, on the two ends of the earliest results card that is on,
+ * and on the end of the earliest failure effect. Where it has no such card (or failure effect)
+ * to read from, `base`'s.
  */
 export function ruleTransitionsOf(
   timeline: Readonly<EditTimeline>,
-  base: Readonly<Pick<TimelineRules, 'transitions' | 'failure'>>,
+  base: Readonly<{
+    transitions: TimelineRules['transitions'];
+    failure: Pick<TimelineRules['failure'], 'out'>;
+  }>,
 ): RuleTransitions {
   const result: RuleTransitions = {
     intro: { ...base.transitions.intro },
@@ -120,10 +126,12 @@ export function ruleTransitionsOf(
       out: specAt(results.track, results.clip, 'end'),
     };
   }
-  for (const track of timeline.video) {
-    const fail = track.clips.find((clip) => clip.kind === 'fail');
-    if (fail !== undefined) result.failureOut = specAt(track, fail, 'end');
-  }
+  const fail = timeline.video
+    .flatMap((track) =>
+      track.clips.filter((clip) => clip.kind === 'fail').map((clip) => ({ track, clip })),
+    )
+    .sort((a, b) => a.clip.start - b.clip.start)[0];
+  if (fail !== undefined) result.failureOut = specAt(fail.track, fail.clip, 'end');
   return result;
 }
 

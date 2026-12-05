@@ -1,7 +1,7 @@
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
-import { applyTimelineRules, timelineRulesOf } from '../src/edit/apply-rules.ts';
+import { timelineRulesOf } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -97,67 +97,50 @@ describe('the transitions of a new time line', () => {
     ]);
   });
 
-  it('reads the transitions back, and brings them back when the rules are applied', () => {
+  it('reads the transitions back from the cards, whatever the base has there', () => {
     const built = build();
     expect(
       timelineRulesOf(
         built,
         rules((r) => (r.transitions.intro.in = null)),
+        false,
       ),
     ).toEqual(rules());
     const wanted = rules((r) => {
       r.transitions.intro.in = { kind: 'crossDissolve', durationMs: 700 };
       r.transitions.results.out = null;
     });
-    const result = applyTimelineRules(built, wanted, CTX);
-    if (!result.ok) throw new Error(result.reason);
-    expect(timelineRulesOf(result.timeline, rules()).transitions).toEqual(wanted.transitions);
-    // The input is not changed.
-    expect(track(built, 'cards').transitions).toHaveLength(4);
-    // Applying the defaults again gives the time line back.
-    const again = applyTimelineRules(result.timeline, rules(), CTX);
-    if (!again.ok) throw new Error(again.reason);
-    expect(JSON.stringify(again.timeline)).toBe(JSON.stringify(built));
+    expect(timelineRulesOf(build(wanted), rules(), false).transitions).toEqual(wanted.transitions);
   });
 });
 
-describe('the songs’ fades follow the transitions when the rules are applied', () => {
+describe('the songs’ fades follow the transitions of a new time line', () => {
   const song = (timeline: EditTimeline, id: string) =>
     timeline.audio.flatMap((t) => t.clips).find((clip) => clip.id === id)!;
 
-  it('gives the results song the new transition lengths, as a build with them would', () => {
+  it('gives the cards’ songs the transitions’ lengths', () => {
     const music = (r: TimelineRules) => {
       r.intro.music = 'preview';
       r.outro.music = 'continue';
     };
-    const built = build(rules(music));
     // The results song carries on from the play: it only falls at its end.
-    expect(song(built, 'results-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 1000 });
-    const wanted = rules((r) => {
-      music(r);
-      r.transitions.results.in = { kind: 'crossDissolve', durationMs: 2000 };
-      r.transitions.results.out = null;
-      r.transitions.intro.in = { kind: 'dipToBlack', durationMs: 300 };
-      r.transitions.intro.out = { kind: 'crossDissolve', durationMs: 600 };
-    });
-    const result = applyTimelineRules(built, wanted, CTX);
-    if (!result.ok) throw new Error(result.reason);
-    expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 0 });
-    // The first intro card's song fades in, the last one's out.
-    expect(song(result.timeline, 'player-card-music')).toMatchObject({
-      fadeInMs: 300,
-      fadeOutMs: 0,
-    });
-    expect(song(result.timeline, 'beatmap-card-music')).toMatchObject({
+    expect(song(build(rules(music)), 'results-music')).toMatchObject({
       fadeInMs: 0,
-      fadeOutMs: 600,
+      fadeOutMs: 1000,
     });
-    // The same as a new time line built with those rules.
-    const fresh = build(wanted);
-    for (const id of ['results-music', 'player-card-music', 'beatmap-card-music']) {
-      const { fadeInMs, fadeOutMs } = song(fresh, id);
-      expect(song(result.timeline, id)).toMatchObject({ fadeInMs, fadeOutMs });
-    }
+    const built = build(
+      rules((r) => {
+        music(r);
+        r.transitions.results.in = { kind: 'crossDissolve', durationMs: 2000 };
+        r.transitions.results.out = null;
+        r.transitions.intro.in = { kind: 'dipToBlack', durationMs: 300 };
+        r.transitions.intro.out = { kind: 'crossDissolve', durationMs: 600 };
+      }),
+    );
+    expect(song(built, 'results-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 0 });
+    // The first intro card's song fades in, the last one's out.
+    expect(song(built, 'player-card-music')).toMatchObject({ fadeInMs: 300, fadeOutMs: 0 });
+    expect(song(built, 'beatmap-card-music')).toMatchObject({ fadeInMs: 0, fadeOutMs: 600 });
   });
 });
 

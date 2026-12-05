@@ -144,8 +144,16 @@ export function layoutPresetChanges(
     push('timeline', 'Intro music', before.intro.music, after.intro.music);
     push('timeline', 'Outro music', before.outro.music, after.outro.music);
     push('timeline', 'Failure screen', before.failure.style, after.failure.style);
-    if (before.failure.effectMs !== after.failure.effectMs) {
+    // The failure effect's length and the transition at its end are told together, and so are
+    // the four transitions of the cards: each is a kind and a length, too much for a line each.
+    if (
+      before.failure.effectMs !== after.failure.effectMs ||
+      !sameData(before.failure.out, after.failure.out)
+    ) {
       changes.push({ part: 'timeline', label: 'Failure timing', from: '', to: 'changed' });
+    }
+    if (!sameData(before.transitions, after.transitions)) {
+      changes.push({ part: 'timeline', label: 'Card transitions', from: '', to: 'changed' });
     }
     const level = (db: number): string => `${db} dB`;
     const { gameplay: playBefore, master: masterBefore } = before.mix;

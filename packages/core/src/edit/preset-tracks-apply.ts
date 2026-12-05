@@ -50,6 +50,8 @@ export interface AppliedTracks {
   keptKeyframes: number;
   /** Tracks the layout preset added. */
   added: number;
+  /** The ids of those tracks. */
+  addedTracks: string[];
   /** Tracks the layout preset removed. */
   removed: number;
 }
@@ -233,15 +235,16 @@ export function applyLayoutPresetTracks(
     keepProjectGroups: true,
     playfieldByCaller: true,
   });
-  const added = [...laid.timeline.video, ...laid.timeline.audio].filter(
-    (track) => !before.has(track.id),
-  ).length;
+  const addedTracks = [...laid.timeline.video, ...laid.timeline.audio]
+    .map((track) => track.id)
+    .filter((id) => !before.has(id));
   return {
     timeline: laid.timeline,
     unplaced: laid.unplaced,
     dropped: laid.dropped,
     keptKeyframes,
-    added,
+    added: addedTracks.length,
+    addedTracks,
     removed,
   };
 }

@@ -1,11 +1,11 @@
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
-import { applyTimelineRules, timelineRulesOf } from '../src/edit/apply-rules.ts';
+import { timelineRulesOf } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, VideoTrack } from '../src/edit/edit-timeline.ts';
-import { withPlaySide } from '../src/edit/play-side.ts';
+import { withPlaySideOnTracks } from '../src/edit/play-side.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import { cardSongFades } from '../src/edit/rule-transitions.ts';
@@ -13,7 +13,7 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { levelAt, schedule } from './edit-audio-fixtures.ts';
 import { element, facts, FACTS } from './edit-fixtures.ts';
-import { CTX } from './edit-ops-fixtures.ts';
+import { CTX, ok } from './edit-ops-fixtures.ts';
 
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
   const value = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
@@ -105,18 +105,6 @@ describe('the play follows the cards’ transitions', () => {
     expect(followers(noIntro).filter((entry) => entry.includes(':start'))).toEqual([]);
     const noResults = build(rules((r) => (r.outro.results.enabled = false)));
     expect(followers(noResults).filter((entry) => entry.includes(':end'))).toEqual([]);
-    // A card switched off by applying the rules keeps its place, and its time is blank: no fade.
-    const result = applyTimelineRules(
-      build(),
-      rules((r) => {
-        r.intro.beatmapCard.enabled = false;
-        r.outro.results.enabled = false;
-      }),
-      CTX,
-    );
-    if (!result.ok) throw new Error(result.reason);
-    expect(followers(result.timeline)).toEqual([]);
-    expect(audioOf(result.timeline)).toMatchObject({ fadeInMs: 0 });
   });
 
   it('puts no fade at the end of a play that failed: the failure effect follows it', () => {
@@ -151,50 +139,10 @@ describe('the play follows the cards’ transitions', () => {
     };
     const timeline = structuredClone(built);
     timeline.video.push(track);
-    const result = applyTimelineRules(timeline, rules(), CTX);
-    if (!result.ok) throw new Error(result.reason);
-    const added = result.timeline.video.find((entry) => entry.id === 'logo')!;
+    const result = withPlaySideOnTracks(timeline, new Set(['logo']));
+    const added = result.video.find((entry) => entry.id === 'logo')!;
     // The picture reads nothing of the play; the other starts later: neither gets the start fade.
     expect(added.transitions.map((t) => t.at)).toEqual([{ edge: 'end', clip: 'late-1' }]);
-  });
-
-  it('replaces what the user put on those edges, and keeps what they put elsewhere', () => {
-    const built = build();
-    const edited = structuredClone(built);
-    const hud = edited.video.find((track) => track.id === 'pp')!;
-    const first = hud.clips[0]!;
-    hud.transitions = [
-      { id: 'mine', kind: 'dipToBlack', durationMs: 123, at: { edge: 'start', clip: first.id } },
-    ];
-    const result = applyTimelineRules(edited, rules(), CTX);
-    if (!result.ok) throw new Error(result.reason);
-    const after = result.timeline.video.find((track) => track.id === 'pp')!;
-    expect(after.transitions.map((t) => [t.kind, t.durationMs, t.at.edge])).toEqual([
-      ['crossDissolve', START_MS, 'start'],
-      ['crossDissolve', END_MS, 'end'],
-    ]);
-  });
-
-  it('is the same when the rules are applied again, and when the fades are written again', () => {
-    const built = build();
-    const wanted = rules((r) => {
-      r.transitions.intro.out = { kind: 'crossDissolve', durationMs: 600 };
-      r.transitions.results.in = { kind: 'dipToBlack', durationMs: 800 };
-    });
-    const once = applyTimelineRules(built, wanted, CTX);
-    if (!once.ok) throw new Error(once.reason);
-    const twice = applyTimelineRules(once.timeline, wanted, CTX);
-    if (!twice.ok) throw new Error(twice.reason);
-    expect(JSON.stringify(twice.timeline)).toBe(JSON.stringify(once.timeline));
-    expect(followers(once.timeline)).toContain('playfield-1:start crossDissolve 600');
-    expect(followers(once.timeline)).toContain('playfield-1:end crossDissolve 800');
-    expect(JSON.stringify(withPlaySide(once.timeline, wanted.transitions))).toBe(
-      JSON.stringify(once.timeline),
-    );
-    // Applying the rules the time line was built with gives it back.
-    const back = applyTimelineRules(once.timeline, rules(), CTX);
-    if (!back.ok) throw new Error(back.reason);
-    expect(JSON.stringify(back.timeline)).toBe(JSON.stringify(built));
   });
 
   it('is not read back into the rules, and not saved in a layout preset’s tracks', () => {
@@ -202,19 +150,82 @@ describe('the play follows the cards’ transitions', () => {
     for (const track of playTracks(built)) {
       for (const transition of track.transitions) transition.durationMs = 321;
     }
-    expect(timelineRulesOf(built, rules())).toEqual(rules());
+    expect(timelineRulesOf(built, rules(), false)).toEqual(rules());
     const saved = layoutPresetTracksOf(built, CTX.frameMs);
     for (const entry of saved.video) {
       if ('clips' in entry && entry.id !== 'titles')
         expect(entry.transitions, entry.id).toEqual([]);
     }
   });
+});
 
-  it('does not change the time line it is given', () => {
-    const built = build(rules((r) => (r.transitions.intro.out = null)));
-    const copy = structuredClone(built);
-    withPlaySide(built, DEFAULT_TIMELINE_RULES.transitions);
-    expect(built).toEqual(copy);
+describe('the play’s fades on the tracks a layout preset adds to a time line', () => {
+  /** `timeline` without the fades of the track `id`, as a track just added has none. */
+  function bare(timeline: EditTimeline, id: string): EditTimeline {
+    const copy = structuredClone(timeline);
+    copy.video.find((track) => track.id === id)!.transitions = [];
+    return copy;
+  }
+  const fadesOf = (timeline: EditTimeline, id: string) =>
+    timeline.video
+      .find((track) => track.id === id)!
+      .transitions.map((t) => [t.kind, t.durationMs, t.at.edge]);
+
+  it('are written on those tracks only, by the transitions the cards have now', () => {
+    const built = build();
+    // The user made the intro card's fade out longer and took the results card's fade in away.
+    const cards = built.video.find((track) => track.id === 'cards')!;
+    const out = cards.transitions.find((t) => t.at.edge === 'end' && t.at.clip === 'beatmap-card')!;
+    const into = cards.transitions.find((t) => t.at.edge === 'start' && t.at.clip === 'results')!;
+    let edited = ok(built, { op: 'setTransition', transition: out.id, patch: { durationMs: 900 } });
+    edited = ok(edited.timeline, { op: 'removeTransition', transition: into.id });
+    const before = bare(edited.timeline, 'pp');
+    const result = withPlaySideOnTracks(before, new Set(['pp']));
+    expect(fadesOf(result, 'pp')).toEqual([['crossDissolve', 900, 'start']]);
+    // Every other track is as it was: the fades it had are the user's.
+    for (const track of before.video) {
+      if (track.id === 'pp') continue;
+      expect(result.video.find((entry) => entry.id === track.id)).toEqual(track);
+    }
+    expect(result.audio).toEqual(before.audio);
+  });
+
+  it('leave the fades the user changed on the tracks that were there, and the sound’s fade', () => {
+    const built = structuredClone(build());
+    const playfield = built.video.find((track) => track.id === 'playfield')!;
+    playfield.transitions.find((t) => t.at.edge === 'start')!.durationMs = 1234;
+    audioOf(built).fadeInMs = 77;
+    const result = withPlaySideOnTracks(bare(built, 'pp'), new Set(['pp']));
+    expect(fadesOf(result, 'playfield')).toEqual(fadesOf(built, 'playfield'));
+    expect(audioOf(result)).toMatchObject({ fadeInMs: 77 });
+    expect(fadesOf(result, 'pp')).toEqual([
+      ['crossDissolve', START_MS, 'start'],
+      ['crossDissolve', END_MS, 'end'],
+    ]);
+  });
+
+  it('are none where the card is disabled, and none at the end of a play that failed', () => {
+    const off = ok(build(), {
+      op: 'setEnabled',
+      clips: ['beatmap-card', 'player-card'],
+      enabled: false,
+      alone: false,
+    });
+    const result = withPlaySideOnTracks(bare(off.timeline, 'pp'), new Set(['pp']));
+    expect(fadesOf(result, 'pp')).toEqual([['crossDissolve', END_MS, 'end']]);
+    const failed = withPlaySideOnTracks(bare(build(rules(), FAILED), 'pp'), new Set(['pp']));
+    expect(fadesOf(failed, 'pp')).toEqual([['crossDissolve', START_MS, 'start']]);
+  });
+
+  it('give back the time line a new project has, and do not change the one given', () => {
+    const built = build();
+    const before = bare(built, 'pp');
+    const copy = structuredClone(before);
+    const result = withPlaySideOnTracks(before, new Set(['pp']));
+    expect(before).toEqual(copy);
+    expect(result).toEqual(built);
+    // Nothing to write: the time line itself.
+    expect(withPlaySideOnTracks(before, new Set())).toBe(before);
   });
 });
 
@@ -236,23 +247,6 @@ describe('the play’s sound rises with the card before it', () => {
       r.intro.beatmapCard.enabled = false;
     });
     expect(audioOf(build(off))).toMatchObject({ fadeInMs: 0 });
-  });
-
-  it('follows the rules when they are applied, and goes when they have none', () => {
-    const result = applyTimelineRules(
-      build(),
-      rules((r) => (r.transitions.intro.out = { kind: 'crossDissolve', durationMs: 300 })),
-      CTX,
-    );
-    if (!result.ok) throw new Error(result.reason);
-    expect(audioOf(result.timeline)).toMatchObject({ fadeInMs: 300 });
-    const none = applyTimelineRules(
-      result.timeline,
-      rules((r) => (r.transitions.intro.out = null)),
-      CTX,
-    );
-    if (!none.ok) throw new Error(none.reason);
-    expect(audioOf(none.timeline)).toMatchObject({ fadeInMs: 0 });
   });
 
   it('is the play’s sound, as heard: it rises over that long from the start of the play', () => {
