@@ -63,10 +63,7 @@ describe('the lists of mods of a card', () => {
 
   it('have no icon for a mod written with its rate, even when the skin has the mod', () => {
     const data = sampleSceneData({ online: false, failed: false });
-    data.play.mods = [
-      { acronym: 'HD' },
-      { acronym: 'DT', settings: { speed_change: 1.3 } },
-    ];
+    data.play.mods = [{ acronym: 'HD' }, { acronym: 'DT', settings: { speed_change: 1.3 } }];
     const badges = items(sceneValues(data, SKIN), 'play.modBadges');
     expect(badges.map((mod) => mod.acronym)).toEqual(['HD', 'DT(1.3x)']);
     expect('icon' in badges[0]!).toBe(true);

@@ -35,15 +35,18 @@ function scenario(): EditTimeline {
   });
 }
 
-const skinOf = (tl: EditTimeline, id: string): string | undefined =>
-  (clipOf(tl, id) as ElementClip | SceneClip).skinId;
+/** The clip `id` of `tl`, which the test knows is there. */
+const clipIn = (tl: EditTimeline, id: string): ElementClip | SceneClip =>
+  clipOf(tl, id) as ElementClip | SceneClip;
+
+const skinOf = (tl: EditTimeline, id: string): string | undefined => clipIn(tl, id).skinId;
 
 describe('setModIcons', () => {
   it('sets the skin on the clips named and on no other', () => {
     const result = ok(scenario(), { op: 'setModIcons', clips: ['a'], skinId: SKIN });
     expect(skinOf(result.timeline, 'a')).toBe(SKIN);
     expect(skinOf(result.timeline, 'b')).toBeUndefined();
-    expect(Object.hasOwn(clipOf(result.timeline, 'b'), 'skinId')).toBe(false);
+    expect(Object.hasOwn(clipIn(result.timeline, 'b'), 'skinId')).toBe(false);
     expect(result.label).toBe('Mod icons of Leaderboard');
   });
 
@@ -87,7 +90,7 @@ describe('setModIcons', () => {
   it('takes the skin off with null, leaving no `skinId` at all', () => {
     const set = ok(scenario(), { op: 'setModIcons', clips: ['a'], skinId: SKIN }).timeline;
     const off = ok(set, { op: 'setModIcons', clips: ['a'], skinId: null }).timeline;
-    expect(Object.hasOwn(clipOf(off, 'a'), 'skinId')).toBe(false);
+    expect(Object.hasOwn(clipIn(off, 'a'), 'skinId')).toBe(false);
     expect(JSON.stringify(off)).toBe(JSON.stringify(scenario()));
   });
 
@@ -201,16 +204,16 @@ describe('the catalogue of what an inspector changes', () => {
     expect(property).toBeDefined();
     expect(property.row).toBe('modIcons');
     const tl = scenario();
-    const drawn = ['a', 'b'].map((id) => property.applies(clipOf(tl, id), BUILTIN_STYLES));
+    const drawn = ['a', 'b'].map((id) => property.applies(clipIn(tl, id), BUILTIN_STYLES));
     expect(drawn).toEqual([true, true]);
     for (const id of ['c', 'pp', 'card']) {
-      expect(property.applies(clipOf(tl, id), BUILTIN_STYLES), id).toBe(false);
+      expect(property.applies(clipIn(tl, id), BUILTIN_STYLES), id).toBe(false);
     }
   });
 
   it('gives samples that differ from the clip’s own and an edit that applies', () => {
     const tl = scenario();
-    const clip = clipOf(tl, 'a');
+    const clip = clipIn(tl, 'a');
     for (const value of property.samples(clip, BUILTIN_STYLES)) {
       const edit = property.edit({ clip, track: tl.video[0]! }, value);
       const result = ok(tl, edit);

@@ -18,7 +18,7 @@ import { skinFileUrl } from '../../library/files.ts';
 import type { DrawablePicture } from '../pack/pack-node-view.ts';
 
 /** How many skins' icons are held at once. */
-export const MOD_ICON_SKINS_HELD = 8;
+const MOD_ICON_SKINS_HELD = 8;
 
 /** A picture read for trimming: its pixels, and the texture of a part of it. */
 export interface DecodedIcon {
@@ -77,7 +77,7 @@ export async function loadModIcons(
 }
 
 /** The browser's way of reading the icons. */
-export const BROWSER_MOD_ICON_IO: ModIconIo = {
+const BROWSER_MOD_ICON_IO: ModIconIo = {
   manifest: (id) => call('library.skinManifest', { id }),
   async fetch(url) {
     const response = await fetch(url);
@@ -143,7 +143,7 @@ export class ModIconStore {
   }
 
   private entry(skinId: string): Held {
-    let entry = this.held.get(skinId);
+    const entry = this.held.get(skinId);
     if (entry !== undefined) {
       // Used again: it is the latest used.
       this.held.delete(skinId);

@@ -11,7 +11,7 @@ import type { StyledType } from './element-types.ts';
 const ICON_NAMES: ReadonlySet<string> = new Set(['item.icon', 'item.icon.aspect']);
 
 /** Whether the pack of `style` reads the icon of a mod anywhere. */
-export function readsModIcons(style: Readonly<Pick<StyleDefinition, 'reads'>>): boolean {
+function readsModIcons(style: Readonly<Pick<StyleDefinition, 'reads'>>): boolean {
   return Object.values(style.reads?.items ?? {}).some((names) =>
     names.some((name) => ICON_NAMES.has(name)),
   );

@@ -28,12 +28,12 @@ function historyItem(
   record: PlayRecord,
   player: Readonly<PlayerOverrides> | undefined,
 ): Item {
-  const { modStart: _start, modEnd: _end, modIcons: _icons, ...item } = leaderboardRowItems(
-    [row],
-    sources,
-    record.client,
-    player,
-  )[0]!;
+  const {
+    modStart: _start,
+    modEnd: _end,
+    modIcons: _icons,
+    ...item
+  } = leaderboardRowItems([row], sources, record.client, player)[0]!;
   return item;
 }
 

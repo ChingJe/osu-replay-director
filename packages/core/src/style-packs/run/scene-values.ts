@@ -183,7 +183,8 @@ function topPlayLists(
   const mods: Item[] = [];
   const rows = entries.map(({ row, at, rank, live, title, version, cover }): Item => {
     const modStart = mods.length;
-    for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods)) mods.push(modItem(acronym, icons));
+    for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods))
+      mods.push(modItem(acronym, icons));
     return {
       at,
       rank,

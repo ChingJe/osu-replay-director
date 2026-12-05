@@ -102,7 +102,10 @@ describe('the mods of a leaderboard’s rows', () => {
 
   it('keep every row’s own mods in range even when there are more than the list holds', () => {
     const many = Array.from({ length: 101 }, (_, at) =>
-      row(`P${at}`, Array.from({ length: 40 }, () => 'HD')),
+      row(
+        `P${at}`,
+        Array.from({ length: 40 }, () => 'HD'),
+      ),
     );
     const mods = leaderboardRowMods(many, null);
     const items = leaderboardRowItems(many, null, 'lazer');

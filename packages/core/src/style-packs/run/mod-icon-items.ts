@@ -33,7 +33,5 @@ export function parseModIconId(id: string): { acronym: string; skinId: string } 
  */
 export function modItem(acronym: string, icons: ModIconLookup | null | undefined): Item {
   const icon = icons?.(acronym) ?? null;
-  return icon === null
-    ? { acronym }
-    : { acronym, icon: icon.image, 'icon.aspect': icon.aspect };
+  return icon === null ? { acronym } : { acronym, icon: icon.image, 'icon.aspect': icon.aspect };
 }

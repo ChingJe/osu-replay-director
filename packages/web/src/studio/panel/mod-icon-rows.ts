@@ -20,17 +20,17 @@ import { withTip } from './parts.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 /** What the row says on hover. */
-export const MOD_ICONS_TIP =
+const MOD_ICONS_TIP =
   'Draw each mod with the icon of this skin. A mod the skin has no icon for keeps its text badge. This is the clip’s own choice: changing the gameplay clip’s skin does not change it.';
 
 /** What is shown when the skin chosen has no icon of any mod. */
-export const NO_MOD_ICONS = 'This skin has no mod icons';
+const NO_MOD_ICONS = 'This skin has no mod icons';
 
 /** The value of the first option of the list: no skin, the badges the app draws. */
 const TEXT_BADGES = '';
 
 /** The clips among `clips` whose style draws mod icons. */
-export function clipsWithModIcons(
+function clipsWithModIcons(
   clips: readonly (ElementClip | SceneClip | { readonly kind: string })[],
 ): (ElementClip | SceneClip)[] {
   const styles = currentStyles();

@@ -70,7 +70,9 @@ describe('the files a skin keeps its mod icons in', () => {
   });
 
   it('does not read the frames of an animation', () => {
-    expect(modIconFile(indexOf('selection-mod-hidden-0.png', 'selection-mod-hidden-1.png'), 'HD')).toBeNull();
+    expect(
+      modIconFile(indexOf('selection-mod-hidden-0.png', 'selection-mod-hidden-1.png'), 'HD'),
+    ).toBeNull();
   });
 
   it('has no icon for a mod written as more than its acronym', () => {

@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import { frameOf } from './style-pack-run-fixtures.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
@@ -103,7 +102,12 @@ describe.each(PACKS.map(({ manifest, theme }) => [manifest.id, manifest, theme] 
     });
 
     it('writes the mods as before, on the plate, when none of the row’s mods has an icon', () => {
-      const { rows, rowMods } = boardOf(manifest, [[{ acronym: 'HD' }, { acronym: 'DT' }], [], [], []]);
+      const { rows, rowMods } = boardOf(manifest, [
+        [{ acronym: 'HD' }, { acronym: 'DT' }],
+        [],
+        [],
+        [],
+      ]);
       const first = find(rowFrames(manifest, theme, rows, rowMods), 'row')[0]!;
       expect(find([first], 'mod-icon')).toHaveLength(0);
       expect(find([first], 'mod-icons')).toHaveLength(0);
@@ -174,13 +178,20 @@ describe('the Arc leaderboard’s mods column', () => {
 });
 
 describe('the player info’s second line', () => {
-  const manifest = BUILTIN_PACKS.find((entry) => entry.manifest.id === 'builtin:playerInfo.classic')!
-    .manifest;
+  const manifest = BUILTIN_PACKS.find(
+    (entry) => entry.manifest.id === 'builtin:playerInfo.classic',
+  )!.manifest;
+  // The classic theme, as the other builtin packs of the file are drawn with it.
+  const { theme } = PACKS[0]!;
   const draw = (values: Record<string, Value>): FrameNode[] =>
-    frameOf(manifest, {
-      values: { 'progress.total': 1000, 'player.name': 'example name', ...values },
-      theme: CLASSIC_THEME,
-    });
+    frameIn(
+      manifest,
+      {
+        name: 'info',
+        values: { 'progress.total': 1000, 'player.name': 'example name', ...values },
+      },
+      theme,
+    );
 
   it('draws the icons 18 high, as wide as their pictures, in place of the mods’ tags', () => {
     const nodes = draw({
@@ -201,7 +212,9 @@ describe('the player info’s second line', () => {
     expect(find(nodes, 'rank-line')).toHaveLength(1);
     // One after the other: the icons keep their order.
     const slots = find(nodes, 'mod-slot');
-    expect(slots.map((slot) => slot.x)).toEqual([...slots.map((slot) => slot.x)].sort((a, b) => a - b));
+    expect(slots.map((slot) => slot.x)).toEqual(
+      [...slots.map((slot) => slot.x)].sort((a, b) => a - b),
+    );
   });
 
   it('draws the tags of the plain look when the play’s mods are not icons', () => {
@@ -226,8 +239,9 @@ describe('the player info’s second line', () => {
 });
 
 describe('the avatar leaderboard’s combo line', () => {
-  const manifest = BUILTIN_PACKS.find((entry) => entry.manifest.id === 'builtin:leaderboard.avatar')!
-    .manifest;
+  const manifest = BUILTIN_PACKS.find(
+    (entry) => entry.manifest.id === 'builtin:leaderboard.avatar',
+  )!.manifest;
   const normal = PACK_STATES.find((state) => state.name === 'normal')!;
 
   function drawn(modIcons: boolean): FrameNode[] {

@@ -11,7 +11,7 @@ import type { ToastKind } from '../messages.ts';
 import type { StudioState } from './studio-state.ts';
 
 /** The element and card clips of `timeline` whose `skinId` is none of `known`, and those ids. */
-export function clipsWithMissingSkin(
+function clipsWithMissingSkin(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
   known: ReadonlySet<string>,
 ): { clips: string[]; skins: string[] } {

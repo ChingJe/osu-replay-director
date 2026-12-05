@@ -80,17 +80,12 @@ function checkElementClip(
   path: string,
   counts: CheckCounts,
 ): LayoutPresetElementClip {
-  const fields = object(value, path, [
-    ...CLIP_KEYS,
-    'type',
-    'styleId',
-    'options',
-    'theme',
-    'anchor',
-    'replay',
-    'media',
-    'transform',
-  ], ['skinName']);
+  const fields = object(
+    value,
+    path,
+    [...CLIP_KEYS, 'type', 'styleId', 'options', 'theme', 'anchor', 'replay', 'media', 'transform'],
+    ['skinName'],
+  );
   oneOf(fields.kind, `${path}.kind`, ['element']);
   if (fields.skinName !== undefined) text(fields.skinName, `${path}.skinName`, SKIN_NAME_LENGTH, 1);
   checkClipShared(fields, path);

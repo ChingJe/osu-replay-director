@@ -13,7 +13,7 @@
 import type { StyleNode } from '../../types.ts';
 
 /** The height of an icon in a row, px at the leaderboard's natural size (17 px in a 316 × 424 box). */
-export const MOD_ICON_HEIGHT = 16;
+const MOD_ICON_HEIGHT = 16;
 
 /** The least share of an icon an icon on top of it leaves in view. */
 const LEAST_SHOWN = 0.3;

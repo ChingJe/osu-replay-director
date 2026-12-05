@@ -16,7 +16,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
-- Version 3 adds the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later.
+- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.modIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later.
 
 ## Values
 
@@ -79,6 +79,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `leaderboard.filter` | `text` | - | `online`, `performance`, `board` | The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard. |
 | `leaderboard.liveRank` | `number` | - | `online`, `performance`, `board` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
 | `leaderboard.order` | `text` | - | `online`, `performance`, `board` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
+| `play.modIcons` | `boolean` | - | - | True when the play’s mods are drawn as icons: the clip chose a skin that has an icon for at least one of `play.modList`. |
 | `play.modList` | `list` | - | - | The mods of the play, one item each. |
 | `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
@@ -121,6 +122,7 @@ Lists and an element’s own layout data, open only to the element named.
 | `hitError.average` | `hitError` | `number` | ms | `hits` | Mean hit error, smoothed. |
 | `hitError.marks` | `hitError` | `list` | - | `hits` | The recent hits as marks, oldest first. |
 | `keys.presses` | `keys` | `list` | - | `keys` | The key presses of the last 10 seconds, oldest first. |
+| `leaderboard.rowMods` | `leaderboard` | `list` | - | `online`, `performance` | The mods of all the rows of `leaderboard.rows`, one after the other (`modStart` and `modEnd` of a row say which are its). |
 | `leaderboard.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows of the live leaderboard, best first. |
 | `strains` | `strainGraph` | `list` | - | `performance` | The strain graph, one item per section. |
 | `strains.position` | `strainGraph` | `number` | - | `performance` | Where the time is on the strain graph, 0 to 1 of its width. |
@@ -199,6 +201,9 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
 | `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
 | `live` | `boolean` | - | True for the row of the play being shown. |
+| `modStart` | `number` | - | Where the row’s mods start in `leaderboard.rowMods`. Needs `formatVersion` 3. |
+| `modEnd` | `number` | - | Where the row’s mods end in `leaderboard.rowMods` (not included). Needs `formatVersion` 3. |
+| `modIcons` | `boolean` | - | True when the row’s mods are drawn as icons: the clip chose a skin that has an icon for at least one of them. A style draws the mods it has no icon for as badges next to the icons, and all of them in its own way when this is false. Needs `formatVersion` 3. |
 
 Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 
@@ -207,6 +212,8 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`). |
+| `icon` | `image` | - | The skin’s icon for the mod, its transparent edges trimmed; no value when the clip chose no skin, the skin has no icon for the mod, or the mod is written as more than its acronym. Needs `formatVersion` 3. |
+| `icon.aspect` | `number` | - | The icon’s width divided by its height after the trim, at most 2.1; no value without an icon. Needs `formatVersion` 3. |
 
 ### `status.list`
 
@@ -235,6 +242,8 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`), or `NM`. |
+| `icon` | `image` | - | The skin’s icon for the mod, its transparent edges trimmed; no value when the clip chose no skin, the skin has no icon for the mod, or the mod is written as more than its acronym. Needs `formatVersion` 3. |
+| `icon.aspect` | `number` | - | The icon’s width divided by its height after the trim, at most 2.1; no value without an icon. Needs `formatVersion` 3. |
 
 ### `player.monthlyPlays`
 
@@ -316,6 +325,16 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`). |
+| `icon` | `image` | - | The skin’s icon for the mod, its transparent edges trimmed; no value when the clip chose no skin, the skin has no icon for the mod, or the mod is written as more than its acronym. Needs `formatVersion` 3. |
+| `icon.aspect` | `number` | - | The icon’s width divided by its height after the trim, at most 2.1; no value without an icon. Needs `formatVersion` 3. |
+
+### `leaderboard.rowMods`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `acronym` | `text` | - | The mod’s acronym (`HD`). |
+| `icon` | `image` | - | The skin’s icon for the mod, its transparent edges trimmed; no value when the clip chose no skin, the skin has no icon for the mod, or the mod is written as more than its acronym. Needs `formatVersion` 3. |
+| `icon.aspect` | `number` | - | The icon’s width divided by its height after the trim, at most 2.1; no value without an icon. Needs `formatVersion` 3. |
 
 ### `follow.rows`
 
@@ -336,6 +355,9 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
 | `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
 | `live` | `boolean` | - | True for the row of the play being shown. |
+| `modStart` | `number` | - | Where the row’s mods start in `leaderboard.rowMods`. Needs `formatVersion` 3. |
+| `modEnd` | `number` | - | Where the row’s mods end in `leaderboard.rowMods` (not included). Needs `formatVersion` 3. |
+| `modIcons` | `boolean` | - | True when the row’s mods are drawn as icons: the clip chose a skin that has an icon for at least one of them. A style draws the mods it has no icon for as badges next to the icons, and all of them in its own way when this is false. Needs `formatVersion` 3. |
 | `slot` | `number` | rows | Where the row’s top is in the window, from 0 at the top of the window: a fraction while rows move, below 0 while one leaves at the top. Needs `formatVersion` 2. |
 | `fade` | `number` | - | How visible the row is, from 0 to 1: rows fade out at the bottom of the window and a row passing the play’s row goes under it. It is 1 for the play’s row. A row leaving at the top is not faded here (`slot` below 0 says so). Needs `formatVersion` 2. |
 
@@ -683,6 +705,7 @@ unit counts things.
 | `sceneTicks` | 12 | - | The ticks `player.monthlyPlays.ticks` lists. |
 | `sceneYears` | 12 | - | The years `player.monthlyPlays.years` lists. |
 | `sceneTopPlays` | 101 | - | The rows `online.topPlays` lists: the player’s best scores (100 at most) and this play. |
+| `leaderboardRowMods` | 3232 | - | The mods `leaderboard.rowMods` lists: up to 32 for each of the rows; a row’s mods beyond that are not listed. |
 | `sceneTopPlayMods` | 3232 | - | The mods `online.topPlays.mods` lists: up to 32 for each row. |
 | `historyStates` | 5000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
 | `pickCandidates` | 32 | - | The most candidates `pick()` takes. |
