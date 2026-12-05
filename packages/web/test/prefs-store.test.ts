@@ -3,13 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   flushPrefs,
+  followsAppliedLayoutPreset,
   forgetLayoutPreset,
+  importPortableSettings,
   initPrefs,
   loadPrefs,
+  portableSettings,
   prefsBlocked,
+  rememberAppliedLayoutPreset,
   rememberLayoutPreset,
   savePrefs,
   selectedLayoutPreset,
+  setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import { joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import type { StoredSettings } from '@ord/core';
@@ -288,5 +293,94 @@ describe('settings that could not be read', () => {
     };
     await initPrefs({ peek: true });
     expect(calls).toEqual([['settings.read', { peek: true }]]);
+  });
+});
+
+/** What a settings file of v0.1.0 held of the layout preset new projects start from: a key, and no switch. */
+const OLD_FILE: StoredSettings = {
+  portable: {
+    skinId: 'builtin:neon',
+    selectedLayoutPreset: { id: 'layoutPreset:7', name: 'Mine' },
+  },
+  machine: null,
+  notices: [],
+};
+
+describe('the switch that follows an applied layout preset', () => {
+  it('is on when the settings file has no value for it (a file of v0.1.0 has none)', async () => {
+    page(OLD_FILE);
+    await initPrefs();
+    expect(followsAppliedLayoutPreset()).toBe(true);
+  });
+
+  it('is on when the value stored is not a boolean, and off only when it is false', async () => {
+    for (const value of ['false', 0, null, 'no', {}]) {
+      page({ portable: { followAppliedLayoutPreset: value }, machine: null, notices: [] });
+      await initPrefs();
+      expect(followsAppliedLayoutPreset(), String(value)).toBe(true);
+    }
+    page({ portable: { followAppliedLayoutPreset: false }, machine: null, notices: [] });
+    await initPrefs();
+    expect(followsAppliedLayoutPreset()).toBe(false);
+  });
+
+  it('leaves the layout preset stored in a file without the switch as the one new projects start from', async () => {
+    page(OLD_FILE);
+    await initPrefs();
+    expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
+  });
+
+  it('writes nothing, and the same settings, for a file read and left as it was', async () => {
+    const { writes } = page(OLD_FILE);
+    await initPrefs();
+    await flushPrefs();
+    expect(writes).toEqual([]);
+    expect(portableSettings()).toEqual(OLD_FILE.portable);
+  });
+
+  it('is not among the portable settings while it is on', async () => {
+    const { writes } = page(NONE);
+    await initPrefs();
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    setFollowsAppliedLayoutPreset(false);
+    setFollowsAppliedLayoutPreset(true);
+    await flushPrefs();
+    expect(portableSettings()).not.toHaveProperty('followAppliedLayoutPreset');
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.settings).not.toHaveProperty('followAppliedLayoutPreset');
+  });
+
+  it('is among the portable settings as false while it is off, and an import of them turns it off', async () => {
+    const { writes } = page(NONE);
+    await initPrefs();
+    setFollowsAppliedLayoutPreset(false);
+    await flushPrefs();
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      channel: 'settings.writePortable',
+      settings: { followAppliedLayoutPreset: false },
+    });
+    const exported = portableSettings();
+    // Into settings that are the defaults, the switch is off.
+    await initPrefs();
+    expect(followsAppliedLayoutPreset()).toBe(true);
+    importPortableSettings(exported);
+    expect(followsAppliedLayoutPreset()).toBe(false);
+    // And a file without it turns it on again, as it replaces the portable half.
+    importPortableSettings({});
+    expect(followsAppliedLayoutPreset()).toBe(true);
+  });
+
+  it('decides whether an applied layout preset becomes the one new projects start from', async () => {
+    page(NONE);
+    await initPrefs();
+    rememberAppliedLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
+    setFollowsAppliedLayoutPreset(false);
+    rememberAppliedLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'builtin:showcase', name: 'Showcase' });
+    // The list in the settings chooses whatever the switch says.
+    rememberLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
+    expect(selectedLayoutPreset()).toEqual({ id: 'builtin:no-hud', name: 'No HUD' });
   });
 });
