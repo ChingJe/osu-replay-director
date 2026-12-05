@@ -76,7 +76,19 @@ function valuesSection() {
   const specific = [];
   for (const name of Object.keys(catalogue.VALUES)) {
     const info = catalogue.VALUES[name];
-    const row = [code(name), code(info.type), unitOf(info), needsOf(info.need), info.description];
+    // A value a later version added says so, as a field of a list does (the follow values come
+    // with `follow` itself and say so there).
+    const needsVersion =
+      info.since !== undefined && info.since !== FOLLOW_SINCE
+        ? ` Needs \`formatVersion\` ${info.since}.`
+        : '';
+    const row = [
+      code(name),
+      code(info.type),
+      unitOf(info),
+      needsOf(info.need),
+      `${info.description}${needsVersion}`,
+    ];
     if (info.scope === 'general') general.push([name, row]);
     else specific.push([name, [row[0], code(info.scope), ...row.slice(1)]]);
   }
@@ -141,6 +153,12 @@ function versionsSection() {
     for (const [field, since] of Object.entries(lists.LIST_FIELD_SINCE[list])) {
       added.set(since, [...(added.get(since) ?? []), `\`item.${field}\` of \`${list}\``]);
     }
+  }
+  // The values a later version added (`play.hasModIcons`, `leaderboard.rowMods`).
+  for (const name of Object.keys(catalogue.VALUES)) {
+    const { since } = catalogue.VALUES[name];
+    if (since === undefined || since === FOLLOW_SINCE) continue;
+    added.set(since, [...(added.get(since) ?? []), code(name)]);
   }
   // The window a leaderboard pack's `follow` gives comes whole with the option itself.
   const followValues = Object.keys(catalogue.VALUES).filter(

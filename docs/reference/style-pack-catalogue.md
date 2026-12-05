@@ -16,7 +16,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
-- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later.
+- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `play.hasModIcons`, `leaderboard.rowMods`, the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later.
 
 ## Values
 
@@ -79,7 +79,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `leaderboard.filter` | `text` | - | `online`, `performance`, `board` | The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard. |
 | `leaderboard.liveRank` | `number` | - | `online`, `performance`, `board` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
 | `leaderboard.order` | `text` | - | `online`, `performance`, `board` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
-| `play.hasModIcons` | `boolean` | - | - | True when the skin the clip chose has an icon for at least one of `play.modList` (not merely when a skin is chosen). |
+| `play.hasModIcons` | `boolean` | - | - | True when the skin the clip chose has an icon for at least one of `play.modList` (not merely when a skin is chosen). Needs `formatVersion` 3. |
 | `play.modList` | `list` | - | - | The mods of the play, one item each. |
 | `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
@@ -122,7 +122,7 @@ Lists and an element’s own layout data, open only to the element named.
 | `hitError.average` | `hitError` | `number` | ms | `hits` | Mean hit error, smoothed. |
 | `hitError.marks` | `hitError` | `list` | - | `hits` | The recent hits as marks, oldest first. |
 | `keys.presses` | `keys` | `list` | - | `keys` | The key presses of the last 10 seconds, oldest first. |
-| `leaderboard.rowMods` | `leaderboard` | `list` | - | `online`, `performance` | The mods of all the rows of `leaderboard.rows`, one after the other (`modStart` and `modEnd` of a row say which are its). |
+| `leaderboard.rowMods` | `leaderboard` | `list` | - | `online`, `performance` | The mods of all the rows of `leaderboard.rows`, one after the other (`modStart` and `modEnd` of a row say which are its). Needs `formatVersion` 3. |
 | `leaderboard.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows of the live leaderboard, best first. |
 | `strains` | `strainGraph` | `list` | - | `performance` | The strain graph, one item per section. |
 | `strains.position` | `strainGraph` | `number` | - | `performance` | Where the time is on the strain graph, 0 to 1 of its width. |
