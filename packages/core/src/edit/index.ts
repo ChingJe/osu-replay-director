@@ -25,7 +25,6 @@ export type { StyledLook } from './clip-look.ts';
 export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
 export { timelineStructure } from './preset-tracks.ts';
-export { PRESET_LOOK_FIELDS, presetLookValue } from './preset-clip-look.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
 export { withSkinIds } from './preset-tracks-skins.ts';
 export { timelineRulesOf, withFailureStyleAndMix } from './apply-rules.ts';
