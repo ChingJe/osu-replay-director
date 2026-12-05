@@ -138,9 +138,10 @@ describe('a project stored with the natural boxes and no Mods gap', () => {
 
 describe('two Arc leaderboards', () => {
   const FIRST = 'leaderboard-1';
-  /** The second board's box: the right-hand column, clear of the first. */
-  const SECOND_BOX: Rect = { x: 1604, y: 374, width: 316, height: 424 };
-  /** The part of the second board the keys (y 396–500 from x 1604) do not cover: only its rows. */
+  /**
+   * The second board stands in the right-hand column (x 1604, y 374–798), clear of the first; this
+   * is the part of it that the keys (y 396–500) do not cover, so that only its own rows are compared.
+   */
   const SECOND_ROWS: Rect = { x: 1604, y: 504, width: 316, height: 294 };
 
   /** The picture's pixels inside `box` of the frame (RGBA, 1920 wide) at the play's 8th second. */
