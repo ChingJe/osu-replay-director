@@ -25,7 +25,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import type { LayoutRect } from '../styles/reference-frame.ts';
-import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
+import { LAYOUT_BOXES, SET_ELEMENT_TYPES } from '../style-packs/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-packs/builtin/sets/geometry.ts';
 import type { LookId } from '../style-packs/builtin/cards/tokens.ts';
 import { SETS } from '../style-packs/builtin/sets/index.ts';
@@ -123,10 +123,12 @@ const SHOWCASE: BuiltinLayoutPreset = {
         element('map-info', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
         // The side blocks are smaller than their styles' natural boxes (320 by 200, 340 by 440 and
         // 360 by 96) and at the frame's edges, clear of the circles on the playfield's edge (at
-        // CS 4 they reach x 302 and 1618), and centred on one line, y 448: the left column at 7/8,
-        // the keys, whose lanes are drawn the whole width, at 4/5.
+        // CS 4 they reach x 302 and 1618), and centred on one line, y 448: the strain graph at 7/8,
+        // the keys, whose lanes are drawn the whole width, at 4/5. The leaderboard is 315 by 408
+        // (0.927 of its natural size, rows about 52 px apart); this style is scaled as a whole,
+        // so its box keeps the proportions of the natural 340 by 440.
         element('strain-graph', 'strainGraph', 'area', box(0, 161, 280, 175)),
-        element('leaderboard', 'leaderboard', 'avatar', box(0, 350, 297.5, 385)),
+        element('leaderboard', 'leaderboard', 'avatar', box(0, 350, 315, 408)),
         element('combo', 'combo', 'box', box(580, 996, 220, 64)),
         element('hit-error', 'hitError', 'ur', box(820, 972, 280, 92)),
         element('pp', 'pp', 'box', box(1120, 996, 220, 64)),
@@ -138,10 +140,26 @@ const SHOWCASE: BuiltinLayoutPreset = {
   },
 };
 
-/** An element of a set, where every set's layout preset puts it: in its box (`SET_BOXES`). */
+/**
+ * What a set's layout preset gives a clip of a type beyond the pack's defaults: the Arc
+ * leaderboard's gap between the pp and the mods, 13 px (14 px at its box's 1.06 scale, as in the
+ * reference video). The option's own default is 4, the gap rows had before the option existed, so
+ * that clips stored without it look as they did.
+ */
+const SET_OPTIONS: Readonly<Record<string, Readonly<Record<string, OptionValues>>>> = {
+  arc: { leaderboard: { modsGap: 13 } },
+};
+
+/** An element of a set, where every set's layout preset puts it: in its box (`LAYOUT_BOXES`). */
 function setElement(tokens: SetTokens, type: SetElementType): BuiltinTrackEntry {
-  const { x, y, width, height } = SET_BOXES[type];
-  return element(kebab(type), type, tokens.id, box(x, y, width, height));
+  const { x, y, width, height } = LAYOUT_BOXES[type];
+  return element(
+    kebab(type),
+    type,
+    tokens.id,
+    box(x, y, width, height),
+    SET_OPTIONS[tokens.id]?.[type],
+  );
 }
 
 /** `hitError` as `hit-error`: the id of the track an element of that type gets. */
