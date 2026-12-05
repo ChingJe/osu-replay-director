@@ -31,7 +31,7 @@ import {
 } from './settings-start-rows.ts';
 import { saveShot } from './shots.ts';
 
-const DIFFICULTIES = ['One', 'Two', 'Three', 'Four', 'Five'] as const;
+const DIFFICULTIES = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'] as const;
 type Difficulty = (typeof DIFFICULTIES)[number];
 const file = (version: string): string =>
   `Synthetic Artist - Synthetic Song (Test Mapper) [${version}].osu`;
@@ -273,6 +273,30 @@ describe('the layout preset new projects start from', () => {
     expect(await projectStartedFrom()).toBe('builtin:no-hud');
   });
 
+  it('is not changed by Revert of a project made with a built-in layout preset', async () => {
+    // A project made from Showcase, while new projects start from No HUD.
+    await openSettings(page, 'playback');
+    await chooseStart(page, 'builtin:showcase');
+    await closeSettings(page);
+    await openStudio('Six');
+    expect(await projectStartedFrom()).toBe('builtin:showcase');
+    await openSettings(page, 'playback');
+    await chooseStart(page, 'builtin:no-hud');
+    await closeSettings(page);
+    await page.click('[data-tab="layouts"]');
+    const moved = elementClipsOf((await savedProject(page)).project.timeline).find(
+      (clip) => clip.transform.rect !== null,
+    );
+    await selectClip(page, moved!.id);
+    await placeElement(page, moved!.id, 140, 100);
+    await page.waitForSelector('[data-studio="modified"]');
+    await page.click('[data-studio="revert-layout-preset"]');
+    await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    await openSettings(page, 'playback');
+    expect(await shownStart(page)).toBe('No HUD');
+    await closeSettings(page);
+  });
+
   it('keeps a layout preset with a very long name inside its rows and in the tip of the greyed rows', async () => {
     // 80 characters, wide letters and CJK ones.
     const long = `${'W'.repeat(15)}${'日本語のレイアウト'.repeat(8)}`.slice(0, 80);
@@ -313,6 +337,10 @@ describe('the layout preset new projects start from', () => {
       nameOnOneLine: true,
     });
     await page.setViewportSize({ width: 1600, height: 900 });
+    // The name cut short in the button shows whole on hover.
+    await page.hover(`${START} .select__btn`);
+    await page.waitForSelector('.tooltip.is-open');
+    expect(await page.textContent('.tooltip.is-open')).toBe(long);
     await saveShot(page, 'settings-start-long-name');
     await openSettings(page, 'video');
     const label = page.locator('[data-setting="intro-music"] .setting__label');
