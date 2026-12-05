@@ -5,7 +5,11 @@
  * (disabled with the reason, and its own reset too) while "Reset the row" still clears it; with
  * several clips selected a value can be typed when the style of any of them draws it, and it is
  * written to each; a row the user added keeps the values it was added with under what is typed
- * for it; and the plus button adds the row the play ends on, under one id in every clip selected.
+ * for it; and the plus button adds the row the play ends on, under one id in every clip selected,
+ * and says where the play then stands. Numbers are shown as the lists write them (`98.12%`,
+ * `1,412x`, `1,000,000`, `NM` for no mods) and typed either way; a value typed that the field
+ * already shows is no edit and no step of the history; the delete button is always there, off
+ * with the reason for a row that was not added.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -13,13 +17,17 @@ import {
   addedTopPlayOfPlay,
   boardRows,
   builtinSceneLooks,
+  sceneDataForCard,
+  shownTopPlays,
   topPlayEntries,
 } from '@ord/core';
 import type { AddedRow, BoardQuery, OsuScore, RowId } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import type { StudioState } from '../src/project/studio-state.ts';
-import { drawRows } from '../src/studio/panel/board-rows.ts';
+import { drawnRowsKey } from '../src/render/pack/board-row-sites.ts';
+import type { DrawnRow } from '../src/render/pack/board-row-sites.ts';
+import { drawRows, listedBoardKey } from '../src/studio/panel/board-rows.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { RowSelection } from '../src/studio/panel/row-selection.ts';
 import { RowsListCache } from '../src/studio/panel/rows-list-cache.ts';
@@ -28,7 +36,18 @@ import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
+/** The notices shown, in order (the toasts are caught here). */
+const shown = vi.hoisted(() => [] as string[]);
+vi.mock('../src/ui/toast.ts', async (original) => ({
+  ...(await original<typeof import('../src/ui/toast.ts')>()),
+  showToast: (message: string) => {
+    shown.push(message);
+    return { dismiss: () => {} };
+  },
+}));
+
 const OFF_TIP = 'This clip’s style does not draw it.';
+const ONLY_ADDED_TIP = 'Only a row you added can be deleted; untick a row to leave it off';
 const ROW_FIELDS = [
   'name',
   'avatar',
@@ -53,7 +72,7 @@ const SCORE_FIELDS = [
 ];
 
 /** A score of the website's leaderboard (made up). */
-function score(id: number, name: string, pp: number): OsuScore {
+function score(id: number, name: string, pp: number, accuracy = 0.99): OsuScore {
   return {
     scoreId: id,
     legacyScoreId: null,
@@ -72,7 +91,7 @@ function score(id: number, name: string, pp: number): OsuScore {
       sliderTailHit: 0,
     },
     maxCombo: 100,
-    accuracy: 0.99,
+    accuracy,
     rank: 'S',
     pp,
     totalScore: 900_000 - id,
@@ -82,7 +101,15 @@ function score(id: number, name: string, pp: number): OsuScore {
     hasReplay: false,
   };
 }
-const SCORES = [score(1, 'Alpha', 300), score(2, 'Bravo', 200), score(3, 'Charlie', 100)];
+/** The last has figures with more decimals than a field shows. */
+const SCORES = [
+  score(1, 'Alpha', 300),
+  score(2, 'Bravo', 200),
+  score(3, 'Charlie', 100),
+  score(4, 'Delta', 12.3456, 0.98768),
+];
+/** The place the play has at its end among them: its 120 pp is below two of the scores. */
+const END_PLACE = 3;
 
 /** The row the plus button of a leaderboard adds in these tests: the values the play ends on. */
 const AT_PLAY_END: Omit<AddedRow, 'id'> = {
@@ -98,6 +125,7 @@ const AT_PLAY_END: Omit<AddedRow, 'id'> = {
 
 beforeEach(() => {
   installFakeDom();
+  shown.length = 0;
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -153,6 +181,7 @@ function context(state: StudioState, ids: readonly string[], rows: readonly RowI
         { client: 'lazer' },
       ),
     boardOrder: (query: BoardQuery) => query.order,
+    playEndPlace: () => END_PLACE,
     newRow: (id: string) => ({ id, ...AT_PLAY_END }),
   } as unknown as PanelContext;
 }
@@ -205,6 +234,19 @@ function type(row: FakeElement, text: string): void {
   input.value = text;
   input.dispatch('change');
 }
+
+/** The text field of `row`, as the stand-in document has it. */
+const inputOf = (row: FakeElement): FakeElement & { value: string } =>
+  row.querySelector('input') as FakeElement & { value: string };
+const placeholderOf = (row: FakeElement): string | null =>
+  row.querySelector('input')!.getAttribute('placeholder');
+const valueOf = (row: FakeElement): string | null =>
+  row.querySelector('input')!.getAttribute('value');
+/** The `data-studio` names of the buttons beside the name of the selected rows, in order. */
+const toolsOf = (lines: FakeElement[]): string[] =>
+  lines
+    .flatMap((line) => allOf(line, '.studio-sec--sub button'))
+    .map((button) => button.dataset.studio!);
 
 /** Picks `value` in the menu of `row`. */
 function pick(row: FakeElement, value: string): void {
@@ -301,7 +343,7 @@ describe('the fields of a row of a leaderboard', () => {
     const { lines } = rowsSection(state, [boards[0]], ['s:1']);
     const combo = fieldOf(lines, 'combo');
     expect(combo.classList.contains('studio-data--off')).toBe(true);
-    expect(combo.querySelector('input')!.getAttribute('value')).toBe('777');
+    expect(combo.querySelector('input')!.getAttribute('value')).toBe('777x');
     expect(resetOf(combo).disabled).toBe(true);
     resetOf(combo).click();
     expect(boardOf(state, boards[0]).rows?.edits['s:1']).toEqual({ combo: 777, name: 'Typed' });
@@ -413,6 +455,199 @@ describe('the fields of a row of a leaderboard', () => {
     expect(second).toEqual(first);
     // The new row is the one selected.
     expect(ctx.rowSelection.rowsFor(state.selected.clips)).toEqual([`a:${first![0]!.id}`]);
+    expect(shown).toEqual([`Added. The player’s place at the end stays #${END_PLACE}.`]);
+  });
+
+  it('says after the plus button where the play stands at its end, on the first leaderboard', () => {
+    const { state, boards } = studio();
+    const add = (playEndPlace: (query: BoardQuery) => number | null): string => {
+      shown.length = 0;
+      const ctx = { ...context(state, [boards[0]], []), playEndPlace } as PanelContext;
+      const lines = drawRows(ctx, [boardOf(state, boards[0])]) as unknown as FakeElement[];
+      one(lines, '[data-studio="rows-add"]').click();
+      expect(shown).toHaveLength(1);
+      return shown[0]!;
+    };
+    const added = (query: BoardQuery): number => query.rows?.added.length ?? 0;
+    // The place is asked for the board as it was and as it is with the row.
+    expect(add((query) => 3 + added(query))).toBe(
+      'Added. The player’s place at the end went from #3 to #4.',
+    );
+    expect(add(() => null)).toBe('Added. The player’s place at the end is not known.');
+    expect(add((query) => (added(query) > 2 ? 2 : null))).toBe(
+      'Added. The player’s place at the end is #2.',
+    );
+    // A row that was refused says nothing.
+    shown.length = 0;
+    const refused = {
+      ...context(state, [boards[0]], []),
+      newRow: (id: string) => ({ id, ...AT_PLAY_END, pp: -1 }),
+    } as PanelContext;
+    one(
+      drawRows(refused, [boardOf(state, boards[0])]) as unknown as FakeElement[],
+      '[data-studio="rows-add"]',
+    ).click();
+    expect(shown).toEqual([]);
+  });
+
+  it('always has the delete button, off with the reason unless every selected row was added', () => {
+    const { state, boards } = studio();
+    expect(
+      state.edit({ op: 'addRows', clips: [boards[0]], row: { id: 'mine', ...AT_PLAY_END } }).ok,
+    ).toBe(true);
+    for (const rows of [['s:1'], ['s:1', 'a:mine']] as const) {
+      const { lines } = rowsSection(state, [boards[0]], rows);
+      expect(toolsOf(lines)).toEqual(['rows-same-name', 'rows-reset-row', 'rows-delete']);
+      const off = one(lines, '[data-studio="rows-delete"]');
+      expect(off.disabled).toBe(true);
+      expect(off.dataset.tip).toBe(ONLY_ADDED_TIP);
+      off.click();
+      expect(boardOf(state, boards[0]).rows!.added).toHaveLength(1);
+    }
+    const { lines } = rowsSection(state, [boards[0]], ['a:mine']);
+    expect(toolsOf(lines)).toEqual(['rows-same-name', 'rows-reset-row', 'rows-delete']);
+    const on = one(lines, '[data-studio="rows-delete"]');
+    expect(on.disabled).toBe(false);
+    expect(on.dataset.tip).toBe('Delete the row');
+    expect(on.getAttribute('aria-label')).toBe('Delete the row');
+    on.click();
+    expect(boardOf(state, boards[0]).rows).toBeUndefined();
+  });
+
+  it('writes numbers as the lists do and takes them back typed either way', () => {
+    const { state, boards } = studio();
+    restyle(state, boards[0], 'builtin:leaderboard.arc');
+    const fields = (): FakeElement[] => rowsSection(state, [boards[0]], ['s:1']).lines;
+    const typed = (): unknown => boardOf(state, boards[0]).rows?.edits['s:1'];
+    const lines = fields();
+    expect(
+      ['mods', 'accuracy', 'combo', 'misses', 'pp', 'score'].map((name) =>
+        placeholderOf(fieldOf(lines, name)),
+      ),
+    ).toEqual(['NM', '99.00%', '100x', '3', '300', '899,999']);
+    // The text a field shows is taken back as it is, and so is the bare number.
+    type(fieldOf(lines, 'combo'), '1,412x');
+    expect(typed()).toEqual({ combo: 1412 });
+    expect(valueOf(fieldOf(fields(), 'combo'))).toBe('1,412x');
+    type(fieldOf(fields(), 'combo'), '2500');
+    expect(typed()).toEqual({ combo: 2500 });
+    type(fieldOf(fields(), 'score'), '1,000,000');
+    type(fieldOf(fields(), 'accuracy'), '98.12%');
+    type(fieldOf(fields(), 'misses'), '1,200');
+    expect(typed()).toEqual({ combo: 2500, score: 1_000_000, accuracy: 0.9812, misses: 1200 });
+    type(fieldOf(fields(), 'accuracy'), '97.5');
+    expect(typed()).toMatchObject({ accuracy: 0.975 });
+    const after = fields();
+    expect(
+      ['accuracy', 'combo', 'misses', 'score'].map((name) => valueOf(fieldOf(after, name))),
+    ).toEqual(['97.50%', '2,500x', '1,200', '1,000,000']);
+    // No mods is NM, typed so too.
+    type(fieldOf(after, 'mods'), 'hddt');
+    expect(typed()).toMatchObject({ mods: 'HDDT' });
+    type(fieldOf(fields(), 'mods'), 'NM');
+    expect(typed()).not.toHaveProperty('mods');
+    expect(
+      state.edit({ op: 'addRows', clips: [boards[0]], row: { id: 'mine', ...AT_PLAY_END } }).ok,
+    ).toBe(true);
+    const own = (): FakeElement[] => rowsSection(state, [boards[0]], ['a:mine']).lines;
+    expect(placeholderOf(fieldOf(own(), 'mods'))).toBe('HD');
+    type(fieldOf(own(), 'mods'), 'nm');
+    expect(boardOf(state, boards[0]).rows!.edits['a:mine']).toEqual({ mods: '' });
+    expect(valueOf(fieldOf(own(), 'mods'))).toBe('NM');
+  });
+
+  it('takes a value typed as the field shows it for the starting value, though the stored one has more decimals', () => {
+    const { state, boards } = studio();
+    restyle(state, boards[0], 'builtin:leaderboard.arc');
+    const { lines } = rowsSection(state, [boards[0]], ['s:4']);
+    expect(placeholderOf(fieldOf(lines, 'accuracy'))).toBe('98.77%');
+    expect(placeholderOf(fieldOf(lines, 'pp'))).toBe('12.35');
+    type(fieldOf(lines, 'accuracy'), '98.77%');
+    type(fieldOf(lines, 'pp'), '12.35');
+    expect(boardOf(state, boards[0]).rows).toBeUndefined();
+    // Typed over another value, it puts the field back.
+    type(fieldOf(lines, 'pp'), '50');
+    expect(boardOf(state, boards[0]).rows?.edits['s:4']).toEqual({ pp: 50 });
+    type(fieldOf(rowsSection(state, [boards[0]], ['s:4']).lines, 'pp'), '12.35');
+    expect(boardOf(state, boards[0]).rows).toBeUndefined();
+  });
+
+  it('makes no step of the history for the starting value typed into a field with nothing typed', () => {
+    const { state, boards } = studio();
+    restyle(state, boards[0], 'builtin:leaderboard.arc');
+    expect(
+      state.edit({ op: 'addRows', clips: [boards[0]], row: { id: 'mine', ...AT_PLAY_END } }).ok,
+    ).toBe(true);
+    const step = state.undoStep;
+    for (const [row, text] of [
+      ['s:1', '300'],
+      ['a:mine', '120'],
+    ] as const) {
+      const pp = fieldOf(rowsSection(state, [boards[0]], [row]).lines, 'pp');
+      type(pp, text);
+      expect(state.undoStep, row).toBe(step);
+      expect(boardOf(state, boards[0]).rows!.edits, row).toEqual({});
+      // The field is empty over the starting value again.
+      expect(inputOf(pp).value, row).toBe('');
+    }
+    // The menu: the grade the row has, picked again.
+    pick(fieldOf(rowsSection(state, [boards[0]], ['s:1']).lines, 'grade'), 'S');
+    expect(state.undoStep).toBe(step);
+  });
+
+  it('stores a grade picked for a row that was added without one, whatever its accuracy says', () => {
+    const { state, boards } = studio();
+    restyle(state, boards[0], 'builtin:leaderboard.arc');
+    // As a version before rows had grades stored one: its grade is the band of its accuracy.
+    const old = { id: 'old', name: 'Old', score: 1000, accuracy: 0.98, combo: 5, mods: '', pp: 50 };
+    expect(state.edit({ op: 'addRows', clips: [boards[0]], row: old }).ok).toBe(true);
+    expect(
+      state.edit({
+        op: 'setRows',
+        changes: [{ clip: boards[0], row: 'a:old', set: { accuracy: 0.85 } }],
+      }).ok,
+    ).toBe(true);
+    const { lines } = rowsSection(state, [boards[0]], ['a:old']);
+    expect(fieldOf(lines, 'grade').querySelector('.val')!.textContent).toBe('B');
+    // S is the grade of the accuracy it was added with, not the one it shows.
+    pick(fieldOf(lines, 'grade'), 'S');
+    expect(boardOf(state, boards[0]).rows!.edits['a:old']).toEqual({ accuracy: 0.85, grade: 'S' });
+    const typed = rowsSection(state, [boards[0]], ['a:old']).lines;
+    expect(fieldOf(typed, 'grade').querySelector('.val')!.textContent).toBe('S');
+  });
+
+  it('judges the greyed fields by the order the board is in fact ranked by, not the one asked for', () => {
+    const { state, boards } = studio();
+    restyle(state, boards[0], 'builtin:leaderboard.classic');
+    // Asked by pp, ranked by score (scores without pp): the score can be typed.
+    const ctx = { ...context(state, [boards[0]], ['s:1']), boardOrder: () => 'score' };
+    const lines = drawRows(ctx as PanelContext, [
+      boardOf(state, boards[0]),
+    ]) as unknown as FakeElement[];
+    expect(boardOf(state, boards[0]).options.order ?? 'pp').toBe('pp');
+    expect(greyed(lines)).toEqual(['avatar', 'grade', 'mods', 'accuracy', 'combo', 'misses']);
+  });
+
+  it('has its list drawn again for the board of the first leaderboard listed, whichever clip was selected last', () => {
+    const { state, boards } = studio();
+    const other = elementClipsOf(state.timeline).find((clip) => clip.type !== 'leaderboard')!;
+    const board: DrawnRow[] = [
+      { id: 's:1', live: false, rank: 1, name: 'Alpha', value: 300 },
+      { id: undefined, live: true, rank: 2, name: 'Player', value: 250 },
+    ];
+    const drawn = (clip: Readonly<ElementClip>): readonly DrawnRow[] | null =>
+      clip.id === boards[0] ? board : null;
+    // The leaderboard and another clip, the other one selected last.
+    const ids = [boards[0], other.id];
+    const ctx = { ...context(state, ids, []), drawnRows: drawn } as PanelContext;
+    expect(state.clip).not.toBe(boards[0]);
+    const lines = drawRows(ctx, [boardOf(state, boards[0]), other]) as unknown as FakeElement[];
+    // The list reads the places of that board: so does what tells it to be drawn again.
+    expect(one(lines, '[data-row="live"] .studio-rows__place').text).toBe('2');
+    expect(listedBoardKey(state.timeline, ids, drawn)).toBe(drawnRowsKey(board));
+    expect(listedBoardKey(state.timeline, [other.id, boards[0]], drawn)).toBe(drawnRowsKey(board));
+    expect(listedBoardKey(state.timeline, [other.id, boards[1]], drawn)).toBeNull();
+    expect(listedBoardKey(state.timeline, [other.id], drawn)).toBeNull();
   });
 
   it('adds nothing while the values the play ends on are not known', () => {
@@ -526,6 +761,68 @@ describe('the fields of a best score of a results card', () => {
     expect(a![0]).toEqual(addedTopPlayOfPlay(a![0]!.id, SAMPLE_SCENE_DATA));
     expect(a![0]!.title).toBe('New score');
     expect(b).toEqual(a);
+    // The place this play has among the scores of the first card, which the score did not move.
+    const at = shownTopPlays(
+      sceneDataForCard(SAMPLE_SCENE_DATA, { topPlays: cardOf(state, cards[0]).topPlays }),
+    ).index;
+    expect(at).toBe(shownTopPlays(SAMPLE_SCENE_DATA).index);
+    expect(at).not.toBeNull();
+    expect(shown).toEqual([`Added. This play’s place among the top plays stays #${at! + 1}.`]);
+  });
+
+  it('says so after the plus button when this play is not among the best scores', () => {
+    const { state, cards } = studio();
+    // Nothing of the website: the card lists no best scores.
+    const ctx = {
+      ...context(state, [cards[0]], []),
+      sceneData: { ...SAMPLE_SCENE_DATA, online: null },
+    } as PanelContext;
+    const lines = clipTopPlayRows(ctx, [cardOf(state, cards[0])]) as unknown as FakeElement[];
+    one(lines, '[data-studio="top-plays-add"]').click();
+    expect(cardOf(state, cards[0]).topPlays!.added).toHaveLength(1);
+    expect(shown).toEqual(['Added. This play is not among the top plays.']);
+  });
+
+  it('has the buttons of a row of a leaderboard beside the name of the score, worded alike', () => {
+    const { state, cards } = studio();
+    const { lines } = topSection(state, [cards[0]], [first.id]);
+    expect(toolsOf(lines)).toEqual(['top-plays-reset-row', 'top-plays-delete']);
+    const reset = one(lines, '[data-studio="top-plays-reset-row"]');
+    expect(reset.getAttribute('aria-label')).toBe('Reset the row');
+    expect(reset.dataset.tip).toBe('Reset the row: back to its starting values');
+    const off = one(lines, '[data-studio="top-plays-delete"]');
+    expect(off.disabled).toBe(true);
+    expect(off.dataset.tip).toBe(ONLY_ADDED_TIP);
+    const play = addedTopPlayOfPlay('mine', SAMPLE_SCENE_DATA);
+    expect(state.edit({ op: 'addTopPlays', clips: [cards[0]], play }).ok).toBe(true);
+    const own = one(
+      topSection(state, [cards[0]], ['a:mine']).lines,
+      '[data-studio="top-plays-delete"]',
+    );
+    expect(own.disabled).toBe(false);
+    expect(own.dataset.tip).toBe('Delete the row');
+    own.click();
+    expect(cardOf(state, cards[0]).topPlays).toBeUndefined();
+  });
+
+  it('writes the accuracy, the combo and the mods of a score as a leaderboard’s rows are written', () => {
+    const { state, cards } = studio();
+    // A style that is not installed greys nothing: every field can be typed.
+    const lines = clipTopPlayRows(context(state, [cards[0]], [first.id]), [
+      { ...cardOf(state, cards[0]), styleId: 'example:results.gone' } as { kind: string },
+    ]) as unknown as FakeElement[];
+    const { accuracy, maxCombo, mods } = first.source;
+    expect(placeholderOf(fieldOf(lines, 'accuracy'))).toBe(`${(accuracy! * 100).toFixed(2)}%`);
+    expect(placeholderOf(fieldOf(lines, 'combo'))).toBe(`${maxCombo!.toLocaleString('en-US')}x`);
+    expect(placeholderOf(fieldOf(lines, 'mods'))).toBe(
+      mods.filter((mod) => mod !== 'NM').join('') || 'NM',
+    );
+    type(fieldOf(lines, 'combo'), '1,412x');
+    type(fieldOf(lines, 'accuracy'), '98.12%');
+    expect(cardOf(state, cards[0]).topPlays?.edits[first.id]).toEqual({
+      combo: 1412,
+      accuracy: 0.9812,
+    });
   });
 
   it('changes one card and leaves the other as it was', () => {

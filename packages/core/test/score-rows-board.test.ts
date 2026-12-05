@@ -14,7 +14,7 @@ import type { BoardRowEntry } from '../src/widgets/board-row-entries.ts';
 import { ROW_VALUE_FIELDS } from '../src/widgets/board-rows.ts';
 import type { AddedRow, BoardRows, RowEdit } from '../src/widgets/board-rows.ts';
 import { liveLeaderboard, livePlace, livePlaceKnown } from '../src/widgets/leaderboard.ts';
-import { leaderboardPlaces } from '../src/widgets/leaderboard-places.ts';
+import { leaderboardPlaces, playEndPlace } from '../src/widgets/leaderboard-places.ts';
 import type { LocalRow } from '../src/widgets/local-rows.ts';
 import type { LeaderboardSource, LiveValues } from '../src/widgets/widget-data.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
@@ -328,8 +328,28 @@ describe('adding a row with the plus button', () => {
       expect((last(after) as { place: number }).place).toBe(
         (last(before) as { place: number }).place,
       );
+      // The place the play ends on, as the notice after the plus button says it.
+      const endOf = (source: LeaderboardSource): number | null =>
+        playEndPlace(sources({ leaderboard: source }), RECORD, QUERY);
+      expect(endOf(before)).toBe(order === 'pp' ? 2 : 1);
+      expect(endOf(after)).toBe(endOf(before));
     },
   );
+
+  it('knows no place for the play where it ends without a board, or below a full one', () => {
+    expect(playEndPlace(sources({ leaderboard: null }), RECORD, QUERY)).toBeNull();
+    const full = board(undefined, 'pp', { limits: [SCORES[2]!] });
+    const low = sources({
+      leaderboard: full,
+      performance: {
+        ...sources().performance!,
+        points: [{ time: 1000, starRating: 1, pp: 5, fcPp: 9 }],
+      },
+    });
+    expect(playEndPlace(low, RECORD, QUERY)).toBeNull();
+    // A play that failed ends where it stopped: at 40 pp, below all three scores.
+    expect(playEndPlace(sources({ markedFailTime: 2200 }), RECORD, QUERY)).toBe(4);
+  });
 
   it('leaves a play below every row of a full board without a place', () => {
     // A board that came back full: more scores may rank above a play below its rows.

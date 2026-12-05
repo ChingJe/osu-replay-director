@@ -191,6 +191,18 @@ describe('the fields of a row of a leaderboard clip', () => {
       { name: 'pp', label: 'pp' },
       { name: 'score', label: 'Score' },
     ]);
+    // The numbers are written as the lists write them; a row of the website cannot be deleted.
+    const shows = async (name: string): Promise<string | null> =>
+      page.getAttribute(`${ROW_FIELD(name)} [data-field="row-${name}"]`, 'placeholder');
+    expect(await shows('accuracy')).toMatch(/^\d+\.\d\d%$/);
+    expect(await shows('combo')).toMatch(/^[\d,]+x$/);
+    expect(await shows('score')).toMatch(/^\d{1,3}(,\d{3})+$/);
+    expect(await shows('mods')).toBe('NM');
+    const remove = page.locator(`${INSPECTOR} [data-studio="rows-delete"]`);
+    expect(await remove.isDisabled()).toBe(true);
+    expect(await remove.getAttribute('data-tip')).toBe(
+      'Only a row you added can be deleted; untick a row to leave it off',
+    );
     // A grade and a number of misses are typed and written on the clip.
     await page.click(`${ROW_FIELD('grade')} .select__btn`);
     await page.click(`${ROW_FIELD('grade')} [role="option"][data-value="A"]`);
@@ -213,6 +225,7 @@ describe('the fields of a row of a leaderboard clip', () => {
     const early = await until(liveRow, (row) => row.value !== '' && row.value !== '—');
     await page.click(`${INSPECTOR} [data-studio="rows-add"]`);
     const rows = await until(rowsOf, (own) => own?.added.length === 1);
+    const notice = await page.textContent('.toast .msg:has-text("Added.")');
     const added = rows!.added[0]!;
     expect(added.name).toBe('New player');
     expect(added.pp).toBeGreaterThan(Number(early.value));
@@ -228,6 +241,10 @@ describe('the fields of a row of a leaderboard clip', () => {
       lines.map((line) => line.getAttribute('data-row')),
     );
     expect(order[order.indexOf('live') + 1]).toBe(`a:${added.id}`);
+    // What was said when the row was added, early in the play, is the place at its end.
+    expect(notice).toBe(`Added. The player’s place at the end stays #${withRow.place}.`);
+    // The row added can be deleted.
+    expect(await page.isEnabled(`${INSPECTOR} [data-studio="rows-delete"]`)).toBe(true);
     // Without the row the play has the same place there.
     await page.click(`${INSPECTOR} [data-studio="rows-reset"]`);
     await until(rowsOf, (own) => own === undefined);
