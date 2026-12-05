@@ -104,7 +104,7 @@ export class LayoutsTab {
   constructor(config: LayoutsTabConfig) {
     this.config = config;
     this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
-    void this.readSkins();
+    this.skinsRead = this.readSkins();
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),
       () => {},
@@ -115,6 +115,9 @@ export class LayoutsTab {
   dispose(): void {
     this.stopLayoutPresets();
   }
+
+  /** The first reading of the library's skins: what a layout preset is saved after, to name the skins of the clips' mod icons. */
+  private readonly skinsRead: Promise<void>;
 
   private async readSkins(): Promise<void> {
     try {
@@ -582,6 +585,8 @@ export class LayoutsTab {
   private async saveAsNew(): Promise<void> {
     try {
       const { layoutPresets } = this.config;
+      // The names of the skins come from the list: saved before it is read, the clips would lose them.
+      await this.skinsRead;
       const chosen = await chooseLookToSave({
         now: this.nowParts(),
         appVersion: this.appVersion,
@@ -648,6 +653,7 @@ export class LayoutsTab {
    */
   private async saveTo(stored: StoredLayoutPreset): Promise<void> {
     try {
+      await this.skinsRead;
       const now = this.nowParts();
       const layoutPreset = layoutPresetSavedTo(
         stored.layoutPreset,
