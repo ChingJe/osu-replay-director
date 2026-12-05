@@ -29,6 +29,7 @@ import {
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { makeVideo } from './test-videos.ts';
 import { saveShot } from './shots.ts';
+import { startNewProjectsFrom } from './settings-start-rows.ts';
 
 const FIRST = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const SECOND = 'Synthetic Artist - Synthetic Song (Test Mapper) [Second].osu';
@@ -163,6 +164,8 @@ describeWithFfmpeg('a layout preset saved with a video', () => {
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
     stored = await layoutPresetNamed(page, 'Moved bar');
+    // Saving does not choose it: new projects are told to start from it.
+    await startNewProjectsFrom(page, `layoutPreset:${stored.id}`);
     const { parts, assets } = stored.layoutPreset;
     // Not the element, not its file, not a clip of it.
     expect(

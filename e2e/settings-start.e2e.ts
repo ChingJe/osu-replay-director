@@ -1,0 +1,296 @@
+// End-to-end check of the layout preset new projects start from, on a synthetic map played by
+// Auto (one difficulty for each project made). Settings › Playback lists it in its first row
+// (Default, the seven built-in layout presets and the user's that have tracks) and has the switch
+// that follows an applied layout preset in its second, on; a choice made there with no project
+// open starts the next play never opened; with the switch on a click on a layout preset's row in
+// the Layouts tab changes the choice, with it off it does not; saving a layout preset and Revert
+// never change it; the two rows of Video export that a layout preset's own rules make useless are
+// greyed while it is chosen and free again for a built-in layout preset or Default.
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
+import type { StoredLayoutPreset } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
+import { layoutPresetNamed, savedPrefs, savedProject, savedProjectWhen } from './saved.ts';
+import { placeElement, selectClip } from './studio-elements.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import {
+  FOLLOW_ROW,
+  FOLLOW_SWITCH,
+  START_ROW,
+  chooseStart,
+  closeSettings,
+  openSettings,
+  shownStart,
+} from './settings-start-rows.ts';
+import { saveShot } from './shots.ts';
+
+const DIFFICULTIES = ['One', 'Two', 'Three', 'Four', 'Five'] as const;
+type Difficulty = (typeof DIFFICULTIES)[number];
+const file = (version: string): string =>
+  `Synthetic Artist - Synthetic Song (Test Mapper) [${version}].osu`;
+
+const START = START_ROW;
+const FOLLOW = FOLLOW_ROW;
+const SAVE = 'dialog[data-dialog="layout-preset-save"]';
+const REASON_NAME = 'Mine';
+
+let launched: LaunchedApp;
+let page: Page;
+let mine: StoredLayoutPreset;
+
+/** Opens Auto on difficulty `version` in the player, paused, and the studio on it. */
+async function openStudio(version: Difficulty): Promise<void> {
+  if (await page.isVisible('.playback')) await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click(`[data-difficulty="${file(version)}"]`);
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(page, (now) => now.playing);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+  await page.click('[data-tab="layouts"]');
+}
+
+/** The id of the layout preset the project of the play open now was made with. */
+async function projectStartedFrom(): Promise<string | null> {
+  const saved = await savedProjectWhen(page, (project) => 'layoutPresetId' in project.project);
+  return saved.project.layoutPresetId as string | null;
+}
+
+/** Clicks the row of a layout preset and waits until the status line names it. */
+async function clickRow(id: string, name: string): Promise<void> {
+  await page.click(`[data-layout-preset="${id}"]`);
+  await page.waitForSelector(`[data-layout-preset="${id}"][aria-pressed="true"]`);
+  await until(
+    () => page.textContent('[data-studio="status"]'),
+    (text) => text?.includes(name) === true,
+  );
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
+  await mkdir(path.dirname(archive), { recursive: true });
+  await writeFile(
+    archive,
+    makeZip([
+      ...DIFFICULTIES.map((version) => ({
+        name: file(version),
+        data: syntheticOsuFile('click.wav', version),
+      })),
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  await answerImportDialog(launched.app, [archive]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="1"]');
+}, 120_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the layout preset new projects start from', () => {
+  it('lists Default, the built-in layout presets and the user’s with tracks, and saving one chooses none', async () => {
+    await openStudio('One');
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector(`${SAVE}[open]`);
+    await page.fill(`${SAVE} [data-field="layout-preset-name"]`, REASON_NAME);
+    await page.click(`${SAVE} [data-action="confirm"]`);
+    await page.waitForSelector(SAVE, { state: 'detached' });
+    mine = await layoutPresetNamed(page, REASON_NAME);
+    expect(mine.layoutPreset.parts.timeline).toBeDefined();
+    // A layout preset of a thumbnail's style alone: no look to start a project from.
+    const { tracks: _tracks, ...withoutTracks } = mine.layoutPreset.parts;
+    await invoke(page, 'layoutPresets.save', {
+      id: null,
+      layoutPreset: {
+        ...mine.layoutPreset,
+        manifest: { ...mine.layoutPreset.manifest, name: 'Thumbnail only' },
+        parts: withoutTracks,
+      },
+    });
+    await layoutPresetNamed(page, 'Thumbnail only');
+    await openSettings(page, 'playback');
+    const rows = await page.$$eval('[data-setting]', (nodes) =>
+      nodes.slice(0, 2).map((node) => node.getAttribute('data-setting')),
+    );
+    expect(rows).toEqual(['start-layout-preset', 'follow-applied-layout-preset']);
+    expect(await page.textContent(`${START} .setting__label, ${START} .setting__text`)).toContain(
+      'New projects start from',
+    );
+    expect(await shownStart(page)).toBe('Default');
+    // The layout presets are read when the category opens: the list is final once they are there.
+    await page.waitForSelector(`${START} [role="option"][data-value="layoutPreset:${mine.id}"]`, {
+      state: 'attached',
+    });
+    const options = await page.$$eval(`${START} [role="option"]`, (nodes) =>
+      nodes.map((node) => node.textContent?.trim()),
+    );
+    expect(options).toEqual([
+      'Default',
+      ...BUILTIN_LAYOUT_PRESETS.map((preset) => preset.name),
+      REASON_NAME,
+    ]);
+    await saveShot(page, 'settings-start-rows');
+  });
+
+  it('has the switch on until it is changed, and stores nothing for it then', async () => {
+    expect(await page.textContent(`${FOLLOW} .setting__text`)).toContain(
+      'Follow the last applied layout preset',
+    );
+    expect(await page.getAttribute(FOLLOW_SWITCH, 'aria-checked')).toBe('true');
+    expect(await savedPrefs(page)).not.toHaveProperty('followAppliedLayoutPreset');
+  });
+
+  it('greys the two rows of Video export while a layout preset with rules of its own is chosen', async () => {
+    await chooseStart(page, `layoutPreset:${mine.id}`);
+    await closeSettings(page);
+    await openSettings(page, 'video');
+    const intro = '[data-setting="intro-music"]';
+    const loudness = '[data-setting="loudness"]';
+    for (const row of [intro, loudness]) {
+      const control = row === intro ? `${row} [data-segmented] button` : `${row} [data-switch]`;
+      expect(await page.locator(control).first().isDisabled(), row).toBe(true);
+    }
+    expect(await page.getAttribute(`${intro} .setting__label`, 'data-tip')).toBe(
+      `“${REASON_NAME}” has its own value. Change it in a project and save the layout preset.`,
+    );
+    expect(await page.getAttribute(`${loudness} .setting__label`, 'data-tip')).toContain(
+      `“${REASON_NAME}” has its own value.`,
+    );
+    // The values stay as they were.
+    expect(await page.getAttribute(`${intro} [data-value="none"]`, 'aria-checked')).toBe('true');
+    expect(await page.getAttribute(`${loudness} [data-switch]`, 'aria-checked')).toBe('true');
+    await saveShot(page, 'settings-video-greyed');
+  });
+
+  it('frees them for a built-in layout preset and for Default', async () => {
+    for (const value of ['builtin:showcase', 'default']) {
+      await openSettings(page, 'playback');
+      await chooseStart(page, value);
+      await openSettings(page, 'video');
+      expect(
+        await page
+          .locator('[data-setting="intro-music"] [data-segmented] button')
+          .first()
+          .isDisabled(),
+        value,
+      ).toBe(false);
+      expect(
+        await page.locator('[data-setting="loudness"] [data-switch]').isDisabled(),
+        value,
+      ).toBe(false);
+    }
+  });
+
+  it('starts a play never opened from the layout preset chosen with no project open', async () => {
+    await openSettings(page, 'playback');
+    await chooseStart(page, `layoutPreset:${mine.id}`);
+    await closeSettings(page);
+    await page.click('[data-tip="Back to the library"]');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    // Chosen in the library's own settings, with no play open at all.
+    await openSettings(page, 'playback');
+    expect(await shownStart(page)).toBe(REASON_NAME);
+    await chooseStart(page, 'builtin:stable-plus');
+    await chooseStart(page, `layoutPreset:${mine.id}`);
+    await closeSettings(page);
+    await openStudio('Two');
+    expect(await projectStartedFrom()).toBe(`layoutPreset:${mine.id}`);
+  });
+
+  it('shows the layout preset applied by a click on its row, with the switch on', async () => {
+    await clickRow('builtin:no-hud', 'No HUD');
+    await openSettings(page, 'playback');
+    expect(await shownStart(page)).toBe('No HUD');
+    await closeSettings(page);
+  });
+
+  it('keeps the choice when a layout preset is applied with the switch off', async () => {
+    await openSettings(page, 'playback');
+    await page.click(FOLLOW_SWITCH);
+    expect(await page.getAttribute(FOLLOW_SWITCH, 'aria-checked')).toBe('false');
+    await chooseStart(page, 'builtin:showcase');
+    await closeSettings(page);
+    await clickRow('builtin:stable-plus', 'Stable+');
+    await openSettings(page, 'playback');
+    expect(await shownStart(page)).toBe('Showcase');
+    // Stored, as false, only now that it is off.
+    expect((await savedPrefs(page)).followAppliedLayoutPreset).toBe(false);
+    await closeSettings(page);
+  });
+
+  it('starts a play never opened from the choice, not from the layout preset applied to another project', async () => {
+    await openStudio('Three');
+    expect(await projectStartedFrom()).toBe('builtin:showcase');
+  });
+
+  it('is not changed by saving a layout preset or by Revert, with the switch on', async () => {
+    await openSettings(page, 'playback');
+    await page.click(FOLLOW_SWITCH);
+    expect(await page.getAttribute(FOLLOW_SWITCH, 'aria-checked')).toBe('true');
+    expect(await savedPrefs(page)).not.toHaveProperty('followAppliedLayoutPreset');
+    await chooseStart(page, 'builtin:no-hud');
+    await closeSettings(page);
+    // Save the look as another layout preset: the choice stays, and so does the next project.
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector(`${SAVE}[open]`);
+    await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Saved as');
+    await page.click(`${SAVE} [data-action="confirm"]`);
+    await page.waitForSelector(SAVE, { state: 'detached' });
+    const saved = await layoutPresetNamed(page, 'Saved as');
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${saved.id}"][aria-pressed="true"]`,
+    );
+    // A change to take back with Revert: an element with a box of its own moved.
+    const box = elementClipsOf((await savedProject(page)).project.timeline).find(
+      (clip) => clip.transform.rect !== null,
+    );
+    await selectClip(page, box!.id);
+    await placeElement(page, box!.id, 120, 90);
+    await page.waitForSelector('[data-studio="modified"]');
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-studio="revert-layout-preset"]');
+    await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    await openSettings(page, 'playback');
+    expect(await shownStart(page)).toBe('No HUD');
+    await closeSettings(page);
+    await openStudio('Four');
+    expect(await projectStartedFrom()).toBe('builtin:no-hud');
+  });
+
+  it('shows Default once the layout preset chosen is deleted, and says so once to the next project', async () => {
+    await openSettings(page, 'playback');
+    await chooseStart(page, `layoutPreset:${mine.id}`);
+    await closeSettings(page);
+    await invoke(page, 'layoutPresets.delete', { id: mine.id });
+    await openSettings(page, 'playback');
+    await until(
+      () => shownStart(page),
+      (text) => text === 'Default',
+    );
+    await closeSettings(page);
+    await openStudio('Five');
+    expect(await projectStartedFrom()).toBeNull();
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.toast')].some((toast) =>
+        toast.textContent?.includes('is not available (deleted or unreadable)'),
+      ),
+    );
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});

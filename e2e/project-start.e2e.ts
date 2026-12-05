@@ -33,6 +33,7 @@ import { savedWhen } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
 import { flushSaves, savedPrefs, layoutPresetNamed } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { startNewProjectsFrom } from './settings-start-rows.ts';
 
 interface ManifestReplay {
   replayFile: string;
@@ -150,7 +151,7 @@ describeWithLocalData(
             timeline.video.some((track) => track.clips.some((clip) => clip.id === id)),
           ),
         );
-        // The look so far is saved as the layout preset "Base", which makes it the one chosen.
+        // The look so far is saved as the layout preset "Base", and chosen for new projects.
         await page.click('[data-tab="layouts"]');
         await page.click('[data-studio="save-layout-preset"]');
         await page.waitForSelector(`${SAVE}[open]`);
@@ -158,6 +159,8 @@ describeWithLocalData(
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
         base = await layoutPresetNamed(page, 'Base');
+        // Saving does not choose it: new projects are told to start from it.
+        await startNewProjectsFrom(page, `layoutPreset:${base.id}`);
       }, 300_000);
 
       afterAll(async () => {
