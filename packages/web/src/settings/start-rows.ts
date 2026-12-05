@@ -54,7 +54,7 @@ export function startChoiceOf(
   }
   if (selected === null) return { options, value: DEFAULT_VALUE };
   if (presets === null && !options.some((option) => option.value === selected.id)) {
-    options.push({ value: selected.id, label: selected.name });
+    options.push({ value: selected.id, label: selected.name === '' ? selected.id : selected.name });
   }
   const found = options.some((option) => option.value === selected.id);
   return { options, value: found ? selected.id : DEFAULT_VALUE };

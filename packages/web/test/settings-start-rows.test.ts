@@ -68,6 +68,13 @@ describe('the list of the layout preset new projects start from', () => {
     expect(choice.options.find((option) => option.value === choice.value)!.label).toBe('Mine');
   });
 
+  it('shows the id of a layout preset remembered without a name, while the list is not read', () => {
+    const choice = startChoiceOf({ id: 'layoutPreset:7', name: '' }, null);
+    expect(choice.options.find((option) => option.value === choice.value)!.label).toBe(
+      'layoutPreset:7',
+    );
+  });
+
   it('still shows the one chosen when it has lost its tracks since', () => {
     const choice = startChoiceOf({ id: 'layoutPreset:9', name: 'Thumbnail' }, [THUMBNAIL]);
     expect(choice.value).toBe('layoutPreset:9');
