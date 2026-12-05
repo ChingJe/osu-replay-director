@@ -134,9 +134,14 @@ describe('the values of a best score', () => {
 
   it('leave whether this play is a new best score as the website’s dates say', () => {
     const typed = own({ edits: { [FIRST]: { date: Date.UTC(2099, 0, 1) } }, added: [] });
+    // Whether this play is a new best score is told from the website's scores where the data is
+    // had, before a card lays its own values over them, and nothing here works it out again:
+    // the flag is the data's by construction, which this line only pins down.
     expect(typed.online!.topPlayIsNew).toBe(DATA.online!.topPlayIsNew);
-    expect(typed.online!.topPlayIndex).toBe(DATA.online!.topPlayIndex);
-    // The date typed is the row's alone: the list is in the same order, this play in its place.
+    // What a typed date could move is the list: the date is the row's alone, so the scores are
+    // in the same order and this play is in its place.
+    const ids = (data: SceneData): string[] => shownTopPlays(data).rows.map((row) => row.id);
+    expect(ids(typed)).toEqual(ids(DATA));
     expect(shownTopPlays(typed).index).toBe(shownTopPlays(DATA).index);
   });
 
