@@ -29,7 +29,7 @@ import { clipPanel } from './clip-panel.ts';
 import type { PanelContext, RowPictures } from './context.ts';
 import { ROWS_HOST, drawRows } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
-import { drawnRows } from '../../render/pack/board-row-sites.ts';
+import { drawnRows, drawnRowsKey } from '../../render/pack/board-row-sites.ts';
 import { ModsDraft } from './mods-draft.ts';
 import { RowsListCache, keptScroll } from './rows-list-cache.ts';
 import { keepTyping } from './keep-typing.ts';
@@ -248,15 +248,28 @@ export class Inspector {
 
   /** What `boardsVersion` was when the Rows section was last drawn. */
   private rowsVersion = -1;
+  /** What the selected leaderboard drew when the Rows section was last drawn (see `drawnRowsKey`). */
+  private rowsDrawn: string | null = null;
+
+  /** What the board of the selected leaderboard clip draws now, as the Rows list reads it. */
+  private drawnRowsNow(): string | null {
+    const { state } = this.config;
+    const clip = state.clip === null ? undefined : elementClipOf(state.timeline, state.clip);
+    return clip === undefined ? null : drawnRowsKey(drawnRows(lookKey(clip)));
+  }
 
   /**
-   * The scores of a leaderboard arrived: the Rows section is drawn again, and nothing else of the
-   * panel (the combination being built in the Data section, say, is kept).
+   * The scores of a leaderboard arrived, or its board was drawn after the panel was (it is made
+   * again after a change of its rows, and the places of the list are the ones it draws): the Rows
+   * section is drawn again, and nothing else of the panel (the combination being built in the
+   * Data section, say, is kept).
    */
   private drawRowsAgain(typing: HTMLInputElement | HTMLTextAreaElement | null): void {
     const version = this.config.boardsVersion();
-    if (version === this.rowsVersion) return;
+    const drawn = this.drawnRowsNow();
+    if (version === this.rowsVersion && drawn === this.rowsDrawn) return;
     this.rowsVersion = version;
+    this.rowsDrawn = drawn;
     const host = this.body.querySelector<HTMLElement>(`.${ROWS_HOST}`);
     if (host === null) return;
     const { timeline } = this.config.state;
@@ -297,6 +310,7 @@ export class Inspector {
     // The Rows list keeps where it was scrolled to while it is the list of the same clips; a
     // row that was selected since (from the monitor, say) is scrolled into view.
     this.rowsVersion = this.config.boardsVersion();
+    this.rowsDrawn = this.drawnRowsNow();
     const key = shownKey(state.selected);
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
     const before = this.body.dataset.shows;
