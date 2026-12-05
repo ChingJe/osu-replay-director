@@ -37,13 +37,14 @@ builtin:leaderboard.compact
   follow.rows: item.fade item.live item.name item.pp item.rank item.rank.text item.score item.slot
   leaderboard.rows: item.live item.name item.pp item.rank item.rank.text item.score
 builtin:leaderboard.avatar
-  follow.rows: item.accuracy.text item.avatar item.combo.max item.fade item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.score item.slot
-  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.grade item.grade.colour item.live item.mods item.name item.pp item.rank item.score
+  follow.rows: item.accuracy.text item.avatar item.combo.max item.fade item.grade item.grade.colour item.live item.modEnd item.modIcons item.modStart item.mods item.name item.pp item.rank item.score item.slot
+  leaderboard.rowMods: item.acronym item.icon item.icon.aspect
+  leaderboard.rows: item.accuracy.text item.avatar item.combo.max item.grade item.grade.colour item.live item.modEnd item.modIcons item.modStart item.mods item.name item.pp item.rank item.score
 builtin:leaderboard.card
   follow.rows: item.accuracy.text item.fade item.grade item.grade.colour item.live item.name item.pp item.rank item.rank.text item.score item.slot
   leaderboard.rows: item.accuracy.text item.grade item.grade.colour item.live item.name item.pp item.rank item.rank.text item.score
 builtin:playerInfo.classic
-  play.modList: item.acronym
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:mapInfo.broadcast
 builtin:text.plain
 builtin:image.plain
