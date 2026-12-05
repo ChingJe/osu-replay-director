@@ -290,7 +290,9 @@ export function scoreFields<R, V extends ListView<R>>(
     attrs: {
       type: 'button',
       'aria-label': `Reset the ${several ? kind.noun.many : kind.noun.one}`,
-      'data-tip': 'Back to the starting values, those of greyed fields too',
+      'data-tip': several
+        ? `Reset the ${kind.noun.many}: back to their starting values`
+        : `Reset the ${kind.noun.one}: back to its starting values`,
       'data-studio': `${kind.studio}-reset-row`,
     },
   });

@@ -14,13 +14,12 @@ import {
   topPlayFieldsOf,
 } from '@ord/core';
 import type { SceneData, ShownTopPlay, TopPlayEntry } from '@ord/core';
-import { styledLookKey } from '@ord/core/edit';
 import type { SceneClip, TimelineEdit } from '@ord/core/edit';
-import { framedSites } from '../../render/pack/framed-sites.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS, wholeNumber } from '../../ui/player-numbers.ts';
 import type { NumberKind } from '../../ui/player-numbers.ts';
+import { drawnFrameOf } from './player-data.ts';
 import { DAY_FORMAT, dayText, parseDay, parseMods, sameDay } from './row-field-rules.ts';
 import type { ListChange, ListField, ListView, ScoreListKind, Target } from './score-list.ts';
 
@@ -112,12 +111,6 @@ function gradeOf(row: ShownTopPlay): string {
   return row.grade;
 }
 
-/** The frame the card puts the cover `sha256` in now (its size in any unit); undefined when it draws none. */
-function drawnFrameOf(clip: SceneClip, sha256: string): { w: number; h: number } | undefined {
-  const site = framedSites(styledLookKey(clip)).find((entry) => entry.sha256 === sha256);
-  return site === undefined ? undefined : { w: site.width, h: site.height };
-}
-
 /** The cover field of the selected scores: the picture's control and its framing. */
 function coverField(
   ctx: Parameters<ScoreListKind<ShownTopPlay, TopPlaysView>['picture']>[0],
@@ -163,8 +156,7 @@ export const TOP_PLAYS_KIND: ScoreListKind<ShownTopPlay, TopPlaysView> = {
       'The player’s best scores the card lists, this play among them. Untick one to leave it off; select one (Ctrl or Shift for more) to change it. These scores belong to this card; a layout preset does not keep them.',
     several:
       'The best scores of the selected cards; a score of the website is the same score in each. A change is written to the cards that list it.',
-    fields:
-      'What this score shows on the card. A typed value wins over the value the score started with.',
+    fields: 'What this score shows on this clip. A typed value wins over the starting value.',
     fieldsSeveral: (scores, clips) =>
       `One edit sets the value in each of the ${scores} selected scores (on ${clips} cards).`,
   },

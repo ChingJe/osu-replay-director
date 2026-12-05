@@ -142,7 +142,7 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
       'Untick a row to leave it off; select a row (Ctrl or Shift for more) to change what it shows. These rows belong to this leaderboard; a layout preset does not keep them.',
     several:
       'The rows of the selected leaderboards; a score of the website is the same row in each. A change is written to the leaderboards that list the row.',
-    fields: 'What this row shows. A typed value wins over the value the row started with.',
+    fields: 'What this row shows on this clip. A typed value wins over the starting value.',
     fieldsSeveral: (scores, clips) =>
       `One edit sets the value in each of the ${scores} selected rows (on ${clips} leaderboards).`,
   },
