@@ -1,0 +1,112 @@
+/**
+ * The rows of Settings › Playback that say which layout preset new projects start from and whether
+ * applying one to a project changes it, and what they do to two rows of Video export: those two
+ * are greyed while the layout preset new projects start from has a value of its own.
+ */
+
+import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
+import type { StoredLayoutPreset } from '@ord/core';
+import { layoutPresetKey } from '../layout-presets/layout-preset-library.ts';
+import {
+  followsAppliedLayoutPreset,
+  forgetLayoutPreset,
+  rememberLayoutPreset,
+  selectedLayoutPreset,
+  setFollowsAppliedLayoutPreset,
+} from '../prefs/prefs-store.ts';
+import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
+import { Select } from '../ui/select.ts';
+import type { SelectOption } from '../ui/select.ts';
+import { createSwitch } from '../ui/switch.ts';
+import type { SettingsContext } from './settings-context.ts';
+
+/** The value of the list's first option: the default look, no layout preset. */
+const DEFAULT_VALUE = 'default';
+
+/** What the list of `New projects start from` shows. */
+export interface StartChoice {
+  readonly options: readonly SelectOption<string>[];
+  /** The option selected: the layout preset new projects start from now, else `Default`. */
+  readonly value: string;
+}
+
+/**
+ * The list of `New projects start from` for the layout preset chosen (null: none) and the user's
+ * layout presets (null while they are not read). `Default`, the built-in layout presets, and the
+ * user's that have tracks, a look to start a project from. A choice that is not in the list (it
+ * was deleted) shows `Default`, as the next project does; the name shown is the layout preset's
+ * name now. While the list is not read, the choice is shown by the name it was remembered with.
+ */
+export function startChoiceOf(
+  selected: SelectedLayoutPreset | null,
+  presets: readonly StoredLayoutPreset[] | null,
+): StartChoice {
+  const options: SelectOption<string>[] = [
+    { value: DEFAULT_VALUE, label: 'Default' },
+    ...BUILTIN_LAYOUT_PRESETS.map((preset) => ({ value: preset.id, label: preset.name })),
+  ];
+  for (const stored of presets ?? []) {
+    const value = layoutPresetKey(stored.id);
+    // One chosen before it lost its tracks is still what new projects start from: it is shown.
+    if (stored.layoutPreset.parts.tracks !== undefined || value === selected?.id) {
+      options.push({ value, label: stored.layoutPreset.manifest.name });
+    }
+  }
+  if (selected === null) return { options, value: DEFAULT_VALUE };
+  if (presets === null && !options.some((option) => option.value === selected.id)) {
+    options.push({ value: selected.id, label: selected.name });
+  }
+  const found = options.some((option) => option.value === selected.id);
+  return { options, value: found ? selected.id : DEFAULT_VALUE };
+}
+
+/**
+ * The name of the layout preset new projects start from when it has a time line of its own (the
+ * rules of the cards, the music, the failure effect and the mix), so that the rows of Video
+ * export that new projects would take those from have no effect; null when it has none, when
+ * none is chosen, or while the layout presets are not read.
+ */
+export function ownRulesOf(
+  selected: SelectedLayoutPreset | null,
+  presets: readonly StoredLayoutPreset[] | null,
+): string | null {
+  if (selected === null || presets === null) return null;
+  const found = presets.find((stored) => layoutPresetKey(stored.id) === selected.id);
+  return found?.layoutPreset.parts.timeline === undefined ? null : found.layoutPreset.manifest.name;
+}
+
+/** Why the two rows of Video export are off now (the tip of their name and controls); null when they are not. */
+export function ownRulesReason(ctx: SettingsContext): string | null {
+  const name = ownRulesOf(selectedLayoutPreset(), ctx.data.layoutPresets);
+  return name === null
+    ? null
+    : `“${name}” has its own value. Change it in a project and save the layout preset.`;
+}
+
+export function startLayoutPresetControl(ctx: SettingsContext): HTMLElement {
+  const { options, value } = startChoiceOf(selectedLayoutPreset(), ctx.data.layoutPresets);
+  return new Select<string>({
+    label: 'New projects start from',
+    name: 'start-layout-preset',
+    options,
+    value,
+    onChange: (next) => {
+      const chosen = options.find((option) => option.value === next);
+      if (next === DEFAULT_VALUE || chosen === undefined) forgetLayoutPreset();
+      else rememberLayoutPreset({ id: next, name: chosen.label });
+      // The two rows of Video export may be greyed by the new choice.
+      ctx.refreshRow('intro-music');
+      ctx.refreshRow('loudness');
+    },
+  }).element;
+}
+
+export function followAppliedControl(): HTMLElement {
+  return createSwitch({
+    label: 'Follow the last applied layout preset',
+    stateText: { on: 'On', off: 'Off' },
+    checked: followsAppliedLayoutPreset(),
+    name: 'follow-applied-layout-preset',
+    onChange: setFollowsAppliedLayoutPreset,
+  });
+}

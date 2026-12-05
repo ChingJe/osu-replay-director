@@ -347,10 +347,28 @@ export const SETTING_ROWS: readonly SettingRow[] = [
   },
   // ---- Playback
   {
-    id: 'skin',
+    id: 'start-layout-preset',
     category: 'playback',
     group: 'Defaults for new projects and the player',
     groupTip: 'An open project is changed in the Project inspector, not here.',
+    label: 'New projects start from',
+    description:
+      'The layout preset a new project is made from. Projects you already have keep their own look.',
+    keywords: 'layout preset template start new project default look',
+    help: 'settings-start-layout-preset',
+  },
+  {
+    id: 'follow-applied-layout-preset',
+    category: 'playback',
+    label: 'Follow the last applied layout preset',
+    description:
+      'Applying a layout preset to a project also sets “New projects start from”. Saving a layout preset never does.',
+    keywords: 'layout preset apply start new project switch',
+    help: 'settings-start-layout-preset',
+  },
+  {
+    id: 'skin',
+    category: 'playback',
     label: 'Default skin',
     description: 'Built-in skins and those of your osu! folders and library.',
     keywords: 'skin clean',

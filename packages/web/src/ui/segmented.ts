@@ -55,6 +55,13 @@ export class Segmented<T extends string> {
     this.render();
   }
 
+  /** Greys the options out, with `reason` as the tooltip; `null` makes them usable again. */
+  disable(reason: string | null): void {
+    for (const button of this.buttons) button.disabled = reason !== null;
+    if (reason === null) delete this.element.dataset.tip;
+    else this.element.dataset.tip = reason;
+  }
+
   /** Sets the value without calling `onChange`. */
   setValue(value: T | null): void {
     this.current = value;

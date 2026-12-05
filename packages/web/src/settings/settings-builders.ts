@@ -52,6 +52,7 @@ import {
 } from './performance-rows.ts';
 import { importVideosControl, importVideosNote } from './import-rows.ts';
 import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
+import { followAppliedControl, ownRulesReason, startLayoutPresetControl } from './start-rows.ts';
 import {
   audioCodecControl,
   codecControl,
@@ -101,6 +102,8 @@ export const BUILDERS: Readonly<
       shown?: (ctx: SettingsContext) => boolean;
       /** The line under the row's name, when it depends on the settings. */
       describe?: (ctx: SettingsContext) => (Node | string)[];
+      /** Why the row's controls are off now (shown as the tip of its name); null when they are not. */
+      off?: (ctx: SettingsContext) => string | null;
     }
   >
 > = {
@@ -132,6 +135,8 @@ export const BUILDERS: Readonly<
   'detail-side': { build: detailSideControl },
   arc: { build: arcControl },
   backdrop: { build: backdropControl },
+  'start-layout-preset': { build: startLayoutPresetControl },
+  'follow-applied-layout-preset': { build: followAppliedControl },
   skin: { build: skinControl },
   'auto-cursor': { build: autoCursorControl },
   'show-hit300': { build: hit300Control },
@@ -158,9 +163,9 @@ export const BUILDERS: Readonly<
   fps: { build: fpsControl },
   quality: { build: qualityControl },
   'motion-blur': { build: motionBlurControl },
-  'intro-music': { build: introMusicControl },
+  'intro-music': { build: introMusicControl, off: ownRulesReason },
   'audio-codec': { build: audioCodecControl },
-  loudness: { build: loudnessControl },
+  loudness: { build: loudnessControl, off: ownRulesReason },
   'output-folder': { build: outputFolderControl },
   'file-name': { build: fileNameControl },
   'studio-memory': { build: studioMemoryControl },
