@@ -149,11 +149,11 @@ async function seek(ms: number): Promise<void> {
 
 /** What the replay's own row of the Rows list says now: its place and its value. */
 async function liveRow(): Promise<{ place: string; value: string }> {
-  const live = `${ROWS} [data-row="live"]`;
-  return {
-    place: (await page.textContent(`${live} .studio-rows__place`)) ?? '',
-    value: (await page.textContent(`${live} .studio-rows__value`)) ?? '',
-  };
+  // Both are read from one draw of the line: the place and the value change together.
+  return page.$eval(`${ROWS} [data-row="live"]`, (line) => ({
+    place: line.querySelector('.studio-rows__place')?.textContent ?? '',
+    value: line.querySelector('.studio-rows__value')?.textContent ?? '',
+  }));
 }
 
 beforeAll(async () => {
@@ -312,6 +312,12 @@ describe('the fields of a best score of a results card clip', () => {
       timeoutMs: 30_000,
     });
     await hashOtherThan(plain);
+    // The framing of the cover has room in the panel: its button ends inside the field's row.
+    const field = await settledBox(page.locator(TOP_FIELD('cover')));
+    const reframe = await settledBox(
+      page.locator(`${TOP_FIELD('cover')} [data-studio="player-reframe-cover"]`),
+    );
+    expect(reframe.x + reframe.width).toBeLessThanOrEqual(field.x + field.width);
     await saveShot(page, 'score-row-cover');
     await page.click(`${INSPECTOR} [data-studio="top-plays-reset-cover"]`);
     await until(topPlaysOf, (own) => own === undefined);
@@ -370,12 +376,18 @@ describe('the look of the fields', () => {
   /** A picture of the inspector with the fields of the selected rows in view. */
   async function shot(name: string, last: string): Promise<void> {
     await page.locator(last).scrollIntoViewIfNeeded();
+    // The pointer is off the panel, so that no tooltip covers a field.
+    await page.mouse.move(2, 2);
+    await page.locator('.tooltip.is-open').waitFor({ state: 'detached' });
     await saveShot(page.locator(INSPECTOR), name, { stable: [last] });
   }
 
   it('is saved for every style of leaderboard, for two leaderboards at once and for a results card', async () => {
     // Tall enough for the list and the nine fields under it.
     await page.setViewportSize({ width: 1600, height: 1500 });
+    // The playhead is in the leaderboard, so that the list has the places the board draws.
+    const shown = (await savedElementClips(page)).find((entry) => entry.id === board)!;
+    await seek(shown.start + shown.duration * 0.6);
     for (const style of BOARD_STYLES) {
       await edit({ op: 'setLook', clips: [board], styleId: `builtin:leaderboard.${style}` });
       await showBoard();
@@ -383,6 +395,9 @@ describe('the look of the fields', () => {
       await page.waitForSelector(ROW_FIELD('score'));
       await shot(`score-rows-board-${style}`, ROW_FIELD('score'));
     }
+    // What a greyed field says under the pointer (the last style draws no picture).
+    expect(await tipOf(ROW_FIELD('avatar'))).toBe(OFF_TIP);
+    await saveShot(page.locator(INSPECTOR), 'score-rows-board-greyed-tip');
     // A second leaderboard of another style: both selected, two rows that differ selected.
     const clip = (await savedElementClips(page)).find((entry) => entry.id === board)!;
     const at = Math.round((clip.start + clip.duration / 2) / (1000 / 60)) * (1000 / 60);
