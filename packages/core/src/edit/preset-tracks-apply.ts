@@ -23,6 +23,8 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { withoutClips } from './links.ts';
+import { PRESET_LOOK_FIELDS } from './preset-clip-look.ts';
+import type { PresetLookField } from './preset-clip-look.ts';
 import { spanOf } from './preset-tracks-fill.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
 import { timelineStructure } from './preset-tracks.ts';
@@ -74,6 +76,47 @@ function takeTransform(transform: ClipTransform, from: Readonly<ClipTransform>):
     }
     (transform as unknown as Record<string, unknown>)[property] = copyData(from[property]);
   }
+  return kept;
+}
+
+/**
+ * What applying takes of a saved clip's look, field by field: one taker for each of
+ * `PRESET_LOOK_FIELDS` (the type says so), which the "Modified" comparison reads too. A taker
+ * returns whether a property of the clip's own that differs from the saved one stayed.
+ */
+const TAKERS: Record<
+  PresetLookField,
+  (element: ElementClip, saved: Readonly<LayoutPresetElementClip>) => boolean
+> = {
+  styleId: (element, saved) => {
+    element.styleId = saved.styleId;
+    return false;
+  },
+  options: (element, saved) => {
+    element.options = copyData(saved.options);
+    return false;
+  },
+  theme: (element, saved) => {
+    element.theme = copyData(saved.theme);
+    return false;
+  },
+  anchor: (element, saved) => {
+    element.anchor = saved.anchor;
+    return false;
+  },
+  // The saved clip's choice of skin for the mod icons, as `withSkinIds` made it.
+  skin: (element, saved) => {
+    if (saved.skinId === undefined) delete element.skinId;
+    else element.skinId = saved.skinId;
+    return false;
+  },
+  transform: (element, saved) => takeTransform(element.transform, saved.transform),
+};
+
+/** Gives `element` the look of `saved`; returns whether a keyframed property of its own stayed. */
+function takeLook(element: ElementClip, saved: Readonly<LayoutPresetElementClip>): boolean {
+  let kept = false;
+  for (const field of PRESET_LOOK_FIELDS) if (TAKERS[field](element, saved)) kept = true;
   return kept;
 }
 
@@ -198,14 +241,7 @@ export function applyLayoutPresetTracks(
       const taken = counterpartOf(same, clip.start, clipEnd(clip, rate));
       if (taken === null) continue;
       const element = clip as ElementClip;
-      element.styleId = taken.saved.styleId;
-      element.options = copyData(taken.saved.options);
-      element.theme = copyData(taken.saved.theme);
-      element.anchor = taken.saved.anchor;
-      // The saved clip's choice of skin for the mod icons, as `withSkinIds` made it.
-      if (taken.saved.skinId === undefined) delete element.skinId;
-      else element.skinId = taken.saved.skinId;
-      if (takeTransform(element.transform, taken.saved.transform)) keptKeyframes++;
+      if (takeLook(element, taken.saved)) keptKeyframes++;
     }
   }
   // Every playfield clip (a cut of the play may sit on a track of its own) takes the saved

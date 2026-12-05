@@ -10,6 +10,7 @@
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { styleKey } from '../edit/clip-look.ts';
+import { PRESET_LOOK_FIELDS, presetLookValue } from '../edit/preset-clip-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -67,20 +68,19 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
   return tracks.groups.find((group) => group.id === track.group)?.name ?? null;
 }
 
-/**
- * What of a saved element clip is compared as it is: every field it has but its id (which names
- * it, not what it looks like) and its timing (compared by where it puts the clip on this play,
- * below). A field a saved clip gains later is compared without this function being told.
- */
-function lookOf(clip: LayoutPresetElementClip): Record<string, unknown> {
-  const { id: _id, timing: _timing, ...rest } = clip;
-  return Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
-}
-
 function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
-    if (styleKey(a) !== styleKey(b) || !sameData(lookOf(a), lookOf(b))) return false;
+    // The fields applying a layout preset copies (the same list), and the replay offset.
+    if (
+      styleKey(a) !== styleKey(b) ||
+      !sameData(a.replay, b.replay) ||
+      PRESET_LOOK_FIELDS.some(
+        (field) => !sameData(presetLookValue(a, field), presetLookValue(b, field)),
+      )
+    ) {
+      return false;
+    }
   } else if (a.kind === 'media' && b.kind === 'media') {
     if (a.source.asset.sha256 !== b.source.asset.sha256) return false;
   }

@@ -1,0 +1,32 @@
+/**
+ * The look of a saved element clip: the fields that applying a layout preset copies into a clip of
+ * the project, and that the "Modified" comparison tells a change of. One list serves both, so a
+ * field applying copies is always compared (a change to it is a change), and a field applying
+ * leaves alone is never compared (applying a preset does not make it Modified at once: the
+ * fades, for one, are clamped to the play's place when the clip is laid).
+ */
+
+import type { LayoutPresetElementClip } from './preset-tracks.ts';
+
+/**
+ * The fields of a saved element clip's look: its style with the options and the theme, where it is
+ * anchored, the skin of its mod icons (saved by name) and its transform.
+ */
+export const PRESET_LOOK_FIELDS = [
+  'styleId',
+  'options',
+  'theme',
+  'anchor',
+  'skin',
+  'transform',
+] as const;
+
+export type PresetLookField = (typeof PRESET_LOOK_FIELDS)[number];
+
+/** The value of `field` of a saved clip, for comparing (the skin is the name a layout preset keeps). */
+export function presetLookValue(
+  clip: Readonly<LayoutPresetElementClip>,
+  field: PresetLookField,
+): unknown {
+  return field === 'skin' ? clip.skinName : clip[field];
+}
