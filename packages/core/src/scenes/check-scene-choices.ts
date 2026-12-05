@@ -6,7 +6,7 @@
 
 import { checkLibraryId } from '../export/check-job-parts.ts';
 import { fail, list, object, pattern, text } from '../field-checks.ts';
-import { SKIN_NAME_LENGTH } from '../layout-presets/skin-name-length.ts';
+import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { checkKnownOptionValues, checkOptionShape } from '../styles/option-schema.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
@@ -37,7 +37,12 @@ export function checkStoredScenes(
     if (looks.length === 0) fail(`${path}.${kind}`, 'at least one look');
     for (const [n, look] of looks.entries()) {
       const at = `${path}.${kind}[${n}]`;
-      const scene = object(look, at, ['styleId', 'options', 'theme'], [named ? 'skinName' : 'skinId']);
+      const scene = object(
+        look,
+        at,
+        ['styleId', 'options', 'theme'],
+        [named ? 'skinName' : 'skinId'],
+      );
       if (scene.skinName !== undefined) text(scene.skinName, `${at}.skinName`, SKIN_NAME_LENGTH, 1);
       if (scene.skinId !== undefined) checkLibraryId(scene.skinId, `${at}.skinId`);
       const styleId = pattern(scene.styleId, `${at}.styleId`, STYLE_ID, 'a style id');

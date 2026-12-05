@@ -254,13 +254,7 @@ export class ThumbnailCanvas {
     const mine = ++this.drawn;
     const scene = this.config.scene();
     this.holdSkin(scene.design.skinId);
-    void renderThumbnail(
-      context,
-      scene,
-      scale,
-      this.typing?.id ?? null,
-      () => mine === this.drawn,
-    )
+    void renderThumbnail(context, scene, scale, this.typing?.id ?? null, () => mine === this.drawn)
       .then((boxes) => {
         if (boxes === null || mine !== this.drawn) return;
         this.boxes = boxes;

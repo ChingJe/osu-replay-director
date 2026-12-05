@@ -18,7 +18,8 @@
         "text-template.ts",
         "asset-refs.ts",
         "asset-magic.ts",
-        "star-colors.ts"
+        "star-colors.ts",
+        "skin-name-length.ts"
       ]
     },
     { "name": "objects", "folders": ["objects"] },

@@ -8,7 +8,7 @@
 
 import { SHA256_HEX } from '../asset-refs.ts';
 import { checkLibraryId } from '../export/check-job-parts.ts';
-import { SKIN_NAME_LENGTH } from '../layout-presets/skin-name-length.ts';
+import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import type { AssetRef, AssetType } from '../asset-refs.ts';
 import {
   HEX_COLOUR,

@@ -210,7 +210,10 @@ export function lookFromParts(
     // library has one. With no `skins` given the name stays for the caller, who has the library.
     let design: ThumbnailDesign = structuredClone(parts.thumb);
     if (skins !== undefined) {
-      const named = withThumbnailSkinId(design, (name) => skinByName(skins ?? [], name)?.id ?? null);
+      const named = withThumbnailSkinId(
+        design,
+        (name) => skinByName(skins ?? [], name)?.id ?? null,
+      );
       if (named.missing !== null && skins !== null) onMissing(named.missing);
       design = named.design;
     }
