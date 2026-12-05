@@ -1,6 +1,6 @@
 // End-to-end check, on real plays (local data), of the time line rules a layout preset keeps. A
 // layout preset is saved from the studio of a first play and its rules made unlike the defaults
-// (no player card, a frozen failure effect of 2 s, music continuing under the results). A new
+// (no player card, a frozen failure effect of 2 s, no music under the results). A new
 // project of it, for a play that passed and for one that failed, is not marked as modified; only
 // one HUD element moved and saved back leaves the rules of the layout preset as they were; and
 // applying the layout preset to a project (a click on its row, then Revert) moves no clip, though
@@ -148,7 +148,8 @@ describeWithLocalData(
         stored = await layoutPresetNamed(page, NAME);
         await rewriteRules((rules) => {
           rules.intro.playerCard = { enabled: false, duration: 7000 };
-          rules.outro.music = 'continue';
+          // Unlike the default (continue): a play that failed has no such music to read it from.
+          rules.outro.music = 'none';
           rules.failure.style = 'freeze';
           rules.failure.effectMs = 2000;
         });
