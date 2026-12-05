@@ -80,7 +80,16 @@ const ACCURACY_CARD: StyleDefinition = {
   needs: ['online'],
   reads: { items: { 'online.topPlays': ['item.title', 'item.accuracy.text'] }, topPlayMods: false },
 };
-const STYLES = registryWithPacks(BUILTIN_STYLES, [ACCURACY_CARD]);
+/** A card of a pack that writes the difficulty of each best score, which the built-in cards do not. */
+const DIFFICULTY_CARD: StyleDefinition = {
+  id: 'test:results.difficulty',
+  type: 'results',
+  name: 'Difficulty',
+  options: [],
+  needs: ['online'],
+  reads: { items: { 'online.topPlays': ['item.title', 'item.version'] }, topPlayMods: false },
+};
+const STYLES = registryWithPacks(BUILTIN_STYLES, [ACCURACY_CARD, DIFFICULTY_CARD]);
 const WITH_PACK = { ...CTX, styles: STYLES };
 
 /** Two leaderboards (A in Arc, B in Classic) and two results cards (C and D). */
@@ -263,6 +272,37 @@ describe('another style', () => {
       'online.topPlays',
     ) as Item[];
     expect(items.find((item) => item.live !== true)!['accuracy.text']).toBe('50.00%');
+  });
+
+  it('of one card leaves the difficulty typed for another card as it is, greyed there as before', () => {
+    let tl = ok(
+      scenario(),
+      {
+        op: 'setTopPlays',
+        changes: [
+          { clip: 'c', row: 's:1', set: { version: 'Typed diff' } },
+          { clip: 'd', row: 's:1', set: { version: 'Other diff' } },
+        ],
+      },
+      WITH_PACK,
+    ).timeline;
+    const styleOf = (id: string): string => (clipOf(tl, id) as SceneClip).styleId;
+    const editable = (id: string): boolean =>
+      rowFieldEditable(topPlayFieldsOf(STYLES, styleOf(id)), 'version', {
+        gradeFollowsAccuracy: false,
+      });
+    const before = { style: styleOf('d'), own: topOf(tl, 'd'), changed: topOf(tl, 'c') };
+    expect(before.own).toEqual({ edits: { 's:1': { version: 'Other diff' } }, added: [] });
+    // Neither card's style writes the difficulty: it is greyed on both.
+    expect([editable('c'), editable('d')]).toEqual([false, false]);
+    tl = ok(tl, { op: 'setLook', clips: ['c'], styleId: DIFFICULTY_CARD.id }, WITH_PACK).timeline;
+    expect(styleOf('c')).toBe(DIFFICULTY_CARD.id);
+    expect(editable('c')).toBe(true);
+    expect(topOf(tl, 'c')).toEqual(before.changed);
+    // The other card is in the style it was in, with what was typed for it, still greyed.
+    expect(styleOf('d')).toBe(before.style);
+    expect(topOf(tl, 'd')).toEqual(before.own);
+    expect(editable('d')).toBe(false);
   });
 });
 
