@@ -128,6 +128,46 @@ describe('the built-in layout presets of the sets', () => {
   });
 });
 
+describe('Mods gap of two Arc leaderboards', () => {
+  it('changes the clip it is set on and leaves the other clip’s value and frames alone', () => {
+    const arc = CHECKED_SETS.find(({ tokens }) => tokens.id === 'arc')!.tokens;
+    const { pack } = setDrawing(arc);
+    const board = (id: string) =>
+      element(id, 'leaderboard', 0, 1000, {
+        styleId: 'builtin:leaderboard.arc',
+        options: { modsGap: 13 },
+        transform: {
+          ...element(id, 'leaderboard', 0, 1).transform,
+          rect: { ...LAYOUT_BOXES.leaderboard },
+        },
+      });
+    const both = timeline({
+      video: [videoTrack('first', [board('a')]), videoTrack('second', [board('b')])],
+    });
+    const frames = (clip: ElementClip) =>
+      outline(
+        frameIn(
+          pack('leaderboard'),
+          state('normal', {
+            box: { width: clip.transform.rect!.width, height: clip.transform.rect!.height },
+            params: clip.options as never,
+          }),
+          arc.theme,
+        ),
+      );
+    const before = frames(clipOf(both, 'b') as ElementClip);
+    const edited = ok(both, { op: 'setLook', clips: ['a'], option: { key: 'modsGap', value: 6 } });
+    const a = clipOf(edited.timeline, 'a') as ElementClip;
+    const b = clipOf(edited.timeline, 'b') as ElementClip;
+    expect(a.options.modsGap).toBe(6);
+    expect(b.options.modsGap).toBe(13);
+    expect(JSON.stringify(b)).toBe(JSON.stringify(clipOf(both, 'b')));
+    expect(frames(b)).toBe(before);
+    // And the edit changes what the clip it was made on draws.
+    expect(frames(a)).not.toBe(before);
+  });
+});
+
 describe('Showcase', () => {
   it('has its leaderboard at 0,350 315 by 408, and the strain graph and keys as before', () => {
     const clips = savedElementClips(
