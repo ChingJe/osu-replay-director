@@ -2,7 +2,7 @@
  * What a project's tracks changed of a layout preset's (`tracksChange`): the tracks added, taken
  * out and changed, matched by track id. A track changed when its name, its eye (on or off), its
  * folder or its number of clips differ, or when any clip's kind, look, anchor, transform,
- * enabled state, name or replay offset differs, or when the clip, placed on this project's play,
+ * enabled state, name, mod icon skin or replay offset differs, or when the clip, placed on this project's play,
  * starts or ends more than a frame away from where the layout preset's clip would be (the anchors
  * are not compared directly: the same clip can be anchored to different points of two plays).
  */
@@ -67,17 +67,20 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
   return tracks.groups.find((group) => group.id === track.group)?.name ?? null;
 }
 
+/**
+ * What of a saved element clip is compared as it is: every field it has but its id (which names
+ * it, not what it looks like) and its timing (compared by where it puts the clip on this play,
+ * below). A field a saved clip gains later is compared without this function being told.
+ */
+function lookOf(clip: LayoutPresetElementClip): Record<string, unknown> {
+  const { id: _id, timing: _timing, ...rest } = clip;
+  return Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+}
+
 function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
-    if (
-      styleKey(a) !== styleKey(b) ||
-      a.anchor !== b.anchor ||
-      !sameData(a.transform, b.transform) ||
-      !sameData(a.replay, b.replay)
-    ) {
-      return false;
-    }
+    if (styleKey(a) !== styleKey(b) || !sameData(lookOf(a), lookOf(b))) return false;
   } else if (a.kind === 'media' && b.kind === 'media') {
     if (a.source.asset.sha256 !== b.source.asset.sha256) return false;
   }
