@@ -284,8 +284,16 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
             ? [
                 // On a plate the lit row writes its mods in its ink, not in their colours; a
                 // repeat cannot see the row, so the two ways are two boxes the row chooses from.
-                modBox(context, id, 'lit', live, 'item.live'),
-                modBox(context, id, 'plain', modColour('item.acronym'), 'not item.live'),
+                modBox(context, id, 'lit', live, 'item.live', false, true),
+                modBox(
+                  context,
+                  id,
+                  'plain',
+                  modColour('item.acronym'),
+                  'not item.live',
+                  false,
+                  true,
+                ),
                 modBox(context, id, 'lit', live, 'item.live', true, true),
                 modBox(
                   context,

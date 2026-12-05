@@ -144,6 +144,37 @@ describe.each(looksOf('results'))('%s mods', (_id, manifest, theme) => {
     expect(icons(few)).toBeGreaterThan(icons(many));
     for (const acronym of six.slice(0, 3)) expect(written(few), acronym).not.toContain(acronym);
   });
+
+  it('draws every mod of a row at the most it can hold as icons, and one more as text', () => {
+    // The looks on a plate hold four icons in a row, the others five.
+    const cap = /\.(block|arcade)$/.test(manifest.id) ? 4 : 5;
+    const pool = ['NF', 'SD', 'PF', 'SO', 'TD', 'RX', 'FL', 'EZ'];
+    const firstWith = (mods: string[]) => {
+      const website = ONLINE.online!;
+      const topPlays = website.topPlays.map((score, at) =>
+        at === 0 ? { ...score, mods: mods.map((acronym) => ({ acronym })) } : score,
+      );
+      return { ...ONLINE, online: { ...website, topPlays } } as typeof ONLINE;
+    };
+    const textsOf = (f: FrameNode[]) =>
+      ['row-mod-lit', 'row-mod-plain'].flatMap((id) =>
+        nodesOf(f, id).map((entry) => (entry.node as TextFrame).text),
+      );
+    const iconsIn = (f: FrameNode[]) =>
+      nodesOf(f, 'row-mod-icon-lit').length + nodesOf(f, 'row-mod-icon-plain').length;
+    // The other rows draw the same whatever the first has: one mod of it is one icon.
+    const one = frameOf(firstWith(['HD']));
+    const others = iconsIn(one) - 1;
+    for (const count of [cap, cap + 1]) {
+      const mods = pool.slice(0, count);
+      const frame = frameOf(firstWith(mods));
+      const asText = textsOf(frame).filter((text) => mods.includes(text));
+      const asIcons = iconsIn(frame) - others;
+      // Every mod once, as an icon at the cap and as text above it, and never both or neither.
+      expect(asText.length + asIcons, `${count} mods`).toBe(count);
+      expect(asText.length, `${count} mods as text`).toBe(count > cap ? count : 0);
+    }
+  });
 });
 
 describe.each(looksOf('playerCard'))('%s mods', (_id, manifest, theme) => {
