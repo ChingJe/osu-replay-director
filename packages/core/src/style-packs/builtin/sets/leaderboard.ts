@@ -1,4 +1,4 @@
-import type { StyleNode, StylePackManifest } from '../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { rankRoom } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -26,6 +26,30 @@ type Rows = LeaderboardPlain | LeaderboardBlocks;
 
 /** The room kept free at each side of the mods' writing inside its plate. */
 const MODS_PADDING = 3;
+
+/** The `Mods gap` option: the space between the pp column and the mods column. */
+const MODS_GAP_KEY = 'modsGap';
+
+/** The most the gap can be, px; there is no room for the name beyond it. */
+const MODS_GAP_MAX = 20;
+
+/** The variable that holds how far the option moves the columns from where the tokens put them. */
+const GAP_SHIFT = 'var(--gapShift)';
+
+/** The option, whose default is the gap the tokens' distances were made at. */
+function modsGapParam(gap: number): StyleParam {
+  return {
+    key: MODS_GAP_KEY,
+    kind: 'number',
+    label: 'Mods gap',
+    default: gap,
+    min: 0,
+    max: MODS_GAP_MAX,
+    step: 1,
+    unit: 'px',
+    help: 'The space between the pp and the mods column.',
+  };
+}
 
 /** A text of a row, vertically centred on `y` (an expression of the row's variables). */
 function cell(
@@ -96,7 +120,11 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
 function content(tokens: SetTokens, shape: Rows): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
   const { fromRight, mods, rank } = shape;
-  const right = (from: number): string => `var(--contentWidth) - ${from}`;
+  // The columns left of the mods (the pp, the accuracy, the combo, the misses) keep their distance
+  // from the mods, so that they move with the option that sets the space between them (plain rows).
+  const apart = (from: number): string =>
+    shape.kind === 'plain' ? `(${from} + ${GAP_SHIFT})` : String(from);
+  const right = (from: number): string => `var(--contentWidth) - ${apart(from)}`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const text =
     shape.kind === 'plain'
@@ -179,7 +207,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           colour: text,
           // The name ends before the pp, which is at most four digits wide.
           ...nameFit(
-            `var(--contentWidth) - ${fromRight.pp} - ${ppRoom(18, true)} - var(--nameX) - 8`,
+            `var(--contentWidth) - ${apart(fromRight.pp)} - ${ppRoom(18, true)} - var(--nameX) - 8`,
           ),
           ...(tokens.capitals ? { uppercase: true } : {}),
         }),
@@ -192,7 +220,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           colour: muted,
           tabular: true,
           // The score ends before the combo, which is at most five digits wide.
-          maxWidth: `var(--contentWidth) - ${fromRight.combo} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
+          maxWidth: `var(--contentWidth) - ${apart(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
           shrink: 'both',
         }),
         cell(tokens, {
@@ -243,7 +271,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           type: 'group',
           id: 'mods',
           visible: "item.mods != ''",
-          x: right(fromRight.mods),
+          x: `var(--contentWidth) - ${fromRight.mods}`,
           y: (row.height - mods.height) / 2,
           width: mods.width,
           height: mods.height,
@@ -284,9 +312,14 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     follow: FOLLOW_DECLARATION,
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
-    params: boardParams(true, tokens.leaderboard.otherRows),
+    params: boardParams(
+      true,
+      tokens.leaderboard.otherRows,
+      shape.kind === 'plain' ? [modsGapParam(shape.modsGap)] : [],
+    ),
     vars: {
       ...boardVars(tokens),
+      ...(shape.kind === 'plain' ? { gapShift: `var(--${MODS_GAP_KEY}) - ${shape.modsGap}` } : {}),
       nameX: `var(--avatars) ? ${nameX.withAvatar} : ${nameX.without}`,
       // Without pictures the rank moves up and the grade sits under it.
       rankY: `var(--avatars) ? ${rank.withAvatarY} : ${rank.withoutY}`,
