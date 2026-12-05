@@ -22,6 +22,7 @@ import { clipRowRows } from './board-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { accentRowOf } from './look-edits.ts';
+import { modIconRows } from './mod-icon-rows.ts';
 import { actions, button, head, infoRow, section, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
@@ -71,6 +72,15 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       : [],
   );
   if (!styled && themed.length > 0) rows.push(accentRowOf(state, themed));
+  // The skin of the mod icons: written to each selected clip that draws them, whatever they are
+  // (a style section has the row when the clips share one).
+  if (!styled)
+    rows.push(
+      ...modIconRows(
+        state,
+        found.map((place) => place.clip),
+      ),
+    );
   // The player values: every selected element and card whose style shows the player, whatever
   // their types, is edited together.
   rows.push(

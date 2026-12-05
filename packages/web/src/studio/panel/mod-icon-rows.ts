@@ -1,0 +1,114 @@
+/**
+ * The `Mod icons` row of the clips whose style draws the icons of mods (a leaderboard in the
+ * Arc look, a card whose style reads `item.icon`): `Text badges` or one skin of the library, the
+ * clip's own choice. With several clips selected the row is written to each clip that draws
+ * icons, and says `Mixed` when their choices differ. Every change is one `setModIcons` step.
+ */
+
+import { clipReadsModIcons } from '@ord/core';
+import type { SkinInfo } from '@ord/core';
+import type { ElementClip, SceneClip } from '@ord/core/edit';
+import { el } from '../../dom.ts';
+import { call } from '../../ipc.ts';
+import { sharedValue, MIXED_TIP } from '../../project/skin-gameplay.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
+import { windowModIcons } from '../../render/media/mod-icon-store.ts';
+import { skinOptionLabel, skinOptions } from '../../skin/skin-options.ts';
+import { formRow } from '../../ui/options-form.ts';
+import { Select } from '../../ui/select.ts';
+import { withTip } from './parts.ts';
+import type { StudioState } from '../../project/studio-state.ts';
+
+/** What the row says on hover. */
+export const MOD_ICONS_TIP =
+  'Draw each mod with the icon of this skin. A mod the skin has no icon for keeps its text badge. This is the clip’s own choice: changing the gameplay clip’s skin does not change it.';
+
+/** What is shown when the skin chosen has no icon of any mod. */
+export const NO_MOD_ICONS = 'This skin has no mod icons';
+
+/** The value of the first option of the list: no skin, the badges the app draws. */
+const TEXT_BADGES = '';
+
+/** The clips among `clips` whose style draws mod icons. */
+export function clipsWithModIcons(
+  clips: readonly (ElementClip | SceneClip | { readonly kind: string })[],
+): (ElementClip | SceneClip)[] {
+  const styles = currentStyles();
+  return clips.filter(
+    (clip): clip is ElementClip | SceneClip =>
+      (clip.kind === 'element' || clip.kind === 'scene') &&
+      clipReadsModIcons(styles, {
+        type: clip.kind === 'scene' ? (clip as SceneClip).scene : (clip as ElementClip).type,
+        styleId: (clip as ElementClip | SceneClip).styleId,
+      }),
+  );
+}
+
+/**
+ * The `Mod icons` row of `clips`, and under it the note when the skin chosen has no icon at all;
+ * nothing when none of the clips draws icons.
+ */
+export function modIconRows(
+  state: StudioState,
+  clips: readonly { readonly kind: string }[],
+): HTMLElement[] {
+  const drawing = clipsWithModIcons(clips);
+  if (drawing.length === 0) return [];
+  const ids = drawing.map((clip) => clip.id);
+  const shared = sharedValue(drawing.map((clip) => clip.skinId ?? TEXT_BADGES));
+  const textBadges = { value: TEXT_BADGES, label: 'Text badges' };
+  const options = (skins: readonly SkinInfo[]) => [
+    textBadges,
+    ...(shared === null || shared === TEXT_BADGES
+      ? skins.map((skin) => ({ value: skin.id, label: skinOptionLabel(skin) }))
+      : skinOptions(skins, shared)),
+  ];
+  const select = new Select<string>({
+    label: 'Mod icons',
+    name: 'clip-mod-icons',
+    small: true,
+    options: options([]),
+    value: shared,
+    emptyLabel: 'Mixed',
+    onChange: (value) => {
+      void state.edit({
+        op: 'setModIcons',
+        clips: ids,
+        skinId: value === TEXT_BADGES ? null : value,
+      });
+    },
+  });
+  // The skins are the library's, the list the gameplay clip's Skin has.
+  void call('library.listSkins', {}).then(
+    (skins: SkinInfo[]) => {
+      if (!select.element.isConnected) return;
+      select.setOptions(options(skins));
+      select.setValue(shared);
+    },
+    () => undefined,
+  );
+  const row = formRow('Mod icons', select.element, 'modIcons');
+  if (shared === null) {
+    row.dataset.mixed = 'true';
+    row.dataset.tip = MIXED_TIP;
+  } else withTip(row, MOD_ICONS_TIP);
+  const note = el('div', {
+    class: 'studio-problem',
+    attrs: { role: 'status', 'data-studio': 'mod-icons-note', hidden: '' },
+    text: NO_MOD_ICONS,
+  });
+  // A skin that has no icon says so as soon as its files are read.
+  if (shared !== null && shared !== TEXT_BADGES) {
+    const store = windowModIcons();
+    const show = (): void => {
+      note.hidden = store.hasIcons(shared) !== false;
+    };
+    show();
+    const stop = store.subscribe(() => {
+      if (!note.isConnected) stop();
+      else show();
+    });
+    void store.ready([shared]).then(show);
+  }
+  return [row, note];
+}

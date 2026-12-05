@@ -15,6 +15,7 @@ import { commonLook, drawnValuesIn } from './common-look.ts';
 import { accentOf, lookEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import type { ModsDraft } from './mods-draft.ts';
+import { modIconRows } from './mod-icon-rows.ts';
 import { styleSection } from './style-section.ts';
 
 /**
@@ -43,7 +44,7 @@ export function styleRows(
   const look = commonLook(elements, drawnValuesIn(styles));
   const single = elements.length === 1 ? first : null;
   const clips = elements.map((clip) => clip.id);
-  return styleSection({
+  const rows = styleSection({
     state,
     type,
     describeType: (type) => `${type} elements`,
@@ -63,5 +64,9 @@ export function styleRows(
       isBoardDataKey(spec.key),
     // An element always draws its place: nothing is greyed out, whatever the play's data.
     before: () => clipBoardDataRows(state, elements, replayMods, draft, null),
+    after: () => modIconRows(state, elements),
   });
+  // Clips in different styles have no style form; the choice of skin is still theirs.
+  if (look.styleId === null) rows.push(...modIconRows(state, elements));
+  return rows;
 }

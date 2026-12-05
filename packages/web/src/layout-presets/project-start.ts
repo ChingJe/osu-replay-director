@@ -8,7 +8,14 @@
  * whatever becomes of the layout preset it was made with.
  */
 
-import { SCENE_KINDS, defaultPresetTracks, legacyThemePaste, withFollowedAccent } from '@ord/core';
+import {
+  SCENE_KINDS,
+  defaultPresetTracks,
+  legacyThemePaste,
+  skinByName,
+  withFollowedAccent,
+} from '@ord/core';
+import { withSkinIds } from '@ord/core/edit';
 import type { ComponentTheme, LayoutPreset, SkinInfo } from '@ord/core';
 import { lookFromParts, skinFromPartsOf } from './layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
@@ -203,9 +210,16 @@ export async function startNewProject(
   let notice = started.notice;
   // The layout preset's skin part, when it has one, is what the clips start with (spec: the
   // preset's skin, else the settings').
-  if (started.skin !== undefined && sources.skins !== undefined) {
+  // The library's skins, read once for the skin part and the skins of the clips' mod icons.
+  const listed = sources.skins === undefined ? null : sources.skins().catch((): null => null);
+  const listSkins = async (): Promise<readonly SkinInfo[]> => {
+    const skins = await listed;
+    if (skins === null) throw new Error('The skins could not be listed.');
+    return skins;
+  };
+  if (started.skin !== undefined && listed !== null) {
     // An unreadable list says nothing about the skin: the settings' skin stays, without a notice.
-    const given = await skinFromPartsOf({ skin: started.skin }, sources.skins);
+    const given = await skinFromPartsOf({ skin: started.skin }, listSkins);
     if (given !== null) {
       seed = given.skin.seed;
       skipIntro = given.skin.skipIntro;
@@ -219,12 +233,28 @@ export async function startNewProject(
       }
     }
   }
+  // The clips' mod icons are of the skins of the names the layout preset has; a name the library
+  // has no skin of is told once, its clips start with text badges.
+  let tracks = started.tracks;
+  const skinList = listed === null ? null : await listed;
+  if (tracks !== null && skinList !== null) {
+    const named = withSkinIds(tracks, (name) => skinByName(skinList, name)?.id ?? null);
+    tracks = named.tracks;
+    for (const name of named.missing) {
+      notice = [
+        notice,
+        `The skin “${name}” of the layout preset's mod icons is not in the library: text badges are used`,
+      ]
+        .filter((text) => text !== null)
+        .join('; ');
+    }
+  }
   // Fixed here, once: a clip keeps the accent it starts with when the settings' accent changes.
   const themed = withFollowedAccent(
     {
       scenes: started.look.scenes,
       thumb: started.look.thumbnail,
-      ...(started.tracks === null ? {} : { tracks: started.tracks }),
+      ...(tracks === null ? {} : { tracks }),
     },
     inputs.prefs.export.accent,
   );

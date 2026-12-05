@@ -143,6 +143,7 @@ export class LayoutsTab {
       project,
       prefs,
       skinName: skin?.name ?? null,
+      skinNameOf: (id) => this.skins.find((entry) => entry.id === id)?.name ?? null,
       rules: {
         base: rulesBaseOf(project, this.config.layoutPresets, prefs),
         failed: facts.play.failTime !== null,
@@ -466,6 +467,7 @@ export class LayoutsTab {
         state.editContext(),
         (message) => notes.push(message),
         (message) => said.push(message),
+        this.skins,
       );
     } catch (error) {
       if (!(error instanceof LayoutPresetApplyError)) throw error;
