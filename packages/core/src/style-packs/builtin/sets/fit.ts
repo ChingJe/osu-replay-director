@@ -24,7 +24,7 @@ export const FIT_SHIFT = 'var(--fitShift)';
  * a 316 px box; so a taller box may be laid out across less than 304 px, down to about 2 % less.
  * What is narrower than this hangs out of the box, as it always did.
  */
-export const BOARD_FLOOR_WIDTH = 298;
+const BOARD_FLOOR_WIDTH = 298;
 
 /**
  * The least width, in the pack's own pixels, a pack of `type` is laid out across, as an expression
