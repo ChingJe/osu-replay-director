@@ -27,7 +27,7 @@ describe('the mods set to a rate of their own', () => {
     const live = liveLeaderboard(
       { scores: [], order: 'pp' },
       sources({ mods: [{ acronym: 'HD' }, RATE] }),
-      { score: 1, accuracy: 1, combo: 1, maxCombo: 1, misses: 0, health: 1 },
+      { score: 1, accuracy: 1, combo: 1, maxCombo: 1, misses: 0, health: 1, grade: 'A' },
       10,
       'A',
     ).rows.find((row) => row.live)!;

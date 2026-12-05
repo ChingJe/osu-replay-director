@@ -306,7 +306,7 @@ describe('ModIconStore with more skins than its bound', () => {
     const { io, finish } = slowIo();
     const store = new ModIconStore(io, 8);
     const release = store.hold(IDS[0]!);
-    IDS.slice(1, 12).forEach((id) => store.lookup(id));
+    for (const id of IDS.slice(1, 12)) store.lookup(id);
     for (const id of IDS) await finish(id);
     // The held skin stays; the unused ones are the latest eight at most.
     expect(store.skins()).toContain(IDS[0]);
