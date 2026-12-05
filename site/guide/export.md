@@ -165,7 +165,7 @@ partner stays as you typed it, and an empty caption is not drawn.
 The mods row of the four styles is **Mods size** high (40 to 96 px) in the style's **Properties**:
 a new thumbnail starts at 72, **Reset options** and another style give 52, which is what the
 thumbnails drew before the option existed, so a thumbnail made earlier is drawn as it was. A row
-wider than its room is drawn smaller as a whole, down to 52 px high. **Mod icons**, after **Accent**
+wider than its room is drawn smaller as a whole, so that it fits. **Mod icons**, after **Accent**
 above the canvas, draws each mod of the thumbnail with the icon of a skin of your library instead of
 a text badge, in the style's mods row and in every **Mods** layer (the icon is as high as the row or
 layer and as wide as its picture; **Filled** and **Outline** then only affect the mods the skin has

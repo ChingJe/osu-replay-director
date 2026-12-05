@@ -134,14 +134,13 @@ describe.each(SETS.map((set) => [set.id, set] as const))('%s mods row', (_id, se
     expect(texts[0]![0] - plate![0]).toBeCloseTo(19, 6);
   });
 
-  it('shrinks seven mods at 72 into 520, six places with the last saying +2, never under 52 high', () => {
+  it('shrinks seven mods at 72 into 520, six places with the last saying +2', () => {
     const frame = frameFor(set, 'HDDTHRFLSDSOEZ', { modsSize: 72 });
     const plates = badgeBoxes(frame);
     expect(plates).toHaveLength(6);
     const left = Math.min(...plates.map((box) => box[0]));
     const right = Math.max(...plates.map((box) => box[2]));
     expect(right - left).toBeLessThanOrEqual(520 + 1e-6);
-    for (const box of plates) expect(high(box)).toBeGreaterThanOrEqual(52);
     // The last place is the plate of the rest, and the row is drawn smaller as a whole to fit.
     expect(textsOf(frame, 'mod-badge-text')).toEqual(['HD', 'DT', 'HR', 'FL', 'SD', '+2']);
     const row = find(frame, 'mods-fit') as GroupFrame;
@@ -162,6 +161,30 @@ describe.each(SETS.map((set) => [set.id, set] as const))('%s mods row', (_id, se
     ).toBeLessThanOrEqual(520 + 1e-6);
     // No badge for a mod that has an icon.
     expect(badgeBoxes(frame)).toHaveLength(0);
+  });
+
+  it.each([40, 52, 72, 96])(
+    'keeps six icons of the widest picture (2.1) inside the room at Mods size %i',
+    (size) => {
+      const widest: ModIconLookup = (acronym) => ({
+        image: modIconRef('skin:a', acronym),
+        aspect: 2.1,
+      });
+      const frame = frameFor(set, 'HDDTFLSDSOEZ', { modsSize: size }, widest);
+      const icons = boxesOf(frame, 'mod-icon');
+      expect(icons).toHaveLength(6);
+      const left = Math.min(...icons.map((box) => box[0]));
+      const right = Math.max(...icons.map((box) => box[2]));
+      // The room is 520 from x = 718, so the row ends before the canvas does.
+      expect(right - left).toBeLessThanOrEqual(520 + 1e-6);
+      expect(right).toBeLessThanOrEqual(718 + 520 + 1e-6);
+    },
+  );
+
+  it('draws the text badges at 52 as before: no shrinking form without icons', () => {
+    const frame = frameFor(set, 'HDDTHRFLSDSO', {});
+    expect(find(frame, 'mods-fit')).toBeUndefined();
+    expect(find(frame, 'mods')).toBeDefined();
   });
 
   it('draws the icons 52 high at the default size, and a mod with no icon as a badge as high', () => {

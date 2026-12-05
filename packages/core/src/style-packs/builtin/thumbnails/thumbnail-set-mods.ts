@@ -23,7 +23,7 @@ export const MODS_SIZE_PARAM: StyleParam = {
   max: 96,
   step: 1,
   unit: 'px',
-  help: 'How high the mods row is: the badges and the icons of a skin. Rows wider than the room they have are drawn smaller as a whole, never below 52.',
+  help: 'How high the mods row is: the badges and the icons of a skin. Rows wider than the room they have are drawn smaller as a whole.',
 };
 
 /** The most badges the mods row shows; with more mods the last place says how many are left. */
@@ -96,8 +96,9 @@ export function modsRows(look: SetLook): StyleNode[] {
       x: MODS_BOX.x,
       y: MODS_BOX.y,
       hug: true,
-      // Only a row larger than the old one is drawn smaller: at the old height it is left as it is.
-      fitWidth: `${MODS_SIZE} > ${MODS_SIZE_DEFAULT} ? ${MODS_BOX.width} : 0`,
+      // A row wider than its room is drawn smaller as a whole, at any height: wide icons would
+      // otherwise run past the room (a row of text badges at the old height has its own form).
+      fitWidth: MODS_BOX.width,
       origin: [0, '50%'],
       children: [
         {
