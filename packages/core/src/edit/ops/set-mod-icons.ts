@@ -37,7 +37,8 @@ function readsIcons(draft: Draft, clip: Readonly<IconClip>): boolean {
 
 /**
  * Sets the skin of the mod icons of the clips listed whose style draws them: `skinId`, or text
- * badges for null. Refuses when none of them draws mod icons, or the id is not a library id.
+ * badges for null (which every clip listed takes, whatever its style). Refuses when none of them
+ * draws mod icons, or the id is not a library id.
  */
 export function setModIcons(draft: Draft, edit: SetModIcons): Outcome {
   if (edit.skinId !== null) {
@@ -45,7 +46,9 @@ export function setModIcons(draft: Draft, edit: SetModIcons): Outcome {
     if (problem !== null) refuse(`Not a skin of the library: ${problem}`);
   }
   const clips = listed(draft, edit.clips).map((id) => iconClipOf(draft, id));
-  const shown = clips.filter((clip) => readsIcons(draft, clip));
+  // Taking the skin off reaches every clip named (a style that draws no icons can have kept one);
+  // choosing one is for the clips whose style draws them.
+  const shown = edit.skinId === null ? clips : clips.filter((clip) => readsIcons(draft, clip));
   const subject = (those: readonly IconClip[]): string =>
     those.length === 1 ? clipName(those[0]!) : `${those.length} clips`;
   if (shown.length === 0) refuse(`${subject(clips)} does not draw mod icons`);

@@ -8,7 +8,9 @@ import { beatmapFacts, beatmapTempo, lastObjectEnd, sceneFacts } from '@ord/core
 import type { LayoutRect } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
+import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
+import { repairMissingModIconSkins } from '../project/mod-icon-repair.ts';
 import type { PlaybackController } from './playback-controller.ts';
 import type { PlayerPanel } from './player-panel.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
@@ -190,6 +192,13 @@ export function mountStudio(host: StudioHost): Studio {
     },
   });
   made = studio;
+  // Clips whose mod icons are of a skin the library no longer has go back to text badges (one
+  // step the user can undo, with a warning). A list that cannot be read says nothing of them.
+  void call('library.listSkins', {}).then(
+    (skins) =>
+      repairMissingModIconSkins(project, skins, (message, kind) => host.toast(message, kind)),
+    () => undefined,
+  );
   panel.onTime(() => studio.setTime());
   // The project's name and save state follow the title.
   const title = top.querySelector('.playback-title');

@@ -11,7 +11,7 @@ import { elementClipsOf, withSkinIds } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { forgetLayoutPreset } from '../src/prefs/prefs-store.ts';
+import { forgetLayoutPreset, rememberLayoutPreset } from '../src/prefs/prefs-store.ts';
 import {
   currentParts,
   newLayoutPreset,
@@ -59,7 +59,9 @@ function savedFrom(project: StudioProject, skins: readonly SkinInfo[] | null = S
     project,
     prefs: DEFAULT_PREFS,
     skinName: null,
-    skinNameOf: skins === null ? undefined : (id) => skins.find((s) => s.id === id)?.name ?? null,
+    ...(skins === null
+      ? {}
+      : { skinNameOf: (id: string) => skins.find((s) => s.id === id)?.name ?? null }),
     rules: { base: DEFAULT_PREFS.export.timeline, failed: false },
     frameMs: FRAME_MS,
   });
@@ -143,10 +145,10 @@ describe('applying a layout preset with mod icons', () => {
 describe('a new project from a layout preset', () => {
   const INPUTS = { scenes: SCENES, autoPlay: true, prefs: DEFAULT_PREFS };
 
-  async function started(given: LayoutPreset, skins: SkinInfo[]) {
+  async function started(given: LayoutPreset | null, skins: SkinInfo[]) {
     const open = await startNewProject(openProject('replay:1', SCENES, projectMemory()), INPUTS, {
       source: async () => null,
-      given,
+      ...(given === null ? {} : { given }),
       skins: async () => skins,
     });
     return { open, project: projectOf(open, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project };
@@ -163,7 +165,8 @@ describe('a new project from a layout preset', () => {
 
   it('starts with text badges from every built-in layout preset, and after the gameplay skin changes', async () => {
     for (const builtin of BUILTIN_LAYOUT_PRESETS) {
-      const { project } = await started(builtin, SKINS);
+      rememberLayoutPreset({ id: builtin.id, name: builtin.name });
+      const { project } = await started(null, SKINS);
       for (const clip of elementClipsOf(project.timeline)) {
         expect(Object.hasOwn(clip, 'skinId'), `${builtin.name} ${clip.type}`).toBe(false);
       }
