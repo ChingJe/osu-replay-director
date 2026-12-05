@@ -206,6 +206,10 @@ export * from './widgets/widget-data.ts';
 export { keyBpmAt } from './widgets/key-bpm.ts';
 export { boardRows, livePlace, livePlaceKnown, scoreValue } from './widgets/leaderboard.ts';
 export type { BoardRowEntry } from './widgets/board-row-entries.ts';
+export { addedRowAtPlayEnd } from './widgets/board-row-of-play.ts';
+export { playEndPlace } from './widgets/leaderboard-places.ts';
+export { boardRowFieldsOf, rowFieldEditableInAny, topPlayFieldsOf } from './scores/row-fields.ts';
+export { ROW_GRADES } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
 export { isSamePlay, isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
@@ -244,6 +248,7 @@ export { countryNameOf, playerValues, sceneDataForCard } from './scenes/player-v
 export type { CardChanges, PlayerPicture, PlayerValues } from './scenes/player-values.ts';
 export * from './scenes/top-plays.ts';
 export {
+  addedTopPlayOfPlay,
   playGain,
   shownTopPlays,
   shownTopPlaysFrom,

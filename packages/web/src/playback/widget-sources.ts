@@ -35,6 +35,7 @@ import type {
   ExportBoard,
   ExportLocal,
   GameEvent,
+  LeaderboardOrder,
   LiveValues,
   OrdBridge,
   OsuBeatmap,
@@ -326,6 +327,14 @@ export class WidgetFeed {
     const sources = this.sources;
     const board = sources?.boards(query) ?? null;
     return sources === null || board === null ? null : boardRows(board, sources);
+  }
+
+  /**
+   * The order the board `query` names is in fact ranked by: the one asked for, or the score
+   * where the scores have no pp to rank by; null while the board is not known.
+   */
+  orderOf(query: Readonly<BoardQuery>): LeaderboardOrder | null {
+    return this.sources?.boards(query)?.order ?? null;
   }
 
   /** The boards of `queries` as an export job keeps them (see {@link BoardPool.exported}). */

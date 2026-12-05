@@ -6,7 +6,14 @@
  */
 
 import { framedSitesVersion } from '../../render/pack/framed-sites.ts';
-import type { BoardQuery, BoardRowEntry, LayoutRect, SceneData } from '@ord/core';
+import type {
+  AddedRow,
+  BoardQuery,
+  BoardRowEntry,
+  LayoutRect,
+  LeaderboardOrder,
+  SceneData,
+} from '@ord/core';
 import { lookKey, isWholeLink } from '@ord/core/edit';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -20,7 +27,7 @@ import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
 import type { PanelContext, RowPictures } from './context.ts';
-import { ROWS_HOST, drawRows } from './board-rows.ts';
+import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
 import { drawnRows } from '../../render/pack/board-row-sites.ts';
 import { ModsDraft } from './mods-draft.ts';
@@ -45,6 +52,12 @@ export interface InspectorConfig {
   replayMods(): readonly string[];
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
+  /** The order the board `query` names is in fact ranked by; null while it is not known. */
+  boardOrder(query: Readonly<BoardQuery>): LeaderboardOrder | null;
+  /** The place the play has where it ends on the board `query` names (see `PanelContext.playEndPlace`). */
+  playEndPlace(query: Readonly<BoardQuery>): number | null;
+  /** Makes the row a leaderboard's plus button adds (see `PanelContext.newRow`); null while the play is not known. */
+  newRow(): ((id: string) => AddedRow) | null;
   /** Changes whenever what the boards are made of changes (an answer arrived). */
   boardsVersion(): number;
   /** The rows selected in the Rows list, shared with the monitor. */
@@ -212,6 +225,9 @@ export class Inspector {
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
       boardRows: (query) => this.config.boardRows(query),
+      boardOrder: (query) => this.config.boardOrder(query),
+      playEndPlace: (query) => this.config.playEndPlace(query),
+      newRow: this.config.newRow(),
       boardsVersion: this.config.boardsVersion(),
       rowSelection: this.config.rowSelection,
       rowsList: this.rowsList,
@@ -235,15 +251,32 @@ export class Inspector {
 
   /** What `boardsVersion` was when the Rows section was last drawn. */
   private rowsVersion = -1;
+  /** What the selected leaderboard drew when the Rows section was last drawn (see `drawnRowsKey`). */
+  private rowsDrawn: string | null = null;
 
   /**
-   * The scores of a leaderboard arrived: the Rows section is drawn again, and nothing else of the
-   * panel (the combination being built in the Data section, say, is kept).
+   * What the Rows section on the page reads of the board drawn now (see `listedBoardKey`): the
+   * board of the first leaderboard it lists, not of the clip selected last.
+   */
+  private drawnRowsNow(): string | null {
+    const host = this.body.querySelector<HTMLElement>(`.${ROWS_HOST}`);
+    if (host === null) return null;
+    const ids = (host.dataset.clips ?? '').split(',');
+    return listedBoardKey(this.config.state.timeline, ids, (clip) => drawnRows(lookKey(clip)));
+  }
+
+  /**
+   * The scores of a leaderboard arrived, or its board was drawn after the panel was (it is made
+   * again after a change of its rows, and the places of the list are the ones it draws): the Rows
+   * section is drawn again, and nothing else of the panel (the combination being built in the
+   * Data section, say, is kept).
    */
   private drawRowsAgain(typing: HTMLInputElement | HTMLTextAreaElement | null): void {
     const version = this.config.boardsVersion();
-    if (version === this.rowsVersion) return;
+    const drawn = this.drawnRowsNow();
+    if (version === this.rowsVersion && drawn === this.rowsDrawn) return;
     this.rowsVersion = version;
+    this.rowsDrawn = drawn;
     const host = this.body.querySelector<HTMLElement>(`.${ROWS_HOST}`);
     if (host === null) return;
     const { timeline } = this.config.state;
@@ -288,6 +321,8 @@ export class Inspector {
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
     const before = this.body.dataset.shows;
     this.body.replaceChildren(...rows);
+    // What the list just put on the page was made from.
+    this.rowsDrawn = this.drawnRowsNow();
     this.body.dataset.shows = key;
     const list = this.body.querySelector<HTMLElement>('.studio-rows');
     if (list === null) return;

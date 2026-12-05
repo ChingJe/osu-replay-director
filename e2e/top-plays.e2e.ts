@@ -197,8 +197,13 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
   });
 
   it('adds a score of its own, which is listed by its pp', async () => {
+    const before = await listState();
     await page.click(`${INSPECTOR} [data-studio="top-plays-add"]`);
     await page.waitForSelector(`${INSPECTOR} [data-field="top-title"]`);
+    // The score starts with this play's pp, right below it: the place of the play stays.
+    expect(await page.textContent('.toast .msg:has-text("Added.")')).toBe(
+      `Added. This play’s place among the top plays stays #${before.place}.`,
+    );
     await type('title', 'Added Song');
     await type('pp', '250');
     // What is typed for the added score is kept with the typed values of the other scores.

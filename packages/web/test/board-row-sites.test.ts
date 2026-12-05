@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { FrameNode, LeaderboardRow, RulesClient } from '@ord/core';
 import {
   drawnRows,
+  drawnRowsKey,
   drawnRowsOf,
   registerDrawnRows,
   registerRowSites,
@@ -114,6 +115,24 @@ describe('the board a style drew from', () => {
     ]);
     expect(drawnRowsOf(items, 'score')!.map((entry) => entry.value)).toEqual([1000, 4000]);
     expect(drawnRowsOf(null, 'pp')).toBeNull();
+  });
+
+  it('tells a list when the places or the value of the play it would read are others', () => {
+    const board = [
+      { id: 's:1' as const, live: false, rank: 1, name: 'A', value: 300 },
+      { id: undefined, live: true, rank: 2, name: 'Me', value: 120.5 },
+    ];
+    const key = drawnRowsKey(board);
+    expect(drawnRowsKey(board.map((row) => ({ ...row })))).toBe(key);
+    // No board yet (it is made again after a change of its rows), then the board.
+    expect(drawnRowsKey(null)).toBeNull();
+    expect(key).not.toBeNull();
+    // Another place, another value of the play, a row more.
+    expect(drawnRowsKey([board[0]!, { ...board[1]!, rank: 1 }])).not.toBe(key);
+    expect(drawnRowsKey([board[0]!, { ...board[1]!, value: 130 }])).not.toBe(key);
+    expect(drawnRowsKey([...board, { ...board[0]!, id: 'a:x', rank: 3 }])).not.toBe(key);
+    // The value of another row is not read from the board by the list (it is the row's own).
+    expect(drawnRowsKey([{ ...board[0]!, value: 301 }, board[1]!])).toBe(key);
   });
 
   it('is listed for a look while a view draws it, the first view that draws one answering', () => {

@@ -5,6 +5,7 @@
  * `StudioHooks`.
  */
 
+import { addedRowAtPlayEnd, playEndPlace, rankOfGrade } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
@@ -418,6 +419,22 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       };
     },
     boardRows: (query) => config.controller.current?.session.widgetFeed?.rowsOf(query) ?? null,
+    boardOrder: (query) => config.controller.current?.session.widgetFeed?.orderOf(query) ?? null,
+    playEndPlace: (query) => {
+      const session = config.controller.current?.session;
+      const sources = session?.widgetFeed?.sources ?? null;
+      return session === undefined || sources === null
+        ? null
+        : playEndPlace(sources, session.record, query);
+    },
+    newRow: () => {
+      const session = config.controller.current?.session;
+      const sources = session?.widgetFeed?.sources ?? null;
+      if (session === undefined || sources === null) return null;
+      // The values of the end of the play, wherever the playhead is.
+      return (id) =>
+        addedRowAtPlayEnd(id, sources, session.record, rankOfGrade(session.result.grade));
+    },
     boardsVersion: () => config.controller.current?.session.widgetFeed?.boardsVersion ?? 0,
     facts: () => config.facts,
     frameMs: () => config.frameMs(),

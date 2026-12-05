@@ -1,67 +1,79 @@
 /**
- * What a row of a leaderboard has to type: its name, picture, score, accuracy, combo, mods and pp,
- * each with what its source gives until a value is typed, and the edits that write them (the Rows
- * list is the one list of scores `score-list.ts` makes). A value is written to every selected row
- * of every selected leaderboard that lists it, in one step of the history; a value typed that is
- * the source's own is no edit.
+ * What a row of a leaderboard has to type: its name, picture, grade, mods, accuracy, combo,
+ * misses, pp and score, the same nine for every row, each with the value the row started with
+ * until one is typed, and the edits that write them (the Rows list is the one list of scores
+ * `score-list.ts` makes). A value is written to every selected row of every selected leaderboard
+ * that lists it, in one step of the history; a value typed that is the one the row started with
+ * is no edit. Which of the nine a leaderboard can type is up to its style and the order its board
+ * is ranked by (`boardRowFieldsOf`).
  */
 
-import { BOARD_ROWS_LIMITS } from '@ord/core';
-import type { FramedPicture, LeaderboardRow, RowId } from '@ord/core';
-import type { RowEdit } from '@ord/core';
+import {
+  BOARD_ROWS_LIMITS,
+  ROW_GRADES,
+  ROW_VALUE_FIELDS,
+  boardQueryOf,
+  boardRowFieldsOf,
+} from '@ord/core';
+import type { AddedRow, BoardQuery, FramedPicture, LeaderboardRow, RowEdit } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { pictureControl } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS, wholeNumber } from '../../ui/player-numbers.ts';
+import { elementClipOf } from '../timeline/key-model.ts';
 import type { NumberKind } from '../../ui/player-numbers.ts';
 import type { BoardView } from './board-rows.ts';
 import type { ListChange, ListField, ScoreListKind, Target } from './score-list.ts';
-import { parseMods } from './row-field-rules.ts';
+import { NO_MODS_TEXT, groupedNumber, parseMods, percentNumber } from './row-field-rules.ts';
 
 /** How a field of a row is typed as text, before it is told whether it is a number. */
 type TextKind = Omit<NonNullable<ListField<LeaderboardRow>['text']>, 'number'>;
 
 /** A field of a row that holds a value to type. */
-type FieldKey = 'name' | 'avatar' | 'score' | 'accuracy' | 'combo' | 'mods' | 'pp';
+type FieldKey = (typeof ROW_VALUE_FIELDS)[number];
+/** The fields typed as text. */
+type TextKey = Exclude<FieldKey, 'avatar' | 'grade'>;
 
 const LABELS: Readonly<Record<FieldKey, string>> = {
   name: 'Name',
   avatar: 'Picture',
-  score: 'Score',
+  grade: 'Grade',
+  mods: 'Mods',
   accuracy: 'Accuracy',
   combo: 'Combo',
-  mods: 'Mods',
+  misses: 'Misses',
   pp: 'pp',
+  score: 'Score',
 };
 
-/** The fields in the order they are listed. */
-const FIELDS: readonly FieldKey[] = ['name', 'avatar', 'score', 'accuracy', 'combo', 'mods', 'pp'];
-
-const SCORE = wholeNumber(BOARD_ROWS_LIMITS.score, false);
-const COMBO = wholeNumber(BOARD_ROWS_LIMITS.combo, false);
-const NUMBERS: Readonly<Record<'score' | 'accuracy' | 'combo' | 'pp', NumberKind>> = {
-  score: SCORE,
-  accuracy: NUMBER_KINDS.accuracy!,
-  combo: COMBO,
+/** How each number is typed, and written as the lists write it: `1,000,000`, `98.12%`, `1,412x`. */
+const NUMBERS: Readonly<Record<'score' | 'accuracy' | 'combo' | 'misses' | 'pp', NumberKind>> = {
+  score: groupedNumber(wholeNumber(BOARD_ROWS_LIMITS.score, false)),
+  accuracy: percentNumber(NUMBER_KINDS.accuracy!),
+  combo: groupedNumber(wholeNumber(BOARD_ROWS_LIMITS.combo, false), 'x'),
+  misses: groupedNumber(wholeNumber(BOARD_ROWS_LIMITS.misses, false)),
   pp: NUMBER_KINDS.pp!,
 };
 
 /** How each text field is typed. */
-const KINDS: Readonly<Record<Exclude<FieldKey, 'avatar'>, TextKind>> = {
+const KINDS: Readonly<Record<TextKey, TextKind>> = {
   name: {
     maxLength: BOARD_ROWS_LIMITS.name,
     format: String,
     parse: (raw) => raw,
     of: (row) => row.username,
   },
-  score: numberKind('score', (row) => row.total),
-  accuracy: numberKind('accuracy', (row) => row.accuracy),
-  combo: numberKind('combo', (row) => row.maxCombo),
   mods: {
     maxLength: 16,
-    format: (value) => (value === '' ? 'none' : String(value)),
+    format: (value) => (value === '' ? NO_MODS_TEXT : String(value)),
     parse: parseMods,
     of: (row) => row.mods.filter((mod) => mod !== 'CL').join(''),
   },
+  accuracy: numberKind('accuracy', (row) => row.accuracy),
+  combo: numberKind('combo', (row) => row.maxCombo),
+  misses: numberKind('misses', (row) => row.misses),
   pp: numberKind('pp', (row) => row.pp),
+  score: numberKind('score', (row) => row.total),
 };
 
 function numberKind(
@@ -80,32 +92,23 @@ function numberKind(
   };
 }
 
-/**
- * What the row has typed for `field` (undefined: it follows its source). A row of the user's own
- * has no source to follow: the field holds the value typed for it, else the one it was added with.
- */
-function typedOf(view: BoardView, entry: { id: RowId; origin: string }, field: string): unknown {
-  const typed = (view.clip.rows?.edits[entry.id] as Record<string, unknown> | undefined)?.[field];
-  if (typed !== undefined || entry.origin !== 'added') return typed;
-  const row = view.clip.rows?.added.find((added) => `a:${added.id}` === entry.id);
-  return (row as unknown as Record<string, unknown> | undefined)?.[field];
-}
-
 /** The picture field of the selected rows: the picture's control and its framing. */
 function pictureField(
-  ctx: Parameters<NonNullable<ScoreListKind<LeaderboardRow, BoardView>['picture']>>[0],
+  ctx: Parameters<ScoreListKind<LeaderboardRow, BoardView>['picture']>[0],
   _field: ListField<LeaderboardRow>,
   targets: readonly Target<LeaderboardRow, BoardView>[],
   change: ListChange,
+  off: boolean,
 ): { control: HTMLElement; below: HTMLElement | null } {
-  const typed = targets.map((target) => typedOf(target.view, target.entry, 'avatar'));
-  const mixed = typed.some((value) => JSON.stringify(value) !== JSON.stringify(typed[0]));
-  const own = typed[0] as FramedPicture | undefined;
+  // The picture the row shows of its own: the one typed, else the one a row was added with.
+  const shown = targets.map((target) => target.entry.row.typed?.avatar);
+  const mixed = shown.some((value) => JSON.stringify(value) !== JSON.stringify(shown[0]));
+  const own = shown[0] as FramedPicture | undefined;
   const built = pictureControl({
     field: 'avatar',
     value: mixed ? 'mixed' : own,
     files: ctx.files,
-    framing: targets.length === 1,
+    framing: targets.length === 1 && !off,
     // Rows of the user's own and the library's replays have no picture of the website.
     dataLabel: targets.every(
       (target) => target.entry.origin === 'added' || target.entry.origin === 'local',
@@ -122,33 +125,29 @@ function pictureField(
   return { control: built.control, below: built.framing };
 }
 
-/** The fields of a row, as the list types them. */
-const ROW_FIELDS: readonly ListField<LeaderboardRow>[] = FIELDS.map((key) => ({
-  key,
-  label: LABELS[key],
-  ...(key === 'avatar'
-    ? {}
-    : {
-        text: {
-          ...KINDS[key],
-          number: key !== 'name',
-        },
-      }),
-}));
+/** The grade of a row: one of the nine, or the band of its accuracy while it has none of its own. */
+const GRADE_CHOICE: NonNullable<ListField<LeaderboardRow>['choice']> = {
+  options: ROW_GRADES,
+  of: (row) => row.grade,
+  derived: (entry) => entry.gradeFollowsAccuracy,
+};
 
-/** What a new row starts with: the values a row added with the plus button has. */
-const NEW_ROW = {
-  name: 'New player',
-  score: 1_000_000,
-  accuracy: 0.98,
-  combo: 1000,
-  mods: '',
-  pp: 300,
-} as const;
+/** The fields of a row, as the list types them, in the order a row's values are listed. */
+const ROW_FIELDS: readonly ListField<LeaderboardRow>[] = ROW_VALUE_FIELDS.map((key) => {
+  const field = { key, label: LABELS[key] };
+  if (key === 'avatar') return field;
+  if (key === 'grade') return { ...field, choice: GRADE_CHOICE };
+  return { ...field, text: { ...KINDS[key], number: key !== 'name' } };
+});
 
-/** A name for a row the user adds: unique among the rows of a leaderboard. */
-function newRowName(): string {
-  return `n${Math.random().toString(36).slice(2, 10)}`;
+/** The clip's query of its board: what it asks for, and the rows it changed. */
+export function boardQueryOfClip(clip: Readonly<ElementClip>): BoardQuery {
+  return boardQueryOf(currentStyles(), {
+    type: 'leaderboard',
+    styleId: clip.styleId,
+    options: clip.options,
+    rows: clip.rows,
+  });
 }
 
 /** What the Rows list says of itself and how it edits a leaderboard. */
@@ -164,7 +163,7 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
       'Untick a row to leave it off; select a row (Ctrl or Shift for more) to change what it shows. These rows belong to this leaderboard; a layout preset does not keep them.',
     several:
       'The rows of the selected leaderboards; a score of the website is the same row in each. A change is written to the leaderboards that list the row.',
-    fields: 'What this row shows. A typed value wins over the score’s own.',
+    fields: 'What this row shows on this clip. A typed value wins over the starting value.',
     fieldsSeveral: (scores, clips) =>
       `One edit sets the value in each of the ${scores} selected rows (on ${clips} leaderboards).`,
   },
@@ -173,7 +172,17 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
     clean: 'Every row is as it comes',
   },
   nameOf: (row) => row.username,
-  typed: typedOf,
+  typed: (view, entry, field) =>
+    (view.clip.rows?.edits[entry.id] as Record<string, unknown> | undefined)?.[field],
+  typable: (view) => boardRowFieldsOf(currentStyles(), view.clip.styleId, view.order),
+  playPlace: (ctx, id) => {
+    const clip = elementClipOf(ctx.state.timeline, id);
+    return clip === undefined ? null : ctx.playEndPlace(boardQueryOfClip(clip));
+  },
+  added: {
+    place: 'The player’s place at the end',
+    unknown: 'The player’s place at the end is not known.',
+  },
   changed: (view) => view.clip.rows !== undefined,
   edit: {
     set: (changes) => ({
@@ -185,12 +194,11 @@ export const ROWS_KIND: ScoreListKind<LeaderboardRow, BoardView> = {
         ...(change.reset === undefined ? {} : { reset: [...change.reset] as (keyof RowEdit)[] }),
       })),
     }),
-    add: (clips) => {
-      const id = newRowName();
-      return {
-        edit: { op: 'addRows', clips: [...clips], row: { id, ...NEW_ROW } },
-        id: `a:${id}`,
-      };
+    add: (ctx, views) => {
+      const { newRow } = ctx;
+      if (newRow === null) return null;
+      const clips = views.map((view) => view.clip.id);
+      return (id) => ({ op: 'addRows', clips, row: newRow(id) satisfies AddedRow });
     },
     remove: (clips, rows) => ({ op: 'removeRows', clips: [...clips], rows: [...rows] }),
     reset: (clips) => ({ op: 'resetRows', clips: [...clips] }),

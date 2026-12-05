@@ -133,6 +133,12 @@ export class FakeElement {
       this.children.push(node);
     }
   }
+  replaceChildren(...nodes: (FakeElement | string)[]): void {
+    for (const child of this.children) child.parent = null;
+    this.children.length = 0;
+    this.text = '';
+    this.append(...nodes);
+  }
   cloneNode(): FakeElement {
     const copy = new FakeElement(this.tagName);
     for (const [name, value] of this.attributes) copy.attributes.set(name, value);

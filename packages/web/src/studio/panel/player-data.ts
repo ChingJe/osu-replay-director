@@ -140,7 +140,10 @@ function typedText(field: PlayerField, value: unknown): string {
 }
 
 /** The frame the style puts the clip's picture `sha256` in now (its size in any unit); undefined when it draws none. */
-function drawnFrameOf(clip: StyledClip, sha256: string): { w: number; h: number } | undefined {
+export function drawnFrameOf(
+  clip: StyledClip,
+  sha256: string,
+): { w: number; h: number } | undefined {
   const key = styledLookKey(clip);
   const site = framedSites(key).find((entry) => entry.sha256 === sha256);
   return site === undefined ? undefined : { w: site.width, h: site.height };

@@ -348,7 +348,6 @@ const NEW_SCORE_TITLE = 'New score';
  * the pp this play goes among the scores by; 0 for a play that has none), without a difficulty, a
  * cover or a date. A score of this play's pp ranks right below it, so adding one leaves this
  * play where it stands.
- * @internal Only its tests call it so far.
  */
 export function addedTopPlayOfPlay(id: string, data: SceneData): AddedTopPlay {
   const { play } = data;
