@@ -4,6 +4,8 @@
  */
 
 import type { ReplayRank } from '../api-library.ts';
+import { placeAmongRows, tiedAddedRows } from '../scores/row-entries.ts';
+import { isAddedRowId } from '../scores/score-rows.ts';
 import { boardRowEntries, scoreValue } from './board-row-entries.ts';
 import type { BoardRowEntry } from './board-row-entries.ts';
 import { DEFAULT_LEADERBOARD_SIZE } from './leaderboard-size.ts';
@@ -30,7 +32,9 @@ interface SortedRows {
   readonly local: LeaderboardSource['local'];
   /** Every row there is, listed or not, best first (see `boardRowEntries`). */
   readonly entries: readonly BoardRowEntry[];
-  /** The rows the board lists, best first, ranks not set. */
+  /** The rows the clip lists, best first, before the board is cut to its size. */
+  readonly listed: readonly LeaderboardRow[];
+  /** The rows the board lists, best first, ranks not set: the first `size` of `listed`. */
   readonly rows: readonly LeaderboardRow[];
   /**
    * Whether the board came back full: more scores exist below the rows (a request that came back
@@ -65,10 +69,8 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
   }
   const entries = boardRowEntries(source, stablePlay);
   // The size cuts what the clip listed: more than `size` rows only where it added some.
-  const rows = entries
-    .filter((entry) => entry.shown)
-    .slice(0, size)
-    .map((entry) => entry.row);
+  const listed = entries.filter((entry) => entry.shown).map((entry) => entry.row);
+  const rows = listed.slice(0, size);
   const sorted: SortedRows = {
     scores: source.scores,
     limits: source.limits,
@@ -79,6 +81,7 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     changed: source.rows,
     local: source.local,
     entries,
+    listed,
     rows,
     // The size cut some scores or replays off: more rows may rank above a play below the rows
     // listed.
@@ -100,16 +103,18 @@ export function boardRows(
   return sortedWebsiteRows(source, sources.client === 'stable').entries;
 }
 
-/** How many of `rows` (best first) have a value equal to or higher than `value`. */
+/** A row's value in the board's order. */
+const valueOfRow = (row: LeaderboardRow): number => row.score;
+/** Whether the clip added the row. */
+const isAdded = (row: LeaderboardRow): boolean => row.id !== undefined && isAddedRowId(row.id);
+
+/**
+ * How many of `rows` (best first) rank above a play of `value`: those with a higher value, and
+ * of those with the same value the rows of a source (a tie does not overtake) but not the rows
+ * the clip added, which the play stands above.
+ */
 function placeOf(rows: readonly LeaderboardRow[], value: number): number {
-  let low = 0;
-  let high = rows.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (rows[middle]!.score >= value) low = middle + 1;
-    else high = middle;
-  }
-  return low;
+  return placeAmongRows(rows, value, valueOfRow, isAdded);
 }
 
 /**
@@ -131,7 +136,8 @@ export function livePlace(
  * osu!lazer's gameplay leaderboard shows no place then either). A play that ties with the last
  * row is below it, as a tie does not overtake. The one exception is `knownFrom`: the board left a
  * score of the play itself off (see `LeaderboardSource.knownFrom`), and a value from there up
- * is above every score that was not listed.
+ * is above every score that was not listed. The rows the clip added that tie with the play are
+ * taken as not there.
  */
 function isKnown(
   sorted: SortedRows,
@@ -139,9 +145,12 @@ function isKnown(
   value: number,
   knownFrom: number | undefined,
 ): boolean {
-  return (
-    !sorted.full || place < sorted.rows.length || (knownFrom !== undefined && value >= knownFrom)
-  );
+  if (!sorted.full || (knownFrom !== undefined && value >= knownFrom)) return true;
+  // The rows the clip added that tie with the play lie right below it and say nothing of the
+  // scores that are not listed: the place is known where it would be without them, so adding
+  // such a row changes neither the play's place nor whether it has one.
+  const tied = tiedAddedRows(sorted.listed, place, value, valueOfRow, isAdded);
+  return place < Math.min(sorted.size, sorted.listed.length - tied);
 }
 
 /** Whether the place of `value` among the board's rows is known; see `LeaderboardSource.limits`. */

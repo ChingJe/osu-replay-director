@@ -20,8 +20,11 @@ export interface ListEntry<R> {
   readonly id: RowId;
   /** The score as the card or board shows it when it is listed: what was typed is on it. */
   readonly row: R;
-  /** The score as its source gives it, before what was typed; null for one of the user's own. */
-  readonly source: R | null;
+  /**
+   * The score with the values it started with, before what was typed: its source's, or for one
+   * of the user's own those it was added with.
+   */
+  readonly source: R;
   /** Where it comes from (`website`, `added`, …). */
   readonly origin: string;
   /** Whether it is listed. */
@@ -253,7 +256,7 @@ function textControl<R, V extends ListView<R>>(
   // A score of the user's own has no source: its value is always the one in the field.
   const placeholder = mixed
     ? 'Mixed'
-    : targets[0]!.entry.source === null
+    : targets[0]!.entry.origin === 'added'
       ? shown[0]!
       : textOf(text.format, text.of(targets[0]!.entry.source));
   const input = el('input', {
@@ -333,10 +336,9 @@ function fieldRow<R, V extends ListView<R>>(
       targets,
       (value) => {
         // A value that is the source's own is no edit.
-        const same = targets.map((target) => {
-          const { source } = target.entry;
-          return source !== null && text.of(source) === value;
-        });
+        const same = targets.map(
+          (target) => target.entry.origin !== 'added' && text.of(target.entry.source) === value,
+        );
         if (same.every(Boolean)) change(null, [field.key]);
         else change({ [field.key]: value }, []);
       },

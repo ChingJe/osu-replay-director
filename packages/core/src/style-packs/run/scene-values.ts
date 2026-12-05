@@ -24,6 +24,7 @@ import {
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
 import { shownTopPlays } from '../../scenes/top-plays-shown.ts';
+import type { ShownTopPlay } from '../../scenes/top-plays-shown.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
 import { playerValues, shownPlace } from '../../scenes/player-values.ts';
 import type { PlayerValues } from '../../scenes/player-values.ts';
@@ -121,6 +122,19 @@ function websitePicture(data: SceneData, url: string | null | undefined): Value 
   return { kind: 'image', source: 'picture', id: data.pictures[url]! };
 }
 
+/**
+ * The cover of the best score `score`: the picture typed for it in its frame (none when it was
+ * switched off), else the website's, which only the rows in view have (`inView`: the others
+ * were not downloaded).
+ */
+function coverOf(data: SceneData, score: ShownTopPlay, inView: boolean): Value {
+  if (score.cover !== undefined) {
+    const { asset, frame } = score.cover;
+    return asset === null ? null : { kind: 'image', source: 'library', id: asset.sha256, frame };
+  }
+  return inView ? websitePicture(data, score.coverUrl) : null;
+}
+
 /** The best scores of the player and this play among them, and the mods of every row. */
 function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: number } {
   const { online } = data;
@@ -134,7 +148,6 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
     at: number;
     rank: number;
     live: boolean;
-    added: boolean;
     title: string | null;
     version: string | null;
     cover: Value;
@@ -144,11 +157,9 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
     // This play takes a place among them, which pushes every score from its place down by one.
     rank: topPlayRank(at, index) + 1,
     live: false,
-    added: score.origin === 'added',
     title: score.title,
     version: score.version,
-    // Only the rows in view have a picture (the others were not downloaded).
-    cover: topPlayHasCover(at, index, scores.length) ? websitePicture(data, score.coverUrl) : null,
+    cover: coverOf(data, score, topPlayHasCover(at, index, scores.length)),
   }));
   if (index !== null) {
     entries.push({
@@ -156,7 +167,6 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
       at: index,
       rank: index + 1,
       live: true,
-      added: false,
       title: data.beatmap.title,
       version: data.beatmap.version,
       cover:
@@ -166,7 +176,7 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
     });
   }
   const mods: Item[] = [];
-  const rows = entries.map(({ row, at, rank, live, added, title, version, cover }): Item => {
+  const rows = entries.map(({ row, at, rank, live, title, version, cover }): Item => {
     const modStart = mods.length;
     for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods)) mods.push({ acronym });
     return {
@@ -181,8 +191,9 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: num
       title,
       version,
       cover,
-      // A score the user added was set at no time: it says nothing of when.
-      ago: added ? '' : row.endedAt === null ? 'this play' : agoText(row.endedAt, now),
+      // A score the user added was set at no time until a date is typed for it: it says nothing
+      // of when.
+      ago: live ? 'this play' : row.endedAt === null ? '' : agoText(row.endedAt, now),
       modStart,
       modEnd: mods.length,
     };

@@ -35,9 +35,11 @@ and `assist/` on top of them. `theme/` (the component theme) and `styles/` (elem
 style registry, option schemas and the reference frame that boxes are placed in) are design data:
 they import only the leaf modules (and `theme/`, for `styles/`), never the game layers. The next
 tier builds on all of those: `grades.ts`, `grade-colors.ts`, `usable-encoders.ts`, `export/`,
-`edit/` (the time line), `scenes/`, `widgets/`, `thumbnail/`, `library/` (library ids and `ord://`
-URLs), `osu-api/` (profile picture URLs and score links), `style-packs/` and `project-format/`
-(upgrading what an earlier version stored: projects, layout presets). Above it come
+`edit/` (the time line), `scenes/`, `scores/` (the rows of a list of scores a clip changed: the
+rule a leaderboard's rows and a card's best scores share), `widgets/`, `thumbnail/`, `library/`
+(library ids and `ord://` URLs), `osu-api/` (profile picture URLs and score links), `style-packs/`
+and `project-format/` (upgrading what an earlier version stored: projects, layout presets). Above
+it come
 `layout-presets/` and the IPC contract (`api*.ts`: types, constants, channel lists and their
 guards), which name each other's types, and `project/` (ids, metadata, versions and the
 `.ordproject` archive, which packs layout presets) on top. `index.ts` is the package entry and

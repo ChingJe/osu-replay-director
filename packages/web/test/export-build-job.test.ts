@@ -448,6 +448,57 @@ describe('buildExportJob', () => {
   });
 });
 
+describe('a job that was queued', () => {
+  it('draws the rows and the best scores it was queued with, whatever is typed in the project afterwards', () => {
+    const drawn = project();
+    const board = elementClipsOf(drawn.timeline).find((clip) => clip.type === 'leaderboard')!;
+    const card = cardClipsOf(drawn.timeline).find((clip) => clip.scene === 'results')!;
+    board.rows = {
+      edits: { 's:1': { grade: 'XH', misses: 3, pp: 10 }, 'a:mine': { name: 'Typed' } },
+      added: [
+        {
+          id: 'mine',
+          name: 'Made up',
+          score: 5,
+          accuracy: 0.9,
+          combo: 1,
+          mods: '',
+          pp: 1,
+          grade: 'B',
+          misses: 2,
+        },
+      ],
+    };
+    card.topPlays = {
+      edits: {
+        's:1': { version: 'Typed difficulty', grade: 'D', combo: 7, date: Date.UTC(2020, 0, 1) },
+      },
+      added: [
+        { id: 'mine', title: 'Made up', mods: '', accuracy: 0.9, pp: 1, grade: 'B', combo: 2 },
+      ],
+    };
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: drawn });
+    expect(checkExportJob(job)).toBeNull();
+    /** What the job draws the two clips from. */
+    const queued = (): string =>
+      JSON.stringify([
+        elementClipsOf(job.timeline).find((clip) => clip.id === board.id)!.rows,
+        cardClipsOf(job.timeline).find((clip) => clip.id === card.id)!.topPlays,
+      ]);
+    const before = queued();
+    expect(before).toBe(JSON.stringify([board.rows, card.topPlays]));
+    // The project goes on being edited: every new value of a row, and the rows themselves.
+    board.rows.edits['s:1'] = { grade: 'F', misses: 99 };
+    board.rows.added[0]!.grade = 'A';
+    board.rows.added.push({ ...board.rows.added[0]!, id: 'later' });
+    card.topPlays.edits['s:1'] = { version: 'Other', combo: 1 };
+    delete card.topPlays.edits['s:1']!.version;
+    card.topPlays.added.length = 0;
+    expect(queued()).toBe(before);
+    expect(checkExportJob(job)).toBeNull();
+  });
+});
+
 describe('a project’s look', () => {
   it('draws each clip in its own theme', () => {
     const drawn = project();

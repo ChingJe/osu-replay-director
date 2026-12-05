@@ -13,8 +13,8 @@ export function parseMods(raw: string): string | undefined {
 
 /**
  * Whether emptying a field gives its value back, changing nothing: every row it is for is one of
- * the user's own (`source` null), which has no score to go back to.
+ * the user's own, which has no score to go back to.
  */
-export function keepsWhenEmptied(rows: readonly { readonly source: unknown }[]): boolean {
-  return rows.every((row) => row.source === null);
+export function keepsWhenEmptied(rows: readonly { readonly origin: string }[]): boolean {
+  return rows.every((row) => row.origin === 'added');
 }

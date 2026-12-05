@@ -6,6 +6,7 @@
  */
 
 import { copyData, firstProblem } from '../../field-checks.ts';
+import { changeRow, removeAddedRows } from '../../scores/score-rows.ts';
 import {
   TOP_PLAYS_LIMITS,
   TOP_PLAY_VALUE_FIELDS,
@@ -13,10 +14,8 @@ import {
   checkTopPlays,
   isTopPlayId,
   noTopPlays,
-  topPlayIdOfAdded,
 } from '../../scenes/top-plays.ts';
-import type { AddedTopPlay, TopPlayEdit, TopPlays } from '../../scenes/top-plays.ts';
-import type { RowId } from '../../widgets/board-rows.ts';
+import type { AddedTopPlay, TopPlays } from '../../scenes/top-plays.ts';
 import type { SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -67,35 +66,6 @@ function guard(clip: SceneClip): void {
   if (problem !== null) refuse(`Not a valid list of best scores: ${problem}`);
 }
 
-/** Sets what `set` holds on the score `id` of `own` and puts back the fields of `reset`. */
-function changeScore(
-  own: TopPlays,
-  id: RowId,
-  set: Readonly<Partial<TopPlayEdit>>,
-  reset: readonly (keyof TopPlayEdit)[],
-): void {
-  const added = id.startsWith('a:')
-    ? own.added.find((play) => topPlayIdOfAdded(play) === id)
-    : undefined;
-  if (id.startsWith('a:') && added === undefined) refuse(`There is no score ${id}`);
-  const edit = copyData(own.edits[id] ?? {}) as Record<string, unknown>;
-  for (const [field, value] of Object.entries(set)) {
-    if (value === undefined) continue;
-    // The values of a score of the user's own are the score's; only whether it is listed is an edit.
-    if (added !== undefined && field !== 'shown') {
-      (added as unknown as Record<string, unknown>)[field] = copyData(value);
-    } else {
-      edit[field] = copyData(value);
-    }
-  }
-  for (const field of reset) {
-    // A score of the user's own has no source to go back to.
-    if (added === undefined || field === 'shown') delete edit[field];
-  }
-  if (Object.keys(edit).length === 0) delete own.edits[id];
-  else own.edits[id] = edit as TopPlayEdit;
-}
-
 /** Sets values on scores of results cards: each change names the card, the score, what to set and what to put back. */
 export function setTopPlays(draft: Draft, edit: SetTopPlays): Outcome {
   if (edit.changes.length === 0) refuse('There is nothing to change');
@@ -115,7 +85,10 @@ export function setTopPlays(draft: Draft, edit: SetTopPlays): Outcome {
     }
     const clip = resultsOf(draft, change.clip);
     touched.set(clip.id, clip);
-    changeScore(topPlaysOf(clip), change.row, change.set ?? {}, change.reset ?? []);
+    // What is typed for a score is stored by the score's id, whatever kind of score it is.
+    if (!changeRow(topPlaysOf(clip), change.row, change.set ?? {}, change.reset ?? [])) {
+      refuse(`There is no score ${change.row}`);
+    }
   }
   for (const clip of touched.values()) {
     tidy(clip);
@@ -146,14 +119,11 @@ export function addTopPlays(draft: Draft, edit: AddTopPlays): Outcome {
 export function removeTopPlays(draft: Draft, edit: RemoveTopPlays): Outcome {
   const clips = listed(draft, edit.clips).map((id) => resultsOf(draft, id));
   const ids = new Set<string>(edit.rows);
-  const removed = clips.filter((clip) =>
-    clip.topPlays?.added.some((play) => ids.has(topPlayIdOfAdded(play))),
+  const removed = clips.filter(
+    (clip) => clip.topPlays !== undefined && removeAddedRows(clip.topPlays, ids),
   );
   if (removed.length === 0) refuse(`${subject(clips)} has none of these scores of its own`);
   for (const clip of removed) {
-    const own = clip.topPlays!;
-    own.added = own.added.filter((play) => !ids.has(topPlayIdOfAdded(play)));
-    for (const id of ids) if (id.startsWith('a:')) delete own.edits[id];
     tidy(clip);
     touch(draft, clip.id);
   }

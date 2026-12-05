@@ -134,8 +134,8 @@ describe('typing into a row’s field', () => {
   });
 
   it('gives the value back when emptied only for rows with no score to go back to', () => {
-    expect(keepsWhenEmptied([{ source: null }, { source: null }])).toBe(true);
-    expect(keepsWhenEmptied([{ source: null }, { source: {} }])).toBe(false);
-    expect(keepsWhenEmptied([{ source: {} }])).toBe(false);
+    expect(keepsWhenEmptied([{ origin: 'added' }, { origin: 'added' }])).toBe(true);
+    expect(keepsWhenEmptied([{ origin: 'added' }, { origin: 'website' }])).toBe(false);
+    expect(keepsWhenEmptied([{ origin: 'local' }])).toBe(false);
   });
 });

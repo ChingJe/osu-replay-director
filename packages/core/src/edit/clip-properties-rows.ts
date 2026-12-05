@@ -1,15 +1,22 @@
 /**
  * The properties of the catalogue (see `clip-properties.ts`) that are values of the data a clip
  * shows: the player values of a clip whose style shows the player, the rows of a leaderboard and
- * the best scores of a results card (which are ticked, typed for and added).
+ * the best scores of a results card (which are ticked, typed for and added). The values of a row
+ * are listed from the list's own fields, so a value a row gains is in the catalogue without
+ * another place being changed; whether a clip's style shows a value does not matter here, as a
+ * value the inspector greys is stored on the clip all the same.
  */
 
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
 import { PLAYER_FIELDS } from '../styles/player-overrides.ts';
 import type { FramedPicture, PlayerField, PlayerOverrides } from '../styles/player-overrides.ts';
+import { rowIdOfAdded } from '../scores/score-rows.ts';
+import type { ScoreRows } from '../scores/score-rows.ts';
+import type { ROW_VALUE_FIELDS } from '../widgets/board-rows.ts';
 import type { AddedRow, RowEdit } from '../widgets/board-rows.ts';
+import type { TOP_PLAY_VALUE_FIELDS } from '../scenes/top-plays.ts';
 import type { AddedTopPlay, TopPlayEdit } from '../scenes/top-plays.ts';
-import type { AnyClip, ClipProperty, PropertyOwner, PropertyTarget } from './clip-properties.ts';
+import type { AnyClip, ClipProperty, PropertyOwner } from './clip-properties.ts';
 import type { ElementClip, SceneClip } from './edit-timeline.ts';
 import type { TimelineEdit } from './ops/timeline-edit.ts';
 import { playerFieldsOf } from './stored-options.ts';
@@ -87,8 +94,116 @@ export function playerProperties(shared: SharedSamples): ClipProperty[] {
   }));
 }
 
-/** The row of the website's scores the properties of rows are tried on (a row that need not exist: what is typed for a row that is not listed is kept). */
+/** The row of the website's scores the properties are tried on (a row that need not exist: what is typed for a row that is not listed is kept). */
 const SAMPLE_ROW = 's:1' as const;
+
+/** What a list of scores a clip changed has in common, whichever list it is. */
+type AnyRows = ScoreRows<Record<string, unknown>, { id: string }>;
+
+/** How the properties of one list of scores are made: the leaderboard's rows, a card's best scores. */
+interface ListProperties {
+  /** The list's name in the ids (`rows`, `topPlays`). */
+  readonly name: string;
+  readonly owners: readonly PropertyOwner[];
+  /** Whether `clip` has the list. */
+  readonly applies: (clip: Readonly<AnyClip>) => boolean;
+  /** What `clip` changed of its list. */
+  readonly rowsOf: (clip: Readonly<AnyClip>) => AnyRows | undefined;
+  /** The values to try for each value of a row, in the order the values are listed. */
+  readonly samples: Readonly<Record<string, readonly unknown[]>>;
+  /** A row of the user's own, as the "add" button makes it. */
+  readonly added: { readonly id: string };
+  /** Values typed for a row the user added, each set tried at once. */
+  readonly addedSamples: readonly Readonly<Record<string, unknown>>[];
+  /** The edit that sets `set` on the row `row` of the clip. */
+  readonly set: (clip: string, row: string, set: Record<string, unknown>) => TimelineEdit;
+  /** The edit that adds `row` to the clip. */
+  readonly add: (clip: string, row: { id: string }) => TimelineEdit;
+}
+
+/** `value` as it is compared: two values are the same when their JSON is. */
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The properties of a list of scores: whether a row is listed, each value typed for a row, the
+ * rows added and the values typed for an added row. The inspector shows the fields of a row only
+ * while a row is selected, so they have no row of their own in the panel.
+ */
+function listProperties(list: ListProperties): ClipProperty[] {
+  const { name, owners, applies } = list;
+  const typedFor = (clip: Readonly<AnyClip>, row: string): Record<string, unknown> =>
+    list.rowsOf(clip)?.edits[row] ?? {};
+  const fields: ClipProperty[] = Object.entries(list.samples).map(([field, values]) => ({
+    id: `${name}:${field}`,
+    row: null,
+    owners,
+    applies,
+    samples: (clip) => values.filter((value) => !same(value, typedFor(clip, SAMPLE_ROW)[field])),
+    edit: (target, value) => list.set(target.clip.id, SAMPLE_ROW, { [field]: value }),
+  }));
+  /** The first row the clip added; a value typed for it is stored like any other row's. */
+  const firstAdded = (clip: Readonly<AnyClip>): string | undefined => {
+    const first = list.rowsOf(clip)?.added[0];
+    return first === undefined ? undefined : rowIdOfAdded(first);
+  };
+  return [
+    {
+      id: `${name}:shown`,
+      row: `${name}:shown`,
+      owners,
+      applies,
+      samples: (clip) => (typedFor(clip, SAMPLE_ROW).shown === false ? [true] : [false]),
+      edit: (target, value) => list.set(target.clip.id, SAMPLE_ROW, { shown: value }),
+    },
+    ...fields,
+    {
+      id: `${name}:add`,
+      row: `${name}:add`,
+      owners,
+      applies,
+      samples: (clip) => {
+        // A name the clip does not have yet: a clip can be given a row more than once.
+        const taken = new Set(list.rowsOf(clip)?.added.map((row) => row.id));
+        let id = list.added.id;
+        for (let n = 2; taken.has(id); n++) id = `${list.added.id}-${n}`;
+        return [{ ...list.added, id }];
+      },
+      edit: (target, value) => list.add(target.clip.id, value as { id: string }),
+    },
+    {
+      id: `${name}:addedValues`,
+      row: null,
+      owners,
+      // Only a clip that added a row has one to type for.
+      applies: (clip) => applies(clip) && firstAdded(clip) !== undefined,
+      samples: (clip) => {
+        const row = firstAdded(clip);
+        if (row === undefined) return [];
+        const typed = typedFor(clip, row);
+        return list.addedSamples.filter((set) =>
+          Object.entries(set).some(([field, value]) => !same(value, typed[field])),
+        );
+      },
+      edit: (target, value) =>
+        list.set(target.clip.id, firstAdded(target.clip)!, value as Record<string, unknown>),
+    },
+  ];
+}
+
+/** What a person can type into a row of a leaderboard, with the values tried. */
+const rowSamples = (
+  file: string,
+): Readonly<Record<(typeof ROW_VALUE_FIELDS)[number], readonly unknown[]>> => ({
+  name: ['Sample player', 'Another player'],
+  avatar: [samplePicture(file), NO_PICTURE],
+  grade: ['XH', 'F'],
+  mods: ['HDDT', ''],
+  accuracy: [0.9876, 0],
+  combo: [1234, 0],
+  misses: [12, 0],
+  pp: [321.5, 0],
+  score: [1_234_567, 0],
+});
 
 /** A row of the user's own, as the "add a row" button makes it. */
 const SAMPLE_ADDED_ROW: AddedRow = {
@@ -99,74 +214,48 @@ const SAMPLE_ADDED_ROW: AddedRow = {
   combo: 1234,
   mods: 'HD',
   pp: 321.5,
+  grade: 'A',
+  misses: 3,
 };
 
-/** What a person can type into a row, with the values tried. */
-const rowSamples = (file: string): Readonly<Record<string, readonly unknown[]>> => ({
-  name: ['Sample player', 'Another player'],
-  avatar: [samplePicture(file), NO_PICTURE],
-  score: [1_234_567, 0],
-  accuracy: [0.9876, 0],
-  combo: [1234, 0],
-  mods: ['HDDT', ''],
-  pp: [321.5, 0],
-});
-
-/** What a row of the leaderboard clip `clip` has typed for it in `field` (undefined: nothing). */
-function rowValueOf(clip: Readonly<AnyClip>, field: string): unknown {
-  const edit = (clip as ElementClip).rows?.edits[SAMPLE_ROW] as Record<string, unknown> | undefined;
-  return edit?.[field];
-}
-
-const LEADERBOARD_OWNER: readonly PropertyOwner[] = ['element:leaderboard'];
-
 /**
- * The properties of the rows of a leaderboard: whether a row is listed, the values typed for a row
- * and the rows added. The inspector shows the fields of a row only
- * while a row is selected, so they have no row of their own in the panel.
+ * The properties of the rows of a leaderboard: whether a row is listed, the values typed for a
+ * row, the rows added and the values typed for an added row.
  */
 export function rowProperties(shared: SharedSamples): ClipProperty[] {
-  const edit = (target: PropertyTarget, set: Partial<RowEdit>): TimelineEdit => ({
-    op: 'setRows',
-    changes: [{ clip: target.clip.id, row: SAMPLE_ROW, set }],
-  });
-  const fields: ClipProperty[] = Object.entries(rowSamples(shared.sampleFile)).map(
-    ([field, values]) => ({
-      id: `rows:${field}`,
-      row: null,
-      owners: LEADERBOARD_OWNER,
-      applies: (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
-      samples: (clip) =>
-        values.filter((value) => JSON.stringify(value) !== JSON.stringify(rowValueOf(clip, field))),
-      edit: (target, value) => edit(target, { [field]: value } as Partial<RowEdit>),
+  return listProperties({
+    name: 'rows',
+    owners: ['element:leaderboard'],
+    applies: (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
+    rowsOf: (clip) => (clip as ElementClip).rows as AnyRows | undefined,
+    samples: rowSamples(shared.sampleFile),
+    added: SAMPLE_ADDED_ROW,
+    addedSamples: [
+      { pp: 999.5, name: 'Renamed', grade: 'F' },
+      { score: 7, misses: 9 },
+    ],
+    set: (clip, row, set) => ({
+      op: 'setRows',
+      changes: [{ clip, row: row as never, set: set as Partial<RowEdit> }],
     }),
-  );
-  return [
-    {
-      id: 'rows:shown',
-      row: 'rows:shown',
-      owners: LEADERBOARD_OWNER,
-      applies: (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
-      samples: (clip) => (rowValueOf(clip, 'shown') === false ? [true] : [false]),
-      edit: (target, value) => edit(target, { shown: value as boolean }),
-    },
-    ...fields,
-    {
-      id: 'rows:add',
-      row: 'rows:add',
-      owners: LEADERBOARD_OWNER,
-      applies: (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
-      samples: (clip) =>
-        (clip as ElementClip).rows?.added.some((row) => row.id === SAMPLE_ADDED_ROW.id) === true
-          ? []
-          : [SAMPLE_ADDED_ROW],
-      edit: (target, value) => ({ op: 'addRows', clips: [target.clip.id], row: value as AddedRow }),
-    },
-  ];
+    add: (clip, row) => ({ op: 'addRows', clips: [clip], row: row as AddedRow }),
+  });
 }
 
-/** The score of the website the properties of best scores are tried on (one that need not exist: what is typed for a score that is not listed is kept). */
-const SAMPLE_SCORE = 's:1' as const;
+/** What a person can type into a best score, with the values tried. */
+const scoreSamples = (
+  file: string,
+): Readonly<Record<(typeof TOP_PLAY_VALUE_FIELDS)[number], readonly unknown[]>> => ({
+  title: ['Sample beatmap [Insane]', 'Another beatmap'],
+  version: ['Sample difficulty', 'Another difficulty'],
+  cover: [samplePicture(file), NO_PICTURE],
+  grade: ['XH', 'F'],
+  mods: ['HDDT', ''],
+  accuracy: [0.9876, 0],
+  combo: [1234, 0],
+  pp: [321.5, 0],
+  date: [Date.UTC(2020, 1, 29, 12), Date.UTC(2007, 0, 1)],
+});
 
 /** A score of the user's own, as the "add a score" button makes it. */
 const SAMPLE_ADDED_PLAY: AddedTopPlay = {
@@ -175,71 +264,30 @@ const SAMPLE_ADDED_PLAY: AddedTopPlay = {
   mods: 'HD',
   accuracy: 0.9876,
   pp: 321.5,
+  grade: 'A',
+  combo: 1234,
 };
-
-/** What a person can type into a best score, with the values tried. */
-const SCORE_SAMPLES: Readonly<Record<string, readonly unknown[]>> = {
-  title: ['Sample beatmap [Insane]', 'Another beatmap'],
-  mods: ['HDDT', ''],
-  accuracy: [0.9876, 0],
-  pp: [321.5, 0],
-};
-
-/** What a best score of the results card `clip` has typed for it in `field` (undefined: nothing). */
-function scoreValueOf(clip: Readonly<AnyClip>, field: string): unknown {
-  const edit = (clip as SceneClip).topPlays?.edits[SAMPLE_SCORE] as
-    Record<string, unknown> | undefined;
-  return edit?.[field];
-}
-
-const RESULTS_OWNER: readonly PropertyOwner[] = ['scene:results'];
-const isResults = (clip: Readonly<AnyClip>): boolean =>
-  clip.kind === 'scene' && clip.scene === 'results';
 
 /**
- * The properties of the best scores of a results card: whether a score is listed, the values typed
- * for a score and the scores added. The inspector shows the fields of a score only while a score
- * is selected, so they have no row of their own in the panel.
+ * The properties of the best scores of a results card: whether a score is listed, the values
+ * typed for a score, the scores added and the values typed for an added score.
  */
-export function topPlayProperties(): ClipProperty[] {
-  const edit = (target: PropertyTarget, set: Partial<TopPlayEdit>): TimelineEdit => ({
-    op: 'setTopPlays',
-    changes: [{ clip: target.clip.id, row: SAMPLE_SCORE, set }],
+export function topPlayProperties(shared: SharedSamples): ClipProperty[] {
+  return listProperties({
+    name: 'topPlays',
+    owners: ['scene:results'],
+    applies: (clip) => clip.kind === 'scene' && clip.scene === 'results',
+    rowsOf: (clip) => (clip as SceneClip).topPlays as AnyRows | undefined,
+    samples: scoreSamples(shared.sampleFile),
+    added: SAMPLE_ADDED_PLAY,
+    addedSamples: [
+      { pp: 999.5, title: 'Renamed', version: 'Typed difficulty' },
+      { combo: 7, date: Date.UTC(2015, 5, 1) },
+    ],
+    set: (clip, row, set) => ({
+      op: 'setTopPlays',
+      changes: [{ clip, row: row as never, set: set as Partial<TopPlayEdit> }],
+    }),
+    add: (clip, play) => ({ op: 'addTopPlays', clips: [clip], play: play as AddedTopPlay }),
   });
-  const fields: ClipProperty[] = Object.entries(SCORE_SAMPLES).map(([field, values]) => ({
-    id: `topPlays:${field}`,
-    row: null,
-    owners: RESULTS_OWNER,
-    applies: isResults,
-    samples: (clip) =>
-      values.filter((value) => JSON.stringify(value) !== JSON.stringify(scoreValueOf(clip, field))),
-    edit: (target, value) => edit(target, { [field]: value } as Partial<TopPlayEdit>),
-  }));
-  return [
-    {
-      id: 'topPlays:shown',
-      row: 'topPlays:shown',
-      owners: RESULTS_OWNER,
-      applies: isResults,
-      samples: (clip) => (scoreValueOf(clip, 'shown') === false ? [true] : [false]),
-      edit: (target, value) => edit(target, { shown: value as boolean }),
-    },
-    ...fields,
-    {
-      id: 'topPlays:add',
-      row: 'topPlays:add',
-      owners: RESULTS_OWNER,
-      applies: isResults,
-      samples: (clip) =>
-        (clip as SceneClip).topPlays?.added.some((play) => play.id === SAMPLE_ADDED_PLAY.id) ===
-        true
-          ? []
-          : [SAMPLE_ADDED_PLAY],
-      edit: (target, value) => ({
-        op: 'addTopPlays',
-        clips: [target.clip.id],
-        play: value as AddedTopPlay,
-      }),
-    },
-  ];
 }

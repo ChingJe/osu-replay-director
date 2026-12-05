@@ -201,10 +201,11 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     await page.waitForSelector(`${INSPECTOR} [data-field="top-title"]`);
     await type('title', 'Added Song');
     await type('pp', '250');
-    await until(
-      topPlaysOf,
-      (own) => own?.added[0]?.title === 'Added Song' && own.added[0].pp === 250,
-    );
+    // What is typed for the added score is kept with the typed values of the other scores.
+    await until(topPlaysOf, (own) => {
+      const typed = own?.added[0] === undefined ? undefined : own.edits[`a:${own.added[0].id}`];
+      return typed?.title === 'Added Song' && typed.pp === 250;
+    });
     expect(await listedTitles()).toEqual([
       'Fake Song One',
       'Added Song',
