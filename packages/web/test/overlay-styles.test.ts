@@ -227,7 +227,14 @@ describe('the overlay styles', () => {
         if (preset.id === 'builtin:stable-plus' && element.type === 'hitError') continue;
         const label = `${preset.id} ${element.id}`;
         const scale = element.rect.width / width;
-        expect(element.rect.height / height, label).toBeCloseTo(scale, 9);
+        // The Showcase leaderboard's box (315 by 408) is the natural 340 by 440 at 0.927 in whole
+        // pixels: its sides are 0.1 % apart in scale. Every other box is exactly in proportion.
+        const inWholePixels = preset.id === 'builtin:showcase' && element.type === 'leaderboard';
+        if (inWholePixels) {
+          expect(Math.abs(element.rect.height / height / scale - 1), label).toBeLessThan(0.002);
+        } else {
+          expect(element.rect.height / height, label).toBeCloseTo(scale, 9);
+        }
         if (sides.has(element.type)) expect(scale, label).toBeLessThanOrEqual(1);
         else expect(scale, label).toBe(1);
       }
