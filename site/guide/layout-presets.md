@@ -13,8 +13,9 @@ A layout preset never changes unless you save over it.
 
 Click a layout preset in the **Layouts** tab. It applies in a single step, and Ctrl+Z undoes it.
 
-- New project: a new project starts from the layout preset you applied last. Apply one once and
-  every project you start after it begins with that look.
+- New project: a new project starts from the layout preset chosen in **Settings → Playback → New
+  projects start from**. Applying a layout preset to a project chooses it there too (see
+  [New projects](#new-projects)).
 - Open project: your clips keep their times, cuts and transitions. Their look changes: style,
   options, place and motion come from the layout preset. This works like Paste Attributes in a video
   editor.
@@ -56,6 +57,51 @@ first card of a kind the first look, the second card the second look, and so on.
 last look take the last one, and a look with no card is not used. The background under each card is
 put back to what its new style starts with. The cards' times, cuts and places stay.
 
+## New projects
+
+A new project (a play you open in the studio for the first time) starts from one layout preset: the
+one shown in **Settings → Playback → New projects start from**. **Default** is the look the app
+starts with. The list also has the built-in layout presets and those of yours that have tracks; a
+layout preset that holds only a thumbnail's style is not listed. A project you already have keeps
+its own look whatever you choose here, and a layout preset is read when the project is made, as it
+is then.
+
+**Follow the last applied layout preset**, just below, is on by default. While it is on, applying a
+layout preset to a project also chooses it in that list:
+
+- These choose it: a click on a layout preset in the **Layouts** tab (yours or a built-in one),
+  **Apply…** with every part ticked, and **Import layout preset…** with **Apply** ticked.
+- These never choose it: **Save to layout preset**, **Save current as layout preset…** (and **Save
+  as new…**), **Revert**, **Apply…** with only some of the parts, a layout preset without tracks, an
+  import without **Apply**, **Rename…** and **Duplicate**. To start new projects from a layout preset
+  you have just saved or imported, apply it once or choose it in the list.
+
+Switch it off and only the list changes the choice, so a click on a layout preset in the studio no
+longer moves it.
+
+If the layout preset chosen is deleted, the list shows **Default**, and the next new project starts
+from the default look and says so once.
+
+### The rules a new project starts with
+
+Besides the look, a layout preset keeps how a new project's timeline is laid out, in its **Intro,
+outro, failure & mix** part: which cards there are and how long, the transitions between them, the
+music under the intro cards and the results, the failure effect, and the mixer. Set them up in a
+project, then save the layout preset: nothing else is needed, and nothing but you changes them.
+
+- A card you disable or delete is saved as off. To bring a card back, add it from **Media →
+  Project**; it takes the length the layout preset has.
+- A song under the intro cards counts as the intro music, linked to the cards or not.
+- The failure effect's style, length and ending transition can only be changed in a project of a play
+  that failed. A project of a play that passed saves them back as the layout preset has them.
+- The mix is whatever the Mixer shows: the faders of **Gameplay audio** and **Card music**, the
+  levels of the game sounds, and the master with its loudness normalisation.
+
+A layout preset without that part (a built-in one, **Default**, or one saved with the part left out)
+gives the app's own rules, with **Music under the intro cards** and **Loudness normalisation** from
+**Settings → Video export**. When the layout preset chosen has rules of its own, those two rows are
+greyed out.
+
 ## The Modified badge
 
 Change something a layout preset saves after applying it, and the preset's row shows a **Modified**
@@ -66,12 +112,16 @@ A **Modified** box above the list also names what changed, for example "Results 
 has three buttons:
 
 - **Save to layout preset** saves the changes back to the preset in one click. It keeps only the
-  parts the preset already had. A built-in layout preset cannot be written over, so for one of
-  those the button opens **Save as new…** instead.
+  parts the preset already had, and what the project cannot say (a failure effect in a project of a
+  play that passed, a card that is off) stays as the preset has it. A built-in layout preset cannot
+  be written over, so for one of those the button opens **Save as new…** instead.
 - **Save as new…** saves the project's look as a new layout preset.
 - **Revert** applies the layout preset again, and so puts the look back. The lengths, transitions
   and music of your cards are not the look: they stay as you have them, and stay listed until you
-  save them or change them back.
+  save them or change them back. Revert does not change which layout preset new projects start from.
+
+The rules are listed as the preset has them, then the project: "Results: 9 s → 12 s" when you
+dragged the results card longer.
 
 Right after saving or applying, the box is empty. A card is listed only once you change its look
 from what the preset would give it.
@@ -90,6 +140,8 @@ kept here, and the playfield's transform.
 - Files too big to pack are only referred to, and the dialog says so.
 - If the name is one of your own layout presets (capitals and spaces do not count), the button reads
   **Replace** and saving overwrites that preset. A built-in preset's name does not count.
+- Saving does not change which layout preset new projects start from (see
+  [New projects](#new-projects)).
 
 <Shot name="layout-presets-save" caption="The Save as layout preset dialog, with Choose parts… open" />
 

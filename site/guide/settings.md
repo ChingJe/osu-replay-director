@@ -85,22 +85,24 @@ The look of the interface. Videos are not affected.
 How the player shows replays and Auto, and what new projects start with. A project keeps its own
 values once it is made. See [Player](/guide/player#skin-and-cursor).
 
-| Row                                                     | What it does                                                                                                      | Default    |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
-| **Default skin**                                        | Built-in skins, and those of your osu! folders and library.                                                       | Clean      |
-| **Default Auto cursor**                                 | How the cursor moves when Auto plays: **Natural**, **lazer** or **Dancer**. New projects start with it.           | Natural    |
-| **Show 300s**                                           | Draws the 300 judgements, which osu! hides.                                                                       | Off        |
-| **Background dim**                                      | Darkens the beatmap background in the player; the Dim a new project's Background clip starts with.                | 70%        |
-| **Use the beatmap's video**                             | New projects get the beatmap's video as a clip under the gameplay.                                                | Off        |
-| **Cursor size**                                         | Relative to the skin's cursor, from half to twice.                                                                | 1×         |
-| **Automatic cursor size**                               | Shrinks the cursor on beatmaps with smaller circles, as osu! does.                                                | Off        |
-| **Skip intro automatically**                            | Starts playbacks and exported gameplay where the skip button would go.                                            | On         |
-| **Ignore beatmap skin**                                 | Uses only the skin's images, leaving out the skin elements a beatmap brings.                                      | Off        |
-| **Ignore beatmap colours**                              | Uses the skin's combo and slider colours instead of the beatmap's.                                                | Off        |
-| **Ignore beatmap hitsounds**                            | Plays the skin's hitsounds instead of the beatmap's own samples.                                                  | Off        |
-| **Audio offset**                                        | -100 to 100 ms; positive values play the audio later. Only the preview on this computer moves.                    | 0 ms       |
-| **Master volume**, **Music volume**, **Effects volume** | Listening levels only; they never change an exported video, whose mix is set in the [Mixer](/guide/studio#mixer). | 50, 80, 80 |
-| **Volume keys**                                         | Alt with the arrow keys picks a level and changes it on every screen.                                             |            |
+| Row                                                     | What it does                                                                                                                                                        | Default    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| **New projects start from**                             | The layout preset a new project is made from: **Default**, a built-in one, or one of yours that has tracks. See [New projects](/guide/layout-presets#new-projects). | Default    |
+| **Follow the last applied layout preset**               | On: applying a layout preset to a project in the studio also sets **New projects start from**. Saving a layout preset never does.                                   | On         |
+| **Default skin**                                        | Built-in skins, and those of your osu! folders and library.                                                                                                         | Clean      |
+| **Default Auto cursor**                                 | How the cursor moves when Auto plays: **Natural**, **lazer** or **Dancer**. New projects start with it.                                                             | Natural    |
+| **Show 300s**                                           | Draws the 300 judgements, which osu! hides.                                                                                                                         | Off        |
+| **Background dim**                                      | Darkens the beatmap background in the player; the Dim a new project's Background clip starts with.                                                                  | 70%        |
+| **Use the beatmap's video**                             | New projects get the beatmap's video as a clip under the gameplay.                                                                                                  | Off        |
+| **Cursor size**                                         | Relative to the skin's cursor, from half to twice.                                                                                                                  | 1×         |
+| **Automatic cursor size**                               | Shrinks the cursor on beatmaps with smaller circles, as osu! does.                                                                                                  | Off        |
+| **Skip intro automatically**                            | Starts playbacks and exported gameplay where the skip button would go.                                                                                              | On         |
+| **Ignore beatmap skin**                                 | Uses only the skin's images, leaving out the skin elements a beatmap brings.                                                                                        | Off        |
+| **Ignore beatmap colours**                              | Uses the skin's combo and slider colours instead of the beatmap's.                                                                                                  | Off        |
+| **Ignore beatmap hitsounds**                            | Plays the skin's hitsounds instead of the beatmap's own samples.                                                                                                    | Off        |
+| **Audio offset**                                        | -100 to 100 ms; positive values play the audio later. Only the preview on this computer moves.                                                                      | 0 ms       |
+| **Master volume**, **Music volume**, **Effects volume** | Listening levels only; they never change an exported video, whose mix is set in the [Mixer](/guide/studio#mixer).                                                   | 50, 80, 80 |
+| **Volume keys**                                         | Alt with the arrow keys picks a level and changes it on every screen.                                                                                               |            |
 
 ## Video export
 
@@ -124,7 +126,7 @@ size, frame rate, quality, blur, folder and file name here as the new defaults. 
 | **Output folder**               | Where videos are written. A file that exists is never overwritten.                                                      | `osu-replay-director` in Videos                        |
 | **File name template**          | Click a token such as `{player}` or `{title}` to insert it.                                                             | `{player} - {artist} - {title} [{diff}] {mods} {acc}%` |
 
-Of how a new project's time line is laid out, only the music under the intro cards and the loudness normalisation are kept here; the cards, their lengths and the transitions start as the program has them, and you change them in each project.
+Of how a new project's time line is laid out, only the music under the intro cards and the loudness normalisation are kept here. The rest (which cards, their lengths and transitions, the failure effect and the mix) is in the layout preset new projects start from: set it up in a project and save the layout preset (see [New projects](/guide/layout-presets#new-projects)). While that layout preset is one of yours with rules of its own, **Music under the intro cards** and **Loudness normalisation** are greyed out, because it decides; hover over the row to see which layout preset. They work as before with **Default** or a built-in layout preset.
 
 ## Performance
 

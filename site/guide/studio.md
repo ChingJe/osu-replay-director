@@ -264,8 +264,9 @@ its text at its size.
 A **layout preset** saves a whole look: the element and sound tracks with every clip's style,
 options, place and keyframes, with the cards and the colours. The **Layouts** tab lists the
 built-in ones and your own. Click one to apply it in a single step; your clips keep their times.
-A **Modified** badge shows when something the preset saves has changed since. A new project starts from the
-layout preset you applied last.
+A **Modified** badge shows when something the preset saves has changed since. A new project starts from
+the layout preset chosen in **Settings → Playback → New projects start from**, which applying a layout
+preset also sets.
 
 Saving, applying, sharing and the rest are in [Layout presets](/guide/layout-presets).
 
