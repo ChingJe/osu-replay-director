@@ -41,6 +41,7 @@ import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { newThumbnailOptions } from '../thumbnail/edit.ts';
 
 /** An element of a preset: the id of its track (kebab-case), its type and style, and its box. */
 function element(
@@ -171,7 +172,7 @@ function kebab(type: string): string {
 function setThumbnail(look: LookId, theme: ComponentTheme): Required<LayoutPresetParts>['thumb'] {
   return {
     styleId: `builtin:thumbnail.${look}`,
-    options: defaultOptions(BUILTIN_STYLES.get(`builtin:thumbnail.${look}`)!.options),
+    options: newThumbnailOptions(BUILTIN_STYLES.get(`builtin:thumbnail.${look}`)!.options),
     theme,
     styleHidden: false,
     layers: [],

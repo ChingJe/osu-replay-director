@@ -50,6 +50,7 @@ export function sceneClip(
     styleId: look.styleId,
     options: copyData(look.options),
     theme: copyData(look.theme),
+    ...(look.skinId === undefined ? {} : { skinId: look.skinId }),
     duration,
     inPoint: 0,
     transform: restingTransform(),

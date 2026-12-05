@@ -101,7 +101,9 @@ describe('setModIcons', () => {
       skinId: SKIN,
     });
     expect(skinOf(result.timeline, 'a')).toBe(SKIN);
-    for (const id of ['c', 'pp', 'card']) expect(skinOf(result.timeline, id), id).toBeUndefined();
+    // The results card draws mod icons too (its chips and its best scores).
+    expect(skinOf(result.timeline, 'card')).toBe(SKIN);
+    for (const id of ['c', 'pp']) expect(skinOf(result.timeline, id), id).toBeUndefined();
     expect(refused(scenario(), { op: 'setModIcons', clips: ['c', 'pp'], skinId: SKIN })).toContain(
       'does not draw mod icons',
     );
@@ -204,9 +206,9 @@ describe('the catalogue of what an inspector changes', () => {
     expect(property).toBeDefined();
     expect(property.row).toBe('modIcons');
     const tl = scenario();
-    const drawn = ['a', 'b'].map((id) => property.applies(clipIn(tl, id), BUILTIN_STYLES));
-    expect(drawn).toEqual([true, true]);
-    for (const id of ['c', 'pp', 'card']) {
+    const drawn = ['a', 'b', 'card'].map((id) => property.applies(clipIn(tl, id), BUILTIN_STYLES));
+    expect(drawn).toEqual([true, true, true]);
+    for (const id of ['c', 'pp']) {
       expect(property.applies(clipIn(tl, id), BUILTIN_STYLES), id).toBe(false);
     }
   });

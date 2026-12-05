@@ -8,6 +8,7 @@ import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { CardTokens } from '../src/style-packs/builtin/cards/tokens.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import { themeColour, themeValues } from '../src/style-packs/run/theme-values.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
@@ -75,8 +76,9 @@ export function cardFrame(
   time: number,
   theme: Readonly<ComponentTheme>,
   measurer?: TextMeasurer,
+  icons: ModIconLookup | null = null,
 ): FrameNode[] {
-  const values = sceneValues(data);
+  const values = sceneValues(data, icons);
   values.set('scene.time', time);
   values.set('scene.length', manifest.scene!.natural);
   const params: Record<string, Value> = {};

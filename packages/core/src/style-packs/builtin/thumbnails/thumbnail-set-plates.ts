@@ -110,7 +110,7 @@ export interface PlateSpec {
   visible?: string;
   plate: LookPlate;
   /** The room at each side of the text, and the plate's height. */
-  padX: number;
+  padX: number | string;
   height: number | string;
   /** Padding above and below the height (Block's result plate hangs from its text). */
   padTop?: number;
@@ -138,7 +138,13 @@ function backdrop(id: string, plate: LookPlate, fill: string | null): StyleNode 
 }
 
 /** A triangle at the end of a leaning plate: `side` is the end it closes. */
-function cap(id: string, side: 'left' | 'right', lean: number, height: number, fill: string) {
+function cap(
+  id: string,
+  side: 'left' | 'right',
+  lean: number,
+  height: number | string,
+  fill: string,
+) {
   const points =
     side === 'left'
       ? [
@@ -152,6 +158,11 @@ function cap(id: string, side: 'left' | 'right', lean: number, height: number, f
           [0, height],
         ];
   return { type: 'polygon', id, width: lean, height, points, fill } as StyleNode;
+}
+
+/** What a leaning plate's body is padded by at each side: its pad less the lean the triangles take. */
+function leanPad(padX: number | string, lean: number): number | string {
+  return typeof padX === 'number' ? Math.max(0, padX - lean) : `max(0, (${padX}) - ${lean})`;
 }
 
 /**
@@ -182,8 +193,9 @@ export function plateOf(spec: PlateSpec): StyleNode {
       children: [...(behind === null ? [] : [behind]), spacer, ...spec.children],
     };
   }
-  // A leaning plate has the fill of a plate; its height is a number.
-  const height = typeof spec.height === 'number' ? spec.height : 0;
+  // A leaning plate has the fill of a plate; its height is a number or an expression of the
+  // thumbnail's options.
+  const { height } = spec;
   const colour = fill ?? '#111111';
   return {
     type: 'group',
@@ -197,7 +209,7 @@ export function plateOf(spec: PlateSpec): StyleNode {
         type: 'group',
         id: spec.id,
         hug: true,
-        padding: [0, Math.max(0, spec.padX - plate.lean), 0, Math.max(0, spec.padX - plate.lean)],
+        padding: [0, leanPad(spec.padX, plate.lean), 0, leanPad(spec.padX, plate.lean)],
         children: [
           { type: 'rect', id: `${spec.id}-plate`, width: '100%', height: '100%', fill: colour },
           spacer,

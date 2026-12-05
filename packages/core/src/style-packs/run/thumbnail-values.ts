@@ -12,6 +12,8 @@ import type { ThumbnailData } from '../../thumbnail/thumbnail-data.ts';
 import { captionParts } from '../../thumbnail/thumbnail-result.ts';
 import { tokensFor } from '../../text-template.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { modItem } from './mod-icon-items.ts';
+import type { ModIconLookup } from './mod-icon-items.ts';
 import type { Item, Value } from './values.ts';
 
 /** The most facts `status.list` lists. */
@@ -22,8 +24,16 @@ function textOrNull(text: string | undefined): string | null {
   return text === undefined || text === '' ? null : text;
 }
 
-/** Every value a thumbnail's pack can read of `data`, by name. */
-export function thumbnailValues(data: Readonly<ThumbnailData>): Map<string, Value> {
+/**
+ * Every value a thumbnail's pack can read of `data`, by name. `icons` are the mod icons of the
+ * skin the thumbnail chose (absent: text badges): a mod the skin has an icon for carries it in
+ * `play.modList`, and `play.hasModIcons` says whether any does. A mod written with its rate
+ * (`DT(1.3x)`) has none.
+ */
+export function thumbnailValues(
+  data: Readonly<ThumbnailData>,
+  icons: ModIconLookup | null = null,
+): Map<string, Value> {
   const values = new Map<string, Value>();
   for (const token of tokensFor('thumbnail')) {
     values.set(`token.${token}`, textOrNull(data.values[token]));
@@ -49,9 +59,13 @@ export function thumbnailValues(data: Readonly<ThumbnailData>): Map<string, Valu
       .slice(0, STYLE_PACK_LIMITS.captionParts)
       .map((part): Item => ({ ...part })),
   );
+  const mods = data.mods
+    .slice(0, STYLE_PACK_LIMITS.mods)
+    .map((acronym): Item => modItem(acronym, icons));
+  values.set('play.modList', mods);
   values.set(
-    'play.modList',
-    data.mods.slice(0, STYLE_PACK_LIMITS.mods).map((acronym): Item => ({ acronym })),
+    'play.hasModIcons',
+    mods.some((mod) => mod.icon !== undefined),
   );
   return values;
 }

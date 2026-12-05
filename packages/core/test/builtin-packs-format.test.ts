@@ -68,7 +68,8 @@ describe('the format the built-in style packs are written in', () => {
     const lines = result.ok ? [] : result.errors.map(formatStylePackError);
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
-      expect(line).toMatch(/: needs formatVersion 3 or later \(this pack says 2\)$/);
+      // A pack that draws mod icons also reads names of version 3, which the line says in its own words.
+      expect(line).toMatch(/needs formatVersion 3 or later \(this pack says 2\)$/);
     }
   });
 

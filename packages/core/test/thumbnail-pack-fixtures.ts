@@ -6,6 +6,7 @@
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
+import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
 import { thumbnailValues } from '../src/style-packs/run/thumbnail-values.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
@@ -72,8 +73,9 @@ export function thumbnailInputs(
   facts: Facts = FACTS,
   images: { avatar?: boolean; background?: boolean } = {},
   fields: ThumbnailDesign['fields'] = {},
+  icons: ModIconLookup | null = null,
 ): Record<string, Value> {
-  const values = thumbnailValues(thumbnailData(facts, fields));
+  const values = thumbnailValues(thumbnailData(facts, fields), icons);
   const picture = (source: 'avatar' | 'beatmap'): Value => ({ kind: 'image', source, id: source });
   values.set('player.avatar', images.avatar === true ? picture('avatar') : null);
   values.set('beatmap.background', images.background === true ? picture('beatmap') : null);
@@ -88,9 +90,10 @@ export function thumbnailFrame(
   images: { avatar?: boolean; background?: boolean } = {},
   fields: ThumbnailDesign['fields'] = {},
   measurer?: TextMeasurer,
+  icons: ModIconLookup | null = null,
 ): FrameNode[] {
   return frameOf(manifest, {
-    values: thumbnailInputs(facts, images, fields),
+    values: thumbnailInputs(facts, images, fields, icons),
     params: paramsOf(manifest.id, change),
     ...(measurer === undefined ? {} : { measurer }),
   });

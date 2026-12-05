@@ -195,6 +195,15 @@ export interface ThumbnailDesign {
    * like `fields`: a layout preset does not keep it. Absent: the data's.
    */
   player?: Pick<PlayerOverrides, 'avatar' | 'country'>;
+  /**
+   * The skin whose mod icons the thumbnail draws (a library id, as a clip's `skinId`), in the
+   * style's mods row and in every Mods layer; absent: text badges. The thumbnail's own: no clip
+   * of the video follows it, and it follows none. A layout preset keeps the name instead
+   * (`skinName`) and never an id.
+   */
+  skinId?: string;
+  /** Only in the thumbnail part of a saved layout preset: the name of the skin of `skinId`. */
+  skinName?: string;
 }
 
 /** The limits of a design; data beyond them is refused, never cut. */

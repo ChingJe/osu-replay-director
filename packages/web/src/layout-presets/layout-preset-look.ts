@@ -22,6 +22,8 @@ import {
   sameData,
   skinByName,
   withFollowedAccent,
+  withThumbnailSkinId,
+  withThumbnailSkinName,
   withoutPlayValues,
   gameplayOfSeed,
   seedOfSkinPart,
@@ -31,6 +33,7 @@ import type {
   LayoutPresetAsset,
   LayoutPresetParts,
   LayoutPresetStylePack,
+  SceneLooks,
   SkinInfo,
   ThumbnailDesign,
 } from '@ord/core';
@@ -39,6 +42,8 @@ import {
   applyLayoutPresetScenes,
   applyLayoutPresetTracks,
   cardLooksOf,
+  withSceneSkinIds,
+  withSceneSkinNames,
   layoutPresetTracksOf,
   withSkinIds,
   newPlayfieldSeed,
@@ -114,8 +119,10 @@ export interface LookSources {
  */
 export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName, rules } = sources;
+  // The skins of the mod icons are kept by name; without the names none is known and none is kept.
+  const nameOf = sources.skinNameOf ?? ((): null => null);
   const parts: LayoutPresetParts = structuredClone({
-    scenes: cardLooksOf(project.timeline, project.scenes),
+    scenes: withSceneSkinNames(cardLooksOf(project.timeline, project.scenes), nameOf),
     timeline: timelineRulesOf(project.timeline, rules.base, rules.failed),
     tracks: layoutPresetTracksOf(project.timeline, sources.frameMs, sources.skinNameOf),
     // The project's own cursor when it plays Auto; a replay's project has none, so the settings'.
@@ -124,7 +131,7 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
       video: prefs.export.video,
       fileNameTemplate: prefs.export.output.fileNameTemplate,
     },
-    thumb: withoutPlayValues(project.thumbnail),
+    thumb: withThumbnailSkinName(withoutPlayValues(project.thumbnail), nameOf),
     youtube: project.youtube,
   });
   // A layout preset keeps one skin and gameplay look: the first playfield clip's, the first game
@@ -156,11 +163,14 @@ export function followingSaved(
   project: Pick<StudioProject, 'scenes'>,
   parts: Readonly<LayoutPresetParts>,
   layoutPresetId: string | null,
+  skins: readonly SkinInfo[] | null = null,
 ): Partial<StudioProject> | null {
   const change: Partial<StudioProject> = {};
   if (layoutPresetId !== null) change.layoutPresetId = layoutPresetId;
-  if (parts.scenes !== undefined && !sameData(parts.scenes, project.scenes)) {
-    change.scenes = structuredClone(parts.scenes);
+  if (parts.scenes !== undefined) {
+    // The saved looks name their skins; the project's own are of ids of this library.
+    const scenes = withModIconSkins({ scenes: parts.scenes }, skins).scenes as ProjectScenes;
+    if (!sameData(scenes, project.scenes)) change.scenes = structuredClone(scenes);
   }
   return Object.keys(change).length > 0 ? change : null;
 }
@@ -189,20 +199,62 @@ export type LookFromParts = Partial<Pick<StudioProject, 'thumbnail' | 'youtube'>
 export function lookFromParts(
   parts: Readonly<LayoutPresetParts>,
   own: Pick<ThumbnailDesign, 'fields' | 'player'> = { fields: {} },
+  skins?: readonly SkinInfo[] | null,
+  onMissing: (name: string) => void = () => {},
 ): LookFromParts {
   const look: LookFromParts = {};
   // The values typed for one play are not a preset's; the project keeps its own (`fields` and
   // the player's avatar and country).
   if (parts.thumb !== undefined) {
-    const thumbnail: ThumbnailDesign = {
-      ...structuredClone(parts.thumb),
-      fields: structuredClone(own.fields),
-    };
+    // The thumbnail's mod icons are of the skin of the name the layout preset has, when the
+    // library has one. With no `skins` given the name stays for the caller, who has the library.
+    let design: ThumbnailDesign = structuredClone(parts.thumb);
+    if (skins !== undefined) {
+      const named = withThumbnailSkinId(design, (name) => skinByName(skins ?? [], name)?.id ?? null);
+      if (named.missing !== null && skins !== null) onMissing(named.missing);
+      design = named.design;
+    }
+    const thumbnail: ThumbnailDesign = { ...design, fields: structuredClone(own.fields) };
     if (own.player !== undefined) thumbnail.player = structuredClone(own.player);
     look.thumbnail = thumbnail;
   }
   if (parts.youtube !== undefined) look.youtube = { ...parts.youtube };
   return look;
+}
+
+/** What a layout preset's mod icons of a skin the library has not are told as. */
+export function missingSkinNotice(name: string): string {
+  return `The skin “${name}” of the layout preset's mod icons is not in the library: text badges are used`;
+}
+
+/**
+ * `look`'s scenes and thumbnail with the skins of their mod icons turned from names (as a layout
+ * preset keeps them) into ids of `skins`, the library's; a name no skin has leaves text badges and
+ * is in `missing`, once. Without `skins` (not read) every name is dropped and none is missing.
+ */
+export function withModIconSkins(
+  look: { scenes?: Readonly<SceneLooks>; thumbnail?: Readonly<ThumbnailDesign> },
+  skins: readonly SkinInfo[] | null,
+): { scenes?: SceneLooks; thumbnail?: ThumbnailDesign; missing: string[] } {
+  const idOf = (name: string): string | null => skinByName(skins ?? [], name)?.id ?? null;
+  const missing: string[] = [];
+  const found = (name: string): void => {
+    if (skins !== null && !missing.includes(name)) missing.push(name);
+  };
+  const result: { scenes?: SceneLooks; thumbnail?: ThumbnailDesign; missing: string[] } = {
+    missing,
+  };
+  if (look.scenes !== undefined) {
+    const laid = withSceneSkinIds(look.scenes, idOf);
+    laid.missing.forEach(found);
+    result.scenes = laid.looks;
+  }
+  if (look.thumbnail !== undefined) {
+    const laid = withThumbnailSkinId(look.thumbnail, idOf);
+    if (laid.missing !== null) found(laid.missing);
+    result.thumbnail = laid.design;
+  }
+  return result;
 }
 
 /** Applying a layout preset failed as a whole; the message is for the user and nothing was changed. */
@@ -267,7 +319,10 @@ export function projectFromParts(
 ): Partial<StudioProject> {
   // The classic theme is in the settings' accent, as in a new project.
   const parts = withFollowedAccent(given, prefs.export.accent);
-  const change: Partial<StudioProject> = lookFromParts(parts, project.thumbnail);
+  const missingSkins: string[] = [];
+  const change: Partial<StudioProject> = lookFromParts(parts, project.thumbnail, skins, (name) => {
+    if (!missingSkins.includes(name)) missingSkins.push(name);
+  });
   // The cursor is the project's own when it plays Auto (a replay's project ignores the part).
   if (
     parts.cursor !== undefined &&
@@ -288,9 +343,7 @@ export function projectFromParts(
       // skins nothing is known of them: the clips draw text badges, and nothing is told.
       const named = withSkinIds(parts.tracks, (name) => skinByName(skins ?? [], name)?.id ?? null);
       for (const name of skins === null ? [] : named.missing) {
-        warn(
-          `The skin “${name}” of the layout preset's mod icons is not in the library: text badges are used`,
-        );
+        if (!missingSkins.includes(name)) missingSkins.push(name);
       }
       const applied = applyLayoutPresetTracks(timeline, named.tracks, {
         appears: context.facts.appears,
@@ -310,11 +363,17 @@ export function projectFromParts(
     // Every card takes the layout preset's look of its kind, and so does the look of new cards.
     // The cards' backgrounds are clips: they start with what the new styles say, as a new project
     // in this look has them.
-    const scenes = structuredClone(parts.scenes) as ProjectScenes;
+    // Their mod icons are of the library's skins of the names the layout preset has.
+    const laid = withModIconSkins({ scenes: parts.scenes }, skins);
+    for (const name of laid.missing) if (!missingSkins.includes(name)) missingSkins.push(name);
+    const scenes = structuredClone(laid.scenes) as ProjectScenes;
     const restyled = applyLayoutPresetScenes(timeline, scenes, cardBackgroundOf);
     if (!sameData(restyled, timeline)) timeline = restyled;
     change.scenes = scenes;
   }
+  // A skin the library lacks is told once for the tracks, the cards and the thumbnail together;
+  // the tracks' names were told as they were laid (see above).
+  for (const name of missingSkins) warn(missingSkinNotice(name));
   const legacy = legacyThemePaste(parts);
   if (legacy !== null) {
     // What the parts that carry a theme do not reach takes the preset's theme.

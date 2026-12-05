@@ -508,6 +508,9 @@ export {
   newThumbnailDesign,
   resetElement,
   resolveThumbnailStyle,
+  withThumbnailSkin,
+  withThumbnailSkinId,
+  withThumbnailSkinName,
   withoutPlayValues,
 } from './thumbnail/edit.ts';
 export type { AddableThumbnailType } from './thumbnail/edit.ts';

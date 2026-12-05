@@ -16,7 +16,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
-- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later.
+- Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, the properties `overflow` and `textEdge` of a text and `slant` of its `plate` (a plate with a `slant` cannot have a `stroke` yet); a pack of this version needs osu-replay-director 0.3.0 or later.
 
 ## Values
 
@@ -319,6 +319,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `cover` | `image` | - | The beatmap’s cover; the background of this beatmap for this play. No value for a row out of view (see `online.topPlays.first`) or when it could not be had. |
 | `modStart` | `number` | - | Where the row’s mods start in `online.topPlays.mods`. |
 | `modEnd` | `number` | - | Where the row’s mods end in `online.topPlays.mods` (not included). |
+| `hasModIcons` | `boolean` | - | True when the skin the clip chose has an icon for at least one of the row’s mods (not merely when a skin is chosen). Needs `formatVersion` 3. |
 
 ### `online.topPlays.mods`
 
@@ -412,7 +413,7 @@ keyframes they start.
 
 A pack for a scene (`playerCard`, `beatmapCard`, `results`) reads the scene’s own values below,
 the theme, its parameters and its box, and of the values of a play only the ones that do not
-change during it: `client`, `rate`, `player.name`, `player.avatar`, `player.country`, `beatmap.background`, `play.modList`. Any other value of a play
+change during it: `client`, `rate`, `player.name`, `player.avatar`, `player.country`, `beatmap.background`, `play.modList`, `play.hasModIcons`. Any other value of a play
 (`hp`, `combo`, `time`…) and every event of a play is refused in a scene, as is `transition()`;
 the scene’s events are `scene.enter` and `scene.exit`. Where a scene field has the name of a play
 value (`beatmap.bpm`, `play.mods`), a scene reads the scene field, which is fixed for the whole
@@ -566,7 +567,7 @@ text each is written as on the cards is the `<field>.text` below.
 
 A pack for a thumbnail (`thumbnail`) is a still picture of 1280 × 720: it has no time, no
 animations and no keyframes. It reads the values below, the theme, its parameters and its box,
-and of the values of a play only `play.modList`, `player.avatar`, `beatmap.background`; the pictures
+and of the values of a play only `play.modList`, `play.hasModIcons`, `player.avatar`, `beatmap.background`; the pictures
 `player.avatar` and `beatmap.background` have no value when the thumbnail has none. Any other value
 of a play (`hp`, `combo`, `time`…), the clock and the fields of a scene, every event, `since()` and
 `transition()` are refused. The `token.…` values are the texts of the thumbnail’s own texts, so a

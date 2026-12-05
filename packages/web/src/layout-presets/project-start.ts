@@ -17,7 +17,12 @@ import {
 } from '@ord/core';
 import { withSkinIds } from '@ord/core/edit';
 import type { ComponentTheme, LayoutPreset, SkinInfo } from '@ord/core';
-import { lookFromParts, skinFromPartsOf } from './layout-preset-look.ts';
+import {
+  lookFromParts,
+  missingSkinNotice,
+  skinFromPartsOf,
+  withModIconSkins,
+} from './layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
@@ -237,23 +242,27 @@ export async function startNewProject(
   // has no skin of is told once, its clips start with text badges.
   let tracks = started.tracks;
   const skinList = listed === null ? null : await listed;
+  const missing: string[] = [];
   if (tracks !== null && skinList !== null) {
     const named = withSkinIds(tracks, (name) => skinByName(skinList, name)?.id ?? null);
     tracks = named.tracks;
-    for (const name of named.missing) {
-      notice = [
-        notice,
-        `The skin “${name}” of the layout preset's mod icons is not in the library: text badges are used`,
-      ]
-        .filter((text) => text !== null)
-        .join('; ');
-    }
+    missing.push(...named.missing);
+  }
+  // The cards' and the thumbnail's too (a layout preset names them as it names the clips'); with
+  // no list of skins the names are dropped and nothing is told.
+  const iconed = withModIconSkins(
+    { scenes: started.look.scenes, thumbnail: started.look.thumbnail },
+    skinList,
+  );
+  for (const name of iconed.missing) if (!missing.includes(name)) missing.push(name);
+  for (const name of missing) {
+    notice = [notice, missingSkinNotice(name)].filter((text) => text !== null).join('; ');
   }
   // Fixed here, once: a clip keeps the accent it starts with when the settings' accent changes.
   const themed = withFollowedAccent(
     {
-      scenes: started.look.scenes,
-      thumb: started.look.thumbnail,
+      scenes: iconed.scenes!,
+      thumb: iconed.thumbnail!,
       ...(tracks === null ? {} : { tracks }),
     },
     inputs.prefs.export.accent,

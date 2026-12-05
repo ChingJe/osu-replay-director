@@ -41,10 +41,14 @@ function edited(edit: (design: ThumbnailDesign & Record<string, unknown>) => voi
 }
 
 describe('a new design', () => {
-  it('is in the Arc style with its options at their defaults, and has no layers', () => {
+  it('is in the Arc style with its options at their defaults but the mods row, and has no layers', () => {
     const design = newThumbnailDesign();
     expect(design.styleId).toBe('builtin:thumbnail.arc');
-    expect(design.options).toEqual(defaultOptions(BUILTIN_STYLES.get(design.styleId)!.options));
+    // A new thumbnail writes 72 for the height of the mods row; the default (52) is what a
+    // thumbnail that stores none is drawn with, and what Reset options gives.
+    const defaults = defaultOptions(BUILTIN_STYLES.get(design.styleId)!.options);
+    expect(defaults.modsSize).toBe(52);
+    expect(design.options).toEqual({ ...defaults, modsSize: 72 });
     expect(design).toMatchObject({ styleHidden: false, layers: [], fields: {} });
     expect(check(design)).toBeNull();
     // New each time: editing one does not change the next.

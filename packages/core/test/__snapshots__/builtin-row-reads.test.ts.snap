@@ -122,25 +122,25 @@ builtin:hitError.arcade
   hitError.marks: item.fade item.offset
 builtin:pp.arcade
 builtin:playerCard.arc
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image
   player.monthlyPlays: item.count item.month item.x item.y
   player.monthlyPlays.ticks: item.label item.y
   player.monthlyPlays.years: item.label item.x
 builtin:playerCard.block
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image
   player.monthlyPlays: item.count item.month item.y
   player.monthlyPlays.ticks: item.label item.y
   player.monthlyPlays.years: item.label item.x
 builtin:playerCard.hairline
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image
   player.monthlyPlays: item.count item.month item.x item.y
   player.monthlyPlays.ticks: item.label item.y
   player.monthlyPlays.years: item.label item.x
 builtin:playerCard.arcade
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image
   player.monthlyPlays: item.count item.month item.y
   player.monthlyPlays.ticks: item.label item.y
@@ -160,41 +160,41 @@ builtin:beatmapCard.arcade
 builtin:results.arc (reads online.topPlays.mods)
   beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
-  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
-  online.topPlays.mods: item.acronym
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym item.icon item.icon.aspect
   play.judgements: item.kind item.name item.text
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:results.block (reads online.topPlays.mods)
   beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value
   beatmap.strainCurve.ticks: item.label item.x
-  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
-  online.topPlays.mods: item.acronym
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym item.icon item.icon.aspect
   play.judgements: item.kind item.name item.text
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:results.hairline (reads online.topPlays.mods)
   beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value item.x
   beatmap.strainCurve.ticks: item.label item.x
-  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
-  online.topPlays.mods: item.acronym
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym item.icon item.icon.aspect
   play.judgements: item.kind item.name item.text
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:results.arcade (reads online.topPlays.mods)
   beatmap.strainCurve: item.aim item.flashlight item.reading item.speed item.value
   beatmap.strainCurve.ticks: item.label item.x
-  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.live item.modEnd item.modStart item.pp item.rank item.title
-  online.topPlays.mods: item.acronym
+  online.topPlays: item.ago item.at item.cover item.grade item.grade.colour item.hasModIcons item.live item.modEnd item.modStart item.pp item.rank item.title
+  online.topPlays.mods: item.acronym item.icon item.icon.aspect
   play.judgements: item.kind item.name item.text
-  play.modBadges: item.acronym
+  play.modBadges: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arc
   caption.parts: item.accent item.space item.text
-  play.modList: item.acronym
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.block
   caption.parts: item.accent item.space item.text
-  play.modList: item.acronym
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.hairline
   caption.parts: item.accent item.space item.text
-  play.modList: item.acronym
+  play.modList: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.arcade
   caption.parts: item.accent item.space item.text
-  play.modList: item.acronym"
+  play.modList: item.acronym item.icon item.icon.aspect"
 `;
