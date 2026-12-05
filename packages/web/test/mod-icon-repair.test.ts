@@ -130,6 +130,26 @@ describe('the repair of the cards and the thumbnail', () => {
     expect(state.project.thumbnail.skinId).toBe('imported:deleted');
   });
 
+  it('also takes the skin off the look new cards start with, in the same one step', () => {
+    const state = cardsWith('imported:kept', null);
+    const scenes = structuredClone(state.project.scenes);
+    scenes.results[0] = { ...scenes.results[0]!, skinId: 'imported:deleted' };
+    scenes.playerCard[0] = { ...scenes.playerCard[0]!, skinId: 'imported:kept' };
+    state.commit({ scenes }, 'Look of new cards');
+    const told: string[] = [];
+    expect(repairMissingModIconSkins(state, SKINS, (m) => told.push(m))).toBe(true);
+    expect(Object.hasOwn(state.project.scenes.results[0]!, 'skinId')).toBe(false);
+    expect(state.project.scenes.playerCard[0]!.skinId).toBe('imported:kept');
+    // The cards on the time line keep their own skin, which is there.
+    const results = sceneClipsOf(state.timeline).filter((clip) => clip.scene === 'results');
+    expect(results.every((clip) => clip.skinId === 'imported:kept')).toBe(true);
+    expect(told).toEqual([
+      'The skin of the mod icons of the cards added later is not in the library: text badges are used',
+    ]);
+    state.undo();
+    expect(state.project.scenes.results[0]!.skinId).toBe('imported:deleted');
+  });
+
   it('leaves a thumbnail of a skin that is there, and says nothing', () => {
     const state = cardsWith('imported:kept', 'imported:kept');
     expect(repairMissingModIconSkins(state, SKINS, () => {})).toBe(false);
