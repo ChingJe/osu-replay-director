@@ -140,6 +140,8 @@ describe('two Arc leaderboards', () => {
   const FIRST = 'leaderboard-1';
   /** The second board's box: the right-hand column, clear of the first. */
   const SECOND_BOX: Rect = { x: 1604, y: 374, width: 316, height: 424 };
+  /** The part of the second board the keys (y 396–500 from x 1604) do not cover: only its rows. */
+  const SECOND_ROWS: Rect = { x: 1604, y: 504, width: 316, height: 294 };
 
   /** The picture's pixels inside `box` of the frame (RGBA, 1920 wide) at the play's 8th second. */
   async function pixelsIn(box: Rect): Promise<Buffer> {
@@ -188,7 +190,7 @@ describe('two Arc leaderboards', () => {
     expect(clips.find((clip) => clip.id === FIRST)!.transform.rect).toEqual(NEW_BOXES.leaderboard);
 
     const beforeFirst = await pixelsIn(NEW_BOXES.leaderboard!);
-    const beforeSecond = await pixelsIn(SECOND_BOX);
+    const beforeSecond = await pixelsIn(SECOND_ROWS);
     // Both boards are drawn: something is lit in each.
     expect(beforeFirst.some((byte) => byte !== 0)).toBe(true);
     expect(beforeSecond.some((byte) => byte !== 0)).toBe(true);
@@ -210,7 +212,7 @@ describe('two Arc leaderboards', () => {
     const after = await savedElementClips(page);
     expect(after.find((clip) => clip.id === FIRST)!.options.modsGap).toBe(0);
     expect(after.find((clip) => clip.id === second)!.options.modsGap).toBe(13);
-    expect((await pixelsIn(SECOND_BOX)).equals(beforeSecond)).toBe(true);
+    expect((await pixelsIn(SECOND_ROWS)).equals(beforeSecond)).toBe(true);
   });
 
   it('logged no console errors', () => {
