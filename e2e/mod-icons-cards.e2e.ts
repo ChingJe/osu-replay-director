@@ -100,9 +100,6 @@ async function chooseModIcons(value: string): Promise<void> {
   throw new Error(`Mod icons ${value} could not be chosen`, { cause: lastError });
 }
 
-/** Clicks a clip near its right end: the transition between the two halves of a card covers its middle. */
-const AT_END = { position: { x: 0.8, y: 0.5 } } as const;
-
 /**
  * Selects the clip `id` with a click at a place of it that is free: a transition covers the start
  * or the end of a card, and the ruler's header can cover the clip of a track scrolled under it.
