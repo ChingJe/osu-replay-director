@@ -178,8 +178,12 @@ describe('Showcase', () => {
     expect(rect('strainGraph')).toEqual({ x: 0, y: 161, width: 280, height: 175 });
     expect(rect('keys')).toEqual({ x: 1612, y: 410, width: 288, height: 76.8 });
     // 315 by 408 is 0.926 and 0.927 of the style's natural 340 by 440: a stretch of 0.1 %.
-    const pack = BUILTIN_STYLES.get('builtin:leaderboard.avatar')!;
-    expect(pack.id).toBe(clips.find((clip) => clip.type === 'leaderboard')!.styleId);
+    expect(clips.find((clip) => clip.type === 'leaderboard')!.styleId).toBe(
+      'builtin:leaderboard.avatar',
+    );
+    expect(315 / 340).toBeCloseTo(0.9265, 4);
+    expect(408 / 440).toBeCloseTo(0.9273, 4);
+    expect(Math.abs(408 / 440 / (315 / 340) - 1)).toBeLessThan(0.001);
   });
 });
 

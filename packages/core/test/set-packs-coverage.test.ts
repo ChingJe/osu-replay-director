@@ -46,7 +46,7 @@ describe('the layout presets of the sets', () => {
     // The boxes of the design, written out once more here: a change to one is a change to a set.
     // The natural boxes (what a pack is drawn in without a box of its clip's own, and what the
     // projects and presets stored before the layout boxes changed hold) end at x 304 and start at
-    // x 1620, as wide as the playfield's circles allow (at CS 4 they cover x 302–1618).
+    // x 1620.
     expect(table(SET_BOXES)).toEqual({
       health: [460, 0, 1000, 64],
       stars: [470, 38, 140, 36],
@@ -109,6 +109,28 @@ describe('the layout presets of the sets', () => {
       const fills = ['strainGraph', 'leaderboard', 'keys'].includes(type);
       expect(manifest.box.resize === 'fill', manifest.id).toBe(fills);
     }
+  });
+
+  it('keep the boxes of every built-in preset, Showcase included, out of the playfield', () => {
+    // Showcase's unstable-rate box (y 972–1064) has always started 18 px above the playfield's
+    // lower edge (y 990). It is not one of the side blocks, and its box is not changed here.
+    const KNOWN_OVERLAPS = new Set(['builtin:showcase hit-error']);
+    const crossing: string[] = [];
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
+      for (const element of presetElements(preset)) {
+        const box = element.rect;
+        if (GAME_ELEMENTS.has(element.id) || box === null) continue;
+        const across =
+          box.x < PLAYFIELD.x + PLAYFIELD.width &&
+          box.x + box.width > PLAYFIELD.x &&
+          box.y < PLAYFIELD.y + PLAYFIELD.height &&
+          box.y + box.height > PLAYFIELD.y;
+        if (across && !KNOWN_OVERLAPS.has(`${preset.id} ${element.id}`)) {
+          crossing.push(`${preset.id} ${element.id}`);
+        }
+      }
+    }
+    expect(crossing).toEqual([]);
   });
 
   it('keep every information element inside the frame and out of the playfield', () => {
