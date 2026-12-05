@@ -22,8 +22,12 @@ const LEAST_SHOWN = 0.3;
 const BADGE_LETTER = 6;
 const BADGE_ROOM = 6;
 
-/** The most mods a row lists. */
-const MAX_ROW_MODS = 12;
+/**
+ * The most mods a row draws. The data gives up to 32 (`STYLE_PACK_LIMITS.mods`), but every row of
+ * a leaderboard draws this many slots, and the frame may not draw more than 2000 shapes (20 is
+ * the most that fits for the leaderboards with the most shapes); a play does not have this many mods.
+ */
+const MAX_ROW_MODS = 20;
 
 /** What a style supplies so that the badges are written in its own hand. */
 export interface ModBadgeLook {

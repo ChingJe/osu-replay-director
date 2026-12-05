@@ -8,6 +8,9 @@ const TEXT_X = AVATAR.size + 12;
 const CENTRE_Y = 36;
 const NAME_Y = 24;
 const DETAILS_Y = 54;
+/** The width of the box. */
+const BOX_WIDTH = 300;
+
 /** A tag on the second line (the country code, a mod): its size and the gap after it. */
 const TAG = { width: 30, height: 18, radius: 4, gap: 6 } as const;
 /** Mod tags shown at most; more would run past the box. */
@@ -85,6 +88,9 @@ function detailsWithIcons(): StyleNode {
     y: DETAILS_Y - TAG.height / 2,
     height: TAG.height,
     hug: true,
+    // The line is as wide as its icons are: when they do not fit the box it is drawn smaller as a whole.
+    origin: [0, '50%'],
+    fitWidth: BOX_WIDTH - TEXT_X - 4,
     layout: { direction: 'row', gap: TAG.gap },
     children: [
       tag('country-line', 0, '{player.country}', COUNTRY_TAG, {
@@ -154,7 +160,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
   type: 'playerInfo',
   name: 'Classic',
   description: 'The player with a round profile picture, their name, country, mods and rank.',
-  box: { width: 300, height: 72 },
+  box: { width: BOX_WIDTH, height: 72 },
   place: { x: 24, y: 126 },
   vars: {
     // Tags are laid left to right after the text starts: the country (when known), then the mods,

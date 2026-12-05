@@ -138,6 +138,36 @@ describe.each(PACKS.map(({ manifest, theme }) => [manifest.id, manifest, theme] 
       expect(fit!.scaleX).toBeLessThan(1);
     });
 
+    it('draws a square and a widest icon together, each whole in its own place, inside the column', () => {
+      const mixed = [icon('HD', 1), icon('DT', 2.1), icon('HR', 1), icon('FL', 2.1)];
+      const { rows, rowMods } = boardOf(manifest, [mixed, [], [], []]);
+      const first = find(rowFrames(manifest, theme, rows, rowMods), 'row')[0]!;
+      const pictures = find([first], 'mod-icon');
+      expect(pictures.map((node) => node.width)).toEqual([16, 16 * 2.1, 16, 16 * 2.1]);
+      const slots = find([first], 'mod');
+      // They come in order, each later one on top of the one before.
+      expect(slots.map((slot) => slot.x)).toEqual(
+        [...slots.map((slot) => slot.x)].sort((a, b) => a - b),
+      );
+      // Each earlier one shows at least 30 % of its own width.
+      for (let at = 0; at < 3; at++) {
+        expect(slots[at + 1]!.x - slots[at]!.x).toBeGreaterThanOrEqual(
+          0.3 * pictures[at]!.width - 1e-6,
+        );
+      }
+      // The whole group, drawn smaller where it needs, ends inside the column.
+      const [fit] = find([first], 'mod-icons-row');
+      const [column] = find([first], 'mod-icons');
+      expect(fit!.width * fit!.scaleX).toBeLessThanOrEqual(column!.width + 1e-6);
+    });
+
+    it('draws all of twenty mods in a row', () => {
+      const mods = Array.from({ length: 20 }, (_, at) => icon(`M${at}`));
+      const { rows, rowMods } = boardOf(manifest, [mods, [], [], []]);
+      const first = find(rowFrames(manifest, theme, rows, rowMods), 'row')[0]!;
+      expect(find([first], 'mod-icon')).toHaveLength(20);
+    });
+
     it('draws a single icon on its own at the column’s left edge, shrunk when it is wider than the column', () => {
       const { rows, rowMods } = boardOf(manifest, [[icon('HD', 2.1)], [icon('DT', 1)], [], []]);
       const rowNodes = find(rowFrames(manifest, theme, rows, rowMods), 'row');
@@ -215,6 +245,27 @@ describe('the player info’s second line', () => {
     expect(slots.map((slot) => slot.x)).toEqual(
       [...slots.map((slot) => slot.x)].sort((a, b) => a - b),
     );
+  });
+
+  it('draws the line smaller as a whole when its icons do not fit the box', () => {
+    const wide = ['HD', 'DT', 'HR', 'FL', 'SD', 'NF'].map((mod) => icon(mod, 2.1));
+    const nodes = draw({
+      'player.country': 'JP',
+      'player.globalRank': 1234,
+      'play.hasModIcons': true,
+      'play.modList': wide,
+    });
+    const [line] = find(nodes, 'details-icons');
+    expect(line!.scaleX).toBeLessThan(1);
+    // 300 wide box, the text starts at 76: the line ends inside it.
+    expect(76 + line!.width * line!.scaleX).toBeLessThanOrEqual(300);
+    // One short icon fits as it is.
+    const few = draw({
+      'player.country': 'JP',
+      'play.hasModIcons': true,
+      'play.modList': [icon('HD', 1)],
+    });
+    expect(find(few, 'details-icons')[0]!.scaleX).toBe(1);
   });
 
   it('draws the tags of the plain look when the play’s mods are not icons', () => {
