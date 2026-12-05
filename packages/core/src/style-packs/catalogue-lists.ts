@@ -117,9 +117,9 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
       undefined,
       FORMAT_VERSION_3,
     ),
-    modIcons: field(
+    hasModIcons: field(
       'boolean',
-      'True when the row’s mods are drawn as icons: the clip chose a skin that has an icon for at least one of them. A style draws the mods it has no icon for as badges next to the icons, and all of them in its own way when this is false.',
+      'True when the skin the clip chose has an icon for at least one of the row’s mods (not merely when a skin is chosen). A style draws the mods it has no icon for as badges next to the icons, and all of them in its own way when this is false.',
       undefined,
       FORMAT_VERSION_3,
     ),

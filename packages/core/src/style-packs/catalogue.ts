@@ -295,10 +295,10 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beatmap.background': general('image', 'The beatmap’s background picture; no value without one.'),
   'play.mods': general('text', 'The mods as acronyms (`HDDT`); `NM` for none.'),
   'play.modList': general('list', 'The mods of the play, one item each.'),
-  'play.modIcons': {
+  'play.hasModIcons': {
     ...general(
       'boolean',
-      'True when the play’s mods are drawn as icons: the clip chose a skin that has an icon for at least one of `play.modList`.',
+      'True when the skin the clip chose has an icon for at least one of `play.modList` (not merely when a skin is chosen).',
     ),
     since: FORMAT_VERSION_3,
   },

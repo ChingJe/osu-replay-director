@@ -289,7 +289,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         {
           type: 'group',
           id: 'mods',
-          visible: "item.mods != '' and item.modIcons != true",
+          visible: "item.mods != '' and item.hasModIcons != true",
           x: `var(--contentWidth) - ${fromRight.mods}`,
           y: (row.height - mods.height) / 2,
           width: mods.width,

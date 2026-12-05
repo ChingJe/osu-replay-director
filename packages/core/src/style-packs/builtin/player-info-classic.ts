@@ -80,7 +80,7 @@ function detailsWithIcons(): StyleNode {
   return {
     type: 'group',
     id: 'details-icons',
-    visible: `${READY} and player.name != null and play.modIcons`,
+    visible: `${READY} and player.name != null and play.hasModIcons`,
     x: TEXT_X,
     y: DETAILS_Y - TAG.height / 2,
     height: TAG.height,
@@ -220,13 +220,13 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
           weight: 700,
         }),
         tag('country', TEXT_X, '{player.country}', COUNTRY_TAG, {
-          visible: 'player.country != null and play.modIcons != true',
+          visible: 'player.country != null and play.hasModIcons != true',
         }),
         detailsWithIcons(),
         {
           type: 'repeat',
           id: 'mods',
-          visible: 'play.modIcons != true',
+          visible: 'play.hasModIcons != true',
           each: 'play.modList',
           max: MAX_MODS,
           item: tag(
@@ -247,7 +247,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
             colour: '#cfd4de',
           }),
           x: `${TEXT_X} + ${TAG.width + TAG.gap} * (var(--lead) + var(--mods))`,
-          visible: 'play.modIcons != true',
+          visible: 'play.hasModIcons != true',
         },
       ],
     },

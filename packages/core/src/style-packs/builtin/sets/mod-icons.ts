@@ -56,7 +56,7 @@ function footprint(column: number, own: string): string {
 
 /**
  * The group of a row's mods as icons: `column` px wide, `height` high, at (`x`, `y`) in the row,
- * drawn only when `item.modIcons` says the row's mods are icons.
+ * drawn only when `item.hasModIcons` says the row's mods are icons.
  */
 export function modIconsGroup(spec: {
   readonly x: number | string;
@@ -66,7 +66,7 @@ export function modIconsGroup(spec: {
   readonly badge: ModBadgeLook;
   /** How high an icon is; `MOD_ICON_HEIGHT` when left out. */
   readonly iconHeight?: number;
-  /** What the group is drawn when (an expression of the row); `item.modIcons` when left out. */
+  /** What the group is drawn when (an expression of the row); `item.hasModIcons` when left out. */
   readonly visible?: string;
 }): StyleNode {
   const { column, height, badge } = spec;
@@ -75,7 +75,7 @@ export function modIconsGroup(spec: {
   return {
     type: 'group',
     id: 'mod-icons',
-    visible: spec.visible ?? 'item.modIcons',
+    visible: spec.visible ?? 'item.hasModIcons',
     x: spec.x,
     y: spec.y,
     width: column,

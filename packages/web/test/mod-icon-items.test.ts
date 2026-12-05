@@ -80,9 +80,9 @@ describe('the mods of a leaderboard’s rows', () => {
 
   it('say which rows are drawn with icons: those with a mod the skin has an icon for', () => {
     const items = leaderboardRowItems(ROWS, null, 'lazer', undefined, null, SKIN);
-    expect(items.map((item) => item.modIcons)).toEqual([true, false, true, false]);
+    expect(items.map((item) => item.hasModIcons)).toEqual([true, false, true, false]);
     const plain = leaderboardRowItems(ROWS, null, 'lazer');
-    expect(plain.map((item) => item.modIcons)).toEqual([false, false, false, false]);
+    expect(plain.map((item) => item.hasModIcons)).toEqual([false, false, false, false]);
     expect(acronyms(leaderboardRowMods(ROWS, null))).toEqual(['HD', 'DT', 'HR', 'HD', 'DT']);
     expect(leaderboardRowMods(ROWS, null).every((mod) => !('icon' in mod))).toBe(true);
   });
@@ -173,13 +173,13 @@ describe('the values a style reads of a frame', () => {
     expect((values.get('play.modList') as readonly Item[])[0]!['icon.aspect']).toBe(1.3);
   });
 
-  it('says in `play.modIcons` whether any of the play’s mods is an icon', () => {
+  it('says in `play.hasModIcons` whether any of the play’s mods is an icon', () => {
     const asked = (icons: ModIconLookup | null, mods: string[]): Value => {
       const into = new Map<string, Value>();
       const sources = { client: 'lazer', mods: mods.map((acronym) => ({ acronym })) };
       readPackValues(
         into,
-        ['play.modIcons'],
+        ['play.hasModIcons'],
         { client: 'lazer', widgetSources: sources } as unknown as HudState,
         WINDOWS,
         0,
@@ -190,7 +190,7 @@ describe('the values a style reads of a frame', () => {
         undefined,
         icons,
       );
-      return into.get('play.modIcons') ?? null;
+      return into.get('play.hasModIcons') ?? null;
     };
     expect(asked(SKIN, ['HD', 'DT'])).toBe(true);
     expect(asked(SKIN, ['DT', 'FL'])).toBe(false);

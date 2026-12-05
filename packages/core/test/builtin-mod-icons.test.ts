@@ -37,7 +37,7 @@ function boardOf(
       mods: own.map((mod) => mod.acronym).join(''),
       modStart: start,
       modEnd: flat.length,
-      modIcons: own.some((mod) => mod.icon !== undefined),
+      hasModIcons: own.some((mod) => mod.icon !== undefined),
     };
   });
   return { rows, rowMods: flat };
@@ -197,7 +197,7 @@ describe('the player info’s second line', () => {
     const nodes = draw({
       'player.country': 'JP',
       'player.globalRank': 1234,
-      'play.modIcons': true,
+      'play.hasModIcons': true,
       'play.modList': [icon('HD'), icon('DT', 1), { acronym: 'CL' }],
     });
     const pictures = find(nodes, 'mod-icon');
@@ -221,7 +221,7 @@ describe('the player info’s second line', () => {
     const nodes = draw({
       'player.country': 'JP',
       'player.globalRank': 1234,
-      'play.modIcons': false,
+      'play.hasModIcons': false,
       'play.modList': [{ acronym: 'HD' }, { acronym: 'DT' }],
     });
     expect(find(nodes, 'mod-icon')).toHaveLength(0);
@@ -231,7 +231,7 @@ describe('the player info’s second line', () => {
 
   it('draws at most six mods as icons', () => {
     const nodes = draw({
-      'play.modIcons': true,
+      'play.hasModIcons': true,
       'play.modList': ['HD', 'DT', 'HR', 'FL', 'SO', 'NF', 'EZ'].map((mod) => icon(mod)),
     });
     expect(find(nodes, 'mod-icon')).toHaveLength(6);

@@ -158,7 +158,7 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         }),
         small({
           id: 'mods',
-          visible: "item.mods != '' and item.modIcons != true",
+          visible: "item.mods != '' and item.hasModIcons != true",
           text: '{item.mods}',
           x: right(shape.fromRight.mods),
           y: row.height / 2,

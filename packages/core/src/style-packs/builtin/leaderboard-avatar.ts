@@ -54,7 +54,7 @@ function statsWithIcons(): StyleNode {
   return {
     type: 'group',
     id: 'stats-icons',
-    visible: 'var(--stats) and item.modIcons',
+    visible: 'var(--stats) and item.hasModIcons',
     x: 'var(--nameX)',
     y: `var(--middle) + 12 - ${STATS_ICON / 2}`,
     height: STATS_ICON,
@@ -212,7 +212,7 @@ function rowChildren(): StyleNode[] {
         y: 'var(--middle) + 12',
         size: 12,
       }),
-      visible: 'var(--stats) and item.modIcons != true',
+      visible: 'var(--stats) and item.hasModIcons != true',
       x: 'var(--nameX)',
     },
     statsWithIcons(),

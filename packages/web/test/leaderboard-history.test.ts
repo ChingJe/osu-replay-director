@@ -106,7 +106,7 @@ describe('the leaderboard history', () => {
     const history = leaderboardHistory(sources(), RECORD, Q)!;
     for (const state of history.states) {
       for (const item of state) {
-        for (const field of ['modStart', 'modEnd', 'modIcons']) {
+        for (const field of ['modStart', 'modEnd', 'hasModIcons']) {
           expect(field in item, `${String(item.name)} ${field}`).toBe(false);
         }
       }

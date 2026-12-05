@@ -66,7 +66,7 @@ export interface PackElementInit {
 const MOD_VALUES: readonly string[] = [
   'play.modList',
   'play.modBadges',
-  'play.modIcons',
+  'play.hasModIcons',
   'leaderboard.rowMods',
   'online.topPlays.mods',
 ];

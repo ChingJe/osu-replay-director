@@ -211,7 +211,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         {
           type: 'group',
           id: 'mods',
-          visible: "item.mods != '' and item.modIcons != true",
+          visible: "item.mods != '' and item.hasModIcons != true",
           x: right(fromRight.mods),
           y: lower - mods.height / 2,
           width: mods.width,

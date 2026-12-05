@@ -20,7 +20,7 @@ import { leaderboardRowItems } from './leaderboard-items.ts';
 /**
  * The row `row` as an item of the history. Where its mods are in the list of the rows' mods is
  * the frame's own (the rows of a state are not the rows of the frame), so the item has no
- * `modStart`, `modEnd` or `modIcons`; the places of a moving list are told by what names a row.
+ * `modStart`, `modEnd` or `hasModIcons`; the places of a moving list are told by what names a row.
  */
 function historyItem(
   row: Parameters<typeof leaderboardRowItems>[0][number],
@@ -31,7 +31,7 @@ function historyItem(
   const {
     modStart: _start,
     modEnd: _end,
-    modIcons: _icons,
+    hasModIcons: _icons,
     ...item
   } = leaderboardRowItems([row], sources, record.client, player)[0]!;
   return item;

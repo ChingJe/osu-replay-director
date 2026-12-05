@@ -126,7 +126,7 @@ export function leaderboardRowItems(
       mods: row.mods.filter((mod) => mod !== 'CL').join(''),
       modStart: spans[at]![0],
       modEnd: spans[at]![1],
-      modIcons: icons !== null && shownRowMods(row).some((acronym) => icons(acronym) !== null),
+      hasModIcons: icons !== null && shownRowMods(row).some((acronym) => icons(acronym) !== null),
       grade: gradeLetter(row.grade),
       'grade.colour': gradeColourOf(row.grade),
       'accuracy.text': formatAccuracy(row.accuracy, client),
