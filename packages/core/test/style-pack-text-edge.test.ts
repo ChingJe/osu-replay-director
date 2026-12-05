@@ -1,7 +1,7 @@
 /**
  * `textEdge: "cap"`: a one-line text is placed by its capital letters (from their top to the
- * baseline) instead of the font's own box, and its ink is centred across its width. Only the
- * application's own packs may use it (it is not part of the public format yet).
+ * baseline) instead of the font's own box, and its ink is centred across its width. Any pack of
+ * format version 3 or later may use it.
  */
 import { describe, expect, it } from 'vitest';
 import { capEdgeOf, textHeight } from '../src/style-packs/run/text-lines.ts';
@@ -15,9 +15,13 @@ import { minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
-function builtinPack(root: unknown[], extra: Json = {}): StylePackManifest {
-  const json = { ...minimalPack(), id: 'builtin:score.run', root, ...extra };
-  const result = validateStylePack(json, ['style.json'], { allowBuiltin: true });
+/** A pack of anyone, of the version that has `textEdge`. */
+function packJson(root: unknown[], extra: Json = {}): Json {
+  return { ...minimalPack(), formatVersion: 3, id: 'test:score.run', root, ...extra };
+}
+
+function soundPack(root: unknown[], extra: Json = {}): StylePackManifest {
+  const result = validateStylePack(packJson(root, extra), ['style.json']);
   if (!result.ok) throw new Error(result.errors.map(formatStylePackError).join('\n'));
   return result.pack.manifest;
 }
@@ -33,7 +37,7 @@ const BEARINGS: TextMeasurer = {
 
 /** The frame of a text of 10 px: a character is 5 px wide, the ascent 8, the descent 2, a capital 7. */
 function shown(node: Json, text = 'ABCD', measurer?: TextMeasurer): TextFrame {
-  const manifest = builtinPack([{ type: 'text', text, size: 10, ...node }]);
+  const manifest = soundPack([{ type: 'text', text, size: 10, ...node }]);
   return only(frameOf(manifest, measurer === undefined ? {} : { measurer }), 'text');
 }
 
@@ -120,7 +124,7 @@ describe('a text with textEdge cap', () => {
   });
 
   it('can be switched on by an enum parameter', () => {
-    const manifest = builtinPack(
+    const manifest = soundPack(
       [{ type: 'text', text: 'AB', size: 10, textEdge: 'var(--edge)', valign: 'middle' }],
       {
         params: [
@@ -145,69 +149,60 @@ describe('a text with textEdge cap', () => {
 });
 
 describe('textEdge in a pack', () => {
-  function problems(node: Json, options: { allowBuiltin?: boolean; id?: string } = {}): string[] {
-    const json = {
-      ...minimalPack(),
-      id: options.id ?? 'builtin:score.run',
-      root: [{ type: 'text', text: 'a', ...node }],
-    };
-    const result = validateStylePack(json, ['style.json'], {
-      ...(options.allowBuiltin === undefined ? {} : { allowBuiltin: options.allowBuiltin }),
-    });
+  function problems(node: Json, extra: Json = {}, options: { allowBuiltin?: boolean } = {}) {
+    const json = packJson([{ type: 'text', text: 'a', ...node }], extra);
+    const result = validateStylePack(json, ['style.json'], options);
     return result.ok ? [] : result.errors.map(formatStylePackError);
   }
 
-  it('is refused to a pack of anyone else', () => {
-    const refused = ['root[0].textEdge: is not available to style packs yet'];
-    expect(problems({ textEdge: 'cap' }, { id: 'test:score.run' })).toEqual(refused);
-    expect(problems({ textEdge: 'font' }, { id: 'test:score.run' })).toEqual(refused);
-    expect(problems({ textEdge: 'cap' }, { allowBuiltin: false })).toEqual(
-      expect.arrayContaining(refused),
-    );
-    // A pack of another namespace is refused it even where the application's namespace is open.
-    expect(problems({ textEdge: 'cap' }, { id: 'mine:score.run', allowBuiltin: true })).toEqual(
-      refused,
-    );
+  it('is accepted in a pack of anyone', () => {
+    expect(problems({ valign: 'middle', textEdge: 'cap' })).toEqual([]);
+    expect(problems({ textEdge: 'font' })).toEqual([]);
   });
 
-  it('is accepted in the application’s own packs', () => {
-    expect(problems({ valign: 'middle', textEdge: 'cap' }, { allowBuiltin: true })).toEqual([]);
-    expect(problems({ textEdge: 'font' }, { allowBuiltin: true })).toEqual([]);
+  it('is checked the same in one of the application’s own packs', () => {
+    const own = { id: 'builtin:score.run' };
+    const open = { allowBuiltin: true };
+    expect(problems({ valign: 'middle', textEdge: 'cap' }, own, open)).toEqual([]);
+    expect(problems({ textEdge: 'cap' }, own, open)).toEqual(problems({ textEdge: 'cap' }));
+    expect(problems({ textEdge: 'cap' }, own, open)).toHaveLength(1);
+    // The version counts for those too.
+    expect(problems({ textEdge: 'font' }, { ...own, formatVersion: 2 }, open)).toEqual([
+      'root[0].textEdge: needs formatVersion 3 or later (this pack says 2)',
+    ]);
   });
 
   it('is refused cap for a text that wraps', () => {
     const wrapped = { wrap: true, width: 40 };
-    expect(
-      problems({ ...wrapped, valign: 'middle', textEdge: 'cap' }, { allowBuiltin: true }),
-    ).toEqual([expect.stringContaining('root[0].textEdge: cannot be cap when the text wraps')]);
-    expect(problems({ ...wrapped, textEdge: 'font' }, { allowBuiltin: true })).toEqual([]);
-    expect(
-      problems({ wrap: false, valign: 'middle', textEdge: 'cap' }, { allowBuiltin: true }),
-    ).toEqual([]);
+    expect(problems({ ...wrapped, valign: 'middle', textEdge: 'cap' })).toEqual([
+      "root[0].textEdge: cannot be cap when the text wraps: the lines of a wrapped text are set by the font's own box",
+    ]);
+    expect(problems({ ...wrapped, textEdge: 'font' })).toEqual([]);
+    expect(problems({ wrap: false, valign: 'middle', textEdge: 'cap' })).toEqual([]);
   });
 
   it('is refused cap unless the text is held by its middle or its baseline', () => {
-    const builtin = { allowBuiltin: true };
-    const refused = [expect.stringContaining('root[0].textEdge: cannot be cap unless valign is')];
+    const refused = [
+      "root[0].textEdge: cannot be cap unless valign is middle or baseline: a plate is set by the font's own box and would leave the glyphs",
+    ];
     for (const valign of ['top', 'bottom']) {
-      expect(problems({ valign, textEdge: 'cap' }, builtin)).toEqual(refused);
-      expect(problems({ valign, textEdge: 'font' }, builtin)).toEqual([]);
+      expect(problems({ valign, textEdge: 'cap' })).toEqual(refused);
+      expect(problems({ valign, textEdge: 'font' })).toEqual([]);
     }
     // A text with no valign is held by its top.
-    expect(problems({ textEdge: 'cap' }, builtin)).toEqual(refused);
+    expect(problems({ textEdge: 'cap' })).toEqual(refused);
     for (const valign of ['middle', 'baseline']) {
-      expect(problems({ valign, textEdge: 'cap' }, builtin)).toEqual([]);
+      expect(problems({ valign, textEdge: 'cap' })).toEqual([]);
     }
   });
 
   it('is refused cap where an enum parameter could make either hold the text by its top', () => {
     const choices = (values: string[]) =>
       values.map((value) => ({ value, label: value.toUpperCase() }));
-    const check = (edge: string, valign: string, holds: string[]): string[] => {
-      const result = validateStylePack(
+    const check = (edge: string, valign: string, holds: string[]): string[] =>
+      problems(
+        { valign, textEdge: edge },
         {
-          ...minimalPack(),
-          id: 'builtin:score.run',
           params: [
             {
               key: 'edge',
@@ -224,13 +219,8 @@ describe('textEdge in a pack', () => {
               choices: choices(holds),
             },
           ],
-          root: [{ type: 'text', text: 'a', valign, textEdge: edge }],
         },
-        ['style.json'],
-        { allowBuiltin: true },
       );
-      return result.ok ? [] : result.errors.map(formatStylePackError);
-    };
     const refused = [expect.stringContaining('cannot be cap unless valign is')];
     expect(check('cap', 'var(--hold)', ['middle', 'top'])).toEqual(refused);
     expect(check('var(--edge)', 'top', ['middle', 'baseline'])).toEqual(refused);
@@ -241,17 +231,13 @@ describe('textEdge in a pack', () => {
   });
 
   it('is one of its keywords', () => {
-    expect(problems({ textEdge: 'ink' }, { allowBuiltin: true })).toEqual([
+    expect(problems({ textEdge: 'ink' })).toEqual([
       'root[0].textEdge: must be one of font, cap, or var(--key) of an enum parameter',
     ]);
   });
 
   it('is not a property of the other nodes', () => {
-    const json = {
-      ...minimalPack(),
-      id: 'builtin:score.run',
-      root: [{ type: 'rect', textEdge: 'cap' }],
-    };
-    expect(validateStylePack(json, ['style.json'], { allowBuiltin: true }).ok).toBe(false);
+    const json = packJson([{ type: 'rect', textEdge: 'cap' }]);
+    expect(validateStylePack(json, ['style.json']).ok).toBe(false);
   });
 });

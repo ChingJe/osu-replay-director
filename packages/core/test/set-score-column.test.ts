@@ -11,6 +11,7 @@ import { HAIRLINE_TOKENS } from '../src/style-packs/builtin/sets/hairline.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Item } from '../src/style-packs/run/values.ts';
+import { FORMAT_VERSION_2 } from '../src/style-packs/types.ts';
 import { setDrawing, state } from './set-pack-draw.ts';
 
 /** Every text node `id` among `nodes` and the groups under them. */
@@ -68,7 +69,7 @@ describe.each([
     expect(texts(board(rows, 'score'), 'score')).toEqual(['7.7M', '1.2M']);
   });
 
-  it('is a pack of format version 2, which the total score needs', () => {
-    expect(pack('leaderboard').formatVersion).toBe(2);
+  it('is a pack of a format version that has the total score', () => {
+    expect(pack('leaderboard').formatVersion).toBeGreaterThanOrEqual(FORMAT_VERSION_2);
   });
 });

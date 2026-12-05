@@ -54,19 +54,33 @@ export class PackContext {
   /** Whether the pack declares `follow`, which opens the `follow.…` values. */
   follow = false;
   /**
-   * Whether the pack is one of the application's own (`builtin:` id, validated with
-   * `allowBuiltin`): the few properties that are not part of the public format yet are open to
-   * those only.
+   * The format version the pack says it is written for; null when what it says is not a version
+   * (which is reported where the version is checked).
    */
-  readonly builtin: boolean;
+  readonly formatVersion: number | null;
 
-  constructor(elementType: StyledType, builtin = false) {
+  constructor(elementType: StyledType, formatVersion: number | null) {
     this.elementType = elementType;
-    this.builtin = builtin;
+    this.formatVersion = formatVersion;
   }
 
   report(path: string, message: string): void {
     this.errors.push({ path, message });
+  }
+
+  /**
+   * Whether the pack's format version has what is written at `path`, which version `since`
+   * added. When it has not, that is reported at `path` and is all there is to say of it: the
+   * caller checks nothing more of what the pack's version does not have. Being written is what
+   * counts, whatever the value.
+   */
+  has(path: string, since: number): boolean {
+    if (this.formatVersion === null || this.formatVersion >= since) return true;
+    this.report(
+      path,
+      `needs formatVersion ${since} or later (this pack says ${this.formatVersion})`,
+    );
+    return false;
   }
 
   /**
