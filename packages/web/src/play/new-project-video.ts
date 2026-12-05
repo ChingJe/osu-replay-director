@@ -6,6 +6,7 @@
  * never in a dialog, and the project is as it was without it.
  */
 
+import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import type { PlayData } from '../playback/load.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -19,6 +20,8 @@ export interface NewProjectVideo {
   readonly data: Pick<PlayData, 'parsed' | 'manifest'>;
   /** The settings now (read again whenever the placing needs them). */
   prefs(): Prefs;
+  /** The library's layout presets: the one the project is made with says how long its cards are. */
+  readonly layoutPresets: Pick<LayoutPresetLibrary, 'find'>;
   /** Whether the screen the project was made for is gone for good (nothing is put in the project then). */
   readonly gone: () => boolean;
   toast(message: string, kind?: ToastKind): void;
@@ -30,7 +33,7 @@ export async function addBeatmapVideoToNewProject(config: NewProjectVideo): Prom
   if (!config.prefs().playback.beatmapVideo) return;
   const added = await addBeatmapVideo(state, beatmapVideoFile(data.parsed, data.manifest), {
     prefs: () => config.prefs().media,
-    params: () => projectMediaParams(state, config.prefs()),
+    params: () => projectMediaParams(state, config.prefs(), config.layoutPresets),
     gone: config.gone,
     // The user may be selecting something else by now.
     select: false,

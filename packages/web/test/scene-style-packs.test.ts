@@ -122,6 +122,7 @@ describe('a scene chosen in an installed pack', () => {
       project,
       prefs: DEFAULT_PREFS,
       skinName: null,
+      rules: { base: DEFAULT_PREFS.export.timeline, failed: false },
       frameMs: 1000 / 60,
     });
     expect(parts.scenes?.playerCard).toEqual([CHOICE]);

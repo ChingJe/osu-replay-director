@@ -1,11 +1,8 @@
 // The background clip: the beatmap's picture under each scene of a new time line, its checks, its
 // layer in the frame plan, how the edits treat it, and how it follows the scenes when they move.
-import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
-import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
-import { applyTimelineRules } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import type { BackgroundLook } from '../src/edit/build-timeline.ts';
 import { cardClipsOf, orderedCardsOf } from '../src/edit/card-look.ts';
@@ -304,49 +301,6 @@ describe('editing a background clip', () => {
 });
 
 describe('the background follows its scenes', () => {
-  const ctx = {
-    facts: FACTS,
-    frameMs: 1000 / 60,
-    styles: BUILTIN_STYLES,
-    boxOnStyleChange: () => 'keep' as const,
-    keepsAspect: () => false,
-    fallbackTheme: CLASSIC_THEME,
-    fallbackSkin: DEFAULT_PLAYFIELD_SEED,
-    mediaLengths: new Map(),
-    resolvedRects: new Map(),
-  };
-
-  it('is moved by a different card length when the rules are applied', () => {
-    const value = build();
-    const short = rules((r) => {
-      r.intro.playerCard.duration = 3000;
-      r.outro.results.duration = 4000;
-    });
-    const result = applyTimelineRules(value, short, ctx);
-    if (!result.ok) throw new Error(result.reason);
-    const clips = backgroundTrack(result.timeline).clips as BackgroundClip[];
-    expect(clips.map(span)).toEqual([
-      ['background-player-card', 0, 3000],
-      ['background-beatmap-card', 3000, 8000],
-      ['background-gameplay', 8000, 68_000],
-      ['background-results', 68_000, 72_000],
-    ]);
-  });
-
-  it('is moved with a failure effect that is made longer', () => {
-    const failing = build({ facts: facts({ end: 31_000, failTime: 31_000 }) });
-    const longer = rules((r) => {
-      r.failure.effectMs = 2500;
-    });
-    const result = applyTimelineRules(failing, longer, ctx);
-    if (!result.ok) throw new Error(result.reason);
-    const clips = backgroundTrack(result.timeline).clips as BackgroundClip[];
-    expect(clips.map(span).slice(2)).toEqual([
-      ['background-gameplay', 10_000, 42_500],
-      ['background-results', 42_500, 51_500],
-    ]);
-  });
-
   it('is stretched with the play when its rate changes', () => {
     const value = build();
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));

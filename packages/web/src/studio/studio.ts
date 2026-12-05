@@ -11,6 +11,7 @@
 
 import { resumeWhenReady } from './control/resume.ts';
 import { timelineEnd } from '@ord/core/edit';
+import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
@@ -403,11 +404,17 @@ export class Studio {
     this.preview.projectChanged();
   }
 
+  /** What a clip of the project's own media starts with now. */
+  private projectParams(): ProjectMediaParams {
+    const { state, layoutPresets } = this.config;
+    return projectMediaParams(state, this.config.prefs(), layoutPresets);
+  }
+
   /** What putting an item of the panels takes besides where it goes. */
   private itemContext(): ItemContext {
     return {
       playhead: this.playhead.time,
-      params: projectMediaParams(this.config.state, this.config.prefs()),
+      params: this.projectParams(),
       pictureMs: this.config.prefs().media.pictureSeconds * 1000,
       fit: () => this.timeline.zoom('fit'),
     };
@@ -445,7 +452,7 @@ export class Studio {
         state: config.state,
         pending: this.pending,
         prefs: () => config.prefs().media,
-        params: () => projectMediaParams(config.state, config.prefs()),
+        params: () => this.projectParams(),
         playhead: () => this.playhead.time,
         toast: (message, kind) => config.toast(message, kind),
         openSettings: () => config.openSettings('video'),

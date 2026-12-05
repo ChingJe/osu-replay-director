@@ -1,8 +1,9 @@
 /**
  * The transitions the time line rules give: on the ends of the intro cards and the results card,
  * on the background where it changes with them, and at the end of the failure effect. A new time
- * line has them (`buildEditTimeline`), applying rules puts them back, and a layout preset keeps
- * the ones a time line has (`ruleTransitionsOf`).
+ * line has them (`buildEditTimeline`), and a layout preset keeps the ones a time line has
+ * (`ruleTransitionsOf`). They are the time line's own afterwards: a layout preset applied to a
+ * time line that exists does not write them again.
  */
 
 import { clipEnd, TIME_EPSILON } from './clips.ts';
@@ -29,8 +30,8 @@ interface Found {
 }
 
 /**
- * The card clips of `scenes`, over every track, in order of start. A card the rules switched off
- * is one of them: it keeps its place (and its time stays blank), so its transitions stay as well.
+ * The card clips of `scenes`, over every track, in order of start. A card the user switched off is
+ * one of them: it keeps its place (and its time stays blank), so its transitions stay as well.
  */
 export function cardsOf(timeline: Readonly<EditTimeline>, scenes: readonly string[]): Found[] {
   const found: Found[] = [];
@@ -93,12 +94,17 @@ function specAt(
 }
 
 /**
- * The transitions `timeline` has where the rules put them; where it has no card (or failure
- * effect) to read from, `base`'s.
+ * The transitions `timeline` has where the rules put them: on the start of the first intro card
+ * and the end of the last, on the two ends of the earliest results card, and on the end of the
+ * earliest failure effect; a card that is switched off is read as one that is on. Where it has no
+ * such card (or failure effect) to read from, `base`'s.
  */
 export function ruleTransitionsOf(
   timeline: Readonly<EditTimeline>,
-  base: Readonly<Pick<TimelineRules, 'transitions' | 'failure'>>,
+  base: Readonly<{
+    transitions: TimelineRules['transitions'];
+    failure: Pick<TimelineRules['failure'], 'out'>;
+  }>,
 ): RuleTransitions {
   const result: RuleTransitions = {
     intro: { ...base.transitions.intro },
@@ -120,10 +126,12 @@ export function ruleTransitionsOf(
       out: specAt(results.track, results.clip, 'end'),
     };
   }
-  for (const track of timeline.video) {
-    const fail = track.clips.find((clip) => clip.kind === 'fail');
-    if (fail !== undefined) result.failureOut = specAt(track, fail, 'end');
-  }
+  const fail = timeline.video
+    .flatMap((track) =>
+      track.clips.filter((clip) => clip.kind === 'fail').map((clip) => ({ track, clip })),
+    )
+    .sort((a, b) => a.clip.start - b.clip.start)[0];
+  if (fail !== undefined) result.failureOut = specAt(fail.track, fail.clip, 'end');
   return result;
 }
 
