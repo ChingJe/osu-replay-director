@@ -33,6 +33,7 @@ import { checkJobStylePacks, jobStyles } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
 import type { ExportOnline } from './online.ts';
 import {
+  NO_CARD_PLACES,
   exportBoardId,
   needsLocalRows,
   timelineBoardQueries,
@@ -140,7 +141,9 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
 /**
  * Throws `Invalid` when the website told of the play (its beatmap is known) and a clip of the
  * timeline asks for a board the job does not keep: the video would draw it as if the website had
- * nothing. A job without the website's data keeps no board.
+ * nothing. A job without the website's data keeps no board. The board of a card is not required:
+ * the job's maker leaves it out for a card whose look draws no place, which this check cannot
+ * tell (it has no play to draw the card with).
  */
 function checkBoardsCovered(
   timeline: Readonly<EditTimeline>,
@@ -150,7 +153,7 @@ function checkBoardsCovered(
   if (online.beatmap === null) return;
   const kept = new Set(online.boards.map((board) => `${board.filter}|${String(board.order)}`));
   // A board that lists only the library's replays asks the website for nothing.
-  for (const query of websiteQueries(timelineBoardQueries(timeline, styles))) {
+  for (const query of websiteQueries(timelineBoardQueries(timeline, styles, NO_CARD_PLACES))) {
     if (!kept.has(exportBoardId(query))) {
       fail('online.boards', 'a board for every mods filter and order the clips ask for');
     }
@@ -158,19 +161,21 @@ function checkBoardsCovered(
 }
 
 /**
- * Throws `Invalid` unless the job keeps the library's replays exactly when a clip of the timeline
- * lists them (`Scores from` Local or Both): the video would draw a board of no rows, or carry
- * rows nothing draws.
+ * Throws `Invalid` unless the job keeps the library's replays when a clip of the timeline lists
+ * them (`Scores from` Local or Both), and only then: the video would draw a board of no rows, or
+ * carry rows nothing draws.
  */
 function checkLocalKept(
   timeline: Readonly<EditTimeline>,
   styles: StyleRegistry,
   local: unknown,
 ): void {
-  const needed = needsLocalRows(timelineBoardQueries(timeline, styles));
+  // Rows only a card lists may be kept or not: the card may draw no place (see `checkBoardsCovered`).
+  const needed = needsLocalRows(timelineBoardQueries(timeline, styles, NO_CARD_PLACES));
+  const listed = needsLocalRows(timelineBoardQueries(timeline, styles));
   const kept = local !== undefined && local !== null;
   if (needed && !kept) fail('local', 'present when a clip lists local replays');
-  if (!needed && kept) fail('local', 'left out when no clip lists local replays');
+  if (!listed && kept) fail('local', 'left out when no clip lists local replays');
 }
 
 /**

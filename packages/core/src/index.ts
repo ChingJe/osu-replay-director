@@ -234,6 +234,7 @@ export {
   timelineBoardQueries,
   websiteQueries,
 } from './export/job-boards.ts';
+export type { CardPlaceJudge } from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
 export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';
 export type { AutoPlay } from './auto/auto-play.ts';
