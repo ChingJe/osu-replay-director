@@ -181,6 +181,80 @@ describe('the layout preset new projects start from', () => {
     await saveShot(page, 'settings-video-greyed');
   });
 
+  it('greys the eight rows a skin part gives new projects, and Default Auto cursor for a cursor part', async () => {
+    const parts = mine.layoutPreset.parts;
+    expect(parts.skin, 'the saved layout preset has a skin part').toBeDefined();
+    expect(parts.cursor, 'the saved layout preset has a cursor part').toBeDefined();
+    const skinRows = [
+      'skin',
+      'show-hit300',
+      'cursor-size',
+      'automatic-cursor-size',
+      'skip-intro',
+      'ignore-beatmap-colours',
+      'ignore-beatmap-skin',
+      'ignore-beatmap-hitsounds',
+    ];
+    const never = ['background-dim', 'beatmap-video'];
+    const save = async (name: string, part: Record<string, unknown>) => {
+      await invoke(page, 'layoutPresets.save', {
+        id: null,
+        layoutPreset: {
+          ...mine.layoutPreset,
+          manifest: { ...mine.layoutPreset.manifest, name },
+          parts: part,
+        },
+      });
+      return layoutPresetNamed(page, name);
+    };
+    const skinOnly = await save('Skin only', { skin: parts.skin });
+    const cursorOnly = await save('Cursor only', { cursor: parts.cursor });
+    /** How many controls of the row there are and how many of them are disabled. */
+    const controls = (row: string) =>
+      page.$$eval(`[data-setting="${row}"] button, [data-setting="${row}"] input`, (nodes) => ({
+        all: nodes.length,
+        off: nodes.filter((node) => (node as HTMLButtonElement | HTMLInputElement).disabled).length,
+      }));
+    const reason = (name: string) =>
+      `“${name}” has its own value. Change it in a project and save the layout preset.`;
+
+    await openSettings(page, 'playback');
+    await chooseStart(page, `layoutPreset:${skinOnly.id}`);
+    for (const row of skinRows) {
+      const found = await controls(row);
+      expect(found.all, row).toBeGreaterThan(0);
+      expect(found.off, row).toBe(found.all);
+      expect(
+        await page.getAttribute(`[data-setting="${row}"] .setting__label`, 'data-tip'),
+        row,
+      ).toBe(reason('Skin only'));
+      expect(await page.locator(`[data-setting="${row}"]`).getAttribute('class'), row).toContain(
+        'setting--off',
+      );
+    }
+    for (const row of ['auto-cursor', ...never]) {
+      const found = await controls(row);
+      expect(found.off, row).toBe(0);
+    }
+    await saveShot(page, 'settings-playback-skin-part-greyed');
+
+    await chooseStart(page, `layoutPreset:${cursorOnly.id}`);
+    const cursor = await controls('auto-cursor');
+    expect(cursor.all).toBeGreaterThan(0);
+    expect(cursor.off).toBe(cursor.all);
+    expect(
+      await page.getAttribute('[data-setting="auto-cursor"] .setting__label', 'data-tip'),
+    ).toBe(reason('Cursor only'));
+    for (const row of [...skinRows, ...never]) {
+      expect((await controls(row)).off, row).toBe(0);
+    }
+    await chooseStart(page, 'default');
+    for (const row of [...skinRows, 'auto-cursor', ...never]) {
+      expect((await controls(row)).off, row).toBe(0);
+    }
+    await closeSettings(page);
+  });
+
   it('frees them for a built-in layout preset and for Default', async () => {
     for (const value of ['builtin:showcase', 'default']) {
       await openSettings(page, 'playback');

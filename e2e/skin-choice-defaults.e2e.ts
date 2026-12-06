@@ -10,10 +10,10 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp, until } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
-import { effectivePrefs, savedPrefs } from './saved.ts';
+import { effectivePrefs, flushSaves, savedPrefs } from './saved.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { quietFor } from './timing.ts';
 
@@ -110,6 +110,9 @@ describe('the default skin of the settings', () => {
   it('leaves the open project alone, and is what the next replay without a project starts with', async () => {
     await openPlayer(FIRST_SET);
     expect(await projectSkins()).toEqual(['builtin:clean']);
+    // Watching a replay without changing anything leaves no project file.
+    await flushSaves(page);
+    expect(await invoke(page, 'projects.list', {})).toEqual([]);
     await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
 
     await page.click('#player-settings-button');

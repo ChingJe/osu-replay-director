@@ -280,6 +280,15 @@ describeWithFfmpeg('the picture of the player', () => {
       distance(playerPictures[1]!, flat[1]!) < distance(playerPictures[1]!, clean[1]!),
       report,
     ).toBe(true);
+    // And it is the monitor's picture: its distance to it (the two canvases differ in size, so
+    // not zero) is under half its distance to the picture in the other skin. Measured here at
+    // 0.24 and 0.33; a wrong cursor, dimming or HUD adds to the first and the test fails.
+    const [ownA, ownB] = [
+      distance(playerPictures[0]!, monitorPictures[0]!),
+      distance(playerPictures[1]!, monitorPictures[1]!),
+    ];
+    expect(ownA < 0.5 * distance(playerPictures[0]!, flat[0]!), report).toBe(true);
+    expect(ownB < 0.5 * distance(playerPictures[1]!, clean[1]!), report).toBe(true);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
   });
@@ -291,6 +300,47 @@ describeWithFfmpeg('the picture of the player', () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
+  });
+
+  it('is off, saying why, while every gameplay clip is on a locked track, and on again after', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const track = timeline.video.find((entry) =>
+      entry.clips.some((clip) => clip.kind === 'playfield'),
+    )!;
+    const button = `${MENU} .select__btn`;
+    expect(await page.isDisabled(button)).toBe(false);
+    expect(await page.getAttribute(button, 'data-tip')).toContain(
+      'Every gameplay clip of this video takes the skin you choose',
+    );
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setTrack', track: id, patch: { locked: true } }),
+      track.id,
+    );
+    await page.waitForSelector(`${button}:disabled`);
+    expect(await page.getAttribute(button, 'data-tip')).toBe('The gameplay track is locked');
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setTrack', track: id, patch: { locked: false } }),
+      track.id,
+    );
+    await page.waitForSelector(`${button}:enabled`);
+  });
+
+  it('is off, saying why, when the video has no gameplay clip', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const track = timeline.video.find((entry) =>
+      entry.clips.some((clip) => clip.kind === 'playfield'),
+    )!;
+    const button = `${MENU} .select__btn`;
+    expect(
+      await page.evaluate(
+        (id) => window.__ordTestEdit!({ op: 'removeTrack', track: id }),
+        track.id,
+      ),
+    ).toBeNull();
+    await page.waitForSelector(`${button}:disabled`);
+    expect(await page.getAttribute(button, 'data-tip')).toBe('The video has no gameplay clip');
+    await undo();
+    await page.waitForSelector(`${button}:enabled`);
   });
 
   it('logged no console errors', () => {

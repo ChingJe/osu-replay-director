@@ -465,14 +465,14 @@ describe("The natural cursor's options", () => {
     await page.click('[data-select="cursor"] [role="option"][data-value="lazer"]');
     await play(SHORT);
     // The project the replay has (made earlier, and its own) has the cursor it was given; the
-    // library's choice is only what a new project starts with. Choose lazer first if it is natural.
+    // library's choice is only what a new project starts with. It starts with Natural, so lazer
+    // is chosen first to make the change to Natural.
     let count = (await playbackSnapshot(page))?.autoGenerations?.count ?? 0;
     const menu = '[data-select="player-cursor"]';
-    if ((await page.textContent(`${menu} .val`)) === 'Natural') {
-      await page.click(`${menu} .select__btn`);
-      await page.click(`${menu} [role="option"][data-value="lazer"]`);
-      await generated(++count);
-    }
+    expect(await page.textContent(`${menu} .val`)).toBe('Natural');
+    await page.click(`${menu} .select__btn`);
+    await page.click(`${menu} [role="option"][data-value="lazer"]`);
+    await generated(++count);
     await page.click(`${menu} .select__btn`);
     await page.click(`${menu} [role="option"][data-value="natural"]`);
     await generated(++count);
