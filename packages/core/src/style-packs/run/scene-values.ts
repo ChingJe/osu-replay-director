@@ -186,6 +186,7 @@ function topPlayLists(
     const modStart = mods.length;
     for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods))
       mods.push(modItem(acronym, icons));
+    const hasModIcons = mods.slice(modStart).some((mod) => mod.icon !== undefined);
     return {
       at,
       rank,
@@ -203,6 +204,8 @@ function topPlayLists(
       ago: live ? 'this play' : row.endedAt === null ? '' : agoText(row.endedAt, now),
       modStart,
       modEnd: mods.length,
+      // Only a row with an icon says so: a row of a clip with no skin is what it always was.
+      ...(hasModIcons ? { hasModIcons } : {}),
     };
   });
   return { rows, mods, first: topPlayWindow(index, rows.length) };
@@ -263,7 +266,12 @@ export function sceneValues(
       return image === null ? [] : [{ image, description: badge.description }];
     }),
   );
-  set('play.modList', modItems(data, icons));
+  const listed = modItems(data, icons);
+  set('play.modList', listed);
+  set(
+    'play.hasModIcons',
+    listed.some((mod) => mod.icon !== undefined),
+  );
   set('play.modBadges', modBadgeItems(data, icons));
   set('scene.online', data.online !== null);
   set('online.topPlayIndex', data.online === null ? null : shownTopPlays(data).index);

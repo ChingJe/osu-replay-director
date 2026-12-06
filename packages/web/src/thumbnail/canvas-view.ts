@@ -24,6 +24,7 @@ import type { Guide, SnapLines } from '../geometry/snapping.ts';
 import { ELEMENT_HANDLES, findElement, moveBox, resizeElement } from './design-edit.ts';
 import { thumbnailFamily } from './fonts.ts';
 import type { Box } from './paint.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { renderThumbnail, shownText, undrawnBadge } from './render.ts';
 import type { ThumbnailScene } from './render.ts';
 
@@ -137,6 +138,9 @@ export class ThumbnailCanvas {
   /** How many times the canvas was drawn: only the newest draw is shown. */
   private drawn = 0;
   private readonly lifetime = new AbortController();
+  /** The skin whose mod icons the canvas draws from, held while it does (see `holdSkin`). */
+  private heldSkin: { readonly id: string; readonly release: () => void } | null = null;
+  private stopIcons: (() => void) | null = null;
 
   constructor(config: CanvasConfig) {
     this.config = config;
@@ -178,6 +182,17 @@ export class ThumbnailCanvas {
     });
     this.layer.addEventListener('dblclick', (event) => this.doubleClick(event), listen);
     this.layer.addEventListener('contextmenu', (event) => this.contextMenu(event), listen);
+    // The skin's icons arriving draw the canvas again.
+    this.stopIcons = windowModIcons().subscribe(() => {
+      if (this.heldSkin !== null) this.draw();
+    });
+  }
+
+  /** Keeps the icons of the thumbnail's skin (none for text badges) for as long as the canvas draws from them. */
+  private holdSkin(id: string | undefined): void {
+    if (this.heldSkin?.id === id) return;
+    this.heldSkin?.release();
+    this.heldSkin = id === undefined ? null : { id, release: windowModIcons().hold(id) };
   }
 
   /** Fits the canvas in `width` × `height` CSS pixels (never larger than the reference size). */
@@ -237,13 +252,9 @@ export class ThumbnailCanvas {
     // The style's picture may have to be drawn first: what is drawn last is what is shown, and a
     // draw that is overtaken by a newer one is dropped.
     const mine = ++this.drawn;
-    void renderThumbnail(
-      context,
-      this.config.scene(),
-      scale,
-      this.typing?.id ?? null,
-      () => mine === this.drawn,
-    )
+    const scene = this.config.scene();
+    this.holdSkin(scene.design.skinId);
+    void renderThumbnail(context, scene, scale, this.typing?.id ?? null, () => mine === this.drawn)
       .then((boxes) => {
         if (boxes === null || mine !== this.drawn) return;
         this.boxes = boxes;
@@ -656,5 +667,8 @@ export class ThumbnailCanvas {
   dispose(): void {
     cancelAnimationFrame(this.frame);
     this.lifetime.abort();
+    this.stopIcons?.();
+    this.heldSkin?.release();
+    this.heldSkin = null;
   }
 }

@@ -174,6 +174,31 @@ describe('badges and mods', () => {
     const left = modsLayout(context, { ...mods, align: 'left' }, ['HD']);
     expect(left.box.x).toBe(0);
   });
+
+  it('lays a mod the skin has an icon for out as wide as its picture, at the badge’s height', () => {
+    const context = {
+      font: '',
+      letterSpacing: '',
+      measureText: (text: string) => ({ width: text.length * 10 }),
+    } as unknown as Canvas2D;
+    const mods: ModsElement = {
+      ...(newElement('mods', 'user-2', 'Mods') as ModsElement),
+      x: 0,
+      w: 1000,
+      h: 40,
+      gap: 0.25,
+      align: 'left',
+    };
+    const picture = { image: {} as CanvasImageSource, aspect: 2 };
+    const icons = (mod: string) => (mod === 'HD' || mod === 'DT' ? picture : null);
+    const layout = modsLayout(context, mods, ['HD', 'HR', 'DT(1.3x)'], icons);
+    // HD: an icon 80 wide; HR: no icon, a text badge 20 + 28; a rate written by hand: a text badge.
+    expect(layout.badges.map((badge) => badge.icon !== null)).toEqual([true, false, false]);
+    expect(layout.badges[0]!.w).toBe(80);
+    expect(layout.badges[1]!.w).toBeCloseTo(48);
+    // Without icons the layout is the one a thumbnail had before skins.
+    expect(modsLayout(context, mods, ['HD', 'DT']).badges.map((b) => b.icon)).toEqual([null, null]);
+  });
 });
 
 describe('thumbnail tokens', () => {

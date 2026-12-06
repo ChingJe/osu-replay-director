@@ -13,8 +13,9 @@ import { avatar } from './thumbnail-parts.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { ARC_LOOK, ARCADE_LOOK, BLOCK_LOOK, HAIRLINE_LOOK } from './thumbnail-set-looks.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
+import { MODS_SIZE_PARAM, modsRows } from './thumbnail-set-mods.ts';
 
-const PARAMS: StyleParam[] = [ACCENT_PARAM];
+const PARAMS: StyleParam[] = [ACCENT_PARAM, MODS_SIZE_PARAM];
 
 /** The share of its size that the second line of the result and of the pp take. */
 const SUB_SHARE = 0.42;
@@ -39,12 +40,6 @@ const PP_MIN_SHRINK = 0.5;
  * wide.
  */
 const DIFF_ROOM = 520;
-
-/** The most badges the mods row shows; with more mods the last place says how many are left. */
-const MOD_PLACES = 6;
-
-/** Whether the last place of the mods row is the "+N" plate: there are more mods than places. */
-const MORE_MODS = `index == ${MOD_PLACES - 1} and length(play.modList) > ${MOD_PLACES}`;
 
 /** `match` on the kind of result: the colour of a full combo, a miss and slider breaks only. */
 function byKind(fc: string, miss: string, sliderBreak: string): string {
@@ -593,34 +588,7 @@ function player(look: SetLook): StyleNode[] {
       shadow: look.shadow,
       extra: { maxWidth: 470 - barWidth - 22 - 14, shrink: 'both', minShrink: 0.4 },
     }),
-    {
-      type: 'repeat',
-      id: 'mods',
-      each: 'play.modList',
-      max: MOD_PLACES,
-      x: 718,
-      y: 490,
-      width: 520,
-      height: 52,
-      layout: { direction: 'row', gap: 10, align: 'start' },
-      item: plateOf({
-        id: 'mod',
-        plate: look.mod,
-        padX: 14,
-        height: 52,
-        children: [
-          setText(look, {
-            id: 'mod-text',
-            text: `{${MORE_MODS} ? '+' + fixed(length(play.modList) - ${MOD_PLACES - 1}, 0) : item.acronym}`,
-            x: 0,
-            y: 26,
-            size: 30,
-            weight: 800,
-            colour: look.mod.ink,
-          }),
-        ],
-      }),
-    },
+    ...modsRows(look),
   ];
 }
 

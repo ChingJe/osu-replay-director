@@ -96,7 +96,7 @@ const PARTS: Record<string, (context: PartContext) => StyleNode[]> = {
       ink: 'theme.text',
     }),
   ],
-  mods: (context) => [modChips(context, { id: 'mods', size: 40, width: 600, align: 'start' })],
+  mods: (context) => modChips(context, { id: 'mods', size: 40, width: 600, align: 'start' }),
   facts: (context) => [
     facts(context, {
       id: 'facts',

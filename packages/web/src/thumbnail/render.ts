@@ -14,6 +14,7 @@ import type {
   ThumbnailDesign,
   ThumbnailElement,
 } from '@ord/core';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { Box, Canvas2D } from './paint.ts';
 import { layoutText, measureWith, drawText, textBox } from './render-text.ts';
 import { badgeBox, drawBadge, drawImage, drawMods, drawRect, modsLayout } from './render-shapes.ts';
@@ -108,6 +109,11 @@ export async function renderThumbnail(
 ): Promise<Map<string, Box> | null> {
   const width = Math.round(THUMBNAIL_FRAME.width * scale);
   const height = Math.round(THUMBNAIL_FRAME.height * scale);
+  // An export draws the icons of the thumbnail's skin whatever the time they took to load; the
+  // editor draws again when they are there.
+  if (strict && scene.design.skinId !== undefined) {
+    await windowModIcons().ready([scene.design.skinId]);
+  }
   // The style's picture is made first (it may be drawn only when its turn comes); the canvas is
   // not touched until it is there, so that a canvas being redrawn is never shown blank.
   const style = await styleFor(scene, { width, height }, wanted, strict);
@@ -182,7 +188,13 @@ function renderLayers(
         break;
       }
       case 'mods': {
-        const layout = modsLayout(context, element, data.mods);
+        const skin = design.skinId;
+        const layout = modsLayout(
+          context,
+          element,
+          data.mods,
+          skin === undefined ? null : (mod) => windowModIcons().canvasIcon(skin, mod),
+        );
         box = layout.box;
         draw = () => drawMods(context, element, layout);
         break;

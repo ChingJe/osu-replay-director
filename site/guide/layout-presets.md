@@ -180,7 +180,10 @@ The **…** button of one of your layout presets opens a menu:
 - **Rename…**
 - **Duplicate**
 - **Export…**: write the layout preset as an `.ordlayout` file to share. You can type the author's
-  name (optional). A skin is never packed; only its name is saved.
+  name (optional). A skin is never packed; only its name is saved, and that is also how the skin
+  of the mod icons of the clips, the cards and the thumbnail is kept. When you apply or import a
+  layout preset whose skin is not in your library, those clips and the thumbnail draw text badges
+  and you are told once.
 - **Delete**: the preset goes to the system's trash, where it can be restored.
 
 ## Share a layout preset

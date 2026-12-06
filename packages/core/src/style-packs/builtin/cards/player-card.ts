@@ -495,7 +495,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
             y: 52,
             width: 600,
             height: 56,
-            children: [modChips(context, { id: 'mods', ...OFFLINE_CHIPS, align: 'end' })],
+            children: modChips(context, { id: 'mods', ...OFFLINE_CHIPS, align: 'end' }),
           },
           cardText(context, {
             id: 'client',

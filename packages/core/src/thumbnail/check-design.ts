@@ -7,6 +7,8 @@
  */
 
 import { SHA256_HEX } from '../asset-refs.ts';
+import { checkLibraryId } from '../export/check-job-parts.ts';
+import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import type { AssetRef, AssetType } from '../asset-refs.ts';
 import {
   HEX_COLOUR,
@@ -201,13 +203,20 @@ function checkThumbnailPlayer(value: unknown, path: string): void {
  * here), a flag, at most {@link THUMBNAIL_LIMITS.layers} layers with distinct ids, and manual
  * values only for the thumbnail's tokens.
  */
-export function checkThumbnailDesign(value: unknown, path: string, registry?: StyleRegistry): void {
+export function checkThumbnailDesign(
+  value: unknown,
+  path: string,
+  registry?: StyleRegistry,
+  named = false,
+): void {
   const fields = object(
     value,
     path,
     ['styleId', 'options', 'theme', 'styleHidden', 'layers', 'fields'],
-    ['player'],
+    ['player', named ? 'skinName' : 'skinId'],
   );
+  if (fields.skinName !== undefined) text(fields.skinName, `${path}.skinName`, SKIN_NAME_LENGTH, 1);
+  if (fields.skinId !== undefined) checkLibraryId(fields.skinId, `${path}.skinId`);
   const styleId = pattern(fields.styleId, `${path}.styleId`, STYLE_ID, 'a style id');
   if (styleIdType(styleId) !== THUMBNAIL_TYPE) fail(`${path}.styleId`, 'a style of a thumbnail');
   checkOptionShape(fields.options, `${path}.options`);
@@ -323,6 +332,13 @@ export function keptThumbnailDesign(
     layers,
     fields,
   };
+  if (stored.skinId !== undefined) {
+    if (firstProblem(() => checkLibraryId(stored.skinId, 'skinId')) === null) {
+      kept.skinId = stored.skinId as string;
+    } else {
+      dropped++;
+    }
+  }
   if (stored.player !== undefined) {
     if (firstProblem(() => checkThumbnailPlayer(stored.player, 'player')) === null) {
       kept.player = stored.player as NonNullable<ThumbnailDesign['player']>;

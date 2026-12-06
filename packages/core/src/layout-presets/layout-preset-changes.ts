@@ -132,6 +132,10 @@ export function layoutPresetChanges(
         if (!sameData(before.theme, after.theme)) {
           changes.push({ part: 'scenes', label: `${label} theme`, from: '', to: 'changed' });
         }
+        // The skin of the mod icons, kept by name.
+        if (before.skinName !== after.skinName) {
+          changes.push({ part: 'scenes', label: `${label} mod icons`, from: '', to: 'changed' });
+        }
       }
     }
   }
@@ -256,6 +260,9 @@ export function layoutPresetChanges(
     }
     if (!sameData(before.theme, after.theme)) {
       changes.push({ part: 'thumb', label: 'Thumbnail theme', from: '', to: 'changed' });
+    }
+    if (before.skinName !== after.skinName) {
+      changes.push({ part: 'thumb', label: 'Thumbnail mod icons', from: '', to: 'changed' });
     }
     if (before.styleHidden !== after.styleHidden) {
       push(

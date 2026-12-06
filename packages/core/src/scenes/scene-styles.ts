@@ -27,6 +27,17 @@ export interface SceneChoice {
   options: OptionValues;
   /** The component theme a card of this look is drawn with. */
   theme: ComponentTheme;
+  /**
+   * The skin whose mod icons a card of this look draws (a library id, as a card clip's `skinId`);
+   * absent: text badges. A project keeps the id; a saved layout preset keeps the name instead
+   * (`skinName`) and never an id.
+   */
+  skinId?: string;
+  /**
+   * Only in a saved layout preset: the name of the skin whose mod icons the cards draw. Laying the
+   * preset turns it into the `skinId` of the skin of this library that has the name.
+   */
+  skinName?: string;
 }
 
 /**
@@ -68,6 +79,7 @@ export function resolveSceneChoice(
       styleId: style!.id,
       options: resolved.values,
       theme: copyData(choice.theme) as ComponentTheme,
+      ...(choice.skinId === undefined ? {} : { skinId: choice.skinId }),
     },
     warning,
     issues: resolved.issues,

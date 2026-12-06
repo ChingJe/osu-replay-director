@@ -12,7 +12,7 @@ import {
 } from '../edit/check-clips.ts';
 import type { CheckCounts } from '../edit/check-clips.ts';
 import { checkGroups } from '../edit/check-edit-timeline.ts';
-import { SKIN_NAME_LENGTH } from './skin-name-length.ts';
+import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import { checkSavedTransitions } from '../edit/check-transitions.ts';
 import {
   checkClipLooks,

@@ -263,10 +263,11 @@ describe('thumbnailValues', () => {
       dataOf(BASIC, { rank: 1, topPlay: true, misses: 0, sliderBreaks: null }),
     );
     expect([...values.keys()].sort()).toEqual(
-      [...Object.keys(THUMBNAIL_VALUES), 'play.modList'].sort(),
+      [...Object.keys(THUMBNAIL_VALUES), 'play.modList', 'play.hasModIcons'].sort(),
     );
     for (const [name, value] of values) {
-      const type = THUMBNAIL_VALUES[name] ?? 'list';
+      // The mods are lists, and whether the thumbnail's skin has an icon for one is a flag.
+      const type = THUMBNAIL_VALUES[name] ?? (name === 'play.hasModIcons' ? 'other' : 'list');
       if (value === null) continue;
       const actual = Array.isArray(value) ? 'list' : typeof value === 'string' ? 'text' : 'other';
       expect(actual, name).toBe(type);

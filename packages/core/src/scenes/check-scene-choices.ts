@@ -4,7 +4,9 @@
  * (`field-checks.ts`).
  */
 
-import { fail, list, object, pattern } from '../field-checks.ts';
+import { checkLibraryId } from '../export/check-job-parts.ts';
+import { fail, list, object, pattern, text } from '../field-checks.ts';
+import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { checkKnownOptionValues, checkOptionShape } from '../styles/option-schema.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
@@ -20,15 +22,29 @@ const MAX_LOOKS = 256;
  * the options a style `registry` knows has must be valid; options it does not have (added by
  * another version) are dropped when the layout preset is applied. Without a `registry` only the
  * shape is checked (a project keeps what the user chose, whatever styles this version has).
+ * A look may name the skin of its mod icons: by library id in a project, by name (`named`) in a
+ * layout preset.
  */
-export function checkStoredScenes(value: unknown, path: string, registry?: StyleRegistry): void {
+export function checkStoredScenes(
+  value: unknown,
+  path: string,
+  registry?: StyleRegistry,
+  named = false,
+): void {
   const scenes = object(value, path, SCENE_KINDS);
   for (const kind of SCENE_KINDS) {
     const looks = list(scenes[kind], `${path}.${kind}`, MAX_LOOKS);
     if (looks.length === 0) fail(`${path}.${kind}`, 'at least one look');
     for (const [n, look] of looks.entries()) {
       const at = `${path}.${kind}[${n}]`;
-      const scene = object(look, at, ['styleId', 'options', 'theme']);
+      const scene = object(
+        look,
+        at,
+        ['styleId', 'options', 'theme'],
+        [named ? 'skinName' : 'skinId'],
+      );
+      if (scene.skinName !== undefined) text(scene.skinName, `${at}.skinName`, SKIN_NAME_LENGTH, 1);
+      if (scene.skinId !== undefined) checkLibraryId(scene.skinId, `${at}.skinId`);
       const styleId = pattern(scene.styleId, `${at}.styleId`, STYLE_ID, 'a style id');
       if (styleIdType(styleId) !== kind) fail(`${at}.styleId`, `a style of the ${kind} scene`);
       checkOptionShape(scene.options, `${at}.options`);

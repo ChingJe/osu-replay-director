@@ -116,6 +116,37 @@ describe('the icons in the lists of mods', () => {
   });
 });
 
+describe('whether the mods of the play have an icon', () => {
+  const says = (version: number, type: string, text: string): string[] =>
+    problems({
+      ...cardPack(version, 'play.modList', { type: 'text', text, size: 10 }),
+      type,
+      id: `test:${type}.icons`,
+    });
+
+  it('is read as play.hasModIcons by a card of version 3 and refused in version 2', () => {
+    const text = "{play.hasModIcons ? 'icons' : 'badges'}";
+    expect(says(3, 'results', text)).toEqual([]);
+    const refused = says(2, 'results', text).join('\n');
+    expect(refused).toContain('play.hasModIcons');
+    expect(refused).toContain('needs formatVersion 3 or later (this pack says 2)');
+    expect(says(2, 'playerCard', text).join('\n')).toContain('play.hasModIcons');
+  });
+
+  it('is read as item.hasModIcons of a best score by version 3 and refused in version 2', () => {
+    const row = { type: 'text', text: "{item.hasModIcons ? 'icons' : 'badges'}", size: 10 };
+    expect(problems(cardPack(3, 'online.topPlays', row))).toEqual([]);
+    const refused = problems(cardPack(2, 'online.topPlays', row)).join('\n');
+    expect(refused).toContain('item.hasModIcons');
+    expect(refused).toContain('needs formatVersion 3 or later (this pack says 2)');
+  });
+
+  it('is told in the catalogue as a value that needs version 3', () => {
+    expect(VALUES['play.hasModIcons']!.since).toBe(3);
+    expect(VALUES['leaderboard.rowMods']!.since).toBe(3);
+  });
+});
+
 describe('the Mods column of a leaderboard’s rows', () => {
   const rowsPack = (text: string): Json =>
     boardPack(3, [

@@ -40,6 +40,7 @@ describe('the thumbnail styles of the sets', () => {
       expect(set).toMatchObject({ type: 'thumbnail', box: { width: 1280, height: 720 } });
       expect(BUILTIN_STYLES.get(set.id)!.options.map((option) => option.key)).toEqual([
         'accent',
+        'modsSize',
         ...BOARD_DATA_KEYS,
       ]);
     }

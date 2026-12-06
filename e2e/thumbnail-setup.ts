@@ -32,8 +32,14 @@ function thumbnailMapFile(): string {
   });
 }
 
-/** Imports the map, plays it with Auto and opens the studio on it. */
-export async function openThumbnailStudio(launched: LaunchedApp): Promise<void> {
+/**
+ * Imports the map, plays it with Auto (with the mods `autoMods`, by their acronyms) and opens the
+ * studio on it.
+ */
+export async function openThumbnailStudio(
+  launched: LaunchedApp,
+  autoMods: readonly string[] = [],
+): Promise<void> {
   const { page } = launched;
   await page.setViewportSize({ width: 1600, height: 900 });
   const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Thumbnail Song.osz');
@@ -53,6 +59,10 @@ export async function openThumbnailStudio(launched: LaunchedApp): Promise<void> 
   await page.click('#import-button');
   await page.click('[data-item="import-files"]');
   await page.waitForSelector('#beatmap-sets[data-count="1"]');
+  if (autoMods.length > 0) {
+    await page.click('[data-subtab="auto"]');
+    for (const mod of autoMods) await page.click(`[data-auto-mod="${mod}"]`);
+  }
   await page.click('#play-button');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
   await waitForPlayback(page, (now) => now.playing);

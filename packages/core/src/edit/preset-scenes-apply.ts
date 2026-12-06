@@ -39,6 +39,9 @@ export function applyLayoutPresetScenes(
       card.styleId = choice.styleId;
       card.options = copyData(choice.options);
       card.theme = copyData(choice.theme);
+      // The skin of the mod icons, as `withSceneSkinIds` made it (a name no skin has: text badges).
+      if (choice.skinId === undefined) delete card.skinId;
+      else card.skinId = choice.skinId;
       const twin = pictures?.clips.find((clip) => clip.id === twins.get(card.id));
       if (twin?.kind !== 'background') continue;
       const look = backgroundOf(kind, choice);

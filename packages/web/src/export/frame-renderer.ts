@@ -150,7 +150,12 @@ async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView
   for (const card of cardClipsOf(job.timeline)) {
     looks.set(cardLookKey(card), {
       kind: card.scene,
-      choice: { styleId: card.styleId, options: card.options, theme: card.theme },
+      choice: {
+        styleId: card.styleId,
+        options: card.options,
+        theme: card.theme,
+        ...(card.skinId === undefined ? {} : { skinId: card.skinId }),
+      },
       own: { player: card.player, topPlays: card.topPlays },
     });
   }

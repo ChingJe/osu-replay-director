@@ -156,11 +156,12 @@ describe('the built-in presets', () => {
         );
       }
       for (const theme of themesOf(shown)) expect(theme, tokens.id).toEqual(tokens.theme);
-      // And the thumbnail of its own look, with the style's options at their defaults.
+      // And the thumbnail of its own look, with the style's options at their defaults but the
+      // mods row, which is 72 high (a thumbnail that stores none has 52).
       const style = BUILTIN_STYLES.get(`builtin:thumbnail.${tokens.id}`)!;
       expect(shown.thumb, tokens.id).toEqual({
         styleId: `builtin:thumbnail.${tokens.id}`,
-        options: defaultOptions(style.options),
+        options: { ...defaultOptions(style.options), modsSize: 72 },
         styleHidden: false,
         layers: [],
         fields: {},

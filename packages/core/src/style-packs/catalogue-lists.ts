@@ -220,6 +220,12 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     ),
     modStart: field('number', 'Where the row’s mods start in `online.topPlays.mods`.'),
     modEnd: field('number', 'Where the row’s mods end in `online.topPlays.mods` (not included).'),
+    hasModIcons: field(
+      'boolean',
+      'True when the skin the clip chose has an icon for at least one of the row’s mods (not merely when a skin is chosen).',
+      undefined,
+      FORMAT_VERSION_3,
+    ),
   }),
   'online.topPlays.mods': modFields('The mod’s acronym (`HD`).'),
   'leaderboard.rowMods': modFields('The mod’s acronym (`HD`).'),

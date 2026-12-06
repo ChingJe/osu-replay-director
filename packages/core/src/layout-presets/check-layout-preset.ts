@@ -11,7 +11,7 @@
  * style has are checked against its schema.
  */
 
-import { SKIN_NAME_LENGTH } from './skin-name-length.ts';
+import { SKIN_NAME_LENGTH } from '../skin-name-length.ts';
 import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import {
@@ -95,7 +95,8 @@ function checkParts(
   // `theme` is the one a version 1 file may leave behind (see `LayoutPresetParts.theme`).
   const parts = object(value, path, [], [...LAYOUT_PRESET_PARTS, 'theme']);
   if (Object.hasOwn(parts, 'theme')) checkComponentTheme(parts.theme, `${path}.theme`);
-  if (Object.hasOwn(parts, 'scenes')) checkStoredScenes(parts.scenes, `${path}.scenes`, registry);
+  if (Object.hasOwn(parts, 'scenes'))
+    checkStoredScenes(parts.scenes, `${path}.scenes`, registry, true);
   if (Object.hasOwn(parts, 'timeline')) checkTimelineRules(parts.timeline, `${path}.timeline`);
   if (Object.hasOwn(parts, 'tracks')) {
     // The saved clips play the layout preset's sound files; their looks are stored, not resolved.
@@ -129,7 +130,7 @@ function checkParts(
   }
   if (Object.hasOwn(parts, 'youtube')) checkYoutubeTemplates(parts.youtube, `${path}.youtube`);
   if (Object.hasOwn(parts, 'thumb')) {
-    checkThumbnailDesign(parts.thumb, `${path}.thumb`, registry);
+    checkThumbnailDesign(parts.thumb, `${path}.thumb`, registry, true);
   }
   return {
     tracks: parts.tracks as LayoutPresetTracks | undefined,

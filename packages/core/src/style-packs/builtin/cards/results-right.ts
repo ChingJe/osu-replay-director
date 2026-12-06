@@ -41,16 +41,14 @@ export function gradeBlock(context: PartContext): StyleNode[] {
     placed(
       'grade-mods',
       { x: 1150 - 300, y: 600 + radius - 38, width: 600, height: 56 },
-      [
-        modChips(context, {
-          id: 'result-mods',
-          size: 40,
-          width: 600,
-          align: 'center',
-          // The chips stand on the grade's ring, whose line must not run through them.
-          backing: 'theme.surfaceSolid',
-        }),
-      ],
+      modChips(context, {
+        id: 'result-mods',
+        size: 40,
+        width: 600,
+        align: 'center',
+        // The chips stand on the grade's ring, whose line must not run through them.
+        backing: 'theme.surfaceSolid',
+      }),
       { motion: motions.from(0, 20, { delay: 1080, duration: 320 }) },
     ),
   ];

@@ -349,6 +349,7 @@ export const SCENE_GENERAL_VALUES: ReadonlySet<string> = new Set([
   'player.country',
   'beatmap.background',
   'play.modList',
+  'play.hasModIcons',
 ]);
 
 /** What a scene reads by `name` that only scenes have: its type and what it needs; undefined for others. */

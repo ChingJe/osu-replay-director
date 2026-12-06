@@ -8,6 +8,7 @@
 import { Texture } from 'pixi.js';
 import { THUMBNAIL_TYPE, resolveThumbnailStyle, thumbnailValues } from '@ord/core';
 import type { ImageRef, StyleWarning, Value } from '@ord/core';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
 import { fillTemplates, liveTemplates } from '../render/pack/pack-params.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
@@ -58,6 +59,8 @@ function stillPictures(pictures: ThumbnailPictures): StillPictures {
       if (ref.source === 'avatar') return textureOf(pictures.avatar);
       if (ref.source === 'beatmap') return textureOf(pictures.background);
       if (ref.source === 'library') return textureOf(pictures.assets.get(ref.id) ?? null);
+      // The skin's mod icons are the window's, shared and not this request's to destroy.
+      if (ref.source === 'modIcon') return windowModIcons().picture(ref);
       return null;
     },
     release: () => {
@@ -69,7 +72,12 @@ function stillPictures(pictures: ThumbnailPictures): StillPictures {
 
 /** What the pack reads of `scene`: the thumbnail's values and the two pictures it may show. */
 function valuesOf(scene: ThumbnailScene): Map<string, Value> {
-  const values = thumbnailValues(scene.data);
+  // The thumbnail's own skin: a mod it has an icon for is drawn as the icon (once it is loaded).
+  const { skinId } = scene.design;
+  const values = thumbnailValues(
+    scene.data,
+    skinId === undefined ? null : windowModIcons().lookup(skinId),
+  );
   const { pictures } = scene;
   // The picture the design chose in place of the website's avatar, with its framing.
   const { picture, frame, sha256 } = shownAvatar(scene.design, pictures);

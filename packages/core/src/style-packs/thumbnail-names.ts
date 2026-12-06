@@ -92,11 +92,12 @@ export const THUMBNAIL_VALUE_INFO: Readonly<Record<string, NameInfo>> = dict<Nam
 export const THUMBNAIL_VALUES: Readonly<Record<string, ExprType>> = typesOf(THUMBNAIL_VALUE_INFO);
 
 /**
- * The general values a thumbnail may read too: the play’s mods and the two pictures. The rest of
+ * The general values a thumbnail may read too: the play’s mods (and whether the skin the thumbnail chose has an icon for one of them) and the two pictures. The rest of
  * the play (its name, its clock, its health…) is not a thumbnail’s: the texts are the tokens.
  */
 export const THUMBNAIL_GENERAL_VALUES: ReadonlySet<string> = new Set([
   'play.modList',
+  'play.hasModIcons',
   'player.avatar',
   'beatmap.background',
 ]);

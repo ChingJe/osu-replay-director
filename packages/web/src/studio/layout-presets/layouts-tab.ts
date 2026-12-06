@@ -578,7 +578,7 @@ export class LayoutsTab {
     layoutPresetId: string | null,
   ): void {
     const { state } = this.config;
-    const change = followingSaved(state.project, parts, layoutPresetId);
+    const change = followingSaved(state.project, parts, layoutPresetId, this.skins);
     if (change !== null) state.commit(change, label);
   }
 

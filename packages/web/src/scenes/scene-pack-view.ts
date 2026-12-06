@@ -33,6 +33,8 @@ import type {
 import { loadHudFont } from '../render/hud/font.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import type { AssetMedia, Picture } from '../render/media/asset-media.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
+import type { ModIconStore } from '../render/media/mod-icon-store.ts';
 import { pictureKey } from '../render/media/pictures.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
@@ -65,7 +67,19 @@ export interface ScenePackViewInit {
   readonly media?: AssetMedia;
   /** The key of the clip's look: the frames of its framed pictures are listed under it. */
   readonly siteKey?: string | undefined;
+  /** The skin whose mod icons the card draws; absent: text badges. */
+  readonly skinId?: string | undefined;
+  /** Where the icons come from (the window's by default). */
+  readonly modIcons?: ModIconStore | undefined;
 }
+
+/** The values of a pack that list mods: the ones a skin's icons are for. */
+const MOD_VALUES: readonly string[] = [
+  'play.modList',
+  'play.modBadges',
+  'play.hasModIcons',
+  'online.topPlays.mods',
+];
 
 /**
  * Takes out of `values` the pictures that are not there: a picture that cannot be drawn (the
@@ -107,8 +121,18 @@ export class ScenePackView implements SceneView {
   private readonly card = new Container();
   private readonly renderer: PackRenderer;
   private readonly timing: ResolvedSceneTiming;
-  private readonly values: Map<string, Value>;
+  private values: Map<string, Value>;
   private readonly textures: Texture[];
+  private readonly data: SceneData;
+  private readonly images: ScenePictures;
+  /** The skin of the mod icons, when the card chose one and its pack lists mods. */
+  private readonly skinId: string | null;
+  private readonly modIcons: ModIconStore;
+  /** Lets go of the skin's icons, which the store keeps while this view draws from them. */
+  private readonly releaseSkin: (() => void) | null;
+  private readonly stopIcons: (() => void) | null;
+  /** What the skin was known to have when the values were made: `null` while it loaded. */
+  private iconsSeen: boolean | null = null;
   private readonly media: AssetMedia;
   /** The library's files and the website's pictures the pack shows, by key: held until the view is destroyed. */
   private readonly held = new Map<string, Picture>();
@@ -118,11 +142,22 @@ export class ScenePackView implements SceneView {
   /** Takes this view's framed pictures out of the list of frames (see `framed-sites.ts`). */
   private unlisted: (() => void) | null = null;
 
-  constructor({ pack, options, theme, data, images, media, siteKey }: ScenePackViewInit) {
+  constructor({
+    pack,
+    options,
+    theme,
+    data,
+    images,
+    media,
+    siteKey,
+    skinId,
+    modIcons,
+  }: ScenePackViewInit) {
     this.media = media ?? windowAssetMedia();
+    this.modIcons = modIcons ?? windowModIcons();
     this.timing = sceneTimingOf(pack.manifest);
-    this.values = sceneValues(data);
-    withoutMissingPictures(this.values, images);
+    this.data = data;
+    this.images = images;
     this.textures = [images.avatar, images.background].filter(
       (texture): texture is Texture => texture !== null,
     );
@@ -133,6 +168,15 @@ export class ScenePackView implements SceneView {
       pictures: (ref) => this.pictureOf(ref, images),
       onReady: () => {},
     });
+    this.skinId =
+      skinId !== undefined && this.renderer.program.values.some((v) => MOD_VALUES.includes(v))
+        ? skinId
+        : null;
+    this.releaseSkin = this.skinId === null ? null : this.modIcons.hold(this.skinId);
+    // The icons arriving draw again, also while paused (the values are made again with them).
+    this.stopIcons =
+      this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
+    this.values = this.valuesNow();
     this.renderer.resize(FRAME.width, FRAME.height);
     if (siteKey !== undefined) {
       this.unlisted = registerFramedSites(siteKey, () =>
@@ -149,6 +193,7 @@ export class ScenePackView implements SceneView {
    * again when it is there.
    */
   private pictureOf(ref: ImageRef, images: ScenePictures): DrawablePicture | null {
+    if (ref.source === 'modIcon') return this.modIcons.picture(ref);
     let texture: Texture | null = null;
     if (ref.source === 'avatar') texture = images.avatar;
     else if (ref.source === 'beatmap') texture = images.background;
@@ -166,6 +211,15 @@ export class ScenePackView implements SceneView {
     return texture === null ? null : { texture, slice: null };
   }
 
+  /** The scene's values as they are now: with the icons of the skin, once it has loaded them. */
+  private valuesNow(): Map<string, Value> {
+    const skin = this.skinId;
+    this.iconsSeen = skin === null ? null : this.modIcons.hasIcons(skin);
+    const values = sceneValues(this.data, skin === null ? null : this.modIcons.lookup(skin));
+    withoutMissingPictures(values, this.images);
+    return values;
+  }
+
   /** Resolves once the pack's own pictures and fonts have loaded. */
   get ready(): Promise<void> {
     return this.renderer.ready;
@@ -179,6 +233,11 @@ export class ScenePackView implements SceneView {
   }
 
   update(sceneTime: number, duration: number): void {
+    // A skin's icons that were not loaded when the values were made are in them from the frame
+    // after they are (and the values are made again only then).
+    if (this.skinId !== null && this.modIcons.hasIcons(this.skinId) !== this.iconsSeen) {
+      this.values = this.valuesNow();
+    }
     const clock = sceneClock(this.timing, sceneTime, duration);
     const look = cardLook({ inMs: this.timing.in, outMs: this.timing.out }, sceneTime, duration);
     this.card.alpha = look.alpha;
@@ -188,6 +247,8 @@ export class ScenePackView implements SceneView {
 
   destroy(): void {
     this.unlisted?.();
+    this.stopIcons?.();
+    this.releaseSkin?.();
     this.renderer.destroy();
     this.display.destroy({ children: true });
     for (const texture of this.textures) texture.destroy(true);

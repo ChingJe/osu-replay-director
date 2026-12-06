@@ -58,6 +58,9 @@ export function modChipsWidth(spec: { readonly size: number; readonly width: num
   return `min(${num(spec.width)}, max(1, length(play.modBadges)) * ${num(CHIP_SHARE * spec.size)})`;
 }
 
+/** How high a skin's icon is drawn in a row of chips, as a share of the chips' text size (64 for a text of 40). */
+const ICON_SHARE = 1.6;
+
 /**
  * The chips of `play.modBadges` (`NM` for a play with none), in a row of `spec.width`. A play
  * with so many mods that the row would be wider than that gets smaller chips, so that the row
@@ -66,7 +69,7 @@ export function modChipsWidth(spec: { readonly size: number; readonly width: num
  * and the padding: the acronyms of the mods are two (rarely three) capitals and digits, so the
  * row may be a little wider than its width in no case but one with unusually wide letters.
  */
-export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
+export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] {
   const style = context.tokens.mod;
   const rowHeight = Math.round(spec.size * 1.4);
   const size = context.tests.use(
@@ -76,89 +79,170 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
   const fitting = Math.floor(spec.width / (CHIP_SHARE * LEAST_SIZE));
   const chipHeight = `${size} * 1.4`;
   const colour = modColour('item.acronym');
-  const text = (ink: string, plate?: Record<string, unknown>): StyleNode =>
-    cardText(context, {
-      id: `${spec.id}-text`,
-      text: '{item.acronym}',
-      x: 0,
-      y: `${size} * 0.7`,
-      valign: 'middle',
-      size,
-      weight: 900,
-      colour: ink,
-      font: 'body',
-      flat: true,
-      ...(plate === undefined ? {} : { extra: { plate } }),
+  /** The chip of one mod, its nodes named under `id` (a pack's node ids are unique). */
+  const chipOf = (id: string): StyleNode => {
+    const text = (ink: string, plate?: Record<string, unknown>): StyleNode =>
+      cardText(context, {
+        id: `${id}-text`,
+        text: '{item.acronym}',
+        x: 0,
+        y: `${size} * 0.7`,
+        valign: 'middle',
+        size,
+        weight: 900,
+        colour: ink,
+        font: 'body',
+        flat: true,
+        ...(plate === undefined ? {} : { extra: { plate } }),
+      });
+    const chip = (padding: string, children: StyleNode[]): StyleNode => ({
+      type: 'group',
+      id: `${id}-chip`,
+      visible: `index < ${fitting}`,
+      y: `(${rowHeight} - ${size} * 1.4) / 2`,
+      hug: true,
+      padding: [0, padding, 0, padding],
+      children,
     });
-  const chip = (padding: string, children: StyleNode[]): StyleNode => ({
-    type: 'group',
-    id: `${spec.id}-chip`,
-    visible: `index < ${fitting}`,
-    y: `(${rowHeight} - ${size} * 1.4) / 2`,
-    hug: true,
-    padding: [0, padding, 0, padding],
-    children,
-  });
-  let item: StyleNode;
-  switch (style.kind) {
-    case 'chip':
-      item = chip(`${size} * 0.4`, [
-        {
-          type: 'rect',
-          id: `${spec.id}-plate`,
-          width: '100%',
-          height: '100%',
-          radius: cornerRadius(context.tokens, style.radiusCap),
-          fill: colour,
-        },
-        strut(`${spec.id}-strut`, 0, chipHeight),
-        text(CHIP_INK),
-      ]);
-      break;
-    case 'outline':
-      // Only the colour of the kind: as an outline and as the text.
-      item = chip(`${size} * 0.4`, [
-        {
-          type: 'rect',
-          id: `${spec.id}-plate`,
-          width: '100%',
-          height: '100%',
-          ...(spec.backing === undefined ? {} : { fill: spec.backing }),
-          stroke: { width: 1.5, colour, align: 'inside' },
-        },
-        strut(`${spec.id}-strut`, 0, chipHeight),
-        text(colour),
-      ]);
-      break;
-    case 'slanted': {
-      // A parallelogram: the text's own plate with a slant, drawn as one shape (a rectangle with a
-      // triangle at each end leaves a seam where they meet).
-      const lean = `${size} * 0.35`;
-      item = chip(lean, [
-        strut(`${spec.id}-strut`, 0, chipHeight),
-        text(CHIP_INK, {
-          fill: colour,
-          radius: 0,
-          padding: [lean, 0],
-          height: chipHeight,
-          slant: lean,
-        }),
-      ]);
-      break;
+    let item: StyleNode;
+    switch (style.kind) {
+      case 'chip':
+        item = chip(`${size} * 0.4`, [
+          {
+            type: 'rect',
+            id: `${id}-plate`,
+            width: '100%',
+            height: '100%',
+            radius: cornerRadius(context.tokens, style.radiusCap),
+            fill: colour,
+          },
+          strut(`${id}-strut`, 0, chipHeight),
+          text(CHIP_INK),
+        ]);
+        break;
+      case 'outline':
+        // Only the colour of the kind: as an outline and as the text.
+        item = chip(`${size} * 0.4`, [
+          {
+            type: 'rect',
+            id: `${id}-plate`,
+            width: '100%',
+            height: '100%',
+            ...(spec.backing === undefined ? {} : { fill: spec.backing }),
+            stroke: { width: 1.5, colour, align: 'inside' },
+          },
+          strut(`${id}-strut`, 0, chipHeight),
+          text(colour),
+        ]);
+        break;
+      case 'slanted': {
+        // A parallelogram: the text's own plate with a slant, drawn as one shape (a rectangle with a
+        // triangle at each end leaves a seam where they meet).
+        const lean = `${size} * 0.35`;
+        item = chip(lean, [
+          strut(`${id}-strut`, 0, chipHeight),
+          text(CHIP_INK, {
+            fill: colour,
+            radius: 0,
+            padding: [lean, 0],
+            height: chipHeight,
+            slant: lean,
+          }),
+        ]);
+        break;
+      }
+      default:
+        return unhandled('mods', style.kind);
     }
-    default:
-      return unhandled('mods', style.kind);
-  }
-  return {
+    return item;
+  };
+  const each = 'play.modBadges';
+  const row = (id: string, visible: string | undefined, content: StyleNode): StyleNode => ({
     type: 'repeat',
-    id: spec.id,
-    each: 'play.modBadges',
+    id,
+    ...(visible === undefined ? {} : { visible }),
+    each,
     max: STYLE_PACK_LIMITS.mods,
     x: 0,
     y: 0,
     width: spec.width,
     height: rowHeight,
     layout: { direction: 'row', gap: Math.round(spec.size * 0.15), align: spec.align },
-    item,
+    item: content,
+  });
+  // The chips as ever; a play with no mod the skin has an icon for is drawn only by this.
+  const chips = row(spec.id, 'play.hasModIcons != true', chipOf(spec.id));
+  return [chips, iconRow(spec, { size, fitting, rowHeight, chip: chipOf(`${spec.id}-badge`) })];
+}
+
+/**
+ * The row of `play.modBadges` when the card's skin has an icon for some of the mods: each mod is
+ * its icon (`ICON_SHARE` times the text's size high, as wide as the picture) or, for a mod with
+ * none (and `NM`), its chip as in the plain row. The row stands at the start, middle or end of
+ * `spec.width` and is drawn smaller as a whole when it is wider than that; the size and the
+ * number of mods drawn follow the plain row's rule.
+ */
+function iconRow(
+  spec: ModChipsSpec,
+  built: {
+    readonly size: string;
+    readonly fitting: number;
+    readonly rowHeight: number;
+    readonly chip: StyleNode;
+  },
+): StyleNode {
+  const { size, fitting, rowHeight } = built;
+  const high = `${size} * ${ICON_SHARE}`;
+  const chip: StyleNode = { ...built.chip, visible: `item.icon == null and index < ${fitting}` };
+  return {
+    type: 'group',
+    id: `${spec.id}-icons`,
+    visible: 'play.hasModIcons',
+    x: 0,
+    y: 0,
+    width: spec.width,
+    height: rowHeight,
+    layout: { direction: 'row', gap: 0, align: spec.align },
+    children: [
+      {
+        type: 'group',
+        id: `${spec.id}-icons-fit`,
+        hug: true,
+        y: `(${rowHeight} - ${high}) / 2`,
+        fitWidth: spec.width,
+        origin: ['50%', '50%'],
+        children: [
+          {
+            type: 'repeat',
+            id: `${spec.id}-icons-list`,
+            each: 'play.modBadges',
+            max: STYLE_PACK_LIMITS.mods,
+            x: 0,
+            y: 0,
+            width: 0,
+            height: high,
+            layout: { direction: 'row', gap: Math.round(spec.size * 0.15) },
+            item: {
+              type: 'group',
+              id: `${spec.id}-slot`,
+              hug: true,
+              children: [
+                {
+                  type: 'image',
+                  id: `${spec.id}-icon`,
+                  visible: `item.icon != null and index < ${fitting}`,
+                  src: 'item.icon',
+                  width: `${high} * item.icon.aspect`,
+                  height: high,
+                  fit: 'contain',
+                },
+                // The chip is `rowHeight` high in the plain row; here it is centred on the icons.
+                { ...chip, y: `(${high} - ${size} * 1.4) / 2` },
+              ],
+            },
+          },
+        ],
+      },
+    ],
   };
 }

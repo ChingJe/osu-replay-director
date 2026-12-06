@@ -8,6 +8,7 @@ import { copyData } from '../field-checks.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
+import { MODS_SIZE_NEW } from '../style-packs/builtin/thumbnails/mods-size.ts';
 import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import { defaultStyleId, resolveStyle } from '../styles/registry.ts';
@@ -21,12 +22,16 @@ import {
   textElement,
 } from './element-defaults.ts';
 
+/** The key of the option that sets the height of the mods row of a thumbnail style. */
+const MODS_SIZE_KEY = 'modsSize';
+
 /** The prefix of the ids of the layers. */
 const LAYER_PREFIX = 'user-';
 
 /**
- * A design in the default style, with its options at their defaults, without layers, in a copy
- * of `theme` (the classic theme without one).
+ * A design in the default style, with its options at their defaults (but the height of the mods
+ * row, which a new thumbnail writes as 72), without layers, in a copy of `theme` (the classic
+ * theme without one).
  */
 export function newThumbnailDesign(
   theme: Readonly<ComponentTheme> = CLASSIC_THEME,
@@ -34,12 +39,26 @@ export function newThumbnailDesign(
   const style = BUILTIN_STYLES.get(defaultStyleId(THUMBNAIL_TYPE))!;
   return {
     styleId: style.id,
-    options: defaultOptions(style.options),
+    options: newThumbnailOptions(style.options),
     theme: copyData(theme),
     styleHidden: false,
     layers: [],
     fields: {},
   };
+}
+
+/**
+ * The option values a new thumbnail of a style starts with: the defaults, and for a style that has
+ * `Mods size` the height of a new thumbnail (72, the name plate's) in place of the 52 a thumbnail
+ * that stores none has.
+ */
+export function newThumbnailOptions(
+  specs: Parameters<typeof defaultOptions>[0],
+): ThumbnailDesign['options'] {
+  const options = defaultOptions(specs);
+  return specs.some((spec) => spec.key === MODS_SIZE_KEY)
+    ? { ...options, [MODS_SIZE_KEY]: MODS_SIZE_NEW }
+    : options;
 }
 
 /**
@@ -51,6 +70,45 @@ export function newThumbnailDesign(
 export function withoutPlayValues(design: Readonly<ThumbnailDesign>): ThumbnailDesign {
   const { player: _player, ...kept } = copyData(design);
   return { ...kept, fields: {} };
+}
+
+/** `design` with the skin of its mod icons `skinId`, or with text badges for null. */
+export function withThumbnailSkin(
+  design: Readonly<ThumbnailDesign>,
+  skinId: string | null,
+): ThumbnailDesign {
+  const { skinId: _before, ...rest } = copyData(design);
+  return skinId === null ? rest : { ...rest, skinId };
+}
+
+/**
+ * `design` as a layout preset keeps the skin of its mod icons: by the skin's name (`skinNameOf`
+ * gives it; a skin the library has no name for is not kept), never by id.
+ */
+export function withThumbnailSkinName(
+  design: Readonly<ThumbnailDesign>,
+  skinNameOf: (skinId: string) => string | null,
+): ThumbnailDesign {
+  const { skinId, skinName: _name, ...rest } = copyData(design);
+  const name = skinId === undefined ? null : skinNameOf(skinId);
+  return name === null ? rest : { ...rest, skinName: name };
+}
+
+/**
+ * A saved thumbnail with the `skinName` it names turned into the `skinId` of the skin of this
+ * library that has the name; `missing` is the name when the library has no such skin (the design
+ * then has text badges). A saved design never has an id of its own.
+ */
+export function withThumbnailSkinId(
+  design: Readonly<ThumbnailDesign>,
+  skinIdOf: (name: string) => string | null,
+): { design: ThumbnailDesign; missing: string | null } {
+  const { skinName, skinId: _id, ...rest } = copyData(design);
+  if (skinName === undefined) return { design: rest, missing: null };
+  const skinId = skinIdOf(skinName);
+  return skinId === null
+    ? { design: rest, missing: skinName }
+    : { design: { ...rest, skinId }, missing: null };
 }
 
 /**

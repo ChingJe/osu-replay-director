@@ -259,6 +259,7 @@ export type { ShownTopPlay, TopPlayEntry } from './scenes/top-plays-shown.ts';
 export * from './styles/player-lists.ts';
 export { playerPictureValue } from './style-packs/run/player-picture.ts';
 export {
+  isPlainModAcronym,
   modIconRef,
   modItem,
   parseModIconId,
@@ -508,6 +509,9 @@ export {
   newThumbnailDesign,
   resetElement,
   resolveThumbnailStyle,
+  withThumbnailSkin,
+  withThumbnailSkinId,
+  withThumbnailSkinName,
   withoutPlayValues,
 } from './thumbnail/edit.ts';
 export type { AddableThumbnailType } from './thumbnail/edit.ts';

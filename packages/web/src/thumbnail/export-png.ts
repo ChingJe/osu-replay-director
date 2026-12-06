@@ -8,6 +8,7 @@
 import { THUMBNAIL_FRAME } from '@ord/core';
 import type { ThumbnailSize } from '@ord/core';
 import { call } from '../ipc.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { renderThumbnail } from './render.ts';
 import type { ThumbnailScene } from './render.ts';
 
@@ -24,8 +25,15 @@ async function thumbnailPng(
   if (context === null) throw new Error('The thumbnail cannot be drawn here.');
   // Strict: a style that cannot be drawn is an error, not a file of the layers on black.
   const scale = size.width / THUMBNAIL_FRAME.width;
-  if ((await renderThumbnail(context, scene, scale, null, () => true, true)) === null) {
-    throw new Error('The thumbnail cannot be drawn here.');
+  // The skin's icons are kept for as long as the picture is drawn from them.
+  const { skinId } = scene.design;
+  const release = skinId === undefined ? null : windowModIcons().hold(skinId);
+  try {
+    if ((await renderThumbnail(context, scene, scale, null, () => true, true)) === null) {
+      throw new Error('The thumbnail cannot be drawn here.');
+    }
+  } finally {
+    release?.();
   }
   const blob = await canvas.convertToBlob({ type: 'image/png' });
   return new Uint8Array(await blob.arrayBuffer());
