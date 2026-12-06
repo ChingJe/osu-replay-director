@@ -10,18 +10,16 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { modIconRef } from '@ord/core';
+import { CLASSIC_THEME, boardRows as appBoardRows, modIconRef } from '@ord/core';
 import type {
   ComponentTheme,
   LeaderboardRow,
   ModIconLookup,
   OptionValues,
-  RowId,
   StylePackManifest,
   Value,
 } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
-import { CLASSIC_THEME } from '@ord/core';
 import { frameIn } from '../../core/test/set-pack-states.ts';
 import { cardFrame, ONLINE } from '../../core/test/card-fixtures.ts';
 import { outline } from '../../core/test/set-pack-outline.ts';
@@ -83,31 +81,19 @@ const WEBSITE_ROWS: readonly LeaderboardRow[] = [8_800_000, 8_200_000, 7_900_000
 );
 
 /**
- * The rows the leaderboard clip shows over the made-up website scores: the rows its file added,
- * with the values typed for them, and the play's own row, placed by score. (What the file stores is
- * the data; the merging of the website's scores with it is the application's and is not what this
- * checks.)
+ * The rows the leaderboard clip shows over the made-up website scores: the clip's own rows as the
+ * application reads them from what the file stores (`boardRows`, the list the inspector shows:
+ * the rows added, the values typed for them, which are ticked), the made-up scores of other
+ * players, and the play's own row, placed by score. The website scores and the play's row are
+ * made up here because the function that places the play among the rows is not public.
  */
-function boardRows(clip: Json): LeaderboardRow[] {
-  const typed = (clip.rows.edits ?? {}) as Record<string, Json>;
-  const added = (clip.rows.added as Json[]).map((row): LeaderboardRow => {
-    const edit = typed[`a:${row.id}`] ?? {};
-    return {
-      rank: null,
-      username: edit.name ?? row.name,
-      userId: null,
-      pp: edit.pp ?? row.pp,
-      score: edit.score ?? row.score,
-      total: edit.score ?? row.score,
-      accuracy: edit.accuracy ?? row.accuracy,
-      maxCombo: edit.combo ?? row.combo,
-      misses: edit.misses ?? row.misses ?? 0,
-      mods: ((edit.mods ?? row.mods) as string).match(/.{2}/g) ?? [],
-      grade: edit.grade ?? row.grade ?? 'A',
-      live: false,
-      id: `a:${row.id}` as RowId,
-    };
-  });
+function boardRowsOf(clip: Json): LeaderboardRow[] {
+  const added = appBoardRows(
+    { scores: [], order: clip.options.order, rows: clip.rows },
+    { client: 'stable' },
+  )
+    .filter((entry) => entry.shown)
+    .map((entry) => entry.row);
   const live: LeaderboardRow = {
     rank: null,
     username: 'Sample Player',
@@ -123,7 +109,6 @@ function boardRows(clip: Json): LeaderboardRow[] {
     live: true,
   };
   return [...WEBSITE_ROWS, ...added, live]
-    .filter((row) => typed[row.id ?? '']?.shown !== false)
     .sort((a, b) => b.score - a.score)
     .map((row, index) => ({ ...row, rank: index + 1 }));
 }
@@ -139,7 +124,7 @@ function elementFrame(clip: Json, values: Record<string, Value> = {}) {
 describe('the frames of the format 2 sample', () => {
   it('leaderboard in the Arc look, with its options and the rows typed for it', async () => {
     const clip = clipOfType('leaderboard');
-    const rows = boardRows(clip);
+    const rows = boardRowsOf(clip);
     const icons = iconsOf(clip.skinId);
     const live = rows.findIndex((row) => row.live);
     const text = elementFrame(clip, {
@@ -157,6 +142,15 @@ describe('the frames of the format 2 sample', () => {
   it('pp counter with its option, theme, place and size', async () => {
     const text = elementFrame(clipOfType('pp'));
     await expect(text).toMatchFileSnapshot(snapshot('pp-counter'));
+  });
+
+  it('the two caption texts the folder holds', async () => {
+    const captions = elementClipsOf(project.timeline).filter((clip) => clip.type === 'text');
+    expect(captions).toHaveLength(2);
+    const text = captions.map((clip) => elementFrame(clip as unknown as Json)).join('\n');
+    expect(text).toContain('First made-up caption');
+    expect(text).toContain('Second made-up caption');
+    await expect(text).toMatchFileSnapshot(snapshot('captions'));
   });
 
   it('player card and results card with the skin of their mod icons', async () => {

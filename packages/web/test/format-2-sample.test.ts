@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_STYLES,
+  CLASSIC_THEME,
   LAYOUT_PRESET_PARTS,
   PROJECT_FORMAT,
   builtinSceneLooks,
@@ -19,7 +20,6 @@ import {
 } from '@ord/core';
 import type { LayoutPreset, ProjectMeta } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
-import { CLASSIC_THEME } from '@ord/core';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { projectFromParts } from '../src/layout-presets/layout-preset-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
