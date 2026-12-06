@@ -20,6 +20,24 @@ import type { SkinResolver } from '../skin/types.ts';
 /** A failure with a message meant for the user. */
 export class PlayLoadError extends Error {}
 
+/** The skin chosen could not be loaded (as opposed to the beatmap, the replay or the sounds). */
+export class SkinLoadError extends Error {}
+
+/** Loads the manifests of the skin `skinId` and of the default skin; a failure of the first is a `SkinLoadError`. */
+async function loadSkins(skinId: string): ReturnType<typeof loadSkinManifests> {
+  // Test builds can make a named skin fail, to run what happens when a skin cannot be loaded.
+  if (__ORD_TEST_HOOKS__ && window.__ordTestFailSkins?.includes(skinId)) {
+    throw new SkinLoadError(`The skin ${skinId} was made to fail by a test.`);
+  }
+  try {
+    return await loadSkinManifests(skinId, DEFAULT_SKIN_ID);
+  } catch (error) {
+    throw new SkinLoadError(error instanceof Error ? error.message : String(error), {
+      cause: error,
+    });
+  }
+}
+
 /** What to play: a difficulty of an imported beatmap set, with a skin. */
 export interface PlayTarget {
   readonly setId: string;
@@ -77,7 +95,7 @@ export async function loadPlaySkin(
   manifest: BeatmapSetManifest,
   look: PlayLoadLook,
 ): Promise<PlaySkin> {
-  const [selected, fallback] = await loadSkinManifests(skinId, DEFAULT_SKIN_ID);
+  const [selected, fallback] = await loadSkins(skinId);
   return resolvePlaySkin(selected, fallback, manifest, look);
 }
 
@@ -100,7 +118,7 @@ export async function loadPlayData(
       console.error(error);
       throw new PlayLoadError('The beatmap file could not be read.');
     }),
-    loadSkinManifests(target.skinId, DEFAULT_SKIN_ID),
+    loadSkins(target.skinId),
   ]);
   let parsed: Beatmap;
   try {

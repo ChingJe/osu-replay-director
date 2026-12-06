@@ -11,7 +11,7 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
-import type { EditTimeline, SkinEnvironment } from '@ord/core/edit';
+import type { SkinEnvironment } from '@ord/core/edit';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import {
@@ -175,9 +175,6 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
 }
 
-/** What the Skin menu reads before the project has a time line: no gameplay clip. */
-const NO_TIMELINE: Pick<EditTimeline, 'video'> = { video: [] };
-
 /** The skin environment of a playback that has not loaded (never read: it is set when it has). */
 const DEFAULT_ENVIRONMENT: SkinEnvironment = {
   skinId: DEFAULT_SKIN_ID,
@@ -221,7 +218,7 @@ function mountOnce(
   const showSkinMenu = (): void => {
     if (skinMenu !== null) return;
     skinMenu = new SkinMenu({
-      timeline: () => project.state?.timeline ?? NO_TIMELINE,
+      timeline: () => project.state?.timeline ?? null,
       hasBeatmapSkin: () => ctx.loaded?.data.hasBeatmapSkin ?? false,
       edit: (edit) => void project.state?.edit(edit),
       onError(error) {

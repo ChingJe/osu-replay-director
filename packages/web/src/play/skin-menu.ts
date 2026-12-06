@@ -22,8 +22,8 @@ import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 
 export interface SkinMenuConfig {
-  /** The project's time line now. */
-  timeline(): Readonly<Pick<EditTimeline, 'video'>>;
+  /** The project's time line now; null before there is a project (the menu is then off, saying nothing). */
+  timeline(): Readonly<Pick<EditTimeline, 'video'>> | null;
   /** Whether the beatmap has skin elements of its own (whether or not the clips draw them); false until the playback is loaded. */
   hasBeatmapSkin(): boolean;
   /** Makes `edit` a step of the project's history. */
@@ -40,6 +40,8 @@ const CHECKBOX_TIP =
 const SKIN_MENU_TIP =
   'Every gameplay clip of this video takes the skin you choose, as one step you can undo in the studio. New projects start with the skin in Settings › Playback.';
 const LOCKED_TIP = 'The gameplay track is locked';
+/** The value shown before there is a project. */
+const LOADING = '';
 
 export class SkinMenu {
   readonly element: HTMLElement;
@@ -94,7 +96,9 @@ export class SkinMenu {
 
   /** Writes `patch` to the clips the menu covers, as one step. */
   private write(patch: Partial<PlayfieldLook>): void {
-    const choice = skinChoiceOf(this.config.timeline());
+    const timeline = this.config.timeline();
+    if (timeline === null) return;
+    const choice = skinChoiceOf(timeline);
     if (choice.clips.length === 0) return;
     this.config.edit(skinChoiceEdit(choice, patch));
   }
@@ -102,7 +106,12 @@ export class SkinMenu {
   /** Shows what the project's gameplay clips have now. */
   refresh(): void {
     if (this.disposed) return;
-    const choice = skinChoiceOf(this.config.timeline());
+    const timeline = this.config.timeline();
+    if (timeline === null) {
+      this.showLoading();
+      return;
+    }
+    const choice = skinChoiceOf(timeline);
     const key = JSON.stringify([this.skins?.length ?? null, choice.skinId]);
     if (key !== this.optionsKey) {
       this.optionsKey = key;
@@ -111,6 +120,16 @@ export class SkinMenu {
     this.select.setValue(choice.skinId);
     this.select.disable(this.disabledReason(choice));
     this.showBeatmapSkin(choice);
+  }
+
+  /** Before there is a project: nothing to choose, nothing to say. */
+  private showLoading(): void {
+    this.optionsKey = '';
+    this.select.setOptions([{ value: LOADING, label: '…' }]);
+    this.select.setValue(LOADING);
+    this.select.disable('');
+    this.marker.hidden = true;
+    this.select.setFooter(null);
   }
 
   /** The skins to choose from; the one the clips share is named before the list has come. */

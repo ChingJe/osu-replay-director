@@ -64,11 +64,11 @@ export class Select<T extends string> {
   /** Ends the listeners that close the open list; null while closed. */
   private dismiss: AbortController | null = null;
 
-  /** Greys the button out, with `reason` as its tooltip; `null` makes it usable again. */
+  /** Greys the button out, with `reason` as its tooltip (an empty one: no tooltip); `null` makes it usable again. */
   disable(reason: string | null): void {
     this.button.disabled = reason !== null;
-    if (reason !== null) this.button.dataset.tip = reason;
-    else if (this.tip !== undefined) this.button.dataset.tip = this.tip;
+    const text = reason === null ? this.tip : reason === '' ? undefined : reason;
+    if (text !== undefined) this.button.dataset.tip = text;
     else this.button.removeAttribute('data-tip');
   }
 

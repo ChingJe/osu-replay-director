@@ -171,3 +171,80 @@ describe("Auto's cursor chosen in the player", () => {
     await closePlayer();
   });
 });
+
+describe('a skin that cannot be loaded', () => {
+  /** Makes the library skins `ids` fail to load (the test build's hook), or none. */
+  const failing = (ids: string[]) =>
+    page.evaluate((list) => {
+      window.__ordTestFailSkins = list;
+    }, ids);
+  const warnings = () => page.locator('.toast .msg', { hasText: 'could not be loaded' }).count();
+  const shown = () => page.textContent(`${MENU} .val`);
+
+  it('is drawn in the default skin with one warning, the project keeps it, and another choice loads again', async () => {
+    await openPlayer(FIRST_SET);
+    // The settings' default skin is Flat now (an earlier test): the project is given Clean.
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.click(`${MENU} .select__btn`);
+    await page.click(`${MENU} [role="option"][data-value="builtin:clean"]`);
+    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+      timeout: 60_000,
+    });
+    expect(await projectSkins()).toEqual(['builtin:clean']);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (now) => !now.playing);
+    await failing(['builtin:flat']);
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.click(`${MENU} .select__btn`);
+    await page.click(`${MENU} [role="option"][data-value="builtin:flat"]`);
+    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+      timeout: 60_000,
+    });
+    // The screen is there with its menu, naming the project's skin; the project was not changed
+    // by the fallback (the one step is the choice itself).
+    expect(await shown()).toBe('Flat (built-in)');
+    expect(await projectSkins()).toEqual(['builtin:flat']);
+    await page.waitForSelector('.toast .msg:has-text("could not be loaded")');
+    expect(await warnings()).toBe(1);
+    await quietFor(QUIET_MS);
+    expect(await warnings()).toBe(1);
+
+    // Another choice loads again with that skin, which is drawn now.
+    await failing([]);
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.click(`${MENU} .select__btn`);
+    await page.click(`${MENU} [role="option"][data-value="builtin:neon"]`);
+    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+      timeout: 60_000,
+    });
+    expect(await shown()).toBe('Neon (built-in)');
+    expect(await projectSkins()).toEqual(['builtin:neon']);
+    await closePlayer();
+  });
+
+  it('leaves the Skin menu on the error screen, and a skin chosen there loads the screen again', async () => {
+    await openPlayer(FIRST_SET);
+    // Neither the project's skin nor the default one can be loaded: the screen cannot be made.
+    await failing(['builtin:clean', 'builtin:neon', 'builtin:flat']);
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.click(`${MENU} .select__btn`);
+    await page.click(`${MENU} [role="option"][data-value="builtin:flat"]`);
+    await page.waitForSelector('.playback:not([data-old])[data-state="error"]', {
+      timeout: 60_000,
+    });
+    expect(await page.isVisible(MENU)).toBe(true);
+    expect(await page.isDisabled(`${MENU} .select__btn`)).toBe(false);
+    expect(await shown()).toBe('Flat (built-in)');
+
+    await failing([]);
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.click(`${MENU} .select__btn`);
+    await page.click(`${MENU} [role="option"][data-value="builtin:clean"]`);
+    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+      timeout: 60_000,
+    });
+    expect(await shown()).toBe('Clean (built-in)');
+    expect(await projectSkins()).toEqual(['builtin:clean']);
+    await closePlayer();
+  });
+});

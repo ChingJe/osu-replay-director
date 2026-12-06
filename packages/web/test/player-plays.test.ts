@@ -17,13 +17,16 @@ const hoisted = vi.hoisted(() => ({
   /** The skins whose renderer is loaded (the host's is always). */
   loaded: new Set<string>(['builtin:clean']),
   disposed: 0,
+  /** The `onProblem` the fake `PlayGames` was made with. */
+  problem: null as ((message: string) => void) | null,
 }));
 
 vi.mock('../src/export/play-games.ts', () => ({
   PlayGames: class {
     private readonly host: unknown;
-    constructor(host: unknown) {
+    constructor(host: unknown, _environment: unknown, input: { onProblem?: (m: string) => void }) {
       this.host = host;
+      hoisted.problem = input.onProblem ?? null;
     }
     of(look: PlayfieldLook): unknown {
       return hoisted.loaded.has(look.skinId) && look.skinId !== 'builtin:clean'
@@ -82,7 +85,11 @@ function twoClips(): { timeline: EditTimeline; split: number } {
 /** Lets the promises already queued (the list of skins, the loads it starts) run; no time is waited. */
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-function plays(timeline: () => EditTimeline | null, skins: ReadonlySet<string> | null = null) {
+function plays(
+  timeline: () => EditTimeline | null,
+  skins: ReadonlySet<string> | null = null,
+  onProblem: (message: string) => void = () => {},
+) {
   let routing: ((time: number) => PlayRoute | null) | null = null;
   const host = {
     setPlayRouting: vi.fn((next: typeof routing) => {
@@ -96,7 +103,7 @@ function plays(timeline: () => EditTimeline | null, skins: ReadonlySet<string> |
     hostEnvironment: ENVIRONMENT,
     timeline,
     skins: async () => skins,
-    onProblem: () => {},
+    onProblem,
     onSkins,
   });
   return {
@@ -198,6 +205,19 @@ describe('the player drawing the project', () => {
     made.follow();
     await settle();
     expect(hoisted.ensured).toEqual([['builtin:clean']]);
+  });
+
+  it('tells a skin that could not be loaded once, whatever else changes', () => {
+    const { timeline } = twoClips();
+    const told = vi.fn();
+    plays(() => timeline, null, told);
+    hoisted.problem!('The skin “imported:A” could not be loaded.');
+    hoisted.problem!('The skin “imported:A” could not be loaded.');
+    hoisted.problem!('The skin “imported:B” could not be loaded.');
+    expect(told.mock.calls.map(([message]) => message)).toEqual([
+      'The skin “imported:A” could not be loaded.',
+      'The skin “imported:B” could not be loaded.',
+    ]);
   });
 
   it('routes nothing before there is a project', async () => {

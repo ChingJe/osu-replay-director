@@ -1,5 +1,6 @@
 import { DEFAULT_SKIN_ID } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
+import { SkinLoadError } from '../src/playback/load.ts';
 import { setUpWithSkinFallback } from '../src/play/skin-fallback.ts';
 
 describe('setting a playback up with a skin that cannot be loaded', () => {
@@ -12,10 +13,10 @@ describe('setting a playback up with a skin that cannot be loaded', () => {
     expect(setUp).toHaveBeenCalledTimes(1);
   });
 
-  it('sets up again with the default skin when it throws', async () => {
+  it('sets up again with the default skin when the skin cannot be loaded', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const setUp = vi.fn(async (skin: string) => {
-      if (skin === 'imported:Broken') throw new Error('unreadable');
+      if (skin === 'imported:Broken') throw new SkinLoadError('unreadable');
       return `set up with ${skin}`;
     });
     expect(await setUpWithSkinFallback('imported:Broken', setUp, () => false)).toEqual({
@@ -36,9 +37,19 @@ describe('setting a playback up with a skin that cannot be loaded', () => {
     expect(setUp).toHaveBeenCalledTimes(1);
   });
 
+  it('shows an error that is not about the skin as it is, without a second set-up', async () => {
+    const setUp = vi.fn(async () => {
+      throw new Error('the audio cannot be decoded');
+    });
+    await expect(setUpWithSkinFallback('imported:Broken', setUp, () => false)).rejects.toThrow(
+      'the audio cannot be decoded',
+    );
+    expect(setUp).toHaveBeenCalledTimes(1);
+  });
+
   it('does not try again once the playback was replaced', async () => {
     const setUp = vi.fn(async () => {
-      throw new Error('late');
+      throw new SkinLoadError('late');
     });
     await expect(setUpWithSkinFallback('imported:Broken', setUp, () => true)).rejects.toThrow(
       'late',

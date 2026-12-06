@@ -293,6 +293,8 @@ declare global {
     __ordTestFlush?: () => Promise<void>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: pins the rate the studio's preview draws at (the tests compare it with the export's frames), instead of the display's. */
     __ordTestPreviewRate?: number;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: ids of library skins that fail to load, to test what the screen does then. */
+    __ordTestFailSkins?: string[];
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the project of the play opened last, as the studio has it now (a file only once it is changed). */
     __ordTestProject?: () => { id: string | null; meta: ProjectMeta; project: unknown } | null;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: applies one timeline edit to the open project as an edit of the user's; the reason it was refused, or null. */

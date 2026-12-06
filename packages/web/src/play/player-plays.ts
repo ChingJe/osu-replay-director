@@ -46,6 +46,8 @@ export class PlayerPlays {
   private environmentsKey = '';
   private readonly memoryOwner = `player-skins-${nextOwner++}`;
   private disposed = false;
+  /** The problems already told. */
+  private readonly told = new Set<string>();
   private library: Promise<ReadonlySet<string> | null> | null = null;
 
   /** Draws the plays through `host`, the renderer the playback was loaded with. */
@@ -55,7 +57,12 @@ export class PlayerPlays {
     this.games = new PlayGames(host, input.hostEnvironment, {
       container: input.container,
       play: input.play,
-      onProblem: (message) => input.onProblem(message),
+      // Told once for each skin: the set of drawn skins changing again does not repeat it.
+      onProblem: (message) => {
+        if (this.told.has(message)) return;
+        this.told.add(message);
+        input.onProblem(message);
+      },
     });
     host.setPlayRouting((time) => this.routeAt(time));
   }
