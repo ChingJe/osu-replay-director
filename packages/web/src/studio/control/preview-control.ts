@@ -55,6 +55,8 @@ export interface PreviewOwner {
   jumpToMarker(direction: 1 | -1): boolean;
   /** Fits the monitor's layer to the picture (the preview's canvas came or went). */
   place(): void;
+  /** The play's scene data was made: what the studio shows of it (a card's board mark) is drawn again. */
+  sceneDataMade(): void;
 }
 
 export class StudioPreview {
@@ -93,6 +95,7 @@ export class StudioPreview {
       prefs: () => config.prefs(),
       listenGain: () => this.studio.listenGain(),
       scenes: () => config.scenes.playScenes(),
+      sceneDataMade: () => this.studio.sceneDataMade(),
       solo: () => this.studio.solo(),
       loudness: this.loudness,
       loudnessMemory: this.memory,

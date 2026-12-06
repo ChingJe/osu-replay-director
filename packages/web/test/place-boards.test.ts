@@ -1,0 +1,184 @@
+/**
+ * A card whose look is known to draw no place does not ask the website for a board: it is left
+ * out of the boards the player, the preview and an export job load, and it has no board mark on
+ * the time line. Each card is judged from its own look, options and values only, and a card that
+ * draws its place again is asked for as usual.
+ */
+import { describe, expect, it } from 'vitest';
+import { BUILTIN_STYLES, SAMPLE_SCENE_DATA, boardQueryKey, timelineBoardQueries } from '@ord/core';
+import type { BoardQuery, SceneData } from '@ord/core';
+import type { EditContext, EditTimeline, SceneClip } from '@ord/core/edit';
+import { projectBoardQueries } from '../src/playback/project-boards.ts';
+import { cardPlaceJudge } from '../src/studio/panel/place-use.ts';
+import { boardBadgeText } from '../src/studio/timeline/board-badge.ts';
+import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
+import { FACTS, newTimeline } from './project-fixtures.ts';
+
+const ONLINE: SceneData = SAMPLE_SCENE_DATA;
+const AUTO: SceneData = { ...ONLINE, play: { ...ONLINE.play, auto: true } };
+const CTX: EditContext = contextFor(BUILTIN_STYLES, FACTS);
+
+/**
+ * A time line of two results cards only (A and B), each asking for a board of its own: A for the
+ * scores by pp, B for the scores by score, so that the boards tell whose they are.
+ */
+function twoCards(): { timeline: EditTimeline; a: string; b: string } {
+  const pair = pairOf(newTimeline(), CTX, 'scene:results', null);
+  const { a, b } = { a: pair.a.id, b: pair.b.id };
+  let timeline = pair.timeline;
+  timeline = run(
+    timeline,
+    { op: 'setLook', clips: [a], option: { key: 'order', value: 'pp' } },
+    CTX,
+  );
+  timeline = run(
+    timeline,
+    { op: 'setLook', clips: [b], option: { key: 'order', value: 'score' } },
+    CTX,
+  );
+  return {
+    timeline: {
+      ...timeline,
+      groups: [],
+      links: [],
+      video: timeline.video
+        .filter((track) => track.clips.some((clip) => clip.id === a || clip.id === b))
+        .map((track) => ({ ...track, group: null })),
+    },
+    a,
+    b,
+  };
+}
+
+function cardOf(timeline: EditTimeline, id: string): SceneClip {
+  return clipsOf(timeline).find((clip) => clip.id === id) as SceneClip;
+}
+
+/** `timeline` with the best scores of card `id` turned off or on (off: its look draws no place). */
+function withBestScores(timeline: EditTimeline, id: string, on: boolean): EditTimeline {
+  return run(timeline, { op: 'setLook', clips: [id], option: { key: 'topPlays', value: on } }, CTX);
+}
+
+const orders = (queries: readonly BoardQuery[]): string[] =>
+  queries.map((query) => query.order).sort();
+
+describe('the boards of a project with a card that draws no place', () => {
+  it('lists the board of each card that draws its place, without the board of the one that does not', () => {
+    const { timeline, a, b } = twoCards();
+    const judge = cardPlaceJudge(ONLINE);
+    expect(orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge))).toEqual([
+      'pp',
+      'score',
+    ]);
+    const bOff = withBestScores(timeline, b, false);
+    expect(orders(projectBoardQueries(bOff, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    const aOff = withBestScores(timeline, a, false);
+    expect(orders(projectBoardQueries(aOff, null, BUILTIN_STYLES, judge))).toEqual(['score']);
+    const bothOff = withBestScores(bOff, a, false);
+    expect(projectBoardQueries(bothOff, null, BUILTIN_STYLES, judge)).toEqual([]);
+  });
+
+  it('asks for the board again when the card draws its place again', () => {
+    const { timeline, b } = twoCards();
+    const judge = cardPlaceJudge(ONLINE);
+    const off = withBestScores(timeline, b, false);
+    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    const on = withBestScores(off, b, true);
+    expect(orders(projectBoardQueries(on, null, BUILTIN_STYLES, judge))).toEqual(['pp', 'score']);
+  });
+
+  it('keeps what the card stored: the board it asks for is the one its Data names', () => {
+    const { timeline, b } = twoCards();
+    const off = withBestScores(timeline, b, false);
+    expect(cardOf(off, b).options.order).toBe('score');
+    const back = withBestScores(off, b, true);
+    expect(cardOf(back, b).options.order).toBe('score');
+  });
+
+  it('leaves out the cards of an Auto play, which draw no place', () => {
+    const { timeline } = twoCards();
+    expect(projectBoardQueries(timeline, null, BUILTIN_STYLES, cardPlaceJudge(AUTO))).toEqual([]);
+  });
+
+  it('asks as it always did while the play’s data is not there to tell', () => {
+    const { timeline, b } = twoCards();
+    const off = withBestScores(timeline, b, false);
+    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, cardPlaceJudge(null)))).toEqual([
+      'pp',
+      'score',
+    ]);
+    expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES))).toEqual(['pp', 'score']);
+  });
+
+  it('judges each card alone: editing one leaves the other’s board and mark as they were', () => {
+    const { timeline, a, b } = twoCards();
+    const judge = cardPlaceJudge(ONLINE);
+    const mark = (tl: EditTimeline, id: string) => boardBadgeText(cardOf(tl, id), [], judge);
+    const aBefore = mark(timeline, a);
+    const aQuery = projectBoardQueries(
+      withBestScores(timeline, b, false),
+      null,
+      BUILTIN_STYLES,
+      judge,
+    )
+      .map(boardQueryKey)
+      .join();
+    for (const on of [false, true]) {
+      const edited = withBestScores(timeline, b, on);
+      expect(mark(edited, a)).toBe(aBefore);
+      const asked = projectBoardQueries(edited, null, BUILTIN_STYLES, judge).filter(
+        (query) => query.order === 'pp',
+      );
+      expect(asked.map(boardQueryKey).join()).toBe(aQuery);
+    }
+    // And the other way round.
+    const bBefore = mark(timeline, b);
+    expect(mark(withBestScores(timeline, a, false), b)).toBe(bBefore);
+  });
+});
+
+describe('the boards of an export job', () => {
+  it('have none for a card that draws no place', () => {
+    const { timeline, b } = twoCards();
+    const judge = cardPlaceJudge(ONLINE);
+    expect(orders(timelineBoardQueries(timeline, BUILTIN_STYLES, judge))).toEqual(['pp', 'score']);
+    const off = withBestScores(timeline, b, false);
+    expect(orders(timelineBoardQueries(off, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    // Without a judgement a card is asked for, as before.
+    expect(orders(timelineBoardQueries(off, BUILTIN_STYLES))).toEqual(['pp', 'score']);
+  });
+});
+
+describe('the board mark of a card', () => {
+  it('is drawn for a card that draws its place and not for one that does not', () => {
+    const { timeline, a, b } = twoCards();
+    const judge = cardPlaceJudge(ONLINE);
+    expect(boardBadgeText(cardOf(timeline, a), [], judge)).toBe('Global · PP');
+    expect(boardBadgeText(cardOf(timeline, b), [], judge)).toBe('Global · Score');
+    const off = withBestScores(timeline, b, false);
+    expect(boardBadgeText(cardOf(off, b), [], judge)).toBeNull();
+    expect(boardBadgeText(cardOf(off, a), [], judge)).toBe('Global · PP');
+    // The mark comes back with the place.
+    const on = withBestScores(off, b, true);
+    expect(boardBadgeText(cardOf(on, b), [], judge)).toBe('Global · Score');
+  });
+
+  it('is drawn as before while the play’s data is not there to tell', () => {
+    const { timeline, b } = twoCards();
+    const off = withBestScores(timeline, b, false);
+    expect(boardBadgeText(cardOf(off, b), [], cardPlaceJudge(null))).toBe('Global · Score');
+    expect(boardBadgeText(cardOf(off, b))).toBe('Global · Score');
+  });
+
+  it('is not drawn for the cards of an Auto play', () => {
+    const { timeline, a } = twoCards();
+    expect(boardBadgeText(cardOf(timeline, a), [], cardPlaceJudge(AUTO))).toBeNull();
+  });
+
+  it('is drawn for an element whatever the judgement says', () => {
+    const board = clipsOf(newTimeline()).find(
+      (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
+    )!;
+    expect(boardBadgeText(board as never, [], cardPlaceJudge(AUTO))).toBe('Global · PP');
+  });
+});

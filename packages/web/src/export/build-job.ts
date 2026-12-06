@@ -12,6 +12,7 @@ import { resolveClipLooks, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
   AssetInfo,
+  CardPlaceJudge,
   ExportJob,
   ExportLocal,
   ExportLoudness,
@@ -54,6 +55,12 @@ export interface ExportJobInput {
    * null when none does.
    */
   local?: Readonly<ExportLocal> | null;
+  /**
+   * Whether a card draws the play's place, when that is known: the boards and the library's
+   * replays the job keeps are those of the cards that do (`online` and `local` were loaded for
+   * them). Every card counts as drawing it when absent.
+   */
+  drawsPlace?: CardPlaceJudge | undefined;
 }
 
 /** The job; it passes `checkExportJob`. */
@@ -82,7 +89,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     online: { ...online, avatars: drawnAvatars(online, timeline) },
     // Kept exactly when a clip lists the replays (the check of a job requires it); a preview that
     // read none (it had no library to ask) leaves the clips a list of no replays.
-    ...(needsLocalRows(timelineBoardQueries(timeline, currentStyles()))
+    ...(needsLocalRows(timelineBoardQueries(timeline, currentStyles(), input.drawsPlace))
       ? { local: input.local ?? { rows: [] } }
       : {}),
     ...(project.loudness == null ? {} : { loudness: project.loudness }),

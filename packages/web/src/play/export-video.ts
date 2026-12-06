@@ -10,6 +10,7 @@ import { loadPrefs } from '../prefs/prefs-store.ts';
 import { describeError } from '../messages.ts';
 import { askThrough } from '../playback/online-play.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { scenePlayOf } from '../scenes/build-scene-data.ts';
 import { showToast } from '../ui/toast.ts';
 import type { PlayContext } from './playback-types.ts';
@@ -35,7 +36,14 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       !ctx.disposed && ctx.loaded === asked.loaded && controller.current?.session === asked.session;
     try {
       // The video's own boards: the thumbnail is no part of a job.
-      const boards = projectBoardQueries(project.state!.committed.timeline);
+      // A card whose look draws no place on this play asks for no board.
+      const drawsPlace = ctx.loaded?.studio.cardPlaces();
+      const boards = projectBoardQueries(
+        project.state!.committed.timeline,
+        null,
+        currentStyles(),
+        drawsPlace,
+      );
       // What the website told the preview, pictures and all, before a job is made of it.
       const online = await previewOnline(
         askThrough(window.ord!),
@@ -70,6 +78,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         online,
         // Read with the boards just above, so that the job carries what the preview lists.
         local: asked.session?.widgetFeed?.exportedLocal(boards) ?? null,
+        drawsPlace,
         prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,
         state: project.state!,

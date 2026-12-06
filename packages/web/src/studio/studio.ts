@@ -9,7 +9,9 @@
  * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
  */
 
+import type { CardPlaceJudge } from '@ord/core';
 import { resumeWhenReady } from './control/resume.ts';
+import { cardPlaceJudge } from './panel/place-use.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
@@ -327,6 +329,15 @@ export class Studio {
       this.status.append(el('span', { class: 'studio-modified-badge', text: 'Modified' }));
     }
     this.toolbar.update();
+  }
+
+  /**
+   * Whether a card draws the play's place, as the preview's data of the play tells (false only
+   * when known): the boards a video of the project asks of the website are those of the cards
+   * that do.
+   */
+  cardPlaces(): CardPlaceJudge {
+    return cardPlaceJudge(this.preview.sceneData());
   }
 
   /** Why the project cannot be exported now; null when it can. */

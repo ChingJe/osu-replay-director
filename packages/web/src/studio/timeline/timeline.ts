@@ -6,6 +6,7 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
+import type { CardPlaceJudge } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
@@ -60,6 +61,8 @@ export interface StudioTimelineConfig {
   readonly state: StudioState;
   /** The play's facts now (the edits read them). */
   facts(): PlayFacts;
+  /** Whether a card draws the play's place, from the play's data as the preview has it now (its board mark follows). */
+  cardPlaces(): CardPlaceJudge;
   /** The project's frame length, ms. */
   frameMs(): number;
   readonly markers: MarkersContent;
@@ -480,6 +483,7 @@ export class StudioTimeline {
       end: this.end(),
       visible: this.rulerSpan,
       sceneTiming: (clip) => drawnSceneTiming(clip),
+      drawsPlace: this.config.cardPlaces(),
       media: {
         has: hasAsset,
         changed: (sha256) => linkStatus(sha256)?.state === 'changed',

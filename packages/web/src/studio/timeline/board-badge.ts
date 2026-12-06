@@ -6,17 +6,22 @@
  */
 
 import { boardQueryOf, modsFilterLabel, readsBoard, scoresFromOf } from '@ord/core';
-import type { BoardOwner } from '@ord/core';
+import type { BoardOwner, CardPlaceJudge } from '@ord/core';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 
-/** The text of the mark of `clip`; null for a clip that shows no place. */
+/**
+ * The text of the mark of `clip`; null for a clip that shows no place, a card `drawsPlace` says
+ * draws none included.
+ */
 export function boardBadgeText(
   clip: Readonly<VideoClip | AudioClip>,
   replayMods: readonly string[] = [],
+  drawsPlace?: CardPlaceJudge,
 ): string | null {
   if (clip.kind !== 'element' && clip.kind !== 'scene') return null;
+  if (clip.kind === 'scene' && drawsPlace?.(clip) === false) return null;
   const owner: BoardOwner = {
     type: clip.kind === 'scene' ? clip.scene : clip.type,
     styleId: clip.styleId,
@@ -47,7 +52,10 @@ export function boardBadgeText(
 }
 
 /** The mark itself, or null. */
-export function boardBadge(clip: Readonly<VideoClip | AudioClip>): HTMLElement | null {
-  const text = boardBadgeText(clip);
+export function boardBadge(
+  clip: Readonly<VideoClip | AudioClip>,
+  drawsPlace?: CardPlaceJudge,
+): HTMLElement | null {
+  const text = boardBadgeText(clip, [], drawsPlace);
   return text === null ? null : el('span', { class: 'tl-clip__board', text });
 }

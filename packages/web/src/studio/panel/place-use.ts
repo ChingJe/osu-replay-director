@@ -16,7 +16,7 @@
 
 import { PlaceCheck, resolveStoredOptions, resolveStyle } from '@ord/core';
 import { PLAYER_FIELDS } from '@ord/core';
-import type { PlayerField, SceneData } from '@ord/core';
+import type { CardPlaceJudge, PlayerField, SceneData } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { paramValues } from '../../render/pack/pack-params.ts';
@@ -46,6 +46,16 @@ function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null): bool
     data,
     own: { player: clip.player, topPlays: clip.topPlays },
   });
+}
+
+/**
+ * The judgement of whether a card draws the play's place, from the play's scene data `data`, for
+ * the boards a card asks the website for and for the board mark on the time line: a card whose
+ * look draws no place needs no board. True for every card while the data is not there (what is
+ * not known is not left out). Each card is judged from its own look, options and values only.
+ */
+export function cardPlaceJudge(data: SceneData | null): CardPlaceJudge {
+  return (card) => drawsPlace(card, data);
 }
 
 /**
