@@ -50,6 +50,7 @@ const FAILED: SceneData = {
  */
 function bridge() {
   const asked: string[] = [];
+  const calls = new Map<string, number>();
   const answers: Partial<Record<IpcChannel, (request: never) => unknown>> = {
     'osuApi.status': () => ({ state: 'connected' }),
     'osuApi.beatmap': () => ({ beatmapId: 9001, beatmapsetId: 3001, status: 'ranked' }),
@@ -62,9 +63,13 @@ function bridge() {
     'osuApi.userBest': () => [],
     'osuApi.pictures': () => [],
     'library.listSkins': () => [],
+    'library.listBeatmapSets': () => [
+      { id: 'imported:set', difficulties: [{ filename: 'a.osu', md5: MD5 }] },
+    ],
   };
   const ord: Pick<OrdBridge, 'invoke'> = {
     invoke: async <C extends IpcChannel>(channel: C, request: IpcRequest<C>) => {
+      calls.set(channel, (calls.get(channel) ?? 0) + 1);
       const answer = answers[channel];
       if (answer === undefined) {
         return { ok: false, error: { code: 'INTERNAL', message: 'not here' } } as IpcResult<never>;
@@ -72,7 +77,7 @@ function bridge() {
       return { ok: true, value: answer(request as never) } as IpcResult<never>;
     },
   };
-  return { ord, asked };
+  return { ord, asked, calls };
 }
 
 /**
@@ -117,38 +122,94 @@ function project(bestScoresOff: readonly ('a' | 'b')[] = []): {
   };
 }
 
+/** What a playback of a project asked the website for. */
+interface Asked {
+  /** The leaderboard filters, one name for each (a filter with HD is asked with and without it, and NC counts as DT). */
+  filters: string[];
+  /** How many requests of each kind of data about the play were made. */
+  requests: { beatmap: number; user: number; userBest: number };
+  /** How many times the play's data was asked to judge the cards. */
+  judged: number;
+}
+
+/** How the playback is started. */
+interface Start {
+  /** The project is not known when the playback starts: its boards are asked for after (the studio's). */
+  late?: boolean;
+  /** An Auto play (it has no replay, so no player to look up). */
+  auto?: boolean;
+  /** `ensure` is called again for the project this many times more. */
+  again?: number;
+}
+
 /**
- * The website's leaderboards a playback of `timeline` asks for, once it is settled, when the
- * play's data (`data`) judges the cards (none: it cannot be judged).
+ * Starts a playback of `timeline`, with the play's data `data` judging the cards (none: it cannot
+ * be judged), and says what it asked the website for once settled.
  */
-async function asked(
+async function ask(
   timeline: EditTimeline,
   data: SceneData | null,
-  /** The project is not known when the playback starts: its boards are asked for after (the studio's). */
-  late = false,
-): Promise<string[]> {
+  how: Start = {},
+): Promise<Asked> {
   const website = bridge();
   vi.stubGlobal('window', { ord: website.ord });
   const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
   const fed = new WidgetFeed();
+  let judged = 0;
   const boardsFor = (drawsPlace?: CardPlaceJudge): BoardQuery[] =>
     projectBoardQueries(timeline, null, BUILTIN_STYLES, drawsPlace);
   feedWidgets(fed, [], {
     data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) } as PlayData,
     rules: createRules({ client: 'stable', mods: [] }),
     target: { setId: 'imported:set', filename: 'a.osu', skinId: 'builtin:clean' },
-    replay: { beatmapMd5: MD5, playerName: SAMPLE_USER.username } as Replay,
+    replay:
+      how.auto === true ? null : ({ beatmapMd5: MD5, playerName: SAMPLE_USER.username } as Replay),
     startTime: 0,
     playedAt: 0,
-    boards: late ? [] : boardsFor(),
-    boardsFor: late ? () => [] : boardsFor,
-    ...(data === null ? {} : { cardPlaces: () => cardPlaceJudge(data) }),
+    boards: how.late === true ? () => [] : boardsFor,
+    ...(data === null
+      ? {}
+      : {
+          cardPlaces: () => {
+            judged++;
+            return cardPlaceJudge(data);
+          },
+        }),
   });
   await until(() => fed.isSettled);
-  if (late) await fed.ensure(boardsFor);
-  // A filter with HD is asked with and without it, and NC counts as DT: one name for each filter.
+  if (how.late === true) {
+    for (let time = 0; time <= (how.again ?? 0); time++) await fed.ensure(boardsFor);
+  }
   const filters = website.asked.map((mods) => mods.replace('HD', '').replace('NC', 'DT'));
-  return [...new Set(filters)].sort();
+  return {
+    filters: [...new Set(filters)].sort(),
+    requests: {
+      beatmap: website.calls.get('osuApi.beatmap') ?? 0,
+      user: website.calls.get('osuApi.user') ?? 0,
+      userBest: website.calls.get('osuApi.userBest') ?? 0,
+    },
+    judged,
+  };
+}
+
+/** The leaderboard filters a playback asked for. */
+async function asked(
+  timeline: EditTimeline,
+  data: SceneData | null,
+  late = false,
+): Promise<string[]> {
+  return (await ask(timeline, data, { late })).filters;
+}
+
+/** `timeline` without its cards: the leaderboard asks for the global board. */
+function withoutCards(timeline: EditTimeline): EditTimeline {
+  return {
+    ...timeline,
+    video: timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.filter((clip) => clip.kind !== 'scene'),
+    })),
+  };
 }
 
 afterEach(() => vi.unstubAllGlobals());
@@ -196,5 +257,45 @@ describe('the boards asked for when a playback starts', () => {
       // B's board follows B alone.
       expect(now.includes('DT')).toBe(!off.includes('b'));
     }
+  });
+});
+
+describe('what a playback asks the website about the play', () => {
+  /** What a playback of a project with no card asks: the base behaviour (the data and no best scores). */
+  const BASE = { beatmap: 1, user: 1, userBest: 0 };
+
+  it('is the same with cards as without: the best scores are not asked for to judge them', async () => {
+    const plain = await ask(withoutCards(project().timeline), ONLINE);
+    expect(plain.requests).toEqual(BASE);
+    expect(plain.judged).toBe(0);
+    const paths: [string, EditTimeline, SceneData | null, Start][] = [
+      ['cards that draw their place', project().timeline, ONLINE, {}],
+      ['a card that draws none', project(['b']).timeline, ONLINE, {}],
+      ['a failed play', project().timeline, FAILED, {}],
+      ['the project known late', project(['b']).timeline, ONLINE, { late: true }],
+      ['nothing to judge by', project().timeline, null, {}],
+    ];
+    for (const [name, timeline, data, how] of paths) {
+      expect((await ask(timeline, data, how)).requests, name).toEqual(BASE);
+    }
+  });
+
+  it('asks nothing of the player of an Auto play, and still no best scores', async () => {
+    const auto = await ask(project().timeline, AUTO, { auto: true });
+    expect(auto.requests).toEqual({ beatmap: 1, user: 0, userBest: 0 });
+    expect(auto.filters).toEqual(['']);
+  });
+
+  it('does not work out what the cards draw when there is no card that asks for a board of its own', async () => {
+    expect((await ask(withoutCards(project().timeline), ONLINE)).judged).toBe(0);
+    // Nor when the project comes after the playback started, however often it is asked for.
+    const late = await ask(withoutCards(project().timeline), ONLINE, { late: true, again: 2 });
+    expect(late.judged).toBe(0);
+    expect(late.filters).toEqual(['']);
+  });
+
+  it('works it out once, however often the boards are asked for', async () => {
+    expect((await ask(project().timeline, ONLINE)).judged).toBe(1);
+    expect((await ask(project().timeline, ONLINE, { late: true, again: 3 })).judged).toBe(1);
   });
 });

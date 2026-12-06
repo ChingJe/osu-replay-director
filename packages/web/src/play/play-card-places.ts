@@ -19,7 +19,10 @@ export function cardPlacesOfPlay(input: CardPlacesInput): CardPlaceJudge | undef
     board: null,
     ...playSceneInput({ play: input.play, result: input.result }),
     onlineBeatmap: input.online.beatmap,
-    topPlays: input.topPlays,
+    // The best scores are not asked for to judge the cards (that would be a request of the
+    // website the playback did not make): an empty list is the answer that never leaves out a
+    // card that draws its place, since the play then counts among them.
+    topPlays: [],
     pictures: [],
   });
   return cardPlaceJudge(data);

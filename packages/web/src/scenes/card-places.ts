@@ -22,18 +22,23 @@ const check = new PlaceCheck();
 /** Whether the look of `clip` draws the place on the map (a clip that is not a card always does). */
 export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null): boolean {
   if (clip.kind !== 'scene' || data === null) return true;
-  const styles = currentStyles();
-  const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId);
-  const pack = style === null ? undefined : scenePackOf(style.id);
-  if (style === null || pack === undefined) return true;
-  const options = resolveStoredOptions(style, warning === null ? clip.options : {}).values;
-  return check.drawsPlace({
-    pack: { key: pack.sha256 ?? `builtin:${pack.manifest.id}`, manifest: pack.manifest },
-    params: paramValues(pack.manifest, options, clip.theme),
-    theme: clip.theme,
-    data,
-    own: { player: clip.player, topPlays: clip.topPlays },
-  });
+  try {
+    const styles = currentStyles();
+    const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId);
+    const pack = style === null ? undefined : scenePackOf(style.id);
+    if (style === null || pack === undefined) return true;
+    const options = resolveStoredOptions(style, warning === null ? clip.options : {}).values;
+    return check.drawsPlace({
+      pack: { key: pack.sha256 ?? `builtin:${pack.manifest.id}`, manifest: pack.manifest },
+      params: paramValues(pack.manifest, options, clip.theme),
+      theme: clip.theme,
+      data,
+      own: { player: clip.player, topPlays: clip.topPlays },
+    });
+  } catch {
+    // What cannot be worked out is not left out.
+    return true;
+  }
 }
 
 /**
@@ -44,5 +49,10 @@ export function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null
  * not known is not left out). Each card is judged from its own look, options and values only.
  */
 export function cardPlaceJudge(data: SceneData | null): CardPlaceJudge {
-  return (card) => data === null || (data.play.failed == null && drawsPlace(card, data));
+  // Without a known player no board gives the play a place, whether or not a board is loaded
+  // (the data has an online part with one, and has none without): the cards are judged as the
+  // data stands without any, so that the judgement is the same before the boards are loaded
+  // (when the playback starts) and after (the preview's data).
+  const basis = data !== null && data.player.online === null ? { ...data, online: null } : data;
+  return (card) => basis === null || (basis.play.failed == null && drawsPlace(card, basis));
 }

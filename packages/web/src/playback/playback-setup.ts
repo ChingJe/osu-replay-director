@@ -22,12 +22,10 @@ import type {
   GameFrame,
   KeyFrame,
   NormalizedAutoCursor,
-  OsuScore,
   ProcessedBeatmap,
   Replay,
   ReplayInfo,
   RuleSet,
-  WidgetSources,
 } from '@ord/core';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
@@ -51,15 +49,10 @@ import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
 import { WidgetFeed, feedWidgets } from './widget-sources.ts';
-import type { OnlineParts } from './online-play.ts';
+import type { CardPlacesData } from './widget-sources.ts';
 
 /** What a playback has of its play to judge whether the cards draw its place (`RendererSettings.cardPlaces`). */
-export interface CardPlacesInput {
-  readonly sources: WidgetSources;
-  /** What the website told of the play. */
-  readonly online: OnlineParts;
-  /** The player's best scores; null when not known. */
-  readonly topPlays: readonly OsuScore[] | null;
+export interface CardPlacesInput extends CardPlacesData {
   readonly play: Pick<PlayParts, 'data' | 'rules' | 'replay'>;
   /** The result of the whole play (the engine at its end, or at the fail). */
   readonly result: Game;
@@ -326,8 +319,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         startTime,
         playedAt,
         replayId: options.replay?.id ?? null,
-        boards: options.renderer.boards(),
-        boardsFor: (drawsPlace) => options.renderer.boards(drawsPlace),
+        boards: (drawsPlace) => options.renderer.boards(drawsPlace),
         cardPlaces:
           options.renderer.cardPlaces === undefined
             ? undefined
