@@ -43,7 +43,7 @@ Beatmaps, skins and replays come straight from your stable and lazer folders, re
 
 Each replay is judged by the rules of the client that recorded it. Star ratings and pp come from osu!'s own calculators.
 
-![The player](https://chingje.github.io/osu-replay-director/screenshots/player-overview.png)
+![The playback screen](https://chingje.github.io/osu-replay-director/screenshots/playback-overview.png)
 
 ### Edits like a video editor
 

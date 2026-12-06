@@ -7,19 +7,19 @@ You need a beatmap and a replay (or none: Auto plays the beatmap for you) in the
 [library](/guide/library). If the library is empty, see
 [Bring in beatmaps, skins and replays](/guide/getting-started#bring-in-beatmaps-skins-and-replays).
 
-## Open the play in the player
+## Open the play on the playback screen
 
 1. In the library, choose a beatmap.
-2. Choose the replay you want. **Play** opens it in the [player](/guide/player). For a play by Auto,
+2. Choose the replay you want. **Play** opens it on the [playback screen](/guide/playback). For a play by Auto,
    choose **Play with Auto** instead.
 
-**Open in studio**, in the replay's panel, skips the player and opens the replay in the studio at once.
+**Open in studio**, in the replay's panel, skips the playback screen and opens the replay in the studio at once.
 
 ## Open the studio
 
-Choose **Edit video** at the bottom right of the player, or press `E`.
+Choose **Edit video** at the bottom right of the playback screen, or press `E`.
 
-<Shot name="first-video-edit-button" caption="The Edit video button, at the bottom right of the player" />
+<Shot name="first-video-edit-button" caption="The Edit video button, at the bottom right of the playback screen" />
 
 The studio shows the video as it will be exported. You can leave it as it is and go to
 [Export](#export): a new project already has everything an export needs.

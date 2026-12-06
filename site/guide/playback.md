@@ -1,9 +1,9 @@
-# Player
+# Playback
 
-The player opens when you play a beatmap with Auto or play a replay. It shows the play the way the
+The playback screen opens when you play a beatmap with Auto or play a replay. It shows the play the way the
 video will be able to show it, and it controls the playback. Press Esc to go back to the library.
 
-<Shot name="player-overview" caption="The player during a replay" />
+<Shot name="playback-overview" caption="The playback screen during a replay" />
 
 ## Controls
 
@@ -19,8 +19,8 @@ video will be able to show it, and it controls the playback. Press Esc to go bac
 | F11                       | Fullscreen                                                                     |
 | Esc                       | Back to the library                                                            |
 
-`H` changes only what the player shows. A video you export from the studio is the project as the
-studio shows it, whatever the player hides, and the studio does not use `H`.
+`H` changes only what the playback screen shows. A video you export from the studio is the project as the
+studio shows it, whatever the playback screen hides, and the studio does not use `H`.
 
 Click or drag on the timeline to go anywhere. Its shading shows how dense the objects are, and
 breaks are marked. F1 lists all the keys of the current screen, and the keys that take a single key
@@ -34,7 +34,7 @@ set by the play's mods, not by this.
 
 ## Volume
 
-The volume button in the player opens three sliders: **Master** for everything, **Music** for the
+The volume button on the playback screen opens three sliders: **Master** for everything, **Music** for the
 song and **Effects** for the hitsounds. Alt with the arrow keys or the mouse wheel changes them on
 every screen and shows small round meters in the bottom right corner. Ctrl+F4 mutes the Master
 volume until the app closes.
@@ -53,7 +53,7 @@ Auto plays have no markers.
 
 The playback screen draws the project: each moment of the replay looks as the playfield clip that
 plays it looks, with that clip's skin, cursor size and 300s, over the dimming of the Background
-clip, so the picture is the same after **Player view** and in the studio, and matches the exported
+clip, so the picture is the same after **Playback view** and in the studio, and matches the exported
 video (the hit sound samples and the failure effect still follow the first playfield clip). The settings in
 **Settings → Playback** (the default skin, **Show 300s** and the rest) are only what a new project
 starts with; a project keeps its own, which you change on each playfield clip in the studio (see
