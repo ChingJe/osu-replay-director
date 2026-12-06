@@ -228,12 +228,14 @@ export {
 export type { BoardOwner } from './edit/stored-options.ts';
 export * from './widgets/board-query.ts';
 export {
+  exportBoardId,
   exportBoardKey,
   drawnBoardOwners,
   needsLocalRows,
   timelineBoardQueries,
   websiteQueries,
 } from './export/job-boards.ts';
+export { NO_CARD_PLACES } from './export/job-boards.ts';
 export type { CardPlaceJudge } from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
 export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';
