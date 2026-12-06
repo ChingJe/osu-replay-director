@@ -11,3 +11,7 @@ helpers/ord-helper/artifacts/
 out/
 package-lock.json
 test-results/
+
+# Written byte for byte by the project and layout preset stores (scripts/make-format-sample.mjs);
+# formatting them would make them a record of something else.
+packages/core/test/fixtures/format-2/*.json
