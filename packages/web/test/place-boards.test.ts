@@ -5,11 +5,18 @@
  * draws its place again is asked for as usual.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, SAMPLE_SCENE_DATA, boardQueryKey, timelineBoardQueries } from '@ord/core';
+import {
+  BUILTIN_STYLES,
+  SAMPLE_SCENE_DATA,
+  boardQueryKey,
+  exportBoardKey,
+  timelineBoardQueries,
+} from '@ord/core';
 import type { BoardQuery, SceneData } from '@ord/core';
 import type { EditContext, EditTimeline, SceneClip } from '@ord/core/edit';
+import { missingCardBoards } from '../src/export/card-boards.ts';
 import { projectBoardQueries } from '../src/playback/project-boards.ts';
-import { cardPlaceJudge } from '../src/studio/panel/place-use.ts';
+import { cardPlaceJudge } from '../src/scenes/card-places.ts';
 import { boardBadgeText } from '../src/studio/timeline/board-badge.ts';
 import { clipsOf, contextFor, pairOf, run } from './clip-independence-pairs.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
@@ -119,6 +126,18 @@ describe('the boards of a project with a card that draws no place', () => {
     expect(projectBoardQueries(timeline, null, BUILTIN_STYLES, cardPlaceJudge(AUTO))).toEqual([]);
   });
 
+  it('leaves out the cards of a failed play, which is placed nowhere, and their board mark', () => {
+    const { timeline, a } = twoCards();
+    const failed: SceneData = {
+      ...ONLINE,
+      play: { ...ONLINE.play, grade: 'F', pp: null, failed: { atMs: 58_000, fraction: 0.45 } },
+      online: { ...ONLINE.online!, topPlayIndex: null },
+    };
+    const judge = cardPlaceJudge(failed);
+    expect(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge)).toEqual([]);
+    expect(boardBadgeText(cardOf(timeline, a), [], judge)).toBeNull();
+  });
+
   it('asks as it always did while the play’s data is not there to tell', () => {
     const { timeline, b } = twoCards();
     const off = withBestScores(timeline, b, false);
@@ -199,5 +218,36 @@ describe('the board mark of a card', () => {
       (clip) => clip.kind === 'element' && clip.type === 'leaderboard',
     )!;
     expect(boardBadgeText(board as never, [], cardPlaceJudge(AUTO))).toBe('Global · PP');
+  });
+});
+
+describe('the cards of an export job whose board it does not keep', () => {
+  /** A job's online data that keeps the global board only. */
+  const keeps = (...boards: BoardQuery[]) =>
+    ({
+      beatmap: { beatmapId: 1 },
+      boards: boards.map((query) => ({ ...exportBoardKey(query), scores: [] })),
+    }) as never;
+
+  it('is told when a card that draws its place has none, and not for one that draws none', () => {
+    const { timeline, a, b } = twoCards();
+    const online = keeps(...projectBoardQueries(timeline, null, BUILTIN_STYLES, () => false));
+    // Neither board is kept: both cards draw a place on this play.
+    expect(missingCardBoards(timeline, online, ONLINE, BUILTIN_STYLES)).toHaveLength(2);
+    // B draws none: only A's board is missing.
+    const off = withBestScores(timeline, b, false);
+    expect(missingCardBoards(off, online, ONLINE, BUILTIN_STYLES)).toHaveLength(1);
+    // Neither draws one (Auto) or the play failed: nothing is lost.
+    expect(missingCardBoards(timeline, online, AUTO, BUILTIN_STYLES)).toEqual([]);
+    expect(a).not.toBe(b);
+  });
+
+  it('is not told when the board is kept, or when the website told nothing of the play', () => {
+    const { timeline } = twoCards();
+    const all = projectBoardQueries(timeline, null, BUILTIN_STYLES);
+    expect(missingCardBoards(timeline, keeps(...all), ONLINE, BUILTIN_STYLES)).toEqual([]);
+    expect(
+      missingCardBoards(timeline, { beatmap: null, boards: [] } as never, ONLINE, BUILTIN_STYLES),
+    ).toEqual([]);
   });
 });

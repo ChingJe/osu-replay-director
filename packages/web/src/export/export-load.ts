@@ -31,6 +31,7 @@ import { INCOMPLETE_LEADERBOARD_MESSAGE, loadWidgetSources } from '../playback/w
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { sceneDataFor } from '../scenes/build-scene-data.ts';
 import { BoardPool } from '../playback/board-pool.ts';
+import { missingCardBoards } from './card-boards.ts';
 import { ExportFailure } from './export-failure.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
@@ -201,6 +202,10 @@ async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
   };
 }
 
+/** What the export tells when a card that draws its place has no board in its job: it is drawn without it. */
+const MISSING_CARD_BOARD_MESSAGE =
+  'A card that shows the play’s place has no leaderboard in this job: it is drawn without its place.';
+
 /**
  * Loads the job's pictures, replay or Auto, beatmap, skin, pp and scene data, and works out
  * which frames it draws and which files are missing.
@@ -221,12 +226,17 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
     const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));
     const parts = await loadExportParts(job, pictures.avatars, offline, pictures.absent);
     const missing = offlineWarning(offline);
+    const unranked =
+      parts.scenes === null
+        ? []
+        : missingCardBoards(job.timeline, job.online, parts.scenes.data, currentStyles());
     return {
       ...parts,
       warnings: [
         ...(missing === null ? [] : [missing]),
         ...pictures.warnings,
         ...packProblems,
+        ...(unranked.length === 0 ? [] : [MISSING_CARD_BOARD_MESSAGE]),
         ...(job.online.boards.some((board) => board.incomplete)
           ? [INCOMPLETE_LEADERBOARD_MESSAGE]
           : []),
