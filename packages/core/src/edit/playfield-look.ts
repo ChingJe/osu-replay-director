@@ -13,6 +13,7 @@ import { copyData } from '../field-checks.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
+  BackgroundClip,
   EditTimeline,
   GameplayAudioClip,
   PlayfieldClip,
@@ -160,6 +161,51 @@ export function primaryIgnoresHitsounds(timeline: Pick<EditTimeline, 'audio'>): 
   const sounds = gameSoundClipsOf(timeline);
   const drawn = sounds.filter((clip) => !clip.disabled);
   return (earliest(drawn) ?? earliest(sounds))?.ignoreBeatmapHitsounds ?? false;
+}
+
+/** How dark and how blurred the video's background is at a moment of the play. */
+export interface BackgroundLook {
+  /** 0–1: how dark the picture is under black. */
+  readonly dim: number;
+  /** In pixels of the 1080 high reference frame; 0 draws the picture sharp. */
+  readonly blur: number;
+}
+
+/** The background of a video that has none: nothing is drawn behind the play, which is black. */
+const NO_BACKGROUND: BackgroundLook = Object.freeze({ dim: 1, blur: 0 });
+
+/** The background clips that are drawn: enabled, on a track that is. */
+function drawnBackgrounds(timeline: Pick<EditTimeline, 'video'>): BackgroundClip[] {
+  return timeline.video.flatMap((track) =>
+    track.disabled
+      ? []
+      : track.clips.filter(
+          (clip): clip is BackgroundClip => clip.kind === 'background' && !clip.disabled,
+        ),
+  );
+}
+
+/**
+ * The background the video draws behind the play at beatmap time `time`: the dimming and blur of
+ * the background clip that covers the moment the play is shown at (the topmost one), else of the
+ * background clip that starts first; a video with no background clip draws none, so it is black.
+ */
+export function backgroundLookAt(
+  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
+  time: number,
+): BackgroundLook {
+  const backgrounds = drawnBackgrounds(timeline);
+  const play = playfieldClipAt(timeline, time);
+  if (play !== null) {
+    const at = play.start + (time - play.inPoint) / timeline.clockRate;
+    let covering: BackgroundClip | null = null;
+    for (const clip of backgrounds) {
+      if (at >= clip.start && at < clip.start + clip.duration) covering = clip;
+    }
+    if (covering !== null) return { dim: covering.dim, blur: covering.blur };
+  }
+  const first = earliest(backgrounds);
+  return first === null ? NO_BACKGROUND : { dim: first.dim, blur: first.blur };
 }
 
 /** What a playfield clip and a game sound clip start with when they are put in. */
