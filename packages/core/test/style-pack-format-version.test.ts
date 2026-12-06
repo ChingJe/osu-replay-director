@@ -48,6 +48,24 @@ describe('the format versions of a style pack', () => {
     }
   });
 
+  it('says only that a pack newer than the program needs a newer version, whatever else the program finds in it', () => {
+    const newer = STYLE_PACK_FORMAT_VERSION + 1;
+    const line = 'formatVersion: This style pack needs a newer version of osu-replay-director';
+    // A property the program does not know, which a newer format may well have added.
+    expect(problems({ ...minimalPack(), formatVersion: newer, motion: { speed: 2 } })).toEqual([
+      line,
+    ]);
+    // Several things this program would refuse: its other checks say nothing of a newer pack.
+    const unknown = {
+      ...minimalPack(),
+      formatVersion: newer + 5,
+      motion: 1,
+      box: 'wide',
+      root: [{ type: 'hologram' }],
+    };
+    expect(problems(unknown)).toEqual([line]);
+  });
+
   it('keeps each version where it is when a later one comes', () => {
     expect(FORMAT_VERSION_2).toBe(2);
     expect(FORMAT_VERSION_3).toBe(3);

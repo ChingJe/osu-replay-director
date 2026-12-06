@@ -46,6 +46,9 @@ vi.mock('../src/fs/atomic-write.ts', async (original) => {
   };
 });
 
+/** A format version later than any this program reads. */
+const NEWER_FORMAT_VERSION = 99;
+
 let root: string;
 let changes: number;
 let warnings: string[];
@@ -449,6 +452,27 @@ describe('a damaged store', () => {
     expect(warnings.some((message) => message.includes('could not be read'))).toBe(true);
     await writeFile(path.join(root, 'styles', 'index.json'), 'nonsense');
     expect(await packs.list()).toEqual([]);
+  });
+
+  it('says that an installed pack newer than this version needs an update, when it is not used', async () => {
+    const packs = service();
+    const installed = await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop'))),
+    );
+    // What a later version of the program left in the folder the two versions share.
+    await writeFile(
+      path.join(root, 'styles', installed.sha256, 'style.json'),
+      JSON.stringify({
+        ...exampleManifest('combo-pop'),
+        formatVersion: NEWER_FORMAT_VERSION,
+        motion: { speed: 2 },
+      }),
+    );
+    expect(await packs.list()).toEqual([]);
+    expect(warnings).toEqual([
+      `The style pack ${installed.sha256.slice(0, 12)} is no longer sound (formatVersion: This style pack needs a newer version of osu-replay-director); it is not used.`,
+    ]);
   });
 
   it('refuses a hash that is not one', async () => {

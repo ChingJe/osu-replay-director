@@ -92,9 +92,13 @@ afterAll(async () => {
 });
 
 /** Opens the pack of `formatVersion` through the "+" next to Style (the test answers the open dialog). */
-async function importPack(name: string, formatVersion: number): Promise<void> {
+async function importPack(
+  name: string,
+  formatVersion: number,
+  extra: Record<string, unknown> = {},
+): Promise<void> {
   const file = path.join(launched.tempDir, `${name}.ordstyle`);
-  await writeFile(file, stylePackZip(labelsPack(formatVersion)));
+  await writeFile(file, stylePackZip({ ...labelsPack(formatVersion), ...extra }));
   await answerImportDialog(launched.app, [file]);
   await page.click('[data-studio="import-style-pack"]');
 }
@@ -200,6 +204,18 @@ describe('a pack that uses what format version 3 added', () => {
     expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
     expect(await page.locator('[data-studio="pack-styles"]').count()).toBe(0);
     expect((await savedElementClip(page, comboId)).styleId).not.toBe(PACK_ID);
+  });
+
+  it('is refused with the line that asks for an update alone when it says a version later than the program’s', async () => {
+    // A later format may have added properties this program has not heard of; none is listed.
+    await importPack('labels-later', 99, { motion: { speed: 2 } });
+    await page.waitForSelector('dialog[data-dialog="style-pack-refused"][open]');
+    const lines = await page.locator('[data-field="pack-errors"] li').allTextContents();
+    expect(lines).toEqual([
+      'formatVersion: This style pack needs a newer version of osu-replay-director',
+    ]);
+    await page.click('dialog[data-dialog="style-pack-refused"] [data-action="cancel"]');
+    expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
   });
 
   it('is installed when it says version 3, and draws the cut text and the slanted plate', async () => {

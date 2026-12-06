@@ -66,6 +66,15 @@ describe('the validation of follow', () => {
     );
   });
 
+  it('asks for the version of follow only when the pack says a version, not for a value that is none', () => {
+    for (const version of [0, -1, 1.5, 'two', null, true]) {
+      const lines = problems(changed((p) => (p.formatVersion = version)));
+      expect(lines, `formatVersion ${String(version)}`).toEqual([
+        'formatVersion: must be a whole number from 1',
+      ]);
+    }
+  });
+
   it('refuses it in a pack that is not a leaderboard', () => {
     const pack = changed((p) => {
       p.type = 'score';

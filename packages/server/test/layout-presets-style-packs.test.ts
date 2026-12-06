@@ -8,6 +8,9 @@ import { exampleManifest, stylePackZip } from '../../../test-support/style-packs
 import { LayoutPresetService, StylePackService } from '../src/index.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
+/** A format version later than any this program reads. */
+const NEWER_FORMAT_VERSION = 99;
+
 let root: string;
 
 beforeEach(async () => {
@@ -261,6 +264,34 @@ describe('importing a layout preset with a style pack', () => {
     );
     await expect(reader.layoutPresets.previewImport(file)).rejects.toMatchObject({
       message: expect.stringContaining('not the one its list says'),
+    });
+    expect(await reader.stylePacks.list()).toEqual([]);
+  });
+
+  it('says that a pack newer than this version needs an update, not what else it holds that this version does not know', async () => {
+    const author = await user('author');
+    const { preset } = await exported(author, '1.0.0');
+    const reader = await user('reader');
+    // A pack of a later format: it also has a property this version has not heard of.
+    const newer = stylePackZip({
+      ...exampleManifest('combo-pop', '1.0.0'),
+      formatVersion: NEWER_FORMAT_VERSION,
+      motion: { speed: 2 },
+    });
+    const file = path.join(root, 'newer.ordlayout');
+    await writeFile(
+      file,
+      layoutPresetArchive(
+        { ...preset, stylePacks: [{ ...preset.stylePacks[0]!, sha256: sha(newer) }] },
+        new Map(),
+        [],
+        new Map([[sha(newer), newer]]),
+      ),
+    );
+    await expect(reader.layoutPresets.previewImport(file)).rejects.toMatchObject({
+      code: 'INVALID_ARCHIVE',
+      message:
+        'This is not a usable layout preset: the style pack example:combo.pop in it is not usable (formatVersion: This style pack needs a newer version of osu-replay-director).',
     });
     expect(await reader.stylePacks.list()).toEqual([]);
   });
