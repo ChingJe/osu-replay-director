@@ -22,10 +22,14 @@ const CTX: EditContext = contextFor(BUILTIN_STYLES, FACTS);
  * A time line of two results cards only (A and B), each asking for a board of its own: A for the
  * scores by pp, B for the scores by score, so that the boards tell whose they are.
  */
-function twoCards(): { timeline: EditTimeline; a: string; b: string } {
+function twoCards(look = 'arc'): { timeline: EditTimeline; a: string; b: string } {
   const pair = pairOf(newTimeline(), CTX, 'scene:results', null);
   const { a, b } = { a: pair.a.id, b: pair.b.id };
-  let timeline = pair.timeline;
+  let timeline = run(
+    pair.timeline,
+    { op: 'setLook', clips: [a, b], styleId: `builtin:results.${look}` },
+    CTX,
+  );
   timeline = run(
     timeline,
     { op: 'setLook', clips: [a], option: { key: 'order', value: 'pp' } },
@@ -77,6 +81,21 @@ describe('the boards of a project with a card that draws no place', () => {
     const bothOff = withBestScores(bOff, a, false);
     expect(projectBoardQueries(bothOff, null, BUILTIN_STYLES, judge)).toEqual([]);
   });
+
+  it.each(['arc', 'block', 'hairline', 'arcade'])(
+    'leaves out the board of a card in the %s look that draws no place',
+    (look) => {
+      const { timeline, a, b } = twoCards(look);
+      const judge = cardPlaceJudge(ONLINE);
+      expect(orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge))).toEqual([
+        'pp',
+        'score',
+      ]);
+      const off = withBestScores(timeline, b, false);
+      expect(orders(projectBoardQueries(off, null, BUILTIN_STYLES, judge))).toEqual(['pp']);
+      expect(cardOf(off, a).styleId).toBe(`builtin:results.${look}`);
+    },
+  );
 
   it('asks for the board again when the card draws its place again', () => {
     const { timeline, b } = twoCards();
