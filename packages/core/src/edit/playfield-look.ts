@@ -122,6 +122,46 @@ export function primaryPlayfieldLook(
   return first?.look ?? DEFAULT_PLAYFIELD_LOOK;
 }
 
+/**
+ * The playfield clip that draws the play at beatmap time `time`: among the drawn clips whose range
+ * `[inPoint, outPoint)` holds it, the one on the topmost track (the one drawn over the others);
+ * null where none does (a part cut out, or after the last clip).
+ */
+export function playfieldClipAt(
+  timeline: Pick<EditTimeline, 'video'>,
+  time: number,
+): PlayfieldClip | null {
+  let found: PlayfieldClip | null = null;
+  // Tracks run bottom to top, so a later match is drawn over an earlier one.
+  for (const clip of drawnPlayfields(timeline)) {
+    if (time >= clip.inPoint && time < clip.outPoint) found = clip;
+  }
+  return found;
+}
+
+/**
+ * How the video draws the play at beatmap time `time`: the look of the clip that plays it
+ * (`playfieldClipAt`), else, where no clip does, `primaryPlayfieldLook`. This is what a viewer
+ * that draws the project (the player) draws a moment of the replay with.
+ */
+export function playfieldLookAt(
+  timeline: Pick<EditTimeline, 'video'>,
+  time: number,
+): Readonly<PlayfieldLook> {
+  return playfieldClipAt(timeline, time)?.look ?? primaryPlayfieldLook(timeline);
+}
+
+/**
+ * Whether the video's own hit sounds leave out the beatmap's samples: the choice of the game
+ * sound clip that starts first among those drawn (else among all); the beatmap's samples are used
+ * when there is no such clip.
+ */
+export function primaryIgnoresHitsounds(timeline: Pick<EditTimeline, 'audio'>): boolean {
+  const sounds = gameSoundClipsOf(timeline);
+  const drawn = sounds.filter((clip) => !clip.disabled);
+  return (earliest(drawn) ?? earliest(sounds))?.ignoreBeatmapHitsounds ?? false;
+}
+
 /** What a playfield clip and a game sound clip start with when they are put in. */
 export interface PlayfieldSeed {
   look: PlayfieldLook;
