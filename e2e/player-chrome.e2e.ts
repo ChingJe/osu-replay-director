@@ -135,7 +135,9 @@ describe("the player's top bar and window", () => {
     );
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
-    await page.waitForSelector('.playback[data-old][data-state="ready"]');
+    // A playback loaded again would be a new element, without the mark; give it time to appear.
+    await quietFor(QUIET_MS);
+    expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
     const after = await waitForPlayback(page, (state) => Math.abs(state.time - 2500) < 60);
     expect(after.playing).toBe(false);
     // Back as it was.
@@ -145,7 +147,8 @@ describe("the player's top bar and window", () => {
       '[data-setting="ignore-beatmap-colours"] [data-switch="ignoreBeatmapColours"]',
     );
     await page.click('[data-settings="close"]');
-    await page.waitForSelector('.playback[data-old][data-state="ready"]');
+    await quietFor(QUIET_MS);
+    expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });

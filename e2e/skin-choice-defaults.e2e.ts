@@ -15,10 +15,13 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { effectivePrefs, savedPrefs } from './saved.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { quietFor } from './timing.ts';
 
 const FIRST_SET = 'imported:Synthetic Artist - Synthetic Song';
 const SECOND_SET = 'imported:Plain Artist - Plain Song';
 const MENU = '[data-select="player-skin"]';
+/** How long the page is watched for something that must not happen. */
+const QUIET_MS = 500;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -117,6 +120,8 @@ describe('the default skin of the settings', () => {
     await page.waitForSelector('.settings', { state: 'detached' });
     expect((await effectivePrefs(page)).skinId).toBe('builtin:flat');
 
+    // A playback loaded again would be a new element, without the mark; give it time to appear.
+    await quietFor(QUIET_MS);
     // The playback on screen was not loaded again, and its project and menu are the same.
     expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
     expect(await projectSkins()).toEqual(['builtin:clean']);
