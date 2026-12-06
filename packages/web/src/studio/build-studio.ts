@@ -6,7 +6,7 @@
  */
 
 import { addedRowAtPlayEnd, playEndPlace, rankOfGrade } from '@ord/core';
-import type { SceneData } from '@ord/core';
+import type { CardPlaceJudge } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
@@ -59,7 +59,6 @@ import { LeaderboardFollow } from './control/leaderboard-follow.ts';
 import { onLibraryReplaysChanged, watchLibraryReplays } from '../playback/library-replays.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { cardPlaceJudge } from './panel/place-use.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
 function elementClipById(
@@ -326,21 +325,16 @@ function wireFileDrops(
 
 /**
  * Loads the boards a clip or the thumbnail asks for when the project changes them: a card whose
- * look draws no place on the play `sceneData` tells of asks for none.
+ * look draws no place on the play (`cardPlaces`) asks for none.
  */
 function leaderboardFollow(
   config: StudioConfig,
-  sceneData: () => SceneData | null,
+  cardPlaces: () => CardPlaceJudge | undefined,
 ): LeaderboardFollow {
   const { state } = config;
   return new LeaderboardFollow({
     boards: () =>
-      projectBoardQueries(
-        state.timeline,
-        state.project.thumbnail,
-        currentStyles(),
-        cardPlaceJudge(sceneData()),
-      ),
+      projectBoardQueries(state.timeline, state.project.thumbnail, currentStyles(), cardPlaces()),
     feed: () => config.controller.current?.session.widgetFeed ?? null,
     failed: (error) => {
       console.error(error);
@@ -522,7 +516,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       },
     },
     facts: () => config.facts,
-    cardPlaces: () => cardPlaceJudge(preview.sceneData()),
+    cardPlaces: () => preview.cardPlaces(),
     frameMs: () => config.frameMs(),
     markers: config.markers,
     breaks: config.breaks,
@@ -625,7 +619,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     zoom,
     monitor,
     preview,
-    follow: leaderboardFollow(config, () => preview.sceneData()),
+    follow: leaderboardFollow(config, () => preview.cardPlaces()),
   });
   return {
     layout,

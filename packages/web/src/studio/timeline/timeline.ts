@@ -62,7 +62,7 @@ export interface StudioTimelineConfig {
   /** The play's facts now (the edits read them). */
   facts(): PlayFacts;
   /** Whether a card draws the play's place, from the play's data as the preview has it now (its board mark follows). */
-  cardPlaces(): CardPlaceJudge;
+  cardPlaces(): CardPlaceJudge | undefined;
   /** The project's frame length, ms. */
   frameMs(): number;
   readonly markers: MarkersContent;

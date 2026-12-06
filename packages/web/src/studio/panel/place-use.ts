@@ -14,13 +14,10 @@
  * not grey anything out.
  */
 
-import { PlaceCheck, resolveStoredOptions, resolveStyle } from '@ord/core';
 import { PLAYER_FIELDS } from '@ord/core';
-import type { CardPlaceJudge, PlayerField, SceneData } from '@ord/core';
+import type { PlayerField, SceneData } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
-import { currentStyles } from '../../render/pack/installed-packs.ts';
-import { paramValues } from '../../render/pack/pack-params.ts';
-import { scenePackOf } from '../../scenes/create-scene-view.ts';
+import { drawsPlace } from '../../scenes/card-places.ts';
 
 /** What the tip of the Data section and of the Place row says when the card's look draws no place. */
 const NO_PLACE_TIP =
@@ -28,35 +25,6 @@ const NO_PLACE_TIP =
 
 /** What the tip of the Data section says when the play failed. */
 const FAILED_TIP = 'A failed play has no place on the map.';
-
-const check = new PlaceCheck();
-
-/** Whether the look of `clip` draws the place on the map (a clip that is not a card always does). */
-function drawsPlace(clip: ElementClip | SceneClip, data: SceneData | null): boolean {
-  if (clip.kind !== 'scene' || data === null) return true;
-  const styles = currentStyles();
-  const { style, warning } = resolveStyle(styles, clip.scene, clip.styleId);
-  const pack = style === null ? undefined : scenePackOf(style.id);
-  if (style === null || pack === undefined) return true;
-  const options = resolveStoredOptions(style, warning === null ? clip.options : {}).values;
-  return check.drawsPlace({
-    pack: { key: pack.sha256 ?? `builtin:${pack.manifest.id}`, manifest: pack.manifest },
-    params: paramValues(pack.manifest, options, clip.theme),
-    theme: clip.theme,
-    data,
-    own: { player: clip.player, topPlays: clip.topPlays },
-  });
-}
-
-/**
- * The judgement of whether a card draws the play's place, from the play's scene data `data`, for
- * the boards a card asks the website for and for the board mark on the time line: a card whose
- * look draws no place needs no board. True for every card while the data is not there (what is
- * not known is not left out). Each card is judged from its own look, options and values only.
- */
-export function cardPlaceJudge(data: SceneData | null): CardPlaceJudge {
-  return (card) => drawsPlace(card, data);
-}
 
 /**
  * The tip that says why the Data section of `clips` (the ones it is shown for) cannot be used, or

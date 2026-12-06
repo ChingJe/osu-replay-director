@@ -72,7 +72,8 @@ describe('LeaderboardFollow', () => {
           ? {
               leaderboardAsked: (queries) =>
                 queries.every((query) => state.has.has(boardQueryKey(query))),
-              ensure: (queries) => {
+              ensure: (wanted) => {
+                const queries = typeof wanted === 'function' ? wanted() : wanted;
                 asked.push([...queries]);
                 if (state.fail) return Promise.reject(new Error('down'));
                 for (const query of queries) state.has.add(boardQueryKey(query));

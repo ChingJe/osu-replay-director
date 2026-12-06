@@ -5,7 +5,8 @@
  * video in video time. It also gives the boxes the elements are drawn in, and the range a loop plays.
  */
 
-import type { LayoutRect, SceneData } from '@ord/core';
+import type { CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
+import { cardPlaceJudge } from '../../scenes/card-places.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { TransportDelegate } from '../../playback/transport.ts';
 import { playTimeOf } from '../monitor/frame-name.ts';
@@ -169,6 +170,17 @@ export class StudioPreview {
   /** The play's scene data, once the preview has it (the style tiles of the cards show it). */
   sceneData(): SceneData | null {
     return this.host.ready ? this.host.sceneData() : null;
+  }
+
+  /**
+   * Whether a card draws the play's place, from the play's scene data once the preview has made
+   * it, and until then as it was worked out when the playback loaded its boards; undefined when
+   * neither is known (every card then counts as drawing it).
+   */
+  cardPlaces(): CardPlaceJudge | undefined {
+    const data = this.sceneData();
+    if (data !== null) return cardPlaceJudge(data);
+    return this.studio.config.controller.current?.session.widgetFeed?.cardPlaces;
   }
 
   /** Fits the canvas into the stage. */

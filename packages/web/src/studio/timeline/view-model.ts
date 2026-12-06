@@ -43,7 +43,7 @@ export interface ViewModel extends KeyViewModel {
   /** The natural length and the end of the entrance of the style a card clip is drawn in; null for none. */
   readonly sceneTiming: (clip: SceneClip) => { natural: number; settle: number } | null;
   /** Whether a card draws the play's place (false only when known): a card that draws none has no board mark. */
-  readonly drawsPlace: CardPlaceJudge;
+  readonly drawsPlace: CardPlaceJudge | undefined;
   /** The library's files: which are missing and how long they play. */
   readonly media: MediaSource;
   readonly selection: TimelineSelection;

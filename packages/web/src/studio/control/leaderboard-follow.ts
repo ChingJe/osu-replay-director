@@ -66,6 +66,7 @@ export class LeaderboardFollow {
     }
     const queries = this.parts.boards();
     if (feed.leaderboardAsked(queries)) return;
-    feed.ensure(queries).catch(this.parts.failed ?? console.error);
+    // The boards are read again once the playback has settled: what the cards draw is known then.
+    feed.ensure(() => this.parts.boards()).catch(this.parts.failed ?? console.error);
   }
 }

@@ -17,6 +17,7 @@ import {
   boardQueryKey,
   boardRows,
   clockRate,
+  NO_CARD_PLACES,
   fixedPlayTokens,
   isMd5Hex,
   lastObjectEnd,
@@ -32,6 +33,7 @@ import type {
   Beatmap,
   BoardQuery,
   BoardRowEntry,
+  CardPlaceJudge,
   ExportBoard,
   ExportLocal,
   GameEvent,
@@ -39,6 +41,7 @@ import type {
   LiveValues,
   OrdBridge,
   OsuBeatmap,
+  OsuScore,
   OsuUser,
   PlayIdentity,
   PlayPerformance,
@@ -52,7 +55,7 @@ import type {
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
 import { watchLibraryReplays } from './library-replays.ts';
-import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
+import { askOnlineParts, askThrough, loadAvatars, loadTopPlays } from './online-play.ts';
 import type { Ask, OnlineParts } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
 import { skinName } from '../library/skin-name.ts';
@@ -227,6 +230,11 @@ export const INCOMPLETE_LEADERBOARD_MESSAGE =
 /** What the feed needs of the play to rank the boards again and to show them. */
 interface FeedPlay {
   readonly pool: BoardPool;
+  /**
+   * Whether a card draws the play's place, as it was worked out from the play's data when the
+   * boards were loaded; absent when that could not be (the boards of every card were asked for).
+   */
+  readonly cardPlaces?: CardPlaceJudge | undefined;
 }
 
 /**
@@ -240,6 +248,14 @@ export class WidgetFeed {
   online: OnlineParts | null = null;
   /** The play's leaderboards: one answer for every clip that asks for the same board. */
   pool: BoardPool | null = null;
+  /**
+   * Whether a card draws the play's place, from the play's data as it was when the boards were
+   * loaded; undefined while that is not known. The boards asked for follow it until the studio has
+   * the play's scene data of its own.
+   */
+  get cardPlaces(): CardPlaceJudge | undefined {
+    return this.play?.cardPlaces;
+  }
   /** Resolves once the website's answers and the pictures are in, or could not be had. */
   readonly settled: Promise<void>;
   private done = false;
@@ -405,9 +421,14 @@ export class WidgetFeed {
    * Brings the boards to `queries`: loads the requests none of the boards shown or being loaded
    * has made (the same request is made once however many clips ask for it), and shows the boards
    * when they are in. What the API client kept answers at once. Resolves when every board is in.
+   * `wanted` may be a function that gives the boards once the playback has settled (what the
+   * cards need is known only then).
    */
-  async ensure(queries: readonly Readonly<BoardQuery>[]): Promise<void> {
+  async ensure(
+    wanted: readonly Readonly<BoardQuery>[] | (() => readonly Readonly<BoardQuery>[]),
+  ): Promise<void> {
     await this.settled;
+    const queries = typeof wanted === 'function' ? wanted() : wanted;
     // Nothing was loaded (no API, no window): nothing to bring up to date.
     if (this.online === null || this.play === null) return;
     const { pool } = this.play;
@@ -506,8 +527,33 @@ export interface WidgetPlay {
    * board).
    */
   readonly replayId?: string | null;
-  /** The boards the video asks of the website (`projectBoardQueries`). */
+  /** The boards the video asks of the website (`projectBoardQueries`), for every card. */
   readonly boards: readonly Readonly<BoardQuery>[];
+  /**
+   * The same boards without those of the cards `drawsPlace` says draw no place. With it and
+   * `cardPlaces` the boards of the cards come after the play's data is there to judge them.
+   */
+  readonly boardsFor?:
+    ((drawsPlace: CardPlaceJudge) => readonly Readonly<BoardQuery>[]) | undefined;
+  /**
+   * Works out whether a card draws the play's place from the play's data (`sources`, what the
+   * website told of the play and the player's best scores); undefined when it cannot be.
+   */
+  readonly cardPlaces?:
+    | ((data: {
+        readonly sources: WidgetSources;
+        readonly online: OnlineParts;
+        readonly topPlays: readonly OsuScore[] | null;
+      }) => CardPlaceJudge | undefined)
+    | undefined;
+}
+
+/** Whether `a` and `b` name the same boards. */
+function sameBoards(
+  a: readonly Readonly<BoardQuery>[],
+  b: readonly Readonly<BoardQuery>[],
+): boolean {
+  return queryKeys(a) === queryKeys(b);
 }
 
 /**
@@ -554,26 +600,51 @@ export function feedWidgets(
       ask,
       isMd5Hex(md5) ? { md5, playedId: play.replayId ?? null } : null,
     );
-    // The boards the layout asks for are in before the widgets show.
-    await pool.ensure(play.boards);
-    const sources = await loadWidgetSources({
-      bridge: window.ord!,
-      beatmapKey: { setId: play.target.setId, md5: md5 ?? '' },
-      parsed: data.parsed,
-      beatmap: data.beatmap,
-      client: rules.client,
-      mods: rules.mods,
-      clockRate: clockRate(rules.mods),
-      introStart: play.startTime,
-      events,
-      playerName,
-      playedAt: play.playedAt,
-      utcOffset: null,
-      skinName: skin,
-      online: parts,
-      boards: pool,
-    });
-    feed.show(sources, parts, ask, { pool, queries: play.boards });
+    const sourcesOf = () =>
+      loadWidgetSources({
+        bridge: window.ord!,
+        beatmapKey: { setId: play.target.setId, md5: md5 ?? '' },
+        parsed: data.parsed,
+        beatmap: data.beatmap,
+        client: rules.client,
+        mods: rules.mods,
+        clockRate: clockRate(rules.mods),
+        introStart: play.startTime,
+        events,
+        playerName,
+        playedAt: play.playedAt,
+        utcOffset: null,
+        skinName: skin,
+        online: parts,
+        boards: pool,
+      });
+    // The boards of the clips that need one whatever the cards draw; the cards add more only when
+    // there is something to judge them by.
+    const fixed = play.boardsFor?.(NO_CARD_PLACES) ?? play.boards;
+    const judged = play.cardPlaces !== undefined && !sameBoards(play.boards, fixed);
+    let sources: WidgetSources;
+    let queries = play.boards;
+    let cardPlaces: CardPlaceJudge | undefined;
+    if (!judged) {
+      // The boards the layout asks for are in before the widgets show.
+      await pool.ensure(play.boards);
+      sources = await sourcesOf();
+    } else {
+      // A card that draws no place has no use for its board: the boards the other clips need are
+      // asked for while the play's data is made, and the cards' only when they draw their place.
+      [, sources] = await Promise.all([pool.ensure(fixed), sourcesOf()]);
+      try {
+        const topPlays = await loadTopPlays(ask, parts.player).catch(() => null);
+        cardPlaces = play.cardPlaces!({ sources, online: parts, topPlays });
+      } catch (error) {
+        // What cannot be judged is asked for.
+        console.error('The cards cannot be judged:', error);
+      }
+      if (cardPlaces !== undefined) queries = play.boardsFor!(cardPlaces);
+      // The boards the layout asks for are in before the widgets show.
+      await pool.ensure(queries);
+    }
+    feed.show(sources, parts, ask, { pool, queries, cardPlaces });
     // The pictures after: the widgets draw the players' initials until then.
     await feed.loadPictures();
   })()
