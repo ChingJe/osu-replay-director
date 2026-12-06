@@ -1,0 +1,165 @@
+// End-to-end check that the settings only give what a new project starts with, and that the player
+// writes the project: a default skin chosen in Settings while a replay is open leaves its project
+// alone (the next replay opened without a project starts with it), and the Auto cursor chosen in
+// the player is written to the project as one step of its history, not to the settings.
+import { playfieldClipsOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { makeZip } from '../test-support/archives.ts';
+import { osuFile } from '../test-support/osu-file.ts';
+import { answerImportDialog, launchApp, until } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
+import { effectivePrefs, savedPrefs } from './saved.ts';
+import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+
+const FIRST_SET = 'imported:Synthetic Artist - Synthetic Song';
+const SECOND_SET = 'imported:Plain Artist - Plain Song';
+const MENU = '[data-select="player-skin"]';
+
+let launched: LaunchedApp;
+let page: Page;
+
+/** The project the open replay has now (what the page keeps, a draft without a file included). */
+async function liveTimeline(): Promise<EditTimeline> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  return (live!.project as { timeline: EditTimeline }).timeline;
+}
+
+/** The skins of the playfield clips of the open replay's project. */
+async function projectSkins(): Promise<string[]> {
+  return playfieldClipsOf(await liveTimeline()).map((clip) => clip.look.skinId);
+}
+
+/** Plays the set `setId` with Auto from the library and waits for the player. */
+async function openPlayer(setId: string): Promise<void> {
+  await page.click(`#beatmap-sets [data-set-id="${setId}"]`);
+  await page.click('#play-button');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(page, () => true);
+}
+
+/** Goes back to the library (Esc). */
+async function closePlayer(): Promise<void> {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const first = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Synthetic Song.osz');
+  await mkdir(path.dirname(first), { recursive: true });
+  await writeFile(
+    first,
+    makeZip([
+      {
+        name: 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu',
+        data: syntheticOsuFile('click.wav'),
+      },
+      { name: 'click.wav', data: clickTrackWav(8000), deflate: true },
+    ]),
+  );
+  const second = path.join(launched.tempDir, 'picked', 'Plain Artist - Plain Song.osz');
+  await writeFile(
+    second,
+    makeZip([
+      {
+        name: 'Plain Artist - Plain Song (Test Mapper) [Auto Test].osu',
+        data: osuFile({
+          general: {
+            AudioFilename: 'click.wav',
+            AudioLeadIn: 0,
+            Mode: 0,
+            StackLeniency: undefined,
+          },
+          metadata: {
+            Title: 'Plain Song',
+            Artist: 'Plain Artist',
+            Creator: 'Test Mapper',
+            Version: 'Auto Test',
+          },
+          difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
+          events: [],
+          timingPoints: ['0,500,4,1,0,70,1,0'],
+          hitObjects: ['100,100,1000,5,0,0:0:0:0:', '220,140,1500,1,2,0:0:0:0:'],
+        }),
+      },
+      { name: 'click.wav', data: clickTrackWav(4000), deflate: true },
+    ]),
+  );
+  await answerImportDialog(launched.app, [first, second]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await page.waitForSelector('#beatmap-sets[data-count="2"]');
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('the default skin of the settings', () => {
+  it('leaves the open project alone, and is what the next replay without a project starts with', async () => {
+    await openPlayer(FIRST_SET);
+    expect(await projectSkins()).toEqual(['builtin:clean']);
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+
+    await page.click('#player-settings-button');
+    await page.click('[data-category="playback"]');
+    await page.click('[data-setting="skin"] [data-select="skin"] .select__btn');
+    await page.click('[data-setting="skin"] [role="option"][data-value="builtin:flat"]');
+    await page.click('[data-settings="close"]');
+    await page.waitForSelector('.settings', { state: 'detached' });
+    expect((await effectivePrefs(page)).skinId).toBe('builtin:flat');
+
+    // The playback on screen was not loaded again, and its project and menu are the same.
+    expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
+    expect(await projectSkins()).toEqual(['builtin:clean']);
+    expect(await page.textContent(`${MENU} .val`)).toBe('Clean (built-in)');
+    await closePlayer();
+
+    // Another replay, which has no project yet, starts with the settings' skin.
+    await openPlayer(SECOND_SET);
+    expect(await projectSkins()).toEqual(['builtin:flat']);
+    expect(await page.textContent(`${MENU} .val`)).toBe('Flat (built-in)');
+    await closePlayer();
+  });
+});
+
+describe("Auto's cursor chosen in the player", () => {
+  const style = async (): Promise<string | undefined> => {
+    const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+    return (live!.project as { auto: { cursor: { style: string } } | null }).auto?.cursor.style;
+  };
+  const settingsCursor = async (): Promise<string | undefined> =>
+    ((await savedPrefs(page)).auto as { cursor?: { style?: string } } | undefined)?.cursor?.style;
+
+  it('is written to the project as one step, and the settings keep their cursor', async () => {
+    await openPlayer(FIRST_SET);
+    const before = await style();
+    expect(before).toBe('natural');
+    const settingsBefore = await settingsCursor();
+
+    await page.click('[data-select="player-cursor"] .select__btn');
+    await page.click('[data-select="player-cursor"] [role="option"][data-value="lazer"]');
+    await until(style, (now) => now === 'lazer');
+    expect(await settingsCursor()).toBe(settingsBefore);
+
+    // One step of the history: the studio's undo gives the cursor back.
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.locator('body').click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press('Control+KeyZ');
+    await until(style, (now) => now === 'natural');
+    expect(await settingsCursor()).toBe(settingsBefore);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await closePlayer();
+  });
+});
