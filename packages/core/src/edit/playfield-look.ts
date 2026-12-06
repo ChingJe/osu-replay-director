@@ -164,7 +164,7 @@ export function primaryIgnoresHitsounds(timeline: Pick<EditTimeline, 'audio'>): 
 }
 
 /** How dark and how blurred the video's background is at a moment of the play. */
-export interface BackgroundLook {
+export interface BackgroundDimming {
   /** 0–1: how dark the picture is under black. */
   readonly dim: number;
   /** In pixels of the 1080 high reference frame; 0 draws the picture sharp. */
@@ -172,7 +172,7 @@ export interface BackgroundLook {
 }
 
 /** The background of a video that has none: nothing is drawn behind the play, which is black. */
-const NO_BACKGROUND: BackgroundLook = Object.freeze({ dim: 1, blur: 0 });
+const NO_BACKGROUND: BackgroundDimming = Object.freeze({ dim: 1, blur: 0 });
 
 /** The background clips that are drawn: enabled, on a track that is. */
 function drawnBackgrounds(timeline: Pick<EditTimeline, 'video'>): BackgroundClip[] {
@@ -193,7 +193,7 @@ function drawnBackgrounds(timeline: Pick<EditTimeline, 'video'>): BackgroundClip
 export function backgroundLookAt(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
   time: number,
-): BackgroundLook {
+): BackgroundDimming {
   const backgrounds = drawnBackgrounds(timeline);
   const play = playfieldClipAt(timeline, time);
   if (play !== null) {

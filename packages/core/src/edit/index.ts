@@ -48,7 +48,6 @@ export {
   drawnSkinEnvironments,
   newPlayfieldSeed,
   storedPlayfieldSeed,
-  playfieldClipAt,
   playfieldClipsOf,
   playfieldLookAt,
   primaryIgnoresHitsounds,
@@ -57,7 +56,7 @@ export {
   skinEnvironmentOf,
   withPlayfieldSeed,
 } from './playfield-look.ts';
-export type { BackgroundLook, PlayfieldSeed, SkinEnvironment } from './playfield-look.ts';
+export type { PlayfieldSeed, SkinEnvironment } from './playfield-look.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export {
