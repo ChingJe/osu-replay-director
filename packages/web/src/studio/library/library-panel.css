@@ -94,6 +94,14 @@
   font: var(--weight-semibold) 15px/18px var(--font-display, var(--font-ui));
   color: var(--color-text);
 }
+/* The mark of the layout preset new projects start from: after the name (and the Modified tag). */
+.studio-layout-preset__start {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 6px;
+  vertical-align: -2px;
+  color: var(--color-text-2);
+}
 .studio-layout-preset__desc {
   font-size: 11.5px;
   line-height: 15px;

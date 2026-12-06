@@ -119,6 +119,22 @@ export function rememberAppliedLayoutPreset(choice: SelectedLayoutPreset): void 
 function setSelected(next: SelectedLayoutPreset | null): void {
   selected = next;
   scheduleWrite();
+  tellStartChanged();
+}
+
+const startListeners = new Set<() => void>();
+
+function tellStartChanged(): void {
+  for (const listener of [...startListeners]) listener();
+}
+
+/**
+ * Calls `listener` whenever the layout preset new projects start from changes (a layout preset
+ * applied, the settings' list, settings read or imported). Returns the function that stops it.
+ */
+export function onStartLayoutPresetChanged(listener: () => void): () => void {
+  startListeners.add(listener);
+  return () => startListeners.delete(listener);
 }
 
 function scheduleWrite(): void {
@@ -148,6 +164,7 @@ export function importPortableSettings(imported: SettingsObject): Prefs {
   selected = readSelected(imported[SELECTED_KEY]);
   followsApplied = readFollows(imported[FOLLOW_KEY]);
   scheduleWrite();
+  tellStartChanged();
   return parsePrefs(joinPrefs(imported, splitPrefs(current).machine));
 }
 
@@ -222,6 +239,7 @@ export async function initPrefs(options: { peek?: boolean } = {}): Promise<strin
   current = parsePrefs(joinPrefs(stored.portable, stored.machine));
   selected = readSelected(stored.portable?.[SELECTED_KEY]);
   followsApplied = readFollows(stored.portable?.[FOLLOW_KEY]);
+  tellStartChanged();
   const now = halves();
   // What was read is what is written: only a change makes a write (no file is made for defaults).
   written.portable = now.portable;
