@@ -52,7 +52,13 @@ import {
 } from './performance-rows.ts';
 import { importVideosControl, importVideosNote } from './import-rows.ts';
 import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
-import { followAppliedControl, ownRulesReason, startLayoutPresetControl } from './start-rows.ts';
+import {
+  followAppliedControl,
+  ownCursorReason,
+  ownRulesReason,
+  ownSkinReason,
+  startLayoutPresetControl,
+} from './start-rows.ts';
 import {
   audioCodecControl,
   codecControl,
@@ -137,19 +143,26 @@ export const BUILDERS: Readonly<
   backdrop: { build: backdropControl },
   'start-layout-preset': { build: startLayoutPresetControl },
   'follow-applied-layout-preset': { build: followAppliedControl },
-  skin: { build: skinControl },
-  'auto-cursor': { build: autoCursorControl },
-  'show-hit300': { build: hit300Control },
+  skin: { build: skinControl, off: ownSkinReason },
+  'auto-cursor': { build: autoCursorControl, off: ownCursorReason },
+  'show-hit300': { build: hit300Control, off: ownSkinReason },
   'background-dim': { build: backgroundDimControl },
-  'cursor-size': { build: cursorSizeControl },
-  'automatic-cursor-size': { build: automaticCursorSizeControl },
+  'cursor-size': { build: cursorSizeControl, off: ownSkinReason },
+  'automatic-cursor-size': { build: automaticCursorSizeControl, off: ownSkinReason },
   'beatmap-video': { build: beatmapVideoControl },
-  'skip-intro': { build: skipIntroControl },
-  'ignore-beatmap-skin': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapSkin') },
-  'ignore-beatmap-colours': { build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapColours') },
+  'skip-intro': { build: skipIntroControl, off: ownSkinReason },
+  'ignore-beatmap-skin': {
+    build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapSkin'),
+    off: ownSkinReason,
+  },
+  'ignore-beatmap-colours': {
+    build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapColours'),
+    off: ownSkinReason,
+  },
   'audio-offset': { build: audioOffsetControl },
   'ignore-beatmap-hitsounds': {
     build: (ctx) => ignoreBeatmapControl(ctx, 'ignoreBeatmapHitsounds'),
+    off: ownSkinReason,
   },
   'volume-master': { build: (ctx) => volumeControl(ctx, 'master') },
   'volume-music': { build: (ctx) => volumeControl(ctx, 'music') },

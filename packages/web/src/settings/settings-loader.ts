@@ -9,10 +9,11 @@ import { describeError } from '../messages.ts';
 import { refreshMediaLibrary } from './asset-rows.ts';
 import type { SettingsCategory } from './setting-rows.ts';
 import type { SettingsContext } from './settings-context.ts';
+import { GREYED_ROWS } from './start-rows.ts';
 import { findFfmpeg, usesFfmpeg } from './video-rows.ts';
 
 /** The rows that show the layout presets: the list of the one new projects start from, and what it greys. */
-const LAYOUT_PRESET_ROWS = ['start-layout-preset', 'intro-music', 'loudness'];
+const LAYOUT_PRESET_ROWS = ['start-layout-preset', ...GREYED_ROWS];
 
 /** Returns what asks for the data of a category; starts listening to what the main process tells. */
 export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCategory) => void {

@@ -26,7 +26,8 @@ export interface PlayGamesInput {
   /** The element the host's canvas is in (a shared renderer has none of its own). */
   readonly container: HTMLElement;
   readonly play: Pick<PlayParts, 'data' | 'rules'>;
-  readonly size: { readonly width: number; readonly height: number };
+  /** The video's size; absent for the player's renderers, which are laid out in its container. */
+  readonly size?: { readonly width: number; readonly height: number } | undefined;
   /** Told why an environment could not be loaded (its plays are drawn in the host's skin). */
   readonly onProblem?: (message: string) => void;
 }

@@ -61,8 +61,9 @@ clip; its **Skin & gameplay** section in the inspector has:
   colours instead of the beatmap's own.
 
 The **↺** button at the right of the heading sets the skin and the gameplay look of the selected
-playfield clips back to the current values in **Settings → Playback**, in one step; it is greyed out
-when they already match.
+playfield clips back to what new projects start with (the skin part of the layout preset they start
+from, else the values in **Settings → Playback**), in one step; it is greyed out when they already
+match.
 
 With several playfield clips selected the section edits all of them: a row where they differ says
 **Mixed**, and setting a value sets it for every selected clip. A video can draw at most four
@@ -79,8 +80,9 @@ beatmap's). Change that clip's skin to change them.
 A game sound clip has **Ignore beatmap hitsounds**, which plays the skin's hit sounds instead of the
 beatmap's own samples. **Skip intro**, in the **Project** panel with nothing selected, starts the
 gameplay where the skip button would go; it belongs to the project, as it decides which part of the
-replay the video is cut from. The skin menu of the top bar belongs to the player: in the studio it is
-not shown. Hover a row for what it does. How dark the background is belongs to the **Background**
+replay the video is cut from. The **Skin** menu of the top bar is the same as in the player: choosing
+a skin there is the same as selecting every playfield clip not on a locked track (Ctrl+A) and
+changing **Skin**, one step you can undo. Hover a row for what it does. How dark the background is belongs to the **Background**
 clip, whose **Dim** you set in the inspector. A layout preset that has a skin part gives its skin and
 gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
 afterwards.

@@ -20,6 +20,8 @@ export interface SelectOption<T extends string> {
 export interface SelectFooter {
   readonly label: string;
   readonly checked: boolean;
+  /** What the checkbox stands for differs between the things it is for: a half tick, and a click turns it on. */
+  readonly mixed?: boolean;
   /** Hover text. */
   readonly tip?: string;
   /** Value for automated tests (`data-footer`). */
@@ -38,6 +40,8 @@ export interface SelectConfig<T extends string> {
   /** What the button says while none is selected (`Mixed` for a value that differs); empty when absent. */
   readonly emptyLabel?: string;
   readonly small?: boolean;
+  /** Hover text of the button while the value fits it (a value cut short shows whole instead). */
+  readonly tip?: string;
   /** Value for automated tests (`data-select`). */
   readonly name: string;
   onChange(value: T): void;
@@ -56,19 +60,22 @@ export class Select<T extends string> {
   private current: T | null;
   private readonly onChange: (value: T) => void;
   private readonly emptyLabel: string;
+  private readonly tip: string | undefined;
   /** Ends the listeners that close the open list; null while closed. */
   private dismiss: AbortController | null = null;
 
   /** Greys the button out, with `reason` as its tooltip; `null` makes it usable again. */
   disable(reason: string | null): void {
     this.button.disabled = reason !== null;
-    if (reason === null) this.button.removeAttribute('data-tip');
-    else this.button.dataset.tip = reason;
+    if (reason !== null) this.button.dataset.tip = reason;
+    else if (this.tip !== undefined) this.button.dataset.tip = this.tip;
+    else this.button.removeAttribute('data-tip');
   }
 
   constructor(config: SelectConfig<T>) {
     this.current = config.value;
     this.emptyLabel = config.emptyLabel ?? '';
+    this.tip = config.tip;
     this.onChange = config.onChange;
     this.valueText = el('span', { class: 'val' });
     this.button = el(
@@ -88,6 +95,7 @@ export class Select<T extends string> {
         icon('chevron-down'),
       ],
     );
+    if (this.tip !== undefined) this.button.dataset.tip = this.tip;
     this.list = el('div', { class: 'menu menu--listbox', attrs: { role: 'listbox' } });
     this.element = el(
       'div',
@@ -103,7 +111,8 @@ export class Select<T extends string> {
       if (this.button.disabled) return;
       if (this.valueText.scrollWidth > this.valueText.clientWidth) {
         this.button.dataset.tip = this.valueText.textContent ?? '';
-      } else delete this.button.dataset.tip;
+      } else if (this.tip !== undefined) this.button.dataset.tip = this.tip;
+      else delete this.button.dataset.tip;
     });
     this.button.addEventListener('click', () => (this.isOpen ? this.close(true) : this.open()));
     this.button.addEventListener('keydown', (event) => {
@@ -180,7 +189,7 @@ export class Select<T extends string> {
           attrs: {
             type: 'button',
             role: 'menuitemcheckbox',
-            'aria-checked': String(footer.checked),
+            'aria-checked': footer.mixed === true ? 'mixed' : String(footer.checked),
             'data-footer': footer.name,
             tabindex: '-1',
           },

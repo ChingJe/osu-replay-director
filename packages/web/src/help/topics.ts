@@ -219,8 +219,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'playback-options',
     title: 'Showing 300s',
     body: [
-      '“Show 300s” in the Playback category of the settings draws the 300 judgements too, which osu! normally hides. It is remembered and applies to replays and Auto alike, from the next playback.',
-      'The skin playbacks are drawn with is chosen in the same category or in the player’s top bar; the choice is remembered.',
+      '“Show 300s” in the Playback category of the settings draws the 300 judgements too, which osu! normally hides. New projects start with it, for replays and Auto alike; each gameplay clip keeps its own (Show 300s in its Inspector).',
+      'The skin a new project starts with is chosen in the same category. A project keeps its own: the Skin menu in the top bar sets every gameplay clip of the video you are looking at.',
     ],
     keywords: ['skin', '300', 'hit300', 'judgement', 'options', 'playback settings'],
     screen: 'library',
@@ -231,7 +231,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'In the Replays tab, “Open in studio” (in a replay’s panel and its “…” menu) plays the replay with the studio open, on the version of its project you edited last.',
       '“Play with Auto” (or Enter) plays the selected difficulty perfectly, with the cursor style chosen in the detail panel’s Auto tab: Natural moves like a human player, lazer moves like osu! lazer’s Auto, and Dancer moves in curves between the objects.',
-      'The cursor style can also be changed in the player’s top bar; the play is worked out again at once.',
+      'The cursor style can also be changed in the player’s top bar; that changes the cursor of the project you have open, and the play is worked out again at once.',
     ],
     keywords: ['autoplay', 'cursor', 'natural', 'lazer', 'dancer', 'showcase'],
     screen: 'library',

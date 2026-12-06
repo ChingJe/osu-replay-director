@@ -51,25 +51,29 @@ Auto plays have no markers.
 
 ## Skin and cursor
 
-The player's top bar chooses the skin the play is drawn with; the choice is remembered, and the
-default skin is set in **Settings → Playback**. **Show 300s** in the same category draws the 300
-judgements too, which osu! normally hides. Those settings are the defaults for the player and for new
-projects: a studio project takes them when it is made and from then on keeps its own, which you
-change on each playfield clip in the studio (see [the studio](/guide/studio#skin-gameplay)).
+The player draws the project: each moment of the replay looks as the playfield clip that plays it
+looks, with that clip's skin, cursor size and 300s, over the dimming of the Background clip, so
+the picture is the same in the player, in the studio and in the exported video. The settings in
+**Settings → Playback** (the default skin, **Show 300s** and the rest) are only what a new project
+starts with; a project keeps its own, which you change on each playfield clip in the studio (see
+[the studio](/guide/studio#skin-gameplay)).
+
+The **Skin** menu in the top bar shows the skin of the video's playfield clips (**Mixed** when they
+differ). Choose one and every playfield clip not on a locked track takes it, as one step you can undo
+in the studio (the player has no undo key). The menu is greyed out while all of them are on locked
+tracks. It is the same menu in the studio.
 
 Some beatmaps bring skin elements of their own, which are drawn over the chosen skin. When the
 beatmap has any, **Using beatmap skin** (an exclamation mark icon) appears left of the **Skin** menu
 (on a narrow window only the icon stays; hover over it for the words), and the menu ends with an
-**Ignore beatmap skin** checkbox. Tick it to draw only the chosen skin; it changes the same setting as
-**Settings → Playback**. The studio has no Skin menu in its top bar: each playfield clip there has
-its own skin.
+**Ignore beatmap skin** checkbox (half ticked when the clips differ). Tick it to draw only the chosen
+skin; it is written to the same playfield clips as the skin.
 
 For an Auto play, the top bar also changes the cursor style, and the play is worked out again at
-once. Outside the studio the choice is remembered as the default cursor (**Settings → Playback →
-Default Auto cursor**), which new projects and the player start with. Inside the studio the same
-menu and the **Auto options** panel change the Auto play of the project you have open, as a step
-you can undo. The mods are the project's in both: it took the library's Auto tab when it was made
-and keeps its own after that, whatever the defaults become. With the Natural cursor, **Auto
+once. The menu and the **Auto options** panel change the Auto play of the project you have open, as a
+step you can undo in the studio; the default cursor in **Settings → Playback → Default Auto cursor**
+is only what a new project starts with. The mods are the project's too: it took the library's Auto
+tab when it was made and keeps its own after that, whatever the defaults become. With the Natural cursor, **Auto
 options** opens its panel:
 
 - **Cursor feel** sets every option at once: Conservative (the default), Like players, Smooth,

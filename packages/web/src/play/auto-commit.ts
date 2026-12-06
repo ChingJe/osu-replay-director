@@ -1,5 +1,5 @@
 /**
- * Auto's cursor options changed in the studio: they are the project's, so each change is a step
+ * Auto's cursor options changed, in the player or the studio: they are the project's, so each change is a step
  * of its history. A slider sends a change for every move; moves that follow each other are one
  * step, so that one undo takes the whole gesture back.
  */
@@ -39,37 +39,5 @@ export class AutoCommit {
     }
     state.commit({ auto }, AUTO_STEP_LABEL);
     this.last = { step: state.undoStep, at };
-  }
-}
-
-/** Where the player keeps the Auto settings it changed: read as they are, and written. */
-export interface PlayerAuto {
-  current(): AutoSettings;
-  set(auto: AutoSettings): void;
-}
-
-/**
- * Sends a change of Auto's options where it belongs when it is made: to the project while the
- * studio is open, else to the player's settings (the mods stay what the settings have, since the
- * playback shows the project's). The answer is not fixed when the options panel is made: the
- * studio opens and closes on a playback that stays loaded.
- */
-export class AutoChanges {
-  private readonly project: AutoCommit;
-  private readonly player: PlayerAuto;
-
-  constructor(project: AutoCommit, player: PlayerAuto) {
-    this.project = project;
-    this.player = player;
-  }
-
-  /** `auto` was chosen in the options, `studio`: while the studio is open. */
-  change(auto: AutoSettings, studio: boolean): void {
-    if (studio) {
-      this.project.set(auto);
-      return;
-    }
-    const { cursor, naturalPreset } = auto;
-    this.player.set({ ...this.player.current(), cursor, naturalPreset });
   }
 }

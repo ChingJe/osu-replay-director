@@ -1,0 +1,123 @@
+/**
+ * The skins the player draws the project with. The player draws the project, so each moment of
+ * the replay is drawn as the playfield clip that plays it draws it: in that clip's skin, with its
+ * cursor and 300s, over the background clip that covers it. The renderer the playback was loaded
+ * with draws the first clip's skin; the skins of the other clips are loaded beside it, one
+ * renderer for each skin environment, by the same `PlayGames` the studio's preview uses (its limit
+ * of environments, its loading, its memory count), and the renderer is told which draws each
+ * moment (`GameRenderer.setPlayRouting`).
+ */
+
+import { backgroundLookAt, drawnSkinEnvironments, playfieldLookAt } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldLook, SkinEnvironment } from '@ord/core/edit';
+import { PlayGames } from '../export/play-games.ts';
+import type { PlayParts } from '../playback/playback-setup.ts';
+import type { GameRenderer, PlayRoute } from '../render/renderer.ts';
+import { mediaMemory } from '../render/media/media-memory.ts';
+
+/** The number the next player's owner name for the memory it reserves gets. */
+let nextOwner = 0;
+
+export interface PlayerPlaysInput {
+  /** The element the renderers are laid out in (the picture's area). */
+  readonly container: HTMLElement;
+  readonly play: Pick<PlayParts, 'data' | 'rules'>;
+  /** The skin environment the playback was loaded with: the one `host` draws. */
+  readonly hostEnvironment: Readonly<SkinEnvironment>;
+  /** The project's time line now; null before there is one. */
+  timeline(): Readonly<EditTimeline> | null;
+  /** Told when a skin of the video could not be loaded (its plays are drawn in the first skin). */
+  onProblem(message: string): void;
+  /** Called when the renderer of a skin was made or let go of, so that the picture is drawn again. */
+  onSkins(): void;
+}
+
+export class PlayerPlays {
+  private readonly games: PlayGames;
+  private readonly input: PlayerPlaysInput;
+  private readonly host: GameRenderer;
+  /** The skin environments the renderers were last asked to have, to tell when they must change. */
+  private environmentsKey = '';
+  private readonly memoryOwner = `player-skins-${nextOwner++}`;
+  private disposed = false;
+
+  /** Draws the plays through `host`, the renderer the playback was loaded with. */
+  constructor(host: GameRenderer, input: PlayerPlaysInput) {
+    this.host = host;
+    this.input = input;
+    this.games = new PlayGames(host, input.hostEnvironment, {
+      container: input.container,
+      play: input.play,
+      onProblem: (message) => input.onProblem(message),
+    });
+    host.setPlayRouting((time) => this.routeAt(time));
+  }
+
+  /** How the moment `time` of the replay is drawn. */
+  private routeAt(time: number): PlayRoute {
+    const timeline = this.input.timeline();
+    // Before there is a project nothing is routed: the renderer's own look stands.
+    if (timeline === null) {
+      return {
+        game: null,
+        look: { cursorSize: 1, automaticCursorSize: false, hideHit300: true },
+        background: { dim: 0, blur: 0 },
+      };
+    }
+    const look = playfieldLookAt(timeline, time);
+    const game = this.games.of(look);
+    return {
+      game: game === this.host ? null : game,
+      look: {
+        cursorSize: look.cursorSize,
+        automaticCursorSize: look.automaticCursorSize,
+        hideHit300: look.hideHit300,
+      },
+      background: backgroundLookAt(timeline, time),
+    };
+  }
+
+  /**
+   * Has the renderers of the skin environments the project draws (and none of the others): made
+   * when a clip first uses one, let go of when none does. Called again whenever the project
+   * changes.
+   */
+  follow(): void {
+    const timeline = this.input.timeline();
+    if (timeline === null || this.disposed) return;
+    const environments = drawnSkinEnvironments(timeline);
+    const key = JSON.stringify(environments);
+    if (key === this.environmentsKey) return;
+    this.environmentsKey = key;
+    void this.games.ensure(environments).then((changed) => {
+      if (this.disposed) return;
+      // The textures of the skins besides the host's count against the memory limit.
+      mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
+      if (changed) this.input.onSkins();
+    });
+  }
+
+  /** How many skin environments are loaded now (the host's included). */
+  get environments(): number {
+    return this.games.size;
+  }
+
+  /** Whether a play drawn with `look` has its own skin loaded (else the host's draws it). */
+  ready(look: Readonly<PlayfieldLook>): boolean {
+    return this.games.ready(look);
+  }
+
+  /** What the skins of the environments loaded besides the host's take decoded, bytes. */
+  get extraBytes(): number {
+    return this.games.extraBytes;
+  }
+
+  /** Lets go of every renderer of another skin; the host stays its owner's. */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.host.setPlayRouting(null);
+    this.games.dispose();
+    mediaMemory.reserve(this.memoryOwner, 0);
+  }
+}

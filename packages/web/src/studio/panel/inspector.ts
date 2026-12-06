@@ -166,6 +166,8 @@ export class Inspector {
       framedSitesVersion(),
       // The project panel's Skip intro.
       state.committed.skipIntro,
+      // What new projects start with, which the reset of Skin & gameplay goes back to.
+      JSON.stringify(this.config.seed()),
     ];
   }
 

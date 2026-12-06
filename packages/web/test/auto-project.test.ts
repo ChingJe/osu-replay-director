@@ -20,7 +20,7 @@ import {
   prefsFromParts,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
-import { AUTO_STEP_LABEL, AutoChanges, AutoCommit } from '../src/play/auto-commit.ts';
+import { AUTO_STEP_LABEL, AutoCommit } from '../src/play/auto-commit.ts';
 import { flushProjects, loadStoredProject } from '../src/project/project-files.ts';
 import { openProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
@@ -416,52 +416,23 @@ describe('starting a project', () => {
   });
 });
 
-describe('where a change of the options goes', () => {
-  const player = (settings: AutoSettings) => {
-    const state = { current: settings, set: vi.fn() };
-    return {
-      state,
-      source: {
-        current: () => state.current,
-        set: (auto: AutoSettings) => {
-          state.current = auto;
-          state.set(auto);
-        },
-      },
-    };
-  };
+describe('a change of the options', () => {
   const dancer = (auto: AutoSettings): AutoSettings => ({
     ...auto,
     cursor: { ...auto.cursor, style: 'dancer' },
   });
 
-  it('is the project while the studio is open, and the settings of the player otherwise', () => {
+  it('is the project’s, in the player as in the studio: one step, and undone by one undo', () => {
     const studio = newState({ ...loadProject('k', builtinSceneLooks()), auto: SETTINGS });
-    const { state, source } = player(DEFAULT_PREFS.auto);
-    const changes = new AutoChanges(new AutoCommit(() => studio), source);
-    // The panel is made once; each change is sent by where the studio is when it is made.
-    changes.change(dancer(SETTINGS), true);
+    const commit = new AutoCommit(() => studio);
+    commit.set(dancer(SETTINGS));
     expect(studio.committed.auto!.cursor.style).toBe('dancer');
-    expect(state.set).not.toHaveBeenCalled();
-    changes.change({ ...SETTINGS, cursor: { ...SETTINGS.cursor, seed: 9 } }, false);
-    expect(state.set).toHaveBeenCalledTimes(1);
-    expect(studio.committed.auto!.cursor.seed).toBe(SETTINGS.cursor.seed);
-    changes.change({ ...dancer(SETTINGS), cursor: { ...dancer(SETTINGS).cursor, seed: 5 } }, true);
-    expect(studio.committed.auto!.cursor.seed).toBe(5);
-    expect(state.set).toHaveBeenCalledTimes(1);
+    studio.undo();
+    expect(studio.committed.auto!.cursor.style).toBe(SETTINGS.cursor.style);
   });
 
-  it('keeps the settings’ mods when the player changes the cursor: the options show the project’s', () => {
-    const { state, source } = player(DEFAULT_PREFS.auto);
-    const changes = new AutoChanges(new AutoCommit(() => null), source);
-    // The options show the project's mods; only the cursor and its preset are the player's.
-    changes.change({ ...SETTINGS, cursor: SETTINGS.cursor, naturalPreset: 'snappy' }, false);
-    expect(state.current).toEqual({
-      ...DEFAULT_PREFS.auto,
-      cursor: SETTINGS.cursor,
-      naturalPreset: 'snappy',
-    });
-    expect(state.current.mods).toEqual([]);
+  it('goes nowhere before the playback has loaded: there is no project to change', () => {
+    expect(() => new AutoCommit(() => null).set(dancer(SETTINGS))).not.toThrow();
   });
 });
 

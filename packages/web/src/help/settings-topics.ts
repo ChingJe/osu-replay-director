@@ -154,6 +154,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
       '“Follow the last applied layout preset” (on by default) makes applying a layout preset to a project in the studio also set this list: a click on its row in the Layouts tab, Apply… with every part ticked, or Import with Apply ticked. Saving a layout preset, Save as new…, Revert, applying only some of its parts and a layout preset without tracks never change it. Switch it off and only this list does.',
       'A layout preset that was deleted shows as Default here, and the next new project starts from the default look.',
       'Music under the intro cards and Loudness normalisation in Video export are greyed while the layout preset chosen here has rules of its own: change them in a project and save the layout preset.',
+      'The same goes for the rows of Playback that a layout preset’s skin gives new projects (Default skin, Show 300s, Cursor size, Automatic cursor size, Skip intro automatically and the three Ignore beatmap rows) and for Default Auto cursor when it has a cursor of its own.',
     ],
     ['layout preset', 'template', 'start', 'new project', 'apply', 'follow', 'default'],
   ),
@@ -161,9 +162,9 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-skin',
     'Default skin',
     [
-      'The skin replays and Auto are drawn with in the player: a built-in one, or a skin from your osu! folders or imported. The skin menu in the player’s top bar changes the same choice.',
-      'A studio project keeps its own skin and gameplay look, taken from these choices when the project is made; changing them later does not change an existing project’s video.',
-      'A playback that is open keeps its skin; the change applies from the next one.',
+      'The skin a new project starts with: a built-in one, or a skin from your osu! folders or imported.',
+      'A project keeps its own: each gameplay clip has its own skin, taken from this choice when the project is made. The player draws the project, so changing this does not change a project that exists. To change a project’s skin use the Skin menu above the picture (it sets every gameplay clip, in one step you can undo in the studio) or a clip’s Inspector.',
+      'A layout preset new projects start from can give a skin of its own; this row is then greyed.',
     ],
     ['skin', 'built-in', 'clean'],
   ),
@@ -172,7 +173,8 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Default Auto cursor',
     [
       'How the cursor moves when Auto plays: Natural like a human player, lazer like osu!lazer’s Auto, Dancer in curves between the objects. Judgements are the same with each.',
-      'The Auto tab of the library and the player’s top bar change the same choice.',
+      'The Auto tab of the library changes the same choice. A project keeps its own cursor: the cursor menu in the player’s top bar changes the project’s, not this.',
+      'A layout preset new projects start from can give a cursor of its own; this row is then greyed.',
     ],
     ['auto', 'cursor', 'natural', 'lazer', 'dancer'],
   ),
@@ -180,8 +182,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-background-dim',
     'Background dim',
     [
-      'Darkens the beatmap’s background in the player, from 0% (the picture as it is) to 100% (black). The player shows the change at once.',
-      'A new project’s Background clip starts with this Dim; after that the clip has its own, which an exported video uses. Changing it here never changes a project that exists.',
+      'The Dim a new project’s Background clip starts with, from 0% (the picture as it is) to 100% (black). After that the clip has its own, which the player and an exported video use. Changing it here never changes a project that exists.',
     ],
     ['dim', 'background', 'brightness', 'dark'],
   ),
@@ -201,7 +202,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-cursor-size',
     'Cursor size',
     [
-      'Scales the skin’s cursor, its middle and its trail, from half to twice its size. The player shows the change at once.',
+      'Scales the skin’s cursor, its middle and its trail, from half to twice its size. A new project’s gameplay clips start with it; each clip keeps its own (Cursor size in the Inspector).',
     ],
     ['cursor', 'size', 'scale', 'trail'],
   ),
@@ -210,7 +211,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Automatic cursor size',
     [
       'Scales the cursor, its middle and its trail with the beatmap’s circle size, as the same option in osu! does: the cursor keeps its size at CS 4 and gets smaller as the circles do. The circle size counts after Hard Rock, Easy and difficulty changes. Off by default.',
-      'It multiplies the cursor size above. The player shows the change at once; a new project takes it and keeps its own after that.',
+      'It multiplies the cursor size above. A new project takes it and keeps its own after that.',
     ],
     ['cursor', 'size', 'automatic', 'circle', 'cs', 'scale'],
   ),
@@ -218,8 +219,8 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-skip-intro',
     'Skip intro automatically',
     [
-      'Where a beatmap has an intro long enough to show the skip button, a playback starts past it, as if skip had been pressed at once; when it plays again from the end, it skips again. Moving back into the intro on the timeline still works. On by default.',
-      'A new project takes this choice, and an exported video starts its gameplay at that point, after the intro cards. The project keeps its own Skip intro in the studio’s Project panel.',
+      'Where a beatmap has an intro long enough to show the skip button, a new project starts its gameplay past it, as if skip had been pressed at once; when it plays again from the end, it skips again. Moving back into the intro on the timeline still works. On by default.',
+      'A new project takes this choice, and an exported video starts its gameplay at that point, after the intro cards. The project keeps its own Skip intro in the studio’s Project panel, which the player follows.',
     ],
     ['skip', 'intro', 'start', 'automatic', 'beginning'],
   ),
@@ -229,7 +230,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'A beatmap can bring skin elements in its folder, such as its own hit circles, numbers, slider ball or cursor; as in osu!, they are drawn in place of the skin’s, and the skin fills in everything else. With this on, only the skin’s images are used, as with the same switch in osu!.',
       'Sounds in the beatmap’s folder follow “Ignore beatmap hitsounds” instead, and the beatmap’s colours “Ignore beatmap colours”.',
-      'An open playback loads again with the change, where it was. A new project takes this choice and keeps its own after that (Project panel in the studio).',
+      'A new project’s gameplay clips take this choice and keep their own after that (Inspector in the studio, or the Skin menu above the picture).',
     ],
     ['beatmap', 'skin', 'elements', 'images', 'hitcircle', 'cursor'],
   ),
@@ -238,7 +239,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Ignore beatmap colours',
     [
       'A beatmap can set its own combo colours and slider colours. With this on, the skin’s colours are used instead, as with the same switch in osu!.',
-      'An open playback loads again with the change, where it was.',
+      'A new project’s gameplay clips take this choice and keep their own after that.',
     ],
     ['beatmap', 'colours', 'colors', 'combo', 'slider', 'skin'],
   ),
@@ -256,7 +257,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Ignore beatmap hitsounds',
     [
       'A beatmap can bring its own hitsound samples, in its folder. With this on, the skin’s hitsounds (or the default ones) play instead, as with the same switch in osu!. When and which sounds play stays the beatmap’s: its whistles, finishes and claps, its sample sets and volumes.',
-      'An open playback loads again with the change, where it was.',
+      'A new project’s game sound clip takes this choice and keeps its own after that.',
     ],
     ['beatmap', 'hitsounds', 'samples', 'sounds', 'skin', 'custom'],
   ),

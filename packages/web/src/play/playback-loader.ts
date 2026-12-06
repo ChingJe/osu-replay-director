@@ -4,12 +4,14 @@
  * showing the playback once it is there.
  */
 
-import { classicThemeWithAccent, skipTargetTime } from '@ord/core';
+import { DEFAULT_SKIN_ID, classicThemeWithAccent, skipTargetTime } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
+import type { SkinEnvironment } from '@ord/core/edit';
 import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { playFactsOf } from '../export/play-facts.ts';
 import { modsWithSpeed, playerLabel } from '../library/replay-model.ts';
+import { call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { AutoGenerator } from '../playback/auto-generator.ts';
 import { setUpPlayback } from '../playback/playback-setup.ts';
@@ -18,7 +20,7 @@ import { clampToTimeline } from '../playback/timeline-range.ts';
 import { markersOf } from '../playback/timeline-markers.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
-import { lookOfOptions, withProjectAuto } from './project-look.ts';
+import { lookOfOptions } from './project-look.ts';
 import type { AutoSettings } from '../prefs/prefs.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
@@ -102,18 +104,41 @@ function autoOptions(
   return { options: auto, generator };
 }
 
+/**
+ * The skin the playback is loaded with: the project's, or the default skin when the library lacks
+ * it (the project keeps what it names until it is repaired, see `mountPlayback`).
+ */
+async function loadableSkin(skinId: string): Promise<string> {
+  if (skinId === DEFAULT_SKIN_ID) return skinId;
+  try {
+    const skins = await call('library.listSkins', {});
+    return skins.some((skin) => skin.id === skinId) ? skinId : DEFAULT_SKIN_ID;
+  } catch {
+    // A list that cannot be read says nothing of the skin: loading it says what is wrong.
+    return skinId;
+  }
+}
+
 /** Sets the playback up and makes the studio of its project. */
-export async function loadPlayback(
-  ctx: PlayContext,
-): Promise<{ loaded: Loaded; setup: PlaybackSetup; look: LoadLook }> {
+export async function loadPlayback(ctx: PlayContext): Promise<{
+  loaded: Loaded;
+  setup: PlaybackSetup;
+  look: LoadLook;
+  /** The skin environment the renderer was loaded with. */
+  environment: SkinEnvironment;
+}> {
   const { options, project, controller, chrome } = ctx;
   // A new project's look (the layout preset it starts from) is needed to draw the video.
   await project.ready();
-  // An Auto play is played with the project's mods (its time line is laid out for that play) and,
-  // in the studio, its cursor.
-  const { auto } = withProjectAuto(options, project, ctx.here().studio);
+  // The playback is the project's: its first clip's skin and what of the beatmap that leaves out,
+  // its intro skip, and for an Auto play its mods (its time line is laid out for that play) and
+  // cursor.
+  const wanted = ctx.wanted();
+  ctx.look = wanted.playback;
+  const { auto } = wanted;
+  const target = { ...wanted.target, skinId: await loadableSkin(wanted.target.skinId) };
   const setup = await setUpPlayback({
-    target: options.target,
+    target,
     replay: options.replay,
     auto: auto.cursor,
     autoMods: auto.mods,
@@ -143,8 +168,7 @@ export async function loadPlayback(
   );
   // The look the play was loaded with: the facts depend on it (Skip intro, an Auto play's mods).
   const look = lookOfOptions({
-    target: options.target,
-    showHit300: options.showHit300,
+    target: wanted.target,
     playback: ctx.look,
     replay: options.replay,
     auto,
@@ -189,7 +213,7 @@ export async function loadPlayback(
       project: attached.state,
       setup,
       facts,
-      target: options.target,
+      target,
       markers,
       frameMs: () => project.frameMs(),
       prefs: () => ({ ...loadPrefs(), volume: ctx.volume }),
@@ -226,7 +250,12 @@ export async function loadPlayback(
       toast: (message, kind) => showToast(message, kind),
     });
   }
-  return { loaded, setup, look };
+  const environment: SkinEnvironment = {
+    skinId: target.skinId,
+    ignoreBeatmapSkin: ctx.look.ignoreBeatmapSkin,
+    ignoreBeatmapColours: ctx.look.ignoreBeatmapColours,
+  };
+  return { loaded, setup, look, environment };
 }
 
 /** Takes a loaded playback down. */

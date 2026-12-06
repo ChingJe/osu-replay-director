@@ -1,7 +1,8 @@
 /**
  * The rows of Settings › Playback that say which layout preset new projects start from and whether
- * applying one to a project changes it, and what they do to two rows of Video export: those two
- * are greyed while the layout preset new projects start from has a value of its own.
+ * applying one to a project changes it, and what they do to the rows that hold what new projects
+ * start with: those the layout preset has a value of its own for (the rules of its time line, its
+ * skin and gameplay look, its Auto cursor) are greyed while it is the one new projects start from.
  */
 
 import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
@@ -60,6 +61,15 @@ export function startChoiceOf(
   return { options, value: found ? selected.id : DEFAULT_VALUE };
 }
 
+/** The user's layout preset new projects start from, when it is chosen and the list is read; else null. */
+function chosenLayoutPreset(
+  selected: SelectedLayoutPreset | null,
+  presets: readonly StoredLayoutPreset[] | null,
+): StoredLayoutPreset | null {
+  if (selected === null || presets === null) return null;
+  return presets.find((stored) => layoutPresetKey(stored.id) === selected.id) ?? null;
+}
+
 /**
  * The name of the layout preset new projects start from when it has a time line of its own (the
  * rules of the cards, the music, the failure effect and the mix), so that the rows of Video
@@ -70,18 +80,75 @@ export function ownRulesOf(
   selected: SelectedLayoutPreset | null,
   presets: readonly StoredLayoutPreset[] | null,
 ): string | null {
-  if (selected === null || presets === null) return null;
-  const found = presets.find((stored) => layoutPresetKey(stored.id) === selected.id);
+  const found = chosenLayoutPreset(selected, presets);
   return found?.layoutPreset.parts.timeline === undefined ? null : found.layoutPreset.manifest.name;
 }
 
-/** Why the two rows of Video export are off now (the tip of their name and controls); null when they are not. */
-export function ownRulesReason(ctx: SettingsContext): string | null {
-  const name = ownRulesOf(selectedLayoutPreset(), ctx.data.layoutPresets);
+/**
+ * The name of the layout preset new projects start from when it has a skin part (the skin, the
+ * gameplay look and the intro skip), so that the rows of Playback that new projects would take
+ * those from have no effect; null when it has none, when none is chosen, or while the layout
+ * presets are not read.
+ */
+export function ownSkinOf(
+  selected: SelectedLayoutPreset | null,
+  presets: readonly StoredLayoutPreset[] | null,
+): string | null {
+  const found = chosenLayoutPreset(selected, presets);
+  return found?.layoutPreset.parts.skin === undefined ? null : found.layoutPreset.manifest.name;
+}
+
+/** `ownSkinOf` for the cursor part: Auto's cursor, which makes `Default Auto cursor` have no effect. */
+export function ownCursorOf(
+  selected: SelectedLayoutPreset | null,
+  presets: readonly StoredLayoutPreset[] | null,
+): string | null {
+  const found = chosenLayoutPreset(selected, presets);
+  return found?.layoutPreset.parts.cursor === undefined ? null : found.layoutPreset.manifest.name;
+}
+
+/** The tip of the name and controls of a row that the layout preset `name` has its own value for. */
+export function ownValueReason(name: string | null): string | null {
   return name === null
     ? null
     : `“${name}” has its own value. Change it in a project and save the layout preset.`;
 }
+
+/** Why the two rows of Video export are off now (the tip of their name and controls); null when they are not. */
+export function ownRulesReason(ctx: SettingsContext): string | null {
+  return ownValueReason(ownRulesOf(selectedLayoutPreset(), ctx.data.layoutPresets));
+}
+
+/** Why the eight rows of Playback that a skin part gives new projects are off now; null when they are not. */
+export function ownSkinReason(ctx: SettingsContext): string | null {
+  return ownValueReason(ownSkinOf(selectedLayoutPreset(), ctx.data.layoutPresets));
+}
+
+/** Why `Default Auto cursor` is off now; null when it is not. */
+export function ownCursorReason(ctx: SettingsContext): string | null {
+  return ownValueReason(ownCursorOf(selectedLayoutPreset(), ctx.data.layoutPresets));
+}
+
+/** The rows of Playback that a layout preset's skin part gives new projects, and its cursor part. */
+export const SKIN_PART_ROWS: readonly string[] = [
+  'skin',
+  'show-hit300',
+  'cursor-size',
+  'automatic-cursor-size',
+  'skip-intro',
+  'ignore-beatmap-skin',
+  'ignore-beatmap-colours',
+  'ignore-beatmap-hitsounds',
+];
+export const CURSOR_PART_ROWS: readonly string[] = ['auto-cursor'];
+
+/** Every row the layout preset new projects start from greys out, to draw again when the choice changes. */
+export const GREYED_ROWS: readonly string[] = [
+  'intro-music',
+  'loudness',
+  ...SKIN_PART_ROWS,
+  ...CURSOR_PART_ROWS,
+];
 
 /**
  * The list's choice `value` (one of its options): `Default` forgets the layout preset, any other
@@ -103,9 +170,8 @@ export function startLayoutPresetControl(ctx: SettingsContext): HTMLElement {
     value,
     onChange: (next) => {
       chooseStart(options, next);
-      // The two rows of Video export may be greyed by the new choice.
-      ctx.refreshRow('intro-music');
-      ctx.refreshRow('loudness');
+      // The rows the layout preset gives new projects values for may be greyed by the new choice.
+      for (const id of GREYED_ROWS) ctx.refreshRow(id);
     },
   }).element;
 }

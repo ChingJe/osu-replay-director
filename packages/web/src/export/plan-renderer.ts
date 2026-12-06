@@ -386,15 +386,16 @@ function planGameConfig(
   container: HTMLElement,
   play: Pick<PlayParts, 'data' | 'rules'>,
   look: PlayfieldLook,
-  size: { readonly width: number; readonly height: number },
+  size: { readonly width: number; readonly height: number } | undefined,
   skin: SkinResolver,
 ): RendererConfig {
   const { data, rules } = play;
   const colours = playedBeatmapColours(data.parsed.colours, look);
   return {
     container,
-    frame: { width: size.width, height: size.height },
-    fixedSize: true,
+    // Without a size the renderer is laid out in its container, as the player's is.
+    ...(size === undefined ? {} : { frame: { width: size.width, height: size.height } }),
+    fixedSize: size !== undefined,
     beatmap: data.beatmap,
     hitWindows: rules.hitWindows(data.beatmap.difficulty),
     skin,
@@ -439,7 +440,9 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
  */
 export async function createEnvironmentGame(
   host: GameRenderer,
-  input: Omit<PlanGameInput, 'look'> & {
+  input: Omit<PlanGameInput, 'look' | 'size'> & {
+    /** The video's size; absent for the player's, which is laid out in its container. */
+    readonly size?: PlanGameInput['size'] | undefined;
     readonly skin: SkinResolver;
     readonly look: PlayfieldLook;
   },

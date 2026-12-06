@@ -10,7 +10,23 @@ import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
-import { ownRulesOf, startChoiceOf } from '../src/settings/start-rows.ts';
+import { DEFAULT_AUTO_PLAY } from '@ord/core';
+import type { SkinInfo } from '@ord/core';
+import { startSeedOf } from '../src/layout-presets/start-seed.ts';
+import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { resetTip } from '../src/project/skin-gameplay.ts';
+import { BUILDERS } from '../src/settings/settings-builders.ts';
+import {
+  CURSOR_PART_ROWS,
+  GREYED_ROWS,
+  SKIN_PART_ROWS,
+  ownCursorOf,
+  ownRulesOf,
+  ownSkinOf,
+  ownValueReason,
+  startChoiceOf,
+} from '../src/settings/start-rows.ts';
 
 function stored(id: string, name: string, parts: LayoutPresetParts): StoredLayoutPreset {
   return { id, modifiedAt: 0, layoutPreset: newLayoutPreset(name, parts, '1.0.0', null) };
@@ -19,6 +35,17 @@ function stored(id: string, name: string, parts: LayoutPresetParts): StoredLayou
 const RULES = DEFAULT_TIMELINE_RULES as TimelineRules;
 const MINE = stored('7', 'Mine', { tracks: DEFAULT_PRESET_TRACKS, timeline: RULES });
 const PLAIN = stored('8', 'Plain', { tracks: DEFAULT_PRESET_TRACKS });
+/** The gameplay a layout preset's skin part keeps (the settings' look, but for the skip of the intro). */
+const DEFAULT_GAMEPLAY = {
+  cursorSize: 1,
+  automaticCursorSize: false,
+  hideHit300: true,
+  ignoreBeatmapColours: false,
+  ignoreBeatmapSkin: false,
+  ignoreBeatmapHitsounds: false,
+  skipIntro: true,
+};
+
 /** A layout preset of a thumbnail's style alone: no look to start a project from. */
 const THUMBNAIL = stored('9', 'Thumbnail', { youtube: DEFAULT_YOUTUBE_TEMPLATES });
 
@@ -93,5 +120,108 @@ describe('the rows of Video export that a layout preset’s own rules grey out',
     expect(ownRulesOf({ id: 'layoutPreset:7', name: 'Mine' }, null)).toBeNull();
     // Deleted: new projects start from Default, whose rules the rows give.
     expect(ownRulesOf({ id: 'layoutPreset:7', name: 'Mine' }, [PLAIN])).toBeNull();
+  });
+});
+
+describe('the rows of Playback that a layout preset’s skin and cursor give new projects', () => {
+  const SKIN_PART = { name: 'Some skin', gameplay: DEFAULT_GAMEPLAY };
+  const WITH_SKIN = stored('11', 'With skin', { tracks: DEFAULT_PRESET_TRACKS, skin: SKIN_PART });
+  const WITH_CURSOR = stored('12', 'With cursor', {
+    tracks: DEFAULT_PRESET_TRACKS,
+    cursor: { auto: DEFAULT_AUTO_PLAY.cursor } as never,
+  });
+  const WITH_BOTH = stored('13', 'Both', {
+    tracks: DEFAULT_PRESET_TRACKS,
+    skin: SKIN_PART,
+    cursor: { auto: DEFAULT_AUTO_PLAY.cursor } as never,
+  });
+
+  it('are the eight rows for a skin part and Default Auto cursor for a cursor part, naming the layout preset', () => {
+    expect(ownSkinOf({ id: 'layoutPreset:11', name: 'x' }, [WITH_SKIN])).toBe('With skin');
+    expect(ownCursorOf({ id: 'layoutPreset:11', name: 'x' }, [WITH_SKIN])).toBeNull();
+    expect(ownCursorOf({ id: 'layoutPreset:12', name: 'x' }, [WITH_CURSOR])).toBe('With cursor');
+    expect(ownSkinOf({ id: 'layoutPreset:12', name: 'x' }, [WITH_CURSOR])).toBeNull();
+    const both = { id: 'layoutPreset:13', name: 'x' };
+    expect([ownSkinOf(both, [WITH_BOTH]), ownCursorOf(both, [WITH_BOTH])]).toEqual([
+      'Both',
+      'Both',
+    ]);
+  });
+
+  it('are not greyed for Default, a built-in layout preset, a layout preset with neither part, one that is gone or while the list is not read', () => {
+    for (const own of [ownSkinOf, ownCursorOf]) {
+      expect(own(null, [WITH_BOTH])).toBeNull();
+      expect(own({ id: 'builtin:showcase', name: 'Showcase' }, [WITH_BOTH])).toBeNull();
+      expect(own({ id: 'layoutPreset:8', name: 'Plain' }, [PLAIN, WITH_BOTH])).toBeNull();
+      expect(own({ id: 'layoutPreset:99', name: 'Gone' }, [WITH_BOTH])).toBeNull();
+      expect(own({ id: 'layoutPreset:13', name: 'Both' }, null)).toBeNull();
+    }
+  });
+
+  it('say why in the tip of the row, as the two rows of Video export do', () => {
+    expect(ownValueReason('With skin')).toBe(
+      '“With skin” has its own value. Change it in a project and save the layout preset.',
+    );
+    expect(ownValueReason(null)).toBeNull();
+  });
+
+  it('are the eight rows and the Auto cursor row, and never Background dim or the beatmap’s video', () => {
+    expect([...SKIN_PART_ROWS].sort()).toEqual(
+      [
+        'automatic-cursor-size',
+        'cursor-size',
+        'ignore-beatmap-colours',
+        'ignore-beatmap-hitsounds',
+        'ignore-beatmap-skin',
+        'show-hit300',
+        'skin',
+        'skip-intro',
+      ].sort(),
+    );
+    expect(CURSOR_PART_ROWS).toEqual(['auto-cursor']);
+    for (const row of GREYED_ROWS) {
+      expect(['background-dim', 'beatmap-video']).not.toContain(row);
+    }
+    // Every row that is greyed has a builder that says so.
+    for (const id of [...SKIN_PART_ROWS, ...CURSOR_PART_ROWS]) {
+      expect(BUILDERS[id]?.off, id).toBeTypeOf('function');
+    }
+    expect(BUILDERS['background-dim']?.off).toBeUndefined();
+    expect(BUILDERS['beatmap-video']?.off).toBeUndefined();
+  });
+});
+
+describe('what a new project’s clips start with', () => {
+  const SKINS = [
+    { id: 'imported:some', name: 'Some skin', builtin: false, readOnly: false },
+  ] as unknown as SkinInfo[];
+  const SETTINGS_PREFS = { ...DEFAULT_PREFS, skinId: 'imported:settings' };
+  const preset = (skin: string): StoredLayoutPreset =>
+    stored('21', 'Skinned', {
+      tracks: DEFAULT_PRESET_TRACKS,
+      skin: { name: skin, gameplay: { ...DEFAULT_GAMEPLAY, cursorSize: 1.3 } },
+    });
+  const chosen = { id: 'layoutPreset:21', name: 'Skinned' };
+
+  it('is the layout preset’s skin part when new projects start from one that has it', () => {
+    const seed = startSeedOf(SETTINGS_PREFS, chosen, [preset('Some skin')], SKINS);
+    expect(seed.look.skinId).toBe('imported:some');
+    expect(seed.look.cursorSize).toBe(1.3);
+  });
+
+  it('is the settings’ otherwise: Default, no skin part, a skin the library lacks, or nothing read yet', () => {
+    const settings = playfieldSeed(SETTINGS_PREFS);
+    expect(startSeedOf(SETTINGS_PREFS, null, [preset('Some skin')], SKINS)).toEqual(settings);
+    expect(
+      startSeedOf(SETTINGS_PREFS, { id: 'layoutPreset:8', name: 'Plain' }, [PLAIN], SKINS),
+    ).toEqual(settings);
+    expect(startSeedOf(SETTINGS_PREFS, chosen, [preset('Not there')], SKINS)).toEqual(settings);
+    expect(startSeedOf(SETTINGS_PREFS, chosen, null, SKINS)).toEqual(settings);
+    expect(startSeedOf(SETTINGS_PREFS, chosen, [preset('Some skin')], null)).toEqual(settings);
+  });
+
+  it('gives the reset its tip: the same, or what to reset to', () => {
+    expect(resetTip(true)).toBe('Same as what new projects start with');
+    expect(resetTip(false)).toBe('Reset to what new projects start with');
   });
 });

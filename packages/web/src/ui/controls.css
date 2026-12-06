@@ -368,6 +368,11 @@
 .menu__item[aria-checked='true'] .check {
   visibility: visible;
 }
+/* A checkbox whose value differs between the things it is for: a half tick. */
+.menu__item[aria-checked='mixed'] .check {
+  visibility: visible;
+  opacity: 0.5;
+}
 .menu__sep {
   height: 1px;
   margin: var(--space-1) calc(var(--space-1) * -1);

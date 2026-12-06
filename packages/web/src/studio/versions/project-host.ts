@@ -25,7 +25,7 @@ import type {
   ProjectPlay,
   ProjectSummary,
 } from '@ord/core';
-import { newPlayfieldSeed, timelineEnd } from '@ord/core/edit';
+import { newPlayfieldSeed, storedPlayfieldSeed, timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -33,8 +33,8 @@ import type { ProjectVideo } from '../../playback/video-look.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
-import { sameLook } from '../../project/load-look.ts';
-import type { LoadLook } from '../../project/load-look.ts';
+import { projectLookOf, sameLook } from '../../project/load-look.ts';
+import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
 import { playfieldSeed } from '../../prefs/gameplay-look.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
@@ -408,6 +408,27 @@ export class ProjectHost {
           }
         : opened,
     );
+  }
+
+  /**
+   * What of the project the playback is loaded with: the look of its first drawn playfield clip,
+   * its hit sound choice and its intro skip. It is known before the playback loads (a stored
+   * project's time line is read, a new project starts with its seed) and is the state's once
+   * there is one.
+   */
+  get look(): ProjectLook {
+    if (this.current !== null) {
+      const { timeline, skipIntro } = this.current.project;
+      return projectLookOf(timeline, skipIntro);
+    }
+    const { opened } = this;
+    const seed =
+      opened.kept === null ? opened.seed : storedPlayfieldSeed(opened.kept.timeline, opened.seed);
+    return {
+      primary: seed.look,
+      ignoreHitsounds: seed.ignoreBeatmapHitsounds,
+      skipIntro: opened.look.skipIntro,
+    };
   }
 
   /** How the project's Auto play is played, once it is read; null for a replay's (and before). */

@@ -1,63 +1,72 @@
 /**
- * The skin menu of the player's top bar: every skin of the library, the one
- * playing selected. Choosing another reloads the playback with it (see
- * `mountPlayback`), so that the change shows at once.
+ * The Skin menu of the top bar, in the player and in the studio: the skin of the project's
+ * gameplay clips (`Mixed` when they differ). Choosing one writes it to every gameplay clip not on a
+ * locked track, as one step of the project's history (`skinChoiceEdit`): it is the Inspector's
+ * `Skin` with all those clips selected, not a value of its own. The menu is off when every
+ * gameplay clip is on a locked track.
  *
  * When the beatmap brings skin elements of its own the menu ends with an "Ignore beatmap skin"
- * checkbox, and a marker left of the menu says that they are drawn over the skin. Both follow
- * the look the playback is loaded with: changing it loads the playback again, with a new menu.
+ * checkbox (half ticked when the clips differ), and a marker left of the menu says that the
+ * elements are drawn over the skin of some clip. The menu is read again whenever the project
+ * changes (`refresh`).
  */
 
+import type { SkinInfo } from '@ord/core';
+import type { EditTimeline, PlayfieldLook, TimelineEdit } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import { icon } from '../ui/icons.ts';
 import { call } from '../ipc.ts';
+import { skinChoiceEdit, skinChoiceOf } from '../project/skin-choice.ts';
+import type { SkinChoice } from '../project/skin-choice.ts';
+import { skinOptionLabel, skinOptions } from '../skin/skin-options.ts';
+import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
-import { skinOptions } from '../skin/skin-options.ts';
 
 export interface SkinMenuConfig {
-  /** The skin playing. */
-  readonly skinId: string;
-  /** Another skin was chosen. */
-  onChange(skinId: string): void;
+  /** The project's time line now. */
+  timeline(): Readonly<Pick<EditTimeline, 'video'>>;
+  /** Whether the beatmap has skin elements of its own (whether or not the clips draw them). */
+  readonly hasBeatmapSkin: boolean;
+  /** Makes `edit` a step of the project's history. */
+  edit(edit: TimelineEdit): void;
   /** The list of skins could not be read. */
   onError(error: unknown): void;
-  /** "Ignore beatmap skin" was ticked or cleared. */
-  onIgnoreBeatmapSkin(ignored: boolean): void;
-}
-
-/** Whether the beatmap has skin elements, and whether the playback leaves them out. */
-export interface BeatmapSkinState {
-  readonly present: boolean;
-  readonly ignored: boolean;
 }
 
 const MARKER_TIP =
   'The beatmap’s own skin elements are drawn over the chosen skin. To stop it, tick “Ignore beatmap skin” in the Skin menu.';
 const CHECKBOX_TIP =
   'Uses only the skin’s images, leaving out the skin elements the beatmap brings.';
+/** What the menu says it does (the hover text of the closed menu). */
+const SKIN_MENU_TIP =
+  'Every gameplay clip of this video takes the skin you choose, as one step you can undo in the studio. New projects start with the skin in Settings › Playback.';
+const LOCKED_TIP = 'The gameplay track is locked';
 
 export class SkinMenu {
   readonly element: HTMLElement;
   /** Left of the menu: shown while the beatmap’s skin elements are drawn. */
   readonly marker: HTMLElement;
   private readonly select: Select<string>;
-  private readonly onIgnore: (ignored: boolean) => void;
+  private readonly config: SkinMenuConfig;
+  private skins: readonly SkinInfo[] | null = null;
+  /** What the options were last made for, to rebuild them only when it changes. */
+  private optionsKey = '';
   private disposed = false;
 
   constructor(config: SkinMenuConfig) {
+    this.config = config;
     this.select = new Select<string>({
       label: 'Skin',
       prefix: 'Skin',
       small: true,
       name: 'player-skin',
-      // Named once the list is there.
-      options: [{ value: config.skinId, label: '…' }],
-      value: config.skinId,
-      onChange: (skinId) => {
-        if (skinId !== config.skinId) config.onChange(skinId);
-      },
+      options: [],
+      value: null,
+      emptyLabel: 'Mixed',
+      tip: SKIN_MENU_TIP,
+      onChange: (skinId) => this.write({ skinId }),
     });
     this.element = this.select.element;
+    this.element.dataset.player = 'skin';
     this.marker = el(
       'span',
       {
@@ -70,13 +79,12 @@ export class SkinMenu {
       ],
     );
     this.marker.hidden = true;
-    this.onIgnore = config.onIgnoreBeatmapSkin;
-    this.element.dataset.player = 'skin';
+    this.refresh();
     call('library.listSkins', {}).then(
       (skins) => {
         if (this.disposed) return;
-        this.select.setOptions(skinOptions(skins, config.skinId));
-        this.select.setValue(config.skinId);
+        this.skins = skins;
+        this.refresh();
       },
       (error: unknown) => {
         if (!this.disposed) config.onError(error);
@@ -84,17 +92,55 @@ export class SkinMenu {
     );
   }
 
-  /** Shows the marker and the checkbox for what the loaded playback has. */
-  setBeatmapSkin(state: BeatmapSkinState): void {
-    this.marker.hidden = !(state.present && !state.ignored);
+  /** Writes `patch` to the clips the menu covers, as one step. */
+  private write(patch: Partial<PlayfieldLook>): void {
+    const choice = skinChoiceOf(this.config.timeline());
+    if (choice.clips.length === 0) return;
+    this.config.edit(skinChoiceEdit(choice, patch));
+  }
+
+  /** Shows what the project's gameplay clips have now. */
+  refresh(): void {
+    if (this.disposed) return;
+    const choice = skinChoiceOf(this.config.timeline());
+    const key = JSON.stringify([this.skins?.length ?? null, choice.skinId]);
+    if (key !== this.optionsKey) {
+      this.optionsKey = key;
+      this.select.setOptions(this.optionsOf(choice));
+    }
+    this.select.setValue(choice.skinId);
+    this.select.disable(this.disabledReason(choice));
+    this.showBeatmapSkin(choice);
+  }
+
+  /** The skins to choose from; the one the clips share is named before the list has come. */
+  private optionsOf(choice: SkinChoice): { value: string; label: string }[] {
+    const { skinId } = choice;
+    if (this.skins === null) return skinId === null ? [] : [{ value: skinId, label: '…' }];
+    return skinId === null
+      ? this.skins.map((skin) => ({ value: skin.id, label: skinOptionLabel(skin) }))
+      : skinOptions(this.skins, skinId);
+  }
+
+  /** Why the menu is off; null while it can be used. The hover text of a menu that is on says what it does. */
+  private disabledReason(choice: SkinChoice): string | null {
+    if (choice.locked) return LOCKED_TIP;
+    return choice.clips.length === 0 ? 'The video has no gameplay clip' : null;
+  }
+
+  /** The marker and the checkbox for what the beatmap has and what the clips draw. */
+  private showBeatmapSkin(choice: SkinChoice): void {
+    const { hasBeatmapSkin } = this.config;
+    this.marker.hidden = !(hasBeatmapSkin && choice.drawsBeatmapSkin);
     this.select.setFooter(
-      state.present
+      hasBeatmapSkin && choice.clips.length > 0
         ? {
             label: 'Ignore beatmap skin',
-            checked: state.ignored,
+            checked: choice.ignoreBeatmapSkin === true,
+            mixed: choice.ignoreBeatmapSkin === null,
             tip: CHECKBOX_TIP,
             name: 'ignore-beatmap-skin',
-            onToggle: this.onIgnore,
+            onToggle: (ignored) => this.write({ ignoreBeatmapSkin: ignored }),
           }
         : null,
     );

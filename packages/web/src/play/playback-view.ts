@@ -1,7 +1,7 @@
 /**
  * The playback screen: a difficulty played by Auto or by a replay, with a
  * top bar (back to the library, the title, notes on the judgement; for Auto,
- * its mods, cursor and options; the skin) above the picture and the player's
+ * its mods, cursor and options; the skin of the project's gameplay clips) above the picture and the player's
  * control bar below it. The natural cursor's options open in a panel beside
  * them.
  */
@@ -9,7 +9,9 @@
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
+import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
+import type { SkinEnvironment } from '@ord/core/edit';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import {
@@ -18,6 +20,7 @@ import {
   withProjectLook,
   withSkinsRepaired,
 } from './project-look.ts';
+import { PlayerPlays } from './player-plays.ts';
 import { call } from '../ipc.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { currentDisplayRate, previewRateOf } from '../studio/preview/display-rate.ts';
@@ -29,10 +32,9 @@ import { PlaybackController } from './playback-controller.ts';
 import { ProjectHost, projectOfPlay } from '../studio/versions/project-host.ts';
 import { startStudioProject } from '../layout-presets/project-start.ts';
 import { SkinMenu } from './skin-menu.ts';
-import type { BeatmapSkinState } from './skin-menu.ts';
-import { overridesChanged } from '../playback/beatmap-overrides.ts';
 import { createPlaybackRenderer } from '../playback/playback-setup.ts';
-import { AutoChanges, AutoCommit } from './auto-commit.ts';
+import type { GameRenderer } from '../render/renderer.ts';
+import { AutoCommit } from './auto-commit.ts';
 import { createPlayContext } from './playback-context.ts';
 import { exportVideoOf } from './export-video.ts';
 import { buildChrome } from './playback-chrome.ts';
@@ -41,14 +43,13 @@ import { loadPlayback, releasePlayback, showLoadedPlayback } from './playback-lo
 import type { MountedPlayback, PlayController, PlaybackOptions, Resume } from './playback-types.ts';
 
 /**
- * Mounts the playback screen into `root`. A change of skin in the player mounts it again with
- * the new skin, where it was. While the studio is open the playback is the project's: it is
- * loaded with the look of the project's first playfield clip and the project's intro skip, and
- * mounted again when they change (a skin chosen for that clip, an undo, a layout preset applied)
- * or the studio opens or closes on a look that differs from the player's settings. The skins of
- * the other playfield clips are loaded by the studio's preview. An Auto play is played with the
- * project's mods, which its time line is laid out for, and with the cursor of the player's
- * settings, or the project's while the studio is open.
+ * Mounts the playback screen into `root`. The player draws the project: the playback is loaded
+ * with the look of the project's first drawn playfield clip and the project's intro skip, whether
+ * the studio is open or not, and is mounted again when that look changes (a skin chosen for that
+ * clip, in the top bar's Skin menu or the Inspector, an undo, a layout preset applied). The skins
+ * of the other playfield clips are loaded beside it (`PlayerPlays`), and each moment of the
+ * replay is drawn as the clip that plays it draws it. An Auto play is played with the project's
+ * mods and cursor. The settings only say what a new project starts with.
  */
 export function mountPlayback(root: HTMLElement, options: PlaybackOptions): MountedPlayback {
   /** The options with the changes made in the player so far, for the next mount. */
@@ -60,14 +61,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       options.onVolumeChange(volume);
     },
   });
-  /** Where a change of Auto's options goes: the project's (studio open) or the settings'. */
-  const autoChanges = new AutoChanges(new AutoCommit(() => project.state), {
-    current: () => latest.auto,
-    set(auto) {
-      latest = { ...latest, auto };
-      options.onAutoChange(auto);
-    },
-  });
+  /** Where a change of Auto's options goes: the project's, as a step of its history. */
+  const autoCommit = new AutoCommit(() => project.state);
   // The studio's project lives as long as the screen, through reloads (and its undo history with
   // it), and is kept as a file of the library after every change.
   // The project's frame length, read from the settings when they change (edits ask for it often).
@@ -84,23 +79,16 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       startStudioProject(opened, {
         scenes: options.scenes,
         autoPlay: play.play.kind === 'auto',
-        // A new project takes the choices the player has now.
-        prefs: { ...loadPrefs(), skinId: options.target.skinId },
+        // A new project takes the choices the settings have now.
+        prefs: loadPrefs(),
       }),
     play.describe,
   );
-  /**
-   * The options a playback is loaded with: the player's settings, or the project's look in the
-   * studio; an Auto play has the project's mods either way and its cursor in the studio.
-   */
-  const wanted = (studio: boolean): PlaybackOptions => {
-    const state = project.state;
-    if (state === null) return tracked();
-    const base = studio ? withProjectLook(tracked(), state.project) : tracked();
-    return withProjectAuto(base, state.project, studio);
-  };
-  /** The look a playback is loaded with: the project's in the studio, else the player's. */
-  const wantedLook = (studio: boolean): LoadLook => lookOfOptions(wanted(studio));
+  /** The options a playback is loaded with: the project's look and Auto play, the settings' audio offset. */
+  const wanted = (): PlaybackOptions =>
+    withProjectAuto(withProjectLook(tracked(), project.look), project);
+  /** The look a playback is loaded with: the project's, as it is (no round trip through the settings). */
+  const wantedLook = (): LoadLook => lookOfOptions(wanted());
   /**
    * A playfield clip whose skin the library no longer has takes the default skin, all of them as
    * one step of the project's history and with a warning: the playback and an export could not be
@@ -130,21 +118,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
   const reload = (resume: Resume): void => {
     mounted.dispose();
-    mounted = mountOnce(root, wanted(resume.studio), resume, looks);
+    mounted = mountOnce(root, wanted(), resume, looks);
   };
-  /** Another skin was chosen in the player's top bar (the studio has no such menu: its clips have their own). */
-  const chooseSkin = (skinId: string, resume: Resume): void => {
-    if (latest.target.skinId === skinId) return;
-    options.onSkinChange(skinId);
-    latest = { ...latest, target: { ...latest.target, skinId } };
-    reload(resume);
-  };
-  /** "Ignore beatmap skin" ticked in the player's top bar: the player's setting. */
-  const ignoreBeatmapSkin = (ignored: boolean): void => {
-    const prefs = loadPrefs();
-    applyPrefs({ ...prefs, playback: { ...prefs.playback, ignoreBeatmapSkin: ignored } });
-  };
-  /** Settings a layout preset gives: kept, and shown (loading again when the look changed). */
+  /** Settings a layout preset gives: kept, and shown. */
   const applyPrefs = (next: Prefs): void => {
     options.onPrefsChange(next);
     frameMs = 1000 / next.export.video.fps;
@@ -165,10 +141,8 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     wantedLook,
     repairSkin,
     reload,
-    chooseSkin,
-    ignoreBeatmapSkin,
     applyPrefs,
-    changeAuto: (auto, studio) => autoChanges.change(auto, studio),
+    changeAuto: (auto) => autoCommit.set(auto),
   };
   // Paused at the start of the video, as a studio opened on a loaded playback is.
   const first: Resume | null =
@@ -196,24 +170,27 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
 }
 
+/** The skin environment of a playback that has not loaded (never read: it is set when it has). */
+const DEFAULT_ENVIRONMENT: SkinEnvironment = {
+  skinId: DEFAULT_SKIN_ID,
+  ignoreBeatmapSkin: false,
+  ignoreBeatmapColours: false,
+};
+
 /** What a mounted playback asks of the screen that mounts it: the look it is loaded with, and mounting again. */
 interface Looks {
   readonly project: ProjectHost;
-  /** The options a playback is loaded with: the player's, or the project's look while the studio is open. */
-  wanted(studio: boolean): PlaybackOptions;
-  /** The skin and gameplay look of `wanted(studio)`, as they are (no round trip through the settings). */
-  wantedLook(studio: boolean): LoadLook;
-  /** "Ignore beatmap skin" was changed in the skin menu (the player's): the player's setting. */
-  ignoreBeatmapSkin(ignored: boolean): void;
+  /** The options a playback is loaded with: the project's look and Auto play. */
+  wanted(): PlaybackOptions;
+  /** The skin and gameplay look of `wanted()`, as they are (no round trip through the settings). */
+  wantedLook(): LoadLook;
   /** Gives a project whose skin is gone the default skin (see `mountPlayback`). */
   repairSkin(): Promise<void>;
   /** Mounts the playback again, where `resume` says. */
   reload(resume: Resume): void;
-  /** Another skin was chosen in the player's skin menu. */
-  chooseSkin(skinId: string, resume: Resume): void;
   applyPrefs(next: Prefs): void;
-  /** Auto's options were changed, `studio`: while the studio is open. */
-  changeAuto(auto: AutoSettings, studio: boolean): void;
+  /** Auto's options were changed: the project's Auto play. */
+  changeAuto(auto: AutoSettings): void;
 }
 
 /** Mounts the playback once; a reload (another skin, other settings) mounts it again. */
@@ -229,33 +206,38 @@ function mountOnce(
   // Created at once: its clock estimate improves with every read, so it has
   // settled by the time the playback starts.
   const music = new MusicPlayer(output.context, { destination: master });
-  // The skin menu is the player's: the studio's clips have their own skins, so it is made for the
-  // player's top bar and taken down while the studio is open.
+  // The Skin menu is the project's: the same in the player's top bar and the studio's, made once
+  // the playback is loaded (there is a project to read then).
   let skinMenu: SkinMenu | null = null;
-  let beatmapSkin: BeatmapSkinState | null = null;
-  const showSkinMenu = (shown: boolean): void => {
-    if (!shown) {
-      skinMenu?.dispose();
-      skinMenu = null;
-      chrome.setSkinControls([]);
-      return;
-    }
-    if (skinMenu !== null || ctx.disposed) return;
+  const showSkinMenu = (hasBeatmapSkin: boolean): void => {
+    if (skinMenu !== null || ctx.disposed || project.state === null) return;
     skinMenu = new SkinMenu({
-      skinId: options.target.skinId,
-      onChange(skinId) {
-        looks.chooseSkin(skinId, ctx.here());
-      },
+      timeline: () => project.state!.timeline,
+      hasBeatmapSkin,
+      edit: (edit) => void project.state?.edit(edit),
       onError(error) {
         console.error(error);
         showToast(describeError(error), 'error');
       },
-      onIgnoreBeatmapSkin(ignored) {
-        looks.ignoreBeatmapSkin(ignored);
-      },
     });
-    if (beatmapSkin !== null) skinMenu.setBeatmapSkin(beatmapSkin);
     chrome.setSkinControls([skinMenu.marker, skinMenu.element]);
+  };
+  // The renderers of the other skins the project's clips draw with, once the playback is loaded.
+  let plays: PlayerPlays | null = null;
+  let environment: SkinEnvironment = DEFAULT_ENVIRONMENT;
+  const makePlays = (renderer: GameRenderer): void => {
+    plays?.dispose();
+    const loaded = ctx.loaded;
+    if (loaded === null) return;
+    plays = new PlayerPlays(renderer, {
+      container: chrome.stage,
+      play: loaded,
+      hostEnvironment: environment,
+      timeline: () => project.state?.timeline ?? null,
+      onProblem: (message) => showToast(message, 'warning'),
+      onSkins: () => ctx.wake(),
+    });
+    plays.follow();
   };
   const controller: PlayController = new PlaybackController({
     music,
@@ -282,13 +264,11 @@ function mountOnce(
     chrome,
     signal: lifetime.signal,
     resume,
+    wanted: looks.wanted,
     applyPrefs,
     changeAuto: looks.changeAuto,
     // Not at once: what asks (a toggle) goes on with the rest of its work first.
-    syncLook: (open) => {
-      showSkinMenu(!open);
-      queueMicrotask(() => void settleLook());
-    },
+    syncLook: (open) => queueMicrotask(() => void (open ? settleLook() : syncLook())),
     repairSkin: () => looks.repairSkin(),
     dispose: () => dispose(),
   });
@@ -310,28 +290,34 @@ function mountOnce(
       ctx.loaded
         ? createPlaybackRenderer(ctx.loaded.data, ctx.loaded.rules, ctx.rendererSettings)
         : Promise.reject(new Error('No playback is loaded.')),
-    install: (renderer) => controller.replaceRenderer(renderer),
+    install: (renderer) => {
+      controller.replaceRenderer(renderer);
+      // The renderers of the other skins shared the lost context: made again for the new one.
+      makePlays(renderer);
+    },
     onError: ctx.fail,
   });
   /**
-   * Mounts the playback again when it is not loaded with the look it should have: the project's
-   * while the studio is open (it changed, or the studio opened on one that differs from the
-   * player's), the player's otherwise.
+   * What the playback was loaded with: mounted again when the project's look is not that any more
+   * (a skin chosen for its first clip, an undo, a layout preset applied). Null while it loads.
    */
-  let loadedAs = looks.wantedLook(resume?.studio ?? false);
+  let loadedAs: LoadLook | null = null;
   const syncLook = (): void => {
-    if (ctx.disposed) return;
-    const { studio } = ctx.here();
-    if (!sameLook(looks.wantedLook(studio), loadedAs)) {
+    if (ctx.disposed || loadedAs === null) return;
+    if (!sameLook(looks.wantedLook(), loadedAs)) {
       reload(ctx.here());
       return;
     }
     // Auto's cursor is worked out again in place: the project's, after an undo or a layout preset.
-    ctx.loaded?.auto?.options.apply(looks.wanted(studio).auto);
+    ctx.loaded?.auto?.options.apply(looks.wanted().auto);
+    // Skins the project's clips came to draw with are loaded beside the first one's.
+    plays?.follow();
+    skinMenu?.refresh();
+    ctx.wake();
   };
-  /** {@link syncLook}, after a project in the studio has a skin the library has. */
+  /** {@link syncLook}, after a project has a skin the library has (the studio's opening says it). */
   const settleLook = async (): Promise<void> => {
-    if (ctx.here().studio) await looks.repairSkin();
+    await looks.repairSkin();
     syncLook();
   };
   /** Follows the project's changes (from the start, so that a skin chosen after a failed load loads again). */
@@ -342,22 +328,18 @@ function mountOnce(
     });
   };
   follow();
-  if (resume?.studio) void settleLook();
   loadPlayback(ctx).then(
-    ({ loaded, setup, look }) => {
+    ({ loaded, setup, look, environment: drawn }) => {
       if (ctx.disposed) {
         releasePlayback(loaded, setup);
         return;
       }
+      loadedAs = look;
+      environment = drawn;
+      ctx.loaded = loaded;
+      makePlays(setup.renderer);
       showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
-      beatmapSkin = {
-        present: loaded.data.hasBeatmapSkin,
-        ignored: options.playback.ignoreBeatmapSkin,
-      };
-      skinMenu?.setBeatmapSkin(beatmapSkin);
-      // The play was loaded with the project's mods, which are not the ones the mount began with
-      // when the project was not read yet.
-      loadedAs = { ...loadedAs, autoMods: look.autoMods };
+      showSkinMenu(loaded.data.hasBeatmapSkin);
       follow();
       // A change that came while this mount was loading is not lost.
       syncLook();
@@ -366,8 +348,6 @@ function mountOnce(
       if (!ctx.disposed) ctx.fail(error);
     },
   );
-  // The player's top bar has the skin menu; a playback that resumes in the studio has none.
-  if (!resume?.studio) showSkinMenu(true);
   controller.start();
 
   function setVolume(next: VolumeSettings): void {
@@ -386,6 +366,7 @@ function mountOnce(
     stopListening();
     setToastSlot(null);
     skinMenu?.dispose();
+    plays?.dispose();
     stopFollowing?.();
     if (ctx.loaded && live) releasePlayback(ctx.loaded, live);
     ctx.loaded = null;
@@ -395,21 +376,9 @@ function mountOnce(
   return {
     dispose,
     setPrefs(_look, nextVolume) {
-      // The beatmap's skin elements, hit sounds and colours, and the play's extent in the
-      // studio (which the intro skip changes), are set when a playback loads: it loads again,
-      // where it was. In the studio they are the project's, whatever the settings become.
-      const wanted = looks.wanted(ctx.loaded?.studio.active ?? false).playback;
-      if (overridesChanged(ctx.look, wanted) || ctx.look.skipIntro !== wanted.skipIntro) {
-        reload(ctx.here());
-        return;
-      }
-      ctx.look = wanted;
-      loadedAs = looks.wantedLook(ctx.here().studio);
-      controller.current?.renderer.setLook({
-        backgroundDim: ctx.look.backgroundDim / 100,
-        cursorSize: ctx.look.cursorSize,
-        automaticCursorSize: ctx.look.automaticCursorSize,
-      });
+      // The look is the project's: of the settings only the audio offset (read when a session is
+      // made) and the volumes matter here.
+      ctx.look = looks.wanted().playback;
       setVolume(nextVolume);
       ctx.wake();
     },
