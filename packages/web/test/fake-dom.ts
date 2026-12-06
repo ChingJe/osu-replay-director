@@ -122,6 +122,10 @@ export class FakeElement {
   removeAttribute(name: string): void {
     this.attributes.delete(name);
   }
+  toggleAttribute(name: string, force: boolean): void {
+    if (force) this.attributes.set(name, '');
+    else this.attributes.delete(name);
+  }
 
   append(...nodes: (FakeElement | string)[]): void {
     for (const node of nodes) {
@@ -132,6 +136,10 @@ export class FakeElement {
       node.parent = this;
       this.children.push(node);
     }
+  }
+  prepend(...nodes: FakeElement[]): void {
+    for (const node of nodes) node.parent = this;
+    this.children.unshift(...nodes);
   }
   replaceChildren(...nodes: (FakeElement | string)[]): void {
     for (const child of this.children) child.parent = null;

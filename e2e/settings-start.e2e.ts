@@ -5,7 +5,10 @@
 // open starts the next play never opened; with the switch on a click on a layout preset's row in
 // the Layouts tab changes the choice, with it off it does not; saving a layout preset and Revert
 // never change it; the two rows of Video export that a layout preset's own rules make useless are
-// greyed while it is chosen and free again for a built-in layout preset or Default.
+// greyed while it is chosen and free again for a built-in layout preset or Default. The Layouts
+// tab marks the row new projects start from with an icon (one row at most), which moves with a
+// click on another row while the switch is on, stays while it is off, and follows a change made in
+// the settings without a reload.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
@@ -376,6 +379,56 @@ describe('the layout preset new projects start from', () => {
         toast.textContent?.includes('is not available (deleted or unreadable)'),
       ),
     );
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});
+
+describe('the mark of the layout preset new projects start from, in the Layouts tab', () => {
+  const MARK = '[data-layout-preset] .studio-layout-preset__start';
+  const TIP = 'New projects start from this layout preset. Change it in Settings › Playback.';
+
+  /** The `data-layout-preset` of every row that has the mark. */
+  const markedRows = (): Promise<(string | null)[]> =>
+    page.$$eval(MARK, (nodes) =>
+      nodes.map((node) => node.closest('[data-layout-preset]')!.getAttribute('data-layout-preset')),
+    );
+
+  it('is on the row applied by a click, with the switch on', async () => {
+    await openSettings(page, 'playback');
+    expect(await page.getAttribute(FOLLOW_SWITCH, 'aria-checked')).toBe('true');
+    await closeSettings(page);
+    await clickRow('builtin:no-hud', 'No HUD');
+    await until(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:no-hud');
+    await clickRow('builtin:showcase', 'Showcase');
+    await until(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:showcase');
+    expect(await page.getAttribute(MARK, 'aria-label')).toBe(TIP);
+    expect(await page.getAttribute(MARK, 'data-tip')).toBe(TIP);
+    expect(await page.$$(`${MARK} svg[data-icon="file-plus"]`)).toHaveLength(1);
+    await saveShot(page, 'layouts-start-mark');
+  });
+
+  it('stays on its row when another is applied with the switch off', async () => {
+    await openSettings(page, 'playback');
+    await page.click(FOLLOW_SWITCH);
+    expect(await page.getAttribute(FOLLOW_SWITCH, 'aria-checked')).toBe('false');
+    await closeSettings(page);
+    await clickRow('builtin:stable-plus', 'Stable+');
+    expect(await markedRows()).toEqual(['builtin:showcase']);
+  });
+
+  it('follows a change made in the settings, without a reload', async () => {
+    await openSettings(page, 'playback');
+    await chooseStart(page, 'builtin:no-hud');
+    await closeSettings(page);
+    await until(markedRows, (rows) => rows.length === 1 && rows[0] === 'builtin:no-hud');
+    // Default is not in the list, so no row has the mark.
+    await openSettings(page, 'playback');
+    await chooseStart(page, 'default');
+    await closeSettings(page);
+    await until(markedRows, (rows) => rows.length === 0);
+    await openSettings(page, 'playback');
+    await page.click(FOLLOW_SWITCH);
+    await closeSettings(page);
     expect(launched.consoleErrors).toEqual([]);
   });
 });

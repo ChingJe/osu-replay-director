@@ -65,10 +65,15 @@ import { icon } from '../../ui/icons.ts';
 import type { ToastKind } from '../../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../../assets/asset-catalogue.ts';
 import { deleteLayoutPreset } from './layout-delete.ts';
-import { rememberAppliedLayoutPreset } from '../../prefs/prefs-store.ts';
+import {
+  onStartLayoutPresetChanged,
+  rememberAppliedLayoutPreset,
+  selectedLayoutPreset,
+} from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
 import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { startMark } from './start-mark.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -89,6 +94,7 @@ export interface LayoutsTabConfig {
 export class LayoutsTab {
   private readonly config: LayoutsTabConfig;
   private readonly stopLayoutPresets: () => void;
+  private readonly stopStart: () => void;
   private skins: readonly SkinInfo[] = [];
   private appVersion = '0.0.0';
   /** The changes last worked out, and what from. */
@@ -104,6 +110,9 @@ export class LayoutsTab {
   constructor(config: LayoutsTabConfig) {
     this.config = config;
     this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
+    // The row that new projects start from carries a mark: drawn again when it changes, also in
+    // the settings.
+    this.stopStart = onStartLayoutPresetChanged(() => config.changed());
     this.skinsRead = this.readSkins();
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),
@@ -114,6 +123,7 @@ export class LayoutsTab {
   /** Stops following the layout preset library. */
   dispose(): void {
     this.stopLayoutPresets();
+    this.stopStart();
   }
 
   /** The first reading of the library's skins: what a layout preset is saved after, to name the skins of the clips' mod icons. */
@@ -231,6 +241,7 @@ export class LayoutsTab {
     const { layoutPresetId } = state.project;
     const applied = this.applied();
     const { modified } = this.status();
+    const startId = selectedLayoutPreset()?.id ?? null;
     const row = (
       id: string,
       name: string,
@@ -260,6 +271,7 @@ export class LayoutsTab {
               current && modified
                 ? el('span', { class: 'studio-modified-badge', text: 'Modified' })
                 : null,
+              id === startId ? startMark() : null,
             ]),
             description === ''
               ? null

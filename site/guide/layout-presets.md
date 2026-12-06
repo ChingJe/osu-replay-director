@@ -79,6 +79,10 @@ layout preset to a project also chooses it in that list:
 Switch it off and only the list changes the choice, so a click on a layout preset in the studio no
 longer moves it.
 
+In the **Layouts** tab, the layout preset that new projects start from has a small file-with-plus
+icon after its name (and after **Modified**, when both show); point at it for a reminder. With
+**Default** chosen, or when the layout preset chosen is gone, no row has it.
+
 If the layout preset chosen is deleted, the list shows **Default**, and the next new project starts
 from the default look and says so once.
 
