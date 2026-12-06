@@ -20,11 +20,11 @@ import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
-  comparePreviewWithExport,
-  onFrameGrid,
-  previewHash,
-  waitForPreview,
-} from './preview-rig.ts';
+  waitForModIcons,
+  clearSelection as clearSelectionOf,
+  settle as settleOf,
+} from './mod-icons-wait.ts';
+import { comparePreviewWithExport, onFrameGrid, previewHash } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
@@ -122,15 +122,8 @@ async function clickFreeSpot(id: string, modifiers: ('Control' | 'Shift')[] = []
   throw new Error(`No free place to click the clip ${id}`, { cause: lastError });
 }
 
-/** Clears the selection: a click on the black of the stage (a selected clip is drawn on the monitor). */
-async function clearSelection(): Promise<void> {
-  const stage = (await page.locator('.playback-stage').boundingBox())!;
-  await page.mouse.click(stage.x + 6, stage.y + 6);
-}
-
-/** Waits until the preview is exact. */
-const settle = (): Promise<unknown> =>
-  waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+const clearSelection = (): Promise<void> => clearSelectionOf(page);
+const settle = (): Promise<unknown> => settleOf(page);
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap());
@@ -228,6 +221,8 @@ describe('the Mod icons row of a results card', () => {
     await clickFreeSpot(first.id);
     await waitForInspector(page, [first.id]);
     await chooseModIcons(iconSkin);
+    // The skin's icons are read before the picture is looked at.
+    await waitForModIcons(page, 'some');
     const after = cards(await savedWhen(page, (t) => cards(t)[0]!.skinId === iconSkin));
     // The other card keeps its stored fields: it has no skin at all.
     expect(Object.hasOwn(after[1]!, 'skinId')).toBe(false);
@@ -249,10 +244,17 @@ describe('the Mod icons row of a results card', () => {
   it('draws the text badges, as with no skin, for a skin with no mod icon', async () => {
     const [firstNow] = cards(await savedTimeline(page));
     await edit({ op: 'setModIcons', clips: [firstNow!.id], skinId: null });
+    await clickFreeSpot(firstNow!.id);
+    await waitForInspector(page, [firstNow!.id]);
+    await waitForModIcons(page, 'text');
     await clearSelection();
     await settle();
     const badges = await previewHash(page, inFirst);
+    await clickFreeSpot(firstNow!.id);
+    await waitForInspector(page, [firstNow!.id]);
     await edit({ op: 'setModIcons', clips: [firstNow!.id], skinId: await skinIdOf(PLAIN_SKIN) });
+    // The skin's files are read: it has no icon, and the badges stay the text ones.
+    await waitForModIcons(page, 'none');
     await clearSelection();
     await settle();
     expect(await previewHash(page, inFirst)).toBe(badges);
@@ -292,6 +294,10 @@ describeWithFfmpeg('the icons of a card in an export', () => {
     const iconSkin = await skinIdOf(ICON_SKIN);
     const [one, two] = cards(await savedTimeline(page));
     await edit({ op: 'setModIcons', clips: [one!.id, two!.id], skinId: iconSkin });
+    // Both cards draw from one skin: once the selected card's row says it is read, both can draw it.
+    await clickFreeSpot(one!.id);
+    await waitForInspector(page, [one!.id]);
+    await waitForModIcons(page, 'some');
     await clearSelection();
     await settle();
     const { unequal, identical } = await comparePreviewWithExport(page, from, {

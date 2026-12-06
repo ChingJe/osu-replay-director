@@ -69,10 +69,7 @@ export function createModIconsControl(state: StudioState): ModIconsControl {
   // What the choice has, for the tests and for a reader of the page: `data-icons` is `text` for
   // text badges, `loading` while the skin's icons are read, then `some` or `none`.
   const mark = (): void => {
-    const skin = state.project.thumbnail.skinId;
-    const has = skin === undefined ? null : windowModIcons().hasIcons(skin);
-    element.dataset.icons =
-      skin === undefined ? 'text' : has === null ? 'loading' : has ? 'some' : 'none';
+    element.dataset.icons = windowModIcons().mark(state.project.thumbnail.skinId);
   };
   mark();
   const stop = windowModIcons().subscribe(mark);

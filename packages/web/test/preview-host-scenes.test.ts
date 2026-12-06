@@ -211,3 +211,29 @@ describe('the scene data of the preview', () => {
     expect(screen.draws).toBeGreaterThan(before);
   });
 });
+
+describe('the picture of the preview', () => {
+  it('is not exact after an edit until the next frame has followed it, then is exact again', async () => {
+    const { host } = await started(['gameplay']);
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(300);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(300);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(host.exact).toBe(true);
+    // The project is edited: the frame that follows draws it again, and until then the picture on
+    // show is the old one, which a reader must not be told is the video's.
+    host.changed();
+    expect(host.exact).toBe(false);
+    host.tick();
+    expect(host.exact).toBe(false);
+    await vi.advanceTimersByTimeAsync(300);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(300);
+    host.tick();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(host.exact).toBe(true);
+  });
+});

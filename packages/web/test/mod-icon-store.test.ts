@@ -169,6 +169,16 @@ describe('ModIconStore', () => {
     expect(icons.picture(modIconRef('imported:b', 'HD'))).toBeNull();
   });
 
+  it('marks what a choice of skin has: text badges, loading, then some or none', async () => {
+    const { store: icons } = store();
+    expect(icons.mark(undefined)).toBe('text');
+    expect(icons.mark(null)).toBe('text');
+    expect(icons.mark('imported:a')).toBe('loading');
+    await icons.ready(['imported:a', 'imported:b']);
+    expect(icons.mark('imported:a')).toBe('some');
+    expect(icons.mark('imported:b')).toBe('none');
+  });
+
   it('holds a bounded number of skins, letting go of the one used longest ago', async () => {
     const { store: icons } = store(2);
     await icons.ready(['imported:a', 'imported:b']);

@@ -22,12 +22,11 @@ import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
-  comparePreviewWithExport,
-  onFrameGrid,
-  playStart,
-  previewHash,
-  waitForPreview,
-} from './preview-rig.ts';
+  waitForModIcons,
+  clearSelection as clearSelectionOf,
+  settle as settleOf,
+} from './mod-icons-wait.ts';
+import { comparePreviewWithExport, onFrameGrid, playStart, previewHash } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
@@ -114,15 +113,8 @@ async function chooseModIcons(value: string): Promise<void> {
   throw new Error(`Mod icons ${value} could not be chosen`, { cause: lastError });
 }
 
-/** Clears the selection: a click on the black of the stage (a selected clip is drawn on the monitor). */
-async function clearSelection(): Promise<void> {
-  const stage = (await page.locator('.playback-stage').boundingBox())!;
-  await page.mouse.click(stage.x + 6, stage.y + 6);
-}
-
-/** Waits until the preview is exact. */
-const settle = (): Promise<unknown> =>
-  waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+const clearSelection = (): Promise<void> => clearSelectionOf(page);
+const settle = (): Promise<unknown> => settleOf(page);
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap());
@@ -232,6 +224,8 @@ describe('the Mod icons row of a leaderboard clip', () => {
     await clickClip(page, first.id);
     await waitForInspector(page, [first.id]);
     await chooseModIcons(iconSkin);
+    // The skin's icons are read before the picture is looked at.
+    await waitForModIcons(page, 'some');
     const after = boards(await savedWhen(page, (t) => boards(t)[0]!.skinId === iconSkin));
     // The other clip keeps its stored fields: it has no skin at all.
     expect(Object.hasOwn(after[1]!, 'skinId')).toBe(false);
@@ -265,12 +259,17 @@ describe('the Mod icons row of a leaderboard clip', () => {
   it('says so when the skin has no mod icon, and draws the text badges', async () => {
     const [firstNow] = boards(await savedTimeline(page));
     await edit({ op: 'setModIcons', clips: [firstNow!.id], skinId: null });
+    await clickClip(page, firstNow!.id);
+    await waitForInspector(page, [firstNow!.id]);
+    await waitForModIcons(page, 'text');
     await clearSelection();
     await settle();
     const badges = await previewHash(page, inFirst);
     await clickClip(page, firstNow!.id);
     await waitForInspector(page, [firstNow!.id]);
     await chooseModIcons(await skinIdOf(PLAIN_SKIN));
+    // The skin's files are read: it has no icon, and the badges stay the text ones.
+    await waitForModIcons(page, 'none');
     await page.waitForSelector(`${NOTE}:not([hidden])`, { timeout: 30_000 });
     expect(await page.textContent(NOTE)).toBe('This skin has no mod icons');
     await clearSelection();
@@ -305,6 +304,10 @@ describeWithFfmpeg('the icons in an export', () => {
     const iconSkin = await skinIdOf(ICON_SKIN);
     const [one, two] = boards(await savedTimeline(page));
     await edit({ op: 'setModIcons', clips: [one!.id, two!.id], skinId: iconSkin });
+    // Both clips draw from one skin: once the selected clip's row says it is read, both can draw it.
+    await clickClip(page, one!.id);
+    await waitForInspector(page, [one!.id]);
+    await waitForModIcons(page, 'some');
     await clearSelection();
     await settle();
     const { unequal, identical } = await comparePreviewWithExport(page, from, {
@@ -329,6 +332,9 @@ describe('the application’s own lists, with clips that have a skin', () => {
     const iconSkin = await skinIdOf(ICON_SKIN);
     const [one, two] = boards(await savedTimeline(page));
     await edit({ op: 'setModIcons', clips: [one!.id, two!.id], skinId: iconSkin });
+    await clickClip(page, one!.id);
+    await waitForInspector(page, [one!.id]);
+    await waitForModIcons(page, 'some');
     await clearSelection();
     await settle();
     // The video drew the icons, and the icons are in the store: the requests so far are its own.

@@ -188,8 +188,9 @@ export class PreviewTransport {
 
   /**
    * Whether the picture is exactly the video's frame at the position: it is paused and drawn in
-   * full. A move makes it not so at once, to the frame on show too: the move draws that frame
-   * again, quickly first, on the next tick, and until then the picture on show is about to go.
+   * full. A move or a change of what the picture shows (`invalidate`) makes it not so at once, to
+   * the frame on show too: it is drawn again, quickly first, on the next tick, and until then the
+   * picture on show is about to go.
    */
   get exact(): boolean {
     return (
@@ -197,6 +198,7 @@ export class PreviewTransport {
       !this.busy &&
       this.drawn?.exact === true &&
       this.drawn.seeks === this.seeks &&
+      this.drawn.redraws === this.redraws &&
       this.drawn.index === this.targetIndex()
     );
   }

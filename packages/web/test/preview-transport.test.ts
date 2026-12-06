@@ -247,6 +247,22 @@ describe('the preview transport', () => {
     expect(picture.drawn.map((entry) => entry.how.quick)).toEqual([true, false, true, false]);
   });
 
+  it('is not exact once what it shows changed, until the next frame has drawn it again', async () => {
+    const { transport, picture, frame } = setUp();
+    transport.seek(2000);
+    await frame();
+    await frame(SETTLE_MS);
+    expect(transport.exact).toBe(true);
+    // The change is not drawn before the next frame of the clock: the picture on show is the old one.
+    transport.invalidate();
+    expect(transport.exact).toBe(false);
+    await frame();
+    expect(transport.exact).toBe(false);
+    await frame(SETTLE_MS);
+    expect(transport.exact).toBe(true);
+    expect(picture.drawn.map((entry) => entry.how.quick)).toEqual([true, false, true, false]);
+  });
+
   it("does not draw a frame again that its quick draw already made the video's own", async () => {
     const { transport, picture, frame } = setUp();
     picture.sameQuick.on = true;
