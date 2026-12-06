@@ -123,8 +123,31 @@ export function hashCanvas(canvas: HTMLCanvasElement): string | null {
   if (!gl) return null;
   const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
   if (pixels?.length !== width * height * 4) pixels = new Uint8Array(width * height * 4);
-  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  readCanvasPixels(gl, 0, 0, width, height, pixels);
   return hashBytes(pixels);
+}
+
+/**
+ * Reads pixels of the canvas's own drawing buffer. `readPixels` reads whatever framebuffer is
+ * bound for reading, which the renderer leaves pointing at an off-screen target after it has
+ * drawn into one (a texture it makes for an element, say), so a read taken between two draws
+ * could be the picture of that target and not the canvas's. The binding is put back as found.
+ */
+function readCanvasPixels(
+  gl: WebGL2RenderingContext,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  into: Uint8Array,
+): void {
+  const bound = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  try {
+    gl.readPixels(x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, into);
+  } finally {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, bound);
+  }
 }
 
 /**
@@ -139,7 +162,7 @@ export function litShare(canvas: HTMLCanvasElement): number | null {
   let lit = 0;
   let sampled = 0;
   for (let y = 0; y < height; y += 9) {
-    gl.readPixels(0, y, width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+    readCanvasPixels(gl, 0, y, width, 1, row);
     for (let x = 0; x < width; x += 7) {
       sampled++;
       if (row[x * 4]! + row[x * 4 + 1]! + row[x * 4 + 2]! > 0) lit++;
