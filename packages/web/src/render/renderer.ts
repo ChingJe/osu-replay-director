@@ -54,6 +54,7 @@ import { ObjectViews } from './object-views.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import { RendererShots } from './shots.ts';
+import { DrawerSet } from './drawer-set.ts';
 import type { ShotIndex } from './shots.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { useSoftwareTextCanvases } from './text-canvas.ts';
@@ -135,11 +136,11 @@ export class GameRenderer {
   private dimAmount: number;
   private blurAmount = 0;
   /** What a live frame is drawn with at each time; null: this renderer's own skin and `setLook`. */
-  private routing: ((time: number) => PlayRoute) | null = null;
+  private routing: ((time: number) => PlayRoute | null) | null = null;
   /** Who drew the last frame, so that the cursor's trail starts over when another one does. */
   private lastDrawer: GameRenderer | null = null;
   /** The renderers that drew a frame for this one, for `reset`. */
-  private readonly drawers = new Set<GameRenderer>();
+  private readonly drawers = new DrawerSet<GameRenderer>();
   /** The circle size the play is drawn with, for the automatic cursor size. */
   private readonly circleSize: number;
   /** Size of the output frame: fixed for the renderer's lifetime. */
@@ -165,6 +166,11 @@ export class GameRenderer {
    */
   private lost = false;
   private destroyed = false;
+
+  /** Whether it was destroyed. */
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
 
   /**
    * Creates a renderer and loads everything it needs. When the promise
@@ -560,7 +566,7 @@ export class GameRenderer {
    * What it gives is read at every frame, so editing the project needs no load. Null goes back to
    * this renderer's own skin and `setLook`.
    */
-  setPlayRouting(routing: ((time: number) => PlayRoute) | null): void {
+  setPlayRouting(routing: ((time: number) => PlayRoute | null) | null): void {
     this.routing = routing;
     this.lastDrawer = null;
   }
@@ -743,9 +749,10 @@ export class GameRenderer {
    * attempt is replayed.
    */
   reset(): void {
+    if (this.destroyed) return;
     this.shots.resetAll();
     this.lastDrawer = null;
-    for (const drawer of this.drawers) drawer.reset();
+    this.drawers.resetAll();
   }
 
   /**

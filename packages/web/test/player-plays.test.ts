@@ -79,8 +79,11 @@ function twoClips(): { timeline: EditTimeline; split: number } {
   return { timeline: set.timeline, split };
 }
 
-function plays(timeline: () => EditTimeline | null) {
-  let routing: ((time: number) => PlayRoute) | null = null;
+/** Lets the promises already queued (the list of skins, the loads it starts) run; no time is waited. */
+const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+function plays(timeline: () => EditTimeline | null, skins: ReadonlySet<string> | null = null) {
+  let routing: ((time: number) => PlayRoute | null) | null = null;
   const host = {
     setPlayRouting: vi.fn((next: typeof routing) => {
       routing = next;
@@ -92,10 +95,17 @@ function plays(timeline: () => EditTimeline | null) {
     play: {} as never,
     hostEnvironment: ENVIRONMENT,
     timeline,
+    skins: async () => skins,
     onProblem: () => {},
     onSkins,
   });
-  return { host, made, onSkins, route: (time: number): PlayRoute => routing!(time) };
+  return {
+    host,
+    made,
+    onSkins,
+    route: (time: number): PlayRoute => routing!(time)!,
+    routing: () => routing,
+  };
 }
 
 beforeEach(() => {
@@ -129,8 +139,11 @@ describe('the player drawing the project', () => {
     const { timeline } = twoClips();
     const { route } = plays(() => timeline);
     const last = playfieldClipsOf(timeline).at(-1)!;
+    // The second clip has a cursor of 1.5: the moments after it are the first clip's, not its.
     expect(route(last.outPoint + 5000).game).toBeNull();
+    expect(route(last.outPoint + 5000).look.cursorSize).toBe(1);
     expect(route(-5000).look.cursorSize).toBe(1);
+    expect(route(-5000).look.hideHit300).toBe(true);
   });
 
   it('draws the host’s skin until the skin of a clip is loaded', () => {
@@ -145,16 +158,26 @@ describe('the player drawing the project', () => {
 
   it('takes the dimming and blur of the background clip that covers the moment', () => {
     const { timeline, split } = twoClips();
-    const { route } = plays(() => timeline);
-    expect(route(split + 500).background).toEqual(route(split - 500).background);
-    expect(route(split + 500).background.dim).toBeGreaterThan(0);
+    const dimmed: EditTimeline = {
+      ...timeline,
+      video: timeline.video.map((track) => ({
+        ...track,
+        clips: track.clips.map((clip) =>
+          clip.kind === 'background' ? { ...clip, dim: 0.37, blur: 5 } : clip,
+        ),
+      })),
+    };
+    const { route } = plays(() => dimmed);
+    expect(route(split + 500).background).toEqual({ dim: 0.37, blur: 5 });
+    expect(route(split - 500).background).toEqual({ dim: 0.37, blur: 5 });
   });
 
-  it('loads the skins the project’s clips draw with, and only those, each time it is told to follow', () => {
+  it('loads the skins the project’s clips draw with, and only those, each time it is told to follow', async () => {
     const { timeline } = twoClips();
     const { made } = plays(() => timeline);
     made.follow();
     made.follow();
+    await settle();
     // Asked once for the same set of environments.
     expect(hoisted.ensured).toEqual([['builtin:clean', 'builtin:flat']]);
   });
@@ -169,10 +192,19 @@ describe('the player drawing the project', () => {
     expect(hoisted.disposed).toBe(1);
   });
 
-  it('routes nothing before there is a project', () => {
-    const { route, made } = plays(() => null);
-    expect(route(1000).game).toBeNull();
+  it('does not ask for a skin the library lacks (the studio’s opening repairs it, with a warning)', async () => {
+    const { timeline } = twoClips();
+    const { made } = plays(() => timeline, new Set(['builtin:clean']));
     made.follow();
+    await settle();
+    expect(hoisted.ensured).toEqual([['builtin:clean']]);
+  });
+
+  it('routes nothing before there is a project', async () => {
+    const { routing, made } = plays(() => null);
+    expect(routing()!(1000)).toBeNull();
+    made.follow();
+    await settle();
     expect(hoisted.ensured).toEqual([]);
   });
 });

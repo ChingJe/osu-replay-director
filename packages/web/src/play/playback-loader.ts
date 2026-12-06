@@ -29,6 +29,7 @@ import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import type { FailPlan } from './playback-controller.ts';
 import { AutoOptions } from './auto-options.ts';
+import { setUpWithSkinFallback } from './skin-fallback.ts';
 import { mountStudio } from './mount-studio.ts';
 import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { PlayerPanel } from './player-panel.ts';
@@ -136,19 +137,24 @@ export async function loadPlayback(ctx: PlayContext): Promise<{
   const wanted = ctx.wanted();
   ctx.look = wanted.playback;
   const { auto } = wanted;
-  const target = { ...wanted.target, skinId: await loadableSkin(wanted.target.skinId) };
-  const setup = await setUpPlayback({
-    target,
-    replay: options.replay,
-    auto: auto.cursor,
-    autoMods: auto.mods,
-    speed: controller.speed,
-    renderer: ctx.rendererSettings,
-    audio: options.output.context,
-    master: options.master,
-    music: ctx.music,
-    notice: (message) => showToast(message, 'warning'),
-  });
+  const { setup, skinId } = await setUpWithSkinFallback(
+    await loadableSkin(wanted.target.skinId),
+    (skin) =>
+      setUpPlayback({
+        target: { ...wanted.target, skinId: skin },
+        replay: options.replay,
+        auto: auto.cursor,
+        autoMods: auto.mods,
+        speed: controller.speed,
+        renderer: ctx.rendererSettings,
+        audio: options.output.context,
+        master: options.master,
+        music: ctx.music,
+        notice: (message) => showToast(message, 'warning'),
+      }),
+    () => ctx.disposed,
+  );
+  const target = { ...wanted.target, skinId };
   const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
   if (ctx.disposed) {
     // Another mount took this one's place while it loaded: its play must not reach the project
@@ -336,6 +342,10 @@ export function showLoadedPlayback(
   setScreenState(chrome, 'ready');
   if (result.audioMissing) {
     showToast('The audio file of this beatmap is missing; it plays without music.', 'warning');
+  }
+  // What the tests read of Auto's play: the frames it started with, then the latest generated.
+  if (result.auto && ctx.controller.autoGenerations.count === 0) {
+    ctx.controller.autoGenerations.frames = setup.parts().frames;
   }
   exposePlaybackHook(
     () => controller.current?.session ?? setup.session,

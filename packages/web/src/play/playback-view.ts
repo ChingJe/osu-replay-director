@@ -11,7 +11,7 @@ import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
-import type { SkinEnvironment } from '@ord/core/edit';
+import type { EditTimeline, SkinEnvironment } from '@ord/core/edit';
 import { sameLook } from '../project/load-look.ts';
 import type { LoadLook } from '../project/load-look.ts';
 import {
@@ -31,6 +31,7 @@ import { contextRecovery } from '../playback/context-recovery.ts';
 import { PlaybackController } from './playback-controller.ts';
 import { ProjectHost, projectOfPlay } from '../studio/versions/project-host.ts';
 import { startStudioProject } from '../layout-presets/project-start.ts';
+import { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { SkinMenu } from './skin-menu.ts';
 import { createPlaybackRenderer } from '../playback/playback-setup.ts';
 import type { GameRenderer } from '../render/renderer.ts';
@@ -70,6 +71,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   // The rules a new project follows, read again when the settings change.
   let timelineRules = options.timelineRules;
   const play = projectOfPlay(options);
+  // What a new project starts with now: a clip put on a video with none takes it too.
+  const startSeed = new StartSeedSource(options.layoutPresets, () => loadPrefs());
+  startSeed.load();
   const project = new ProjectHost(
     { play: play.play, id: options.projectId },
     options.scenes,
@@ -83,6 +87,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
         prefs: loadPrefs(),
       }),
     play.describe,
+    () => startSeed.seed(),
   );
   /** The options a playback is loaded with: the project's look and Auto play, the settings' audio offset. */
   const wanted = (): PlaybackOptions =>
@@ -170,6 +175,9 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
 }
 
+/** What the Skin menu reads before the project has a time line: no gameplay clip. */
+const NO_TIMELINE: Pick<EditTimeline, 'video'> = { video: [] };
+
 /** The skin environment of a playback that has not loaded (never read: it is set when it has). */
 const DEFAULT_ENVIRONMENT: SkinEnvironment = {
   skinId: DEFAULT_SKIN_ID,
@@ -206,14 +214,15 @@ function mountOnce(
   // Created at once: its clock estimate improves with every read, so it has
   // settled by the time the playback starts.
   const music = new MusicPlayer(output.context, { destination: master });
-  // The Skin menu is the project's: the same in the player's top bar and the studio's, made once
-  // the playback is loaded (there is a project to read then).
+  // The Skin menu is the project's: the same in the player's top bar and the studio's. It exists
+  // from the start (so that a skin chosen after a load that failed loads again) and reads the
+  // project once there is one.
   let skinMenu: SkinMenu | null = null;
-  const showSkinMenu = (hasBeatmapSkin: boolean): void => {
-    if (skinMenu !== null || ctx.disposed || project.state === null) return;
+  const showSkinMenu = (): void => {
+    if (skinMenu !== null) return;
     skinMenu = new SkinMenu({
-      timeline: () => project.state!.timeline,
-      hasBeatmapSkin,
+      timeline: () => project.state?.timeline ?? NO_TIMELINE,
+      hasBeatmapSkin: () => ctx.loaded?.data.hasBeatmapSkin ?? false,
       edit: (edit) => void project.state?.edit(edit),
       onError(error) {
         console.error(error);
@@ -234,6 +243,11 @@ function mountOnce(
       play: loaded,
       hostEnvironment: environment,
       timeline: () => project.state?.timeline ?? null,
+      skins: () =>
+        call('library.listSkins', {}).then(
+          (list) => new Set(list.map((skin) => skin.id)),
+          (): null => null,
+        ),
       onProblem: (message) => showToast(message, 'warning'),
       onSkins: () => ctx.wake(),
     });
@@ -272,6 +286,7 @@ function mountOnce(
     repairSkin: () => looks.repairSkin(),
     dispose: () => dispose(),
   });
+  showSkinMenu();
   ctx.applyVolumes();
   // A mute from outside (Ctrl+F4) is heard at once.
   followVolume(ctx.applyVolumes, lifetime.signal);
@@ -302,8 +317,17 @@ function mountOnce(
    * (a skin chosen for its first clip, an undo, a layout preset applied). Null while it loads.
    */
   let loadedAs: LoadLook | null = null;
+  let failed = false;
   const syncLook = (): void => {
-    if (ctx.disposed || loadedAs === null) return;
+    if (ctx.disposed) return;
+    skinMenu?.refresh();
+    // A load that failed is tried again with what the project has now (another skin chosen).
+    if (failed) {
+      failed = false;
+      reload(ctx.here());
+      return;
+    }
+    if (loadedAs === null) return;
     if (!sameLook(looks.wantedLook(), loadedAs)) {
       reload(ctx.here());
       return;
@@ -339,13 +363,16 @@ function mountOnce(
       ctx.loaded = loaded;
       makePlays(setup.renderer);
       showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
-      showSkinMenu(loaded.data.hasBeatmapSkin);
       follow();
+      skinMenu?.refresh();
       // A change that came while this mount was loading is not lost.
       syncLook();
     },
     (error: unknown) => {
-      if (!ctx.disposed) ctx.fail(error);
+      if (ctx.disposed) return;
+      failed = true;
+      follow();
+      ctx.fail(error);
     },
   );
   controller.start();

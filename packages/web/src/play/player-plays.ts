@@ -28,6 +28,12 @@ export interface PlayerPlaysInput {
   timeline(): Readonly<EditTimeline> | null;
   /** Told when a skin of the video could not be loaded (its plays are drawn in the first skin). */
   onProblem(message: string): void;
+  /**
+   * The ids of the skins the library has; null when it cannot be read (then every skin is tried).
+   * A skin it lacks is not loaded: the studio's opening says so and repairs it, and the plays that
+   * use it are drawn in the first skin meanwhile.
+   */
+  skins(): Promise<ReadonlySet<string> | null>;
   /** Called when the renderer of a skin was made or let go of, so that the picture is drawn again. */
   onSkins(): void;
 }
@@ -40,6 +46,7 @@ export class PlayerPlays {
   private environmentsKey = '';
   private readonly memoryOwner = `player-skins-${nextOwner++}`;
   private disposed = false;
+  private library: Promise<ReadonlySet<string> | null> | null = null;
 
   /** Draws the plays through `host`, the renderer the playback was loaded with. */
   constructor(host: GameRenderer, input: PlayerPlaysInput) {
@@ -54,16 +61,10 @@ export class PlayerPlays {
   }
 
   /** How the moment `time` of the replay is drawn. */
-  private routeAt(time: number): PlayRoute {
+  private routeAt(time: number): PlayRoute | null {
     const timeline = this.input.timeline();
     // Before there is a project nothing is routed: the renderer's own look stands.
-    if (timeline === null) {
-      return {
-        game: null,
-        look: { cursorSize: 1, automaticCursorSize: false, hideHit300: true },
-        background: { dim: 0, blur: 0 },
-      };
-    }
+    if (timeline === null) return null;
     const look = playfieldLookAt(timeline, time);
     const game = this.games.of(look);
     return {
@@ -85,16 +86,26 @@ export class PlayerPlays {
   follow(): void {
     const timeline = this.input.timeline();
     if (timeline === null || this.disposed) return;
-    const environments = drawnSkinEnvironments(timeline);
-    const key = JSON.stringify(environments);
+    const drawn = drawnSkinEnvironments(timeline);
+    const key = JSON.stringify(drawn);
     if (key === this.environmentsKey) return;
     this.environmentsKey = key;
-    void this.games.ensure(environments).then((changed) => {
+    void this.known().then(async (known) => {
+      if (this.disposed) return;
+      const environments =
+        known === null ? drawn : drawn.filter((environment) => known.has(environment.skinId));
+      const changed = await this.games.ensure(environments);
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
       if (changed) this.input.onSkins();
     });
+  }
+
+  /** The skins the library has, read once. */
+  private known(): Promise<ReadonlySet<string> | null> {
+    this.library ??= this.input.skins();
+    return this.library;
   }
 
   /** How many skin environments are loaded now (the host's included). */

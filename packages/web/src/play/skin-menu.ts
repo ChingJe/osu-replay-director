@@ -24,8 +24,8 @@ import { Select } from '../ui/select.ts';
 export interface SkinMenuConfig {
   /** The project's time line now. */
   timeline(): Readonly<Pick<EditTimeline, 'video'>>;
-  /** Whether the beatmap has skin elements of its own (whether or not the clips draw them). */
-  readonly hasBeatmapSkin: boolean;
+  /** Whether the beatmap has skin elements of its own (whether or not the clips draw them); false until the playback is loaded. */
+  hasBeatmapSkin(): boolean;
   /** Makes `edit` a step of the project's history. */
   edit(edit: TimelineEdit): void;
   /** The list of skins could not be read. */
@@ -130,7 +130,7 @@ export class SkinMenu {
 
   /** The marker and the checkbox for what the beatmap has and what the clips draw. */
   private showBeatmapSkin(choice: SkinChoice): void {
-    const { hasBeatmapSkin } = this.config;
+    const hasBeatmapSkin = this.config.hasBeatmapSkin();
     this.marker.hidden = !(hasBeatmapSkin && choice.drawsBeatmapSkin);
     this.select.setFooter(
       hasBeatmapSkin && choice.clips.length > 0

@@ -54,14 +54,17 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       shown: (time) => ctx.loaded?.studio.timing.shown(time) ?? null,
       playfield: (time) => ctx.loaded?.studio.timing.playfield(time) ?? null,
     },
-    rendererSettings: {
-      stage: chrome.stage,
-      showHit300: options.showHit300,
-      look: () => ctx.look,
-      video: () => projectVideoLook(project.video, ctx.timing),
-      boards: (drawsPlace) => project.boardQueriesFor(drawsPlace),
-      cardPlaces: cardPlacesOfPlay,
-      hudHidden: () => controller.hudHidden,
+    // The renderer's first 300s setting is the project's, read when a renderer is made.
+    get rendererSettings() {
+      return {
+        stage: chrome.stage,
+        showHit300: parts.wanted().showHit300,
+        look: () => ctx.look,
+        video: () => projectVideoLook(project.video, ctx.timing),
+        boards: (drawsPlace: boolean) => project.boardQueriesFor(drawsPlace),
+        cardPlaces: cardPlacesOfPlay,
+        hudHidden: () => controller.hudHidden,
+      };
     },
     loaded: null,
     volume: options.volume,
