@@ -37,20 +37,17 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
       !ctx.disposed && ctx.loaded === asked.loaded && controller.current?.session === asked.session;
     try {
       // A card whose look draws no place on this play asks for no board: what the cards draw is
-      // worked out from the play's data, which is there once the playback has settled.
+      // worked out from the play's data, inside the same wait as the rest of the online data.
       const feed = asked.session?.widgetFeed ?? null;
-      if (feed !== null && cardClipsOf(project.state!.committed.timeline).length > 0) {
-        if (!feed.isSettled) showToast('Preparing online data…');
-        await feed.judgeCards();
-      }
-      const drawsPlace = ctx.loaded?.studio.cardPlaces();
+      const hasCards = cardClipsOf(project.state!.committed.timeline).length > 0;
       // The video's own boards: the thumbnail is no part of a job.
-      const boards = projectBoardQueries(
-        project.state!.committed.timeline,
-        null,
-        currentStyles(),
-        drawsPlace,
-      );
+      const boardsNow = () =>
+        projectBoardQueries(
+          project.state!.committed.timeline,
+          null,
+          currentStyles(),
+          ctx.loaded?.studio.cardPlaces(),
+        );
       // What the website told the preview, pictures and all, before a job is made of it.
       const online = await previewOnline(
         askThrough(window.ord!),
@@ -59,7 +56,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         {
           waiting: () => showToast('Preparing online data…'),
           open,
-          boards,
+          boards: boardsNow,
+          ...(feed !== null && hasCards ? { judge: () => feed.judgeCards() } : {}),
           play: () => {
             const sources = asked.session?.widgetSources;
             return sources == null ? null : scenePlayOf(sources);
@@ -84,8 +82,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         ),
         online,
         // Read with the boards just above, so that the job carries what the preview lists.
-        local: asked.session?.widgetFeed?.exportedLocal(boards) ?? null,
-        drawsPlace,
+        local: asked.session?.widgetFeed?.exportedLocal(boardsNow()) ?? null,
+        drawsPlace: ctx.loaded?.studio.cardPlaces(),
         prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,
         state: project.state!,

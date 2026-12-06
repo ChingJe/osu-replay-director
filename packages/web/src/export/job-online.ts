@@ -181,8 +181,16 @@ export interface PreviewWait {
   waiting: () => void;
   /** Whether the playback asked of is still the one open; asked again after every wait. */
   open: () => boolean;
-  /** The boards the video asks of the website now: the job keeps those. */
-  boards: readonly Readonly<BoardQuery>[];
+  /**
+   * The boards the video asks of the website now: the job keeps those. A function is asked once
+   * `judge` is done, so that what it says of the cards is in it.
+   */
+  boards: readonly Readonly<BoardQuery>[] | (() => readonly Readonly<BoardQuery>[]);
+  /**
+   * Works out what the cards draw before the boards are asked for (the cards that draw no place
+   * ask for none); inside the same wait as the rest, and it is not waited for beyond it.
+   */
+  judge?: () => Promise<unknown>;
   /** At most this long (ms). */
   waitMs?: number;
   /** What the playback shows of the play now (its pp, whether it failed); null when not known. */
@@ -202,35 +210,52 @@ export async function previewOnline(
   ask: Ask,
   feed: Pick<WidgetFeed, 'waitsFor' | 'current' | 'exportedBoards'> | null,
   timeline: Readonly<EditTimeline>,
-  { waiting, open, boards, waitMs = ONLINE_WAIT_MS, play }: PreviewWait,
+  { waiting, open, boards, judge, waitMs = ONLINE_WAIT_MS, play }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {
     const online = await jobOnline(ask, null, [], timeline);
     return open() ? online : 'closed';
   }
   // The sources not in yet, or a leaderboard to load for the layout: the wait can take a while.
-  if (feed.waitsFor(boards)) waiting();
+  let told = false;
+  const tell = (): void => {
+    if (!told) waiting();
+    told = true;
+  };
+  const boardsNow = (): readonly Readonly<BoardQuery>[] =>
+    typeof boards === 'function' ? boards() : boards;
+  const load = async () => {
+    if (judge !== undefined) {
+      if (feed.waitsFor([])) tell();
+      await judge();
+    }
+    const queries = boardsNow();
+    if (feed.waitsFor(queries)) tell();
+    const parts = await feed.current(queries).catch((error: unknown) => {
+      // Not exported from the boards of other filters: the video would not show what was chosen.
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {
+        cause: error,
+      });
+    });
+    return { parts, queries };
+  };
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<'loading'>((resolve) => {
     timer = setTimeout(() => resolve('loading'), waitMs);
   });
   try {
-    const parts = await Promise.race([
-      feed.current(boards).catch((error: unknown) => {
-        // Not exported from the boards of other filters: the video would not show what was chosen.
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {
-          cause: error,
-        });
-      }),
-      late,
-    ]);
+    const loading = load();
+    // A load that outlasts the wait is not waited for: what it fails with is not a failure of the job.
+    loading.catch(() => {});
+    const loaded = await Promise.race([loading, late]);
     if (!open()) return 'closed';
-    if (parts === 'loading') return parts;
+    if (loaded === 'loading') return loaded;
+    const { parts, queries } = loaded;
     const online = await jobOnline(
       ask,
       parts,
-      feed.exportedBoards(boards),
+      feed.exportedBoards(queries),
       timeline,
       play?.() ?? null,
     );
