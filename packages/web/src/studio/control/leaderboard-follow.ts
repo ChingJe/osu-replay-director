@@ -9,7 +9,7 @@
  * studio's.
  */
 
-import type { BoardQuery } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge } from '@ord/core';
 import { debounced } from '../../playback/leaderboard-reload.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 
@@ -21,7 +21,7 @@ const FEED_WAIT_TRIES = 50;
 
 export interface LeaderboardFollowParts {
   /** The boards the project and its thumbnail ask for now (`projectBoardQueries`). */
-  boards(): readonly Readonly<BoardQuery>[];
+  boards(drawsPlace?: CardPlaceJudge): readonly Readonly<BoardQuery>[];
   /** The feed of the playback that is shown now; null when there is none. */
   feed(): Pick<WidgetFeed, 'ensure' | 'leaderboardAsked'> | null;
   /** Called with what a load that failed threw. */
@@ -66,7 +66,9 @@ export class LeaderboardFollow {
     }
     const queries = this.parts.boards();
     if (feed.leaderboardAsked(queries)) return;
-    // The boards are read again once the playback has settled: what the cards draw is known then.
-    feed.ensure(() => this.parts.boards()).catch(this.parts.failed ?? console.error);
+    // What the cards draw is worked out from the play's data, once the playback has settled.
+    feed
+      .ensure((drawsPlace) => this.parts.boards(drawsPlace))
+      .catch(this.parts.failed ?? console.error);
   }
 }

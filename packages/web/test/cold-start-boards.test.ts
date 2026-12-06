@@ -121,7 +121,12 @@ function project(bestScoresOff: readonly ('a' | 'b')[] = []): {
  * The website's leaderboards a playback of `timeline` asks for, once it is settled, when the
  * play's data (`data`) judges the cards (none: it cannot be judged).
  */
-async function asked(timeline: EditTimeline, data: SceneData | null): Promise<string[]> {
+async function asked(
+  timeline: EditTimeline,
+  data: SceneData | null,
+  /** The project is not known when the playback starts: its boards are asked for after (the studio's). */
+  late = false,
+): Promise<string[]> {
   const website = bridge();
   vi.stubGlobal('window', { ord: website.ord });
   const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
@@ -135,11 +140,12 @@ async function asked(timeline: EditTimeline, data: SceneData | null): Promise<st
     replay: { beatmapMd5: MD5, playerName: SAMPLE_USER.username } as Replay,
     startTime: 0,
     playedAt: 0,
-    boards: boardsFor(),
-    boardsFor,
+    boards: late ? [] : boardsFor(),
+    boardsFor: late ? () => [] : boardsFor,
     ...(data === null ? {} : { cardPlaces: () => cardPlaceJudge(data) }),
   });
   await until(() => fed.isSettled);
+  if (late) await fed.ensure(boardsFor);
   // A filter with HD is asked with and without it, and NC counts as DT: one name for each filter.
   const filters = website.asked.map((mods) => mods.replace('HD', '').replace('NC', 'DT'));
   return [...new Set(filters)].sort();
@@ -171,6 +177,13 @@ describe('the boards asked for when a playback starts', () => {
   it('asks for no board of the cards of a failed play, which has no place on the map', async () => {
     expect(await asked(project().timeline, FAILED)).toEqual(['']);
     expect(await asked(project().timeline, ONLINE)).toEqual(['', 'DT', 'HR']);
+  });
+
+  it('asks for them when the project is known after the playback started, as the studio does', async () => {
+    expect(await asked(project(['b']).timeline, ONLINE, true)).toEqual(['', 'HR']);
+    expect(await asked(project().timeline, AUTO, true)).toEqual(['']);
+    expect(await asked(project().timeline, FAILED, true)).toEqual(['']);
+    expect(await asked(project(['b']).timeline, null, true)).toEqual(['', 'DT', 'HR']);
   });
 
   it('judges each card alone: changing one leaves the other’s board asked for as it was', async () => {

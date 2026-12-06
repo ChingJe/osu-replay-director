@@ -333,8 +333,13 @@ function leaderboardFollow(
 ): LeaderboardFollow {
   const { state } = config;
   return new LeaderboardFollow({
-    boards: () =>
-      projectBoardQueries(state.timeline, state.project.thumbnail, currentStyles(), cardPlaces()),
+    boards: (drawsPlace) =>
+      projectBoardQueries(
+        state.timeline,
+        state.project.thumbnail,
+        currentStyles(),
+        drawsPlace ?? cardPlaces(),
+      ),
     feed: () => config.controller.current?.session.widgetFeed ?? null,
     failed: (error) => {
       console.error(error);

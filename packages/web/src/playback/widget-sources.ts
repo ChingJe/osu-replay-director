@@ -231,10 +231,10 @@ export const INCOMPLETE_LEADERBOARD_MESSAGE =
 interface FeedPlay {
   readonly pool: BoardPool;
   /**
-   * Whether a card draws the play's place, as it was worked out from the play's data when the
-   * boards were loaded; absent when that could not be (the boards of every card were asked for).
+   * Works out whether a card draws the play's place from the play's data (once; the same answer
+   * after); absent when it cannot be worked out (the boards of every card are then asked for).
    */
-  readonly cardPlaces?: CardPlaceJudge | undefined;
+  readonly judgeCards?: (() => Promise<CardPlaceJudge | undefined>) | undefined;
 }
 
 /**
@@ -248,13 +248,24 @@ export class WidgetFeed {
   online: OnlineParts | null = null;
   /** The play's leaderboards: one answer for every clip that asks for the same board. */
   pool: BoardPool | null = null;
+  private cardJudge: CardPlaceJudge | undefined;
   /**
-   * Whether a card draws the play's place, from the play's data as it was when the boards were
-   * loaded; undefined while that is not known. The boards asked for follow it until the studio has
-   * the play's scene data of its own.
+   * Whether a card draws the play's place, from the play's data as it was when `judgeCards` last
+   * worked it out; undefined while that is not known. The boards asked for follow it until the
+   * studio has the play's scene data of its own.
    */
   get cardPlaces(): CardPlaceJudge | undefined {
-    return this.play?.cardPlaces;
+    return this.cardJudge;
+  }
+
+  /**
+   * Works out (once) whether a card draws the play's place from the play's data, once the
+   * playback has settled; undefined when it cannot be worked out.
+   */
+  async judgeCards(): Promise<CardPlaceJudge | undefined> {
+    await this.settled;
+    if (this.cardJudge === undefined) this.cardJudge = await this.play?.judgeCards?.();
+    return this.cardJudge;
   }
   /** Resolves once the website's answers and the pictures are in, or could not be had. */
   readonly settled: Promise<void>;
@@ -421,14 +432,22 @@ export class WidgetFeed {
    * Brings the boards to `queries`: loads the requests none of the boards shown or being loaded
    * has made (the same request is made once however many clips ask for it), and shows the boards
    * when they are in. What the API client kept answers at once. Resolves when every board is in.
-   * `wanted` may be a function that gives the boards once the playback has settled (what the
-   * cards need is known only then).
+   * `wanted` may be a function that gives the boards for the cards that draw the play's place
+   * (what it is given says which, or nothing when that cannot be told): the play's data is
+   * needed to judge them, and only asked for when the cards ask for boards of their own.
    */
   async ensure(
-    wanted: readonly Readonly<BoardQuery>[] | (() => readonly Readonly<BoardQuery>[]),
+    wanted:
+      | readonly Readonly<BoardQuery>[]
+      | ((drawsPlace?: CardPlaceJudge) => readonly Readonly<BoardQuery>[]),
   ): Promise<void> {
     await this.settled;
-    const queries = typeof wanted === 'function' ? wanted() : wanted;
+    const queries =
+      typeof wanted === 'function'
+        ? sameBoards(wanted(), wanted(NO_CARD_PLACES))
+          ? wanted()
+          : wanted(await this.judgeCards())
+        : wanted;
     // Nothing was loaded (no API, no window): nothing to bring up to date.
     if (this.online === null || this.play === null) return;
     const { pool } = this.play;
@@ -622,9 +641,21 @@ export function feedWidgets(
     // there is something to judge them by.
     const fixed = play.boardsFor?.(NO_CARD_PLACES) ?? play.boards;
     const judged = play.cardPlaces !== undefined && !sameBoards(play.boards, fixed);
-    let sources: WidgetSources;
+    let sources: WidgetSources | undefined;
     let queries = play.boards;
-    let cardPlaces: CardPlaceJudge | undefined;
+    let judging: Promise<CardPlaceJudge | undefined> | undefined;
+    // What the judgement is made from, which is there once the play's data is.
+    const judgeCards = (): Promise<CardPlaceJudge | undefined> =>
+      (judging ??= (async () => {
+        try {
+          const topPlays = await loadTopPlays(ask, parts.player).catch(() => null);
+          return play.cardPlaces!({ sources: sources!, online: parts, topPlays });
+        } catch (error) {
+          // What cannot be judged is asked for.
+          console.error('The cards cannot be judged:', error);
+          return undefined;
+        }
+      })());
     if (!judged) {
       // The boards the layout asks for are in before the widgets show.
       await pool.ensure(play.boards);
@@ -633,18 +664,16 @@ export function feedWidgets(
       // A card that draws no place has no use for its board: the boards the other clips need are
       // asked for while the play's data is made, and the cards' only when they draw their place.
       [, sources] = await Promise.all([pool.ensure(fixed), sourcesOf()]);
-      try {
-        const topPlays = await loadTopPlays(ask, parts.player).catch(() => null);
-        cardPlaces = play.cardPlaces!({ sources, online: parts, topPlays });
-      } catch (error) {
-        // What cannot be judged is asked for.
-        console.error('The cards cannot be judged:', error);
-      }
+      const cardPlaces = await judgeCards();
       if (cardPlaces !== undefined) queries = play.boardsFor!(cardPlaces);
       // The boards the layout asks for are in before the widgets show.
       await pool.ensure(queries);
     }
-    feed.show(sources, parts, ask, { pool, queries, cardPlaces });
+    feed.show(sources!, parts, ask, {
+      pool,
+      queries,
+      judgeCards: play.cardPlaces === undefined ? undefined : judgeCards,
+    });
     // The pictures after: the widgets draw the players' initials until then.
     await feed.loadPictures();
   })()

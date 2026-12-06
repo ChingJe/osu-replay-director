@@ -3,6 +3,7 @@
  * on what the player shows (the studio's project as it stands, open or not, and the HUD as shown).
  */
 
+import { cardClipsOf } from '@ord/core/edit';
 import { openProjectExport } from '../export-ui/export-host.ts';
 import { exportSourceOf } from '../export/export-source.ts';
 import { previewOnline } from '../export/job-online.ts';
@@ -35,9 +36,15 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
     const open = () =>
       !ctx.disposed && ctx.loaded === asked.loaded && controller.current?.session === asked.session;
     try {
-      // The video's own boards: the thumbnail is no part of a job.
-      // A card whose look draws no place on this play asks for no board.
+      // A card whose look draws no place on this play asks for no board: what the cards draw is
+      // worked out from the play's data, which is there once the playback has settled.
+      const feed = asked.session?.widgetFeed ?? null;
+      if (feed !== null && cardClipsOf(project.state!.committed.timeline).length > 0) {
+        if (!feed.isSettled) showToast('Preparing online data…');
+        await feed.judgeCards();
+      }
       const drawsPlace = ctx.loaded?.studio.cardPlaces();
+      // The video's own boards: the thumbnail is no part of a job.
       const boards = projectBoardQueries(
         project.state!.committed.timeline,
         null,
