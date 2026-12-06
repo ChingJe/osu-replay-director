@@ -617,7 +617,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     category: 'performance',
     label: 'Media memory limit',
     description:
-      'The most memory the studio and the player keep of decoded video frames, video decoders and sound in all, so that playing and jumping around does not decode the same thing again. When it is full, what has gone unused longest or is farthest from the playhead is let go of first, never what the picture on show needs. Lower: less memory, but jumping back to a place you left decodes it again. It applies at once.',
+      'The most memory the studio and the playback screen keep of decoded video frames, video decoders and sound in all, so that playing and jumping around does not decode the same thing again. When it is full, what has gone unused longest or is farthest from the playhead is let go of first, never what the picture on show needs. Lower: less memory, but jumping back to a place you left decodes it again. It applies at once.',
     keywords: 'memory ram cache preview studio video frames decoded sound limit budget gigabytes',
     help: 'settings-studio-memory',
   },
@@ -626,7 +626,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     category: 'performance',
     label: 'Preview frame rate',
     description:
-      'How many frames per second the studio’s preview and the player draw while they play: 30 fps halves the work for slow computers, the export’s rate follows the project, and the display’s is smoother on 120–240 Hz displays at up to four times the work. The export is not affected.',
+      'How many frames per second the studio’s preview and the playback screen draw while they play: 30 fps halves the work for slow computers, the export’s rate follows the project, and the display’s is smoother on 120–240 Hz displays at up to four times the work. The export is not affected.',
     keywords: 'fps smooth refresh hz display monitor 30 60 120 144 240 studio player preview speed',
     help: 'settings-preview-rate',
   },

@@ -1,6 +1,6 @@
 // End-to-end check that a replay can be opened straight in the studio from the library: the "…"
 // menu of a replay row (in the beatmap's detail panel and in the Replays tab) and the Replays
-// tab's panel button play the replay with the studio open, where "Play" opens the player view.
+// tab's panel button play the replay with the studio open, where "Play" opens the playback view.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -82,7 +82,7 @@ describe('Open in studio', () => {
     await studioOpensThenLeave();
   });
 
-  it('leaves Play as it was: the player view, the studio closed', async () => {
+  it('leaves Play as it was: the playback view, the studio closed', async () => {
     await page.click('[data-tab="replays"]');
     await page.click('#replay-table [data-replay]');
     await page.click('#replay-panel [data-action="play-replay"]');

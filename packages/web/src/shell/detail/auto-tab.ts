@@ -128,7 +128,7 @@ export function renderAutoTab(options: AutoTabOptions): HTMLElement {
         class: 'auto-tab__cursor',
         attrs: {
           'data-tip':
-            'Natural moves like a player, lazer like osu!lazer’s Auto, Dancer in curves. The natural cursor’s options are in the player.',
+            'Natural moves like a player, lazer like osu!lazer’s Auto, Dancer in curves. The natural cursor’s options are on the playback screen.',
         },
       },
       [options.cursor],

@@ -227,7 +227,7 @@ export function createQueuePanel(): QueuePanel {
       list.replaceChildren(
         el('p', {
           class: 'queue-panel__empty faint',
-          text: 'No exports yet. Export a video from the player (Ctrl+E).',
+          text: 'No exports yet. Export a video from the playback screen or the studio (Ctrl+E).',
         }),
       );
       return;

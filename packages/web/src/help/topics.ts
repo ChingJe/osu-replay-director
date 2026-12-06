@@ -36,7 +36,7 @@ export const SHORTCUTS_TOPIC = 'shortcuts';
 /** The manual's chapters, in order, with their headings. */
 export const HELP_CHAPTERS: readonly { readonly screen: HelpScreen; readonly title: string }[] = [
   { screen: 'library', title: 'Library' },
-  { screen: 'player', title: 'Player' },
+  { screen: 'player', title: 'Playback' },
   { screen: 'settings', title: 'Settings' },
   { screen: 'common', title: 'General' },
 ];
@@ -242,7 +242,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'The Auto tab of the detail panel chooses the mods Auto plays with: EZ, HT, NF, HR, HD, DT, NC and FL. Mods that cannot go together replace each other (EZ or HR; one of DT, NC and HT).',
       'With DT or NC the speed can be set from 1.01× to 2.00×, with HT from 0.50× to 0.99×. The tab shows what the settings become (CS, AR, OD, HP, BPM, length): higher in red, lower in green.',
-      'The mods are remembered and show on the play button; the player shows them too but they are changed here.',
+      'The mods are remembered and show on the play button; the playback screen shows them too but they are changed here.',
     ],
     keywords: ['mods', 'auto', 'speed', 'rate', 'DT', 'NC', 'HT', 'HR', 'EZ', 'HD', 'FL', 'NF'],
     screen: 'library',
@@ -314,7 +314,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'fullscreen',
     title: 'Fullscreen',
     body: [
-      'F11, or the player’s fullscreen button, puts the window in fullscreen; press either again to leave. It works on every screen, and stays on when you go back to the library. Esc never leaves fullscreen: in the player it goes back to the library, and fullscreen stays on.',
+      'F11, or the fullscreen button of the playback screen, puts the window in fullscreen; press either again to leave. It works on every screen, and stays on when you go back to the library. Esc never leaves fullscreen: on the playback screen it goes back to the library, and fullscreen stays on.',
     ],
     keywords: ['fullscreen', 'full screen', 'maximize', 'F11', 'Esc'],
     screen: 'player',
@@ -325,7 +325,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     get body() {
       const splitAllKey = shortcutLabel('studio.splitAll');
       return [
-        'E, or the Edit video button in the player’s bottom-right controls, opens the studio around the picture: the library at the left, the inspector at the right and the timeline below. E again, or “Player view”, closes it. What the studio shows is what the video will be: the picture is drawn as the export draws it.',
+        'E, or the Edit video button in the bottom-right controls of the playback screen, opens the studio around the picture: the library at the left, the inspector at the right and the timeline below. E again, or “Playback view”, closes it. What the studio shows is what the video will be: the picture is drawn as the export draws it.',
         'Click an element on the picture (or its track on the timeline) to select it. Drag it to move it; drag a corner to resize it keeping its shape, an edge to scale it, or an edge with Shift to stretch it (not the skin’s elements, which keep their shape); drag the round handle to turn it. It snaps to the frame, the safe areas and the other elements; hold Alt to place it freely. The arrow keys move it by 1 px, with Shift by 10. Esc takes a drag back.',
         'The inspector chooses the element’s style and its options, and its place, size, turn and opacity (Transform, Opacity); a clip that shows the replay also has its own range of it (Replay in). The Layouts tab applies a whole layout preset at once, and a project that has changed since shows “Modified” there, with what changed and a way to save it or go back; “Save current as layout preset…” keeps yours. Elements adds back what the video does not show, and Text (click a row to select it; double-click it, press its + button or press Enter or Space to add it (the arrow keys move between rows), or drag it onto the picture or a track); pictures and videos come from Media; Transitions are dragged onto the timeline (see Transitions). A track’s header on the timeline hides it from the preview and the video, locks it, renames it (double-click) and reorders it (drag its grip).',
         `On the timeline, every track draws only its own layer, bottom to top: Background holds the beatmap’s picture, one clip under each scene (select one to set its dim and blur in the inspector); Playfield holds the play, and the failure effect after a failed one; the elements (the game’s HUD, the widgets) have a track each; Cards holds the intro cards and the results; Overlays holds your own text, pictures and videos. Hiding or deleting a track takes away only that layer: hide Playfield and the HUD and the background stay. A clip that shows the replay (the playfield, a HUD, a widget) has its own range of it, shown in the inspector as Replay in; drag its edges to show another part, and drag the right edge past the end of the replay to hold its last state. ${shortcutLabel('studio.split')} splits the selected clips at the playhead; drag a clip’s edges to trim it; ${shortcutLabel('studio.delete')} deletes the selected clips. Drag an intro or outro card’s right edge to set its length. Drag an element’s bar ends to choose when it shows. A higher track draws in front of a lower one; drag a track up to bring it forward. Mute leaves a sound track out of the preview and the export; Solo only changes what you hear in the preview. P previews the whole video. Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes.`,
@@ -512,7 +512,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'natural-cursor',
     title: 'Natural cursor options',
     body: [
-      'With the Natural cursor, “Auto options” in the player’s top bar opens its panel. Choosing a cursor feel sets every option at once; the sliders then fine-tune it.',
+      'With the Natural cursor, “Auto options” in the top bar of the playback screen opens its panel. Choosing a cursor feel sets every option at once; the sliders then fine-tune it.',
       'Key style chooses how the keys are pressed (hybrid, single tap or alternate). The seed picks one virtual player: the same seed always gives the same play, “New” tries another.',
       '“Reset all” goes back to the defaults. Advanced holds the finer options of each movement.',
     ],

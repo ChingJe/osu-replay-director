@@ -218,10 +218,10 @@ afterAll(async () => {
 });
 
 describe('the studio', () => {
-  it('opens with E around the picture and closes with the Player view button', async () => {
+  it('opens with E around the picture and closes with the Playback view button', async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    expect(await page.textContent('[data-player="studio"]')).toBe('Player view');
+    expect(await page.textContent('[data-player="studio"]')).toBe('Playback view');
     expect(await page.getAttribute('[data-player="studio"] svg', 'data-icon')).toBe('monitor-play');
     for (const part of ['library', 'inspector', 'timeline', 'monitor']) {
       expect(await page.isVisible(`[data-studio="${part}"]`)).toBe(true);

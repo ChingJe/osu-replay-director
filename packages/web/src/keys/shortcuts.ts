@@ -142,7 +142,7 @@ export const COMMON_SHORTCUTS: ShortcutTable<CommonAction> = {
     },
     {
       bindings: [bind(key('F11'), 'fullScreen')],
-      text: 'Fullscreen on / off (also the player’s fullscreen button)',
+      text: 'Fullscreen on / off (also the fullscreen button of the playback screen)',
     },
     {
       bindings: [bind(alt('ArrowUp'), 'volumeUp'), bind(alt('ArrowDown'), 'volumeDown')],
@@ -209,7 +209,7 @@ export const PLAYBACK_SPEEDS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2];
 /** The player's keys; `playerKey` in the player is `matchShortcut` on this table. */
 export const PLAYER_SHORTCUTS: ShortcutTable<PlayerAction> = {
   screen: 'player',
-  title: 'Player',
+  title: 'Playback',
   rows: [
     {
       id: 'player.playPause',
@@ -478,7 +478,7 @@ export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
     {
       id: 'player.studio',
       bindings: [bind(key('KeyE'), { type: 'toggle' })],
-      text: 'Edit video on / off (back to the player view)',
+      text: 'Edit video on / off (back to the playback view)',
     },
     {
       bindings: [

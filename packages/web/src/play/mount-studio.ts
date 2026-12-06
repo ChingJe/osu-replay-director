@@ -183,7 +183,7 @@ export function mountStudio(host: StudioHost): Studio {
     applyPrefs: (next) => host.applyPrefs(next),
     openSettings: (page) => host.openSettings(page),
     onToggle(open) {
-      // Open, its button ("Player view") is in the top bar; closed, in the transport row,
+      // Open, its button ("Playback view") is in the top bar; closed, in the transport row,
       // which has room for it on any window.
       if (open) top.insertBefore(studio.button, exportButton);
       else panel.insertControl(studio.button);

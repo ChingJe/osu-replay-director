@@ -101,7 +101,7 @@ export class AutoOptions {
         attrs: {
           tabindex: '0',
           'data-tip':
-            "Auto's mods and speed. The library's Auto tab sets them for the player and for new projects; a project keeps its own",
+            "Auto's mods and speed. The library's Auto tab sets them for the playback screen and for new projects; a project keeps its own",
           'data-player': 'auto-mods',
         },
       },
