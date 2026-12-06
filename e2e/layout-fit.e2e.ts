@@ -4,6 +4,8 @@
 // a long name, and the hints about Auto's mods: the tooltip of the player's
 // mods and the "?" popover of the library's Auto tab. Each is photographed at
 // 1280×720 and 1920×1080.
+import { playfieldClipsOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -176,6 +178,37 @@ describe('text fits its box', () => {
         await page.keyboard.press('Escape');
         await page.waitForSelector(`${menu} .menu.is-open`, { state: 'detached' });
       }
+    }
+    // Two gameplay clips with different skins: the menu says Mixed and still fits the bar.
+    const timeline = await page.evaluate(
+      () => (window.__ordTestProject!()!.project as { timeline: EditTimeline }).timeline,
+    );
+    const [whole] = playfieldClipsOf(timeline);
+    const refused = await page.evaluate(
+      ([id, at]) => window.__ordTestEdit!({ op: 'split', clips: [id!], at: at!, alone: false }),
+      [whole!.id, whole!.start + 1000] as const,
+    );
+    expect(refused).toBeNull();
+    const [, second] = playfieldClipsOf(
+      await page.evaluate(
+        () => (window.__ordTestProject!()!.project as { timeline: EditTimeline }).timeline,
+      ),
+    );
+    await page.evaluate(
+      ([id, skinId]) =>
+        window.__ordTestEdit!({ op: 'setPlayfieldLook', clips: [id!], patch: { skinId: skinId! } }),
+      [second!.id, `imported:${SHORT_SKIN}`] as const,
+    );
+    await page.waitForFunction(
+      (selector) => document.querySelector(`${selector} .val`)?.textContent === 'Mixed',
+      menu,
+    );
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      await waitForStableLayout(page, ['.playback-top', menu]);
+      expect(await overflowing(`${menu} .select__btn`, '.select')).toEqual([]);
+      expect(await overflowing('.playback-top > *', '.playback-top', true)).toEqual([]);
+      await saveShot(page, `fit-player-skin-mixed-${size.width}.png`);
     }
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');

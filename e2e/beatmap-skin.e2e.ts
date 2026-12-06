@@ -115,6 +115,12 @@ async function openPlayer(setId: string): Promise<void> {
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
 }
 
+/** The time line of the project the open playback draws. */
+async function liveTimeline(): Promise<Parameters<typeof playfieldClipsOf>[0]> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  return (live!.project as { timeline: Parameters<typeof playfieldClipsOf>[0] }).timeline;
+}
+
 /** Waits for the playback to be mounted again after something marked `.playback` as old. */
 async function reloaded(): Promise<void> {
   await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
@@ -280,6 +286,42 @@ describe("the notice of a beatmap's skin", () => {
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
     await pressAndReload('Control+z');
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
+    // Two clips that differ: the checkbox is half ticked, and one click ticks both as one step.
+    const [only] = playfieldClipsOf(await liveTimeline());
+    const refused = await page.evaluate(
+      ([id, at]) => window.__ordTestEdit!({ op: 'split', clips: [id!], at: at!, alone: false }),
+      [only!.id, only!.start + 1000] as const,
+    );
+    expect(refused).toBeNull();
+    const [, later] = playfieldClipsOf(await liveTimeline());
+    await page.evaluate(
+      (id) =>
+        window.__ordTestEdit!({
+          op: 'setPlayfieldLook',
+          clips: [id],
+          patch: { ignoreBeatmapSkin: true },
+        }),
+      later!.id,
+    );
+    // The first clip is the one the playback was loaded for, so it is not loaded again.
+    await page.click(`${SKIN_MENU} .select__btn`);
+    await page.waitForSelector(`${IGNORE_CHECKBOX}[aria-checked="mixed"]`);
+    await saveShot(page, 'beatmap-skin-menu-mixed');
+    await page.keyboard.press('Escape');
+    await clickIgnoreInSkinMenu();
+    expect(
+      playfieldClipsOf(await liveTimeline()).map((clip) => clip.look.ignoreBeatmapSkin),
+    ).toEqual([true, true]);
+    await pressAndReload('Control+z');
+    expect(
+      playfieldClipsOf(await liveTimeline()).map((clip) => clip.look.ignoreBeatmapSkin),
+    ).toEqual([false, true]);
+    // Back to the one clip the project began with (these two steps change nothing the first draws).
+    for (let step = 0; step < 2; step++) await page.keyboard.press('Control+z');
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-studio="timeline"] [data-clip]').length > 0,
+    );
+    expect(playfieldClipsOf(await liveTimeline())).toHaveLength(1);
     // The player draws what the project has.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
