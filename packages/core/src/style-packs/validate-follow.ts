@@ -38,17 +38,14 @@ const NUMBER_OPTIONS: Readonly<
  */
 export function checkFollow(context: PackContext, json: Record<string, unknown>): void {
   if (!Object.hasOwn(json, 'follow')) return;
-  const { follow, formatVersion } = json;
+  const { follow } = json;
   if (json.type !== 'leaderboard') {
     context.report('follow', 'is only for the pack of a leaderboard');
     return;
   }
-  if (typeof formatVersion === 'number' && formatVersion < FOLLOW_SINCE) {
-    context.report(
-      'follow',
-      `needs formatVersion ${FOLLOW_SINCE} or later (this pack says ${formatVersion})`,
-    );
-  }
+  // Said once, and only for a version that is one (a value that is none is reported where the
+  // version is checked).
+  context.has('follow', FOLLOW_SINCE);
   if (!isPlainObject(follow)) {
     context.report('follow', 'must be { rows, anchor, duration }');
     return;

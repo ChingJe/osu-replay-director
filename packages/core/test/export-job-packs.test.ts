@@ -11,6 +11,9 @@ import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import type { SceneKind } from '../src/scene-kinds.ts';
 import { examplePack } from './style-pack-fixtures.ts';
 
+/** A format version later than any this program reads. */
+const NEWER_FORMAT_VERSION = 99;
+
 const SHA = 'a'.repeat(64);
 
 /** The cards of `scene` on a job's time line. */
@@ -76,6 +79,16 @@ describe('the style packs of an export job', () => {
     const other = jobWithPack();
     (other.look.stylePacks[0]!.manifest as unknown as Record<string, unknown>).extra = 1;
     expect(checkExportJob(other)).toMatch(/must be a sound style pack \(extra: is not a property/);
+  });
+
+  it('refuses a pack newer than this version for its version alone', () => {
+    const job = jobWithPack();
+    const manifest = job.look.stylePacks[0]!.manifest as unknown as Record<string, unknown>;
+    manifest.formatVersion = NEWER_FORMAT_VERSION;
+    manifest.motion = { speed: 2 };
+    expect(checkExportJob(job)).toBe(
+      'look.stylePacks[0].manifest must be a sound style pack (formatVersion: This style pack needs a newer version of osu-replay-director)',
+    );
   });
 
   it('refuses needs that are not what the pack reads, a bad hash, a stray field and a repeated pack', () => {

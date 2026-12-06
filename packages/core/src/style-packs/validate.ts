@@ -115,11 +115,9 @@ function checkIdentity(
   if (json.format !== STYLE_PACK_FORMAT) {
     context.report('format', `must be "${STYLE_PACK_FORMAT}"`);
   }
-  const version = context.formatVersion;
-  if (version === null) {
+  // A version later than the program's never gets here (see `checkedPack`).
+  if (context.formatVersion === null) {
     context.report('formatVersion', 'must be a whole number from 1');
-  } else if (version > STYLE_PACK_FORMAT_VERSION) {
-    context.report('formatVersion', 'This style pack needs a newer version of osu-replay-director');
   }
   const { id, type } = json;
   if (typeof id !== 'string' || !STYLE_ID.test(id)) {
@@ -468,6 +466,13 @@ function checkedPack(
 ): PackContext {
   const elementType = typeof json.type === 'string' ? (json.type as StyledType) : 'text';
   const context = new PackContext(elementType, formatVersionOf(json.formatVersion));
+  // A pack written for a later format: what this program checks it by is the old format's rules,
+  // which say nothing true of it (a property it does not know may be one the format added). It is
+  // refused for its version alone, in the one line that tells the user to update.
+  if (context.formatVersion !== null && context.formatVersion > STYLE_PACK_FORMAT_VERSION) {
+    context.report('formatVersion', 'This style pack needs a newer version of osu-replay-director');
+    return context;
+  }
   for (const key of Object.keys(json)) {
     if (!TOP_KEYS.includes(key)) context.report(key, 'is not a property of a style pack');
   }
