@@ -1,0 +1,3 @@
+group#known 0,0 190x40
+  text#value 158,19 0x0 "515" inter 26 w600 right/middle #ffffff shadow 0,2 blur 6 #000000@0.7
+  text#unit 188,20 0x0 "PP" inter 16 w600 right/middle #ff7a59 shadow 0,2 blur 6 #000000@0.7

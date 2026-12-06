@@ -1,0 +1,332 @@
+## playerCard
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #14171f
+      rect#banner-tint 0,0 1320x212 fill #14171f@0.58
+      rect#banner-rule 0,207 1320x5 fill #7cc4ff
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #14171f shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 40x34
+          rect#country-strut 8,0 0x34 fill none
+          text#country-text 8,17 0x0 "FI" body 24 w800 left/middle #f3f5f9 cap 16.8 shift 0,1.2 plate -8,-17 40x34 slant 8 fill #14171f@0.92
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #14171f
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #7cc4ff shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #a9b1c2
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #a9b1c2
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f3f5f9
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #a9b1c2@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #a9b1c2@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #a9b1c2@0.24
+              rect#plays-gridline 0,0 1208x1 fill #a9b1c2@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #a9b1c2
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #a9b1c2
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #a9b1c2
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #a9b1c2
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #a9b1c2
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #a9b1c2
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #a9b1c2
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #a9b1c2
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #a9b1c2
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #a9b1c2
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #a9b1c2
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #a9b1c2
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #7cc4ff@0.16 stroke 3 #7cc4ff cap round join round
+            rect#plays-axis 0,196 1208x1 fill #a9b1c2@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #a9b1c2@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #a9b1c2
+              rect#facts-line1 214,2 1x30 fill #a9b1c2@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #a9b1c2
+              rect#facts-line2 422,2 1x30 fill #a9b1c2@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #a9b1c2
+              rect#facts-line3 656,2 1x30 fill #a9b1c2@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #a9b1c2
+
+## results
+group#card 0,0 1920x1080
+  group#head 80,38 0x0
+    group#head-title 0,0 847.52x48.3
+      text#title 0,0 847.52x0 "Velvet Horizon" display 46 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    group#head-rows 0,54.3 429x61.2
+      group#head-artist 0,0 0x26
+        rect#head-artist-strut 0,0 1x26 fill none
+        text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      group#head-mapper 0,30 0x29
+        rect#head-mapper-strut 0,0 1x29 fill none
+        group#mapper-row 0,0 0x0
+          text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #7cc4ff shadow 0,2 blur 0 #000000@0.55
+          text#mapped-by 220,26 0x0 "mapped by" body 26 w700 left/baseline #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+          text#creator 349,26 0x0 "Kaelin" body 26 w700 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+  group#difficulty 0,0 0x0
+    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w900 right/top #ffd966
+    group#diff-cs 1190,54 0x0
+      text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-cs-value 36,0 0x0 "4.0" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-cs-track 1190,92 146x10 fill #ff7d7d@0.22
+    rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
+    group#diff-ar 1356,54 0x0
+      text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-ar-value 36,0 0x0 "10.33" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-ar-track 1356,92 146x10 fill #7ee07a@0.22
+    rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
+    group#diff-od 1522,54 0x0
+      text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-od-value 36,0 0x0 "9.78" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-od-track 1522,92 146x10 fill #b98cff@0.22
+    rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
+    group#diff-hp 1688,54 0x0
+      text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-hp-value 36,0 0x0 "6.0" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
+    rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
+  group#player-row 0,200 0x0
+    group#player-picture 80,0 84x84
+      rect#result-avatar-base 0,0 84x84 fill #14171f shadow 0,3 blur 0 #000000@0.45
+      image#result-avatar-picture 0,0 84x84 avatar:4242 cover
+    text#player-name 190,2 0x0 "nightwhisk" display 44 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+  group#left-scores 0,0 0x0
+    group#left-difficulty 0,0 0x0
+      text#difficulty-title 80,330 0x0 "Difficulty" body 20 w700 left/top #a9b1c2
+      group#difficulty-chart 80,372 0x0
+        group#skills-reveal 0,-20 320x190 clip
+          group#skills-series 0,20 320x150
+            polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
+            polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #7cc4ff@0.55 stroke 3 #7cc4ff cap round join round
+            polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
+        rect#skills-axis 0,150 320x1 fill #a9b1c2@0.24
+      group#difficulty-legend 80,536 0x0
+        group#legend 0,0 320x20
+          group#legend-aim 92.5,0 49.5x17
+            rect#legend-aim-swatch 0,5 18x10 fill #7ee07a
+            text#legend-aim-name 24,0 0x0 "aim" body 17 w700 left/top #a9b1c2
+          group#legend-speed 156,0 66.5x17
+            rect#legend-speed-swatch 0,5 18x10 fill #7cc4ff
+            text#legend-speed-name 24,0 0x0 "speed" body 17 w700 left/top #a9b1c2
+          group#legend-reading 236.5,0 83.5x17
+            rect#legend-reading-swatch 0,5 18x10 fill #ff6b6b
+            text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a9b1c2
+    group#rank-block 0,0 0x0
+      text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #a9b1c2
+      text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+  group#best-scores 446,330 0x0
+    text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #a9b1c2
+    text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #7cc4ff
+    group#best-rows 0,0 0x0
+      group#best-rows-row 0,42 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 167x22 scale 0.99,0.99 origin 0,11
+            group#row-modbox-plain-icons 0,0 59x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:HD|imported:Second Sample Skin contain
+                group#row-mod-slot-plain 31.5,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:DT|imported:Second Sample Skin contain
+            text#row-when 65,0 0x0 "3mo ago · #1" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,100 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 158.5x22
+            group#row-modbox-plain-icons 0,0 59x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:HD|imported:Second Sample Skin contain
+                group#row-mod-slot-plain 31.5,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:HR|imported:Second Sample Skin contain
+            text#row-when 65,0 0x0 "1y ago · #2" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,158 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 135.5x22
+            group#row-modbox-plain-icons 0,0 27.5x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:DT|imported:Second Sample Skin contain
+            text#row-when 33.5,0 0x0 "4mo ago · #3" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,274 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 167x22 scale 0.99,0.99 origin 0,11
+            group#row-modbox-plain-icons 0,0 59x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:HD|imported:Second Sample Skin contain
+                group#row-mod-slot-plain 31.5,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:DT|imported:Second Sample Skin contain
+            text#row-when 65,0 0x0 "8mo ago · #5" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,332 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 127x22
+            group#row-modbox-plain-icons 0,0 27.5x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:NM|imported:Second Sample Skin contain
+            text#row-when 33.5,0 0x0 "2y ago · #6" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,390 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 135.5x22
+            group#row-modbox-plain-icons 0,0 27.5x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:HR|imported:Second Sample Skin contain
+            text#row-when 33.5,0 0x0 "3mo ago · #7" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,448 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 158.5x22
+            group#row-modbox-plain-icons 0,0 59x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:HD|imported:Second Sample Skin contain
+                group#row-mod-slot-plain 31.5,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:DT|imported:Second Sample Skin contain
+            text#row-when 65,0 0x0 "1y ago · #8" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,506 368x58 opacity 0
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 135.5x22
+            group#row-modbox-plain-icons 0,0 27.5x22
+              group#row-mods-plain-icons 0,0 0x22
+                group#row-mod-slot-plain 0,0 27.5x22
+                  image#row-mod-icon-plain 0,0 27.5x22 modIcon:DT|imported:Second Sample Skin contain
+            text#row-when 33.5,0 0x0 "6mo ago · #9" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f3f5f9
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #7cc4ff@0.18
+          rect#lit-bar -14,-2 6x62 fill #7cc4ff
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #14171f
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f3f5f9
+          group#lit-line 116,32 184x22 scale 0.9,0.9 origin 0,11
+            group#lit-modbox-plain-icons 0,0 59x22
+              group#lit-mods-plain-icons 0,0 0x22
+                group#lit-mod-slot-plain 0,0 27.5x22
+                  image#lit-mod-icon-plain 0,0 27.5x22 modIcon:HD|imported:Second Sample Skin contain
+                group#lit-mod-slot-plain 31.5,0 27.5x22
+                  image#lit-mod-icon-plain 0,0 27.5x22 modIcon:DT|imported:Second Sample Skin contain
+            text#lit-when 65,0 0x0 "this play · #4" body 17 w700 left/top #a9b1c2
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f3f5f9
+  group#grade-circle 858,308 584x584
+    ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
+    ellipse#grade-ring 0,0 584x584 fill #f3f5f9@0.9
+    group#grade-inside 6,6 572x572 clip
+      rect#grade-base 0,0 572x572 fill #14171f
+      rect#grade-cover 0,0 572x572 fill #080a10@0.5
+  text#grade-letter 1150,600 0x0 "S" display 388.96 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55
+  group#grade-mods 850,848 600x56
+    group#result-mods-icons 0,0 600x56
+      group#result-mods-icons-fit 217,-4 166x64
+        group#result-mods-icons-list 0,0 0x64
+          group#result-mods-slot 0,0 80x64
+            image#result-mods-icon 0,0 80x64 modIcon:HD|imported:Second Sample Skin contain
+          group#result-mods-slot 86,0 80x64
+            image#result-mods-icon 0,0 80x64 modIcon:DT|imported:Second Sample Skin contain
+  group#right 0,0 0x0
+    group#score-block 1490,312 0x0
+      group#score-tag -8,0 71x31
+        rect#score-tag-strut 8,0 0x31 fill none
+        text#score-tag-text 8,15.5 0x0 "Score" body 22 w800 left/middle #14171f cap 15.4 shift 0,1.1 plate -8,-15.5 71x31 slant 8 fill #f3f5f9
+      text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    group#combo-row 1490,444 400x50
+      group#combo-line 0,0 0x0
+        text#combo 0,0 0x0 "1,201x" numbers 40 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+        text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+    group#pp-row 1490,512 0x0
+      group#pp-line 0,0 0x0
+        group#pp-label 0,0 154x63
+          rect#pp-label-strut 17,0 0x63 fill none
+          text#pp-label-sizer 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -17,-31.5 154x63 slant 17 fill #7cc4ff
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #14171f cap 33.6 shift 0,2.4
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+    group#accuracy-row 1490,610 0x0
+      text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    group#counts-at 1490,708 0x0
+      group#counts 0,0 400x84
+        group#counts-cell 0,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #62b8ff
+          text#counts-name 22,6 0x0 "300" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "912" numbers 36 w900 right/top #14171f
+        group#counts-cell 102,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #7fdc8a
+          text#counts-name 22,6 0x0 "100" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "18" numbers 36 w900 right/top #14171f
+        group#counts-cell 204,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #efc659
+          text#counts-name 22,6 0x0 "50" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "0" numbers 36 w900 right/top #14171f
+        group#counts-cell 306,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #ff6b78
+          text#counts-name 22,6 0x0 "Miss" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "0" numbers 36 w900 right/top #14171f
+    text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #a9b1c2
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #a9b1c2
