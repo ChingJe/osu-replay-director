@@ -207,8 +207,8 @@ describe('the layout preset new projects start from', () => {
       });
       return layoutPresetNamed(page, name);
     };
-    const skinOnly = await save('Skin only', { skin: parts.skin });
-    const cursorOnly = await save('Cursor only', { cursor: parts.cursor });
+    const skinOnly = await save('Skin only', { tracks: parts.tracks, skin: parts.skin });
+    const cursorOnly = await save('Cursor only', { tracks: parts.tracks, cursor: parts.cursor });
     /** How many controls of the row there are and how many of them are disabled. */
     const controls = (row: string) =>
       page.$$eval(`[data-setting="${row}"] button, [data-setting="${row}"] input`, (nodes) => ({
