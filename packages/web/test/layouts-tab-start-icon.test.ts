@@ -14,6 +14,8 @@ import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   forgetLayoutPreset,
+  importPortableSettings,
+  initPrefs,
   rememberLayoutPreset,
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
@@ -22,6 +24,13 @@ import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
+const asks = vi.hoisted(() => ({
+  apply: vi.fn<(stored: StoredLayoutPreset, run: (parts: string[]) => void) => void>(),
+}));
+vi.mock('../src/layout-presets-ui/layout-preset-dialogs.ts', async (original) => ({
+  ...(await original<object>()),
+  openApplyDialog: asks.apply,
+}));
 vi.mock('../src/layout-presets-ui/save-look.ts', () => ({
   chooseLookToSave: async (input: { now: unknown }) => ({
     name: 'Brand new',
@@ -57,6 +66,7 @@ interface Actions {
   render(): FakeElement[];
   applyBuiltin(id: string, name: string): void;
   applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
+  applyDialog(stored: StoredLayoutPreset): void;
   revertBuiltin(id: string, name: string): void;
   revertLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
   saveTo(stored: StoredLayoutPreset): Promise<void>;
@@ -93,6 +103,7 @@ beforeEach(() => {
   installFakeDom();
   page();
   setFollowsAppliedLayoutPreset(true);
+  asks.apply.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -180,12 +191,54 @@ describe('the mark on the row new projects start from', () => {
     changed.mockClear();
     rememberLayoutPreset({ id: 'builtin:no-hud', name: 'No HUD' });
     expect(changed).toHaveBeenCalledTimes(1);
+    expect(marked(actions)).toEqual(['builtin:no-hud']);
     forgetLayoutPreset();
     expect(changed).toHaveBeenCalledTimes(2);
+    expect(marked(actions)).toEqual([]);
     actions.applyBuiltin('builtin:showcase', 'Showcase');
     // The apply commits the project (a redraw) and then changes the start (one more).
-    const last = changed.mock.calls.length;
-    expect(last).toBeGreaterThanOrEqual(3);
+    expect(changed.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(marked(actions)).toEqual(['builtin:showcase']);
+  });
+
+  it('moves when settings are imported or read', async () => {
+    const { actions, changed } = tab();
+    changed.mockClear();
+    importPortableSettings({ selectedLayoutPreset: { id: 'layoutPreset:8', name: 'Mine B' } });
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(marked(actions)).toEqual(['layoutPreset:8']);
+    importPortableSettings({});
+    expect(marked(actions)).toEqual([]);
+    (globalThis as unknown as { window: { ord: { invoke: unknown } } }).window.ord.invoke =
+      async () => ({
+        ok: true,
+        value: {
+          portable: { selectedLayoutPreset: { id: 'layoutPreset:7', name: 'Mine A' } },
+          machine: {},
+          notices: [],
+        },
+      });
+    changed.mockClear();
+    await initPrefs({ peek: true });
+    expect(changed).toHaveBeenCalled();
+    expect(marked(actions)).toEqual(['layoutPreset:7']);
+  });
+
+  it('moves with Apply… when every part is ticked while the switch is on, and stays when it is off', async () => {
+    const target = mine('8', 'Mine B');
+    rememberLayoutPreset({ id: 'layoutPreset:7', name: 'Mine A' });
+    const { actions, state } = tab();
+    asks.apply.mockImplementation((entry, run) => run(Object.keys(entry.layoutPreset.parts)));
+    setFollowsAppliedLayoutPreset(false);
+    actions.applyDialog(target);
+    // The project is made with it (the apply ran); the start did not move.
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:8'));
+    expect(marked(actions)).toEqual(['layoutPreset:7']);
+    setFollowsAppliedLayoutPreset(true);
+    actions.applyDialog(mine('7', 'Mine A'));
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:7'));
+    actions.applyDialog(target);
+    await vi.waitFor(() => expect(marked(actions)).toEqual(['layoutPreset:8']));
   });
 
   it('stops listening once the tab is disposed', () => {
