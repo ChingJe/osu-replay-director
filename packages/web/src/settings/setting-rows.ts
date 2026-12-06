@@ -627,7 +627,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     label: 'Preview frame rate',
     description:
       'How many frames per second the studio’s preview and the playback screen draw while they play: 30 fps halves the work for slow computers, the export’s rate follows the project, and the display’s is smoother on 120–240 Hz displays at up to four times the work. The export is not affected.',
-    keywords: 'fps smooth refresh hz display monitor 30 60 120 144 240 studio player preview speed',
+    keywords:
+      'fps smooth refresh hz display monitor 30 60 120 144 240 studio player playback screen preview speed',
     help: 'settings-preview-rate',
   },
   {
