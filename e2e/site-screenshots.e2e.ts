@@ -372,7 +372,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await save('library-overview');
   };
 
-  steps['player-overview'] = async () => {
+  steps['playback-overview'] = async () => {
     await page.locator('#beatmap-sets [data-set-id]', { hasText: 'Example Song' }).click();
     await page.waitForSelector('#detail [data-replay] [data-action="play-replay"]');
     await page.click('#detail [data-replay] [data-action="play-replay"]');
@@ -386,7 +386,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
     for (let i = 0; i < 17; i++) await page.keyboard.press('Period');
     await settle(['.playback-stage canvas']);
-    await save('player-overview');
+    await save('playback-overview');
   };
 
   steps['first-video-edit-button'] = async () => {

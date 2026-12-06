@@ -11,7 +11,7 @@ This manual gives the steps and the names of the buttons, not the looks, because
 1. [Getting started](/guide/getting-started): install, first start, how the app finds osu!
 2. [Make your first video](/guide/first-video): the shortest way from a replay to a video file.
 3. [Library](/guide/library): find a beatmap or replay and play it.
-4. [Player](/guide/player): playback, the speed, the volume and the markers.
+4. [Playback](/guide/playback): the playback screen, the speed, the volume and the markers.
 5. [Studio](/guide/studio): the parts of the screen where a video is arranged.
 6. [Time line](/guide/timeline): cut, trim, move and link clips.
 7. [Layout presets](/guide/layout-presets): save a look and apply it to any video.

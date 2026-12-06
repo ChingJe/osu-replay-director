@@ -172,19 +172,19 @@ The layering of the packages and of the folders inside them, which `npm run lint
 
 ## Project layout
 
-| Folder                  | Contents                                                                                                                                                                                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core`         | Platform-independent logic and shared types: file formats, game rules, Auto, the time line edit model, layout presets, projects and the IPC contract                                     |
-| `packages/server`       | Node-only logic: the library and imports, the local osu! installations, media assets, the helper client, star ratings and pp, the export queue and FFmpeg, the osu! API client, settings |
-| `packages/desktop`      | Electron main process, preload script, validation of every request a page sends, the hidden render window and the command line                                                           |
-| `packages/web`          | The renderer (Vite, TypeScript, PixiJS): library, player, studio, thumbnail workspace, export dialog, settings and the in-app manual; it also draws and encodes the exported videos      |
-| `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                         |
-| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                            |
-| `test-support`          | Helpers shared by the tests                                                                                                                                                              |
-| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                           |
-| `site`                  | The user manual: Markdown pages and a VitePress setup                                                                                                                                    |
-| `docs`                  | Development notes, architecture, releasing, and the style pack catalogue and schema                                                                                                      |
-| `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                               |
+| Folder                  | Contents                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`         | Platform-independent logic and shared types: file formats, game rules, Auto, the time line edit model, layout presets, projects and the IPC contract                                         |
+| `packages/server`       | Node-only logic: the library and imports, the local osu! installations, media assets, the helper client, star ratings and pp, the export queue and FFmpeg, the osu! API client, settings     |
+| `packages/desktop`      | Electron main process, preload script, validation of every request a page sends, the hidden render window and the command line                                                               |
+| `packages/web`          | The renderer (Vite, TypeScript, PixiJS): library, playback screen, studio, thumbnail workspace, export dialog, settings and the in-app manual; it also draws and encodes the exported videos |
+| `packages/builtin-skin` | The skins that ship with the app                                                                                                                                                             |
+| `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                                |
+| `test-support`          | Helpers shared by the tests                                                                                                                                                                  |
+| `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                               |
+| `site`                  | The user manual: Markdown pages and a VitePress setup                                                                                                                                        |
+| `docs`                  | Development notes, architecture, releasing, and the style pack catalogue and schema                                                                                                          |
+| `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                                   |
 
 ## Data folder
 

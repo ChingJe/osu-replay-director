@@ -23,9 +23,9 @@ describe('site publish command', () => {
   it('refuses while pictures are missing and names the command that takes them', () => {
     const refusal = picturesRefusal({
       code: 1,
-      output: 'guide/player.md: player\n1 screenshot(s) missing.\n',
+      output: 'guide/playback.md: playback\n1 screenshot(s) missing.\n',
     });
-    expect(refusal).toContain('guide/player.md: player');
+    expect(refusal).toContain('guide/playback.md: playback');
     expect(refusal).toContain('npm run site:shots');
     // A crash of the check (no exit code) must not read as "all pictures present".
     expect(picturesRefusal({ code: null, output: '' })).not.toBeNull();

@@ -137,7 +137,7 @@ describe('the player under the open studio', () => {
   }, 300_000);
 
   it('plays nothing after the studio is opened on a player that was playing', async () => {
-    // Back to the player view, playing, then into the studio again.
+    // Back to the playback view, playing, then into the studio again.
     await page.keyboard.press('KeyE');
     await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
     await page.keyboard.press('Space');

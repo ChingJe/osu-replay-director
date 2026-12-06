@@ -18,7 +18,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings',
     'Settings',
     [
-      'The gear button opens the settings, from the library or the player; ✕ or Esc goes back to where you were, as you left it. A playback pauses while the settings are open.',
+      'The gear button opens the settings, from the library or the playback screen; ✕ or Esc goes back to where you were, as you left it. A playback pauses while the settings are open.',
       'The categories are on the left. Type in the search box (/ jumps to it) to find settings in every category at once; the words found are marked.',
       'Every change applies at once and is remembered; there is no Save button.',
     ],
@@ -190,7 +190,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-beatmap-video',
     'Use the beatmap’s video',
     [
-      'Some beatmaps come with a video that osu! plays behind the objects. With this on, a new project puts it on its own track, “Beatmap video”, right above the Background track, as a clip starting where the beatmap says; when it ends the background picture shows again. The clip is an ordinary clip: trim, move, hide or delete it. Its Dim darkens the video itself and starts at the Background dim. The player shows it through the project’s clip, like any other.',
+      'Some beatmaps come with a video that osu! plays behind the objects. With this on, a new project puts it on its own track, “Beatmap video”, right above the Background track, as a clip starting where the beatmap says; when it ends the background picture shows again. The clip is an ordinary clip: trim, move, hide or delete it. Its Dim darkens the video itself and starts at the Background dim. The playback screen shows it through the project’s clip, like any other.',
       'A clip plays its file at its own speed, so under DT or HT the video does not speed up or slow down with the play: its start follows the play, its pace does not.',
       'The video’s sound is never used, as in osu!. Old formats (AVI, FLV and others) are converted with ffmpeg first, into the library, never into the osu! folder; the import shows its progress like any other file. A beatmap whose video is missing or cannot be converted just has no clip. Off by default.',
       'A beatmap from an imported .osz file has its video only if it was imported with it (Settings › Library › Import beatmap videos). Beatmaps read from osu! stable or lazer folders always have theirs.',
@@ -247,7 +247,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-audio-offset',
     'Audio offset',
     [
-      'Moves the sound against the picture in the player on this computer, from -100 to +100 ms: positive values play the audio later, for speakers or headphones that lag behind the screen.',
+      'Moves the sound against the picture on the playback screen on this computer, from -100 to +100 ms: positive values play the audio later, for speakers or headphones that lag behind the screen.',
       'Exported videos are always in sync and ignore it.',
     ],
     ['audio', 'offset', 'latency', 'sync', 'delay', 'ms'],
@@ -366,7 +366,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-studio-memory',
     'Media memory limit',
     [
-      'The most memory the studio and the player keep of what they have decoded: video frames, the video decoders themselves, the sound of the video files on the timeline, and the parts of those files it has read. Keeping them is what lets playing and moving around the timeline go on without decoding the same thing again.',
+      'The most memory the studio and the playback screen keep of what they have decoded: video frames, the video decoders themselves, the sound of the video files on the timeline, and the parts of those files it has read. Keeping them is what lets playing and moving around the timeline go on without decoding the same thing again.',
       'When the limit is full, what has gone unused longest or is farthest from the playhead is let go of first, never the picture on show, the sound being played or a video decoder used in the last few seconds. A lower limit uses less memory, and jumping back to a place you left decodes it again, which takes a moment. A higher one keeps more of a long project ready. The change applies at once, with no restart.',
       'The app’s other memory (the beatmap, the skin, the interface) is not counted in it, so the studio uses more than the limit in all.',
     ],
@@ -376,11 +376,23 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-preview-rate',
     'Preview frame rate',
     [
-      'How many frames per second the studio’s preview and the player draw while a video or a replay plays. 60 fps is the default on every display.',
-      'Match the export draws at the frame rate of the export settings (the player has none, and takes 60). Match display draws as many frames as the display shows, up to 240 Hz: smoother on 120, 144 or 240 Hz displays, and two to four times the drawing work; it is measured again when the window moves to another display. 30 fps halves the work for computers that cannot keep up. When the preview cannot keep up, the monitor says so and skips frames to stay with the sound.',
+      'How many frames per second the studio’s preview and the playback screen draw while a video or a replay plays. 60 fps is the default on every display.',
+      'Match the export draws at the frame rate of the export settings (the playback screen has none, and takes 60). Match display draws as many frames as the display shows, up to 240 Hz: smoother on 120, 144 or 240 Hz displays, and two to four times the drawing work; it is measured again when the window moves to another display. 30 fps halves the work for computers that cannot keep up. When the preview cannot keep up, the monitor says so and skips frames to stay with the sound.',
       'The exported video always has the frame rate set in its export settings.',
     ],
-    ['preview', 'frame rate', 'fps', 'smooth', 'refresh', 'display', 'hz', 'player', 'studio'],
+    [
+      'preview',
+      'frame rate',
+      'fps',
+      'smooth',
+      'refresh',
+      'display',
+      'hz',
+      'player',
+      'playback',
+      'screen',
+      'studio',
+    ],
   ),
   topic(
     'settings-ffmpeg-frames',

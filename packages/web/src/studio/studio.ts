@@ -184,7 +184,7 @@ export class Studio {
     screen.toggleAttribute('data-studio', this.open);
     setStudioOpen(this.open);
     this.button.setAttribute('aria-pressed', String(this.open));
-    this.button.querySelector('span')!.textContent = this.open ? 'Player view' : 'Edit video';
+    this.button.querySelector('span')!.textContent = this.open ? 'Playback view' : 'Edit video';
     // The button leaves for the player while the studio is open: a player icon, not the scissors.
     this.button
       .querySelector('svg')!

@@ -272,7 +272,7 @@ describe('modifiers', () => {
   });
 
   it('never let the other screens’ tables match a key with Ctrl, Alt or Meta', () => {
-    const player = shortcutGroups('player').find((t) => t.title === 'Player')!;
+    const player = shortcutGroups('player').find((t) => t.title === 'Playback')!;
     expect(matchShortcut(player, press('Space'))).not.toBeNull();
     expect(matchShortcut(player, press('Space', { ctrl: true }))).toBeNull();
     expect(matchShortcut(player, press('KeyH', { alt: true }))).toBeNull();

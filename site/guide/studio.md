@@ -1,7 +1,7 @@
 # Studio
 
-The studio is where a play becomes a video. It opens around the player: press `E`, or choose the
-**Edit video** button in the player's bottom-right controls. `E` again, or **Player view**, closes it.
+The studio is where a play becomes a video. It opens around the playback screen: press `E`, or choose the
+**Edit video** button in the bottom-right controls of the playback screen. `E` again, or **Playback view**, closes it.
 
 This page tours the screen. For the shortest path to a video, see
 [Make your first video](/guide/first-video); [Time line](/guide/timeline),
@@ -25,7 +25,7 @@ export draws it.
 
 The studio keeps its work for each replay (or each difficulty played by Auto). A new one starts from
 the look you used last. The film icon in the top bar (**Export video…**) exports the project as it
-is: the monitor shows exactly that, whatever the player's **Hide UI** (`H`) is set to.
+is: the monitor shows exactly that, whatever **Hide UI** (`H`) is set to on the playback screen.
 
 ### Mod icons
 
@@ -322,7 +322,7 @@ a file in. A row's **Add** button, or dragging the row onto a track, puts it on 
 
 ## Memory
 
-The studio and the player keep what they have decoded (video frames, the video decoders themselves, the sound of the
+The studio and the playback screen keep what they have decoded (video frames, the video decoders themselves, the sound of the
 video files on the timeline and the parts of those files it has read) so that playing and moving
 around the timeline does not decode the same thing again. **Settings → Performance → Media memory
 limit** sets how much memory that may take in all: 512 MB to 4 GB, 1.5 GB to start with. When the

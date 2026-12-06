@@ -14,7 +14,7 @@ describe('the online manual addresses', () => {
   it('are https links to a page of the site, at a heading when the topic has one', () => {
     expect(manualUrl('sources', 'library')).toBe(`${MANUAL_SITE_URL}guide/library#sources`);
     // A topic without a link of its own goes to the page of its chapter.
-    expect(manualUrl('manual', 'common')).toBe(`${MANUAL_SITE_URL}guide/player`);
+    expect(manualUrl('manual', 'common')).toBe(`${MANUAL_SITE_URL}guide/playback`);
     for (const topic of HELP_TOPICS) {
       const url = new URL(manualUrl(topic.id, topic.screen));
       expect(url.protocol).toBe('https:');
