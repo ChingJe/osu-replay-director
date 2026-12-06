@@ -82,8 +82,12 @@ export function exportBoardKey(query: Readonly<BoardQuery>): {
   };
 }
 
+/** What names a board a job keeps (`ExportBoard`) as one text: the same as {@link exportBoardId} of the query it answers. */
+export function keptBoardId(board: Readonly<{ filter: string; order: string | null }>): string {
+  return `${board.filter}|${String(board.order)}`;
+}
+
 /** `exportBoardKey` as one text. */
 export function exportBoardId(query: Readonly<BoardQuery>): string {
-  const { filter, order } = exportBoardKey(query);
-  return `${filter}|${String(order)}`;
+  return keptBoardId(exportBoardKey(query));
 }

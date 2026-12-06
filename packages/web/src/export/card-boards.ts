@@ -6,8 +6,14 @@
  */
 
 import { cardPlaceJudge } from '../scenes/card-places.ts';
-import { exportBoardId, timelineBoardQueries, websiteQueries } from '@ord/core';
-import type { BoardQuery, ExportOnline, SceneData, StyleRegistry } from '@ord/core';
+import {
+  exportBoardId,
+  keptBoardId,
+  needsLocalRows,
+  timelineBoardQueries,
+  websiteQueries,
+} from '@ord/core';
+import type { BoardQuery, ExportLocal, ExportOnline, SceneData, StyleRegistry } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
 /**
@@ -22,8 +28,24 @@ export function missingCardBoards(
   styles: StyleRegistry,
 ): BoardQuery[] {
   if (online.beatmap === null) return [];
-  const kept = new Set(online.boards.map((board) => `${board.filter}|${String(board.order)}`));
+  const kept = new Set(online.boards.map(keptBoardId));
   return websiteQueries(timelineBoardQueries(timeline, styles, cardPlaceJudge(data))).filter(
     (query) => !kept.has(exportBoardId(query)),
+  );
+}
+
+/**
+ * Whether a card of `timeline` that draws its place on the play `data` lists the library's
+ * replays and the job (`local`) keeps none: the card is drawn without those rows.
+ */
+export function lacksCardRows(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  local: Readonly<ExportLocal> | null | undefined,
+  data: SceneData,
+  styles: StyleRegistry,
+): boolean {
+  return (
+    (local === undefined || local === null) &&
+    needsLocalRows(timelineBoardQueries(timeline, styles, cardPlaceJudge(data)))
   );
 }

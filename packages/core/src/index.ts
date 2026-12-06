@@ -230,6 +230,7 @@ export * from './widgets/board-query.ts';
 export {
   exportBoardId,
   exportBoardKey,
+  keptBoardId,
   drawnBoardOwners,
   needsLocalRows,
   timelineBoardQueries,

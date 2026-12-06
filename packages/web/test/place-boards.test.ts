@@ -9,12 +9,13 @@ import {
   BUILTIN_STYLES,
   SAMPLE_SCENE_DATA,
   boardQueryKey,
+  createStyleRegistry,
   exportBoardKey,
   timelineBoardQueries,
 } from '@ord/core';
 import type { BoardQuery, SceneData } from '@ord/core';
 import type { EditContext, EditTimeline, SceneClip } from '@ord/core/edit';
-import { missingCardBoards } from '../src/export/card-boards.ts';
+import { lacksCardRows, missingCardBoards } from '../src/export/card-boards.ts';
 import { projectBoardQueries } from '../src/playback/project-boards.ts';
 import { cardPlaceJudge } from '../src/scenes/card-places.ts';
 import { boardBadgeText } from '../src/studio/timeline/board-badge.ts';
@@ -249,5 +250,78 @@ describe('the cards of an export job whose board it does not keep', () => {
     expect(
       missingCardBoards(timeline, { beatmap: null, boards: [] } as never, ONLINE, BUILTIN_STYLES),
     ).toEqual([]);
+  });
+});
+
+describe('the library rows of the cards of an export job', () => {
+  /** The built-in styles, whose results card (a third-party one may) also says where its scores come from. */
+  const WITH_ROWS = createStyleRegistry(
+    BUILTIN_STYLES.styles.map((style) =>
+      style.id === 'builtin:results.arc'
+        ? {
+            ...style,
+            options: [
+              ...style.options,
+              {
+                key: 'scoresFrom',
+                kind: 'enum',
+                label: 'Scores from',
+                default: 'website',
+                choices: [
+                  { value: 'website', label: 'Website' },
+                  { value: 'local', label: 'Local replays' },
+                ],
+              },
+            ],
+          }
+        : style,
+    ),
+  );
+
+  it('are told missing for a card that draws its place from the library, and not otherwise', () => {
+    const { timeline, a } = twoCards();
+    const local = run(
+      timeline,
+      { op: 'setLook', clips: [a], option: { key: 'scoresFrom', value: 'local' } },
+      contextFor(WITH_ROWS, FACTS),
+    );
+    expect(lacksCardRows(local, null, ONLINE, WITH_ROWS)).toBe(true);
+    expect(lacksCardRows(local, undefined, ONLINE, WITH_ROWS)).toBe(true);
+    // The job keeps the rows, or the card draws no place (Auto, or its best scores off).
+    expect(lacksCardRows(local, { rows: [] } as never, ONLINE, WITH_ROWS)).toBe(false);
+    expect(lacksCardRows(local, null, AUTO, WITH_ROWS)).toBe(false);
+    expect(lacksCardRows(withBestScores(local, a, false), null, ONLINE, WITH_ROWS)).toBe(false);
+    // Cards of the website only ask for no library rows.
+    expect(lacksCardRows(timeline, null, ONLINE, WITH_ROWS)).toBe(false);
+  });
+});
+
+describe('the judgement of a card', () => {
+  it('counts what cannot be worked out as drawing the place, whatever throws', () => {
+    const { timeline, a } = twoCards();
+    const card = cardOf(timeline, a);
+    const judge = cardPlaceJudge(ONLINE);
+    expect(judge(card)).toBe(true);
+    // A theme the look cannot be drawn with makes the parameters throw: the card is not left out.
+    const broken = { ...card, theme: undefined } as unknown as SceneClip;
+    expect(judge(broken)).toBe(true);
+    // A card the data does not judge (a failed play) is still left out by the data alone.
+    const off = withBestScores(timeline, a, false);
+    expect(judge(cardOf(off, a))).toBe(false);
+  });
+
+  it('is the same before the boards are loaded and after, whoever the player is', () => {
+    const { timeline, a } = twoCards();
+    const card = cardOf(timeline, a);
+    // The preview's data has an online part when a board is loaded, even for a player that is
+    // not known; the data made when the playback starts has none. Without a player no board
+    // gives the play a place, so both are judged alike.
+    const unknown = { ...ONLINE.player, online: null };
+    const withBoard: SceneData = { ...ONLINE, player: unknown };
+    const withoutBoard: SceneData = { ...ONLINE, player: unknown, online: null };
+    expect(cardPlaceJudge(withoutBoard)(card)).toBe(false);
+    expect(cardPlaceJudge(withBoard)(card)).toBe(cardPlaceJudge(withoutBoard)(card));
+    // A known player is judged by what the data says.
+    expect(cardPlaceJudge(ONLINE)(card)).toBe(true);
   });
 });

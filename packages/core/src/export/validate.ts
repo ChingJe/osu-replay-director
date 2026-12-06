@@ -35,6 +35,7 @@ import type { ExportOnline } from './online.ts';
 import {
   NO_CARD_PLACES,
   exportBoardId,
+  keptBoardId,
   needsLocalRows,
   timelineBoardQueries,
   websiteQueries,
@@ -151,7 +152,7 @@ function checkBoardsCovered(
   online: Readonly<ExportOnline>,
 ): void {
   if (online.beatmap === null) return;
-  const kept = new Set(online.boards.map((board) => `${board.filter}|${String(board.order)}`));
+  const kept = new Set(online.boards.map(keptBoardId));
   // A board that lists only the library's replays asks the website for nothing.
   for (const query of websiteQueries(timelineBoardQueries(timeline, styles, NO_CARD_PLACES))) {
     if (!kept.has(exportBoardId(query))) {
