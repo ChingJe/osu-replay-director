@@ -92,6 +92,13 @@ export function modIconRows(
     () => undefined,
   );
   const row = formRow('Mod icons', select.element, 'modIcons');
+  // What the choice has, for the tests: `text`, `loading` while the skin's icons are read, then
+  // `some` or `none` (as the thumbnail's control says it); a mixed choice has none of them.
+  const mark = (): void => {
+    if (shared === null) delete row.dataset.icons;
+    else row.dataset.icons = windowModIcons().mark(shared === TEXT_BADGES ? null : shared);
+  };
+  mark();
   if (shared === null) {
     row.dataset.mixed = 'true';
     row.dataset.tip = MIXED_TIP;
@@ -105,6 +112,7 @@ export function modIconRows(
   if (shared !== null && shared !== TEXT_BADGES) {
     const store = windowModIcons();
     const show = (): void => {
+      mark();
       note.hidden = store.hasIcons(shared) !== false;
     };
     show();

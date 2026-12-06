@@ -246,6 +246,17 @@ export class ModIconStore {
     return entry.settled && entry.icons !== null ? entry.icons.size > 0 : null;
   }
 
+  /**
+   * What a choice of skin has, for the `data-icons` attribute of the controls that make the
+   * choice (the tests wait on it): `text` for no skin (the text badges), `loading` while the
+   * skin's icons are read, then `some` or `none`.
+   */
+  mark(skinId: string | null | undefined): 'text' | 'loading' | 'some' | 'none' {
+    if (skinId === undefined || skinId === null) return 'text';
+    const has = this.hasIcons(skinId);
+    return has === null ? 'loading' : has ? 'some' : 'none';
+  }
+
   /** Settles when the icons of every skin in `skinIds` are loaded (or could not be). */
   async ready(skinIds: Iterable<string>): Promise<void> {
     await Promise.all([...skinIds].map((id) => this.entry(id).loaded));

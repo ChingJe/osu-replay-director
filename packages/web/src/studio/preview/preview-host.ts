@@ -188,9 +188,20 @@ export class PreviewHost {
     return this.transport?.frame ?? -1;
   }
 
-  /** Whether the picture is exactly the video's frame (it is paused and drawn in full). */
+  /**
+   * Whether the project, the installed packs or the scene data changed since the picture was
+   * made: the next frame draws it again, and until then the picture on show is about to go.
+   */
+  private get unfollowed(): boolean {
+    return this.dirty || this.scenesArrived || installedPacks() !== this.packs;
+  }
+
+  /**
+   * Whether the picture is exactly the video's frame (it is paused and drawn in full, for the
+   * project as it is: an edit not yet followed by a frame makes it not so at once).
+   */
   get exact(): boolean {
-    return (this.transport?.exact ?? false) && this.renderer?.waiting === false;
+    return !this.unfollowed && (this.transport?.exact ?? false) && this.renderer?.waiting === false;
   }
 
   /**
