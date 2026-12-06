@@ -25,7 +25,8 @@ import { flushProjects, loadStoredProject } from '../src/project/project-files.t
 import { openProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK, editContext, loadProject, newState } from './project-fixtures.ts';
-import type { PlayFacts } from '@ord/core/edit';
+import type { PlayFacts, PlayfieldSeed } from '@ord/core/edit';
+import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 
 vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
 
@@ -181,7 +182,7 @@ describe('upgrading the project an earlier version saved', () => {
 
 describe('a project host', () => {
   /** A host that starts a new project as the studio does (with the settings now). */
-  const host = (play: ProjectPlay, id?: string) =>
+  const host = (play: ProjectPlay, id?: string, startSeed?: () => PlayfieldSeed) =>
     new ProjectHost(
       { play, id },
       builtinSceneLooks(),
@@ -194,6 +195,7 @@ describe('a project host', () => {
           { source: () => Promise.resolve(null) },
         ),
       () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
+      startSeed,
     );
   const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
   const opened = async (
@@ -221,6 +223,25 @@ describe('a project host', () => {
     // The settings change; the project does not.
     savePrefs(withSettings(DEFAULT_PREFS.auto));
     expect(state.committed.auto).toEqual(SETTINGS);
+  });
+
+  it('gives a clip put on a video with no gameplay clip what a new project starts with', async () => {
+    // The layout preset new projects start from has a skin part: its seed, not the settings'.
+    const given = playfieldSeed({ ...DEFAULT_PREFS, skinId: 'builtin:flat' });
+    const first = host(AUTO_PLAY, undefined, () => given);
+    hosts.push(first);
+    await first.ready();
+    const { state } = first.attach(FACTS, context, LOAD_LOOK);
+    expect(state.editContext().fallbackSkin).toBe(given);
+  });
+
+  it('gives that clip the settings’ look when no layout preset gives one', async () => {
+    savePrefs({ ...DEFAULT_PREFS, skinId: 'builtin:neon' });
+    const first = host(AUTO_PLAY);
+    hosts.push(first);
+    await first.ready();
+    const { state } = first.attach(FACTS, context, LOAD_LOOK);
+    expect(state.editContext().fallbackSkin.look.skinId).toBe('builtin:neon');
   });
 
   it('gives a new replay project none', async () => {

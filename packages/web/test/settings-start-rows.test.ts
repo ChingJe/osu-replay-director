@@ -10,7 +10,7 @@ import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
-import { DEFAULT_AUTO_PLAY } from '@ord/core';
+import { DEFAULT_AUTO_PLAY, DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import { startSeedOf } from '../src/layout-presets/start-seed.ts';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
@@ -209,15 +209,21 @@ describe('what a new project’s clips start with', () => {
     expect(seed.look.cursorSize).toBe(1.3);
   });
 
-  it('is the settings’ otherwise: Default, no skin part, a skin the library lacks, or nothing read yet', () => {
+  it('is the settings’ otherwise: Default, no skin part, or nothing read yet', () => {
     const settings = playfieldSeed(SETTINGS_PREFS);
     expect(startSeedOf(SETTINGS_PREFS, null, [preset('Some skin')], SKINS)).toEqual(settings);
     expect(
       startSeedOf(SETTINGS_PREFS, { id: 'layoutPreset:8', name: 'Plain' }, [PLAIN], SKINS),
     ).toEqual(settings);
-    expect(startSeedOf(SETTINGS_PREFS, chosen, [preset('Not there')], SKINS)).toEqual(settings);
     expect(startSeedOf(SETTINGS_PREFS, chosen, null, SKINS)).toEqual(settings);
     expect(startSeedOf(SETTINGS_PREFS, chosen, [preset('Some skin')], null)).toEqual(settings);
+  });
+
+  it('is the layout preset’s gameplay look with the default skin when the library lacks its skin, as a new project is made', () => {
+    const seed = startSeedOf(SETTINGS_PREFS, chosen, [preset('Not there')], SKINS);
+    expect(seed.look.skinId).toBe(DEFAULT_SKIN_ID);
+    expect(seed.look.cursorSize).toBe(1.3);
+    expect(seed.look.skinId).not.toBe(SETTINGS_PREFS.skinId);
   });
 
   it('gives the reset its tip: the same, or what to reset to', () => {

@@ -6,7 +6,7 @@
  */
 
 import { addedRowAtPlayEnd, playEndPlace, rankOfGrade } from '@ord/core';
-import type { CardPlaceJudge, SkinInfo } from '@ord/core';
+import type { CardPlaceJudge } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
@@ -27,9 +27,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { VersionMenu } from './versions/version-menu.ts';
 import { Inspector } from './panel/inspector.ts';
-import { startSeedOf } from '../layout-presets/start-seed.ts';
-import { selectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { call } from '../ipc.ts';
+import { StartSeedSource } from '../layout-presets/start-seed-source.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
 import { studioTiming } from './control/timing.ts';
@@ -419,17 +417,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
         rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
     },
   });
-  // The library's skins, read once: what new projects start with names the layout preset's skin.
-  const startSkins: { list: readonly SkinInfo[] | null } = { list: null };
+  // What new projects start with: the layout preset's skin part, else the settings.
+  const startSeed = new StartSeedSource(config.layoutPresets, () => config.prefs());
   const inspector = new Inspector({
     state,
-    seed: () =>
-      startSeedOf(
-        config.prefs(),
-        selectedLayoutPreset(),
-        config.layoutPresets.loaded ? config.layoutPresets.layoutPresets : null,
-        startSkins.list,
-      ),
+    seed: () => startSeed.seed(),
     rowSelection,
     rowPictures: () => {
       const sources = config.controller.current?.session.widgetFeed?.sources ?? null;
@@ -600,13 +592,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     changed: () => hooks.changed('selection'),
   });
   // The preset's name in the status (and whether its layout preset is gone) follows the library.
-  void call('library.listSkins', {}).then(
-    (list) => {
-      startSkins.list = list;
-      inspector.redraw();
-    },
-    () => undefined,
-  );
+  startSeed.load(() => inspector.redraw());
   const stopLayoutPresets = config.layoutPresets.subscribe(() => {
     // What new projects start with may be another (the reset of Skin & gameplay goes back to it).
     inspector.redraw();

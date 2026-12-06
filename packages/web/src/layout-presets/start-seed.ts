@@ -1,7 +1,7 @@
 /**
  * What the playfield and game sound clips of a new project start with: the skin part of the layout
- * preset new projects start from when it has one the library can give (its skin is there), else the
- * settings' skin and gameplay look. The studio's reset of the Skin & gameplay section goes back to
+ * preset new projects start from when it has one (a skin the library lacks is the default skin with
+ * the layout preset's gameplay look, as a new project is made), else the settings' skin and gameplay look. The studio's reset of the Skin & gameplay section goes back to
  * this. Pure.
  */
 
@@ -30,5 +30,7 @@ export function startSeedOf(
   const chosen = presets.find((stored) => layoutPresetKey(stored.id) === selected.id);
   if (chosen === undefined) return settings;
   const given = skinFromParts(chosen.layoutPreset.parts, skins);
-  return given === null || given.missingSkin !== null ? settings : given.skin.seed;
+  // A skin the library lacks is the default skin with the layout preset's gameplay look, as a new
+  // project is made.
+  return given === null ? settings : given.skin.seed;
 }

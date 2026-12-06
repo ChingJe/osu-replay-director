@@ -26,6 +26,7 @@ import type {
   ProjectSummary,
 } from '@ord/core';
 import { newPlayfieldSeed, storedPlayfieldSeed, timelineEnd } from '@ord/core/edit';
+import type { PlayfieldSeed } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -150,6 +151,8 @@ export class ProjectHost {
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
   private readonly describe: () => PlayDescription;
+  /** What a clip put on a video that has none starts with: what a new project starts with. */
+  private readonly startSeed: () => PlayfieldSeed;
   private readonly listeners = new Set<() => void>();
   /** What the studio's header knows of the project's file. */
   readonly file: ProjectFile = {
@@ -194,7 +197,9 @@ export class ProjectHost {
     frameMs: () => number,
     begin: Begin,
     describe: () => PlayDescription,
+    startSeed: () => PlayfieldSeed = () => playfieldSeed(loadPrefs()),
   ) {
+    this.startSeed = startSeed;
     this.begin = begin;
     this.describe = describe;
     this.scenes = scenes;
@@ -511,9 +516,9 @@ export class ProjectHost {
       // A clip put in on a time line with none that has a theme starts in the classic theme as
       // the export settings' accent has it now.
       fallbackTheme: classicThemeWithAccent(loadPrefs().export.accent),
-      // A playfield or game sound clip put in on a time line with none starts with the player's
-      // skin and gameplay choices as they are now.
-      fallbackSkin: playfieldSeed(loadPrefs()),
+      // A playfield or game sound clip put in on a time line with none starts with what a new
+      // project starts with (the layout preset's skin part, else the settings).
+      fallbackSkin: this.startSeed(),
     });
     if (this.current === null) {
       const { project, origin, notes } = projectOf(
@@ -553,7 +558,7 @@ export class ProjectHost {
         rules: null,
         tracks: null,
         // A time line made again keeps the look of the playfields it has.
-        seed: newPlayfieldSeed(state.committed.timeline, playfieldSeed(loadPrefs())),
+        seed: newPlayfieldSeed(state.committed.timeline, this.startSeed()),
         auto: state.committed.auto,
         notice: null,
         kept: {
