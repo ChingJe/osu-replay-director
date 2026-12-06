@@ -80,9 +80,9 @@ beatmap's). Change that clip's skin to change them.
 A game sound clip has **Ignore beatmap hitsounds**, which plays the skin's hit sounds instead of the
 beatmap's own samples. **Skip intro**, in the **Project** panel with nothing selected, starts the
 gameplay where the skip button would go; it belongs to the project, as it decides which part of the
-replay the video is cut from. The **Skin** menu of the top bar is the same as in the player: choosing
-a skin there is the same as selecting every playfield clip not on a locked track (Ctrl+A) and
-changing **Skin**, one step you can undo. Hover a row for what it does. How dark the background is belongs to the **Background**
+replay the video is cut from. The **Skin** menu of the top bar is the same as on the playback screen: choosing
+a skin there writes it to every playfield clip not on a locked track, as one step you can undo. It does what
+changing **Skin** in this panel does with all those clips selected. Hover a row for what it does. How dark the background is belongs to the **Background**
 clip, whose **Dim** you set in the inspector. A layout preset that has a skin part gives its skin and
 gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
 afterwards.

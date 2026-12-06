@@ -231,7 +231,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       'In the Replays tab, “Open in studio” (in a replay’s panel and its “…” menu) plays the replay with the studio open, on the version of its project you edited last.',
       '“Play with Auto” (or Enter) plays the selected difficulty perfectly, with the cursor style chosen in the detail panel’s Auto tab: Natural moves like a human player, lazer moves like osu! lazer’s Auto, and Dancer moves in curves between the objects.',
-      'The cursor style can also be changed in the player’s top bar; that changes the cursor of the project you have open, and the play is worked out again at once.',
+      'The cursor style can also be changed in the top bar of the playback screen; that changes the cursor of the project you have open, and the play is worked out again at once.',
     ],
     keywords: ['autoplay', 'cursor', 'natural', 'lazer', 'dancer', 'showcase'],
     screen: 'library',

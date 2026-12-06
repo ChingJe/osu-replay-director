@@ -163,7 +163,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Default skin',
     [
       'The skin a new project starts with: a built-in one, or a skin from your osu! folders or imported.',
-      'A project keeps its own: each gameplay clip has its own skin, taken from this choice when the project is made. The player draws the project, so changing this does not change a project that exists. To change a project’s skin use the Skin menu above the picture (it sets every gameplay clip, in one step you can undo in the studio) or a clip’s Inspector.',
+      'A project keeps its own: each gameplay clip has its own skin, taken from this choice when the project is made. The playback screen draws the project, so changing this does not change a project that exists. To change a project’s skin use the Skin menu above the picture (it sets every gameplay clip, in one step you can undo in the studio) or a clip’s Inspector.',
       'A layout preset new projects start from can give a skin of its own; this row is then greyed.',
     ],
     ['skin', 'built-in', 'clean'],
@@ -173,7 +173,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Default Auto cursor',
     [
       'How the cursor moves when Auto plays: Natural like a human player, lazer like osu!lazer’s Auto, Dancer in curves between the objects. Judgements are the same with each.',
-      'The Auto tab of the library changes the same choice. A project keeps its own cursor: the cursor menu in the player’s top bar changes the project’s, not this.',
+      'The Auto tab of the library changes the same choice. A project keeps its own cursor: the cursor menu in the top bar of the playback screen changes the project’s, not this.',
       'A layout preset new projects start from can give a cursor of its own; this row is then greyed.',
     ],
     ['auto', 'cursor', 'natural', 'lazer', 'dancer'],
@@ -182,7 +182,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-background-dim',
     'Background dim',
     [
-      'The Dim a new project’s Background clip starts with, from 0% (the picture as it is) to 100% (black). After that the clip has its own, which the player and an exported video use. Changing it here never changes a project that exists.',
+      'The Dim a new project’s Background clip starts with, from 0% (the picture as it is) to 100% (black). After that the clip has its own, which the playback screen and an exported video use. Changing it here never changes a project that exists.',
     ],
     ['dim', 'background', 'brightness', 'dark'],
   ),
@@ -220,7 +220,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Skip intro automatically',
     [
       'Where a beatmap has an intro long enough to show the skip button, a new project starts its gameplay past it, as if skip had been pressed at once; when it plays again from the end, it skips again. Moving back into the intro on the timeline still works. On by default.',
-      'A new project takes this choice, and an exported video starts its gameplay at that point, after the intro cards. The project keeps its own Skip intro in the studio’s Project panel, which the player follows.',
+      'A new project takes this choice, and an exported video starts its gameplay at that point, after the intro cards. The project keeps its own Skip intro in the studio’s Project panel, which the playback screen follows.',
     ],
     ['skip', 'intro', 'start', 'automatic', 'beginning'],
   ),

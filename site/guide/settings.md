@@ -82,7 +82,7 @@ The look of the interface. Videos are not affected.
 
 ## Playback
 
-What new projects start with. A project keeps its own values once it is made, and the player
+What new projects start with. A project keeps its own values once it is made, and the playback screen
 draws the project, so a change here never changes a project you have. See [Player](/guide/player#skin-and-cursor).
 
 | Row                                                     | What it does                                                                                                                                                        | Default    |

@@ -51,16 +51,17 @@ Auto plays have no markers.
 
 ## Skin and cursor
 
-The player draws the project: each moment of the replay looks as the playfield clip that plays it
-looks, with that clip's skin, cursor size and 300s, over the dimming of the Background clip, so
-the picture is the same in the player, in the studio and in the exported video. The settings in
+The playback screen draws the project: each moment of the replay looks as the playfield clip that
+plays it looks, with that clip's skin, cursor size and 300s, over the dimming of the Background
+clip, so the picture is the same after **Player view** and in the studio, and matches the exported
+video (the hit sound samples and the failure effect still follow the first playfield clip). The settings in
 **Settings → Playback** (the default skin, **Show 300s** and the rest) are only what a new project
 starts with; a project keeps its own, which you change on each playfield clip in the studio (see
 [the studio](/guide/studio#skin-gameplay)).
 
 The **Skin** menu in the top bar shows the skin of the video's playfield clips (**Mixed** when they
 differ). Choose one and every playfield clip not on a locked track takes it, as one step you can undo
-in the studio (the player has no undo key). The menu is greyed out while all of them are on locked
+in the studio (this screen has no undo key). The menu is greyed out while all of them are on locked
 tracks. It is the same menu in the studio.
 
 Some beatmaps bring skin elements of their own, which are drawn over the chosen skin. When the
