@@ -5,15 +5,31 @@
 
 import { boardQueriesOf } from '../edit/stored-options.ts';
 import type { BoardOwner } from '../edit/stored-options.ts';
-import type { EditTimeline } from '../edit/edit-timeline.ts';
+import type { EditTimeline, SceneClip } from '../edit/edit-timeline.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 
 import { usesLocal, usesWebsite } from '../widgets/board-query.ts';
 import type { BoardQuery } from '../widgets/board-query.ts';
 import { effectiveModsFilter } from '../widgets/leaderboard-filter.ts';
 
-/** The clips of `timeline` that are drawn (enabled, on a track that is on) and have a look, as board owners. */
-export function drawnBoardOwners(timeline: Readonly<Pick<EditTimeline, 'video'>>): BoardOwner[] {
+/**
+ * Whether a card draws the play's place, for the cards whose look is known to draw none to be
+ * left out of the boards that are asked for: false only when it is known not to (what is not
+ * known, such as the play's data not being there yet, is true).
+ */
+export type CardPlaceJudge = (card: Readonly<SceneClip>) => boolean;
+
+/** The judgement that takes every card as not drawing a place: only the boards nothing else can do without. */
+export const NO_CARD_PLACES: CardPlaceJudge = () => false;
+
+/**
+ * The clips of `timeline` that are drawn (enabled, on a track that is on) and have a look, as
+ * board owners; a card `drawsPlace` says draws no place is left out.
+ */
+export function drawnBoardOwners(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  drawsPlace?: CardPlaceJudge,
+): BoardOwner[] {
   return timeline.video.flatMap((track) =>
     track.disabled
       ? []
@@ -23,6 +39,7 @@ export function drawnBoardOwners(timeline: Readonly<Pick<EditTimeline, 'video'>>
             return [{ type: clip.type, styleId: clip.styleId, options: clip.options }];
           }
           if (clip.kind === 'scene') {
+            if (drawsPlace?.(clip) === false) return [];
             return [{ type: clip.scene, styleId: clip.styleId, options: clip.options }];
           }
           return [];
@@ -30,12 +47,13 @@ export function drawnBoardOwners(timeline: Readonly<Pick<EditTimeline, 'video'>>
   );
 }
 
-/** The boards the drawn clips of `timeline` ask for, each once. */
+/** The boards the drawn clips of `timeline` ask for, each once (those of the cards `drawsPlace` leaves out excepted). */
 export function timelineBoardQueries(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
   styles: StyleRegistry,
+  drawsPlace?: CardPlaceJudge,
 ): BoardQuery[] {
-  return boardQueriesOf(styles, drawnBoardOwners(timeline));
+  return boardQueriesOf(styles, drawnBoardOwners(timeline, drawsPlace));
 }
 
 /** The boards among `queries` that list scores of the website (a job keeps those of it). */
@@ -64,8 +82,12 @@ export function exportBoardKey(query: Readonly<BoardQuery>): {
   };
 }
 
+/** What names a board a job keeps (`ExportBoard`) as one text: the same as {@link exportBoardId} of the query it answers. */
+export function keptBoardId(board: Readonly<{ filter: string; order: string | null }>): string {
+  return `${board.filter}|${String(board.order)}`;
+}
+
 /** `exportBoardKey` as one text. */
 export function exportBoardId(query: Readonly<BoardQuery>): string {
-  const { filter, order } = exportBoardKey(query);
-  return `${filter}|${String(order)}`;
+  return keptBoardId(exportBoardKey(query));
 }

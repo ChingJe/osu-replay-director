@@ -11,6 +11,7 @@ import { projectVideoLook } from '../playback/video-look.ts';
 import type { ProjectHost } from '../studio/versions/project-host.ts';
 import { windowFullScreen } from '../window-full-screen.ts';
 import { showLoadFailure } from './playback-chrome.ts';
+import { cardPlacesOfPlay } from './play-card-places.ts';
 import type { PlaybackChrome } from './playback-chrome.ts';
 import type { PlayContext, PlayController, PlaybackOptions, Resume } from './playback-types.ts';
 
@@ -56,7 +57,8 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       showHit300: options.showHit300,
       look: () => ctx.look,
       video: () => projectVideoLook(project.video, ctx.timing),
-      boards: () => project.boardQueries,
+      boards: (drawsPlace) => project.boardQueriesFor(drawsPlace),
+      cardPlaces: cardPlacesOfPlay,
       hudHidden: () => controller.hudHidden,
     },
     loaded: null,

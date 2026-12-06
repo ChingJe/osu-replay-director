@@ -4,7 +4,7 @@
  */
 
 import { findOfflineMedia } from '@ord/core';
-import type { ExportJob, ExportLocal, ExportOnline } from '@ord/core';
+import type { CardPlaceJudge, ExportJob, ExportLocal, ExportOnline } from '@ord/core';
 import type { ExportJobSource } from '../export/build-job.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { hasAsset, knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
@@ -47,6 +47,8 @@ export interface ProjectExport {
    * The library's replays the leaderboards list (`WidgetFeed.exportedLocal`); null when none does.
    */
   readonly local?: Readonly<ExportLocal> | null;
+  /** The boards the job keeps are those of the cards that draw a place (`buildExportJob`). */
+  readonly drawsPlace?: CardPlaceJudge | undefined;
   readonly prefs: Prefs;
   /** Keeps `next` as the player's settings (what the dialog was queued with is among them). */
   onPrefsChange(next: Prefs): void;
@@ -69,6 +71,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       assets: knownAssets(),
       online: input.online,
       local: input.local ?? null,
+      drawsPlace: input.drawsPlace,
     });
   // The settings are read again when the dialog is queued: they may have changed meanwhile.
   const remember: ExportDialogHost['remember'] = (choice) => {

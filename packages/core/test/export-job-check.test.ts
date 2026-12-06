@@ -234,6 +234,29 @@ describe("the library's replays of a job", () => {
   });
 });
 
+describe('the boards a job keeps for its cards', () => {
+  /** The replay job with the options `options` set on its results card. */
+  function jobWithCard(options: Record<string, unknown>): ExportJob {
+    const job = { ...sampleReplayJob(), online: sampleOnline() } as ExportJob;
+    Object.assign(cardPath(job, 'results').clip.options, options);
+    return job;
+  }
+
+  it('need not hold the board of a card: the card may draw no place, which the job cannot tell', () => {
+    // The job keeps the global board by pp (the leaderboard's); the card asks for the one by score.
+    expect(checkExportJob(jobWithCard({ order: 'score', modsMode: 'replay' }))).toBeNull();
+    // A leaderboard clip's board is still required.
+    const job = jobWithCard({});
+    Object.assign(clipPath(job, 'leaderboard').clip.options, {
+      order: 'score',
+      modsMode: 'replay',
+    });
+    expect(checkExportJob(job)).toBe(
+      'online.boards must be a board for every mods filter and order the clips ask for',
+    );
+  });
+});
+
 describe("the website's data of a job", () => {
   it('is required: a job without it, or with it null, is refused', () => {
     const { online: _gone, ...without } = sampleReplayJob();

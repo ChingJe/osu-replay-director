@@ -4,18 +4,21 @@
 // plays is turned on again; with two results cards, one with Top plays off, the other's section
 // stays usable and an edit of it reaches only that card. The osu! API is answered with made-up data
 // (see fake-online.ts), so the card lists the player's best scores while Top plays is on.
-import { cardClipsOf } from '@ord/core/edit';
-import type { SceneClip } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
+import type { SceneClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fakeOnlineAnswers } from './fake-online.ts';
+import { fakeOnlineAnswers, leaderboardAsks } from './fake-online.ts';
+import type { FakeFilteredBoards } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
 import { settledBox } from './layout.ts';
 import { launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { savedProject } from './saved.ts';
+import { waitForPlayback } from './player.ts';
+import { patchSavedProject, savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { openSyntheticReplayStudio } from './studio-elements.ts';
+import { openStudioWith } from './preview-setup.ts';
+import { openAutoStudio, openSyntheticReplayStudio } from './studio-elements.ts';
 import { savedWhen, selectClipAndShow } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -37,6 +40,12 @@ const BEST: readonly (readonly [string, number])[] = [
   ['Fake Song Two', 200],
   ['Fake Song Three', 60],
 ];
+
+/** The records the website lists for the filters the boards test asks for (the mods they were set with). */
+const BOARDS: FakeFilteredBoards = {
+  DT: [['Fake DT A', 300]],
+  HR: [['Fake HR B', 250]],
+};
 
 /** The results cards of the saved project, in time order. */
 async function resultsCards(): Promise<SceneClip[]> {
@@ -102,7 +111,7 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await page.setViewportSize({ width: 1600, height: 900 });
-  await fakeOnlineAnswers(launched, { topPlays: BEST });
+  await fakeOnlineAnswers(launched, { topPlays: BEST, boards: BOARDS });
   await openSyntheticReplayStudio(launched);
 }, 240_000);
 
@@ -213,4 +222,170 @@ describe('the Data section of a results card that draws no place', () => {
     await until(dataDisabled, (state) => state === true);
     expect(await choiceOf(ORDER)).toBe('score');
   });
+});
+
+/** Applies `edit` to the open studio as the user's controls do; fails when it is refused. */
+async function applyEdit(edit: TimelineEdit): Promise<void> {
+  const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied), edit);
+  if (refused !== null) throw new Error(`The edit ${edit.op} was refused: ${refused}`);
+}
+
+/** Gives the card `id` the custom mods filter `combos` (its own Data, as an edit that reaches only it). */
+async function filterCard(id: string, combos: string): Promise<void> {
+  for (const option of [
+    { key: 'modsMode', value: 'custom' },
+    { key: 'modsCombos', value: combos },
+  ]) {
+    await applyEdit({ op: 'setLook', clips: [id], option });
+  }
+}
+
+/** How many board marks the clip `id` has on the time line. */
+function markCount(id: string): Promise<number> {
+  return page.$$eval(`[data-clip="${id}"] .tl-clip__board`, (nodes) => nodes.length);
+}
+
+describe('the boards of results cards', () => {
+  it('are asked of the website for a card that draws a place, and not for one that does not', async () => {
+    const [first, second] = (await resultsCards()).map((card) => card.id) as [string, string];
+    await showCard(first);
+    await setTopPlays(first, false);
+    await showCard(second);
+    await setTopPlays(second, true);
+    await until(
+      () => Promise.all([markCount(first), markCount(second)]),
+      ([off, on]) => off === 0 && on === 1,
+    );
+    const before = (await leaderboardAsks(launched)).length;
+    // The card that draws no place gets a board of its own: nothing asks the website for it.
+    await filterCard(first, 'DT');
+    // The other card's board is asked for after it (one load takes every board that is missing).
+    await filterCard(second, 'HR');
+    await until(
+      async () => (await leaderboardAsks(launched)).slice(before),
+      (asked) => asked.includes('HR'),
+    );
+    const asked = (await leaderboardAsks(launched)).slice(before);
+    expect(asked.filter((mods) => mods.includes('DT') || mods.includes('NC'))).toEqual([]);
+    // Each card is its own: the first's Data holds what was set, the second's the other.
+    expect((await resultsCards()).map((card) => card.options.modsCombos)).toEqual(['DT', 'HR']);
+
+    // The card draws its place again: its board is asked for as usual.
+    await showCard(first);
+    await setTopPlays(first, true);
+    await until(
+      async () => (await leaderboardAsks(launched)).slice(before),
+      (now) => now.includes('DT'),
+    );
+    await until(
+      () => markCount(first),
+      (count) => count === 1,
+    );
+    expect(await markCount(second)).toBe(1);
+  });
+});
+
+/**
+ * Gives the results cards of the saved project the custom filters `filters` (one for each, in time
+ * order) with Top plays on or off as `bestScores` says, opens the play again and returns the
+ * filters the website was asked for since.
+ */
+async function askedAtStart(
+  filters: readonly string[],
+  bestScores: readonly boolean[],
+): Promise<string[]> {
+  const before = (await leaderboardAsks(launched)).length;
+  // Back to the library, the saved project patched, and the replay played and opened in the studio.
+  await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#detail [data-replay] [data-action="play-replay"]');
+  await patchSavedProject(page, (project) => {
+    const cards = cardClipsOf(project.timeline).filter((card) => card.scene === 'results');
+    cards.forEach((card, index) => {
+      card.options = {
+        ...card.options,
+        modsMode: 'custom',
+        modsCombos: filters[index]!,
+        topPlays: bestScores[index]!,
+      };
+    });
+  });
+  await page.click('#detail [data-replay] [data-action="play-replay"]');
+  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+  await waitForPlayback(page, (now) => now.playing);
+  await page.keyboard.press('Space');
+  await waitForPlayback(page, (now) => !now.playing);
+  await page.keyboard.press('KeyE');
+  await page.waitForSelector('.playback[data-studio]');
+  // The preview's data is made and the studio has followed the project by now.
+  await waitForPreviewData();
+  return (await leaderboardAsks(launched)).slice(before);
+}
+
+/** Waits until the studio has had time to ask for what its project needs (its timeline is drawn). */
+async function waitForPreviewData(): Promise<void> {
+  await page.waitForSelector('[data-clip] .tl-clip__label');
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+}
+
+describe('the boards asked for when a project is opened', () => {
+  it('are those of the cards that draw their place, and not of one that draws none', async () => {
+    // Two filters the website has not been asked for yet: EZ for the card with no best scores.
+    const asked = await askedAtStart(['EZ', 'FL'], [false, true]);
+    await until(
+      async () => (await leaderboardAsks(launched)).some((mods) => mods.includes('FL')),
+      (asking) => asking,
+    );
+    const now = (await leaderboardAsks(launched)).filter((mods) => /FL|EZ/.test(mods));
+    expect(now.some((mods) => mods.includes('FL'))).toBe(true);
+    expect(now.filter((mods) => mods.includes('EZ'))).toEqual([]);
+    expect(asked).not.toContain('EZ');
+  });
+});
+
+describe('the boards asked for when an Auto project is opened', () => {
+  it('are those of no card: an Auto play has no place on the map', async () => {
+    const auto = await launchApp();
+    try {
+      await fakeOnlineAnswers(auto, { topPlays: BEST, boards: BOARDS });
+      await openAutoStudio(auto);
+      const autoPage = auto.page;
+      const before = (await leaderboardAsks(auto)).length;
+      await openStudioWith(
+        autoPage,
+        false,
+        () => undefined,
+        (project) => {
+          for (const card of cardClipsOf(project.timeline)) {
+            card.options = { ...card.options, modsMode: 'custom', modsCombos: 'EZ' };
+          }
+          // The leaderboard draws its board in any play: the control of what the cards do not ask.
+          for (const clip of elementClipsOf(project.timeline)) {
+            if (clip.type !== 'leaderboard') continue;
+            clip.options = { ...clip.options, modsMode: 'custom', modsCombos: 'FL' };
+          }
+        },
+      );
+      await autoPage.waitForSelector('[data-clip] .tl-clip__label');
+      await until(
+        async () => (await leaderboardAsks(auto)).slice(before).some((mods) => mods.includes('FL')),
+        (asked) => asked,
+      );
+      await autoPage.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      expect(
+        (await leaderboardAsks(auto)).slice(before).filter((mods) => mods.includes('EZ')),
+      ).toEqual([]);
+    } finally {
+      await auto.close();
+    }
+  }, 240_000);
 });

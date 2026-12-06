@@ -17,6 +17,7 @@ import {
 import type {
   AppliedMod,
   BoardQuery,
+  CardPlaceJudge,
   Game,
   GameFrame,
   KeyFrame,
@@ -48,6 +49,14 @@ import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
 import { WidgetFeed, feedWidgets } from './widget-sources.ts';
+import type { CardPlacesData } from './widget-sources.ts';
+
+/** What a playback has of its play to judge whether the cards draw its place (`RendererSettings.cardPlaces`). */
+export interface CardPlacesInput extends CardPlacesData {
+  readonly play: Pick<PlayParts, 'data' | 'rules' | 'replay'>;
+  /** The result of the whole play (the engine at its end, or at the fail). */
+  readonly result: Game;
+}
 
 /** How a playback's renderer is made. */
 export interface RendererSettings {
@@ -61,8 +70,17 @@ export interface RendererSettings {
   look(): PlaybackPrefs;
   /** The video's look (the theme, the looks of its element clips) right now. */
   video(): VideoLook;
-  /** The boards of the website the video and the thumbnail ask for right now. */
-  boards(): readonly Readonly<BoardQuery>[];
+  /**
+   * The boards of the website the video and the thumbnail ask for right now; those of the cards
+   * `drawsPlace` says draw no place left out.
+   */
+  boards(drawsPlace?: CardPlaceJudge): readonly Readonly<BoardQuery>[];
+  /**
+   * Works out whether a card draws the play's place, from what the playback has of the play
+   * (`WidgetPlay.cardPlaces`): the boards of the cards that draw none are not asked for. Without
+   * it every card's is.
+   */
+  cardPlaces?(play: CardPlacesInput): CardPlaceJudge | undefined;
   /** Whether the "hide UI" toggle is on right now. */
   hudHidden(): boolean;
 }
@@ -301,7 +319,16 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         startTime,
         playedAt,
         replayId: options.replay?.id ?? null,
-        boards: options.renderer.boards(),
+        boards: (drawsPlace) => options.renderer.boards(drawsPlace),
+        cardPlaces:
+          options.renderer.cardPlaces === undefined
+            ? undefined
+            : (judged) =>
+                options.renderer.cardPlaces!({
+                  ...judged,
+                  play: { data, rules, replay },
+                  result: session.result,
+                }),
       });
       return session;
     };

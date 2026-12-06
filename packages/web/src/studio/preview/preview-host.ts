@@ -67,6 +67,8 @@ export interface PreviewHostConfig {
   listenGain(): number;
   /** The play's scene data, asked for when the time line shows scenes (made once). */
   scenes(): Promise<PlayScenes | null>;
+  /** Called when the scene data has been made and `sceneData()` gives it (what the studio draws from it follows). */
+  sceneDataMade?(): void;
   /** The audio tracks soloed in the timeline. */
   solo(): ReadonlySet<string>;
   /** Where the loudness the preview measures is kept, for the mixer. */
@@ -656,6 +658,7 @@ export class PreviewHost {
         };
         // Not an edit of the project: only cards and the failure effect read it.
         this.scenesArrived = true;
+        this.config.sceneDataMade?.();
       },
       () => {
         this.asking = false;

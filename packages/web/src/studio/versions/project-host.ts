@@ -18,7 +18,13 @@ import {
   newProjectId,
   versionNames,
 } from '@ord/core';
-import type { BoardQuery, ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
+import type {
+  BoardQuery,
+  CardPlaceJudge,
+  ProjectMeta,
+  ProjectPlay,
+  ProjectSummary,
+} from '@ord/core';
 import { newPlayfieldSeed, timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
@@ -425,8 +431,18 @@ export class ProjectHost {
    * shows the play's place (its own Data) and one for the thumbnail, each once.
    */
   get boardQueries(): BoardQuery[] {
+    return this.boardQueriesFor();
+  }
+
+  /** `boardQueries`, without the boards of the cards `drawsPlace` says draw no place. */
+  boardQueriesFor(drawsPlace?: CardPlaceJudge): BoardQuery[] {
     const thumbnail = this.current?.project.thumbnail ?? this.opened.look.thumbnail;
-    return projectBoardQueries(this.video.timeline ?? { video: [] }, thumbnail);
+    return projectBoardQueries(
+      this.video.timeline ?? { video: [] },
+      thumbnail,
+      currentStyles(),
+      drawsPlace,
+    );
   }
 
   /** The name the header shows: the version's, else (a draft) the play's title. */
