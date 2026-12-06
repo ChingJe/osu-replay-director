@@ -209,12 +209,19 @@ describe('the layout preset new projects start from', () => {
     };
     const skinOnly = await save('Skin only', { tracks: parts.tracks, skin: parts.skin });
     const cursorOnly = await save('Cursor only', { tracks: parts.tracks, cursor: parts.cursor });
-    /** How many controls of the row there are and how many of them are disabled. */
+    /** How many controls of the row there are (the items of an open list left out) and how many are disabled. */
     const controls = (row: string) =>
-      page.$$eval(`[data-setting="${row}"] button, [data-setting="${row}"] input`, (nodes) => ({
-        all: nodes.length,
-        off: nodes.filter((node) => (node as HTMLButtonElement | HTMLInputElement).disabled).length,
-      }));
+      page.$$eval(
+        `[data-setting="${row}"] .setting__control button, [data-setting="${row}"] .setting__control input`,
+        (nodes) => {
+          const own = nodes.filter((node) => node.closest('.menu') === null);
+          return {
+            all: own.length,
+            off: own.filter((node) => (node as HTMLButtonElement | HTMLInputElement).disabled)
+              .length,
+          };
+        },
+      );
     const reason = (name: string) =>
       `“${name}” has its own value. Change it in a project and save the layout preset.`;
 
