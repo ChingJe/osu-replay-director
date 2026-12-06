@@ -8,6 +8,8 @@
  * main process, which is what makes the files. Nothing here may depend on the clock, a random
  * number or the machine: making the sample twice gives the same bytes.
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { builtinSceneLooks, newThumbnailDesign, withThumbnailSkin } from '@ord/core';
@@ -20,8 +22,17 @@ import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, PLAYER_DIM, loadProject, newState } from './project-fixtures.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 
-/** The version of the application the sample is the record of. */
-const SAMPLE_APP_VERSION = '0.3.0';
+/**
+ * The version of the application, where the application gets it: the version of the package
+ * (the main process reads it from there). It is only shown with a layout preset.
+ */
+const SAMPLE_APP_VERSION = (
+  JSON.parse(
+    readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf-8'),
+  ) as {
+    version: string;
+  }
+).version;
 
 /** The id of the sample project's file (12 characters of 0-9a-z). */
 export const SAMPLE_PROJECT_ID = 'formatsample';
