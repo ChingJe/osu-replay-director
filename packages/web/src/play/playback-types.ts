@@ -53,13 +53,6 @@ export interface PlaybackOptions {
   readonly volume: VolumeSettings;
   /** The user changed the volumes in the player (to remember them). */
   onVolumeChange(volume: VolumeSettings): void;
-  /**
-   * Auto's cursor was changed in the player's top bar or options panel while the studio is closed
-   * (to remember it in the settings). In the studio the project takes it.
-   */
-  onAutoChange(settings: AutoSettings): void;
-  /** Another skin was chosen in the player (to remember it); the playback reloads with it. */
-  onSkinChange(skinId: string): void;
   /** The user sized the studio's panels (to remember it). */
   onStudioLayoutChange(layout: StudioLayoutPrefs): void;
   /**
@@ -154,7 +147,7 @@ export interface PlayContext {
   loaded: Loaded | null;
   /** The volumes now (the player's changes, and those made elsewhere). */
   volume: VolumeSettings;
-  /** The settings the playback's look reads now (background dim, cursor size, intro skip). */
+  /** What the playback's look reads now: the project's look (the intro skip, what of the beatmap is left out) and the settings' audio offset. */
   look: PlaybackPrefs;
   disposed: boolean;
   /** Sets the volumes on the output, the music and (once loaded) the effects. */
@@ -167,12 +160,13 @@ export interface PlayContext {
   wake(): void;
   /** Takes the settings a layout preset gives (see `mountPlayback`). */
   applyPrefs(next: Prefs): void;
-  /** Auto's options changed: the project's while the studio is open, else the player's. */
+  /** The options the playback is loaded with: the project's look and Auto play, the settings' audio offset. */
+  wanted(): PlaybackOptions;
+  /** Auto's options changed: the project's Auto play. */
   changeAuto(auto: AutoSettings): void;
   /**
-   * Loads the playback again when it is not loaded with the look it should have: the project's
-   * skin and gameplay look while the studio is open, the player's settings otherwise. `open` is
-   * whether the studio is open now: it has no skin menu in its top bar, the player has.
+   * The studio opened (`open`) or closed. The picture is the project's either way, so nothing
+   * is loaded again for the view; a project whose skin the library lacks is repaired when it opens.
    */
   syncLook(open: boolean): void;
   /** Gives the project the default skin, as a step of its history, when the library lacks its skin. */

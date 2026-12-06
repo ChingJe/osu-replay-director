@@ -1,8 +1,8 @@
 /**
  * The connections that make Auto's play the project's: the context sends a change of the options
- * by where the studio is when it is made, the options panel asks the context at that moment (not
- * a handler fixed when it was built), and the loader plays an Auto project with its own mods and
- * lays the time line out for that play, whatever the settings have.
+ * to the project, in the player as in the studio, the options panel asks the context at that
+ * moment (not a handler fixed when it was built), and the loader plays an Auto project with its
+ * own mods and cursor and lays the time line out for that play, whatever the settings have.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
@@ -17,7 +17,7 @@ import { sameLook } from '../src/project/load-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { createPlayContext } from '../src/play/playback-context.ts';
 import { loadPlayback } from '../src/play/playback-loader.ts';
-import { lookOfOptions, withProjectAuto } from '../src/play/project-look.ts';
+import { lookOfOptions, withProjectAuto, withProjectLook } from '../src/play/project-look.ts';
 import type { PlayContext } from '../src/play/playback-types.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
@@ -146,7 +146,8 @@ afterEach(async () => {
 });
 
 describe('the play context', () => {
-  const contextWith = (changeAuto: (auto: AutoSettings, studio: boolean) => void) => {
+  it('sends a change of Auto’s options to the project, whether the studio is open or not', () => {
+    const sent = vi.fn();
     const studio = { active: false, position: () => ({ time: 0, playing: false }) };
     const ctx = createPlayContext({
       options: { master: {} } as never,
@@ -156,29 +157,18 @@ describe('the play context', () => {
       chrome: { stage: {} } as never,
       signal: new AbortController().signal,
       resume: null,
+      wanted: () => ({}) as never,
       applyPrefs: () => {},
-      changeAuto,
+      changeAuto: sent,
       syncLook: () => {},
       repairSkin: () => Promise.resolve(),
       dispose: () => {},
     });
     ctx.loaded = { studio } as never;
-    return { ctx, studio };
-  };
-
-  it('sends a change of Auto’s options by where the studio is when it is made', () => {
-    const sent = vi.fn();
-    const { ctx, studio } = contextWith(sent);
     ctx.changeAuto(NO_MODS);
     studio.active = true;
     ctx.changeAuto(PROJECT);
-    studio.active = false;
-    ctx.changeAuto(NO_MODS);
-    expect(sent.mock.calls).toEqual([
-      [NO_MODS, false],
-      [PROJECT, true],
-      [NO_MODS, false],
-    ]);
+    expect(sent.mock.calls).toEqual([[NO_MODS], [PROJECT]]);
   });
 });
 
@@ -222,8 +212,8 @@ describe('loading an Auto project', () => {
     return { id: first.id!, timeline: JSON.stringify(state.committed.timeline) };
   }
 
-  /** The context of a playback of the project `id`, the studio open or not, and the options it is mounted with. */
-  async function contextOf(id: string, studio: boolean) {
+  /** The context of a playback of the project `id` and the options it is mounted with. */
+  async function contextOf(id: string) {
     const project = new ProjectHost(
       { play: AUTO_PLAY, id },
       builtinSceneLooks(),
@@ -256,7 +246,8 @@ describe('loading an Auto project', () => {
       volume: DEFAULT_PREFS.volume,
       disposed: false,
       rendererSettings: {},
-      here: () => ({ studio }),
+      here: () => ({ studio: false }),
+      wanted: () => withProjectAuto(withProjectLook(options as never, project.look), project),
       changeAuto,
       applyPrefs: () => {},
       syncLook: () => {},
@@ -266,42 +257,30 @@ describe('loading an Auto project', () => {
     return { ctx, project, options, changeAuto };
   }
 
-  it('plays the project’s mods and lays the time line out for that play, whatever the settings have', async () => {
+  it('plays the project’s mods and cursor and lays the time line out for that play, whatever the settings have', async () => {
     const made = await projectMadeWithDt();
-    const { ctx, project, options } = await contextOf(made.id, false);
+    const { ctx, project, options } = await contextOf(made.id);
     const attach = vi.spyOn(project, 'attach');
     const { look } = await loadPlayback(ctx);
-    // The play was set up with the project's mods, and the settings' cursor (the studio is closed).
+    // The play was set up with the project's mods and cursor, the studio open or not.
     expect(setUp).toHaveBeenCalledTimes(1);
     expect(setUp.mock.calls[0]![0]).toMatchObject({
       autoMods: DT,
-      auto: NO_MODS.cursor,
+      auto: PROJECT.cursor,
     });
     // The time line was attached to the play of those mods: it is kept, not cut to fit another.
     expect(attach.mock.calls[0]![2].autoMods).toEqual(DT);
     expect(toasts.filter((text) => /cut to fit/.test(text))).toEqual([]);
     expect(JSON.stringify(project.state!.committed.timeline)).toBe(made.timeline);
-    // The look it reports is the one the studio wants: opening the studio loads nothing again,
-    // where the look the mount began with (the settings') would have.
-    expect(sameLook(look, lookOfOptions(withProjectAuto(options as never, project, true)))).toBe(
-      true,
-    );
+    // The look it reports is the one the project wants: nothing is loaded again for it, where the
+    // look the mount began with (the settings') would have.
+    expect(sameLook(look, lookOfOptions(ctx.wanted()))).toBe(true);
     expect(sameLook(look, lookOfOptions(options as never))).toBe(false);
-  });
-
-  it('plays the project’s cursor too when the studio is open', async () => {
-    const made = await projectMadeWithDt();
-    const { ctx } = await contextOf(made.id, true);
-    await loadPlayback(ctx);
-    expect(setUp.mock.calls[0]![0]).toMatchObject({
-      autoMods: DT,
-      auto: PROJECT.cursor,
-    });
   });
 
   it('builds the options panel to ask the context for each change, not to keep a handler', async () => {
     const made = await projectMadeWithDt();
-    const { ctx, changeAuto } = await contextOf(made.id, false);
+    const { ctx, changeAuto } = await contextOf(made.id);
     await loadPlayback(ctx);
     expect(panels).toHaveLength(1);
     expect((panels[0]!.settings as AutoSettings).mods).toEqual(DT);

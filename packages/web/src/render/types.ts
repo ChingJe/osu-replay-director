@@ -382,7 +382,9 @@ export interface RendererConfig {
   /**
    * Draws with this WebGL renderer (another `GameRenderer`'s, which owns it and its canvas)
    * instead of making one: the playfield of another skin is drawn into the same textures and
-   * canvas. Needs `fixedSize`; the renderer made does not own it, so `destroy` leaves it.
+   * canvas. The renderer made does not own it, so `destroy` leaves it and `resize` leaves its
+   * size and resolution to the owner. Without `fixedSize` it is laid out in its container as the
+   * owner is (the player's, which draws the plays of other skins this way).
    */
   sharedRenderer?: WebGLRenderer;
   beatmap: ProcessedBeatmap;

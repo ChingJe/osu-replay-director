@@ -166,18 +166,18 @@ describe("Auto's play belongs to the project", () => {
 
   it('is kept: the studio opens again with the cursor of the project, whatever the settings are', async () => {
     const lazerChecksum = (await waitForPlayback(page, () => true)).autoGenerations?.checksum;
+    expect(lazerChecksum).not.toBe(0);
     await page.click('[data-tip="Back to the library"]');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     await page.click('#play-button');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     if ((await page.$('.playback[data-studio]')) === null) await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    // The play is worked out with the project's cursor, which is not the settings'.
-    await waitForPlayback(
-      page,
-      (state) => state.autoGenerations?.checksum === lazerChecksum,
-      30_000,
-    );
+    // The playback is loaded with the project's cursor at once (the player draws the project, so
+    // it is not worked out again once the studio opens), which is not the settings': the play it
+    // started with is the one the lazer cursor made.
+    const reopened = await waitForPlayback(page, () => true, 30_000);
+    expect(reopened.autoGenerations?.checksum).toBe(lazerChecksum);
     expect(await shownCursor()).toMatch(/lazer/);
     expect(style(await savedProjectWhen(page, (saved) => saved.project.auto != null))).toBe(
       'lazer',

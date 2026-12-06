@@ -58,7 +58,7 @@ describe('the setting rows', () => {
       ['start-layout-preset', 'New projects start from'],
       ['follow-applied-layout-preset', 'Follow the last applied layout preset'],
     ]);
-    expect(playback[0]!.group).toBe('Defaults for new projects and the player');
+    expect(playback[0]!.group).toBe('Defaults for new projects');
     expect(playback[0]!.description).toBe(
       'The layout preset a new project is made from. Projects you already have keep their own look.',
     );
@@ -67,6 +67,17 @@ describe('the setting rows', () => {
     );
     expect(search('layout preset')).toEqual(
       expect.arrayContaining(['start-layout-preset', 'follow-applied-layout-preset']),
+    );
+  });
+
+  it('call the group of Playback after what it holds, and say what the skin and background dim are for new projects', () => {
+    const row = (id: string) => SETTING_ROWS.find((entry) => entry.id === id)!;
+    expect(CATEGORY_INFO.playback.lead).not.toMatch(/player/i);
+    expect(row('skin').description).toBe(
+      'The skin new projects start with. A project keeps its own: change it with the Skin menu above the picture or a clip’s Inspector.',
+    );
+    expect(row('background-dim').description).toBe(
+      'The Dim a new project’s Background clip starts with.',
     );
   });
 

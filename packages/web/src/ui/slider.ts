@@ -9,6 +9,8 @@ export interface SliderConfig {
   readonly max: number;
   readonly step: number;
   readonly value: number;
+  /** The slider cannot be moved (its row says why). */
+  readonly disabled?: boolean;
   /** Text shown in place of the value until the slider is moved (several things differ: `Mixed`). */
   readonly blank?: string;
   format(value: number): string;
@@ -50,6 +52,7 @@ export function slider(config: SliderConfig): HTMLElement {
     config.onInput(value);
   });
   input.addEventListener('change', () => config.onCommit?.(Number(input.value)));
+  input.disabled = config.disabled === true;
   show(config.value);
   if (config.blank !== undefined) {
     output.textContent = config.blank;

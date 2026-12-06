@@ -13,6 +13,7 @@ import { copyData } from '../field-checks.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
 import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
+  BackgroundClip,
   EditTimeline,
   GameplayAudioClip,
   PlayfieldClip,
@@ -120,6 +121,91 @@ export function primaryPlayfieldLook(
 ): Readonly<PlayfieldLook> {
   const first = earliest(drawnPlayfields(timeline)) ?? earliest(playfieldClipsOf(timeline));
   return first?.look ?? DEFAULT_PLAYFIELD_LOOK;
+}
+
+/**
+ * The playfield clip that draws the play at beatmap time `time`: among the drawn clips whose range
+ * `[inPoint, outPoint)` holds it, the one on the topmost track (the one drawn over the others);
+ * null where none does (a part cut out, or after the last clip).
+ */
+export function playfieldClipAt(
+  timeline: Pick<EditTimeline, 'video'>,
+  time: number,
+): PlayfieldClip | null {
+  let found: PlayfieldClip | null = null;
+  // Tracks run bottom to top, so a later match is drawn over an earlier one.
+  for (const clip of drawnPlayfields(timeline)) {
+    if (time >= clip.inPoint && time < clip.outPoint) found = clip;
+  }
+  return found;
+}
+
+/**
+ * How the video draws the play at beatmap time `time`: the look of the clip that plays it
+ * (`playfieldClipAt`), else, where no clip does, `primaryPlayfieldLook`. This is what a viewer
+ * that draws the project (the player) draws a moment of the replay with.
+ */
+export function playfieldLookAt(
+  timeline: Pick<EditTimeline, 'video'>,
+  time: number,
+): Readonly<PlayfieldLook> {
+  return playfieldClipAt(timeline, time)?.look ?? primaryPlayfieldLook(timeline);
+}
+
+/**
+ * Whether the video's own hit sounds leave out the beatmap's samples: the choice of the game
+ * sound clip that starts first among those drawn (else among all); the beatmap's samples are used
+ * when there is no such clip.
+ */
+export function primaryIgnoresHitsounds(timeline: Pick<EditTimeline, 'audio'>): boolean {
+  const sounds = gameSoundClipsOf(timeline);
+  const drawn = sounds.filter((clip) => !clip.disabled);
+  return (earliest(drawn) ?? earliest(sounds))?.ignoreBeatmapHitsounds ?? false;
+}
+
+/** How dark and how blurred the video's background is at a moment of the play. */
+export interface BackgroundDimming {
+  /** 0–1: how dark the picture is under black. */
+  readonly dim: number;
+  /** In pixels of the 1080 high reference frame; 0 draws the picture sharp. */
+  readonly blur: number;
+}
+
+/** The background of a video that has none: nothing is drawn behind the play, which is black. */
+const NO_BACKGROUND: BackgroundDimming = Object.freeze({ dim: 1, blur: 0 });
+
+/** The background clips that are drawn: enabled, on a track that is. */
+function drawnBackgrounds(timeline: Pick<EditTimeline, 'video'>): BackgroundClip[] {
+  return timeline.video.flatMap((track) =>
+    track.disabled
+      ? []
+      : track.clips.filter(
+          (clip): clip is BackgroundClip => clip.kind === 'background' && !clip.disabled,
+        ),
+  );
+}
+
+/**
+ * The background the video draws behind the play at beatmap time `time`: the dimming and blur of
+ * the background clip that covers the moment the play is shown at (the topmost one), else of the
+ * background clip that starts first; a video with no background clip draws none, so it is black.
+ */
+export function backgroundLookAt(
+  timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
+  time: number,
+): BackgroundDimming {
+  const backgrounds = drawnBackgrounds(timeline);
+  const play = playfieldClipAt(timeline, time);
+  if (play !== null) {
+    const at = play.start + (time - play.inPoint) / timeline.clockRate;
+    let covering: BackgroundClip | null = null;
+    for (const clip of backgrounds) {
+      if (at >= clip.start && at < clip.start + clip.duration) covering = clip;
+    }
+    if (covering !== null) return { dim: covering.dim, blur: covering.blur };
+  }
+  const first = earliest(backgrounds);
+  return first === null ? NO_BACKGROUND : { dim: first.dim, blur: first.blur };
 }
 
 /** What a playfield clip and a game sound clip start with when they are put in. */

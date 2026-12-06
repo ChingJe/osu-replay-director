@@ -1,0 +1,349 @@
+// End-to-end check of the Skin menu of the top bar and of the player drawing the project, on a
+// play cut in two gameplay clips: the menu is the same in the studio and the player and says
+// `Mixed` where the clips differ; a choice in it is one step that writes every gameplay clip (the
+// project saved is the one the Inspector's Skin row makes with both clips selected); changing the
+// skin of one clip leaves the other's stored value alone; and the player, which has no clip of its
+// own, draws each moment of the replay in the skin of the clip that plays it (its picture is the
+// studio monitor's picture of that moment, in the clip's skin and not in the other's).
+import { playfieldClipsOf } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
+import { spawnSync } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { chooseClipSkin, waitForInspector } from './inspector.ts';
+import { screenshotDir } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { clickTimeline, waitForPlayback } from './player.ts';
+import { onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
+import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { savedProject, savedProjectWhen } from './saved.ts';
+import type { SavedProject } from './saved.ts';
+import { clickClip } from './studio-elements.ts';
+import { savedTimeline } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let from = 0;
+let clips: PlayfieldClip[] = [];
+
+const MENU = '[data-select="player-skin"]';
+/** Where the play is cut: the first clip is the first two seconds after the play starts. */
+const CUT_MS = 2000;
+/** A moment inside each clip, as an offset from the start of the play. */
+const IN_FIRST = 500;
+const IN_SECOND = CUT_MS + 500;
+/** The size the pictures are compared at. */
+const WIDTH = 192;
+const HEIGHT = 108;
+
+/** The playfield clips of a saved time line, in time order. */
+function playClips(timeline: EditTimeline): PlayfieldClip[] {
+  return playfieldClipsOf(timeline).sort((a, b) => a.start - b.start);
+}
+
+beforeAll(async () => {
+  ({ launched, page } = await launchWithLongMap());
+  await openStudioWith(
+    page,
+    true,
+    () => undefined,
+    () => {},
+  );
+  from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+  const refused = await page.evaluate(
+    ([id, at]) => window.__ordTestEdit!({ op: 'split', clips: [id!], at: at!, alone: false }),
+    [playClips(await savedTimeline(page))[0]!.id, from + CUT_MS] as const,
+  );
+  expect(refused).toBeNull();
+  const saved = await savedProjectWhen(page, (now) => playClips(now.project.timeline).length === 2);
+  clips = playClips(saved.project.timeline);
+}, 300_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** Waits until the skins of the saved clips are `skins`. */
+const savedSkinsAre = (skins: readonly string[]): Promise<SavedProject> =>
+  savedProjectWhen(
+    page,
+    (saved) =>
+      JSON.stringify(playClips(saved.project.timeline).map((clip) => clip.look.skinId)) ===
+      JSON.stringify(skins),
+  );
+
+/** The text the Skin menu of the top bar shows. */
+const shownSkin = async (): Promise<string | null> => {
+  // The menu is made again with the playback, and shows … until it has the list of skins.
+  await page.waitForFunction(
+    (selector) => document.querySelector(`${selector} .val`)?.textContent !== '…',
+    MENU,
+  );
+  return page.textContent(`${MENU} .val`);
+};
+
+/** Chooses `skinId` in the menu of the top bar. */
+async function chooseInMenu(skinId: string): Promise<void> {
+  await page.click(`${MENU} .select__btn`);
+  await page.click(`${MENU} [role="option"][data-value="${skinId}"]`);
+}
+
+/** Undoes the last step of the studio's history. */
+async function undo(): Promise<void> {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Control+KeyZ');
+}
+
+/** Waits for the preview to show its exact frame again after the project changed. */
+const settled = (): Promise<unknown> =>
+  waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+
+describe('the Skin menu of the top bar', () => {
+  it('says Clean in the studio and in the player while both clips have it', async () => {
+    expect(await shownSkin()).toBe('Clean (built-in)');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    expect(await shownSkin()).toBe('Clean (built-in)');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  });
+
+  it('writes both clips as one step, which Ctrl+Z takes back at once', async () => {
+    await chooseInMenu('builtin:flat');
+    await savedSkinsAre(['builtin:flat', 'builtin:flat']);
+    expect(await shownSkin()).toBe('Flat (built-in)');
+    await undo();
+    await savedSkinsAre(['builtin:clean', 'builtin:clean']);
+    expect(await shownSkin()).toBe('Clean (built-in)');
+  });
+
+  it('is what Ctrl-clicking both clips and choosing the Skin row of the Inspector makes', async () => {
+    await chooseInMenu('builtin:flat');
+    const viaMenu = await savedSkinsAre(['builtin:flat', 'builtin:flat']);
+    const menuProject = JSON.stringify(viaMenu.project);
+    await undo();
+    await savedSkinsAre(['builtin:clean', 'builtin:clean']);
+
+    await clickClip(page, clips[0]!.id);
+    await page
+      .locator(`[data-clip="${clips[1]!.id}"]`)
+      .first()
+      .click({ modifiers: ['Control'] });
+    await waitForInspector(page, [clips[0]!.id, clips[1]!.id]);
+    await chooseClipSkin(page, 'builtin:flat');
+    const viaInspector = await savedSkinsAre(['builtin:flat', 'builtin:flat']);
+    expect(JSON.stringify(viaInspector.project)).toBe(menuProject);
+    await undo();
+    await savedSkinsAre(['builtin:clean', 'builtin:clean']);
+  });
+});
+
+describe('the skin of one of two clips', () => {
+  it('leaves the other clip’s stored value alone, and the menu says Mixed in the studio and the player', async () => {
+    const before = JSON.stringify(playClips((await savedProject(page)).project.timeline)[0]);
+    await clickClip(page, clips[1]!.id);
+    await waitForInspector(page, [clips[1]!.id]);
+    await chooseClipSkin(page, 'builtin:flat');
+    await savedSkinsAre(['builtin:clean', 'builtin:flat']);
+    const after = playClips((await savedProject(page)).project.timeline);
+    expect(JSON.stringify(after[0])).toBe(before);
+    expect(await shownSkin()).toBe('Mixed');
+    await settled();
+
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    expect(await shownSkin()).toBe('Mixed');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  });
+
+  it('is chosen for both again by the menu: one step from Mixed', async () => {
+    await chooseInMenu('builtin:clean');
+    await savedSkinsAre(['builtin:clean', 'builtin:clean']);
+    await undo();
+    await savedSkinsAre(['builtin:clean', 'builtin:flat']);
+    expect(await shownSkin()).toBe('Mixed');
+  });
+});
+
+/** The pixels of the picture `file`, scaled to the size the pictures are compared at, as 8-bit RGB. */
+function pixelsOf(file: string): Buffer {
+  const result = spawnSync(
+    FFMPEG,
+    [
+      '-v',
+      'error',
+      '-i',
+      file,
+      '-vf',
+      `scale=${WIDTH}:${HEIGHT}:flags=area`,
+      '-frames:v',
+      '1',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-',
+    ],
+    { maxBuffer: 64 * 1024 * 1024, windowsHide: true },
+  );
+  if (result.status !== 0) throw new Error(`ffmpeg failed: ${String(result.stderr)}`);
+  return result.stdout;
+}
+
+/** How far two pictures of the same size are from each other: the mean difference of a channel. */
+function distance(a: Buffer, b: Buffer): number {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i]! - b[i]!);
+  return sum / a.length;
+}
+
+describeWithFfmpeg('the picture of the player', () => {
+  /** A picture of the canvas on screen, saved as `name`, as pixels. */
+  async function shot(name: string): Promise<Buffer> {
+    const file = path.join(screenshotDir, `skin-choice-${name}.png`);
+    await writeFile(
+      file,
+      await page.locator('.playback-stage canvas:visible').first().screenshot(),
+    );
+    return pixelsOf(file);
+  }
+
+  /** The studio monitor's picture of the moment `offset` ms after the play starts. */
+  async function monitor(name: string, offset: number): Promise<Buffer> {
+    // A selected clip is drawn with its frame on the monitor: clear the selection.
+    const stage = (await page.locator('.playback-stage').boundingBox())!;
+    await page.mouse.click(stage.x + 6, stage.y + 6);
+    await previewHash(page, from + offset);
+    return shot(name);
+  }
+
+  /** The player's picture of the moment `offset` ms after the play starts (the clips play at normal speed). */
+  async function player(name: string, offset: number): Promise<Buffer> {
+    const clip = [...clips].reverse().find((entry) => entry.start <= from + offset)!;
+    const state = await waitForPlayback(page, () => true);
+    await clickTimeline(page, clip.inPoint + (from + offset - clip.start), state.range);
+    return shot(name);
+  }
+
+  it('is the picture of the studio monitor, each moment in the skin of the clip that plays it', async () => {
+    // The monitor with both clips Clean, then both Flat, then as they were: A Clean, B Flat.
+    await chooseInMenu('builtin:clean');
+    await savedSkinsAre(['builtin:clean', 'builtin:clean']);
+    await settled();
+    const clean = [await monitor('a-clean', IN_FIRST), await monitor('b-clean', IN_SECOND)];
+    await chooseInMenu('builtin:flat');
+    await savedSkinsAre(['builtin:flat', 'builtin:flat']);
+    await settled();
+    const flat = [await monitor('a-flat', IN_FIRST), await monitor('b-flat', IN_SECOND)];
+    await undo();
+    await savedSkinsAre(['builtin:clean', 'builtin:clean']);
+    await undo();
+    await savedSkinsAre(['builtin:clean', 'builtin:flat']);
+    await settled();
+    // The two skins draw these moments differently, or the comparison below proves nothing.
+    expect(distance(clean[0]!, flat[0]!)).toBeGreaterThan(0.5);
+    expect(distance(clean[1]!, flat[1]!)).toBeGreaterThan(0.5);
+    const monitorPictures = [await monitor('a-now', IN_FIRST), await monitor('b-now', IN_SECOND)];
+
+    // The player, drawn from the same project: A in Clean, B in Flat.
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (now) => !now.playing);
+    const playerPictures = [
+      await player('player-a', IN_FIRST),
+      await player('player-b', IN_SECOND),
+    ];
+    const report = JSON.stringify({
+      a: [distance(playerPictures[0]!, clean[0]!), distance(playerPictures[0]!, flat[0]!)],
+      b: [distance(playerPictures[1]!, clean[1]!), distance(playerPictures[1]!, flat[1]!)],
+      own: [
+        distance(playerPictures[0]!, monitorPictures[0]!),
+        distance(playerPictures[1]!, monitorPictures[1]!),
+      ],
+    });
+    // First clip: nearer to Clean than to Flat. Second clip: nearer to Flat than to Clean.
+    expect(
+      distance(playerPictures[0]!, clean[0]!) < distance(playerPictures[0]!, flat[0]!),
+      report,
+    ).toBe(true);
+    expect(
+      distance(playerPictures[1]!, flat[1]!) < distance(playerPictures[1]!, clean[1]!),
+      report,
+    ).toBe(true);
+    // And it is the monitor's picture: its distance to it (the two canvases differ in size, so
+    // not zero) is under half its distance to the picture in the other skin. Measured here at
+    // 0.24 and 0.33; a wrong cursor, dimming or HUD adds to the first and the test fails.
+    const [ownA, ownB] = [
+      distance(playerPictures[0]!, monitorPictures[0]!),
+      distance(playerPictures[1]!, monitorPictures[1]!),
+    ];
+    expect(ownA < 0.5 * distance(playerPictures[0]!, flat[0]!), report).toBe(true);
+    expect(ownB < 0.5 * distance(playerPictures[1]!, clean[1]!), report).toBe(true);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  });
+
+  it('does not load the playback again when the view changes', async () => {
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
+  });
+
+  it('is off, saying why, while every gameplay clip is on a locked track, and on again after', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const track = timeline.video.find((entry) =>
+      entry.clips.some((clip) => clip.kind === 'playfield'),
+    )!;
+    const button = `${MENU} .select__btn`;
+    expect(await page.isDisabled(button)).toBe(false);
+    expect(await page.getAttribute(button, 'data-tip')).toContain(
+      'Every gameplay clip of this video takes the skin you choose',
+    );
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setTrack', track: id, patch: { locked: true } }),
+      track.id,
+    );
+    await page.waitForSelector(`${button}:disabled`);
+    expect(await page.getAttribute(button, 'data-tip')).toBe('The gameplay track is locked');
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setTrack', track: id, patch: { locked: false } }),
+      track.id,
+    );
+    await page.waitForSelector(`${button}:enabled`);
+  });
+
+  it('is off, saying why, when the video has no gameplay clip', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const track = timeline.video.find((entry) =>
+      entry.clips.some((clip) => clip.kind === 'playfield'),
+    )!;
+    const button = `${MENU} .select__btn`;
+    expect(
+      await page.evaluate(
+        (id) => window.__ordTestEdit!({ op: 'removeTrack', track: id }),
+        track.id,
+      ),
+    ).toBeNull();
+    await page.waitForSelector(`${button}:disabled`);
+    expect(await page.getAttribute(button, 'data-tip')).toBe('The video has no gameplay clip');
+    await undo();
+    await page.waitForSelector(`${button}:enabled`);
+  });
+
+  it('logged no console errors', () => {
+    expect(launched.consoleErrors).toEqual([]);
+  });
+});

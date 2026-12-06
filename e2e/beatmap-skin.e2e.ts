@@ -115,6 +115,12 @@ async function openPlayer(setId: string): Promise<void> {
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
 }
 
+/** The time line of the project the open playback draws. */
+async function liveTimeline(): Promise<Parameters<typeof playfieldClipsOf>[0]> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  return (live!.project as { timeline: Parameters<typeof playfieldClipsOf>[0] }).timeline;
+}
+
 /** Waits for the playback to be mounted again after something marked `.playback` as old. */
 async function reloaded(): Promise<void> {
   await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
@@ -135,19 +141,6 @@ async function pressAndReload(key: string): Promise<void> {
   await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
   await page.keyboard.press(key);
   await reloaded();
-}
-
-/** Switches "Ignore beatmap skin" in the player's settings and waits for the playback again. */
-async function toggleIgnoreBeatmapSkin(): Promise<void> {
-  await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
-  await page.click('#player-settings-button');
-  await page.click('[data-category="playback"]');
-  await page.click('[data-setting="ignore-beatmap-skin"] [data-switch="ignoreBeatmapSkin"]');
-  await page.click('[data-settings="close"]');
-  await page.waitForSelector('.settings', { state: 'detached' });
-  await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
-    timeout: 60_000,
-  });
 }
 
 beforeAll(async () => {
@@ -234,7 +227,7 @@ describe("the notice of a beatmap's skin", () => {
 
     await clickIgnoreInSkinMenu();
     expect(await page.isVisible(MARKER)).toBe(false);
-    // The Skin menu changed the player's setting: Settings › Playback shows it.
+    // The menu wrote the project's clips, not Settings: its row still has the default.
     await page.click('#player-settings-button');
     await page.click('[data-category="playback"]');
     expect(
@@ -242,7 +235,7 @@ describe("the notice of a beatmap's skin", () => {
         '[data-setting="ignore-beatmap-skin"] [data-switch="ignoreBeatmapSkin"]',
         'aria-checked',
       ),
-    ).toBe('true');
+    ).toBe('false');
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
     await page.click(`${SKIN_MENU} .select__btn`);
@@ -253,13 +246,12 @@ describe("the notice of a beatmap's skin", () => {
     await page.waitForSelector(MARKER, { state: 'visible' });
   });
 
-  it("is not in the studio's top bar: the clip's own switch is a step of the project history", async () => {
+  it("is in the studio's top bar too: the menu and the clip's own switch write the same clips", async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await reloaded();
-    // The skin of a playfield clip is the clip's own: the bar has neither the menu nor the marker.
-    expect(await page.isVisible(MARKER)).toBe(false);
-    expect(await page.isVisible(SKIN_MENU)).toBe(false);
+    await page.waitForSelector(MARKER, { state: 'visible' });
+    expect(await page.isVisible(SKIN_MENU)).toBe(true);
     await saveShot(page, 'beatmap-skin-notice-studio');
     // The bar holds what it has without pushing a control out of it, narrow or wide.
     for (const width of [1280, 1536, 1920]) {
@@ -278,12 +270,59 @@ describe("the notice of a beatmap's skin", () => {
     await page.click(SWITCH);
     await reloaded();
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
+    // The menu shows the clip's choice, and its own tick writes the clip again.
+    expect(await page.isVisible(MARKER)).toBe(false);
+    await page.click(`${SKIN_MENU} .select__btn`);
+    expect(await page.getAttribute(IGNORE_CHECKBOX, 'aria-checked')).toBe('true');
+    await page.keyboard.press('Escape');
     await pressAndReload('Control+z');
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
+    await page.waitForSelector(MARKER, { state: 'visible' });
     await pressAndReload('Control+Shift+z');
     expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
     await pressAndReload('Control+z');
-    // The player's setting was not touched by the clip's.
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
+    await clickIgnoreInSkinMenu();
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('true');
+    await pressAndReload('Control+z');
+    expect(await page.getAttribute(SWITCH, 'aria-checked')).toBe('false');
+    // Two clips that differ: the checkbox is half ticked, and one click ticks both as one step.
+    const [only] = playfieldClipsOf(await liveTimeline());
+    const refused = await page.evaluate(
+      ([id, at]) => window.__ordTestEdit!({ op: 'split', clips: [id!], at: at!, alone: false }),
+      [only!.id, only!.start + 1000] as const,
+    );
+    expect(refused).toBeNull();
+    const [, later] = playfieldClipsOf(await liveTimeline());
+    await page.evaluate(
+      (id) =>
+        window.__ordTestEdit!({
+          op: 'setPlayfieldLook',
+          clips: [id],
+          patch: { ignoreBeatmapSkin: true },
+        }),
+      later!.id,
+    );
+    // The first clip is the one the playback was loaded for, so it is not loaded again.
+    await page.click(`${SKIN_MENU} .select__btn`);
+    await page.waitForSelector(`${IGNORE_CHECKBOX}[aria-checked="mixed"]`);
+    await saveShot(page, 'beatmap-skin-menu-mixed');
+    await page.keyboard.press('Escape');
+    await clickIgnoreInSkinMenu();
+    expect(
+      playfieldClipsOf(await liveTimeline()).map((clip) => clip.look.ignoreBeatmapSkin),
+    ).toEqual([true, true]);
+    await pressAndReload('Control+z');
+    expect(
+      playfieldClipsOf(await liveTimeline()).map((clip) => clip.look.ignoreBeatmapSkin),
+    ).toEqual([false, true]);
+    // Back to the one clip the project began with (these two steps change nothing the first draws).
+    for (let step = 0; step < 2; step++) await page.keyboard.press('Control+z');
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-studio="timeline"] [data-clip]').length > 0,
+    );
+    expect(playfieldClipsOf(await liveTimeline())).toHaveLength(1);
+    // The player draws what the project has.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     await page.waitForSelector(MARKER, { state: 'visible' });
@@ -304,14 +343,14 @@ describeWithFfmpeg("a beatmap's own skin elements", () => {
       expect(used.magenta).toBeGreaterThan(500);
       expect(used.green).toBe(0);
 
-      await toggleIgnoreBeatmapSkin();
+      await clickIgnoreInSkinMenu();
       await waitForPlayback(page, (state) => Math.abs(state.time - CIRCLES_TIME) < 60);
       await clickTimeline(page, CIRCLES_TIME, started.range);
       const ignored = await playerColours('player-beatmap-skin-ignored.png');
       expect(ignored).toEqual({ magenta: 0, green: 0 });
 
       // Back to the default for the exports' page state.
-      await toggleIgnoreBeatmapSkin();
+      await clickIgnoreInSkinMenu();
       await page.keyboard.press('Escape');
       await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     });

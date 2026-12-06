@@ -1,7 +1,7 @@
 /**
- * The look a playback is loaded with: the player's settings outside the studio, the skin of the
- * project's first playfield clip and its intro skip while the studio is open; two sets of options
- * differ when the playback would have to be loaded again.
+ * The look a playback is loaded with: the project's, whether the studio is open or not (the skin of
+ * its first playfield clip, what of the beatmap its clips leave out, its intro skip and its hit
+ * sound choice); two sets of options differ when the playback would have to be loaded again.
  */
 import { describe, expect, it } from 'vitest';
 import { applyEdit } from '@ord/core/edit';
@@ -12,7 +12,7 @@ import {
   withProjectLook,
   withSkinsRepaired,
 } from '../src/play/project-look.ts';
-import { sameLook } from '../src/project/load-look.ts';
+import { projectLookOf, sameLook } from '../src/project/load-look.ts';
 import type { PlaybackOptions } from '../src/play/playback-types.ts';
 import type { SkinInfo } from '@ord/core';
 import { playfieldClipsOf } from '@ord/core/edit';
@@ -51,36 +51,60 @@ function withLook(
   return result.timeline;
 }
 
-/** A project with its first playfield clip in another skin, ignoring the beatmap's colours. */
-function other(): { timeline: EditTimeline; skipIntro: boolean } {
+/** A project with its first playfield clip in another skin and other gameplay choices. */
+function other(skipIntro = true): { timeline: EditTimeline; skipIntro: boolean } {
   const timeline = newTimeline();
   const first = playfieldClipsOf(timeline)[0]!;
   return {
     timeline: withLook(timeline, [first.id], {
       skinId: 'imported:project',
       ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: true,
       cursorSize: 1.4,
+      automaticCursorSize: true,
+      hideHit300: false,
     }),
-    skipIntro: true,
+    skipIntro,
   };
 }
 
+/** The look of `project` as a playback is loaded with it. */
+const lookOf = (project: { timeline: EditTimeline; skipIntro: boolean }) =>
+  projectLookOf(project.timeline, project.skipIntro);
+
 describe('the look a playback is loaded with', () => {
-  it('is the skin of the first playfield clip in the studio, and the player’s audio offset', () => {
-    const loaded = withProjectLook(PLAYER, other());
+  it('is the project’s skin and what its first clip leaves out, whatever the settings are', () => {
+    const loaded = withProjectLook(PLAYER, lookOf(other()));
     expect(loaded.target).toEqual({ ...PLAYER.target, skinId: 'imported:project' });
-    expect(loaded.playback).toMatchObject({ ignoreBeatmapColours: true, audioOffsetMs: 30 });
+    expect(loaded.playback).toMatchObject({
+      ignoreBeatmapColours: true,
+      ignoreBeatmapSkin: true,
+      audioOffsetMs: 30,
+    });
   });
 
-  it('leaves how the cursor and the 300s are drawn to the clips: they are the player’s', () => {
-    const loaded = withProjectLook(PLAYER, other());
-    expect(loaded.playback.cursorSize).toBe(PLAYER.playback.cursorSize);
-    expect(loaded.showHit300).toBe(PLAYER.showHit300);
+  it('is the project’s cursor size, automatic cursor size and 300s, where it starts drawing', () => {
+    const loaded = withProjectLook(PLAYER, lookOf(other()));
+    expect(loaded.playback.cursorSize).toBe(1.4);
+    expect(loaded.playback.automaticCursorSize).toBe(true);
+    expect(loaded.showHit300).toBe(true);
   });
 
-  it('keeps the player’s background dim: the project has none (its background is a clip)', () => {
-    const dimmed = { ...PLAYER, playback: { ...PLAYER.playback, backgroundDim: 35 } };
-    expect(withProjectLook(dimmed, other()).playback.backgroundDim).toBe(35);
+  it('is the hit sound choice of the project’s first game sound clip', () => {
+    const timeline = newTimeline();
+    const sound = timeline.audio
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'gameplayAudio')!;
+    const plain = withProjectLook(PLAYER, projectLookOf(timeline, true));
+    expect(plain.playback.ignoreBeatmapHitsounds).toBe(false);
+    const made = applyEdit(
+      timeline,
+      { op: 'setHitsounds', clips: [sound.id], ignore: true },
+      editContext(),
+    );
+    if (!made.ok) throw new Error(made.reason);
+    const ignoring = withProjectLook(PLAYER, projectLookOf(made.timeline, true));
+    expect(ignoring.playback.ignoreBeatmapHitsounds).toBe(true);
   });
 
   it('follows the first clip by its start, not a later one', () => {
@@ -95,46 +119,43 @@ describe('the look a playback is loaded with', () => {
     const [first, second] = playfieldClipsOf(split.timeline);
     const edited = withLook(split.timeline, [second!.id], { skinId: 'imported:later' });
     expect(first!.start).toBeLessThan(second!.start);
-    const loaded = withProjectLook(PLAYER, { timeline: edited, skipIntro: true });
+    const loaded = withProjectLook(PLAYER, projectLookOf(edited, true));
     expect(loaded.target.skinId).toBe(first!.look.skinId);
   });
 
   it('is the project’s intro skip', () => {
-    const off = withProjectLook(PLAYER, { ...other(), skipIntro: false });
-    const on = withProjectLook(PLAYER, { ...other(), skipIntro: true });
+    const off = withProjectLook(PLAYER, lookOf(other(false)));
+    const on = withProjectLook(PLAYER, lookOf(other(true)));
     expect(off.playback.skipIntro).toBe(false);
     expect(on.playback.skipIntro).toBe(true);
   });
 
   it('differs when the skin or what is loaded differs, not when the audio offset does', () => {
-    expect(sameLook(lookOfOptions(withProjectLook(PLAYER, other())), lookOfOptions(PLAYER))).toBe(
-      false,
-    );
+    expect(
+      sameLook(lookOfOptions(withProjectLook(PLAYER, lookOf(other()))), lookOfOptions(PLAYER)),
+    ).toBe(false);
     const offset = { ...PLAYER, playback: { ...PLAYER.playback, audioOffsetMs: -50 } };
     expect(sameLook(lookOfOptions(offset), lookOfOptions(PLAYER))).toBe(true);
     for (const change of [
-      { cursorSize: 0.6 },
-      { automaticCursorSize: true },
       { skipIntro: false },
       { ignoreBeatmapHitsounds: true },
       { ignoreBeatmapSkin: true },
+      { ignoreBeatmapColours: true },
     ]) {
       const moved = { ...PLAYER, playback: { ...PLAYER.playback, ...change } };
       expect(sameLook(lookOfOptions(moved), lookOfOptions(PLAYER)), JSON.stringify(change)).toBe(
         false,
       );
     }
-    expect(
-      sameLook(lookOfOptions({ ...PLAYER, showHit300: !PLAYER.showHit300 }), lookOfOptions(PLAYER)),
-    ).toBe(false);
   });
 
-  it('does not differ when a clip other than the first changes its look, or the first its cursor', () => {
+  it('does not differ when a clip other than the first changes its look, or the first only what is drawn', () => {
     const timeline = newTimeline();
     const [first] = playfieldClipsOf(timeline);
-    const before = lookOfOptions(withProjectLook(PLAYER, { timeline, skipIntro: true }));
+    const before = lookOfOptions(withProjectLook(PLAYER, projectLookOf(timeline, true)));
+    // The cursor and the 300s are drawn by the clip at each moment: nothing is loaded for them.
     const edited = withLook(timeline, [first!.id], { cursorSize: 1.7, hideHit300: false });
-    const after = lookOfOptions(withProjectLook(PLAYER, { timeline: edited, skipIntro: true }));
+    const after = lookOfOptions(withProjectLook(PLAYER, projectLookOf(edited, true)));
     expect(sameLook(before, after)).toBe(true);
   });
 });
@@ -142,50 +163,33 @@ describe('the look a playback is loaded with', () => {
 describe("an Auto play's mods and cursor", () => {
   const project = { auto: PROJECT_AUTO };
 
-  it('are the project’s mods always, and its cursor in the studio only', () => {
-    const outside = withProjectAuto(PLAYER, project, false).auto;
-    expect(outside.mods).toEqual(PROJECT_AUTO.mods);
-    expect(outside.cursor).toBe(DEFAULT_PREFS.auto.cursor);
-    expect(outside.naturalPreset).toBe(DEFAULT_PREFS.auto.naturalPreset);
-    expect(withProjectAuto(PLAYER, project, true).auto).toBe(PROJECT_AUTO);
+  it('are the project’s: its mods set how long the play is, its cursor is what is shown', () => {
+    const wanted = withProjectAuto(PLAYER, project).auto;
+    expect(wanted).toBe(PROJECT_AUTO);
+    expect(lookOfOptions(withProjectAuto(PLAYER, project)).autoMods).toEqual(PROJECT_AUTO.mods);
   });
 
   it('are the settings’ for a replay, whose file says how it was played', () => {
     const replay = { ...PLAYER, replay: {} as never };
-    expect(withProjectAuto(replay, project, true)).toBe(replay);
-    expect(withProjectAuto(replay, project, false)).toBe(replay);
+    expect(withProjectAuto(replay, project)).toBe(replay);
     expect(lookOfOptions({ ...replay, auto: PROJECT_AUTO }).autoMods).toEqual([]);
   });
 
   it('are the settings’ when the project has none to give', () => {
-    expect(withProjectAuto(PLAYER, { auto: null }, true)).toBe(PLAYER);
+    expect(withProjectAuto(PLAYER, { auto: null })).toBe(PLAYER);
   });
 
   it('load the playback again when the mods differ, not when only the cursor does', () => {
     const settings = lookOfOptions(PLAYER);
-    // Outside the studio the mods are the project's already: no second load when it opens.
-    const outside = lookOfOptions(withProjectAuto(PLAYER, project, false));
-    expect(sameLook(outside, lookOfOptions(withProjectAuto(PLAYER, project, true)))).toBe(true);
-    expect(sameLook(outside, settings)).toBe(false);
+    const wanted = lookOfOptions(withProjectAuto(PLAYER, project));
+    expect(sameLook(wanted, settings)).toBe(false);
     const cursorOnly = { auto: { ...PROJECT_AUTO, mods: DEFAULT_PREFS.auto.mods } };
-    expect(sameLook(lookOfOptions(withProjectAuto(PLAYER, cursorOnly, true)), settings)).toBe(true);
+    expect(sameLook(lookOfOptions(withProjectAuto(PLAYER, cursorOnly)), settings)).toBe(true);
     // The speed of the same mod counts.
     const slower = {
       auto: { ...PROJECT_AUTO, mods: [{ acronym: 'DT', settings: { speed_change: 1.5 } }] },
     };
-    expect(sameLook(outside, lookOfOptions(withProjectAuto(PLAYER, slower, false)))).toBe(false);
-  });
-});
-
-describe('comparing looks', () => {
-  it('compares the values as they are, not through the settings’ percent', () => {
-    // 0.07 and 0.29 do not survive a trip through percent (x * 100 / 100) unchanged.
-    const base = lookOfOptions(PLAYER);
-    for (const size of [0.07, 0.29, 0.57, 0.58]) {
-      const kept = { ...base, cursorSize: size };
-      expect(sameLook(kept, { ...kept }), String(size)).toBe(true);
-      expect(sameLook(kept, { ...kept, cursorSize: size + 0.01 })).toBe(false);
-    }
+    expect(sameLook(wanted, lookOfOptions(withProjectAuto(PLAYER, slower)))).toBe(false);
   });
 });
 

@@ -25,9 +25,6 @@ export const LOAD_LOOK: LoadLook = {
   ignoreBeatmapColours: DEFAULT_PREFS.playback.ignoreBeatmapColours,
   ignoreBeatmapHitsounds: DEFAULT_PREFS.playback.ignoreBeatmapHitsounds,
   skipIntro: DEFAULT_PREFS.playback.skipIntro,
-  cursorSize: DEFAULT_PREFS.playback.cursorSize,
-  automaticCursorSize: DEFAULT_PREFS.playback.automaticCursorSize,
-  hideHit300: !DEFAULT_PREFS.showHit300,
   autoMods: [],
 };
 

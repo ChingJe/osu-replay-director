@@ -4,7 +4,6 @@ import { HitSoundFlags, SampleSet } from '@ord/core';
 import { createSampleSources, hitSoundUrls } from '../src/audio/hitsounds.ts';
 import { DEFAULT_PLAYBACK_PREFS } from '../src/prefs/export-prefs.ts';
 import {
-  overridesChanged,
   playedBeatmapColours,
   playedSampleFolder,
   playedSkinFolder,
@@ -67,19 +66,5 @@ describe("the Playback settings that ignore the beatmap's parts", () => {
     expect(
       playedSkinFolder(MANIFEST, { ...DEFAULT_PLAYBACK_PREFS, ignoreBeatmapSkin: true }),
     ).toBeNull();
-  });
-
-  it('tells when a change needs the playback loaded again', () => {
-    for (const key of [
-      'ignoreBeatmapHitsounds',
-      'ignoreBeatmapColours',
-      'ignoreBeatmapSkin',
-    ] as const) {
-      const on = { ...DEFAULT_PLAYBACK_PREFS, [key]: true };
-      expect(overridesChanged(DEFAULT_PLAYBACK_PREFS, on)).toBe(true);
-      expect(overridesChanged(on, { ...on })).toBe(false);
-    }
-    const dimmed: typeof DEFAULT_PLAYBACK_PREFS = { ...DEFAULT_PLAYBACK_PREFS, backgroundDim: 1 };
-    expect(overridesChanged(DEFAULT_PLAYBACK_PREFS, dimmed)).toBe(false);
   });
 });

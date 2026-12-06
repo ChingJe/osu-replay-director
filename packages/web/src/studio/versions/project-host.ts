@@ -25,7 +25,8 @@ import type {
   ProjectPlay,
   ProjectSummary,
 } from '@ord/core';
-import { newPlayfieldSeed, timelineEnd } from '@ord/core/edit';
+import { newPlayfieldSeed, storedPlayfieldSeed, timelineEnd } from '@ord/core/edit';
+import type { PlayfieldSeed } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -33,8 +34,8 @@ import type { ProjectVideo } from '../../playback/video-look.ts';
 import { projectBoardQueries } from '../../playback/project-boards.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
-import { sameLook } from '../../project/load-look.ts';
-import type { LoadLook } from '../../project/load-look.ts';
+import { projectLookOf, sameLook } from '../../project/load-look.ts';
+import type { LoadLook, ProjectLook } from '../../project/load-look.ts';
 import { playfieldSeed } from '../../prefs/gameplay-look.ts';
 import { loadPrefs, playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import type { AutoSettings } from '../../prefs/prefs.ts';
@@ -150,6 +151,8 @@ export class ProjectHost {
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
   private readonly describe: () => PlayDescription;
+  /** What a clip put on a video that has none starts with: what a new project starts with. */
+  private readonly startSeed: () => PlayfieldSeed;
   private readonly listeners = new Set<() => void>();
   /** What the studio's header knows of the project's file. */
   readonly file: ProjectFile = {
@@ -194,7 +197,9 @@ export class ProjectHost {
     frameMs: () => number,
     begin: Begin,
     describe: () => PlayDescription,
+    startSeed: () => PlayfieldSeed = () => playfieldSeed(loadPrefs()),
   ) {
+    this.startSeed = startSeed;
     this.begin = begin;
     this.describe = describe;
     this.scenes = scenes;
@@ -410,6 +415,27 @@ export class ProjectHost {
     );
   }
 
+  /**
+   * What of the project the playback is loaded with: the look of its first drawn playfield clip,
+   * its hit sound choice and its intro skip. It is known before the playback loads (a stored
+   * project's time line is read, a new project starts with its seed) and is the state's once
+   * there is one.
+   */
+  get look(): ProjectLook {
+    if (this.current !== null) {
+      const { timeline, skipIntro } = this.current.project;
+      return projectLookOf(timeline, skipIntro);
+    }
+    const { opened } = this;
+    const seed =
+      opened.kept === null ? opened.seed : storedPlayfieldSeed(opened.kept.timeline, opened.seed);
+    return {
+      primary: seed.look,
+      ignoreHitsounds: seed.ignoreBeatmapHitsounds,
+      skipIntro: opened.look.skipIntro,
+    };
+  }
+
   /** How the project's Auto play is played, once it is read; null for a replay's (and before). */
   get auto(): AutoSettings | null {
     return (this.current?.project ?? this.opened).auto;
@@ -490,9 +516,9 @@ export class ProjectHost {
       // A clip put in on a time line with none that has a theme starts in the classic theme as
       // the export settings' accent has it now.
       fallbackTheme: classicThemeWithAccent(loadPrefs().export.accent),
-      // A playfield or game sound clip put in on a time line with none starts with the player's
-      // skin and gameplay choices as they are now.
-      fallbackSkin: playfieldSeed(loadPrefs()),
+      // A playfield or game sound clip put in on a time line with none starts with what a new
+      // project starts with (the layout preset's skin part, else the settings).
+      fallbackSkin: this.startSeed(),
     });
     if (this.current === null) {
       const { project, origin, notes } = projectOf(
@@ -532,7 +558,7 @@ export class ProjectHost {
         rules: null,
         tracks: null,
         // A time line made again keeps the look of the playfields it has.
-        seed: newPlayfieldSeed(state.committed.timeline, playfieldSeed(loadPrefs())),
+        seed: newPlayfieldSeed(state.committed.timeline, this.startSeed()),
         auto: state.committed.auto,
         notice: null,
         kept: {

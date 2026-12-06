@@ -1,8 +1,8 @@
 // End-to-end check that the exported video is the project: the player's Hide UI (H) is a view
 // toggle that never reaches a job and has no button or key in the studio; the eye of a video track
 // is its output switch (one control, no preview-only state) and reaches the job; and the skin is
-// the playfield clip's own (the studio has no skin menu in its top bar; the player's choice does
-// not change the clips).
+// the playfield clip's own: the Skin menu of the top bar is the same in the player and the studio,
+// writes every gameplay clip as one step of the project and leaves Settings alone.
 import type { ExportJob } from '@ord/core';
 import { elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -12,7 +12,7 @@ import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 import { chooseClipSkin as chooseSkinInRow } from './inspector.ts';
 import { clickClip, openAutoStudio, playerJob } from './studio-elements.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { effectivePrefs, savedProject, savedProjectWhen } from './saved.ts';
 import { waitForPlayback } from './player.ts';
 import { openStudioWith } from './preview-setup.ts';
 
@@ -133,33 +133,75 @@ async function chooseClipSkin(skinId: string): Promise<void> {
   );
 }
 
+/** Chooses `skinId` in the Skin menu of the top bar and waits for the playback it loads again. */
+async function chooseMenuSkin(skinId: string): Promise<void> {
+  await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+  await page.click(`${MENU} .select__btn`);
+  await page.click(`${MENU} [role="option"][data-value="${skinId}"]`);
+  await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+    timeout: 60_000,
+  });
+}
+
 describe('the skin of a playfield clip', () => {
-  it('has no menu in the studio’s top bar, and the player keeps its own', async () => {
-    expect(await page.isVisible(MENU)).toBe(false);
+  it('is chosen in the same Skin menu of the top bar in the studio and in the player', async () => {
+    expect(await page.isVisible(MENU)).toBe(true);
+    expect(await page.textContent(`${MENU} .val`)).toBe('Clean (built-in)');
     await toggleStudio(false);
     expect(await page.isVisible(MENU)).toBe(true);
+    expect(await page.textContent(`${MENU} .val`)).toBe('Clean (built-in)');
     await toggleStudio(true);
   });
 
-  it('stays the clip’s when the player’s choice changes, and is chosen in the Inspector', async () => {
-    // The project was made with the player's skin; the player then chooses another.
+  it('is written to the clips by the player’s menu, not to Settings, and undo is in the studio', async () => {
+    const settingsSkin = (await effectivePrefs(page)).skinId;
     expect(await savedSkins()).toEqual(['builtin:clean']);
     await toggleStudio(false);
-    await page.click(`${MENU} .select__btn`);
-    await page.click(`${MENU} [role="option"][data-value="builtin:flat"]`);
-    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await chooseMenuSkin('builtin:flat');
+    expect(skinsOf(await jobNow())).toEqual(['builtin:flat']);
+    expect((await effectivePrefs(page)).skinId).toBe(settingsSkin);
+
+    // The project has it in the studio, as one step of the history.
+    await toggleStudio(true);
+    await savedProjectWhen(page, (saved) =>
+      playfieldClipsOf(saved.project.timeline).every((clip) => clip.look.skinId === 'builtin:flat'),
+    );
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (saved) =>
+      playfieldClipsOf(saved.project.timeline).every(
+        (clip) => clip.look.skinId === 'builtin:clean',
+      ),
+    );
+    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
+      timeout: 60_000,
+    });
     expect(skinsOf(await jobNow())).toEqual(['builtin:clean']);
-    expect(await savedSkins()).toEqual(['builtin:clean']);
+    expect((await effectivePrefs(page)).skinId).toBe(settingsSkin);
+  });
+
+  it('is written by the studio’s menu as one step too, and the Inspector writes the same', async () => {
+    await chooseMenuSkin('builtin:flat');
+    expect(await savedSkins()).toEqual(['builtin:flat']);
+    expect(skinsOf(await jobNow())).toEqual(['builtin:flat']);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (saved) =>
+      playfieldClipsOf(saved.project.timeline).every(
+        (clip) => clip.look.skinId === 'builtin:clean',
+      ),
+    );
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, () => true);
 
     // The clip's own Skin row changes the clip's, and so the job's.
-    await toggleStudio(true);
     await chooseClipSkin('builtin:flat');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await waitForPlayback(page, () => true);
     await saveShot(page, 'ux2-studio-clip-skin');
     expect(skinsOf(await jobNow())).toEqual(['builtin:flat']);
-
-    // One step of the history: undo goes back to the skin the clip had.
+    expect(await page.textContent(`${MENU} .val`)).toBe('Flat (built-in)');
     await page.keyboard.press('Control+KeyZ');
     await savedProjectWhen(page, (saved) =>
       playfieldClipsOf(saved.project.timeline).every(

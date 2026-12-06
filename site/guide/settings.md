@@ -82,21 +82,21 @@ The look of the interface. Videos are not affected.
 
 ## Playback
 
-How the player shows replays and Auto, and what new projects start with. A project keeps its own
-values once it is made. See [Player](/guide/player#skin-and-cursor).
+What new projects start with. A project keeps its own values once it is made, and the playback screen
+draws the project, so a change here never changes a project you have. See [Player](/guide/player#skin-and-cursor).
 
 | Row                                                     | What it does                                                                                                                                                        | Default    |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | **New projects start from**                             | The layout preset a new project is made from: **Default**, a built-in one, or one of yours that has tracks. See [New projects](/guide/layout-presets#new-projects). | Default    |
 | **Follow the last applied layout preset**               | On: applying a layout preset to a project in the studio also sets **New projects start from**. Saving a layout preset never does.                                   | On         |
-| **Default skin**                                        | Built-in skins, and those of your osu! folders and library.                                                                                                         | Clean      |
+| **Default skin**                                        | The skin new projects start with: built-in skins, and those of your osu! folders and library. A project keeps its own: use the **Skin** menu above the picture.     | Clean      |
 | **Default Auto cursor**                                 | How the cursor moves when Auto plays: **Natural**, **lazer** or **Dancer**. New projects start with it.                                                             | Natural    |
 | **Show 300s**                                           | Draws the 300 judgements, which osu! hides.                                                                                                                         | Off        |
-| **Background dim**                                      | Darkens the beatmap background in the player; the Dim a new project's Background clip starts with.                                                                  | 70%        |
+| **Background dim**                                      | The Dim a new project's Background clip starts with.                                                                                                                | 70%        |
 | **Use the beatmap's video**                             | New projects get the beatmap's video as a clip under the gameplay.                                                                                                  | Off        |
 | **Cursor size**                                         | Relative to the skin's cursor, from half to twice.                                                                                                                  | 1×         |
 | **Automatic cursor size**                               | Shrinks the cursor on beatmaps with smaller circles, as osu! does.                                                                                                  | Off        |
-| **Skip intro automatically**                            | Starts playbacks and exported gameplay where the skip button would go.                                                                                              | On         |
+| **Skip intro automatically**                            | New projects start their gameplay where the skip button would go.                                                                                                   | On         |
 | **Ignore beatmap skin**                                 | Uses only the skin's images, leaving out the skin elements a beatmap brings.                                                                                        | Off        |
 | **Ignore beatmap colours**                              | Uses the skin's combo and slider colours instead of the beatmap's.                                                                                                  | Off        |
 | **Ignore beatmap hitsounds**                            | Plays the skin's hitsounds instead of the beatmap's own samples.                                                                                                    | Off        |

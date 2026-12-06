@@ -50,34 +50,43 @@ import { Hud, defaultVideoLook } from './hud/hud.ts';
 import type { DrawnPart } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, fitFrame, playfieldBox } from './layout.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
-import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
-import type { IndexRange, LifetimeWindows } from './lifetime.ts';
+import { ObjectViews } from './object-views.ts';
 import { destroyImageTexture, loadImageTexture, loadSkinTextures } from './skin-textures.ts';
 import type { SkinTextures } from './skin-textures.ts';
 import { RendererShots } from './shots.ts';
+import { DrawerSet } from './drawer-set.ts';
 import type { ShotIndex } from './shots.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { useSoftwareTextCanvases } from './text-canvas.ts';
-import { createObjectPlayState } from './types.ts';
 import type {
   LookOptions,
-  ObjectPlayState,
   PlayfieldAt,
   RenderFrame,
   RendererConfig,
   StageLook,
   VideoLook,
 } from './types.ts';
-import { CircleView } from './views/circle-view.ts';
-import { FollowPointsView } from './views/follow-points-view.ts';
-import type { ObjectView } from './views/object-view.ts';
-import { SliderView } from './views/slider-view.ts';
-import { SpinnerView } from './views/spinner-view.ts';
 
 /** Device pixel ratios above this are not worth their fill-rate cost. */
 const MAX_RESOLUTION = 2;
 
-const BLANK_STATE: Readonly<ObjectPlayState> = Object.freeze(createObjectPlayState());
+/** How a play is drawn at one moment: the cursor's size and whether 300s show. */
+export type PlayDrawLook = Pick<LookOptions, 'cursorSize' | 'automaticCursorSize'> & {
+  hideHit300: boolean;
+};
+
+/** What a live renderer draws a moment of the play with (see `GameRenderer.setPlayRouting`). */
+export interface PlayRoute {
+  /**
+   * The renderer that draws the play in the skin the moment has: one sharing this renderer's WebGL
+   * context (`RendererConfig.sharedRenderer`, not fixed-size); null: this one draws it.
+   */
+  readonly game: GameRenderer | null;
+  /** How the play is drawn: its cursor and its 300s. */
+  readonly look: PlayDrawLook;
+  /** The background's dimming (0–1) and blur (frame pixels). */
+  readonly background: { readonly dim: number; readonly blur: number };
+}
 
 export class GameRenderer {
   /** The canvas, already appended to the container given at creation. */
@@ -125,6 +134,13 @@ export class GameRenderer {
   /** The cursor and the shakes of each shot (see `drawTo`). */
   private readonly shots: RendererShots;
   private dimAmount: number;
+  private blurAmount = 0;
+  /** What a live frame is drawn with at each time; null: this renderer's own skin and `setLook`. */
+  private routing: ((time: number) => PlayRoute | null) | null = null;
+  /** Who drew the last frame, so that the cursor's trail starts over when another one does. */
+  private lastDrawer: GameRenderer | null = null;
+  /** The renderers that drew a frame for this one, for `reset`. */
+  private readonly drawers = new DrawerSet<GameRenderer>();
   /** The circle size the play is drawn with, for the automatic cursor size. */
   private readonly circleSize: number;
   /** Size of the output frame: fixed for the renderer's lifetime. */
@@ -141,18 +157,7 @@ export class GameRenderer {
   private fit = { resolution: 1, scale: 1 };
   /** How the frame is shown in the container, from the last `resize`. */
 
-  private readonly objectWindows: LifetimeWindows;
-  private readonly followWindows: LifetimeWindows;
-  private readonly range: IndexRange = { lo: 0, hi: 0 };
-  /** View of each hit object, null while it has none. */
-  private readonly views: (ObjectView | null)[];
-  private readonly activeObjects: number[] = [];
-  private readonly circlePool: CircleView[] = [];
-  private readonly sliderPool: SliderView[] = [];
-  private readonly spinnerPool: SpinnerView[] = [];
-  private readonly followViews: (FollowPointsView | null)[];
-  private readonly activeFollows: number[] = [];
-  private readonly followPool: FollowPointsView[] = [];
+  private readonly views: ObjectViews;
   private readonly onContextLost: () => void;
   /**
    * The WebGL context is gone. From then on `render` and `resize` do nothing,
@@ -161,6 +166,11 @@ export class GameRenderer {
    */
   private lost = false;
   private destroyed = false;
+
+  /** Whether it was destroyed. */
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
 
   /**
    * Creates a renderer and loads everything it needs. When the promise
@@ -171,9 +181,6 @@ export class GameRenderer {
   static async create(config: RendererConfig): Promise<GameRenderer> {
     useSoftwareTextCanvases();
     const shared = config.sharedRenderer;
-    if (shared !== undefined && config.fixedSize !== true) {
-      throw new Error('Only a fixed-size renderer shares another renderer’s WebGL context');
-    }
     const renderer = shared ?? new WebGLRenderer();
     // Started first and kept as promises: when something else fails while
     // they are still loading, what they load later is released too.
@@ -307,12 +314,11 @@ export class GameRenderer {
     this.stage.addChild(this.flashlight.container, this.hud.container, this.shots.layer);
 
     const difficulty = beatmap.difficulty;
-    this.objectWindows = objectLifetimes(this.objects, difficulty.preempt, config.hitWindows.hit50);
-    this.followWindows = followPointLifetimes(this.objects, difficulty.preempt, difficulty.fadeIn);
-    this.views = new Array<ObjectView | null>(this.objects.length).fill(null);
-    this.followViews = new Array<FollowPointsView | null>(this.followWindows.starts.length).fill(
-      null,
-    );
+    this.views = new ObjectViews(this.context, this.objects, {
+      preempt: difficulty.preempt,
+      fadeIn: difficulty.fadeIn,
+      stays: config.hitWindows.hit50,
+    });
 
     // A lost context takes every GPU resource with it, and not all of them
     // come back when the browser restores it. This renderer therefore stays
@@ -381,9 +387,13 @@ export class GameRenderer {
     if (this.destroyed || this.lost) return;
     const fit = hostFit(this.host, this.frame, this.fixed);
     // The device pixel ratio changes with browser zoom and between monitors.
-    const resolution = this.fixed ? 1 : deviceResolution();
+    // A shared renderer is sized by its owner and draws at the resolution the owner gave it.
+    const resolution = this.fixed
+      ? 1
+      : this.ownsRenderer
+        ? deviceResolution()
+        : this.renderer.resolution;
     const resolutionChanged = resolution !== this.renderer.resolution;
-    // The owner of a shared renderer sizes it (a shared one is fixed-size: it is never resized).
     if (this.ownsRenderer) this.renderer.resize(fit.width, fit.height, resolution);
     this.fit = { resolution, scale: fit.scale };
     this.stage.scale.set(fit.scale);
@@ -394,7 +404,7 @@ export class GameRenderer {
   private drawBackground(): void {
     this.backgroundView?.update(
       { width: this.layout.width, height: this.layout.height },
-      { blur: 0, dim: this.dimAmount },
+      { blur: this.blurAmount, dim: this.dimAmount },
     );
   }
 
@@ -413,7 +423,7 @@ export class GameRenderer {
     const pixelsPerUnit = layout.scale * fitScale;
     if (this.context.pixelsPerUnit !== pixelsPerUnit || resolutionChanged) {
       this.context.pixelsPerUnit = pixelsPerUnit;
-      for (const index of this.activeObjects) this.views[index]!.rescale();
+      this.views.rescale();
     }
   }
 
@@ -474,9 +484,100 @@ export class GameRenderer {
    */
   render(frame: RenderFrame): void {
     if (this.destroyed || this.lost) return;
+    const route = this.routing === null ? null : this.routing(frame.time);
+    // The failure effect works on this renderer's stage alone: a frame under it is drawn here.
+    const drawer = route?.game != null && this.overlay === null ? route.game : this;
+    if (route !== null) {
+      this.setBackground(route.background.dim, route.background.blur);
+      drawer.setPlayLook(route.look);
+    }
+    if (drawer !== this.lastDrawer && this.lastDrawer !== null) drawer.reset();
+    this.lastDrawer = drawer;
     this.followPlayfield(frame.time);
-    this.prepare(frame);
-    this.renderer.render(this.root);
+    if (drawer === this) {
+      this.prepare(frame);
+      this.renderer.render(this.root);
+      return;
+    }
+    this.drawers.add(drawer);
+    this.renderThrough(frame, drawer);
+  }
+
+  /**
+   * Draws the frame with the play drawn by `other` (a renderer of another skin sharing this one's
+   * WebGL context): the background and the HUD behind the playfield, the play, then the rest of
+   * the HUD over it, as this renderer's own frame is layered.
+   */
+  private renderThrough(frame: RenderFrame, other: GameRenderer): void {
+    const above = this.hud.container;
+    this.hud.update(frame.hud, frame.time);
+    const children = [...this.stage.children];
+    const shown = children.map((child) => child.visible);
+    const play = new Set<Container>([
+      this.playfield,
+      this.spinnerLayer,
+      this.flashlight.container,
+      this.shots.layer,
+      above,
+    ]);
+    try {
+      // The background and what lies behind the playfield.
+      children.forEach((child, i) => {
+        child.visible = shown[i]! && !play.has(child);
+      });
+      this.renderer.render(this.root);
+      other.drawPlayOver(frame, this.layout, this.fit);
+      // The HUD over the play, as it is when it is not hidden.
+      children.forEach((child, i) => {
+        child.visible = shown[i]! && child === above;
+      });
+      this.renderer.render({ container: this.root, clear: false });
+    } finally {
+      children.forEach((child, i) => {
+        child.visible = shown[i]!;
+      });
+    }
+  }
+
+  /**
+   * Draws the play of `frame` over what the WebGL context has drawn so far, laid out as the
+   * renderer sharing the context is (`layout` in a `fit` of its container): no background, no HUD.
+   */
+  private drawPlayOver(
+    frame: RenderFrame,
+    layout: Layout,
+    fit: { resolution: number; scale: number },
+  ): void {
+    if (this.destroyed || this.lost) return;
+    const moved = fit.scale !== this.fit.scale || fit.resolution !== this.fit.resolution;
+    if (moved || !sameLayout(layout, this.layout)) {
+      this.layout = layout;
+      this.fit = { resolution: fit.resolution, scale: fit.scale };
+      this.stage.scale.set(fit.scale);
+      this.placeLayout(fit.resolution, fit.scale, false);
+    }
+    this.prepare(frame, false);
+    this.renderer.render({ container: this.root, clear: false });
+  }
+
+  /**
+   * Draws each live frame as `routing` says for its time: in the skin of the renderer it names
+   * (another one made for the environment), with the cursor and 300s and the background it gives.
+   * What it gives is read at every frame, so editing the project needs no load. Null goes back to
+   * this renderer's own skin and `setLook`.
+   */
+  setPlayRouting(routing: ((time: number) => PlayRoute | null) | null): void {
+    this.routing = routing;
+    this.lastDrawer = null;
+  }
+
+  /** Dims the background by `dim` (0–1) and blurs it by `blur` (frame pixels), when that changed. */
+  private setBackground(dim: number, blur: number): void {
+    const dimAmount = Math.min(1, Math.max(0, dim));
+    if (dimAmount === this.dimAmount && blur === this.blurAmount) return;
+    this.dimAmount = dimAmount;
+    this.blurAmount = blur;
+    this.drawBackground();
   }
 
   /**
@@ -597,98 +698,12 @@ export class GameRenderer {
 
     this.shots.shakes.update(time, frame.notifications);
 
-    this.syncViews(time);
-    this.updateViews(time, frame.objects);
-    this.updateFollowPoints(time);
+    this.views.sync(time);
+    this.views.update(time, frame.objects, (index) => this.shots.shakes.at(index));
+    this.views.syncFollowPoints(time);
     this.flashlight.update(frame.flashlight ?? null);
     if (hud) this.hud.update(frame.hud, time);
     this.shots.cursor.update(frame.cursor, this.layout, now);
-  }
-
-  /** Gives every object that is on screen at `time` a view, and takes back the others. */
-  private syncViews(time: number): void {
-    const windows = this.objectWindows;
-    const active = this.activeObjects;
-
-    for (let i = active.length - 1; i >= 0; i--) {
-      const index = active[i]!;
-      if (isAlive(windows, index, time)) continue;
-      this.releaseView(index);
-      active[i] = active[active.length - 1]!;
-      active.pop();
-    }
-
-    const range = aliveRange(windows, time, this.range);
-    for (let index = range.lo; index < range.hi; index++) {
-      if (this.views[index] !== null || !isAlive(windows, index, time)) continue;
-      this.views[index] = this.acquireView(this.objects[index]!);
-      active.push(index);
-    }
-  }
-
-  private updateViews(time: number, states: readonly ObjectPlayState[]): void {
-    const active = this.activeObjects;
-    for (let i = 0; i < active.length; i++) {
-      const index = active[i]!;
-      this.views[index]!.update(time, states[index] ?? BLANK_STATE, this.shots.shakes.at(index));
-    }
-  }
-
-  private acquireView(object: HitObject): ObjectView {
-    switch (object.kind) {
-      case 'circle': {
-        const view = this.circlePool.pop() ?? new CircleView(this.context);
-        view.attach(object);
-        return view;
-      }
-      case 'slider': {
-        const view = this.sliderPool.pop() ?? new SliderView(this.context);
-        view.attach(object);
-        return view;
-      }
-      case 'spinner': {
-        const view = this.spinnerPool.pop() ?? new SpinnerView(this.context);
-        view.attach(object);
-        return view;
-      }
-    }
-  }
-
-  private releaseView(index: number): void {
-    const view = this.views[index];
-    if (!view) return;
-    this.views[index] = null;
-    view.detach();
-    if (view instanceof CircleView) this.circlePool.push(view);
-    else if (view instanceof SliderView) this.sliderPool.push(view);
-    else if (view instanceof SpinnerView) this.spinnerPool.push(view);
-  }
-
-  private updateFollowPoints(time: number): void {
-    const windows = this.followWindows;
-    const active = this.activeFollows;
-
-    for (let i = active.length - 1; i >= 0; i--) {
-      const index = active[i]!;
-      if (isAlive(windows, index, time)) continue;
-      const view = this.followViews[index]!;
-      this.followViews[index] = null;
-      view.detach();
-      this.followPool.push(view);
-      active[i] = active[active.length - 1]!;
-      active.pop();
-    }
-
-    const range = aliveRange(windows, time, this.range);
-    for (let index = range.lo; index < range.hi; index++) {
-      if (this.followViews[index] !== null || !isAlive(windows, index, time)) continue;
-      const view = this.followPool.pop() ?? new FollowPointsView(this.context);
-      view.attach(this.objects[index]!, this.objects[index + 1]!);
-      this.followViews[index] = view;
-      active.push(index);
-    }
-
-    for (let i = 0; i < active.length; i++) this.followViews[active[i]!]!.update(time);
   }
 
   /**
@@ -734,7 +749,10 @@ export class GameRenderer {
    * attempt is replayed.
    */
   reset(): void {
+    if (this.destroyed) return;
     this.shots.resetAll();
+    this.lastDrawer = null;
+    this.drawers.resetAll();
   }
 
   /**
@@ -746,24 +764,7 @@ export class GameRenderer {
     this.destroyed = true;
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
 
-    for (const index of this.activeObjects) {
-      const view = this.views[index]!;
-      view.detach();
-      view.destroy();
-    }
-    this.activeObjects.length = 0;
-    for (const pool of [this.circlePool, this.sliderPool, this.spinnerPool]) {
-      for (const view of pool) view.destroy();
-      pool.length = 0;
-    }
-    for (const index of this.activeFollows) {
-      const view = this.followViews[index]!;
-      view.detach();
-      view.destroy();
-    }
-    this.activeFollows.length = 0;
-    for (const view of this.followPool) view.destroy();
-    this.followPool.length = 0;
+    this.views.destroy();
 
     this.flashlight.destroy();
     this.hud.destroy();

@@ -51,6 +51,11 @@ export const HITSOUNDS_TIP =
 /** The tip of a row whose value differs between the clips selected. */
 export const MIXED_TIP = 'The selected clips differ: setting a value sets it for all of them';
 
+/** The hover text of the reset of the Skin & gameplay section: `same` when the clips already have what new projects start with. */
+export function resetTip(same: boolean): string {
+  return same ? 'Same as what new projects start with' : 'Reset to what new projects start with';
+}
+
 /** The value every one of `values` has, or null when they differ (or there are none). */
 export function sharedValue<T>(values: readonly T[]): T | null {
   const first = values[0];

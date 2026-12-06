@@ -25,9 +25,11 @@ export interface PlayContextParts {
   /** What the playback goes on from, when it replaces another. */
   readonly resume: Resume | null;
   readonly applyPrefs: (next: Prefs) => void;
-  /** Auto's options changed: the project's (studio open) or the player's. */
-  readonly changeAuto: (auto: AutoSettings, studio: boolean) => void;
-  /** Loads the playback again when it is not loaded with the look it should have. */
+  /** The options the playback is loaded with: the project's look and Auto play, the settings' audio offset. */
+  readonly wanted: () => PlaybackOptions;
+  /** Auto's options changed: the project's Auto play. */
+  readonly changeAuto: (auto: AutoSettings) => void;
+  /** The studio opened (`true`) or closed: sets the look again, and loads the playback again if it changed. */
   readonly syncLook: (open: boolean) => void;
   /** Gives the project the default skin when the library lacks its skin. */
   readonly repairSkin: () => Promise<void>;
@@ -52,14 +54,17 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       shown: (time) => ctx.loaded?.studio.timing.shown(time) ?? null,
       playfield: (time) => ctx.loaded?.studio.timing.playfield(time) ?? null,
     },
-    rendererSettings: {
-      stage: chrome.stage,
-      showHit300: options.showHit300,
-      look: () => ctx.look,
-      video: () => projectVideoLook(project.video, ctx.timing),
-      boards: (drawsPlace) => project.boardQueriesFor(drawsPlace),
-      cardPlaces: cardPlacesOfPlay,
-      hudHidden: () => controller.hudHidden,
+    // The renderer's first 300s setting is the project's, read when a renderer is made.
+    get rendererSettings(): PlayContext['rendererSettings'] {
+      return {
+        stage: chrome.stage,
+        showHit300: parts.wanted().showHit300,
+        look: () => ctx.look,
+        video: () => projectVideoLook(project.video, ctx.timing),
+        boards: (drawsPlace) => project.boardQueriesFor(drawsPlace),
+        cardPlaces: cardPlacesOfPlay,
+        hudHidden: () => controller.hudHidden,
+      };
     },
     loaded: null,
     volume: options.volume,
@@ -93,7 +98,8 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     },
     wake: () => controller.wake(),
     applyPrefs: parts.applyPrefs,
-    changeAuto: (auto) => parts.changeAuto(auto, ctx.here().studio),
+    wanted: parts.wanted,
+    changeAuto: (auto) => parts.changeAuto(auto),
     syncLook: parts.syncLook,
     repairSkin: parts.repairSkin,
     fail: (error) => showLoadFailure(chrome, options.replay !== null, error),

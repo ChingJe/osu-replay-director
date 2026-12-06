@@ -44,12 +44,3 @@ export function playedSkinFolder(
 ): BeatmapSetManifest | null {
   return look.ignoreBeatmapSkin ? null : manifest;
 }
-
-/** Whether going from the settings `before` to `after` changes what a playback loads. */
-export function overridesChanged(before: Overrides, after: Overrides): boolean {
-  return (
-    before.ignoreBeatmapHitsounds !== after.ignoreBeatmapHitsounds ||
-    before.ignoreBeatmapColours !== after.ignoreBeatmapColours ||
-    before.ignoreBeatmapSkin !== after.ignoreBeatmapSkin
-  );
-}

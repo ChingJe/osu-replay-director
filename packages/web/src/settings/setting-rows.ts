@@ -51,7 +51,7 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   appearance: { title: 'Appearance', lead: 'The look of the interface. Videos are not affected.' },
   playback: {
     title: 'Playback',
-    lead: 'How the player shows replays and Auto, and what new projects start with.',
+    lead: 'What new projects start with, and what this computer plays and listens with.',
   },
   video: {
     title: 'Video export',
@@ -349,7 +349,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
   {
     id: 'start-layout-preset',
     category: 'playback',
-    group: 'Defaults for new projects and the player',
+    group: 'Defaults for new projects',
     groupTip: 'An open project is changed in the Project inspector, not here.',
     label: 'New projects start from',
     description:
@@ -370,7 +370,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'skin',
     category: 'playback',
     label: 'Default skin',
-    description: 'Built-in skins and those of your osu! folders and library.',
+    description:
+      'The skin new projects start with. A project keeps its own: change it with the Skin menu above the picture or a clip’s Inspector.',
     keywords: 'skin clean',
     help: 'settings-skin',
   },
@@ -378,7 +379,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'auto-cursor',
     category: 'playback',
     label: 'Default Auto cursor',
-    description: 'How the cursor moves when Auto plays.',
+    description: 'How the cursor moves in a new Auto project.',
     keywords: 'auto natural lazer dancer',
     help: 'settings-auto-cursor',
   },
@@ -394,8 +395,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'background-dim',
     category: 'playback',
     label: 'Background dim',
-    description:
-      'Darkens the beatmap background behind the gameplay in the player, and is the Dim of the Background clip a new project starts with.',
+    description: 'The Dim a new project’s Background clip starts with.',
     keywords: 'dim background brightness',
     help: 'settings-background-dim',
   },
@@ -427,7 +427,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'skip-intro',
     category: 'playback',
     label: 'Skip intro automatically',
-    description: 'Starts playbacks and exported gameplay where the skip button would go.',
+    description: 'New projects start their gameplay where the skip button would go.',
     keywords: 'skip intro start automatic beginning',
     help: 'settings-skip-intro',
   },

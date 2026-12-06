@@ -456,7 +456,7 @@ describe("The natural cursor's options", () => {
     expect((await playbackSnapshot(page))?.playing).toBe(true);
   });
 
-  it('keeps the style chosen in the player when the panel changes an option', async () => {
+  it('keeps the style chosen in the player, in the project, when the panel changes an option', async () => {
     // The playback starts with another style, so the panel is made while it is in force.
     await backToLibrary();
     // The cursor style is chosen in the detail panel's Auto tab.
@@ -464,21 +464,33 @@ describe("The natural cursor's options", () => {
     await page.click('[data-select="cursor"] .select__btn');
     await page.click('[data-select="cursor"] [role="option"][data-value="lazer"]');
     await play(SHORT);
-    const count = (await playbackSnapshot(page))?.autoGenerations?.count ?? 0;
-    await page.click('[data-select="player-cursor"] .select__btn');
-    await page.click('[data-select="player-cursor"] [role="option"][data-value="natural"]');
-    await generated(count + 1);
+    // The project the replay has (made earlier, and its own) has the cursor it was given; the
+    // library's choice is only what a new project starts with. It starts with Natural, so lazer
+    // is chosen first to make the change to Natural.
+    let count = (await playbackSnapshot(page))?.autoGenerations?.count ?? 0;
+    const menu = '[data-select="player-cursor"]';
+    expect(await page.textContent(`${menu} .val`)).toBe('Natural');
+    await page.click(`${menu} .select__btn`);
+    await page.click(`${menu} [role="option"][data-value="lazer"]`);
+    await generated(++count);
+    await page.click(`${menu} .select__btn`);
+    await page.click(`${menu} [role="option"][data-value="natural"]`);
+    await generated(++count);
     await page.click('[data-player="auto-options"]');
     await page.waitForSelector('.natural-panel-host[data-open]');
     await page.click('[data-segmented="natural-keys"] [data-value="single"]');
-    await generated(count + 2);
+    await generated(++count);
     const state = await page.evaluate(() => ({
       menu: document.querySelector('[data-select="player-cursor"] .val')?.textContent,
       buttonHidden: document.querySelector<HTMLElement>('[data-player="auto-options"]')?.hidden,
       panelOpen: document.querySelector('.natural-panel-host')?.hasAttribute('data-open'),
     }));
+    // The player writes the project's Auto play; the settings keep what the library chose.
+    const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+    const project = (live!.project as { auto: { cursor: unknown } }).auto.cursor;
+    expect(project).toMatchObject({ style: 'natural', keys: 'single' });
     const stored = ((await savedPrefs(page)).auto as { cursor: unknown }).cursor;
-    expect(stored).toMatchObject({ style: 'natural', keys: 'single' });
+    expect(stored).toMatchObject({ style: 'lazer' });
     expect(state).toMatchObject({
       menu: 'Natural',
       buttonHidden: false,

@@ -85,9 +85,7 @@ export function exposePlaybackHook(
         speed: current.playbackSpeed,
         framesDrawn: framesDrawn(),
         gains: gains(),
-        autoGenerations: auto
-          ? { count: auto.count, checksum: auto.count > 0 ? pathChecksum(auto.frames) : 0 }
-          : null,
+        autoGenerations: auto ? { count: auto.count, checksum: pathChecksum(auto.frames) } : null,
         hud: {
           unstableRate: current.hud.hitError.unstableRate,
           marks: current.hud.hitError.marks.length,

@@ -9,12 +9,16 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import {
   DEFAULT_PLAYFIELD_LOOK,
+  backgroundLookAt,
   DEFAULT_PLAYFIELD_SEED,
   MAX_SKIN_ENVIRONMENTS,
   drawnSkinEnvironments,
   gameSoundClipsOf,
   newPlayfieldSeed,
+  playfieldClipAt,
   playfieldClipsOf,
+  playfieldLookAt,
+  primaryIgnoresHitsounds,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,
@@ -23,7 +27,14 @@ import {
 } from '../src/edit/playfield-look.ts';
 import type { EditTimeline, PlayfieldLook } from '../src/edit/edit-timeline.ts';
 import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
-import { gameplay, playAudio, timeline, videoTrack, audioTrack } from './edit-fixtures.ts';
+import {
+  audioTrack,
+  background,
+  gameplay,
+  playAudio,
+  timeline,
+  videoTrack,
+} from './edit-fixtures.ts';
 
 /** A look different from the default one in the way `change` says. */
 const look = (change: Partial<PlayfieldLook>): PlayfieldLook => ({
@@ -339,5 +350,113 @@ describe('a split', () => {
       'imported:z',
       'imported:a',
     ]);
+  });
+});
+
+describe('the look the video draws the play with at a time', () => {
+  /** Two clips that split one play at beatmap time 2000: the first Clean, the second Flat. */
+  const split = (): EditTimeline =>
+    playfields([{ skinId: 'builtin:clean' }, { skinId: 'builtin:flat' }]);
+
+  it('is the look of the clip that plays that time, and the first drawn one where none does', () => {
+    const value = split();
+    expect(playfieldLookAt(value, 1000).skinId).toBe('builtin:clean');
+    expect(playfieldLookAt(value, 1999).skinId).toBe('builtin:clean');
+    // The cut belongs to the clip that starts there.
+    expect(playfieldLookAt(value, 2000).skinId).toBe('builtin:flat');
+    expect(playfieldLookAt(value, 2999).skinId).toBe('builtin:flat');
+    // Before the first clip and after the last: nothing plays, the first drawn clip's look stands.
+    expect(playfieldLookAt(value, 0).skinId).toBe('builtin:clean');
+    expect(playfieldLookAt(value, 5000).skinId).toBe('builtin:clean');
+    expect(playfieldClipAt(value, 5000)).toBeNull();
+  });
+
+  it('is the look of the clip drawn on top when several play one time, disabled ones left out', () => {
+    const value = timeline({
+      video: [
+        videoTrack('low', [
+          gameplay('a', 0, 1000, 3000, { look: look({ skinId: 'builtin:clean' }) }),
+        ]),
+        videoTrack('high', [
+          gameplay('b', 0, 1000, 3000, { look: look({ skinId: 'builtin:flat' }) }),
+        ]),
+      ],
+    });
+    expect(playfieldLookAt(value, 1500).skinId).toBe('builtin:flat');
+    const hiddenTop = timeline({
+      video: [
+        value.video[0]!,
+        { ...value.video[1]!, disabled: true } as (typeof value.video)[number],
+      ],
+    });
+    expect(playfieldLookAt(hiddenTop, 1500).skinId).toBe('builtin:clean');
+  });
+
+  it('is the default look for a time line with no playfield clip', () => {
+    expect(playfieldLookAt(timeline({ video: [videoTrack('t', [])] }), 100)).toEqual(
+      DEFAULT_PLAYFIELD_LOOK,
+    );
+  });
+});
+
+describe('the hit sound choice the video is heard with', () => {
+  it('is that of the game sound clip that starts first, the beatmap’s samples without one', () => {
+    const value = playfields([{}]);
+    const sounds = value.audio[0]!.clips;
+    expect(primaryIgnoresHitsounds(value)).toBe(false);
+    const made = timeline({
+      audio: [
+        audioTrack('game', [
+          { ...sounds[1]!, ignoreBeatmapHitsounds: false } as (typeof sounds)[number],
+          { ...sounds[0]!, ignoreBeatmapHitsounds: true } as (typeof sounds)[number],
+        ]),
+      ],
+    });
+    expect(primaryIgnoresHitsounds(made)).toBe(true);
+    expect(primaryIgnoresHitsounds(timeline())).toBe(false);
+  });
+});
+
+describe('the background the video draws behind the play at a time', () => {
+  /** Two plays one after another (video 0–1000 and 1000–2000) and a background clip under each. */
+  const twoBackgrounds = (): EditTimeline =>
+    timeline({
+      video: [
+        videoTrack('bg', [
+          background('b1', 0, 1000, { dim: 0.2, blur: 4 }),
+          background('b2', 1000, 1000, { dim: 0.9, blur: 12 }),
+        ]),
+        videoTrack('play', [gameplay('g1', 0, 1000, 2000), gameplay('g2', 1000, 2000, 3000)]),
+      ],
+    });
+
+  it('is the dim and blur of the background clip under the play being shown', () => {
+    const value = twoBackgrounds();
+    expect(backgroundLookAt(value, 1500)).toEqual({ dim: 0.2, blur: 4 });
+    expect(backgroundLookAt(value, 2500)).toEqual({ dim: 0.9, blur: 12 });
+  });
+
+  it('is the first background clip’s where no clip covers the moment or no play shows it', () => {
+    const value = twoBackgrounds();
+    expect(backgroundLookAt(value, 9000)).toEqual({ dim: 0.2, blur: 4 });
+    expect(backgroundLookAt(value, 0)).toEqual({ dim: 0.2, blur: 4 });
+  });
+
+  it('leaves out disabled clips and is black for a video with no background', () => {
+    const value = twoBackgrounds();
+    const off = timeline({
+      video: [
+        videoTrack('bg', [
+          { ...value.video[0]!.clips[0]!, disabled: true },
+          value.video[0]!.clips[1]!,
+        ]),
+        value.video[1]!,
+      ],
+    });
+    expect(backgroundLookAt(off, 1500)).toEqual({ dim: 0.9, blur: 12 });
+    expect(backgroundLookAt(timeline({ video: [videoTrack('t', [])] }), 100)).toEqual({
+      dim: 1,
+      blur: 0,
+    });
   });
 });

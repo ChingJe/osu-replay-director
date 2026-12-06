@@ -62,7 +62,7 @@ import { refreshStylePacks } from './studio/style/style-packs.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-types.ts';
-import { DEFAULT_PREFS, mergeAutoChange } from './prefs/prefs.ts';
+import { DEFAULT_PREFS } from './prefs/prefs.ts';
 import type { Prefs } from './prefs/prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store.ts';
 import { mediaMemory } from './render/media/media-memory.ts';
@@ -293,8 +293,6 @@ function showPlayback(
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
   const { output, master } = audioOutput();
-  /** Auto's settings as the player last had them. */
-  let playerAuto = prefs.auto;
   const view = mountPlayback(app, {
     target: { setId, filename, skinId: prefs.skinId },
     replay,
@@ -303,12 +301,6 @@ function showPlayback(
     projectId,
     openStudio,
     auto: prefs.auto,
-    onAutoChange(auto) {
-      // Only what the player changed: the settings may have changed the rest meanwhile.
-      prefs = { ...prefs, auto: mergeAutoChange(prefs.auto, playerAuto, auto) };
-      playerAuto = auto;
-      savePrefs(prefs);
-    },
     showHit300: prefs.showHit300,
     playback: prefs.playback,
     timelineRules: prefs.export.timeline,
@@ -322,17 +314,12 @@ function showPlayback(
       savePrefs(prefs);
       noteVolume(before, volume);
     },
-    onSkinChange(skinId) {
-      prefs = { ...prefs, skinId };
-      savePrefs(prefs);
-    },
     onStudioLayoutChange(studio) {
       prefs = { ...prefs, studio };
       savePrefs(prefs);
     },
     onPrefsChange(next) {
       prefs = next;
-      playerAuto = next.auto;
       savePrefs(prefs);
     },
     layoutPresets,

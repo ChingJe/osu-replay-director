@@ -44,10 +44,13 @@ export { clipsShowingPlayer } from './player-clips.ts';
 export { withClipTheme } from './clip-theme.ts';
 export {
   DEFAULT_PLAYFIELD_SEED,
+  backgroundLookAt,
   drawnSkinEnvironments,
   newPlayfieldSeed,
   storedPlayfieldSeed,
   playfieldClipsOf,
+  playfieldLookAt,
+  primaryIgnoresHitsounds,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,

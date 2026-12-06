@@ -1,7 +1,9 @@
 /**
  * The rows of the Appearance and Playback categories: the theme, the library's layout and its
- * page background (what the appearance dialog held); the default skin and Auto cursor, the 300s,
- * the player's background dim, cursor size and audio offset, and the three volumes.
+ * page background (what the appearance dialog held); what new projects start with (the skin, Auto's
+ * cursor, the 300s, the background dim, the cursor size and the beatmap's parts left out), the
+ * audio offset of the preview, and the three volumes. The rows a layout preset has its own value for
+ * are greyed (`start-rows.ts`).
  */
 
 import { AUTO_CURSOR_STYLES } from '@ord/core';
@@ -29,6 +31,7 @@ import type {
 import { slider } from '../ui/slider.ts';
 import { actionButton } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
+import { ownCursorReason, ownSkinReason } from './start-rows.ts';
 
 // ---- Appearance ---------------------------------------------------------------------------------
 
@@ -158,11 +161,13 @@ export function skinControl(ctx: SettingsContext): HTMLElement {
     value: selected,
     onChange: (skinId) => ctx.update({ skinId }),
   });
+  // The layout preset new projects start from has its own skin: this one is not used.
+  select.disable(ownSkinReason(ctx));
   return select.element;
 }
 
 export function autoCursorControl(ctx: SettingsContext): HTMLElement {
-  return new Segmented<AutoCursorStyle>({
+  const control = new Segmented<AutoCursorStyle>({
     label: 'Default Auto cursor',
     name: 'auto-cursor',
     options: (['natural', 'lazer', 'dancer'] as const)
@@ -173,7 +178,16 @@ export function autoCursorControl(ctx: SettingsContext): HTMLElement {
       const { auto } = ctx.prefs();
       ctx.update({ auto: { ...auto, cursor: { ...auto.cursor, style } } });
     },
-  }).element;
+  });
+  // The layout preset new projects start from has its own cursor: this one is not used.
+  control.disable(ownCursorReason(ctx));
+  return control.element;
+}
+
+/** What a control of a row the layout preset's skin part has its own value for is given: off, and why. */
+function offBySkinPart(ctx: SettingsContext): { disabled: boolean; tip?: string } {
+  const reason = ownSkinReason(ctx);
+  return reason === null ? { disabled: false } : { disabled: true, tip: reason };
 }
 
 /** A switch for one of the Playback settings that ignore a part of the beatmap. */
@@ -183,6 +197,7 @@ export function ignoreBeatmapControl(
 ): HTMLElement {
   return createSwitch({
     label: 'Ignore',
+    ...offBySkinPart(ctx),
     checked: ctx.prefs().playback[key],
     name: key,
     onChange: (checked) => ctx.update({ playback: { ...ctx.prefs().playback, [key]: checked } }),
@@ -192,6 +207,7 @@ export function ignoreBeatmapControl(
 export function hit300Control(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'Show',
+    ...offBySkinPart(ctx),
     checked: ctx.prefs().showHit300,
     name: 'showHit300',
     onChange: (showHit300) => ctx.update({ showHit300 }),
@@ -219,6 +235,7 @@ export function cursorSizeControl(ctx: SettingsContext): HTMLElement {
     min: 0.5,
     max: 2,
     step: 0.05,
+    disabled: ownSkinReason(ctx) !== null,
     value: ctx.prefs().playback.cursorSize,
     format: (value) => `${value.toFixed(2)}×`,
     onInput: (cursorSize) => ctx.update({ playback: { ...ctx.prefs().playback, cursorSize } }),
@@ -228,6 +245,7 @@ export function cursorSizeControl(ctx: SettingsContext): HTMLElement {
 export function automaticCursorSizeControl(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'Follow circle size',
+    ...offBySkinPart(ctx),
     checked: ctx.prefs().playback.automaticCursorSize,
     name: 'automaticCursorSize',
     onChange: (automaticCursorSize) =>
@@ -247,6 +265,7 @@ export function beatmapVideoControl(ctx: SettingsContext): HTMLElement {
 export function skipIntroControl(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'Skip',
+    ...offBySkinPart(ctx),
     checked: ctx.prefs().playback.skipIntro,
     name: 'skipIntro',
     onChange: (skipIntro) => ctx.update({ playback: { ...ctx.prefs().playback, skipIntro } }),

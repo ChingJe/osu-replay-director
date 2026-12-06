@@ -15,6 +15,7 @@ import {
   allHaveLook,
   MIXED_TIP,
   SWITCH_ROWS,
+  resetTip,
   sharedValue,
   switchPatch,
   switchShown,
@@ -33,8 +34,9 @@ const SECTION_TIP =
   'Each playfield clip keeps its own skin and gameplay look. Settings › Playback holds what new projects start with.';
 
 /**
- * The heading, with the reset at its right end: the clips selected take the look the settings give
- * a new video (the skin, the cursor size and the switches) in one step. It is the clips' own values
+ * The heading, with the reset at its right end: the clips selected take the look a new project
+ * starts with (the skin, the cursor size and the switches: the layout preset's skin part when new
+ * projects start from one that has it, else the settings') in one step. It is the clips' own values
  * that are written, so it changes no other clip.
  */
 function heading(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElement {
@@ -45,14 +47,12 @@ function heading(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElemen
     attrs: {
       type: 'button',
       'data-studio': 'skin-reset',
-      'aria-label': 'Reset skin and gameplay to the settings',
+      'aria-label': 'Reset skin and gameplay to what new projects start with',
     },
   });
   reset.append(icon('rotate-ccw', 'sm'));
   reset.disabled = same;
-  reset.dataset.tip = same
-    ? 'Same as the values in Settings › Playback'
-    : 'Reset to the values in Settings › Playback';
+  reset.dataset.tip = resetTip(same);
   reset.addEventListener('click', () => {
     void state.edit({
       op: 'setPlayfieldLook',

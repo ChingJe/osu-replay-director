@@ -1,8 +1,8 @@
 // End-to-end check of the player's top bar and window: Auto's mods and speed
 // (chosen in the library's Auto tab) play every object a 300 and show in the
-// top bar; the skin menu reloads the playback with another skin where it was,
-// and the next playback starts with it, as does ignoring the beatmap's colours
-// in the settings; the fullscreen button and F11 share the window's
+// top bar; the skin menu writes the project's clips and reloads the playback with
+// another skin where it was, while a default of the settings leaves the open playback
+// alone; the fullscreen button and F11 share the window's
 // fullscreen, and Esc never leaves it (it goes back to the library, fullscreen stays).
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -90,7 +90,7 @@ describe("the player's top bar and window", () => {
     expect(end.maxCombo).toBe(SYNTHETIC_MAX_COMBO);
   });
 
-  it('reloads the playback with the skin chosen, where it was, and remembers it', async () => {
+  it('writes the skin chosen to the project and reloads the playback where it was', async () => {
     const before = await waitForPlayback(page, () => true);
     await clickTimeline(page, 2000, before.range);
     expect(await page.textContent('[data-select="player-skin"] .val')).toBe('Clean (built-in)');
@@ -109,7 +109,7 @@ describe("the player's top bar and window", () => {
     const chosen = await page.textContent('[data-select="player-skin"] .val');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-    // The next playback starts with the skin chosen.
+    // The project is the replay's own: the next playback of it has the skin chosen.
     await playAuto();
     await page.waitForFunction(
       (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
@@ -119,13 +119,14 @@ describe("the player's top bar and window", () => {
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });
 
-  it("loads the playback again where it was when the beatmap's colours are ignored", async () => {
+  it('does not load the open playback again when a default of Settings changes', async () => {
     await playAuto();
     const before = await waitForPlayback(page, (state) => state.playing);
     await page.keyboard.press('Space');
     await waitForPlayback(page, (state) => !state.playing);
     await clickTimeline(page, 2500, before.range);
     await waitForPlayback(page, (state) => Math.abs(state.time - 2500) < 60);
+    // The project the playback draws has its own look; Settings only has what new projects start with.
     await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
     await page.click('#player-settings-button');
     await page.click('[data-category="playback"]');
@@ -134,22 +135,20 @@ describe("the player's top bar and window", () => {
     );
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
-    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
-      timeout: 60_000,
-    });
+    // A playback loaded again would be a new element, without the mark; give it time to appear.
+    await quietFor(QUIET_MS);
+    expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
     const after = await waitForPlayback(page, (state) => Math.abs(state.time - 2500) < 60);
     expect(after.playing).toBe(false);
-    // Changing it back loads it again too.
-    await page.$eval('.playback', (node) => node.setAttribute('data-old', ''));
+    // Back as it was.
     await page.click('#player-settings-button');
     await page.click('[data-category="playback"]');
     await page.click(
       '[data-setting="ignore-beatmap-colours"] [data-switch="ignoreBeatmapColours"]',
     );
     await page.click('[data-settings="close"]');
-    await page.waitForSelector('.playback:not([data-old])[data-state="ready"]', {
-      timeout: 60_000,
-    });
+    await quietFor(QUIET_MS);
+    expect(await page.locator('.playback[data-old][data-state="ready"]').count()).toBe(1);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   });

@@ -64,7 +64,8 @@ one shown in **Settings → Playback → New projects start from**. **Default** 
 starts with. The list also has the built-in layout presets and those of yours that have tracks; a
 layout preset that holds only a thumbnail's style is not listed. A project you already have keeps
 its own look whatever you choose here, and a layout preset is read when the project is made, as it
-is then.
+is then. A layout preset that has its own skin, gameplay look or Auto cursor gives them to new
+projects; the matching rows of Playback are then dimmed.
 
 **Follow the last applied layout preset**, just below, is on by default. While it is on, applying a
 layout preset to a project also chooses it in that list:
