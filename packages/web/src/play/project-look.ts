@@ -1,7 +1,7 @@
 /**
  * The skin and gameplay look a playback is loaded with. The player draws the project: the
- * playback is loaded with the look of the project's first drawn playfield clip, the hit sound
- * choice of its first game sound clip and the project's intro skip, whether the studio is open
+ * playback is loaded with the look of the project's first drawn playfield clip and the project's
+ * intro skip, whether the studio is open
  * or not. An Auto play is played with the project's mods and cursor. The other playfield clips'
  * skins are loaded beside it (`PlayerPlays`), and what is drawn only (the cursor, the 300s, the
  * background's dimming) is the clip's at each moment of the play. Pure.
@@ -33,7 +33,8 @@ export function withProjectLook(options: PlaybackOptions, look: ProjectLook): Pl
       skipIntro: look.skipIntro,
       ignoreBeatmapColours: primary.ignoreBeatmapColours,
       ignoreBeatmapSkin: primary.ignoreBeatmapSkin,
-      ignoreBeatmapHitsounds: look.ignoreHitsounds,
+      // Each game sound clip chooses its own (`PlayerSounds`); the playback's own player has the beatmap's.
+      ignoreBeatmapHitsounds: false,
     },
   };
 }
@@ -61,7 +62,6 @@ export function lookOfOptions(
     skinId: options.target.skinId,
     ignoreBeatmapSkin: playback.ignoreBeatmapSkin,
     ignoreBeatmapColours: playback.ignoreBeatmapColours,
-    ignoreBeatmapHitsounds: playback.ignoreBeatmapHitsounds,
     skipIntro: playback.skipIntro,
     autoMods: options.replay === null ? options.auto.mods : [],
   };

@@ -91,13 +91,11 @@ describe('the look a playback is loaded with', () => {
     expect(loaded.showHit300).toBe(true);
   });
 
-  it('is the hit sound choice of the project’s first game sound clip', () => {
+  it('loads with the beatmap’s own samples: each game sound clip hears its own choice (`PlayerSounds`)', () => {
     const timeline = newTimeline();
     const sound = timeline.audio
       .flatMap((track) => track.clips)
       .find((c) => c.kind === 'gameplayAudio')!;
-    const plain = withProjectLook(PLAYER, projectLookOf(timeline, true));
-    expect(plain.playback.ignoreBeatmapHitsounds).toBe(false);
     const made = applyEdit(
       timeline,
       { op: 'setHitsounds', clips: [sound.id], ignore: true },
@@ -105,7 +103,14 @@ describe('the look a playback is loaded with', () => {
     );
     if (!made.ok) throw new Error(made.reason);
     const ignoring = withProjectLook(PLAYER, projectLookOf(made.timeline, true));
-    expect(ignoring.playback.ignoreBeatmapHitsounds).toBe(true);
+    expect(ignoring.playback.ignoreBeatmapHitsounds).toBe(false);
+    // So changing the clip's switch loads nothing again.
+    expect(
+      sameLook(
+        lookOfOptions(ignoring),
+        lookOfOptions(withProjectLook(PLAYER, projectLookOf(timeline, true))),
+      ),
+    ).toBe(true);
   });
 
   it('follows the first clip by its start, not a later one', () => {
@@ -139,7 +144,6 @@ describe('the look a playback is loaded with', () => {
     expect(sameLook(lookOfOptions(offset), lookOfOptions(PLAYER))).toBe(true);
     for (const change of [
       { skipIntro: false },
-      { ignoreBeatmapHitsounds: true },
       { ignoreBeatmapSkin: true },
       { ignoreBeatmapColours: true },
     ]) {

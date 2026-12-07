@@ -19,7 +19,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { PlaybackSession, SOUND_LOOKAHEAD_MS, STALE_SOUND_MS } from '../src/playback/session.ts';
-import type { SessionHitSounds, SessionMusic } from '../src/playback/session.ts';
+import type { SessionHitSounds, SessionMusic, SessionOptions } from '../src/playback/session.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
 import { WidgetFeed } from '../src/playback/widget-sources.ts';
 import type { HudState, RenderFrame } from '../src/render/types.ts';
@@ -158,6 +158,8 @@ interface SetupOptions {
   /** Default: stable's rules for `mods`. */
   readonly rules?: RuleSet;
   readonly spinnerFrequencyModulate?: boolean;
+  /** Which hit sounds each moment is heard with (a project whose game sound clips chose other skins). */
+  readonly hitSoundsAt?: SessionOptions['hitSoundsAt'];
   readonly widgets?: Pick<WidgetFeed, 'sources'>;
   /** The preview's audio offset, real ms. */
   readonly audioOffsetMs?: number;
@@ -186,6 +188,7 @@ function setup(options: SetupOptions = {}) {
     music,
     hitSounds,
     ...(spinnerFrequencyModulate === undefined ? {} : { spinnerFrequencyModulate }),
+    ...(options.hitSoundsAt === undefined ? {} : { hitSoundsAt: options.hitSoundsAt }),
     ...(options.widgets ? { widgets: options.widgets } : {}),
     ...(options.audioOffsetMs === undefined
       ? {}
@@ -708,6 +711,59 @@ describe('the audio offset of the preview', () => {
     session.start(-1000);
     run(500);
     expect(renderer.last?.time).toBe(400);
+  });
+});
+
+describe('the hit sounds of each moment', () => {
+  /** The circle is at 1 s, the spinner at the end: the first player hears the first part, the second the rest. */
+  function twoPlayers(split: number) {
+    const first = new FakeHitSounds();
+    const second = new FakeHitSounds();
+    const chosen = (time: number, fail: 'play' | 'fail') => {
+      void fail;
+      return time < split
+        ? { player: first, spinnerFrequencyModulate: true }
+        : { player: second, spinnerFrequencyModulate: false };
+    };
+    return { first, second, hitSoundsAt: chosen };
+  }
+
+  it('plays each sound with the player chosen for its time, and the skin sounds too', () => {
+    const { first, second, hitSoundsAt } = twoPlayers(4000);
+    const { session, run } = setup({ hitSoundsAt });
+    session.start(-1000);
+    run(13000);
+    // The circle (1 s) and the slider's head are in the first part; the spinner is in the second.
+    expect(first.calls[0]).toBe('hit 8');
+    expect(first.calls).not.toContain('spinnerbonus');
+    expect(second.calls).toContain('spinnerbonus');
+    expect(second.calls).toContain('hit 10');
+    // Every sound of the play went to one of them, once.
+    const hits = [...first.calls, ...second.calls].filter((call) => call.startsWith('hit'));
+    expect(hits.length).toBe(1 + 4 + 1);
+  });
+
+  it('keeps the spin sound of the skin that chose it: the pitch rises only where its skin says', () => {
+    const { first, second, hitSoundsAt } = twoPlayers(4000);
+    const { session, run } = setup({ hitSoundsAt });
+    session.start(-1000);
+    run(11900);
+    expect(first.spinRates).toEqual([]);
+    expect(new Set(second.spinRates)).toEqual(new Set([1]));
+  });
+
+  it('asks for the failure’s player for the failsound, and plays with its own where none is chosen', () => {
+    const asked: string[] = [];
+    const { session, run, hitSounds } = setup({
+      hitSoundsAt: (_time, part) => {
+        asked.push(part);
+        return null;
+      },
+    });
+    session.start(-1000);
+    run(1200);
+    expect(asked).toContain('play');
+    expect(hitSounds.calls).toContain('hit 8');
   });
 });
 

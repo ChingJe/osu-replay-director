@@ -186,7 +186,7 @@ export function createPlaySession(
   play: PlayParts,
   parts: Pick<
     SessionOptions,
-    'renderer' | 'music' | 'hitSounds' | 'widgets' | 'audioOffsetMs' | 'onComplete'
+    'renderer' | 'music' | 'hitSounds' | 'hitSoundsAt' | 'widgets' | 'audioOffsetMs' | 'onComplete'
   >,
 ): PlaybackSession {
   const { data, frames } = play;
@@ -241,6 +241,13 @@ export interface PlaybackSetup {
   readonly notices: readonly ReplayNotice[];
   readonly renderer: GameRenderer;
   readonly bank: SampleBank;
+  /** The player of the playback's own hit sounds: the loaded skin with the beatmap folder's samples. */
+  readonly hitSounds: HitSoundPlayer;
+  /**
+   * Has the sessions of this playback (those made so far and later) hear each moment with the hit
+   * sounds `choose` says (see `SessionOptions.hitSoundsAt`); null goes back to the playback's own.
+   */
+  routeHitSounds(choose: SessionOptions['hitSoundsAt'] | null): void;
   readonly session: PlaybackSession;
   /** A new session of the same playback that plays Auto's `frames` (Auto regenerated). */
   autoSession(frames: GameFrame[]): PlaybackSession;
@@ -300,6 +307,9 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       options.showAssistClicks ?? false,
     );
     let current: PlayParts = { data, rules, replay, frames, keyFrames, startTime };
+    // Each game sound clip of the project hears its own skin's sounds: set once the project is
+    // there (`PlayerSounds`); a session asks at each sound, so it holds no copy.
+    let route: SessionOptions['hitSoundsAt'] | null = null;
     const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
       const widgets = new WidgetFeed(options.notice);
       current = { data, rules, replay, frames: played, keyFrames: keys, startTime };
@@ -308,6 +318,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         renderer,
         music,
         hitSounds,
+        hitSoundsAt: (time, part) => route?.(time, part) ?? null,
         widgets,
         audioOffsetMs: () => options.renderer.look().audioOffsetMs,
       });
@@ -342,6 +353,10 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
       notices: replay === null ? [] : replayNotices(replay),
       renderer,
       bank,
+      hitSounds,
+      routeHitSounds: (choose) => {
+        route = choose;
+      },
       session,
       autoSession: (auto) => sessionOf(auto, autoKeyFrames(auto)),
       parts: () => current,
