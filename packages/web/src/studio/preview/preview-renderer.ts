@@ -266,7 +266,12 @@ export class PreviewRenderer {
       if (this.disposed) return;
       // The textures of the skins besides the host's count against the studio's memory limit.
       mediaMemory.reserve(this.memoryOwner, this.games.extraBytes);
-      if (changed) this.onSkins();
+      if (changed) {
+        // The skin elements are made from the skins that are loaded (`partsOf` says which), so the
+        // next draw makes the parts again from the project it has.
+        this.pending ??= { project: this.current, scenes: this.currentScenes };
+        this.onSkins();
+      }
     });
   }
 
