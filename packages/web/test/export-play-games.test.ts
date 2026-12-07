@@ -59,7 +59,7 @@ const look = (skinId: string, extra: Partial<PlayfieldLook> = {}): PlayfieldLook
   ...extra,
 });
 
-function games(onProblem?: (message: string) => void) {
+function games(onProblem?: (message: string, skinId: string) => void) {
   const host = {
     host: true,
     skinBytes: 5 * 1024 * 1024,
@@ -192,12 +192,18 @@ describe('ensure', () => {
 
   it('tells why an environment could not be loaded, draws its plays in the host’s skin and does not try again until it is needed anew', async () => {
     const problems: string[] = [];
-    const { host, set } = games((message) => problems.push(message));
+    const skins: string[] = [];
+    const { host, set } = games((message, skinId) => {
+      problems.push(message);
+      skins.push(skinId);
+    });
     hoisted.failing.add('imported:bad');
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await set.ensure([env('imported:bad')]);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('imported:bad');
+    // The id comes with the message: the export says only that the skin could not be loaded.
+    expect(skins).toEqual(['imported:bad']);
     expect(set.of(look('imported:bad'))).toBe(host);
     await set.ensure([env('imported:bad')]);
     expect(hoisted.skinsLoaded).toEqual(['imported:bad']);

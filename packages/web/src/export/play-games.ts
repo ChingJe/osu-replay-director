@@ -30,7 +30,7 @@ export interface PlayGamesInput {
   /** The video's size; absent for the player's renderers, which are laid out in its container. */
   readonly size?: { readonly width: number; readonly height: number } | undefined;
   /** Told why an environment could not be loaded (its plays are drawn in the host's skin). */
-  readonly onProblem?: (message: string) => void;
+  readonly onProblem?: (message: string, skinId: string) => void;
 }
 
 export class PlayGames {
@@ -152,6 +152,7 @@ export class PlayGames {
       this.failed.add(key);
       this.input.onProblem?.(
         `The skin “${environment.skinId}” could not be loaded; its plays are drawn in another skin.`,
+        environment.skinId,
       );
     }
   }
