@@ -77,6 +77,7 @@ describe('the shells of later steps', () => {
           sample: 'failsound',
           level,
           ignoreBeatmapHitsounds: false,
+          skinId: null,
         },
       ],
       songs: [{ clipId: 's', track: 't', at: 0, duration: 1000, from: 0, speed: 'normal', level }],

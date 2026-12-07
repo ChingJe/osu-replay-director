@@ -209,8 +209,25 @@ describe('audioSchedule: failure', () => {
         sample: 'failsound',
         level: { constant: 1, curves: [] },
         ignoreBeatmapHitsounds: false,
+        skinId: null,
       },
     ]);
+  });
+
+  it('names the skin of each game sound clip, for its hit sounds and for its failsound', () => {
+    const value = playTimeline([[0, 5000]], 1, { video: [videoTrack('v', [fail('f', 5000)])] });
+    value.video[0]!.clips = [
+      ...playTimeline([[0, 5000]]).video[0]!.clips,
+      { ...fail('f', 5000), style: 'freeze' },
+    ];
+    const sound: FailAudioClip = failAudio('fs', 5000, 1500);
+    sound.skinId = 'builtin:neon';
+    (value.audio[0]!.clips[0] as { skinId?: string }).skinId = 'builtin:flat';
+    value.audio[0]!.clips.push(sound);
+    value.links.push(link('f', 'fs'));
+    const planned = schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 4800 }));
+    expect(planned.gameplay.find((item) => item.kind === 'play')?.skinId).toBe('builtin:flat');
+    expect(planned.oneShots.map((shot) => shot.skinId)).toEqual(['builtin:neon']);
   });
 
   /** The total gain of everything of the gameplay sound at video time `t` (the two parts of the join). */

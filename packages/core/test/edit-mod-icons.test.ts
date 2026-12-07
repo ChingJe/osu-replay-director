@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { lookKey } from '../src/edit/clip-look.ts';
-import { drawnSkinEnvironments } from '../src/edit/playfield-look.ts';
+import { skinEnvironmentsOf } from '../src/edit/clip-skins.ts';
 import { clipProperties } from '../src/edit/clip-properties.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
@@ -51,9 +51,9 @@ describe('setModIcons', () => {
   });
 
   it('adds no skin environment to the time line: the icons are not the playfield’s skin', () => {
-    const before = drawnSkinEnvironments(scenario()).length;
+    const before = skinEnvironmentsOf(scenario()).all.length;
     const after = ok(scenario(), { op: 'setModIcons', clips: ['a', 'b', 'card'], skinId: SKIN });
-    expect(drawnSkinEnvironments(after.timeline)).toHaveLength(before);
+    expect(skinEnvironmentsOf(after.timeline).all).toHaveLength(before);
   });
 
   it('keeps the other half of a split clip as it was, and the two halves apart afterwards', () => {

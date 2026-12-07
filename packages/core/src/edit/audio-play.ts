@@ -123,5 +123,6 @@ export function addPlay(
     level: clipLevel(ctx, track, clip, span, toVideo, [...lead.curves, ...tail.curves]),
     stems: stemsOf(clip),
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
+    skinId: clip.skinId ?? null,
   });
 }

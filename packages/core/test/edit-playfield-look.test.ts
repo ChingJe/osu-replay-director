@@ -6,35 +6,41 @@
  */
 import { describe, expect, it } from 'vitest';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import { skinEnvironmentsOf } from '../src/edit/clip-skins.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import {
   DEFAULT_PLAYFIELD_LOOK,
   backgroundLookAt,
   DEFAULT_PLAYFIELD_SEED,
   MAX_SKIN_ENVIRONMENTS,
-  drawnSkinEnvironments,
   gameSoundClipsOf,
   newPlayfieldSeed,
   playfieldClipAt,
   playfieldClipsOf,
   playfieldLookAt,
-  primaryIgnoresHitsounds,
+  failureLook,
+  gameSoundAt,
   primaryPlayfieldLook,
   skinEnvironmentKey,
   skinEnvironmentOf,
   storedPlayfieldSeed,
   withPlayfieldSeed,
 } from '../src/edit/playfield-look.ts';
-import type { EditTimeline, PlayfieldLook } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, FailClip, PlayfieldLook } from '../src/edit/edit-timeline.ts';
 import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
+import { failAudio } from './edit-audio-fixtures.ts';
 import {
   audioTrack,
   background,
+  fail,
   gameplay,
   playAudio,
   timeline,
   videoTrack,
 } from './edit-fixtures.ts';
+
+/** The skin environments the playfield clips of `value` draw. */
+const drawnEnvironments = (value: EditTimeline) => [...skinEnvironmentsOf(value).drawn];
 
 /** A look different from the default one in the way `change` says. */
 const look = (change: Partial<PlayfieldLook>): PlayfieldLook => ({
@@ -196,15 +202,15 @@ describe('the skin environments a time line draws', () => {
       { hideHit300: false },
       { automaticCursorSize: true },
     ]);
-    expect(drawnSkinEnvironments(value)).toHaveLength(1);
+    expect(drawnEnvironments(value)).toHaveLength(1);
     const more = playfields([
       {},
       { ignoreBeatmapSkin: true },
       { ignoreBeatmapColours: true },
       { skinId: 'imported:x' },
     ]);
-    expect(drawnSkinEnvironments(more)).toHaveLength(4);
-    expect(new Set(drawnSkinEnvironments(more).map(skinEnvironmentKey)).size).toBe(4);
+    expect(drawnEnvironments(more)).toHaveLength(4);
+    expect(new Set(drawnEnvironments(more).map(skinEnvironmentKey)).size).toBe(4);
   });
 
   it('leave out clips that are disabled and tracks that are, and list the first met first', () => {
@@ -214,12 +220,9 @@ describe('the skin environments a time line draws', () => {
       { skinId: 'imported:c' },
     ]);
     value.video[0]!.clips[2]!.disabled = true;
-    expect(drawnSkinEnvironments(value).map((env) => env.skinId)).toEqual([
-      'imported:b',
-      'imported:a',
-    ]);
+    expect(drawnEnvironments(value).map((env) => env.skinId)).toEqual(['imported:b', 'imported:a']);
     value.video[0]!.disabled = true;
-    expect(drawnSkinEnvironments(value)).toEqual([]);
+    expect(drawnEnvironments(value)).toEqual([]);
   });
 
   it('are the same for looks that differ only in how a play is drawn', () => {
@@ -399,21 +402,99 @@ describe('the look the video draws the play with at a time', () => {
   });
 });
 
-describe('the hit sound choice the video is heard with', () => {
-  it('is that of the game sound clip that starts first, the beatmap’s samples without one', () => {
-    const value = playfields([{}]);
-    const sounds = value.audio[0]!.clips;
-    expect(primaryIgnoresHitsounds(value)).toBe(false);
-    const made = timeline({
-      audio: [
-        audioTrack('game', [
-          { ...sounds[1]!, ignoreBeatmapHitsounds: false } as (typeof sounds)[number],
-          { ...sounds[0]!, ignoreBeatmapHitsounds: true } as (typeof sounds)[number],
+describe('the game sound the video is heard with at a time', () => {
+  /** Two play sounds one after another (beatmap 1000–2000, 2000–3000), each with its own skin and switch, and a failure's. */
+  const twoSounds = (): EditTimeline => {
+    const first = { ...playAudio('s1', 0, 1000, 2000), skinId: 'builtin:flat' };
+    const second = {
+      ...playAudio('s2', 1000, 2000, 3000),
+      skinId: 'builtin:neon',
+      ignoreBeatmapHitsounds: true,
+    };
+    const failing = { ...failAudio('sf', 2000, 1500), skinId: 'builtin:arcade' };
+    return timeline({ audio: [audioTrack('game', [first, second, failing])] });
+  };
+
+  it('is the choice of the game sound clip that plays the moment', () => {
+    const value = twoSounds();
+    expect(gameSoundAt(value, 1500)).toEqual({
+      skinId: 'builtin:flat',
+      ignoreBeatmapHitsounds: false,
+    });
+    expect(gameSoundAt(value, 2500)).toEqual({
+      skinId: 'builtin:neon',
+      ignoreBeatmapHitsounds: true,
+    });
+  });
+
+  it('is the choice of the topmost clip when several play the moment', () => {
+    const value = twoSounds();
+    const over = { ...playAudio('s3', 0, 1000, 3000), skinId: 'builtin:clean' };
+    value.audio.push(audioTrack('over', [over]));
+    expect(gameSoundAt(value, 1500).skinId).toBe('builtin:clean');
+    value.audio[1]!.clips[0]!.disabled = true;
+    expect(gameSoundAt(value, 1500).skinId).toBe('builtin:flat');
+  });
+
+  it('is that of the clip that starts first where no clip plays the moment', () => {
+    const value = twoSounds();
+    expect(gameSoundAt(value, 500).skinId).toBe('builtin:flat');
+    expect(gameSoundAt(value, 9000).skinId).toBe('builtin:flat');
+  });
+
+  it('is the failure sound clip’s choice for the failure sound', () => {
+    expect(gameSoundAt(twoSounds(), 2500, 'fail').skinId).toBe('builtin:arcade');
+  });
+
+  it('is no skin and the beatmap’s samples for a time line without a game sound clip, a clip that stores no skin', () => {
+    expect(gameSoundAt(timeline(), 100)).toEqual({ skinId: null, ignoreBeatmapHitsounds: false });
+    const stored = timeline({ audio: [audioTrack('game', [playAudio('s', 0, 1000, 2000)])] });
+    expect(gameSoundAt(stored, 1500).skinId).toBeNull();
+  });
+});
+
+describe('the look the play of the failure effect is drawn with', () => {
+  const failing = (start: number, skinId: string, extra: Partial<FailClip> = {}): FailClip => ({
+    ...fail(`f${start}`, start),
+    look: look({ skinId }),
+    ...extra,
+  });
+
+  it('is that of the failure effect that starts first among those drawn', () => {
+    const value = timeline({
+      video: [
+        videoTrack('play', [
+          gameplay('g', 0, 1000, 3000, { look: look({ skinId: 'builtin:clean' }) }),
+        ]),
+        videoTrack('fail', [failing(5000, 'builtin:neon'), failing(4000, 'builtin:flat')]),
+      ],
+    });
+    expect(failureLook(value)?.skinId).toBe('builtin:flat');
+    value.video[1]!.clips[1]!.disabled = true;
+    expect(failureLook(value)?.skinId).toBe('builtin:neon');
+    value.video[1]!.disabled = true;
+    expect(failureLook(value)).toBeNull();
+  });
+
+  it('is the failure effect’s own, whatever the play before it draws with', () => {
+    const value = timeline({
+      video: [
+        videoTrack('play', [
+          gameplay('g', 0, 1000, 3000, { look: look({ skinId: 'builtin:clean' }) }),
+        ]),
+        videoTrack('fail', [
+          failing(4000, 'builtin:neon', { look: look({ skinId: 'builtin:neon', cursorSize: 2 }) }),
         ]),
       ],
     });
-    expect(primaryIgnoresHitsounds(made)).toBe(true);
-    expect(primaryIgnoresHitsounds(timeline())).toBe(false);
+    expect(failureLook(value)).toMatchObject({ skinId: 'builtin:neon', cursorSize: 2 });
+  });
+
+  it('is none for a time line with no failure effect, and for one an earlier version stored with no look', () => {
+    expect(failureLook(timeline())).toBeNull();
+    const stored = timeline({ video: [videoTrack('fail', [fail('f', 4000)])] });
+    delete (stored.video[0]!.clips[0] as { look?: unknown }).look;
+    expect(failureLook(stored)).toBeNull();
   });
 });
 
