@@ -116,8 +116,13 @@ describe('the Inspector of a game sound clip', () => {
     const [sound] = await gameSounds();
     expect(sound).toBeDefined();
     const playfield = JSON.stringify(playfieldClipsOf(await timelineNow()));
+    // Alt-click selects the clip alone (a click selects its whole link; see the link's test).
     await clickClip(page, sound!.id);
-    await waitForInspector(page);
+    await page
+      .locator(`[data-clip="${sound!.id}"]`)
+      .first()
+      .click({ modifiers: ['Alt'] });
+    await waitForInspector(page, [sound!.id]);
     expect(await page.locator('[data-prop="skin"]').count()).toBe(1);
     await chooseClipSkin(page, 'builtin:flat');
     await savedProjectWhen(page, (saved) =>
