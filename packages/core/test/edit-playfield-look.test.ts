@@ -168,7 +168,7 @@ describe('setPlayfieldLook', () => {
       patch: { skinId: 'imported:e' },
     });
     expect(reason).toBe(
-      `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches).`,
+      `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches). Use the Skin menu, or select the clips that still use the old skin too.`,
     );
     // Another switch that makes a fifth environment is refused too.
     expect(
