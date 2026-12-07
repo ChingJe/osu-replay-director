@@ -43,9 +43,9 @@ const SECTION_TIP =
 
 /** What the `Skin` row of a clip that draws or plays with a skin of its own says on hover. */
 const CLIP_SKIN_TIP =
-  'The skin this clip draws with. It is the clip’s own: changing a gameplay clip’s skin does not change it.';
+  'The skin this clip draws with. It is the clip’s own: it changes with a gameplay clip’s skin only when they are selected together.';
 const GAME_SOUND_SKIN_TIP =
-  'The skin whose hit sounds and effects this clip plays. It is the clip’s own: changing a gameplay clip’s skin does not change it.';
+  'The skin whose hit sounds and effects this clip plays. It is the clip’s own: it changes with a gameplay clip’s skin only when they are linked or selected together (Alt-click selects one clip).';
 const SELECTION_SKIN_TIP =
   'The skin every selected clip that has one draws or plays with. Mod icons are chosen on their own row.';
 
