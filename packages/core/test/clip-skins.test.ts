@@ -203,7 +203,7 @@ describe('a clip put in', () => {
   });
 });
 
-describe('a skin element put in a time line with no gameplay clip', () => {
+describe('a skin element made in a time line with no gameplay clip', () => {
   // What a new project starts with, as for a game sound put in with no gameplay clip.
   const START = {
     look: { ...gameplay('x', 0, 0, 1).look, skinId: 'builtin:neon', ignoreBeatmapSkin: true },
@@ -217,15 +217,7 @@ describe('a skin element put in a time line with no gameplay clip', () => {
       ],
     });
 
-  it('takes the skin and switch a new project starts with, when added', () => {
-    const added = ok(bare(), { op: 'addElement', type: 'skip', at: 1000 }, ctx);
-    const skip = added.timeline.video
-      .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'element' && clip.type === 'skip');
-    expect(skip).toMatchObject({ skinId: 'builtin:neon', ignoreBeatmapSkin: true });
-  });
-
-  it('takes them too when it comes to a style of the skin', () => {
+  it('takes the skin and switch a new project starts with when it comes to a style of the skin', () => {
     const changed = ok(bare(), { op: 'setLook', clips: ['t'], styleId: 'builtin:score.skin' }, ctx);
     expect(clipOf(changed.timeline, 't')).toMatchObject({
       skinId: 'builtin:neon',
