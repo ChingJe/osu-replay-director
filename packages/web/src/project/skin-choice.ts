@@ -8,11 +8,11 @@
 
 import { clipReadsModIcons, withThumbnailSkin } from '@ord/core';
 import type { StyleRegistry } from '@ord/core';
-import { clipHasSkin } from '@ord/core/edit';
+import { clipHasSkin, primaryPlayfieldLook } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
-import { currentStyles } from '../render/pack/installed-packs.ts';
 import type { StudioProject } from './project.ts';
 import { sharedValue } from './skin-gameplay.ts';
+import { selectionSkinOf } from './skin-selection.ts';
 
 /** What the menu shows of a project's gameplay clips. */
 export interface SkinChoice {
@@ -26,7 +26,7 @@ export interface SkinChoice {
   readonly locked: boolean;
   /** The skin of the clips; null when they differ (shown as `Mixed`) or there are none. */
   readonly skinId: string | null;
-  /** Whether the clips ignore the beatmap's skin; null when some do and some do not. */
+  /** Whether every clip the menu writes that has the switch ignores the beatmap's skin; null when some do and some do not. */
   readonly ignoreBeatmapSkin: boolean | null;
   /** Whether some gameplay clip draws the beatmap's own skin elements (none that ignores them). */
   readonly drawsBeatmapSkin: boolean;
@@ -41,7 +41,7 @@ export interface SkinChoicePatch {
 /** What the menu shows of `timeline`; `styles` tells which elements draw the skin or the mod icons. */
 export function skinChoiceOf(
   timeline: Pick<EditTimeline, 'video' | 'audio'>,
-  styles: StyleRegistry = currentStyles(),
+  styles: StyleRegistry,
 ): SkinChoice {
   const all = timeline.video.flatMap((track) =>
     track.clips.flatMap((clip) => (clip.kind === 'playfield' ? [{ clip, track }] : [])),
@@ -51,6 +51,12 @@ export function skinChoiceOf(
   const clips = unlocked.flatMap((track) => track.clips as readonly (typeof track.clips)[number][]);
   const skinClips = clips.filter((clip) => clipHasSkin(clip, styles)).map((clip) => clip.id);
   const skinned = new Set(skinClips);
+  // The skin shown is the gameplay clips'; the switch is shown over every clip that is written and has it.
+  const switches = selectionSkinOf(
+    clips.filter((clip) => skinned.has(clip.id)),
+    styles,
+    primaryPlayfieldLook(timeline),
+  )?.ignoreBeatmapSkin;
   return {
     clips: open.map((clip) => clip.id),
     skinClips,
@@ -68,7 +74,7 @@ export function skinChoiceOf(
       .map((clip) => clip.id),
     locked: all.length > 0 && open.length === 0,
     skinId: sharedValue(open.map((clip) => clip.look.skinId)),
-    ignoreBeatmapSkin: sharedValue(open.map((clip) => clip.look.ignoreBeatmapSkin)),
+    ignoreBeatmapSkin: switches?.value ?? null,
     drawsBeatmapSkin: all.some(({ clip }) => !clip.look.ignoreBeatmapSkin),
   };
 }

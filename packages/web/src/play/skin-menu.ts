@@ -12,7 +12,7 @@
  * changes (`refresh`).
  */
 
-import type { SkinInfo } from '@ord/core';
+import type { SkinInfo, StyleRegistry } from '@ord/core';
 
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
@@ -26,6 +26,8 @@ import { Select } from '../ui/select.ts';
 export interface SkinMenuConfig {
   /** The project now; null before there is a project (the menu is then off, saying nothing). */
   project(): Readonly<Pick<StudioProject, 'timeline' | 'thumbnail'>> | null;
+  /** The styles the project's clips are drawn in (which elements draw the skin or the mod icons). */
+  styles(): StyleRegistry;
   /** Whether the beatmap has skin elements of its own (whether or not the clips draw them); false until the playback is loaded. */
   hasBeatmapSkin(): boolean;
   /** Makes `change` one step of the project's history. */
@@ -100,7 +102,7 @@ export class SkinMenu {
   private write(patch: SkinChoicePatch): void {
     const project = this.config.project();
     if (project === null) return;
-    const choice = skinChoiceOf(project.timeline);
+    const choice = skinChoiceOf(project.timeline, this.config.styles());
     if (choice.clips.length === 0) return;
     this.config.edit(skinChoiceEdit(choice, patch, project.thumbnail));
   }
@@ -113,7 +115,7 @@ export class SkinMenu {
       this.showLoading();
       return;
     }
-    const choice = skinChoiceOf(project.timeline);
+    const choice = skinChoiceOf(project.timeline, this.config.styles());
     const key = JSON.stringify([this.skins?.length ?? null, choice.skinId]);
     if (key !== this.optionsKey) {
       this.optionsKey = key;

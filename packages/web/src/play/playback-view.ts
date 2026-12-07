@@ -220,6 +220,7 @@ function mountOnce(
     if (skinMenu !== null) return;
     skinMenu = new SkinMenu({
       project: () => project.state?.project ?? null,
+      styles: currentStyles,
       hasBeatmapSkin: () => ctx.loaded?.data.hasBeatmapSkin ?? false,
       edit: (change) => void project.state?.edit(change.edits, change.also),
       onError(error) {

@@ -4,7 +4,7 @@
  * project's history. The menu holds no value of its own, and no clip follows another.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneLooks, withThumbnailSkin } from '@ord/core';
+import { BUILTIN_STYLES, builtinSceneLooks, withThumbnailSkin } from '@ord/core';
 import { applyEdit, clipSkinOf, playfieldClipsOf, skinClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook } from '@ord/core/edit';
 import { skinChoiceEdit, skinChoiceOf } from '../src/project/skin-choice.ts';
@@ -52,20 +52,20 @@ const skinsOf = (timeline: EditTimeline): string[] =>
 describe('what the Skin menu shows', () => {
   it('is the skin the gameplay clips share, and Mixed (no skin) when they differ', () => {
     const { project } = twoClips('builtin:clean');
-    expect(skinChoiceOf(project.timeline).skinId).toBe('builtin:clean');
+    expect(skinChoiceOf(project.timeline, BUILTIN_STYLES).skinId).toBe('builtin:clean');
     const mixed = twoClips('builtin:flat').project;
-    expect(skinChoiceOf(mixed.timeline).skinId).toBeNull();
-    expect(skinChoiceOf(mixed.timeline).clips).toHaveLength(2);
+    expect(skinChoiceOf(mixed.timeline, BUILTIN_STYLES).skinId).toBeNull();
+    expect(skinChoiceOf(mixed.timeline, BUILTIN_STYLES).clips).toHaveLength(2);
   });
 
   it('leaves out clips on a locked track, and is off when every gameplay clip is locked', () => {
     const { project, ids } = twoClips('builtin:flat');
     // One track holds both clips here, so lock it, then put one clip alone on an open track.
-    const all = skinChoiceOf(locked(project.timeline, true));
+    const all = skinChoiceOf(locked(project.timeline, true), BUILTIN_STYLES);
     expect(all.clips).toEqual([]);
     expect(all.locked).toBe(true);
-    expect(skinChoiceOf(locked(project.timeline, false)).locked).toBe(false);
-    expect(skinChoiceOf(project.timeline).clips).toEqual(ids);
+    expect(skinChoiceOf(locked(project.timeline, false), BUILTIN_STYLES).locked).toBe(false);
+    expect(skinChoiceOf(project.timeline, BUILTIN_STYLES).clips).toEqual(ids);
   });
 
   it('half-ticks Ignore beatmap skin when the clips differ, and says when a clip draws the beatmap’s skin', () => {
@@ -76,25 +76,59 @@ describe('what the Skin menu shows', () => {
       editContext(),
     );
     if (!set.ok) throw new Error(set.reason);
-    const mixed = skinChoiceOf(set.timeline);
+    const mixed = skinChoiceOf(set.timeline, BUILTIN_STYLES);
     expect(mixed.ignoreBeatmapSkin).toBeNull();
     expect(mixed.drawsBeatmapSkin).toBe(true);
     const both = applyEdit(
       set.timeline,
-      { op: 'setPlayfieldLook', clips: [...ids], patch: { ignoreBeatmapSkin: true } },
+      {
+        op: 'setClipSkin',
+        clips: [...skinChoiceOf(set.timeline, BUILTIN_STYLES).skinClips],
+        ignoreBeatmapSkin: true,
+      },
       editContext(),
     );
     if (!both.ok) throw new Error(both.reason);
-    expect(skinChoiceOf(both.timeline)).toMatchObject({
+    expect(skinChoiceOf(both.timeline, BUILTIN_STYLES)).toMatchObject({
       ignoreBeatmapSkin: true,
       drawsBeatmapSkin: false,
     });
+  });
+
+  it('shows Ignore beatmap skin over every clip the menu writes that has the switch', () => {
+    const project = wholeProject();
+    const choice = skinChoiceOf(project.timeline, BUILTIN_STYLES);
+    expect(choice.ignoreBeatmapSkin).toBe(false);
+    // Every gameplay clip ignores the beatmap's skin, but the failure effect does not: half-ticked.
+    const playfields = playfieldClipsOf(project.timeline).map((clip) => clip.id);
+    const some = applyEdit(
+      project.timeline,
+      { op: 'setClipSkin', clips: playfields, ignoreBeatmapSkin: true },
+      editContext(),
+    );
+    if (!some.ok) throw new Error(some.reason);
+    const mixed = skinChoiceOf(some.timeline, BUILTIN_STYLES);
+    expect(mixed.ignoreBeatmapSkin).toBeNull();
+    // The skin shown stays the gameplay clips'.
+    expect(mixed.skinId).toBe('builtin:clean');
+    // A game sound clip has no switch, so it does not make the state differ.
+    const all = applyEdit(
+      some.timeline,
+      { op: 'setClipSkin', clips: [...mixed.skinClips], ignoreBeatmapSkin: true },
+      editContext(),
+    );
+    if (!all.ok) throw new Error(all.reason);
+    expect(skinChoiceOf(all.timeline, BUILTIN_STYLES).ignoreBeatmapSkin).toBe(true);
   });
 });
 
 /** What the menu does for `patch` in `state`: the edits and what else of the project they change, as one step. */
 function choose(state: StudioState, patch: SkinChoicePatch) {
-  const change = skinChoiceEdit(skinChoiceOf(state.timeline), patch, state.project.thumbnail);
+  const change = skinChoiceEdit(
+    skinChoiceOf(state.timeline, BUILTIN_STYLES),
+    patch,
+    state.project.thumbnail,
+  );
   return state.edit(change.edits, change.also);
 }
 
@@ -107,7 +141,7 @@ describe('what the Skin menu writes', () => {
     const outcome = choose(state, { skinId: 'imported:neon' });
     expect(outcome.ok).toBe(true);
     expect(skinsOf(state.timeline)).toEqual(['imported:neon', 'imported:neon']);
-    expect(skinChoiceOf(state.timeline).skinId).toBe('imported:neon');
+    expect(skinChoiceOf(state.timeline, BUILTIN_STYLES).skinId).toBe('imported:neon');
     // One step: one undo gives both clips their skins back.
     state.undo();
     expect(skinsOf(state.timeline)).toEqual(before);
@@ -141,7 +175,7 @@ describe('what the Skin menu writes', () => {
       ],
     };
     const state = newState({ ...project, timeline: split });
-    const choice = skinChoiceOf(state.timeline);
+    const choice = skinChoiceOf(state.timeline, BUILTIN_STYLES);
     expect(choice.clips).toHaveLength(1);
     const done = choose(state, { skinId: 'imported:neon' });
     expect(done, JSON.stringify(done)).toMatchObject({ ok: true });
