@@ -533,13 +533,30 @@ describe('a project host', () => {
     await projects.ready();
     expect(projects.id).toBe(ID_A);
     const opened = projects.attach(FACTS, context, LOAD_LOOK);
-    // In memory every clip that has a skin has one; the file has none on them.
-    const skinClips = skinClipsOf(opened.state.timeline);
-    expect(skinClips.length).toBeGreaterThan(0);
-    expect(skinClips.every((clip) => clipSkinOf(clip) !== null)).toBe(true);
-    const stored = (sample.project as { timeline: { audio: { clips: object[] }[] } }).timeline;
-    const sounds = stored.audio.flatMap((track) => track.clips).filter((clip) => 'skin' in clip);
-    expect(sounds).toHaveLength(0);
+    // The file has no skin on its game sound clips and failure effects; in memory they have one.
+    type Stored = { kind: string; skinId?: unknown; look?: unknown };
+    const stored = (
+      sample.project as { timeline: { video: { clips: Stored[] }[]; audio: { clips: Stored[] }[] } }
+    ).timeline;
+    const sounds = stored.audio
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplayAudio');
+    const fails = stored.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'fail');
+    expect(sounds.length).toBeGreaterThan(0);
+    expect(fails.length).toBeGreaterThan(0);
+    expect(sounds.every((clip) => clip.skinId === undefined)).toBe(true);
+    expect(fails.every((clip) => clip.look === undefined)).toBe(true);
+    const memory = skinClipsOf(opened.state.timeline);
+    for (const kind of ['gameplayAudio', 'fail']) {
+      const kept = memory.filter((clip) => clip.kind === kind);
+      expect(kept.length, kind).toBeGreaterThan(0);
+      expect(
+        kept.every((clip) => typeof clipSkinOf(clip)?.skinId === 'string'),
+        kind,
+      ).toBe(true);
+    }
     await flushProjects();
     await vi.advanceTimersByTimeAsync(5000);
     await flushProjects();
