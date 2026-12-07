@@ -19,7 +19,9 @@ import { withSkinIds } from '@ord/core/edit';
 import type { ComponentTheme, LayoutPreset, SkinInfo } from '@ord/core';
 import {
   lookFromParts,
+  missingElementSkinNotice,
   missingSkinNotice,
+  skinNameIn,
   skinFromPartsOf,
   withModIconSkins,
 } from './layout-preset-look.ts';
@@ -247,6 +249,12 @@ export async function startNewProject(
     const named = withSkinIds(tracks, (name) => skinByName(skinList, name)?.id ?? null);
     tracks = named.tracks;
     missing.push(...named.missing);
+    // A skin element whose skin the library lacks starts with the skin the clips start with.
+    for (const name of named.missingElements) {
+      notice = [notice, missingElementSkinNotice(name, skinNameIn(skinList, seed.look.skinId))]
+        .filter((text) => text !== null)
+        .join('; ');
+    }
   }
   // The cards' and the thumbnail's too (a layout preset names them as it names the clips'); with
   // no list of skins the names are dropped and nothing is told.

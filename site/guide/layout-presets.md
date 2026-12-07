@@ -188,9 +188,10 @@ The **…** button of one of your layout presets opens a menu:
   name (optional). A skin is never packed; only its name is saved, and that is also how the skin
   of the skin elements, the mod icons of the clips, the cards and the thumbnail is kept. A layout
   preset saved before the skin elements had a skin of their own gives them the skin of its **Skin &
-  gameplay look** part (else the project's), and is not shown as modified for it. When you apply or import a
-  layout preset whose skin is not in your library, those clips and the thumbnail draw text badges
-  and you are told once.
+  gameplay look** part (else the project's), and is not shown as modified for it. When you apply or start from a
+  layout preset that names a skin your library lacks, you are told once for each name: the mod icons
+  of the clips, the cards and the thumbnail draw text badges, and the skin elements use the skin
+  of the layout preset's **Skin & gameplay look** part (else the project's), which the message names.
 - **Delete**: the preset goes to the system's trash, where it can be restored.
 
 ## Share a layout preset

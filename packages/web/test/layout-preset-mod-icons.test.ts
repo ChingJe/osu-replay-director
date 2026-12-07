@@ -12,7 +12,7 @@ import {
   clipDrawsSkin,
 } from '@ord/core';
 import type { LayoutPreset, SkinInfo } from '@ord/core';
-import { elementClipsOf, primaryPlayfieldLook, withSkinIds } from '@ord/core/edit';
+import { elementClipsOf, primaryPlayfieldLook, skinClipsOf, withSkinIds } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -44,6 +44,9 @@ const SKINS: SkinInfo[] = [
 ];
 const MISSING = (name: string) =>
   `The skin “${name}” of the layout preset's mod icons is not in the library: text badges are used`;
+
+const MISSING_ELEMENTS = (name: string, used: string) =>
+  `The skin “${name}” of the layout preset's skin elements is not in the library: ${used} is used`;
 
 /** A project whose leaderboard clips are in the Arc look, the first with the skin `skinId`. */
 function projectWith(skinId: string | null): StudioProject {
@@ -156,8 +159,68 @@ describe('applying a layout preset with mod icons', () => {
       },
       () => null,
     );
-    // The skin elements name the skin 'Clean' too: each name is in the list once.
-    expect([...twice.missing].sort()).toEqual(['Clean', 'My Skin']);
+    // Each name is in its list once; the skin elements' own names ('Clean') are told apart from the mod icons'.
+    expect(twice.missing).toEqual(['My Skin']);
+    expect(twice.missingElements).toEqual(['Clean']);
+  });
+});
+
+async function startedWith(given: LayoutPreset | null, skins: SkinInfo[]) {
+  const open = await startNewProject(
+    openProject('replay:1', SCENES, projectMemory()),
+    { scenes: SCENES, autoPlay: true, prefs: DEFAULT_PREFS },
+    {
+      source: async () => null,
+      ...(given === null ? {} : { given }),
+      skins: async () => skins,
+    },
+  );
+  return { open, project: projectOf(open, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project };
+}
+
+describe('a layout preset whose skin elements name a skin the library lacks', () => {
+  /** The project with its skin elements and the first leaderboard's mod icons on 'My Skin'. */
+  function onMySkin(): StudioProject {
+    const base = projectWith('imported:mine');
+    const state = newState(base);
+    const elements = skinClipsOf(state.timeline).filter((clip) => clip.kind === 'element');
+    state.edit({
+      op: 'setClipSkin',
+      clips: elements.map((clip) => clip.id),
+      skinId: 'imported:mine',
+    });
+    return { ...state.committed, auto: DEFAULT_PREFS.auto };
+  }
+  const preset = newLayoutPreset('Mine', savedFrom(onMySkin()), '1.0.0', null);
+
+  it('says the skin elements use the skin they fall back to, and the mod icons use text badges', () => {
+    const base = projectWith(null);
+    const warned: string[] = [];
+    const change = projectFromParts(
+      preset.parts,
+      base,
+      DEFAULT_PREFS,
+      newState(base).editContext(),
+      (message) => warned.push(message),
+      () => {},
+      [SKINS[0]!],
+    );
+    expect(warned.filter((message) => message.includes('layout preset'))).toEqual([
+      MISSING('My Skin'),
+      MISSING_ELEMENTS('My Skin', 'Clean'),
+    ]);
+    // The elements take the skin the notice names.
+    const skinElements = skinClipsOf(change.timeline ?? base.timeline).filter(
+      (clip) => clip.kind === 'element',
+    );
+    expect(skinElements.length).toBeGreaterThan(1);
+    for (const clip of skinElements) expect(clip).toMatchObject({ skinId: 'builtin:clean' });
+  });
+
+  it('is told the same way for a new project', async () => {
+    const lacking = await startedWith(preset, [SKINS[0]!]);
+    expect(lacking.open.notice).toContain(MISSING('My Skin'));
+    expect(lacking.open.notice).toContain(MISSING_ELEMENTS('My Skin', 'Clean'));
   });
 });
 

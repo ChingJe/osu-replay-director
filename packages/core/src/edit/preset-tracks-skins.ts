@@ -10,12 +10,19 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { clipDrawsSkin } from '../styles/skin-reads.ts';
 import type { LayoutPresetElementClip, LayoutPresetTracks } from './preset-tracks.ts';
 
-/** `tracks` with each saved element clip's `skinName` turned into the `skinId` of that skin, and the names no skin has. */
+/**
+ * `tracks` with each saved element clip's `skinName` turned into the `skinId` of that skin, and the
+ * names no skin has: `missing` for clips that draw mod icons (they draw text badges), and
+ * `missingElements` for clips that draw the skin's images in `styles` (they take the fallback skin,
+ * see `withSkinFallback`). A name is in a list once.
+ */
 export function withSkinIds(
   tracks: Readonly<LayoutPresetTracks>,
   skinIdOf: (name: string) => string | null,
-): { tracks: LayoutPresetTracks; missing: string[] } {
+  styles: StyleRegistry = BUILTIN_STYLES,
+): { tracks: LayoutPresetTracks; missing: string[]; missingElements: string[] } {
   const missing: string[] = [];
+  const missingElements: string[] = [];
   const video = tracks.video.map((entry) => {
     if (!('clips' in entry)) return entry;
     const clips = entry.clips.map((clip): LayoutPresetElementClip => {
@@ -23,12 +30,13 @@ export function withSkinIds(
       if (skinName === undefined) return rest;
       const skinId = skinIdOf(skinName);
       if (skinId !== null) return { ...rest, skinId };
-      if (!missing.includes(skinName)) missing.push(skinName);
+      const list = clipDrawsSkin(styles, clip) ? missingElements : missing;
+      if (!list.includes(skinName)) list.push(skinName);
       return rest;
     });
     return { ...entry, clips };
   });
-  return { tracks: { ...tracks, video }, missing };
+  return { tracks: { ...tracks, video }, missing, missingElements };
 }
 
 /** The skin the saved element clips that draw a skin take when the layout preset names none: the one the skin part of the same layout preset gives the playfield clips, or the project's own. */
