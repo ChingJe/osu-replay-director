@@ -71,7 +71,7 @@ different skin settings (a skin, with or without the beatmap's skin and colours)
 is kept on the graphics card (the skins after the first count against **Media memory limit** in
 **Settings → Performance**, so the preview keeps less video cached); an edit that would need a fifth is
 refused with a message. A skin that only a game sound clip uses counts among the four, but only its
-sounds are loaded, never its pictures, so it costs next to no memory.
+sounds are loaded, never its pictures.
 
 Every other clip that draws or plays with a skin has a **Skin** of its own too: an element that draws
 the skin's images (the score, the combo, the accuracy and the like, in a skin style) has **Skin** and
