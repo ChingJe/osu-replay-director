@@ -263,9 +263,10 @@ describe('several playfield clips selected', () => {
     await waitForInspector(page, [first!.id, second!.id]);
 
     expect(await page.locator(`${SKIN} .val`).textContent()).toBe('Mixed');
-    expect(await page.locator('[data-prop="playfield:skinId"]').getAttribute('data-mixed')).toBe(
-      'true',
-    );
+    // The clips are selected with the game sound clips linked to them, so the one Skin row of the
+    // selection (which writes every clip with a skin) stands for the playfield section's own.
+    expect(await page.locator('[data-prop="skin"]').getAttribute('data-mixed')).toBe('true');
+    expect(await page.locator('[data-prop="playfield:skinId"]').count()).toBe(0);
     expect(await page.locator('[data-prop="playfield:cursorSize"] output').textContent()).toBe(
       'Mixed',
     );

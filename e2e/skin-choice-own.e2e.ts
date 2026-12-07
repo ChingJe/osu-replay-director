@@ -180,6 +180,50 @@ describe('the Inspector of a failure effect', () => {
   });
 });
 
+describe('the gameplay clip’s link', () => {
+  it('takes the skin chosen on its gameplay clip, and the gameplay clip alone with Alt', async () => {
+    const timeline = await timelineNow();
+    const [playfield] = playfieldClipsOf(timeline);
+    const link = timeline.links.find((entry) => entry.clips.includes(playfield!.id));
+    expect(link, 'the gameplay clip is linked to its game sound').toBeDefined();
+    const elements = JSON.stringify(await skinElements());
+    await clickClip(page, playfield!.id);
+    await waitForInspector(page, link!.clips);
+    await chooseClipSkin(page, 'builtin:flat');
+    await savedProjectWhen(page, (saved) =>
+      link!.clips.every((id) =>
+        clipsOf(saved.project.timeline).some(
+          (clip) => clip.id === id && skinIdOf(clip) === 'builtin:flat',
+        ),
+      ),
+    );
+    // The skin elements are not in the link: they stay.
+    expect(JSON.stringify(await skinElements())).toBe(elements);
+    await undo();
+    await savedProjectWhen(page, (saved) =>
+      link!.clips.every((id) =>
+        clipsOf(saved.project.timeline).some(
+          (clip) => clip.id === id && skinIdOf(clip) === 'builtin:clean',
+        ),
+      ),
+    );
+    // Alt selects the gameplay clip alone: only its skin changes.
+    await page
+      .locator(`[data-clip="${playfield!.id}"]`)
+      .first()
+      .click({ modifiers: ['Alt'] });
+    await waitForInspector(page, [playfield!.id]);
+    await chooseClipSkin(page, 'builtin:flat');
+    await savedProjectWhen(page, (saved) =>
+      playfieldClipsOf(saved.project.timeline).every((clip) => clip.look.skinId === 'builtin:flat'),
+    );
+    for (const id of link!.clips.filter((entry) => entry !== playfield!.id)) {
+      expect(skinIdOf(await clipNow(id))).toBe('builtin:clean');
+    }
+    await undo();
+  });
+});
+
 describe('a selection of several kinds of clip', () => {
   it('has one Skin row that writes the clips that have a skin and no other clip', async () => {
     const timeline = await timelineNow();
