@@ -7,10 +7,11 @@
  */
 
 import { clockRate, framesWithUpdates, musicPitch } from '@ord/core';
-import type { GameEvent } from '@ord/core';
+import type { BeatmapSetManifest, GameEvent } from '@ord/core';
 import { audioSchedule } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { createSampleSources, skinSoundUrl } from '../../audio/hitsounds.ts';
+import type { SkinResolver } from '../../skin/types.ts';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import { playedSampleFolder } from '../../playback/beatmap-overrides.ts';
 import { createPlayGame } from '../../playback/playback-setup.ts';
@@ -21,7 +22,7 @@ import { loopSpans } from './loops.ts';
 import type { LoopSpan } from './loops.ts';
 import type { MixedMedia } from './media-sources.ts';
 import { planMix } from './mix-plan.ts';
-import type { MixSources } from './mix-plan.ts';
+import type { SampleSet } from './mix-plan.ts';
 import type { MixPlan } from './mix-types.ts';
 import { mixSampleLookup } from './samples.ts';
 
@@ -29,40 +30,41 @@ const KEEP_BEATMAP_SOUNDS = { ignoreBeatmapHitsounds: false } as const;
 const IGNORE_BEATMAP_SOUNDS = { ignoreBeatmapHitsounds: true } as const;
 
 /** What a play sounds like, whatever time line is made of it. */
-export interface PlaySounds {
+export interface PlaySounds extends SampleSet {
   readonly sounds: readonly TimedSound[];
-  readonly loops: readonly LoopSpan[];
-  readonly samplesOf: MixSources['samplesOf'];
-  readonly failSound: string | null;
-  /** The same with the beatmap folder's samples left out (see `MixSources.skinOnly`). */
-  readonly skinOnly: MixSources['skinOnly'];
   /** The music's speed in gameplay. */
   readonly speed: MusicSpeed;
+  /**
+   * The sample sets of the skins a game sound clip chose, by skin id (`ensureSkins`); a clip whose
+   * skin is not here, or that stores none, plays the play's own (this object's own fields).
+   */
+  readonly skins: ReadonlyMap<string, SampleSet>;
+  /**
+   * Makes the sample sets of the skins `skinIds` that are not made yet: the play's own skin has
+   * one already, and loads nothing. A set is the skin's samples and settings only, never its
+   * images, so a skin that only a game sound clip uses costs a manifest and a few lookups. `load`
+   * gives the skin's samples (see `loadSoundSkin`); a skin that fails to load is left out, so that
+   * its clips play the play's own set, and told to `onProblem`.
+   */
+  ensureSkins(
+    skinIds: Iterable<string>,
+    load: (skinId: string) => Promise<SkinResolver>,
+    onProblem?: (skinId: string, error: unknown) => void,
+  ): Promise<void>;
 }
 
-/**
- * The sounds of `play` (`events`: one run of the whole play): its hit sounds and loops, and the
- * sample files of the skin and the beatmap's folder, and those of the skin alone (a game sound
- * clip chooses which it plays).
- */
-export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlaySounds {
-  const { data, rules, frames } = play;
-  const beatmap = data.beatmap;
-  const sources = createSampleSources(
-    playedSampleFolder(data.manifest, KEEP_BEATMAP_SOUNDS),
-    data.skin,
-  );
+/** What a play's hit sounds and loops are made of in one skin (see `PlaySounds`). */
+function sampleSetOf(
+  manifest: BeatmapSetManifest,
+  skin: SkinResolver,
+  loops: readonly LoopSpan[],
+): SampleSet {
+  const sources = createSampleSources(playedSampleFolder(manifest, KEEP_BEATMAP_SOUNDS), skin);
   const skinSources = createSampleSources(
-    playedSampleFolder(data.manifest, IGNORE_BEATMAP_SOUNDS),
-    data.skin,
+    playedSampleFolder(manifest, IGNORE_BEATMAP_SOUNDS),
+    skin,
   );
-  // The loops are worked out by a fresh engine, as a session's frame loop would decide them.
-  const game = createPlayGame(play);
-  const loops = loopSpans(game, framesWithUpdates(frames, game.rules.updates), beatmap, {
-    spinnerFrequencyModulate: data.skin.ini.general.spinnerFrequencyModulate,
-  });
   return {
-    sounds: soundTimeline(events, beatmap),
     loops,
     samplesOf: mixSampleLookup(sources),
     failSound: skinSoundUrl('failsound', sources),
@@ -70,7 +72,69 @@ export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlayS
       samplesOf: mixSampleLookup(skinSources),
       failSound: skinSoundUrl('failsound', skinSources),
     },
+  };
+}
+
+/**
+ * The sounds of `play` (`events`: one run of the whole play): its hit sounds and loops, and the
+ * sample files of the skin and the beatmap's folder, and those of the skin alone (a game sound
+ * clip chooses which it plays). The skins other game sound clips chose are added by `ensureSkins`.
+ */
+export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlaySounds {
+  const { data, rules, frames } = play;
+  const beatmap = data.beatmap;
+  // The loops are worked out by a fresh engine, as a session's frame loop would decide them. A
+  // skin changes them only through whether its spin sound rises in pitch, so each of the two
+  // answers is worked out once, when a skin first asks.
+  const loopsBy = new Map<boolean, readonly LoopSpan[]>();
+  const loopsOf = (spinnerFrequencyModulate: boolean): readonly LoopSpan[] => {
+    let loops = loopsBy.get(spinnerFrequencyModulate);
+    if (loops === undefined) {
+      const game = createPlayGame(play);
+      loops = loopSpans(game, framesWithUpdates(frames, game.rules.updates), beatmap, {
+        spinnerFrequencyModulate,
+      });
+      loopsBy.set(spinnerFrequencyModulate, loops);
+    }
+    return loops;
+  };
+  const own = sampleSetOf(
+    data.manifest,
+    data.skin,
+    loopsOf(data.skin.ini.general.spinnerFrequencyModulate),
+  );
+  const skins = new Map<string, SampleSet>();
+  const loading = new Map<string, Promise<void>>();
+  return {
+    ...own,
+    sounds: soundTimeline(events, beatmap),
     speed: { rate: clockRate(rules.mods), pitch: musicPitch(rules.mods) },
+    skins,
+    async ensureSkins(skinIds, load, onProblem) {
+      const waiting: Promise<void>[] = [];
+      for (const skinId of new Set(skinIds)) {
+        if (skins.has(skinId)) continue;
+        let started = loading.get(skinId);
+        if (started === undefined) {
+          started = load(skinId)
+            .then((skin) => {
+              skins.set(
+                skinId,
+                sampleSetOf(
+                  data.manifest,
+                  skin,
+                  loopsOf(skin.ini.general.spinnerFrequencyModulate),
+                ),
+              );
+            })
+            .catch((error: unknown) => onProblem?.(skinId, error))
+            .finally(() => loading.delete(skinId));
+          loading.set(skinId, started);
+        }
+        waiting.push(started);
+      }
+      await Promise.all(waiting);
+    },
   };
 }
 
@@ -108,6 +172,7 @@ export function mixPlanOf(input: MixPlanInput): MixPlan {
     speed: sounds.speed,
     failSound: sounds.failSound,
     skinOnly: sounds.skinOnly,
+    skins: sounds.skins,
     files: input.media.files,
   });
 }

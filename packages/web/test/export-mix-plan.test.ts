@@ -192,6 +192,85 @@ describe('planMix', () => {
     expect(new Set(after.map((sound) => sound.sample))).toEqual(new Set(['skin-sample']));
   });
 
+  it('plays each game sound clip’s hit sounds, combo break and failsound from its own skin', () => {
+    // The two halves of the play on clips of their own: the first in the play's own skin (none
+    // stored), the second in another skin that has samples of its own.
+    const failing: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: 30_000, failTime: 30_000 } };
+    const value = buildEditTimeline({
+      cards: builtinSceneChoices(),
+      rules: DEFAULT_TIMELINE_RULES,
+      tracks: DEFAULT_PRESET_TRACKS,
+      facts: failing,
+    });
+    const play = value.audio
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'gameplayAudio' && clip.part === 'play')!;
+    if (play.kind !== 'gameplayAudio' || play.part !== 'play') throw new Error('no play sound');
+    const middle = play.inPoint + (play.outPoint - play.inPoint) / 2;
+    const second = structuredClone(play);
+    second.id = 'second-half';
+    second.start = play.start + (play.outPoint - play.inPoint) / 2 / failing.play.clockRate;
+    second.inPoint = middle;
+    play.outPoint = middle;
+    play.skinId = 'builtin:flat';
+    second.skinId = 'builtin:neon';
+    value.audio.find((track) => track.clips.includes(play))!.clips.push(second);
+    for (const clip of value.audio.flatMap((track) => track.clips)) {
+      if (clip.kind === 'gameplayAudio' && clip.part === 'fail') clip.skinId = 'builtin:neon';
+    }
+    const named = (skin: string, loops: LoopSpan[]) => ({
+      loops,
+      samplesOf: (action: MixSoundAction) => [
+        { url: `${skin}:${samplesOf(action)[0]!.url}`, gain: 1 },
+      ],
+      failSound: `${skin}:fail`,
+      skinOnly: {
+        samplesOf: (action: MixSoundAction) => [
+          { url: `${skin}-only:${samplesOf(action)[0]!.url}`, gain: 1 },
+        ],
+        failSound: `${skin}-only:fail`,
+      },
+    });
+    const neonLoop: LoopSpan = { kind: 'slide', start: 20_000, end: 21_000, info: INFO };
+    const plan = planMix(
+      sources(scheduleOf(value, failing), {
+        sounds: [
+          ...SOUNDS.slice(0, 600),
+          { time: 25_000, action: { type: 'skin', name: 'combobreak' } },
+        ],
+        skins: new Map([
+          ['builtin:flat', named('flat', [])],
+          ['builtin:neon', named('neon', [neonLoop])],
+        ]),
+      }),
+    );
+    const before = plan.sounds.filter(
+      (sound) => sound.at < second.start && sound.loopUntil === undefined,
+    );
+    const after = plan.sounds.filter(
+      (sound) => sound.at >= second.start && sound.sample.endsWith(':fail') === false,
+    );
+    expect(new Set(before.map((sound) => sound.sample))).toEqual(new Set(['flat:hit']));
+    expect(after.some((sound) => sound.sample === 'neon:hit')).toBe(true);
+    expect(after.some((sound) => sound.sample === 'neon:combobreak')).toBe(true);
+    expect(after.every((sound) => sound.sample.startsWith('neon:'))).toBe(true);
+    expect(
+      plan.sounds.some((sound) => sound.sample === 'neon:slide' && sound.loopUntil !== undefined),
+    ).toBe(true);
+    expect(
+      plan.sounds.filter((sound) => sound.sample.endsWith(':fail')).map((s) => s.sample),
+    ).toEqual(['neon:fail']);
+  });
+
+  it('plays a clip that stores no skin, or one whose skin has no set, in the play’s own skin', () => {
+    const value = timeline();
+    for (const clip of value.audio.flatMap((track) => track.clips)) {
+      if (clip.kind === 'gameplayAudio') clip.skinId = 'builtin:gone';
+    }
+    const plan = planMix(sources(scheduleOf(value), { skins: new Map() }));
+    expect(new Set(plan.sounds.map((sound) => sound.sample))).toEqual(new Set(['hit']));
+  });
+
   it('plays the failsound the clip that fails chooses: the beatmap folder’s, or the skin’s', () => {
     const failing: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: 30_000, failTime: 30_000 } };
     const make = (ignore: boolean) => {

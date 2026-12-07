@@ -17,7 +17,7 @@
 
 import type { GameEvent } from '@ord/core';
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { gameSoundSkinIds, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { mixPlanOf, playSounds } from '../../export/audio/audio-plan.ts';
 import type { PlaySounds } from '../../export/audio/audio-plan.ts';
@@ -27,6 +27,8 @@ import type { MediaDecodeCache, MixedMedia, WindowNeed } from '../../export/audi
 import { mixKey, mixSources } from '../../export/audio/mix-key.ts';
 import type { MixPlan, MixSound, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
+import { loadSoundSkin } from '../../playback/load.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
@@ -407,7 +409,7 @@ export class PreviewMix {
     const mine = this.tracker.claim(project);
     if (mine === null) return;
     try {
-      const sounds = this.soundsOf();
+      const sounds = await this.soundsOf(project.timeline);
       const media = await mixMediaOf({ timeline: project.timeline }, project.offline, this.media);
       // A newer measure came while the sound files were decoded: it measures the project now.
       if (!this.tracker.isLatest(mine)) return;
@@ -418,9 +420,22 @@ export class PreviewMix {
     }
   }
 
-  /** The play's sounds, worked out once. */
-  private soundsOf(): PlaySounds {
+  /**
+   * The play's sounds, worked out once, with the samples of every skin a game sound clip of
+   * `timeline` chose. A skin that cannot be loaded is told once, and its clips play the play's own.
+   */
+  private async soundsOf(timeline: Readonly<EditTimeline>): Promise<PlaySounds> {
     this.sounds ??= playSounds(this.play.play, this.play.events);
+    await this.sounds.ensureSkins(
+      gameSoundSkinIds(timeline, currentStyles()),
+      loadSoundSkin,
+      (skinId, error) => {
+        console.warn('A skin of the game sound could not be loaded:', error);
+        this.tell(
+          `The skin “${skinId}” could not be loaded; its game sound plays in another skin.`,
+        );
+      },
+    );
     return this.sounds;
   }
 
@@ -444,7 +459,7 @@ export class PreviewMix {
         ? Math.max(loop.in, loop.out - project.frameMs)
         : ms;
     const total = timelineEnd(project.timeline);
-    const sounds = this.soundsOf();
+    const sounds = await this.soundsOf(project.timeline);
     const media = await mixMediaOf({ timeline: project.timeline }, project.offline, this.media);
     if (gen !== this.generation || this.disposed) return;
     for (const problem of media.problems) this.tell(problem);

@@ -74,7 +74,7 @@ export const exportAudioModule = {
   ],
 };
 export const audioPlanModule = {
-  playSounds: () => ({}),
+  playSounds: () => ({ ensureSkins: async () => undefined }),
   mixPlanOf: (input: { range: { start: number } | null; timeline: unknown }) => {
     if (input.range === null && decoding.failWhole) throw new Error('no plan');
     return {

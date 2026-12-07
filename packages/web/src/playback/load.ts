@@ -87,6 +87,16 @@ function resolvePlaySkin(
 }
 
 /**
+ * The samples and settings of the skin `skinId` (and the default skin behind it), for a game sound
+ * clip that plays it: no images are loaded and the beatmap's folder is left out (it has no say in
+ * which sample a skin has). Throws what loading a skin throws.
+ */
+export async function loadSoundSkin(skinId: string): Promise<SkinResolver> {
+  const [selected, fallback] = await loadSkins(skinId);
+  return createSkinResolver(selected, fallback, null);
+}
+
+/**
  * Loads the skin `skinId` for a play of the set `manifest` (a skin environment of a video whose
  * playfield clips draw with different skins). Throws what loading a skin throws.
  */
