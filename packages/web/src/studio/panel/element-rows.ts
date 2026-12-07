@@ -6,7 +6,9 @@
  */
 
 import { isBoardDataKey } from '@ord/core';
+import { clipHasSkin } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -16,6 +18,7 @@ import { accentOf, lookEdits } from './look-edits.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import type { ModsDraft } from './mods-draft.ts';
 import { modIconRows } from './mod-icon-rows.ts';
+import { elementSkinRows } from './skin-rows.ts';
 import { styleSection } from './style-section.ts';
 
 /**
@@ -44,6 +47,8 @@ export function styleRows(
   const look = commonLook(elements, drawnValuesIn(styles));
   const single = elements.length === 1 ? first : null;
   const clips = elements.map((clip) => clip.id);
+  // The clips that draw the skin's images have a skin of their own (the HUD's, not the mod icons').
+  const skinned = elements.filter((clip) => clipHasSkin(clip, currentStyles()));
   const rows = styleSection({
     state,
     type,
@@ -64,9 +69,11 @@ export function styleRows(
       isBoardDataKey(spec.key),
     // An element always draws its place: nothing is greyed out, whatever the play's data.
     before: () => clipBoardDataRows(state, elements, replayMods, draft, null),
-    after: () => modIconRows(state, elements),
+    after: () => [...elementSkinRows(state, skinned), ...modIconRows(state, elements)],
   });
   // Clips in different styles have no style form; the choice of skin is still theirs.
-  if (look.styleId === null) rows.push(...modIconRows(state, elements));
+  if (look.styleId === null) {
+    rows.push(...elementSkinRows(state, skinned), ...modIconRows(state, elements));
+  }
   return rows;
 }

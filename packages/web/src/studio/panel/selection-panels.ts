@@ -4,7 +4,15 @@
  */
 
 import { clipPlaces, linkOf } from '@ord/core/edit';
-import type { AudioTrack, GameplayAudioClip, PlayfieldClip, VideoTrack } from '@ord/core/edit';
+import { acrossSkinOf } from '../../project/skin-selection.ts';
+import type {
+  AudioTrack,
+  FailClip,
+  GameplayAudioClip,
+  PlayfieldClip,
+  VideoTrack,
+} from '@ord/core/edit';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { el } from '../../dom.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
@@ -15,7 +23,7 @@ import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { styleRows } from './element-rows.ts';
 import { stemRows } from './stem-rows.ts';
-import { hitsoundsRow, skinRows } from './skin-rows.ts';
+import { gameSoundSkinRow, hitsoundsRow, selectionSkinRows, skinRows } from './skin-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
 import { clipRowRows } from './board-rows.ts';
@@ -91,6 +99,23 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       ),
     ),
   );
+  // The clips that have a skin of their own, of whatever kind: one `Skin` row writes it to each of
+  // them (the single-kind sections below have their own row).
+  const skinSelection = acrossSkinOf(
+    found.map((place) => place.clip),
+    currentStyles(),
+    styled,
+  );
+  const across = skinSelection !== null;
+  if (skinSelection !== null) {
+    rows.push(
+      withTip(
+        section('Skin'),
+        'The skin of every selected clip that has one. Each clip keeps its own.',
+      ),
+      ...selectionSkinRows(ctx, skinSelection),
+    );
+  }
   // Game sound clips: their levels are written to each of them together (one step).
   const gameSounds = found.flatMap((place): GameplayAudioClip[] =>
     place.clip.kind === 'gameplayAudio' ? [place.clip] : [],
@@ -103,13 +128,15 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       ),
       ...stemRows(ctx, gameSounds),
       hitsoundsRow(ctx, gameSounds),
+      ...(across ? [] : [gameSoundSkinRow(ctx, gameSounds)]),
     );
   }
-  // Playfield clips: the skin and the gameplay look are written to each of them together (one step).
-  const playfields = found.flatMap((place): PlayfieldClip[] =>
-    place.clip.kind === 'playfield' ? [place.clip] : [],
+  // Playfield clips and failure effects: the skin and the gameplay look are written to each of them
+  // together (one step); the `Skin` and `Ignore beatmap skin` rows are the selection's when it has them.
+  const playfields = found.flatMap((place): (PlayfieldClip | FailClip)[] =>
+    place.clip.kind === 'playfield' || place.clip.kind === 'fail' ? [place.clip] : [],
   );
-  rows.push(...skinRows(ctx, playfields));
+  rows.push(...skinRows(ctx, playfields, { skin: across, ignoreBeatmapSkin: across }));
   // Reset reaches every clip that has a transform; its values are not edited for several at once.
   const moved = found.filter((place) => 'transform' in place.clip);
   if (moved.length > 0) {

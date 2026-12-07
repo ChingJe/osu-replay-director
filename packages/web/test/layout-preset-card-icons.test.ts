@@ -122,6 +122,7 @@ describe('applying a layout preset with mod icons on its cards and thumbnail', (
 
   it('gives the cards and the thumbnail the id of the skin of that name in this library', () => {
     const { cards, thumbnail, warned } = apply([
+      SKINS[0]!,
       { id: 'imported:other-id', name: 'My Skin', author: '', builtin: false },
     ]);
     expect(cards.length).toBeGreaterThan(0);

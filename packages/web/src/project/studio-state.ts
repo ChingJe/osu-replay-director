@@ -306,8 +306,9 @@ export class StudioState {
   /**
    * Applies `edit` as one step of the history. A refusal changes nothing and is said in the status
    * line. An edit that only collapses or expands a group is no step (and is kept through undo).
+   * `also` is what of the project besides the time line the same step changes.
    */
-  edit(edit: EditInput): EditOutcome {
+  edit(edit: EditInput, also: Partial<StudioProject> = {}): EditOutcome {
     const base = this.history.current;
     const result = applyInput(base, edit, this.context());
     if (!result.ok) {
@@ -324,7 +325,7 @@ export class StudioState {
       this.notify('project');
       return { ok: true, label: result.label };
     }
-    this.history.push({ ...base, timeline: result.timeline }, result.label);
+    this.history.push({ ...base, ...also, timeline: result.timeline }, result.label);
     // Selecting what the edit made clears the line, so the edit's own label is said after it.
     if (result.select !== undefined) this.selectResult(result.select, result.timeline);
     this.say(result.label);

@@ -101,7 +101,7 @@ export function skinClipsOf(
  * when several are), else the one that starts first among those drawn, else the first of all; null
  * when the time line has no playfield clip.
  */
-export function coveredPlayfield(
+function coveredPlayfield(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
   at: number,
 ): PlayfieldClip | null {

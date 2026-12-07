@@ -5,7 +5,16 @@
  */
 
 import { sameData } from '@ord/core';
-import type { PlayfieldClip, PlayfieldLook } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_LOOK } from '@ord/core/edit';
+import type { FailClip, PlayfieldClip, PlayfieldLook } from '@ord/core/edit';
+
+/** A clip that draws the play with a look of its own: a playfield clip, or a failure effect holding the play still. */
+export type LookClip = PlayfieldClip | FailClip;
+
+/** The look of `clip` (a failure effect of a time line that was not read has none: the default look). */
+export function lookOf(clip: Readonly<LookClip>): Readonly<PlayfieldLook> {
+  return clip.look ?? DEFAULT_PLAYFIELD_LOOK;
+}
 
 /** The switches of a playfield clip's look, in the order the section lists them. */
 export type PlayfieldSwitch =
@@ -63,8 +72,8 @@ export function sharedValue<T>(values: readonly T[]): T | null {
 }
 
 /** What the switch `row` shows for `clips`: on or off, or null when they differ. */
-export function switchShown(clips: readonly PlayfieldClip[], row: SwitchRow): boolean | null {
-  const value = sharedValue(clips.map((clip) => clip.look[row.key]));
+export function switchShown(clips: readonly LookClip[], row: SwitchRow): boolean | null {
+  const value = sharedValue(clips.map((clip) => lookOf(clip)[row.key]));
   return value === null ? null : row.inverted === true ? !value : value;
 }
 
@@ -74,9 +83,6 @@ export function switchPatch(row: SwitchRow, on: boolean): Partial<PlayfieldLook>
 }
 
 /** Whether every one of `clips` already has `look` (the reset has nothing to do). */
-export function allHaveLook(
-  clips: readonly PlayfieldClip[],
-  look: Readonly<PlayfieldLook>,
-): boolean {
-  return clips.every((clip) => sameData(clip.look, look));
+export function allHaveLook(clips: readonly LookClip[], look: Readonly<PlayfieldLook>): boolean {
+  return clips.every((clip) => sameData(lookOf(clip), look));
 }

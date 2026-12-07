@@ -348,8 +348,20 @@ export function projectFromParts(
       for (const name of skins === null ? [] : named.missing) {
         if (!missingSkins.includes(name)) missingSkins.push(name);
       }
+      // A saved skin element with no skin of its own (an older layout preset) takes what the skin
+      // part of the same layout preset gives the playfield clips, else the project's own.
+      const given = skins === null ? null : skinFromParts(parts, skins);
       const applied = applyLayoutPresetTracks(timeline, named.tracks, {
         appears: context.facts.appears,
+        styles: context.styles,
+        ...(given === null
+          ? {}
+          : {
+              skinFallback: {
+                skinId: given.skin.seed.look.skinId,
+                ignoreBeatmapSkin: given.skin.seed.look.ignoreBeatmapSkin,
+              },
+            }),
       });
       // The tracks it added follow the cards as the play's picture does in a new project, by
       // the transitions the project's cards have now. The clips that were there keep theirs.

@@ -52,7 +52,7 @@ Every playfield clip keeps its own **skin** and how the gameplay looks, so two p
 be drawn in different skins. A new project's clips take the defaults in **Settings → Playback** at that
 moment; after that each clip's values are its own, so changing the settings never changes a project
 that is open or one you made before, and changing one clip never changes another. Select a playfield
-clip; its **Skin & gameplay** section in the inspector has:
+clip or a failure effect; its **Skin & gameplay** section in the inspector has:
 
 - **Skin**: each change is a step you can undo.
 - **Cursor size** and **Follow circle size** (the cursor also scales with the beatmap's circle size).
@@ -72,17 +72,28 @@ is kept on the graphics card (the skins after the first count against **Media me
 **Settings → Performance**, so the preview keeps less video cached); an edit that would need a fifth is
 refused with a message.
 
-The skin of the **first playfield clip** that is drawn is also the skin of what belongs to the video
-as a whole and not to one play: the images of the skin HUD elements, the failure effect, and the
-skin's own sound effects (the failure sound, and the hit sounds when a game sound clip ignores the
-beatmap's). Change that clip's skin to change them.
+Every other clip that draws or plays with a skin has a **Skin** of its own too: an element that draws
+the skin's images (the score, the combo, the accuracy and the like, in a skin style) has **Skin** and
+**Ignore beatmap skin** in its style section, and a game sound clip has **Skin** in its **Game sound**
+section (the skin whose hit sounds and effects it plays). A clip takes the skin of the playfield clip
+it covers when you put it in (or the one drawn first), and keeps it: changing a playfield clip's skin
+changes none of them unless they are selected too (a failure effect and a game sound clip linked to the
+playfield clip are selected with it; hold Alt to select one). The picture and the sound still use the
+skin of the **first playfield clip** that is drawn for the skin HUD elements, the failure effect and the
+skin's own sound effects; the clips' own skins are stored and shown, and drawn by a later version.
+
+With clips of several kinds selected (and some that have no skin among them) a **Skin** row appears
+that writes the skin to each clip that has one, says **Mixed** when they differ, and is one step you
+can undo; the **Mod icons** are not changed by it.
 
 A game sound clip has **Ignore beatmap hitsounds**, which plays the skin's hit sounds instead of the
 beatmap's own samples. **Skip intro**, in the **Project** panel with nothing selected, starts the
 gameplay where the skip button would go; it belongs to the project, as it decides which part of the
 replay the video is cut from. The **Skin** menu of the top bar is the same as on the playback screen: choosing
-a skin there writes it to every playfield clip not on a locked track, as one step you can undo. It does what
-changing **Skin** in this panel does with all those clips selected. Hover a row for what it does. How dark the background is belongs to the **Background**
+a skin there writes it to every clip that has a **Skin** and is not on a locked track (the playfield clips,
+the failure effects, the game sound clips and the skin elements), and takes the **Mod icons** of the clips
+and the thumbnail that already use a skin to it too, as one step you can undo; clips on **Text badges** stay.
+It does what changing **Skin** in this panel does with all those clips selected, plus the mod icons. Hover a row for what it does. How dark the background is belongs to the **Background**
 clip, whose **Dim** you set in the inspector. A layout preset that has a skin part gives its skin and
 gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
 afterwards.

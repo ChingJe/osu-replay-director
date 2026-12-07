@@ -2,12 +2,17 @@
  * The skin of a clip's mod icons in layout presets: a preset names the skin and never keeps its
  * library id; applying it gives each clip the id of the skin of that name in this library, a name
  * the library lacks is told once and its clips draw text badges, and a new project of any
- * built-in preset starts with text badges.
+ * built-in preset starts with text badges (its skin elements have the skin of the playfield clip).
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks } from '@ord/core';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_STYLES,
+  builtinSceneLooks,
+  clipDrawsSkin,
+} from '@ord/core';
 import type { LayoutPreset, SkinInfo } from '@ord/core';
-import { elementClipsOf, withSkinIds } from '@ord/core/edit';
+import { elementClipsOf, primaryPlayfieldLook, withSkinIds } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -77,8 +82,20 @@ describe('saving a layout preset from clips with mod icons', () => {
   });
 
   it('keeps nothing for clips with text badges, and for a skin the library has no name of', () => {
-    expect(JSON.stringify(savedFrom(projectWith(null)))).not.toContain('skinName');
-    expect(JSON.stringify(savedFrom(projectWith('imported:gone')))).not.toContain('skinName');
+    // The skin elements name their own skin (see the skin elements' tests); mod icons are the rest.
+    const modIconNames = (project: StudioProject): string[] =>
+      savedFrom(project).tracks!.video.flatMap((entry) =>
+        'clips' in entry
+          ? entry.clips.flatMap((clip) =>
+              clip.skinName === undefined || clipDrawsSkin(BUILTIN_STYLES, clip)
+                ? []
+                : [clip.skinName],
+            )
+          : [],
+      );
+    expect(modIconNames(projectWith(null))).toEqual([]);
+    expect(modIconNames(projectWith('imported:gone'))).toEqual([]);
+    expect(modIconNames(projectWith('imported:mine'))).toEqual(['My Skin']);
   });
 });
 
@@ -107,6 +124,7 @@ describe('applying a layout preset with mod icons', () => {
 
   it('gives the clip the id of the skin of that name in this library', () => {
     const { boards, warned } = apply([
+      SKINS[0]!,
       { id: 'imported:other-id', name: 'My Skin', author: '', builtin: false },
     ]);
     expect(boards[0]!.skinId).toBe('imported:other-id');
@@ -138,7 +156,8 @@ describe('applying a layout preset with mod icons', () => {
       },
       () => null,
     );
-    expect(twice.missing).toEqual(['My Skin']);
+    // The skin elements name the skin 'Clean' too: each name is in the list once.
+    expect([...twice.missing].sort()).toEqual(['Clean', 'My Skin']);
   });
 });
 
@@ -167,8 +186,12 @@ describe('a new project from a layout preset', () => {
     for (const builtin of BUILTIN_LAYOUT_PRESETS) {
       rememberLayoutPreset({ id: builtin.id, name: builtin.name });
       const { project } = await started(null, SKINS);
+      // A clip draws text badges until it chooses a skin's mod icons; one that draws the skin's
+      // images has the skin of the playfield clip it was made from.
+      const first = primaryPlayfieldLook(project.timeline);
       for (const clip of elementClipsOf(project.timeline)) {
-        expect(Object.hasOwn(clip, 'skinId'), `${builtin.name} ${clip.type}`).toBe(false);
+        const draws = clipDrawsSkin(BUILTIN_STYLES, clip);
+        expect(clip.skinId, `${builtin.name} ${clip.type}`).toBe(draws ? first.skinId : undefined);
       }
       const state = newState(project);
       const playfield = state.timeline.video.flatMap((track) =>
@@ -179,8 +202,12 @@ describe('a new project from a layout preset', () => {
         clips: playfield.map((clip) => clip.id),
         patch: { skinId: 'imported:mine' },
       });
+      // Neither kind follows the playfield clips' skin afterwards.
       for (const clip of elementClipsOf(state.timeline)) {
-        expect(Object.hasOwn(clip, 'skinId'), `${builtin.name} ${clip.type} after`).toBe(false);
+        const draws = clipDrawsSkin(BUILTIN_STYLES, clip);
+        expect(clip.skinId, `${builtin.name} ${clip.type} after`).toBe(
+          draws ? first.skinId : undefined,
+        );
       }
     }
   });

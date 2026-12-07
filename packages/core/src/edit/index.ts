@@ -26,18 +26,10 @@ export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
 export { timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
-export { withSkinFallback, withSkinIds } from './preset-tracks-skins.ts';
+export { withSkinIds } from './preset-tracks-skins.ts';
 export type { SkinFallback } from './preset-tracks-skins.ts';
-export {
-  clipHasSkin,
-  clipSkinOf,
-  coveredPlayfield,
-  newElementSkin,
-  skinClipsOf,
-  usedSkinEnvironments,
-  withClipSkins,
-} from './clip-skins.ts';
-export type { ClipSkin, SkinClip } from './clip-skins.ts';
+export { clipHasSkin, clipSkinOf, skinClipsOf, withClipSkins } from './clip-skins.ts';
+export type { SkinClip } from './clip-skins.ts';
 export { withSceneSkinIds, withSceneSkinNames } from './preset-scenes-skins.ts';
 export { timelineRulesOf, withFailureStyleAndMix } from './apply-rules.ts';
 export { withPlaySideOnTracks } from './play-side.ts';
@@ -54,6 +46,7 @@ export {
 export { clipsShowingPlayer } from './player-clips.ts';
 export { withClipTheme } from './clip-theme.ts';
 export {
+  DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,
   backgroundLookAt,
   drawnSkinEnvironments,

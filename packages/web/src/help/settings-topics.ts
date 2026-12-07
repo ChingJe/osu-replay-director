@@ -163,7 +163,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Default skin',
     [
       'The skin a new project starts with: a built-in one, or a skin from your osu! folders or imported.',
-      'A project keeps its own: each gameplay clip has its own skin, taken from this choice when the project is made. The playback screen draws the project, so changing this does not change a project that exists. To change a project’s skin use the Skin menu above the picture (it sets every gameplay clip, in one step you can undo in the studio) or a clip’s Inspector.',
+      'A project keeps its own: each clip that has a skin (gameplay clips, failure effects, game sound and skin elements) has its own, taken from this choice when the project is made. The playback screen draws the project, so changing this does not change a project that exists. To change a project’s skin use the Skin menu above the picture (it sets every clip that has a skin, and the mod icons that use one, in one step you can undo in the studio) or a clip’s Inspector.',
       'A layout preset new projects start from can give a skin of its own; this row is then greyed.',
     ],
     ['skin', 'built-in', 'clean'],

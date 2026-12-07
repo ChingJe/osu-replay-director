@@ -1,0 +1,83 @@
+/**
+ * What the `Skin` rows of the Inspector show for a selection of clips of several kinds: the clips
+ * that have a skin of their own among them (a gameplay clip, a failure effect, a game sound clip,
+ * an element that draws the skin's images), the skin they share (`Mixed` when they differ) and, of
+ * those, the clips that have `Ignore beatmap skin` and whether they share it. Clips without a skin
+ * are left out; the skin of mod icons is not part of it. Pure.
+ */
+
+import { DEFAULT_SKIN_ID } from '@ord/core';
+import { clipHasSkin } from '@ord/core/edit';
+import type { AudioClip, SkinClip, VideoClip } from '@ord/core/edit';
+import type { StyleRegistry } from '@ord/core';
+import { lookOf, sharedValue } from './skin-gameplay.ts';
+
+export interface SelectionSkin {
+  /** The clips with a skin, all of which the `Skin` row writes. */
+  readonly clips: readonly SkinClip[];
+  /** The skin they share; null when they differ. */
+  readonly skinId: string | null;
+  /** The clips that have the switch, and their value (null when they differ); null when none has it. */
+  readonly ignoreBeatmapSkin: {
+    readonly clips: readonly string[];
+    readonly value: boolean | null;
+  } | null;
+}
+
+/** The skin and the switch of `clip`: what the rows show (a clip an old file gave none shows the default's). */
+function skinOf(clip: SkinClip): { skinId: string; ignore: boolean | null } {
+  switch (clip.kind) {
+    case 'playfield':
+    case 'fail': {
+      const look = lookOf(clip);
+      return { skinId: look.skinId, ignore: look.ignoreBeatmapSkin };
+    }
+    case 'gameplayAudio':
+      return { skinId: clip.skinId ?? DEFAULT_SKIN_ID, ignore: null };
+    default:
+      return { skinId: clip.skinId ?? DEFAULT_SKIN_ID, ignore: clip.ignoreBeatmapSkin ?? false };
+  }
+}
+
+/** The skin rows' view of `clips`, drawn in `styles`; null when none of them has a skin. */
+export function selectionSkinOf(
+  clips: readonly (VideoClip | AudioClip)[],
+  styles?: StyleRegistry,
+): SelectionSkin | null {
+  const skinned = clips.filter((clip): clip is SkinClip => clipHasSkin(clip, styles));
+  if (skinned.length === 0) return null;
+  const skins = skinned.map((clip) => ({ clip, ...skinOf(clip) }));
+  const switched = skins.flatMap(({ clip, ignore }) =>
+    ignore === null ? [] : [{ id: clip.id, value: ignore }],
+  );
+  return {
+    clips: skinned,
+    skinId: sharedValue(skins.map(({ skinId }) => skinId)),
+    ignoreBeatmapSkin:
+      switched.length === 0
+        ? null
+        : {
+            clips: switched.map((entry) => entry.id),
+            value: sharedValue(switched.map((entry) => entry.value)),
+          },
+  };
+}
+
+/**
+ * The skin rows' view of a selection of different kinds of clip: what `selectionSkinOf` gives,
+ * except when one section of the Inspector already has the rows for all of `clips` (they are all
+ * playfield clips and failure effects, all game sound clips, or all elements of one style section,
+ * `styled`); then null.
+ */
+export function acrossSkinOf(
+  clips: readonly (VideoClip | AudioClip)[],
+  styles: StyleRegistry | undefined,
+  styled: boolean,
+): SelectionSkin | null {
+  const kinds = new Set(clips.map((clip) => clip.kind));
+  const own =
+    [...kinds].every((kind) => kind === 'playfield' || kind === 'fail') ||
+    (kinds.size === 1 && kinds.has('gameplayAudio')) ||
+    (styled && kinds.size === 1 && kinds.has('element'));
+  return own ? null : selectionSkinOf(clips, styles);
+}

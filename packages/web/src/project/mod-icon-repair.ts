@@ -4,17 +4,23 @@
  * can undo, with a warning.
  */
 
-import { withThumbnailSkin } from '@ord/core';
-import type { SceneChoice, SkinInfo } from '@ord/core';
+import { clipDrawsSkin, withThumbnailSkin } from '@ord/core';
+import type { SceneChoice, SkinInfo, StyleRegistry } from '@ord/core';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import type { EditTimeline } from '@ord/core/edit';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { ToastKind } from '../messages.ts';
 import type { StudioState } from './studio-state.ts';
 
-/** The element and card clips of `timeline` whose `skinId` is none of `known`, and those ids. */
+/**
+ * The element and card clips of `timeline` whose `skinId` is none of `known`, and those ids. An
+ * element that draws the skin's images has a skin of its own (the skin repair gives it the default
+ * skin), not mod icons.
+ */
 function clipsWithMissingSkin(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
   known: ReadonlySet<string>,
+  styles: StyleRegistry,
 ): { clips: string[]; skins: string[] } {
   const clips: string[] = [];
   const skins = new Set<string>();
@@ -22,6 +28,7 @@ function clipsWithMissingSkin(
     for (const clip of track.clips) {
       if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
       if (clip.skinId === undefined || known.has(clip.skinId)) continue;
+      if (clip.kind === 'element' && clipDrawsSkin(styles, clip)) continue;
       clips.push(clip.id);
       skins.add(clip.skinId);
     }
@@ -86,7 +93,7 @@ export function repairMissingModIconSkins(
   toast: (message: string, kind?: ToastKind) => void,
 ): boolean {
   const known = new Set(skins.map((skin) => skin.id));
-  const { clips } = clipsWithMissingSkin(state.timeline, known);
+  const { clips } = clipsWithMissingSkin(state.timeline, known, currentStyles());
   const { thumbnail, scenes } = state.project;
   const thumbnailLost = thumbnail.skinId !== undefined && !known.has(thumbnail.skinId);
   const lostLooks = withoutLostSceneSkins(scenes, known);

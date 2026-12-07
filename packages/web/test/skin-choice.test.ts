@@ -4,12 +4,15 @@
  * project's history. The menu holds no value of its own, and no clip follows another.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
-import { applyEdit, playfieldClipsOf } from '@ord/core/edit';
+import { builtinSceneLooks, withThumbnailSkin } from '@ord/core';
+import { applyEdit, clipSkinOf, playfieldClipsOf, skinClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldLook } from '@ord/core/edit';
 import { skinChoiceEdit, skinChoiceOf } from '../src/project/skin-choice.ts';
+import type { SkinChoicePatch } from '../src/project/skin-choice.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import type { StudioState } from '../src/project/studio-state.ts';
 import { editContext, loadProject, newState } from './project-fixtures.ts';
+import { wholeProject } from './skin-project.ts';
 
 /** A new project's time line cut in two playfield clips, the second one in `skinId`. */
 function twoClips(skinId: string): { project: StudioProject; ids: [string, string] } {
@@ -89,15 +92,19 @@ describe('what the Skin menu shows', () => {
   });
 });
 
+/** What the menu does for `patch` in `state`: the edits and what else of the project they change, as one step. */
+function choose(state: StudioState, patch: SkinChoicePatch) {
+  const change = skinChoiceEdit(skinChoiceOf(state.timeline), patch, state.project.thumbnail);
+  return state.edit(change.edits, change.also);
+}
+
 describe('what the Skin menu writes', () => {
   it('is the chosen skin in every gameplay clip, as one step the history takes back at once', () => {
     const { project, ids } = twoClips('builtin:flat');
     const state = newState(project);
     const before = skinsOf(state.timeline);
     expect(before).toEqual(['builtin:clean', 'builtin:flat']);
-    const outcome = state.edit(
-      skinChoiceEdit(skinChoiceOf(state.timeline), { skinId: 'imported:neon' }),
-    );
+    const outcome = choose(state, { skinId: 'imported:neon' });
     expect(outcome.ok).toBe(true);
     expect(skinsOf(state.timeline)).toEqual(['imported:neon', 'imported:neon']);
     expect(skinChoiceOf(state.timeline).skinId).toBe('imported:neon');
@@ -110,10 +117,9 @@ describe('what the Skin menu writes', () => {
   it('is labelled as the skin change of several clips', () => {
     const { project } = twoClips('builtin:flat');
     const state = newState(project);
-    const outcome = state.edit(
-      skinChoiceEdit(skinChoiceOf(state.timeline), { skinId: 'imported:neon' }),
-    );
-    expect(outcome).toMatchObject({ ok: true, label: 'Change skin of 2 clips' });
+    const outcome = choose(state, { skinId: 'imported:neon' });
+    expect(outcome).toMatchObject({ ok: true });
+    expect(outcome.ok && outcome.label).toMatch(/^Change skin of \d+ clips$/);
   });
 
   it('does not touch a gameplay clip on a locked track, nor its other values', () => {
@@ -137,7 +143,7 @@ describe('what the Skin menu writes', () => {
     const state = newState({ ...project, timeline: split });
     const choice = skinChoiceOf(state.timeline);
     expect(choice.clips).toHaveLength(1);
-    const done = state.edit(skinChoiceEdit(choice, { skinId: 'imported:neon' }));
+    const done = choose(state, { skinId: 'imported:neon' });
     expect(done, JSON.stringify(done)).toMatchObject({ ok: true });
     const [a, b] = playfieldClipsOf(state.timeline);
     expect(a!.look.skinId).toBe('imported:neon');
@@ -150,13 +156,102 @@ describe('what the Skin menu writes', () => {
     const patch: Partial<PlayfieldLook> = { skinId: 'imported:neon' };
     state.edit({ op: 'setPlayfieldLook', clips: [ids[0]], patch });
     expect(skinsOf(state.timeline)).toEqual(['imported:neon', 'builtin:flat']);
-    // Writing every clip is what selecting both and changing the Skin row does: the same project.
-    const menu = newState(project);
-    menu.edit(skinChoiceEdit(skinChoiceOf(menu.timeline), patch));
-    const inspector = newState(project);
-    inspector.edit({ op: 'setPlayfieldLook', clips: [...ids], patch });
-    expect(JSON.stringify(menu.committed.timeline)).toBe(
-      JSON.stringify(inspector.committed.timeline),
+  });
+});
+
+describe('what the Skin menu writes beyond the gameplay clips', () => {
+  it('writes every clip that has a skin, the mod icons and thumbnail that use a skin, in one step', () => {
+    const project = wholeProject();
+    const state = newState(project);
+    const skinClips = skinClipsOf(state.timeline);
+    // Playfield, failure effect, game sound (play and fail), skin elements.
+    expect(new Set(skinClips.map((clip) => clip.kind))).toEqual(
+      new Set(['playfield', 'fail', 'gameplayAudio', 'element']),
     );
+    const iconClips = state.timeline.video
+      .flatMap((track) => track.clips)
+      .filter(
+        (clip) =>
+          (clip.kind === 'element' || clip.kind === 'scene') && clip.skinId === 'imported:icons',
+      );
+    expect(iconClips.length).toBeGreaterThan(1);
+    expect(choose(state, { skinId: 'imported:neon' }).ok).toBe(true);
+    for (const clip of skinClipsOf(state.timeline)) {
+      expect(clipSkinOf(clip)?.skinId, `${clip.kind} ${clip.id}`).toBe('imported:neon');
+    }
+    for (const clip of iconClips) {
+      const now = state.timeline.video
+        .flatMap((track) => track.clips)
+        .find((c) => c.id === clip.id);
+      expect((now as { skinId?: string }).skinId).toBe('imported:neon');
+    }
+    expect(state.project.thumbnail.skinId).toBe('imported:neon');
+    // One step takes all of it back.
+    state.undo();
+    expect(JSON.stringify(state.project)).toBe(JSON.stringify(project));
+    // That was the only step.
+    state.undo();
+    expect(JSON.stringify(state.project)).toBe(JSON.stringify(project));
+  });
+
+  it('leaves the clips on text badges as they are', () => {
+    const project = wholeProject();
+    const state = newState(project);
+    const textual = state.timeline.video
+      .flatMap((track) => track.clips)
+      .filter(
+        (clip) =>
+          clip.kind === 'element' &&
+          clip.styleId === 'builtin:leaderboard.arc' &&
+          clip.skinId === undefined,
+      );
+    expect(textual.length).toBeGreaterThan(0);
+    choose(state, { skinId: 'imported:neon' });
+    for (const clip of textual) {
+      const now = state.timeline.video
+        .flatMap((track) => track.clips)
+        .find((c) => c.id === clip.id);
+      expect(now).toEqual(clip);
+    }
+  });
+
+  it('leaves the thumbnail on text badges as it is', () => {
+    const project = wholeProject();
+    const plain = { ...project, thumbnail: withThumbnailSkin(project.thumbnail, null) };
+    const state = newState(plain);
+    choose(state, { skinId: 'imported:neon' });
+    expect(state.project.thumbnail).toEqual(plain.thumbnail);
+  });
+
+  it('writes Ignore beatmap skin to the clips that have it, and no mod icons', () => {
+    const project = wholeProject();
+    const state = newState(project);
+    expect(choose(state, { ignoreBeatmapSkin: true }).ok).toBe(true);
+    for (const clip of skinClipsOf(state.timeline)) {
+      const skin = clipSkinOf(clip)!;
+      if (clip.kind === 'gameplayAudio') expect(skin.ignoreBeatmapSkin).toBeNull();
+      else expect(skin.ignoreBeatmapSkin, `${clip.kind}`).toBe(true);
+    }
+    expect(state.project.thumbnail).toEqual(project.thumbnail);
+  });
+
+  it('does not write a clip on a locked track', () => {
+    const project = wholeProject();
+    const locked: EditTimeline = {
+      ...project.timeline,
+      audio: project.timeline.audio.map((track) =>
+        track.clips.some((clip) => clip.kind === 'gameplayAudio')
+          ? { ...track, locked: true }
+          : track,
+      ),
+    };
+    const state = newState({ ...project, timeline: locked });
+    choose(state, { skinId: 'imported:neon' });
+    const sounds = state.timeline.audio
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'gameplayAudio');
+    expect(sounds.length).toBeGreaterThan(0);
+    for (const sound of sounds)
+      expect(sound).toEqual(locked.audio.flatMap((t) => t.clips).find((c) => c.id === sound.id));
   });
 });

@@ -3,6 +3,7 @@
  * look, and a clip that chose another skin (or none) is another look, with its own part.
  */
 import { describe, expect, it } from 'vitest';
+import { BUILTIN_STYLES, clipDrawsSkin } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { clipLooks } from '../src/playback/video-look.ts';
@@ -29,9 +30,9 @@ function twoBoards(): { timeline: EditTimeline; ids: [string, string] } {
 }
 
 describe('the look of a clip with a skin for its mod icons', () => {
-  it('has no skin unless the clip chose one', () => {
+  it('has no skin unless the clip chose one (a clip that draws the skin’s images has its own)', () => {
     for (const look of clipLooks(newTimeline())) {
-      expect(Object.hasOwn(look, 'skinId'), look.type).toBe(false);
+      expect(Object.hasOwn(look, 'skinId'), look.type).toBe(clipDrawsSkin(BUILTIN_STYLES, look));
     }
   });
 

@@ -60,15 +60,16 @@ starts with; a project keeps its own, which you change on each playfield clip in
 [the studio](/guide/studio#skin-gameplay)).
 
 The **Skin** menu in the top bar shows the skin of the video's playfield clips (**Mixed** when they
-differ). Choose one and every playfield clip not on a locked track takes it, as one step you can undo
-in the studio (this screen has no undo key). The menu is greyed out while all of them are on locked
+differ). Choose one and every clip that has a skin and is not on a locked track takes it (the playfield
+clips, failure effects, game sound clips and skin elements, and the mod icons and the thumbnail that
+already use a skin; text badges stay), as one step you can undo in the studio (this screen has no undo key). The menu is greyed out while all of them are on locked
 tracks. It is the same menu in the studio.
 
 Some beatmaps bring skin elements of their own, which are drawn over the chosen skin. When the
 beatmap has any, **Using beatmap skin** (an exclamation mark icon) appears left of the **Skin** menu
 (on a narrow window only the icon stays; hover over it for the words), and the menu ends with an
 **Ignore beatmap skin** checkbox (half ticked when the clips differ). Tick it to draw only the chosen
-skin; it is written to the same playfield clips as the skin.
+skin; it is written to the same clips as the skin that have it (the playfield clips and the skin elements).
 
 For an Auto play, the top bar also changes the cursor style, and the play is worked out again at
 once. The menu and the **Auto options** panel change the Auto play of the project you have open, as a

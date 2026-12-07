@@ -1,9 +1,10 @@
 /**
- * The Skin menu of the top bar, in the player and in the studio: the skin of the project's
- * gameplay clips (`Mixed` when they differ). Choosing one writes it to every gameplay clip not on a
- * locked track, as one step of the project's history (`skinChoiceEdit`): it is the Inspector's
- * `Skin` with all those clips selected, not a value of its own. The menu is off when every
- * gameplay clip is on a locked track.
+ * The Skin menu of the top bar, in the playback screen and in the studio: the skin of the project's
+ * gameplay clips (`Mixed` when they differ). Choosing one writes it to every clip that has a
+ * `Skin` and is not on a locked track (the failure effects, game sound and skin elements too), and
+ * takes the `Mod icons` of the clips and the thumbnail that already use a skin to it, as one step
+ * of the project's history (`skinChoiceEdit`); clips on text badges stay. It is not a value of its
+ * own. The menu is off when every gameplay clip is on a locked track.
  *
  * When the beatmap brings skin elements of its own the menu ends with an "Ignore beatmap skin"
  * checkbox (half ticked when the clips differ), and a marker left of the menu says that the
@@ -12,22 +13,23 @@
  */
 
 import type { SkinInfo } from '@ord/core';
-import type { EditTimeline, PlayfieldLook, TimelineEdit } from '@ord/core/edit';
+
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
+import type { StudioProject } from '../project/project.ts';
 import { skinChoiceEdit, skinChoiceOf } from '../project/skin-choice.ts';
-import type { SkinChoice } from '../project/skin-choice.ts';
+import type { SkinChoice, SkinChoiceChange, SkinChoicePatch } from '../project/skin-choice.ts';
 import { skinOptionLabel, skinOptions } from '../skin/skin-options.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
 
 export interface SkinMenuConfig {
-  /** The project's time line now; null before there is a project (the menu is then off, saying nothing). */
-  timeline(): Readonly<Pick<EditTimeline, 'video'>> | null;
+  /** The project now; null before there is a project (the menu is then off, saying nothing). */
+  project(): Readonly<Pick<StudioProject, 'timeline' | 'thumbnail'>> | null;
   /** Whether the beatmap has skin elements of its own (whether or not the clips draw them); false until the playback is loaded. */
   hasBeatmapSkin(): boolean;
-  /** Makes `edit` a step of the project's history. */
-  edit(edit: TimelineEdit): void;
+  /** Makes `change` one step of the project's history. */
+  edit(change: SkinChoiceChange): void;
   /** The list of skins could not be read. */
   onError(error: unknown): void;
 }
@@ -38,7 +40,7 @@ const CHECKBOX_TIP =
   'Uses only the skin’s images, leaving out the skin elements the beatmap brings.';
 /** What the menu says it does (the hover text of the closed menu). */
 const SKIN_MENU_TIP =
-  'Every gameplay clip of this video takes the skin you choose, as one step you can undo in the studio. New projects start with the skin in Settings › Playback.';
+  'Every clip of this video that has a skin takes the skin you choose, and so do the mod icons and the thumbnail that use a skin, as one step you can undo in the studio. New projects start with the skin in Settings › Playback.';
 const LOCKED_TIP = 'The gameplay track is locked';
 /** The value shown before there is a project. */
 const LOADING = '';
@@ -95,23 +97,23 @@ export class SkinMenu {
   }
 
   /** Writes `patch` to the clips the menu covers, as one step. */
-  private write(patch: Partial<PlayfieldLook>): void {
-    const timeline = this.config.timeline();
-    if (timeline === null) return;
-    const choice = skinChoiceOf(timeline);
+  private write(patch: SkinChoicePatch): void {
+    const project = this.config.project();
+    if (project === null) return;
+    const choice = skinChoiceOf(project.timeline);
     if (choice.clips.length === 0) return;
-    this.config.edit(skinChoiceEdit(choice, patch));
+    this.config.edit(skinChoiceEdit(choice, patch, project.thumbnail));
   }
 
   /** Shows what the project's gameplay clips have now. */
   refresh(): void {
     if (this.disposed) return;
-    const timeline = this.config.timeline();
-    if (timeline === null) {
+    const project = this.config.project();
+    if (project === null) {
       this.showLoading();
       return;
     }
-    const choice = skinChoiceOf(timeline);
+    const choice = skinChoiceOf(project.timeline);
     const key = JSON.stringify([this.skins?.length ?? null, choice.skinId]);
     if (key !== this.optionsKey) {
       this.optionsKey = key;

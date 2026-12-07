@@ -1,18 +1,23 @@
 /**
- * The "Skin & gameplay" rows of playfield clips (the skin, the cursor size and the switches) and
- * the hit sound row of game sound clips: each clip's own, or, with several clips selected, one
- * value written to each of them (a row where they differ says `Mixed`). Every change is one step
- * of the history (`setPlayfieldLook`, `setHitsounds`); the cursor size slider makes its step when
+ * The "Skin & gameplay" rows of playfield clips and failure effects (the skin, the cursor size and
+ * the switches), the hit sound row of game sound clips, and the `Skin` row of the clips that have
+ * a skin of their own (a game sound clip, a skin element; with several kinds of clip selected, the
+ * one row for all of them): each clip's own, or, with several clips selected, one value written to
+ * each of them (a row where they differ says `Mixed`). Every change is one step of the history
+ * (`setPlayfieldLook`, `setClipSkin`, `setHitsounds`); the cursor size slider makes its step when
  * it is let go.
  */
 
+import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
-import type { GameplayAudioClip, PlayfieldClip, PlayfieldLook } from '@ord/core/edit';
+import type { ElementClip, GameplayAudioClip, PlayfieldLook } from '@ord/core/edit';
+import type { SelectionSkin } from '../../project/skin-selection.ts';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import {
   HITSOUNDS_TIP,
   allHaveLook,
+  lookOf,
   MIXED_TIP,
   SWITCH_ROWS,
   resetTip,
@@ -20,7 +25,7 @@ import {
   switchPatch,
   switchShown,
 } from '../../project/skin-gameplay.ts';
-import type { SwitchRow } from '../../project/skin-gameplay.ts';
+import type { LookClip, SwitchRow } from '../../project/skin-gameplay.ts';
 import { skinOptionLabel, skinOptions } from '../../skin/skin-options.ts';
 import { icon } from '../../ui/icons.ts';
 import { formRow } from '../../ui/options-form.ts';
@@ -29,9 +34,18 @@ import { slider } from '../../ui/slider.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
+import type { StudioState } from '../../project/studio-state.ts';
 
 const SECTION_TIP =
-  'Each playfield clip keeps its own skin and gameplay look. Settings › Playback holds what new projects start with.';
+  'Each playfield clip and failure effect keeps its own skin and gameplay look. Settings › Playback holds what new projects start with.';
+
+/** What the `Skin` row of a clip that draws or plays with a skin of its own says on hover. */
+const CLIP_SKIN_TIP =
+  'The skin this clip draws with. It is the clip’s own: changing a gameplay clip’s skin does not change it.';
+const GAME_SOUND_SKIN_TIP =
+  'The skin whose hit sounds and effects this clip plays. It is the clip’s own: changing a gameplay clip’s skin does not change it.';
+const SELECTION_SKIN_TIP =
+  'The skin every selected clip that has one draws or plays with. Mod icons are chosen on their own row.';
 
 /**
  * The heading, with the reset at its right end: the clips selected take the look a new project
@@ -39,7 +53,7 @@ const SECTION_TIP =
  * projects start from one that has it, else the settings') in one step. It is the clips' own values
  * that are written, so it changes no other clip.
  */
-function heading(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElement {
+function heading(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
   const { state, seed } = ctx;
   const same = allHaveLook(clips, seed.look);
   const reset = el('button', {
@@ -76,11 +90,16 @@ function markMixed(row: HTMLElement): HTMLElement {
   return row;
 }
 
-/** The Skin row: the skin of the clips, `Mixed` when they differ. */
-function skinRow(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElement {
-  const { state } = ctx;
-  const ids = clips.map((clip) => clip.id);
-  const shared = sharedValue(clips.map((clip) => clip.look.skinId));
+/**
+ * A `Skin` row that shows `shared` (null: `Mixed`) and calls `onChange` with the skin chosen; the
+ * list of skins is the library's, the same for every clip that has a skin.
+ */
+function skinPicker(
+  shared: string | null,
+  prop: string,
+  tip: string,
+  onChange: (skinId: string) => void,
+): HTMLElement {
   const select = new Select<string>({
     label: 'Skin',
     name: 'clip-skin',
@@ -88,9 +107,7 @@ function skinRow(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElemen
     options: shared === null ? [] : skinOptions([], shared),
     value: shared,
     emptyLabel: 'Mixed',
-    onChange: (skinId) => {
-      void state.edit({ op: 'setPlayfieldLook', clips: ids, patch: { skinId } });
-    },
+    onChange,
   });
   // The list of skins comes from the library; the row names the skin meanwhile.
   void call('library.listSkins', {}).then(
@@ -105,17 +122,29 @@ function skinRow(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElemen
     },
     () => undefined,
   );
-  const row = formRow('Skin', select.element, 'playfield:skinId');
-  return shared === null
-    ? markMixed(row)
-    : withTip(row, 'Built-in skins and those of your osu! folders and library.');
+  const row = formRow('Skin', select.element, prop);
+  return shared === null ? markMixed(row) : withTip(row, tip);
+}
+
+/** The Skin row of playfield clips and failure effects: the skin of the clips, `Mixed` when they differ. */
+function skinRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
+  const { state } = ctx;
+  const ids = clips.map((clip) => clip.id);
+  return skinPicker(
+    sharedValue(clips.map((clip) => lookOf(clip).skinId)),
+    'playfield:skinId',
+    'Built-in skins and those of your osu! folders and library.',
+    (skinId) => {
+      void state.edit({ op: 'setPlayfieldLook', clips: ids, patch: { skinId } });
+    },
+  );
 }
 
 /** The Cursor size row: the step is made when the slider is let go. */
-function cursorRow(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElement {
+function cursorRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
   const { state } = ctx;
   const ids = clips.map((clip) => clip.id);
-  const shared = sharedValue(clips.map((clip) => clip.look.cursorSize));
+  const shared = sharedValue(clips.map((clip) => lookOf(clip).cursorSize));
   const row = formRow(
     'Cursor size',
     slider({
@@ -138,11 +167,7 @@ function cursorRow(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElem
   return shared === null ? markMixed(row) : withTip(row, 'Relative to the skin’s cursor.');
 }
 
-function switchRow(
-  ctx: PanelContext,
-  clips: readonly PlayfieldClip[],
-  row: SwitchRow,
-): HTMLElement {
+function switchRow(ctx: PanelContext, clips: readonly LookClip[], row: SwitchRow): HTMLElement {
   const { state } = ctx;
   const ids = clips.map((clip) => clip.id);
   const shown = switchShown(clips, row);
@@ -162,15 +187,99 @@ function switchRow(
   return shown === null ? markMixed(line) : withTip(line, row.tip);
 }
 
-/** The Skin & gameplay section of the playfield clips `clips`, heading first. */
-export function skinRows(ctx: PanelContext, clips: readonly PlayfieldClip[]): HTMLElement[] {
+/**
+ * The Skin & gameplay section of the playfield clips and failure effects `clips`, heading first.
+ * `without` leaves out the rows another row covers for the same clips (the `Skin` and the
+ * `Ignore beatmap skin` row of a selection of several kinds of clip).
+ */
+export function skinRows(
+  ctx: PanelContext,
+  clips: readonly LookClip[],
+  without: { skin?: boolean; ignoreBeatmapSkin?: boolean } = {},
+): HTMLElement[] {
   if (clips.length === 0) return [];
   return [
     heading(ctx, clips),
-    skinRow(ctx, clips),
+    ...(without.skin === true ? [] : [skinRow(ctx, clips)]),
     cursorRow(ctx, clips),
-    ...SWITCH_ROWS.map((row) => switchRow(ctx, clips, row)),
+    ...SWITCH_ROWS.filter(
+      (row) => !(without.ignoreBeatmapSkin === true && row.key === 'ignoreBeatmapSkin'),
+    ).map((row) => switchRow(ctx, clips, row)),
   ];
+}
+
+/** The `Ignore beatmap skin` row of the clips `ids` that have it: `shown` is their value (null: they differ). */
+function ignoreRow(state: StudioState, ids: string[], shown: boolean | null): HTMLElement {
+  const control = createSwitch({
+    label: 'Ignore beatmap skin',
+    stateText: { on: '', off: '' },
+    name: 'clip-ignoreBeatmapSkin',
+    checked: shown === true,
+    mixed: shown === null,
+    onChange: (ignoreBeatmapSkin) => {
+      void state.edit({ op: 'setClipSkin', clips: ids, ignoreBeatmapSkin });
+    },
+  });
+  const line = formRow('Ignore beatmap skin', control, 'skin:ignoreBeatmapSkin');
+  line.classList.add('studio-row--switch');
+  const tip = SWITCH_ROWS.find((row) => row.key === 'ignoreBeatmapSkin')?.tip ?? '';
+  return shown === null ? markMixed(line) : withTip(line, tip);
+}
+
+/** The `Skin` row of the game sound clips `clips`: the skin whose sounds they play. */
+export function gameSoundSkinRow(
+  ctx: PanelContext,
+  clips: readonly GameplayAudioClip[],
+): HTMLElement {
+  const { state } = ctx;
+  const ids = clips.map((clip) => clip.id);
+  return skinPicker(
+    sharedValue(clips.map((clip) => clip.skinId ?? DEFAULT_SKIN_ID)),
+    'skin',
+    GAME_SOUND_SKIN_TIP,
+    (skinId) => {
+      void state.edit({ op: 'setClipSkin', clips: ids, skinId });
+    },
+  );
+}
+
+/** The `Skin` and `Ignore beatmap skin` rows of the skin elements `clips` (the Style section's, after the options). */
+export function elementSkinRows(state: StudioState, clips: readonly ElementClip[]): HTMLElement[] {
+  if (clips.length === 0) return [];
+  const ids = clips.map((clip) => clip.id);
+  const shown = sharedValue(clips.map((clip) => clip.ignoreBeatmapSkin ?? false));
+  return [
+    skinPicker(
+      sharedValue(clips.map((clip) => clip.skinId ?? DEFAULT_SKIN_ID)),
+      'skin',
+      CLIP_SKIN_TIP,
+      (skinId) => {
+        void state.edit({ op: 'setClipSkin', clips: ids, skinId });
+      },
+    ),
+    ignoreRow(state, ids, shown),
+  ];
+}
+
+/**
+ * The `Skin` row of a selection of clips, whatever they are (`selectionSkinOf` says which have a
+ * skin), and the `Ignore beatmap skin` row when some of them have the switch: one value written to
+ * each clip that has it (`setClipSkin`), `Mixed` where they differ. The skin of mod icons is not
+ * part of it.
+ */
+export function selectionSkinRows(ctx: PanelContext, selection: SelectionSkin): HTMLElement[] {
+  const { state } = ctx;
+  const ids = selection.clips.map((clip) => clip.id);
+  const rows = [
+    skinPicker(selection.skinId, 'skin', SELECTION_SKIN_TIP, (skinId) => {
+      void state.edit({ op: 'setClipSkin', clips: ids, skinId });
+    }),
+  ];
+  if (selection.ignoreBeatmapSkin !== null) {
+    const { clips, value } = selection.ignoreBeatmapSkin;
+    rows.push(ignoreRow(state, [...clips], value));
+  }
+  return rows;
 }
 
 /** The Ignore beatmap hitsounds row of the game sound clips `clips`. */
