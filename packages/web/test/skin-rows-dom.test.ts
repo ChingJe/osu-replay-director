@@ -13,7 +13,13 @@ import {
   primaryPlayfieldLook,
   skinClipsOf,
 } from '@ord/core/edit';
-import type { EditTimeline, ElementClip, GameplayAudioClip } from '@ord/core/edit';
+import type {
+  AudioClip,
+  EditTimeline,
+  ElementClip,
+  GameplayAudioClip,
+  VideoClip,
+} from '@ord/core/edit';
 import type { StudioState } from '../src/project/studio-state.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { allOf, installFakeDom } from './fake-dom.ts';
@@ -53,8 +59,10 @@ afterEach(() => {
 const CLEAN = 'builtin:clean';
 const NEON = 'imported:neon';
 
-const clipsOf = (timeline: EditTimeline) =>
-  [...timeline.video, ...timeline.audio].flatMap((track) => track.clips);
+const clipsOf = (timeline: EditTimeline): (AudioClip | VideoClip)[] => [
+  ...timeline.video.flatMap((track) => track.clips),
+  ...timeline.audio.flatMap((track) => track.clips),
+];
 const skinOf = (state: StudioState, id: string) =>
   clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === id)!);
 
