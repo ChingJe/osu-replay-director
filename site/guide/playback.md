@@ -54,7 +54,8 @@ Auto plays have no markers.
 The playback screen draws the project: each moment of the replay looks as the playfield clip that
 plays it looks, with that clip's skin, cursor size and 300s, over the dimming of the Background
 clip, so the picture is the same after **Playback view** and in the studio, and matches the exported
-video (the hit sound samples and the failure effect still follow the first playfield clip). The settings in
+video: the skin HUD elements, the failure effect and the hit sounds each use the skin of their own
+clip. The settings in
 **Settings → Playback** (the default skin, **Show 300s** and the rest) are only what a new project
 starts with; a project keeps its own, which you change on each playfield clip in the studio (see
 [the studio](/guide/studio#skin-gameplay)).
