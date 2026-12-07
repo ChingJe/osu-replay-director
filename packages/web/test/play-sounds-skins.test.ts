@@ -19,7 +19,12 @@ vi.mock('@ord/core', async (original) => ({
 vi.mock('../src/playback/playback-setup.ts', () => ({ createPlayGame: () => ({ rules: {} }) }));
 vi.mock('../src/playback/sounds.ts', () => ({ soundTimeline: () => [] }));
 vi.mock('../src/export/audio/loops.ts', () => ({
-  loopSpans: (_game: unknown, _frames: unknown, _beatmap: unknown, options: { spinnerFrequencyModulate: boolean }) => {
+  loopSpans: (
+    _game: unknown,
+    _frames: unknown,
+    _beatmap: unknown,
+    options: { spinnerFrequencyModulate: boolean },
+  ) => {
     spans.asked.push(options.spinnerFrequencyModulate);
     return [{ marker: options.spinnerFrequencyModulate }];
   },

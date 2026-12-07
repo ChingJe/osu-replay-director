@@ -234,7 +234,7 @@ describe('the player drawing the project', () => {
       look: { cursorSize: 2, automaticCursorSize: false, hideHit300: true },
     });
     // The effect has the first skin: the host draws it, with the effect's own cursor.
-    failing.video[0]!.clips.at(-1)!.look = {
+    (failing.video[0]!.clips.at(-1) as unknown as { look: unknown }).look = {
       ...playfieldClipsOf(timeline)[0]!.look,
       cursorSize: 3,
     } as never;

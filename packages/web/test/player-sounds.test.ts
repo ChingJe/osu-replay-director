@@ -4,7 +4,7 @@
  * and one that fails is told once and heard in the playback's own.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, GameplayAudioClip } from '@ord/core/edit';
 import { PlayerSounds } from '../src/play/player-sounds.ts';
 import type { HitSoundPlayer } from '../src/audio/hitsound-player.ts';
 import { newTimeline } from './project-fixtures.ts';
@@ -15,7 +15,10 @@ vi.mock('../src/playback/load.ts', () => ({
   loadSoundSkin: async (skinId: string) => {
     loaded.push(skinId);
     if (fails.has(skinId)) throw new Error('no such skin');
-    return { name: skinId, ini: { general: { spinnerFrequencyModulate: skinId === 'builtin:flat' } } };
+    return {
+      name: skinId,
+      ini: { general: { spinnerFrequencyModulate: skinId === 'builtin:flat' } },
+    };
   },
 }));
 vi.mock('../src/audio/hitsound-player.ts', () => ({
@@ -26,11 +29,15 @@ vi.mock('../src/audio/hitsound-player.ts', () => ({
 vi.mock('../src/audio/hitsounds.ts', () => ({ createSampleSources: () => ({}) }));
 vi.mock('../src/playback/beatmap-overrides.ts', () => ({ playedSampleFolder: () => ({}) }));
 
+type PlaySound = Extract<GameplayAudioClip, { part: 'play' }>;
+
 /** The game sound of a new project split in two halves, each with the skin and choice given. */
 function twoSounds(first: [string, boolean], second: [string, boolean]): EditTimeline {
   const line = newTimeline();
-  const track = line.audio.find((each) => each.clips.some((c) => c.kind === 'gameplayAudio'));
-  const whole = track?.clips.find((c) => c.kind === 'gameplayAudio');
+  const isPlay = (c: EditTimeline['audio'][number]['clips'][number]): c is PlaySound =>
+    c.kind === 'gameplayAudio' && c.part === 'play';
+  const track = line.audio.find((each) => each.clips.some(isPlay));
+  const whole = track?.clips.find(isPlay);
   if (track === undefined || whole === undefined) throw new Error('A new project has game sound');
   const middle = Math.round((whole.inPoint + whole.outPoint) / 2);
   const one = { ...whole, outPoint: middle, skinId: first[0], ignoreBeatmapHitsounds: first[1] };
@@ -83,7 +90,7 @@ describe('the hit sounds of the playback screen', () => {
     const { sounds, own } = make(line);
     const [first, second] = line.audio
       .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'gameplayAudio');
+      .filter((clip): clip is PlaySound => clip.kind === 'gameplayAudio' && clip.part === 'play');
     await sounds.follow();
     expect(loaded).toEqual(['builtin:flat']);
     const heardFirst = sounds.at(first!.inPoint + 1, 'play');
@@ -112,7 +119,7 @@ describe('the hit sounds of the playback screen', () => {
     expect(problems).toHaveLength(1);
     const [, second] = line.audio
       .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'gameplayAudio');
+      .filter((clip): clip is PlaySound => clip.kind === 'gameplayAudio' && clip.part === 'play');
     expect(sounds.at(second!.inPoint + 1, 'play')).toBeNull();
   });
 
