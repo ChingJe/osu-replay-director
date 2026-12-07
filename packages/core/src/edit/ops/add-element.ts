@@ -178,7 +178,7 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
       type,
       ...look,
       theme,
-      ...(drawsSkin ? newElementSkin(draft.tl, run.start) : {}),
+      ...(drawsSkin ? newElementSkin(draft.tl, run.start, draft.ctx.fallbackSkin.look) : {}),
       anchor: 'auto',
       duration: run.duration,
       replay: run.replay,

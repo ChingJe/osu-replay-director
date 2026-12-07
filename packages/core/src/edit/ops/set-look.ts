@@ -82,7 +82,7 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
   // of the playfield clip it covers, as one put in does; it keeps them when the style changes
   // again (the value is the clip's own).
   if (clip.kind === 'element' && !drewSkin && styleDrawsSkin(style)) {
-    Object.assign(clip, newElementSkin(draft.tl, clip.start));
+    Object.assign(clip, newElementSkin(draft.tl, clip.start, draft.ctx.fallbackSkin.look));
   }
 }
 
