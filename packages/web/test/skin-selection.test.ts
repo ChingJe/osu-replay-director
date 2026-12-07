@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '@ord/core';
-import { clipSkinOf, skinClipsOf } from '@ord/core/edit';
+import { clipSkinOf, linkOf, skinClipsOf } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, VideoClip } from '@ord/core/edit';
-import { acrossSkinOf, selectionSkinOf } from '../src/project/skin-selection.ts';
+import { acrossSkinOf, selectionSkinOf, skinTargetsOf } from '../src/project/skin-selection.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
 import { newState } from './project-fixtures.ts';
 
@@ -104,5 +104,46 @@ describe('the Skin row of a selection of several kinds of clip', () => {
     expect(state.project.thumbnail).toEqual(project.thumbnail);
     state.undo();
     expect(clipsOf(state.timeline)).toEqual(before);
+  });
+});
+
+describe('the clips a Skin edit in the panel of a clicked clip writes', () => {
+  const project = wholeProject();
+  const all = clipsOf(project.timeline);
+  const playfield = all.find((clip) => clip.kind === 'playfield')!;
+  const link = linkOf(project.timeline, playfield.id);
+
+  it('are the clips of its link that have a skin when the link is selected whole', () => {
+    expect(link).toBeDefined();
+    const targets = skinTargetsOf(project.timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
+    expect(targets.sort()).toEqual([...link!.clips].sort());
+    // The game sound clip and the failure effect come with the gameplay clip.
+    expect(targets.length).toBeGreaterThan(1);
+  });
+
+  it('are the clip alone when it is selected alone (Alt-click), or with clips that are no link', () => {
+    expect(skinTargetsOf(project.timeline, [playfield.id], [playfield.id], BUILTIN_STYLES)).toEqual(
+      [playfield.id],
+    );
+    const other = all.find((clip) => clip.kind === 'element')!;
+    expect(
+      skinTargetsOf(project.timeline, [playfield.id, other.id], [playfield.id], BUILTIN_STYLES),
+    ).toEqual([playfield.id]);
+  });
+
+  it('write the skin to the whole link as one step and leave the elements as they are', () => {
+    const state = newState(project, FAILED);
+    const targets = skinTargetsOf(state.timeline, link!.clips, [playfield.id], BUILTIN_STYLES);
+    expect(state.edit({ op: 'setClipSkin', clips: targets, skinId: 'imported:neon' }).ok).toBe(
+      true,
+    );
+    for (const id of link!.clips) {
+      expect(clipSkinOf(clipsOf(state.timeline).find((clip) => clip.id === id)!)?.skinId).toBe(
+        'imported:neon',
+      );
+    }
+    for (const clip of skinClipsOf(state.timeline).filter((c) => c.kind === 'element')) {
+      expect(clipSkinOf(clip)?.skinId).toBe('builtin:clean');
+    }
   });
 });

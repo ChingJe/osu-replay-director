@@ -7,8 +7,8 @@
  */
 
 import { DEFAULT_SKIN_ID } from '@ord/core';
-import { clipHasSkin } from '@ord/core/edit';
-import type { AudioClip, SkinClip, VideoClip } from '@ord/core/edit';
+import { clipHasSkin, clipPlaces, isWholeLink } from '@ord/core/edit';
+import type { AudioClip, EditTimeline, SkinClip, VideoClip } from '@ord/core/edit';
 import type { StyleRegistry } from '@ord/core';
 import { lookOf, sharedValue } from './skin-gameplay.ts';
 
@@ -80,4 +80,26 @@ export function acrossSkinOf(
     (kinds.size === 1 && kinds.has('gameplayAudio')) ||
     (styled && kinds.size === 1 && kinds.has('element'));
   return own ? null : selectionSkinOf(clips, styles);
+}
+
+/**
+ * The clips a `Skin` edit made in the panel of the clips `own` writes. Clicking a linked clip
+ * selects the whole link (Alt-click only the clip), and the panel shows the clip that was clicked:
+ * its `Skin` is then written to every clip of the link that has a skin, the failure effect and the
+ * game sound clip with the gameplay clip. In any other selection it is `own`.
+ */
+export function skinTargetsOf(
+  timeline: Readonly<EditTimeline>,
+  selected: readonly string[],
+  own: readonly string[],
+  styles?: StyleRegistry,
+): string[] {
+  if (selected.length <= own.length || !own.every((id) => selected.includes(id))) return [...own];
+  if (!isWholeLink(timeline, selected)) return [...own];
+  const places = clipPlaces(timeline);
+  const linked = selected.filter((id) => {
+    const place = places.get(id);
+    return place !== undefined && clipHasSkin(place.clip, styles);
+  });
+  return linked.length === 0 ? [...own] : linked;
 }

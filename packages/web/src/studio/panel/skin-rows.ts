@@ -11,7 +11,9 @@
 import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { SkinInfo } from '@ord/core';
 import type { ElementClip, GameplayAudioClip, PlayfieldLook } from '@ord/core/edit';
+import { skinTargetsOf } from '../../project/skin-selection.ts';
 import type { SelectionSkin } from '../../project/skin-selection.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import {
@@ -126,6 +128,11 @@ function skinPicker(
   return shared === null ? markMixed(row) : withTip(row, tip);
 }
 
+/** The clips a Skin edit in the panel of `ids` writes (see `skinTargetsOf`). */
+function linkedTargets(state: StudioState, ids: readonly string[]): string[] {
+  return skinTargetsOf(state.timeline, state.selected.clips, ids, currentStyles());
+}
+
 /** The Skin row of playfield clips and failure effects: the skin of the clips, `Mixed` when they differ. */
 function skinRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
   const { state } = ctx;
@@ -135,7 +142,11 @@ function skinRow(ctx: PanelContext, clips: readonly LookClip[]): HTMLElement {
     'playfield:skinId',
     'Built-in skins and those of your osu! folders and library.',
     (skinId) => {
-      void state.edit({ op: 'setPlayfieldLook', clips: ids, patch: { skinId } });
+      // A clicked link is selected whole: its failure effect and game sound take the skin too.
+      const targets = linkedTargets(state, ids);
+      if (targets.length === ids.length) {
+        void state.edit({ op: 'setPlayfieldLook', clips: ids, patch: { skinId } });
+      } else void state.edit({ op: 'setClipSkin', clips: targets, skinId });
     },
   );
 }
@@ -238,7 +249,7 @@ export function gameSoundSkinRow(
     'skin',
     GAME_SOUND_SKIN_TIP,
     (skinId) => {
-      void state.edit({ op: 'setClipSkin', clips: ids, skinId });
+      void state.edit({ op: 'setClipSkin', clips: linkedTargets(state, ids), skinId });
     },
   );
 }
@@ -254,7 +265,7 @@ export function elementSkinRows(state: StudioState, clips: readonly ElementClip[
       'skin',
       CLIP_SKIN_TIP,
       (skinId) => {
-        void state.edit({ op: 'setClipSkin', clips: ids, skinId });
+        void state.edit({ op: 'setClipSkin', clips: linkedTargets(state, ids), skinId });
       },
     ),
     ignoreRow(state, ids, shown),
