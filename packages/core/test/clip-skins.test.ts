@@ -380,3 +380,65 @@ describe('editing the skin of one clip', () => {
     ok(base, { op: 'setClipSkin', clips: ['s2'], skinId: 'builtin:neon' });
   });
 });
+
+describe('a time line already at four skins', () => {
+  /** Four playfield clips in four skins, with a failure effect, a skin element and game sound as an earlier version stored them. */
+  function atTheLimit(): EditTimeline {
+    const skins = ['builtin:flat', 'builtin:neon', 'builtin:clean', 'builtin:arcade'];
+    return withClipSkins(
+      timeline({
+        video: [
+          videoTrack(
+            'playfield',
+            skins.map((skinId, index) =>
+              gameplay(
+                `g${index + 1}`,
+                index * 10_000,
+                1000 + index * 10_000,
+                11_000 + index * 10_000,
+                {
+                  look: { ...gameplay('x', 0, 0, 1).look, skinId },
+                },
+              ),
+            ),
+          ),
+          videoTrack('hud', [
+            element('score', 'score', 0, 40_000, { styleId: 'builtin:score.skin' }),
+          ]),
+          videoTrack('failing', [fail('fail', 40_000)]),
+        ],
+        audio: [audioTrack('game', [playAudio('snd1', 0, 1000, 11_000)])],
+      }),
+      BUILTIN_STYLES,
+    );
+  }
+
+  it('reads with its first skin on the failure effect, skin element and game sound, and no fifth skin', () => {
+    const base = atTheLimit();
+    expect(usedSkinEnvironments(base, BUILTIN_STYLES)).toHaveLength(4);
+    expect(clipOf(base, 'score')).toMatchObject({ skinId: 'builtin:flat' });
+  });
+
+  it('refuses a new skin for the first clip alone, saying how to get out', () => {
+    // The first clip’s skin is also the one of the failure effect, the skin element and the sound.
+    const reason = refused(atTheLimit(), {
+      op: 'setClipSkin',
+      clips: ['g1'],
+      skinId: 'builtin:other',
+    });
+    expect(reason).toMatch(/at most 4 different skins/);
+    expect(reason).toMatch(
+      /Use the Skin menu, or select the clips that still use the old skin too/,
+    );
+  });
+
+  it('allows it when the clips that still use the old skin are selected too', () => {
+    const base = atTheLimit();
+    const done = ok(base, {
+      op: 'setClipSkin',
+      clips: ['g1', 'fail', 'score', 'snd1'],
+      skinId: 'builtin:other',
+    });
+    expect(usedSkinEnvironments(done.timeline, BUILTIN_STYLES)).toHaveLength(4);
+  });
+});

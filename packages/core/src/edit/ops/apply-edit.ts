@@ -182,7 +182,7 @@ export function applyEdit(
     // The one refusal a user meets in an ordinary edit gets a plain sentence.
     if (usedSkinEnvironments(draft.tl, draft.ctx.styles).length > MAX_SKIN_ENVIRONMENTS) {
       refuse(
-        `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches).`,
+        `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches). Use the Skin menu, or select the clips that still use the old skin too.`,
       );
     }
     const problem = editTimelineProblem(draft.tl, { looks: 'stored', assets: assetsOf(draft.tl) });
