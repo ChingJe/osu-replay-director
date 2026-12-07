@@ -32,6 +32,7 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
     hoisted.made.push(entry);
     return {
       skinId: input.look.skinId,
+      skin: { token: `loaded-${hoisted.made.length}-${input.look.skinId}` },
       // Each skin's textures take 1 MiB, and the host's (made elsewhere) 5 MiB.
       skinBytes: 1024 * 1024,
       destroy: () => {
@@ -62,6 +63,7 @@ function games(onProblem?: (message: string) => void) {
   const host = {
     host: true,
     skinBytes: 5 * 1024 * 1024,
+    skin: { token: 'host' },
     destroy: vi.fn(),
     resetShot: vi.fn(),
   } as unknown as GameRenderer;
@@ -98,6 +100,27 @@ describe('the renderer of a look', () => {
     expect(set.of(look('imported:a'))).not.toBe(host);
     // The same skin with the beatmap's skin left out is another environment.
     expect(set.of(look('imported:a', { ignoreBeatmapSkin: true }))).toBe(host);
+  });
+});
+
+describe('the skin of an environment, for a HUD part', () => {
+  it('is none for the host’s environment and for one that is not loaded: the host’s skin serves', async () => {
+    const { set } = games();
+    expect(set.skinOf(HOST_ENV)).toBeNull();
+    expect(set.skinOf(env('imported:a'))).toBeNull();
+  });
+
+  it('is the loaded skin of the environment once it is, with another token each time it is loaded', async () => {
+    const { set } = games();
+    await set.ensure([env('imported:a')]);
+    const first = set.skinOf(env('imported:a'));
+    expect(first?.token).toContain('imported:a');
+    // The same skin with the beatmap's skin left out is another environment, not loaded.
+    expect(set.skinOf(env('imported:a', { ignoreBeatmapSkin: true }))).toBeNull();
+    await set.ensure([]);
+    expect(set.skinOf(env('imported:a'))).toBeNull();
+    await set.ensure([env('imported:a')]);
+    expect(set.skinOf(env('imported:a'))?.token).not.toBe(first?.token);
   });
 });
 

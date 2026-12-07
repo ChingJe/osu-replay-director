@@ -552,6 +552,95 @@ describe('the failure effect', () => {
     }) as Layer;
   const withEffect = (): Rig => rig({ sceneData: {} as CompositorInput['sceneData'] });
 
+  it('draws the frozen play with the failure effect clip’s own look, not the first playfield’s', () => {
+    // The play before it draws with Clean at cursor size 1; the failure effect's own look is
+    // another skin with a bigger cursor: that renderer draws, with that cursor and those 300s.
+    const drawn: string[] = [];
+    const fakeGame = (name: string) => ({
+      pixiRenderer: {},
+      contextLost: false,
+      stageLook: { stage: { y: 0, alpha: 1, filters: null }, play: { y: 0, alpha: 1 } },
+      setPlayfield() {},
+      setPlayLook(look: { cursorSize: number; hideHit300: boolean }) {
+        drawn.push(`${name} look ${look.cursorSize} ${look.hideHit300}`);
+      },
+      drawTo() {
+        drawn.push(`${name} draw`);
+      },
+      trackShot() {
+        drawn.push(`${name} track`);
+      },
+    });
+    const a = fakeGame('a');
+    const b = fakeGame('b');
+    const own = { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'imported:b', cursorSize: 2.5 };
+    const rigged = rig({
+      games: {
+        host: a,
+        of: (look: { skinId: string }) => (look.skinId === 'imported:b' ? b : a),
+      } as never,
+      sceneData: {} as CompositorInput['sceneData'],
+      timeline: {
+        video: [
+          {
+            clips: [
+              { kind: 'playfield', id: 'g', start: 0, look: DEFAULT_PLAYFIELD_SEED.look },
+              { kind: 'fail', id: 'fail', duration: 1, theme: CLASSIC_THEME, look: own },
+            ],
+          },
+        ],
+      } as never,
+    });
+    frame(rigged, planOf(fail()));
+    expect(drawn).toEqual(['b look 2.5 true', 'b draw']);
+    drawn.length = 0;
+    frame(rigged, planOf(fail()), true);
+    expect(drawn).toEqual(['b look 2.5 true', 'b track']);
+  });
+
+  it('draws two failure effects each with its own look', () => {
+    const looks: number[] = [];
+    const game = {
+      pixiRenderer: {},
+      contextLost: false,
+      stageLook: { stage: { y: 0, alpha: 1, filters: null }, play: { y: 0, alpha: 1 } },
+      setPlayfield() {},
+      setPlayLook(look: { cursorSize: number }) {
+        looks.push(look.cursorSize);
+      },
+      drawTo() {},
+      trackShot() {},
+    };
+    const rigged = rig({
+      games: { host: game, of: () => game } as never,
+      sceneData: {} as CompositorInput['sceneData'],
+      timeline: {
+        video: [
+          {
+            clips: [
+              {
+                kind: 'fail',
+                id: 'one',
+                duration: 1,
+                theme: CLASSIC_THEME,
+                look: { ...DEFAULT_PLAYFIELD_SEED.look, cursorSize: 1.2 },
+              },
+              {
+                kind: 'fail',
+                id: 'two',
+                duration: 1,
+                theme: CLASSIC_THEME,
+                look: { ...DEFAULT_PLAYFIELD_SEED.look, cursorSize: 3 },
+              },
+            ],
+          },
+        ],
+      } as never,
+    });
+    frame(rigged, planOf(fail({ clipId: 'one' }), fail({ clipId: 'two', track: 1 })));
+    expect(looks).toEqual([1.2, 3]);
+  });
+
   it('goes through the playback of a failure effect in a frame that is only gone through, drawing nothing', () => {
     const rigged = withEffect();
     frame(rigged, planOf(fail()), true);

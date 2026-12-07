@@ -191,6 +191,64 @@ describe('the player drawing the project', () => {
     expect(hoisted.ensured).toEqual([['builtin:clean', 'builtin:flat']]);
   });
 
+  it('loads the skins of the skin elements and of the failure effect too, as the core counts them', async () => {
+    const { timeline } = twoClips();
+    const withOthers = structuredClone(timeline) as EditTimeline;
+    // A score counter in the skin of Neon, and a failure effect that is Arcade at another cursor.
+    const score = withOthers.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.styleId === 'builtin:score.skin');
+    if (score?.kind !== 'element') throw new Error('no skin score');
+    score.skinId = 'builtin:neon';
+    score.ignoreBeatmapSkin = false;
+    withOthers.video[0]!.clips.push({
+      kind: 'fail',
+      id: 'fail',
+      start: 40_000,
+      disabled: false,
+      look: { ...playfieldClipsOf(timeline)[0]!.look, skinId: 'builtin:arcade', cursorSize: 2 },
+    } as never);
+    const { made } = plays(() => withOthers);
+    made.follow();
+    await settle();
+    expect(hoisted.ensured).toEqual([
+      ['builtin:clean', 'builtin:flat', 'builtin:arcade', 'builtin:neon'],
+    ]);
+  });
+
+  it('tells the host to draw the failure’s play in the failure effect’s own skin and cursor', () => {
+    hoisted.loaded = new Set(['builtin:clean', 'builtin:arcade']);
+    const { timeline } = twoClips();
+    const failing = structuredClone(timeline) as EditTimeline;
+    failing.video[0]!.clips.push({
+      kind: 'fail',
+      id: 'fail',
+      start: 40_000,
+      disabled: false,
+      look: { ...playfieldClipsOf(timeline)[0]!.look, skinId: 'builtin:arcade', cursorSize: 2 },
+    } as never);
+    const { made, host } = plays(() => failing);
+    made.follow();
+    expect(host.setFailurePlay).toHaveBeenLastCalledWith({
+      game: { game: 'builtin:arcade' },
+      look: { cursorSize: 2, automaticCursorSize: false, hideHit300: true },
+    });
+    // The effect has the first skin: the host draws it, with the effect's own cursor.
+    failing.video[0]!.clips.at(-1)!.look = {
+      ...playfieldClipsOf(timeline)[0]!.look,
+      cursorSize: 3,
+    } as never;
+    made.follow();
+    expect(host.setFailurePlay).toHaveBeenLastCalledWith({
+      game: null,
+      look: { cursorSize: 3, automaticCursorSize: false, hideHit300: true },
+    });
+    // No failure effect: the routing's look stands.
+    const none = plays(() => timeline);
+    none.made.follow();
+    expect(none.host.setFailurePlay).toHaveBeenLastCalledWith(null);
+  });
+
   it('takes its renderers down with it, and the host’s routing', () => {
     const { timeline } = twoClips();
     const { made, host } = plays(() => timeline);
