@@ -150,6 +150,18 @@ describe('the clips a Skin edit in the panel of a clicked clip writes', () => {
     const panel = panelSkinOf(project.timeline, failLink!.clips, [fail.id], BUILTIN_STYLES);
     expect([...panel.targets].sort()).toEqual([...failLink!.clips].sort());
     expect(panel.targets).not.toContain(playfield.id);
+    // A Skin edit there changes the failure sound with it, and leaves the gameplay clip's link alone.
+    const state = newState(project, FAILED);
+    expect(
+      state.edit({ op: 'setClipSkin', clips: [...panel.targets], skinId: 'imported:neon' }).ok,
+    ).toBe(true);
+    const now = clipsOf(state.timeline);
+    for (const id of failLink!.clips) {
+      expect(clipSkinOf(now.find((clip) => clip.id === id)!)?.skinId).toBe('imported:neon');
+    }
+    for (const id of link!.clips) {
+      expect(clipSkinOf(now.find((clip) => clip.id === id)!)?.skinId).toBe('builtin:clean');
+    }
   });
 
   it('are the clip alone when it is selected alone (Alt-click), or with clips that are no link', () => {

@@ -141,6 +141,8 @@ describe('the Inspector of a game sound clip', () => {
 });
 
 describe('the Inspector of a failure effect', () => {
+  // This failure effect is added by hand, so it is no link's member; a failed play's own failure
+  // effect is linked to its sound, and a gameplay clip's link does not include it (unit tests).
   it('has the Skin & gameplay section, which changes that clip alone', async () => {
     const timeline = await timelineNow();
     await edit({ op: 'addTrack', kind: 'video', index: timeline.video.length, group: null });
@@ -202,7 +204,7 @@ describe('the gameplay clip’s link', () => {
         ),
       ),
     );
-    // The skin elements are not in the link: they stay.
+    // The skin elements and a failure effect are not in the link: they stay.
     expect(JSON.stringify(await skinElements())).toBe(elements);
     await undo();
     await savedProjectWhen(page, (saved) =>
