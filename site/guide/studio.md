@@ -76,15 +76,19 @@ Every other clip that draws or plays with a skin has a **Skin** of its own too: 
 the skin's images (the score, the combo, the accuracy and the like, in a skin style) has **Skin** and
 **Ignore beatmap skin** in its style section, and a game sound clip has **Skin** in its **Game sound**
 section (the skin whose hit sounds and effects it plays). A clip takes the skin of the playfield clip
-it covers when you put it in (or the one drawn first), and keeps it: changing a playfield clip's skin
-changes none of them unless they are selected too (a failure effect and a game sound clip linked to the
-playfield clip are selected with it; hold Alt to select one). The picture and the sound still use the
-skin of the **first playfield clip** that is drawn for the skin HUD elements, the failure effect and the
-skin's own sound effects; the clips' own skins are stored and shown, and drawn by a later version.
+it covers when you put it in (or the one drawn first), and keeps it. Clicking a playfield clip selects
+the game sound clip linked to it too, so one **Skin** change there writes both (hold Alt to select the
+playfield clip alone); the skin elements and the failure effect are not in that link and stay as they
+are. A failure effect is linked to its own sound the same way: change it by selecting the failure
+effect (its **Skin** writes its sound too), by selecting it together with the playfield clip, or with
+the **Skin** menu of the top bar. The picture and the sound still use the skin of the **first
+playfield clip** that is drawn for the skin HUD elements, the failure effect and the skin's own sound
+effects: the clips' own skins are stored and shown, but drawing each clip in its own skin is not done
+yet.
 
-With clips of several kinds selected (and some that have no skin among them) a **Skin** row appears
-that writes the skin to each clip that has one, says **Mixed** when they differ, and is one step you
-can undo; the **Mod icons** are not changed by it.
+With clips of several kinds selected a **Skin** row appears that writes the skin to each clip that
+has one, says **Mixed** when they differ, and is one step you can undo; the **Mod icons** are not
+changed by it.
 
 A game sound clip has **Ignore beatmap hitsounds**, which plays the skin's hit sounds instead of the
 beatmap's own samples. **Skip intro**, in the **Project** panel with nothing selected, starts the
